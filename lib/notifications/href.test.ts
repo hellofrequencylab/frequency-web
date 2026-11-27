@@ -89,6 +89,13 @@ describe('notificationHref', () => {
       .toBe(`/practices/${UUID}`)
   })
 
+  it('opens a disputed payment in the staff payment finder, searched by its Stripe id (LIVE-2552)', () => {
+    expect(notificationHref(notif({ type: 'payment_disputed', reference_type: 'payment', reference_id: 'pi_3UgGl8Phy' })))
+      .toBe('/admin/payments?q=pi_3UgGl8Phy')
+    expect(notificationHref(notif({ type: 'payment_disputed', reference_type: 'payment', reference_id: null })))
+      .toBe('/admin/payments')
+  })
+
   it('opens a Household bundle seat offer on the plan settings, where the seat is answered', () => {
     // The invite id is a UUID and no page is keyed on it, so the notice lands on the surface that
     // renders the accept/decline controls (ADR-370).
