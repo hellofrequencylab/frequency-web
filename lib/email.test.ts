@@ -6,9 +6,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 // host, and the var was never set, so these footers carried no address.
 
 const enqueued: { html: string; text: string }[] = []
+const enqueueOpts: ({ dedupeKey?: string } | undefined)[] = []
 vi.mock('@/lib/queue/outbox', () => ({
-  enqueue: async (_kind: string, payload: { html: string; text: string }) => {
+  enqueue: async (_kind: string, payload: { html: string; text: string }, opts?: { dedupeKey?: string }) => {
     enqueued.push(payload)
+    enqueueOpts.push(opts)
   },
 }))
 vi.mock('@/lib/suppression', () => ({ isSuppressed: async () => false }))
@@ -21,6 +23,7 @@ const ORIGINAL = process.env.COMPANY_POSTAL_ADDRESS
 
 beforeEach(() => {
   enqueued.length = 0
+  enqueueOpts.length = 0
   delete process.env.COMPANY_POSTAL_ADDRESS
 })
 
@@ -76,6 +79,11 @@ describe('welcome email referral promise (LIVE-914)', () => {
       expect(part).toContain('you earn Zaps once they join a Circle or pick up a Practice')
       expect(part).not.toContain('\u2014')
     }
+  })
+
+  it('goes out once per address, whichever finisher sends it (SCAN-1371)', async () => {
+    await sendWelcomeEmail({ to: ' Ana@Example.com ', displayName: 'Ana' })
+    expect(enqueueOpts[0]?.dedupeKey).toBe('welcome:ana@example.com')
   })
 })
 
