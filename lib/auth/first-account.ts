@@ -4,8 +4,8 @@
 // /sign-in never pass through it, so they kept none of it: in production on 2026-11-27, 14 of the 26
 // members who joined since 21 Sep had no record of where they came from.
 //
-// It also gives the beta Crew comp the induction gives. The welcome email follows in SCAN-1371, once
-// it carries a dedupe key, so a member who later finishes /join cannot get it twice.
+// It also gives the beta Crew comp the induction gives. It sends no welcome email: the member welcome
+// is written for members, and whether operators get it too is an owner call (noted on SCAN-1371).
 //
 // This runs the account-level half at the sign-in seams (the auth callback and the password finish),
 // for a NEW account only, and only when the person is not on the way into /join: the induction keeps
