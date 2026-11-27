@@ -4,6 +4,8 @@ import { safeNextPath } from '@/lib/auth/safe-next'
 import { track } from '@/lib/analytics/track'
 import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { runGuestClaims } from '@/lib/auth/post-sign-in'
+import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
+import { runFirstAccountSetup } from '@/lib/auth/first-account'
 import { claimGuestOrdersOnSignIn, type OrderSessionClient } from '@/lib/commerce/claim-guest-orders-on-sign-in'
 
 // THE STEPS AFTER A PASSWORD SIGN-IN (SEC-045). A magic link and Google both land on /auth/callback, and
@@ -26,6 +28,7 @@ interface SessionLike {
 interface AuthUserLike {
   id: string
   email?: string | null
+  created_at?: string | null
   user_metadata?: Record<string, unknown>
 }
 
@@ -44,6 +47,7 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
   let orderLanding: string | null = null
   let funnelLanding: string | null = null
   let hint: string | null = null
+  let newProfileId: string | null = null
 
   try {
     const {
@@ -66,6 +70,7 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
         }).catch(() => {})
         seatLanding = await runGuestClaims(supabase, profile.id)
         orderLanding = await claimGuestOrdersOnSignIn(supabase as OrderSessionClient)
+        if (isNewAccount(user.created_at)) newProfileId = profile.id
       }
       // Read back through the SAME map that wrote it, never trusted as a path (see the callback).
       const seq = user.user_metadata?.funnel_seq
@@ -78,5 +83,8 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
   }
 
   const recovered = seatLanding ?? orderLanding ?? funnelLanding
-  return { destination: !hasExplicitNext && recovered ? recovered : next, hint }
+  const destination = !hasExplicitNext && recovered ? recovered : next
+  // FIRST-ACCOUNT SETUP (SCAN-1361), as in the callback: /join keeps its own. Never throws.
+  if (newProfileId && !headedIntoInduction(destination)) await runFirstAccountSetup(newProfileId)
+  return { destination, hint }
 }
