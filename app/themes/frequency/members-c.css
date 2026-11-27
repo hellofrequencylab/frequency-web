@@ -76,7 +76,14 @@
 [data-design="frequency"] [data-kit="members"] :is(.mc-cover,.mc-cover-art)[data-overlay="shadow"]::after{background:linear-gradient(180deg,transparent 35%,color-mix(in oklab,var(--mc-overlay,var(--fq-ink)) 60%,transparent))}
 [data-design="frequency"] [data-kit="members"] :is(.mc-cover,.mc-cover-art)[data-overlay="fade"]::after{background:linear-gradient(180deg,transparent 30%,color-mix(in oklab,var(--mc-overlay,var(--fq-bg-canvas)) 85%,transparent) 100%)}
 [data-design="frequency"] [data-kit="members"] .mc-identity{display:grid;grid-template-columns:auto minmax(min-content,1fr) auto;align-items:end;gap:var(--fq-space-5) var(--fq-space-8);padding:0 var(--fq-space-7)}
-[data-design="frequency"] [data-kit="members"] .mc-id-photo{display:flex;margin-top:calc(var(--fq-space-11) * -1)}
+/* The photo overlaps the cover's foot with a negative margin. A cover with an overlay is position:relative
+   (its ::after needs it), and a positioned box paints over a static one that comes after it, so the photo
+   must be positioned and lifted too or the banner clips its top (the 2026-11-27 profile report). */
+[data-design="frequency"] [data-kit="members"] .mc-id-photo{position:relative;z-index:1;display:flex;margin-top:calc(var(--fq-space-11) * -1)}
+[data-design="frequency"] [data-kit="members"] .mc-cover-wrap{position:relative}
+[data-design="frequency"] [data-kit="members"] .mc-cover-brand{display:grid;place-items:center;background:var(--fq-pa-soft)}
+[data-design="frequency"] [data-kit="members"] .mc-cover-mark{display:block;width:min(56%,480px);background-color:var(--fq-text-strong);opacity:.85;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center}
+[data-design="frequency"] [data-kit="members"] .mc-cover-edit{position:absolute;top:var(--fq-space-4);right:var(--fq-space-4);z-index:2;background:color-mix(in oklab,var(--fq-bg-canvas) 85%,transparent);backdrop-filter:blur(6px)}
 [data-design="frequency"] [data-kit="members"] .mc-id-text{gap:var(--fq-space-3);min-width:0;padding-bottom:var(--fq-space-2)}
 [data-design="frequency"] [data-kit="members"] .h1.mc-name{white-space:nowrap}
 [data-design="frequency"] [data-kit="members"] .mc-id-acts{justify-content:flex-end;padding-bottom:var(--fq-space-2)}
