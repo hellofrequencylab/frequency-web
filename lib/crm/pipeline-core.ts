@@ -26,7 +26,7 @@ export type StageKind = 'open' | 'won' | 'lost'
 export type CrmStage = { id: string; name: string; sort_order: number; kind: StageKind }
 
 /** The minimal person shape a deal / activity resolves its owner, member, or author into. */
-export type PersonLite = { id: string; display_name: string; handle: string | null; avatar_url: string | null }
+export type PersonLite = { id: string; display_name: string; handle: string | null; avatar_url: string | null; is_system?: boolean | null }
 
 /** One deal, with its owner + member already resolved. */
 export type CrmDeal = {
@@ -48,6 +48,9 @@ export type CrmDeal = {
   closed_at: string | null
   owner: PersonLite | null
   member: PersonLite | null
+  /** Vera, the system account, holds this lead (SCAN-1391): she drafts the next touch and a person
+   *  approves it. True when the deal's owner is the system profile. */
+  veraHolds?: boolean
 }
 
 /** One item on a deal's timeline: a note or a logged touch (crm_activities), or a task (crm_tasks, HYG-251). */

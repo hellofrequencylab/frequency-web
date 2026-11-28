@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  Loader2, Trash2, Check, Save, StickyNote, Phone, Mail, Users, CheckSquare, Plus,
+  Loader2, Trash2, Check, Save, StickyNote, Phone, Mail, Users, CheckSquare, Plus, Sparkles,
 } from 'lucide-react'
 import { DetailTemplate } from '@/components/templates'
 import type { PageHeroSize, HeroOverlayStyle } from '@/components/templates/page-hero'
@@ -15,7 +15,7 @@ import { Select } from '@/components/ui/select'
 import { StatusChip, Banner, type StatusTone } from '@/components/admin/status'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { ClientPlanCard } from '@/components/crm/client-plan-panel'
-import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity } from '../../actions'
+import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch } from '../../actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { formatMoney, type CrmStage, type CrmDeal, type CrmActivity } from '@/lib/crm/pipeline-core'
 import type { TimelineEntry } from '@/lib/crm/timeline'
@@ -38,6 +38,7 @@ export function DealDetail({
   hero,
   team = [],
   timeline = [],
+  vera = null,
 }: {
   deal: CrmDeal
   stages: CrmStage[]
@@ -46,6 +47,8 @@ export function DealDetail({
   team?: { profileId: string; name: string }[]
   /** The person's conversation timeline (SCAN-1386): emails, campaigns, calls, events. Newest first. */
   timeline?: TimelineEntry[]
+  /** Vera, the system account, as someone a lead can be handed to (SCAN-1391). She drafts; a person approves. */
+  vera?: { profileId: string; name: string } | null
   /** The standard entity cover (PROG-P5, ADR-1136), resolved by the SERVER page — this client
    *  island cannot call the server-only resolver, so the page hands it the spreadable bag. */
   hero?: {
@@ -225,7 +228,7 @@ export function DealDetail({
               <Select value={owner} onChange={(e) => setOwner(e.target.value)}>
                 <option value="">Nobody yet</option>
                 {/* A holder from before the team list (e.g. the deal's creator) still shows as picked. */}
-                {deal.owner_id && !team.some((p) => p.profileId === deal.owner_id) && (
+                {deal.owner_id && !team.some((p) => p.profileId === deal.owner_id) && deal.owner_id !== vera?.profileId && (
                   <option value={deal.owner_id}>{deal.owner?.display_name ?? 'Current holder'}</option>
                 )}
                 {team.map((p) => (
@@ -233,6 +236,7 @@ export function DealDetail({
                     {p.name}
                   </option>
                 ))}
+                {vera && <option value={vera.profileId}>{vera.name} (drafts for your approval)</option>}
               </Select>
             </label>
           )}
@@ -256,6 +260,40 @@ export function DealDetail({
           </div>
         </div>
       </div>
+
+      {/* Vera holds this lead (SCAN-1391): she drafts the next touch, a person approves it. */}
+      {deal.veraHolds && (
+        <div className="rounded-card border border-border bg-surface p-5 lift-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-body-sm font-bold text-text">{vera?.name ?? 'Vera'} holds this lead</p>
+              <p className="mt-0.5 text-meta text-muted">
+                She drafts the next touch. You read it, change it, and save it as a follow-up. Nothing is sent for you.
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                setError(null)
+                start(async () => {
+                  const res = await draftNextTouch(deal.id)
+                  if (isError(res)) {
+                    setError(res.error)
+                    return
+                  }
+                  // Into the follow-up box below, as a to-do, for a person to edit and save.
+                  setActKind('task')
+                  setActBody(res.data.draft)
+                })
+              }}
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Draft the next touch
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Conversations and campaigns (SCAN-1386): what has been sent to, and heard from, this person. */}
       <div className="rounded-card border border-border bg-surface p-5 lift-1">
