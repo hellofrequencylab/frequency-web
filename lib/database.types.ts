@@ -20196,7 +20196,11 @@ export type Database = {
           event_type: string
           id: string
           notes: string | null
+          role_holders: Json
+          runs_on: string
+          slug: string | null
           space_id: string
+          steps: Json
           task_titles: string[]
           title: string
           updated_at: string
@@ -20208,7 +20212,11 @@ export type Database = {
           event_type?: string
           id?: string
           notes?: string | null
+          role_holders?: Json
+          runs_on?: string
+          slug?: string | null
           space_id: string
+          steps?: Json
           task_titles?: string[]
           title: string
           updated_at?: string
@@ -20220,7 +20228,11 @@ export type Database = {
           event_type?: string
           id?: string
           notes?: string | null
+          role_holders?: Json
+          runs_on?: string
+          slug?: string | null
           space_id?: string
+          steps?: Json
           task_titles?: string[]
           title?: string
           updated_at?: string
