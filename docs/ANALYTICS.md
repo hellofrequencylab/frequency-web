@@ -241,15 +241,10 @@ Every key action in the member journey emits a named event. Initial set:
 | `lead.captured` | server-confirmed durable lead saved; stable key deduplicates retries | closed source only |
 | `onboarding.induction_completed` ✅ | beta induction finished | hasAvatar, hasIntent |
 | `onboarding.vera_opened` ✅ | reached the Vera concierge | — |
-| `onboarding.step_viewed` | a tour coachmark shows | step id |
-| `onboarding.step_completed` | a tour step's action done | step id |
 | `profile.completed` ✅ | name/handle/avatar set | hasAvatar |
 | `circle.joined` ✅ | membership becomes active | circle id |
 | `event.rsvp` | RSVP created | event id |
 | `practice.adopted` ✅ / `practice.verified` ✅ | WAM loop | practice id |
-| `post.created` | a post is published | scope, type |
-| `invite.sent` / `invite.accepted` | invite lifecycle | channel |
-| `session.active` | meaningful session start | — |
 | `qr.referral_activated` | a referred member activates and the referrer is credited | referrer |
 | `commerce.checkout_started` | a buyer pressed Buy or Get ticket | kind |
 | `commerce.purchase` | a Checkout Session settled paid (webhook) | kind, value, currency, transaction_id |
@@ -257,6 +252,9 @@ Every key action in the member journey emits a named event. Initial set:
 | `space.spotlight_published` | a Space publishes its Spotlight from the console (first-party only) | spaceId |
 | `space.website_published` | a Space switches its website on (first-party only) | spaceId |
 | `space.campaign_sent` | a Space campaign or block email went out (first-party only) | spaceId, recipientCount |
+
+Not built yet, so not listed (SCAN-1378, 2026-11-28): a tour step pair (shown, done), a post published, the
+invite lifecycle and a session start. Each gets a row here in the same change that adds it to the module.
 
 (Extends as features land; the taxonomy lives in one module so it's reviewable. The table above is
 the prose copy; `lib/analytics/events.ts` is the module, and it is the source of truth when the two
