@@ -17,7 +17,8 @@ import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 async function requireCrm(): Promise<{ id: string; name: string }> {
   const caller = await getCallerProfile()
   const authed = await authorizeAction(caller, 'admin')
-  return { id: authed.id, name: caller?.display_name?.trim() || 'You' }
+  // The caller profile carries no display name; the picker shows the person pressing as "You".
+  return { id: authed.id, name: 'You' }
 }
 
 /** The framework a deal's Client Plan is filled from, as the card shows it. */
