@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/admin/crm/pipeline/page.tsx",
     "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
   },
-  "detail": "FOUND 2026-11-28: the Pipeline board (requireAdmin('janitor')), the deal page, every pipeline write (requireCrm -> authorizeAction(caller,'janitor')) and /admin/work (requireAdmin('janitor')) admit the Executive Admin only. Feargal is web_role admin and team_members role admin (added 2026-11-27), so each one redirects him to /feed. He is also not on the Frequency Space team (space_members has danieltyack only), so he cannot be picked for a to-do or Plan there. Fix depends on Daniel's card (thread above): recommended is admitting Site Admins on these four doors and adding Feargal to the Frequency Space team as admin.",
+  "detail": "FOUND 2026-11-28: the Pipeline board (requireAdmin('janitor')), the deal page, every pipeline write (requireCrm -> authorizeAction(caller,'janitor')) and /admin/work (requireAdmin('janitor')) admit the Executive Admin only. Feargal is web_role admin and team_members role admin (added 2026-11-27), so each one redirects him to /feed. He is also not on the Frequency Space team (space_members has danieltyack only), so he cannot be picked for a to-do or Plan there. Fix depends on Daniel's card (thread above): recommended is admitting Site Admins on these four doors and adding Feargal to the Frequency Space team as admin.\n\nDONE 2026-11-28: the Pipeline pages, deal pages, pipeline writes and /admin/work admit Site Admins (owner ruling, card 'Open the Console board to him'); the two menu leaves say the same gate. Feargal added to the Frequency Space team as admin the same day (card 'Yes, as admin').",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1381",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
