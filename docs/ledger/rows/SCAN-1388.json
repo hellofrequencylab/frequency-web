@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar/plans.ts",
     "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
   },
-  "detail": "FOUND 2026-11-28: PLAN_TARGETS is event, journey, program, maintenance; a Plan cannot be about a client, and nothing links a Plan to a deal or contact. Fix: a 'client' Plan target with an optional deal_id / contact_id (additive SQL), and 'Open client Plan' on the deal page. The Plan's to-dos already reach the calendar, Work and Inbox.",
+  "detail": "FOUND 2026-11-28: PLAN_TARGETS is event, journey, program, maintenance; a Plan cannot be about a client, and nothing links a Plan to a deal or contact. Fix: a 'client' Plan target with an optional deal_id / contact_id (additive SQL), and 'Open client Plan' on the deal page. The Plan's to-dos already reach the calendar, Work and Inbox.\n\nDONE 2026-11-28: one value on the existing target_kind column ('client') and two nullable links on space_plans (deal_id, contact_id; migration 20270346570000_client_plans.sql), no new table. A deal has one live Client Plan (partial unique index), so pressing twice lands on the same Plan. The deal page has a Client Plan panel (components/crm/client-plan-panel.tsx) that starts the Plan in the deal's own Space, owned by the deal's holder, with a link back to the deal, then opens it in the Plan drawer. The shared Plan select (PLAN_COLS) does not name the new columns on purpose: the migration lands on main before it is applied, so only lib/crm/client-plan.ts reads them and it fails safe. SCAN-1389 fills the Plan from a framework.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1388",
     "note": "Passes once the consequence in the title holds."
   },
+  "closed": "2026-11-28",
   "wave": "W7"
 }

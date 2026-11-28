@@ -374,7 +374,9 @@ export function DealDetail({
       </div>
 
       {/* Client Plan (SCAN-1388) */}
-      <ClientPlanCard dealId={deal.id} />
+      <section aria-label="Client Plan">
+        <ClientPlanCard dealId={deal.id} />
+      </section>
 
       {/* Danger */}
       <div className="flex justify-end">
