@@ -22,7 +22,7 @@ const GRACE_DAYS = 1
 
 /** Owner-local hours an operator email may go out in: 8:00 to 19:59 (SCAN-1376). Before this the one daily run sent at
  *  00:00 UTC, which is late afternoon in Pacific and the middle of the night in most other places. */
-export const SEND_WINDOW = { startHour: 8, endHour: 20 } as const
+const SEND_WINDOW = { startHour: 8, endHour: 20 } as const
 
 /** True when `now` falls inside the send window in the Space's own zone (HOME_TZ when it has none). Pure. */
 export function inSendWindow(now: Date, timeZone: string | null | undefined): boolean {
