@@ -1,7 +1,8 @@
 // THE LIFECYCLE REGISTRY (EMAIL-047). Every automatic follow-up email Frequency sends, declared once: what triggers it,
 // who gets it, how important it is when two are due, and where its builder lives. The cap (lib/lifecycle/cap.ts) reads the
 // rank; the coverage test (registry.test.ts) fails when a listed builder file is missing, so the list cannot rot. Plan:
-// email/COACH-EMAIL-SYSTEM-BUILD-PLAN-2026-11-13.md. PURE data, no imports from the app.
+// email/COACH-EMAIL-SYSTEM-BUILD-PLAN-2026-11-13.md in the project files library (not in this repo; SCAN-1367). PURE data,
+// no imports from the app.
 
 /** 1 = a person is waiting on it, beats the daily cap. 2 = guidance tied to what they just did. 3 = nurture and nudges. */
 type LifecycleRank = 1 | 2 | 3

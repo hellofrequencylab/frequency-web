@@ -123,8 +123,24 @@ export async function saveAutonomyTuning(patch: AutonomyTuningPatch, changedBy?:
 
 // ── The audited safety latches (thin wrappers over the platform flags) ─────────────
 
-/** Master autonomy switch / global kill. Default FALSE. */
-export async function isAutonomyEnabled(): Promise<boolean> {
+/** THE OWNER'S DATE (SCAN-1367; owner 2026-11-13, "Vera drafts, rules send; autonomous sends held until Feb"). No
+ *  autonomous send goes out before 1 February 2027, Pacific, whatever the switch says: the flag alone was one admin
+ *  toggle away from opening them. Moving the date is a code change, so it is reviewed like one. */
+export const AUTONOMY_NOT_BEFORE = '2027-02-01T08:00:00Z'
+
+/** Whether the owner's date has passed. PURE. */
+export function autonomyDateReached(now: Date = new Date()): boolean {
+  return now.getTime() >= Date.parse(AUTONOMY_NOT_BEFORE)
+}
+
+/** Master autonomy switch / global kill. Default FALSE, and FALSE before AUTONOMY_NOT_BEFORE even with the flag on. */
+export async function isAutonomyEnabled(now: Date = new Date()): Promise<boolean> {
+  if (!autonomyDateReached(now)) return false
+  return veraAutonomyEnabledFlag()
+}
+
+/** The switch as set, ignoring the owner's date: what the admin toggle shows, so flipping it reads back honestly. */
+export async function isAutonomySwitchOn(): Promise<boolean> {
   return veraAutonomyEnabledFlag()
 }
 

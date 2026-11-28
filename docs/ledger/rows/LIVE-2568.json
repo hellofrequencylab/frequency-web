@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2568",
+  "title": "The Space Tickets panel shows the latest event ticket sales and links to Orders",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/tickets/section.tsx",
+    "ref": "Owner ask 2026-11-27 (project thread: Trace the House of Fates payment); audit /mnt/project-files/payments-audit/PAYMENTS-ORDERS-TICKETS-AUDIT-2026-11-27.md item 13"
+  },
+  "detail": "Before: the Space's Tickets panel edits Space-level ticket tiers and lists their RSVPs. An owner who sold a ticket to an EVENT opened the panel named Tickets and found nothing about the sale.\n\nDONE 2026-11-28: the panel opens with Event ticket sales: the Space's five most recent paid or refunded event tickets (event, buyer, quantity, amount, status), read through listSpaceTicketAndDonationSales, with a link to the Orders tab and a line saying each event's guest list holds the roster and refunds. With no sales it says where they will appear. Read-only. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/space-tickets-panel-2026-11-28.mjs LIVE-2568",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-28",
+  "wave": "W7"
+}

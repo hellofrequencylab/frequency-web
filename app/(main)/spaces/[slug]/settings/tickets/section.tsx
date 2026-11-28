@@ -6,6 +6,9 @@ import { TicketTierForm } from '@/components/spaces/tickets/ticket-tier-form'
 import { TicketRsvpList } from '@/components/spaces/tickets/ticket-rsvp-list'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SectionHeader } from '@/components/ui/section-header'
+import Link from 'next/link'
+import { listSpaceTicketAndDonationSales } from '@/lib/commerce/space-sales'
+import { formatPriceCents } from '@/lib/commerce/types'
 import type { Space } from '@/lib/spaces/types'
 
 // TICKETS section BODY. Its ONE caller is ./tickets-body.tsx, the `?panel=tickets` workspace. Offerings
@@ -51,6 +54,16 @@ export async function TicketsSection({
 
   return (
     <div className="space-y-8">
+      {/* EVENT TICKET SALES COME FIRST (LIVE-2568). This panel is named Tickets and edits Space-level
+          tiers, so an owner who just sold a ticket to an event came here and found nothing about it.
+          The sales live on the event and in Orders; this says so and shows the latest few. */}
+      <section>
+        <SectionHeader title="Event ticket sales" />
+        <Suspense fallback={<RsvpsSkeleton />}>
+          <EventTicketSales spaceId={space.id} slug={space.slug} />
+        </Suspense>
+      </section>
+
       {/* A disabled fieldset renders the editor READ-ONLY for a staff preview (it natively disables
           every nested control in the form). `display: contents` keeps it out of the layout box. */}
       <fieldset disabled={staffViewing} className="contents">
@@ -63,6 +76,47 @@ export async function TicketsSection({
           <TicketRsvpList spaceId={space.id} />
         </Suspense>
       </section>
+    </div>
+  )
+}
+
+/** The Space's latest paid event tickets, with the door to all of them. Read-only. */
+async function EventTicketSales({ spaceId, slug }: { spaceId: string; slug: string }) {
+  const sales = (await listSpaceTicketAndDonationSales(spaceId, { limit: 50 })).filter((s) => s.kind === 'ticket').slice(0, 5)
+  const ordersHref = `/spaces/${slug}/settings/shop?tab=orders`
+  if (sales.length === 0) {
+    return (
+      <p className="rounded-card border border-border bg-surface p-4 text-body-sm text-muted">
+        No event tickets sold yet. When one sells it shows here, on the event’s guest list, and in{' '}
+        <Link className="font-semibold text-primary-strong underline" href={ordersHref}>
+          Orders
+        </Link>
+        .
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-3">
+      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+        {sales.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="truncate text-body-sm font-semibold text-text">{s.title}</p>
+              <p className="truncate text-meta text-muted">
+                {s.buyer ?? 'Guest'}
+                {s.qty > 1 ? ` · ${s.qty} tickets` : ''} · {s.status === 'refunded' ? 'Refunded' : 'Paid'}
+              </p>
+            </div>
+            <span className="text-body-sm font-semibold text-text">{formatPriceCents(s.amountCents, s.currency)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-body-sm text-muted">
+        Each event’s guest list has the full roster and refunds.{' '}
+        <Link className="font-semibold text-primary-strong underline" href={ordersHref}>
+          See every sale in Orders
+        </Link>
+      </p>
     </div>
   )
 }
