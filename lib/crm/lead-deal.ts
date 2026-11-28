@@ -47,6 +47,46 @@ interface LeadDealInput {
 }
 
 /**
+ * Who a new lead's deal belongs to (SCAN-1385): the Space's owner, else its first active admin
+ * (oldest membership first), the same people the lead bell reaches (SCAN-1382). Null when the
+ * Space has neither, so the deal still lands, just unheld. Best-effort: never throws.
+ */
+export async function defaultLeadOwner(admin: unknown, spaceId: string): Promise<string | null> {
+  type Q = {
+    from: (t: string) => {
+      select: (c: string) => {
+        eq: (k: string, v: string) => {
+          maybeSingle: () => Promise<{ data: { owner_profile_id?: string | null } | null }>
+          eq: (k: string, v: string) => {
+            eq: (k: string, v: string) => {
+              order: (k: string, o: { ascending: boolean }) => {
+                limit: (n: number) => Promise<{ data: { profile_id?: string | null }[] | null }>
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  const db = admin as Q
+  try {
+    const { data: space } = await db.from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle()
+    if (space?.owner_profile_id) return space.owner_profile_id
+    const { data: admins } = await db
+      .from('space_members')
+      .select('profile_id')
+      .eq('space_id', spaceId)
+      .eq('role', 'admin')
+      .eq('status', 'active')
+      .order('created_at', { ascending: true })
+      .limit(1)
+    return admins?.[0]?.profile_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Put a captured lead on the Space's pipeline: seed the Mode-preset stages if the Space has none,
  * then insert ONE open deal in the first open stage. Returns the deal id, or null when anything at
  * all goes wrong (including a Space whose pipeline cannot be seeded).
@@ -72,7 +112,9 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
     // label rather than ever being empty (title is NOT NULL on crm_deals).
     const title = name || email || 'Contact form enquiry'
 
-    const { data } = await (createAdminClient() as unknown as Loose)
+    const admin = createAdminClient()
+    const ownerId = await defaultLeadOwner(admin, spaceId)
+    const { data } = await (admin as unknown as Loose)
       .from('crm_deals')
       .insert([
         {
@@ -82,6 +124,8 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
           // joining contacts, so a deleted contact still leaves a legible card.
           contact_name: name || null,
           contact_id: contactId,
+          // Someone holds every new lead (SCAN-1385): the Space owner, else its first active admin.
+          owner_id: ownerId,
           stage_id: firstOpen?.id ?? null,
           status: 'open',
           source: input.source ?? null,

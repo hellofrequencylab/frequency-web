@@ -64,6 +64,8 @@ export function DealDetail({
   // A card's lane rides `source`. Default an untagged card to the Business-upsell lane so a saved card is
   // always in one lane (the board can then filter it).
   const [source, setSource] = useState(laneMeta(deal.source)?.id ?? PIPELINE_LANES[0]!.id)
+  // Who holds the deal (SCAN-1385). Picked from the Space team; '' is nobody yet.
+  const [owner, setOwner] = useState(deal.owner_id ?? '')
 
   // add-activity
   const [actKind, setActKind] = useState<CrmActivity['kind']>('note')
@@ -95,7 +97,8 @@ export function DealDetail({
     contact !== (deal.contact_name ?? '') ||
     value !== String(deal.value ?? 0) ||
     close !== (deal.expected_close_date ?? '') ||
-    source !== (laneMeta(deal.source)?.id ?? PIPELINE_LANES[0]!.id)
+    source !== (laneMeta(deal.source)?.id ?? PIPELINE_LANES[0]!.id) ||
+    owner !== (deal.owner_id ?? '')
 
   const field = 'px-2.5 py-1.5'
   const statusTone: StatusTone = deal.status === 'won' ? 'success' : deal.status === 'lost' ? 'danger' : 'info'
@@ -169,6 +172,7 @@ export function DealDetail({
                     value: Number(value) || 0,
                     expectedCloseDate: close || null,
                     source: source || null,
+                    ...(owner !== (deal.owner_id ?? '') ? { ownerId: owner || null } : {}),
                   }),
                 )
               }
@@ -211,6 +215,23 @@ export function DealDetail({
               ))}
             </Select>
           </label>
+          {team.length > 0 && (
+            <label className="flex flex-col gap-1 text-meta text-muted">
+              Who holds it
+              <Select value={owner} onChange={(e) => setOwner(e.target.value)}>
+                <option value="">Nobody yet</option>
+                {/* A holder from before the team list (e.g. the deal's creator) still shows as picked. */}
+                {deal.owner_id && !team.some((p) => p.profileId === deal.owner_id) && (
+                  <option value={deal.owner_id}>{deal.owner?.display_name ?? 'Current holder'}</option>
+                )}
+                {team.map((p) => (
+                  <option key={p.profileId} value={p.profileId}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
