@@ -242,9 +242,10 @@ async function nudgeOverdue(
   const to = new Date(now.getTime() + 86_400_000).toISOString()
   const { data: tasks, error } = await admin
     .from('crm_tasks')
-    .select('id, title, status, due_at, space_id, plan_id, assignee_profile_id')
+    .select('id, title, status, due_at, space_id, plan_id, deal_id, assignee_profile_id')
     .eq('status', 'open')
-    .not('plan_id', 'is', null)
+    // A Plan's to-do, or a pipeline follow-up on a deal (SCAN-1383). A bare standalone task stays out.
+    .or('plan_id.not.is.null,deal_id.not.is.null')
     .not('space_id', 'is', null)
     .gte('due_at', from)
     .lte('due_at', to)
@@ -257,15 +258,31 @@ async function nudgeOverdue(
   if (tasks.length === 0) return
   out.remaining += tasks.length >= limit ? 1 : 0
   await spaceFacts(admin, tasks.map((t) => t.space_id as string), now, spaces)
-  const planIds = [...new Set(tasks.map((t) => t.plan_id as string))]
-  const { data: plans } = await admin.from('space_plans').select('id, title, archived_at, owner_profile_id').in('id', planIds)
+  const planIds = [...new Set(tasks.map((t) => t.plan_id as string | null).filter(Boolean) as string[])]
+  const { data: plans } = planIds.length
+    ? await admin.from('space_plans').select('id, title, archived_at, owner_profile_id').in('id', planIds)
+    : { data: [] as { id: string; title: string; archived_at: string | null; owner_profile_id: string | null }[] }
   const live = (plans ?? []).filter((p) => !p.archived_at)
   const planTitle = new Map(live.map((p) => [p.id, p.title]))
   const planOwner = new Map(live.map((p) => [p.id, p.owner_profile_id as string | null]))
+  // A pipeline follow-up (SCAN-1383) reads its deal: the title names it, the owner hears when nobody
+  // holds it. A closed deal's follow-ups are not nudged.
+  const dealIds = [...new Set(tasks.filter((t) => !t.plan_id).map((t) => t.deal_id as string | null).filter(Boolean) as string[])]
+  const { data: deals } = dealIds.length
+    ? await admin.from('crm_deals').select('id, title, status, owner_id, space_id').in('id', dealIds)
+    : { data: [] as { id: string; title: string | null; status: string | null; owner_id: string | null; space_id: string | null }[] }
+  const openDeals = (deals ?? []).filter((d) => d.status === 'open')
+  const dealTitle = new Map(openDeals.map((d) => [d.id, (d.title ?? '').trim() || 'a deal']))
+  const dealOwner = new Map(openDeals.map((d) => [d.id, d.owner_id as string | null]))
+  const dealSpace = new Map(openDeals.map((d) => [d.id, d.space_id as string | null]))
 
   const bySpace = new Map<string, OverdueTask[]>()
   for (const t of tasks) {
-    const title = planTitle.get(t.plan_id as string)
+    const dealId = !t.plan_id ? ((t.deal_id as string | null) ?? null) : null
+    // A follow-up's deal must sit in the task's own Space; anything else is not this Space's lead.
+    const title = dealId
+      ? dealSpace.get(dealId) === t.space_id ? dealTitle.get(dealId) : undefined
+      : planTitle.get(t.plan_id as string)
     const space = spaces.get(t.space_id as string)
     if (title === undefined || !space?.notifyNow) continue
     const list = bySpace.get(space.id) ?? []
@@ -274,8 +291,10 @@ async function nudgeOverdue(
       title: t.title,
       planTitle: title,
       assigneeProfileId: t.assignee_profile_id,
-      // An unclaimed to-do (SCAN-1343) goes to the Plan's owner, else the Space's owner.
-      fallbackProfileId: planOwner.get(t.plan_id as string) ?? space.ownerProfileId ?? null,
+      // An unclaimed to-do (SCAN-1343) goes to the Plan's owner, else the Space's owner. An unclaimed
+      // follow-up goes to the deal's owner, else the Space's owner (SCAN-1383).
+      fallbackProfileId:
+        (dealId ? dealOwner.get(dealId) : planOwner.get(t.plan_id as string)) ?? space.ownerProfileId ?? null,
       dueDay: t.due_at ? t.due_at.slice(0, 10) : null,
       status: t.status,
     })
