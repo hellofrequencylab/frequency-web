@@ -437,6 +437,13 @@ export async function getSpaceTasks(spaceId: string, limit = 200): Promise<Space
   }
 }
 
+/** This Space's deal titles by id, for the calendar's pipeline follow-ups (SCAN-1380). Space-bound
+ *  and fail-safe (an empty map on any error), like every read here. */
+export async function getDealTitles(ids: readonly string[], spaceId: string): Promise<Map<string, string>> {
+  if (!spaceId) return new Map()
+  return resolveDealLabels([...new Set(ids)], spaceId)
+}
+
 /** Map a set of deal ids (within this Space) to their titles. Fail-safe to an empty map. The space
  *  filter is applied BEFORE the id `in`, so the read is `.eq('space_id', …).in('id', …)`. */
 async function resolveDealLabels(ids: string[], spaceId: string): Promise<Map<string, string>> {

@@ -9,6 +9,7 @@ import type { SpacePlan, PlanStage } from '@/lib/calendar/plans'
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { isOverdue } from '@/lib/crm/tasks-core'
 import { isPastPencil } from '@/lib/calendar/past-pencil'
+import { dealHref } from '@/lib/crm/deal-href'
 
 export interface WorkSpace {
   id: string
@@ -24,6 +25,8 @@ export interface WorkTodo {
   space: WorkSpace
   planId: string | null
   planTitle: string | null
+  /** True for a pipeline follow-up (SCAN-1380): the row opens its deal, not a Plan. */
+  isDealFollowUp?: boolean
   href: string
 }
 
@@ -79,6 +82,8 @@ export function buildWorkRollup(
   }[],
   viewerId: string,
   now: number = Date.now(),
+  /** The Frequency root Space, whose deals open on the Console Pipeline board (SCAN-1380). */
+  rootSpaceId: string | null = null,
 ): WorkRollup {
   const mine: WorkTodo[] = []
   const unassigned: WorkTodo[] = []
@@ -102,7 +107,8 @@ export function buildWorkRollup(
         space,
         planId: t.planId,
         planTitle: t.planId ? (planTitle.get(t.planId) ?? null) : null,
-        href: planHref(space.slug, t.planId),
+        isDealFollowUp: !t.planId && !!t.dealId,
+        href: !t.planId && t.dealId ? dealHref(t.dealId, space, rootSpaceId) : planHref(space.slug, t.planId),
       }
       if (t.assigneeProfileId === viewerId) mine.push(todo)
       else if (!t.assigneeProfileId) unassigned.push(todo)

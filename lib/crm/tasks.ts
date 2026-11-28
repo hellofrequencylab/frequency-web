@@ -46,6 +46,7 @@ type TaskRow = {
   created_at: string
   updated_at: string
   plan_id: string | null
+  deal_id?: string | null
   due_offset_days: number | null
   phase?: string | null
   est_minutes?: number | null
@@ -53,7 +54,7 @@ type TaskRow = {
 }
 
 const ROW_COLS =
-  'id, space_id, contact_id, assignee_profile_id, title, notes, due_at, status, created_by, created_at, updated_at, plan_id, due_offset_days, phase, est_minutes, start_minute'
+  'id, space_id, contact_id, assignee_profile_id, title, notes, due_at, status, created_by, created_at, updated_at, plan_id, deal_id, due_offset_days, phase, est_minutes, start_minute'
 
 /** The untyped query-builder shape listTasks chains over (crm_tasks is not in generated types yet). */
 interface TaskQuery {
@@ -80,6 +81,7 @@ export function mapTaskRow(r: TaskRow): CrmTask {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     planId: r.plan_id,
+    dealId: r.deal_id ?? null,
     dueOffsetDays: r.due_offset_days,
     phase: normalizePhase(r.phase),
     estMinutes: normalizeEstMinutes(r.est_minutes),

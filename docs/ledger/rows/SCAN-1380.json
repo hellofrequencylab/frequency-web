@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar/due-dates.ts",
     "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
   },
-  "detail": "FOUND 2026-11-28: deal follow-ups (crm_tasks, plan_id null, due_at set) already paint on the Space team calendar's To-dos layer through listDueDateItems -> listTasksWithShared -> listTasks, and appear in /admin/work. But ROW_COLS in lib/crm/tasks.ts does not select deal_id, so CrmTask has no deal, and dueTaskToCalendarItem prints a bare 'To-do' with notes null. A teammate sees 'Call Sam' on Tuesday with no way to tell which lead it is or open it. Fix: select deal_id, carry the deal title, label the chip 'Follow-up' with the deal name, link to /admin/crm/pipeline/<id> (staff) from the chip and the Work row.",
+  "detail": "FOUND 2026-11-28: deal follow-ups (crm_tasks, plan_id null, due_at set) already paint on the Space team calendar's To-dos layer through listDueDateItems -> listTasksWithShared -> listTasks, and appear in /admin/work. But ROW_COLS in lib/crm/tasks.ts does not select deal_id, so CrmTask has no deal, and dueTaskToCalendarItem prints a bare 'To-do' with notes null. A teammate sees 'Call Sam' on Tuesday with no way to tell which lead it is or open it. Fix: select deal_id, carry the deal title, label the chip 'Follow-up' with the deal name, link to /admin/crm/pipeline/<id> (staff) from the chip and the Work row.\n\nDONE 2026-11-28: crm_tasks reads carry deal_id. On the team calendar a follow-up's chip reads 'Follow-up', its preview says 'Follow-up for <deal>' and has an 'Open deal' button. In Work the row reads 'Pipeline follow-up' and opens the deal. Frequency's deals open on /admin/crm/pipeline/<id>, any other Space's on its CRM Pipeline view (lib/crm/deal-href.ts). The deal title read is bound to the Space (getDealTitles).",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1380",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

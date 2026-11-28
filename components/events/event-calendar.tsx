@@ -1800,6 +1800,12 @@ export function CalendarPreview({
               Edit
             </button>
           )}
+          {!isEvent && item.dealHref && (
+            <Link href={item.dealHref} className={buttonClasses('primary', 'sm')}>
+              Open deal
+              <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </Link>
+          )}
           {isEvent &&
             (item.editHref ? (
               <>

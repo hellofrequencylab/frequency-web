@@ -36,5 +36,5 @@ export async function loadWorkRollup(profileId: string): Promise<{ rollup: WorkR
       return { space, plans, tasks, pencilDays, todayKey: dayKeyIn(HOME_TZ) }
     }),
   )
-  return { rollup: buildWorkRollup(input, profileId), spaces: shown }
+  return { rollup: buildWorkRollup(input, profileId, Date.now(), rootId), spaces: shown }
 }

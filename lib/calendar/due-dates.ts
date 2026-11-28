@@ -8,6 +8,9 @@ export interface PlanDueTask {
   title: string
   dueAt: string
   planId: string | null
+  /** A pipeline follow-up (SCAN-1380): its deal's title and where the deal opens. */
+  dealTitle?: string | null
+  dealHref?: string | null
 }
 
 export function dueTaskToCalendarItem(task: PlanDueTask): CalendarEvent | null {
@@ -19,7 +22,7 @@ export function dueTaskToCalendarItem(task: PlanDueTask): CalendarEvent | null {
     slug: `todo-${task.id}`,
     title: task.title,
     dayKey,
-    timeLabel: 'To-do',
+    timeLabel: task.dealHref ? 'Follow-up' : 'To-do',
     whenLabel: dayKey,
     startInstantIso: new Date(due).toISOString(),
     location: null,
@@ -27,7 +30,8 @@ export function dueTaskToCalendarItem(task: PlanDueTask): CalendarEvent | null {
     coverUrl: null,
     isCancelled: false,
     layer: 'todos',
-    notes: task.planId ? 'Plan to-do' : null,
+    notes: task.planId ? 'Plan to-do' : task.dealHref ? `Follow-up for ${task.dealTitle?.trim() || 'a deal'}` : null,
+    dealHref: task.dealHref ?? null,
   }
 }
 

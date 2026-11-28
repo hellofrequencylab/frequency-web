@@ -35,7 +35,7 @@ function TodoRows({ todos }: { todos: WorkTodo[] }) {
           key={t.id}
           href={t.href}
           title={t.title}
-          context={t.planTitle ? `${t.space.name} · ${t.planTitle}` : t.space.name}
+          context={t.planTitle ? `${t.space.name} · ${t.planTitle}` : t.isDealFollowUp ? `${t.space.name} · Pipeline follow-up` : t.space.name}
           trailing={
             t.overdue ? (
               <Badge tone="danger">Overdue</Badge>

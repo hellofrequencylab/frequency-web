@@ -82,3 +82,21 @@ describe('a Pencil whose dates all passed (SCAN-1340)', () => {
     expect(r.datesPassed).toBe(1)
   })
 })
+
+describe('a pipeline follow-up (SCAN-1380)', () => {
+  it('opens its deal, on the Console board for Frequency and the CRM Pipeline elsewhere', () => {
+    const r = buildWorkRollup(
+      [
+        { space: freq, plans: [], tasks: [task('f1', { assigneeProfileId: 'me', dealId: 'd1' })] },
+        { space: yoga, plans: [], tasks: [task('f2', { assigneeProfileId: 'me', dealId: 'd2' })] },
+      ],
+      'me',
+      NOW,
+      's-root',
+    )
+    const byId = new Map(r.mine.map((t) => [t.id, t]))
+    expect(byId.get('f1')?.href).toBe('/admin/crm/pipeline/d1')
+    expect(byId.get('f1')?.isDealFollowUp).toBe(true)
+    expect(byId.get('f2')?.href).toBe('/spaces/sunset-yoga/crm?view=pipeline')
+  })
+})
