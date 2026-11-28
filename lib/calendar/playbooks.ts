@@ -72,7 +72,7 @@ export const FRAMEWORK_ROLE_META: Record<FrameworkRole, { label: string; blurb: 
   success: { label: 'Success', blurb: 'Gets them to a first event and checks in after.' },
 }
 
-export function frameworkRole(value: unknown): FrameworkRole | null {
+function frameworkRole(value: unknown): FrameworkRole | null {
   return FRAMEWORK_ROLES.includes(value as FrameworkRole) ? (value as FrameworkRole) : null
 }
 
@@ -127,7 +127,7 @@ export function parseRoleHolders(raw: unknown): RoleHolders {
 }
 
 /** A to-do ready to be written onto a Plan: its words, its holder and its due day. */
-export interface FrameworkTodo {
+interface FrameworkTodo {
   title: string
   role: FrameworkRole | null
   assigneeProfileId: string | null
