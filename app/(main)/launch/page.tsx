@@ -25,6 +25,9 @@ import { loadInventory } from '@/lib/launch/inventory-io'
 import { overviewProgress } from '@/lib/launch/overview'
 import { loadKnownProfile } from '@/lib/launch/known-io'
 import { withOwnedSpace } from '@/lib/launch/adopt-io'
+import { getSpaceById } from '@/lib/spaces/store'
+import { planIntentFinish } from '@/lib/create-space/plan-intent'
+import { PlanIntentNote } from '@/components/launch/plan-intent-note'
 
 // /launch (VLS-10): the one home of the launch, and where every way in lands (lib/launch/destination.ts). With nothing
 // started yet it starts the launch. Then one of three things: where
@@ -72,10 +75,14 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
     )
   }
 
+  // The paid plan a /pricing card named, once the launch has made the Space (SCAN-1362): its billing page, never a charge.
+  const planFinish = launch.spaceId ? planIntentFinish(await getSpaceById(launch.spaceId)) : null
+
   if (view.kind === 'complete') {
     return (
       <FocusTemplate title="You're live" description="Your Spotlight, Space, site and list are up." width="narrow">
         <EmptyState variant="cleared" title="Your launch is done" description="Anything optional you skipped stays in your profile menu." />
+        {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}
       </FocusTemplate>
     )
   }
@@ -96,6 +103,7 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
         <div style={{ display: 'grid', gap: 20 }}>
           <LaunchClockSlot launchId={launch.id} ownerId={profileId} stages={progress.sections.map((s) => s.title)} stagesDone={progress.sections.filter((s) => s.state === 'done').length} done={progress.done} total={progress.total} />
           {justPublished ? <PublishedNote who={who} spotlightHref={spotlightRef ? `/spaces/${encodeURIComponent(spotlightRef)}/spotlight` : null} wentLive={wentLive(inventory.sections)} /> : null}
+          {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}
           <LaunchOverview sections={inventory.sections} who={who} nextHref={inFlowHref(view.href)} space={inventory.space} />
         </div>
       </FocusTemplate>

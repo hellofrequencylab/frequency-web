@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/create-space/door.ts",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: the plan cards link to /spaces/new?plan=business (lib/site.ts:240-252, lib/pricing/pricing-grid.ts:385). Signed out, the proxy sends that to /launch-your-business and lib/create-space/door.ts never reads plan. Signed in with LAUNCH_SYSTEM_ENABLED on (it is, production 2026-11-27), app/(main)/spaces/new/page.tsx:57-64 rebuilds the /launch/start query from niche and mode only. Someone who clicked Business finishes on a free Space with no prompt to buy. Fix: carry plan through door.ts and the launch start query, and open the plan step (or the billing page) at the end of the launch when it is set.",
+  "detail": "FOUND 2026-11-27: the plan cards link to /spaces/new?plan=business (lib/site.ts:240-252, lib/pricing/pricing-grid.ts:385). Signed out, the proxy sends that to /launch-your-business and lib/create-space/door.ts never reads plan. Signed in with LAUNCH_SYSTEM_ENABLED on (it is, production 2026-11-27), app/(main)/spaces/new/page.tsx:57-64 rebuilds the /launch/start query from niche and mode only. Someone who clicked Business finishes on a free Space with no prompt to buy. Fix: carry plan through door.ts and the launch start query, and open the plan step (or the billing page) at the end of the launch when it is set.\n\nDONE 2026-11-28: the paid plan now rides to the end. Signed in, /spaces/new adds plan to the /launch/start query and /launch/start keeps it in the fq_plan_intent cookie. Signed out, the proxy hands the query to /launch-your-business untouched; the builder reads it with doorArrival and sends it with all three hand-overs (email, Google, signed-in), which keep the cookie. When the launch makes the Space (Spotlight publish or review publish) the plan goes into createSpace as planIntent and the cookie is cleared. /launch then shows 'Start <plan>' linking to the Space's billing page on that plan, until the Space is on a paid plan. Nothing is charged without the owner's own checkout. lib/create-space/plan-intent.ts + plan-intent-io.ts, components/launch/plan-intent-note.tsx. createSpaceDoorHref (the page's own fallback) still does not add plan, as door.test.ts pins.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1362",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

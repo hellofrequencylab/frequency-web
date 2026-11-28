@@ -1,3 +1,4 @@
+import { paidPlanHint } from '@/lib/create-space/plan-intent'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { envFlag } from '@/lib/env/string'
@@ -60,7 +61,9 @@ export default async function NewSpacePage({
     if (launch) redirect(launchHomeHref({ signedIn: true }))
     const niche = nicheFromHint(params.niche) ?? nicheFromHint((await cookies()).get('fq_beta_seq')?.value)
     const launchStart = '/launch/start'
-    const query = new URLSearchParams({ new: '1', ...(niche ? { niche } : {}), ...(seed ? { mode: seed.mode } : {}) })
+    // The paid plan a /pricing card named rides on, so the launch can end on its billing page (SCAN-1362).
+    const plan = paidPlanHint(params.plan)
+    const query = new URLSearchParams({ new: '1', ...(plan ? { plan } : {}), ...(niche ? { niche } : {}), ...(seed ? { mode: seed.mode } : {}) })
     redirect(`${launchStart}?${query.toString()}`)
   }
 

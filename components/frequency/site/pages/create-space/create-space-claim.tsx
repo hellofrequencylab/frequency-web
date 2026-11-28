@@ -15,6 +15,7 @@ import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { claimWithEmail, claimWithGoogle, continueSignedIn } from '@/app/(marketing)/launch-your-business/actions'
 import { serializeDraft } from '@/lib/create-space/builder'
 import { browserZone } from '@/lib/create-space/lead'
+import { doorArrival } from '@/lib/create-space/door'
 import type { BuilderDraft } from '@/lib/create-space/builder'
 import { joinList } from '@/lib/create-space/preview-site'
 
@@ -58,10 +59,18 @@ interface SaveCardProps {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const subscribeZone = () => () => {}
 const serverZone = () => null
+/** The plan a /pricing card named (`?plan=`), sent with the hand-over so the launch can end on its billing page (SCAN-1362).
+ *  The server keeps only a paid plan it knows. */
+const browserPlan = () => {
+  const q = new URLSearchParams(window.location.search)
+  return doorArrival((k) => q.get(k)).plan ?? ''
+}
+const serverPlan = () => ''
 
 export function SaveCard({ draft, handle, siteName, kitLabel, coverSrc, trapped, onHandOver, onSaved, onNeedEmail }: SaveCardProps) {
   const viewer = useViewer()
   const zone = useSyncExternalStore(subscribeZone, browserZone, serverZone)
+  const plan = useSyncExternalStore(subscribeZone, browserPlan, serverPlan)
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
   // The invisible bot check (SEC-047). A token works once, so each send remounts the widget for a fresh one.
@@ -80,6 +89,7 @@ export function SaveCard({ draft, handle, siteName, kitLabel, coverSrc, trapped,
       data.set('draft', serializeDraft(draft))
       const tz = browserZone()
       if (tz) data.set('tz', tz)
+      if (plan) data.set('plan', plan)
       if (botToken) data.set(BOT_CHECK_FIELD, botToken)
       const res = await claimWithEmail(data)
       setBotToken('')
@@ -97,6 +107,7 @@ export function SaveCard({ draft, handle, siteName, kitLabel, coverSrc, trapped,
       data.set('draft', serializeDraft(draft))
       const tz = browserZone()
       if (tz) data.set('tz', tz)
+      if (plan) data.set('plan', plan)
       const res = await continueSignedIn(data)
       if (!res.ok) { setErr(res.error); return }
       onHandOver()
@@ -126,6 +137,7 @@ export function SaveCard({ draft, handle, siteName, kitLabel, coverSrc, trapped,
           <form action={claimWithGoogle} onSubmit={(e) => { if (trapped) { e.preventDefault(); onSaved({ email, keepBuildingHref: null }); return } }}>
             <input type="hidden" name="draft" value={serializeDraft(draft)} />
             <input type="hidden" name="tz" value={zone ?? ''} />
+            {plan ? <input type="hidden" name="plan" value={plan} /> : null}
             <button type="submit" className="cs-google" disabled={pending}>
               <GoogleMark />
               Save with Google
@@ -164,6 +176,8 @@ export function SavedCard({ draft, firstOffer, tools, saved, trapped }: SavedCar
       data.set('draft', serializeDraft(draft))
       const tz = browserZone()
       if (tz) data.set('tz', tz)
+      const plan = browserPlan()
+      if (plan) data.set('plan', plan)
       if (botToken) data.set(BOT_CHECK_FIELD, botToken)
       const res = await claimWithEmail(data)
       setBotToken('')

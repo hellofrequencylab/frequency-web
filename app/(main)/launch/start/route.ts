@@ -14,6 +14,7 @@ import { parseWizardResume } from '@/lib/launch/wizard-resume'
 import { ownedWizardEntry } from '@/lib/launch/entry-io'
 import { listOwnedSpaces } from '@/lib/launch/spaces-io'
 import { resolvePicker } from '@/lib/spaces/space-picker'
+import { rememberPlanIntent } from '@/lib/create-space/plan-intent-io'
 
 // /launch/start (VLS-07): where every "Get a Free Spotlight" button lands. The niche comes from `niche`, or from the
 // door or theme the button sat on (`utm_content`); anything that is not a known niche is dropped. No account is asked
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
   const rawNiche = q.get('niche') ?? q.get('utm_content')
   const seed = resolveOnboardingNicheSeed(rawNiche, q.get('mode'))
   const niche = seed?.niche ?? resolvePicker({ niche: rawNiche }).niche ?? null
+  // The paid plan a /pricing card named (SCAN-1362): kept until the launch makes the Space, which stores it.
+  await rememberPlanIntent(q.get('plan'))
 
   // The Theme Kit to start on: the button's ?kit=, else the one they last looked at (lib/create-space/last-kit.ts). Held
   // as the Spotlight answers' theme, which the launch prefills from. A kit the builder does not offer is dropped.
