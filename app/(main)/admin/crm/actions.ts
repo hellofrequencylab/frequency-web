@@ -123,10 +123,24 @@ export async function updateDeal(
     value?: number
     expectedCloseDate?: string | null
     source?: string | null
+    /** Who holds the deal (SCAN-1385): someone on the deal's Space team. Null clears it. */
+    ownerId?: string | null
   },
 ): Promise<ActionResult> {
   await requireCrm()
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  if (patch.ownerId !== undefined) {
+    // The id arrives from a browser, so it is checked against the deal's own Space team, the same
+    // people a follow-up can be handed to (SCAN-1379). Never trusted.
+    const owner = (patch.ownerId ?? '').trim() || null
+    if (owner) {
+      const { data: deal } = await db().from('crm_deals').select('space_id').eq('id', dealId).maybeSingle()
+      const spaceId = (deal as { space_id?: string | null } | null)?.space_id ?? null
+      const team = spaceId ? await listSpaceTeam(spaceId) : []
+      if (!team.some((p) => p.profileId === owner)) return fail('Pick someone on the team.')
+    }
+    row.owner_id = owner
+  }
   if (patch.title !== undefined) {
     if (!patch.title.trim()) return fail('A deal needs a title.')
     row.title = patch.title.trim()
