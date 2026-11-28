@@ -1,4 +1,4 @@
-// A REFUNDED ORDER OR DONATION TELLS BOTH SIDES (LIVE-2561).
+// A REFUNDED ORDER OR DONATION TELLS BOTH SIDES (LIVE-2563).
 //
 // LIVE-2551 made a refunded ticket tell the buyer and the host. The other two sales a Space makes
 // still went back in silence: a refunded shop order and a refunded donation changed a row, and the

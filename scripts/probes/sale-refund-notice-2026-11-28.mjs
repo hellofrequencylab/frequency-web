@@ -1,6 +1,6 @@
 // A refunded shop order or donation tells both sides (owner ask 2026-11-27: "We should be able to
 // easily manage and track"; project thread "Trace the House of Fates payment"). One row id per run:
-//   LIVE-2561  the order and donation refund recorders tell the payer and the seller once per sale
+//   LIVE-2563  the order and donation refund recorders tell the payer and the seller once per sale
 //              they flipped; a lost dispute recorded as a refund stays quiet.
 // Each check reads the code that decides the consequence (comments stripped).
 import { readFileSync } from 'node:fs'
@@ -17,7 +17,7 @@ const read = (f) => {
 }
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
-if (id === 'LIVE-2561') {
+if (id === 'LIVE-2563') {
   const checkout = code(read('lib/commerce/checkout.ts'))
   const full = checkout.slice(checkout.indexOf('async function recordFullCommerceRefund('), checkout.indexOf('async function unwindFullCommerceRefund('))
   if (!full.includes('if (notify) await notifyOrderRefund(row.id)')) bad.push('a refunded order tells nobody')

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// LIVE-2561: a refunded shop order or donation tells whoever paid (email) and whoever was paid (bell
+// LIVE-2563: a refunded shop order or donation tells whoever paid (email) and whoever was paid (bell
 // and email), once per sale.
 const m = vi.hoisted(() => ({
   insert: vi.fn(async (_row: Record<string, unknown>) => ({ error: null })),

@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-2561",
+  "id": "LIVE-2563",
   "title": "A refunded shop order or donation emails the payer and tells the seller by bell and email",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "Before: LIVE-2551 made a refunded ticket tell both sides, but a refunded shop order and a refunded donation still flipped a row and told nobody. The buyer or donor learned from their bank; the seller learned from a smaller payout.\n\nDONE 2026-11-28: recordFullCommerceRefund calls notifyOrderRefund, and recordSpaceDonationRefund calls notifyDonationRefund, once per row each one actually flipped, so a redelivered charge.refunded sends nothing. The payer gets an email (a member at their account address on the transactional gate; a guest order at the address they paid with unless it is suppressed) naming the sale, the amount and when a bank shows it. The seller (the Space's owner, else the member who sold it; nobody for Frequency's own sales) gets a bell and an email with a link to Orders. Emails carry a dedupe key per sale. A lost dispute, which records as a refund, passes notify:false because nobody refunded anything and the dispute notices cover it. Never throws. No migration.\n\nNOT HERE: a partial refund (a booking policy, a goodwill amount from the Stripe dashboard) does not flip the row and is not announced. A donation from a guest with no account has no stored address, so only the Space is told.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/sale-refund-notice-2026-11-28.mjs LIVE-2561",
+    "cmd": "node scripts/probes/sale-refund-notice-2026-11-28.mjs LIVE-2563",
     "note": "Passes while the consequence in the title holds."
   },
   "closed": "2026-11-28",

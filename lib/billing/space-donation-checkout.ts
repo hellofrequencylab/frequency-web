@@ -415,7 +415,7 @@ async function recordSpaceDonationRefund(paymentIntentId: string | null): Promis
       sourceId: row.id,
       idempotencyKey: `space-donation-refund:${row.id}`,
     }).catch(() => {})
-    // Flipped just now: the one time the donor and the Space hear of it (LIVE-2561). Never throws.
+    // Flipped just now: the one time the donor and the Space hear of it (LIVE-2563). Never throws.
     await notifyDonationRefund(row.id)
   }
 }

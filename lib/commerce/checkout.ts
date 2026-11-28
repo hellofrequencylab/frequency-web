@@ -1079,7 +1079,7 @@ export interface CommerceRefundOptions {
    *  releases it; a partial one arriving from the webhook alone (a dashboard goodwill refund) does not,
    *  because a partial refund by itself does not say the appointment was cancelled. */
   releaseBooking?: boolean
-  /** False keeps the refund notice quiet (LIVE-2561). A lost dispute records as a refund, but nobody
+  /** False keeps the refund notice quiet (LIVE-2563). A lost dispute records as a refund, but nobody
    *  refunded anything: the bank took it, and the dispute notices already said so. */
   notify?: boolean
 }
@@ -1171,7 +1171,7 @@ async function recordFullCommerceRefund(paymentIntentId: string, notify = true):
   for (const row of rows) {
     await unwindFullCommerceRefund(row, paymentIntentId)
     // The row flipped just now, so this is the one time the buyer and the seller hear of it
-    // (LIVE-2561). Never throws.
+    // (LIVE-2563). Never throws.
     if (notify) await notifyOrderRefund(row.id)
   }
 }
