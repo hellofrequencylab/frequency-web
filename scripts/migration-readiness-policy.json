@@ -6859,16 +6859,16 @@
           "headMode": "100644"
         },
         {
-          "file": "scripts/admin-client-baseline.txt",
+          "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "595856450e8926fe97f4c73110e37ebf50aa7dc25c0171c316315ceee0960309",
+          "sha256": "50753f512d704ad9d76140a0c5bcb19c8295121e698dccf820fb497d0ef629ac",
           "baseMode": "100644",
           "headMode": "100644"
         },
         {
-          "file": "scripts/check-schema-contract.mjs",
+          "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "ba319533bfc2841818cef5beee2bcc7af31778f55a8c896fa38f924e7a6c2fef",
+          "sha256": "595856450e8926fe97f4c73110e37ebf50aa7dc25c0171c316315ceee0960309",
           "baseMode": "100644",
           "headMode": "100644"
         },
