@@ -372,6 +372,12 @@ describe('the Founding Year checkout', () => {
     vi.useRealTimers()
   })
 
+  it('closes a Founding Year session after 35 minutes, so seat 150 cannot be sold twice from stale sessions (SCAN-1365)', async () => {
+    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
+    expect((last() as unknown as { expires_at?: number }).expires_at).toBe(NOW.getTime() / 1000 + 35 * 60)
+    vi.useRealTimers()
+  })
+
   it('charges Collective $990 today and keeps its Founding yearly price for the renewal', async () => {
     await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'year' })
     const s = last()

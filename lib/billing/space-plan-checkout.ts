@@ -40,6 +40,9 @@ import {
 import { recordFoundingYearFromSession } from './founding-year-record'
 import { founderSeatsTaken } from './founder-seats'
 
+/** How long a Founding Year checkout stays open (SCAN-1365). Just over Stripe's 30-minute minimum (room for clock skew), so the seat count is never much more than half an hour stale. */
+const FOUNDING_YEAR_SESSION_SECONDS = 35 * 60
+
 /** The per-plan enable flag for a space plan (must be ON, with billing live, to sell it). */
 const PLAN_FLAG: Record<SpacePlanKey, 'plan_business_enabled' | 'plan_nonprofit_enabled'> = {
   business: 'plan_business_enabled',
@@ -410,6 +413,10 @@ export async function createSpaceLoadoutCheckout(
     const fySession = await stripe.checkout.sessions.create({
       mode: 'subscription',
       line_items: [...lineItems, ...oneTime],
+      // SCAN-1365: the seat count above is read once, here. Stripe's default session lives 24 hours, so a
+      // dozen sessions opened at seat 149 could all complete. Thirty-five minutes (Stripe allows 30 at the least) keeps that
+      // window to the time it takes to pay; an expired session is simply opened again at the live count.
+      expires_at: Math.floor(Date.now() / 1000) + FOUNDING_YEAR_SESSION_SECONDS,
       ...(customer ? { customer } : { customer_email: ownerEmail }),
       client_reference_id: spaceId,
       metadata,
