@@ -8,7 +8,9 @@ import { withReturnPath } from '@/lib/events/return-path'
 export const PLAN_STAGES = ['pencil', 'plan', 'production'] as const
 export type PlanStage = (typeof PLAN_STAGES)[number]
 
-export const PLAN_TARGETS = ['event', 'journey', 'program', 'maintenance'] as const
+// 'client' is a client project opened from a pipeline deal (SCAN-1388). Like maintenance it has no
+// Studio to open: the Plan IS the work. Its link back to the deal lives in lib/crm/client-plan.ts.
+export const PLAN_TARGETS = ['event', 'journey', 'program', 'maintenance', 'client'] as const
 type PlanTargetKind = (typeof PLAN_TARGETS)[number]
 
 export interface PlanLink {
@@ -311,7 +313,7 @@ export interface PlanTargetHrefOpts {
 export interface PlanTargetDef {
   kind: PlanTargetKind
   label: string
-  /** Studio create path when this target has one. Null for maintenance. */
+  /** Studio create path when this target has one. Null for maintenance and client. */
   createHref: ((opts: PlanTargetHrefOpts) => string) | null
 }
 
@@ -350,6 +352,8 @@ export const PLAN_TARGET_DEFS: readonly PlanTargetDef[] = [
     createHref: ({ spaceSlug, planId }) => `/spaces/${spaceSlug}/settings/program?plan=${planId}`,
   },
   { kind: 'maintenance', label: 'Maintenance', createHref: null },
+  // A Client Plan is started from its deal (lib/crm/client-plan.ts), never from a Studio.
+  { kind: 'client', label: 'Client', createHref: null },
 ]
 
 export function planTargetDef(kind: string | null | undefined): PlanTargetDef {

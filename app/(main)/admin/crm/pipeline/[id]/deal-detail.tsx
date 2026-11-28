@@ -14,6 +14,7 @@ import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { StatusChip, Banner, type StatusTone } from '@/components/admin/status'
 import { DangerModal } from '@/components/admin/danger-modal'
+import { ClientPlanCard } from '@/components/crm/client-plan-panel'
 import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity } from '../../actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { formatMoney, type CrmStage, type CrmDeal, type CrmActivity } from '@/lib/crm/pipeline-core'
@@ -371,6 +372,11 @@ export function DealDetail({
           })}
         </ul>
       </div>
+
+      {/* Client Plan (SCAN-1388) */}
+      <section aria-label="Client Plan">
+        <ClientPlanCard dealId={deal.id} />
+      </section>
 
       {/* Danger */}
       <div className="flex justify-end">

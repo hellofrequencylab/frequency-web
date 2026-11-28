@@ -20307,8 +20307,10 @@ export type Database = {
       space_plans: {
         Row: {
           archived_at: string | null
+          contact_id: string | null
           created_at: string
           created_by: string | null
+          deal_id: string | null
           files: Json
           hold_until: string | null
           id: string
@@ -20324,8 +20326,10 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          contact_id?: string | null
           created_at?: string
           created_by?: string | null
+          deal_id?: string | null
           files?: Json
           hold_until?: string | null
           id?: string
@@ -20341,8 +20345,10 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          contact_id?: string | null
           created_at?: string
           created_by?: string | null
+          deal_id?: string | null
           files?: Json
           hold_until?: string | null
           id?: string
@@ -20358,10 +20364,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "space_plans_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "space_plans_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_plans_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "crm_deals"
             referencedColumns: ["id"]
           },
           {
