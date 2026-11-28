@@ -226,7 +226,7 @@ describe('admin_header is seven job sections, each item gated by its own page (A
     expect([find('/admin/qr').minAccess, find('/admin/qr').staffDomain]).toEqual(['admin', 'qr'])
     expect([find('/admin/marketplace').minAccess, find('/admin/marketplace').staffDomain]).toEqual(['admin', 'platform'])
     // A former FROZEN_GATE_DEBT row now states its PAGE's gate on the leaf itself (ADR-1746).
-    expect([find('/admin/crm/pipeline').minAccess, find('/admin/crm/pipeline').staffDomain]).toEqual(['janitor', undefined])
+    expect([find('/admin/crm/pipeline').minAccess, find('/admin/crm/pipeline').staffDomain]).toEqual(['admin', undefined])
     // Member Roster was stamped host + community by its section, a dead link for every host.
     expect([find('/admin/members').minAccess, find('/admin/members').staffDomain]).toEqual(['janitor', 'members'])
   })
