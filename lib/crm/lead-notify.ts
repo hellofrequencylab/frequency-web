@@ -39,7 +39,7 @@ interface LeadNotifyInput {
   spaceId: string
   spaceSlug: string
   spaceName: string
-  /** The Space's owner. Null means nobody to tell, and this becomes a no-op. */
+  /** The Space's owner. Null tells the Space's active team admins instead (SCAN-1382). */
   ownerProfileId: string | null
   /** The sealed CRM contact, or null when the Space's contact allowance refused a new one. The email
    *  still goes (the person is waiting for a reply); only the bell, which opens the contact, needs it. */
@@ -72,6 +72,32 @@ async function resolveOwner(admin: Admin, profileId: string): Promise<{ email: s
   }
 }
 
+/**
+ * Who hears about a new lead. The Space's owner when it has one. A Space with NO owner (the Frequency
+ * Space itself, an imported one) tells its active team admins instead (SCAN-1382, owner ruling
+ * 2026-11-28: "Both of you" for Frequency's own leads). Capped so a large team never fans out. A
+ * read error is the same as nobody.
+ */
+const ADMIN_RECIPIENT_CAP = 10
+async function leadRecipients(admin: Admin, spaceId: string, ownerProfileId: string | null): Promise<string[]> {
+  const owner = (ownerProfileId ?? '').trim()
+  if (owner) return [owner]
+  if (!spaceId) return []
+  try {
+    const { data } = await admin
+      .from('space_members')
+      .select('profile_id')
+      .eq('space_id', spaceId)
+      .eq('role', 'admin')
+      .eq('status', 'active')
+      .order('created_at', { ascending: true })
+      .limit(ADMIN_RECIPIENT_CAP)
+    return [...new Set(((data ?? []) as { profile_id: string | null }[]).map((r) => (r.profile_id ?? '').trim()).filter(Boolean))]
+  } catch {
+    return []
+  }
+}
+
 function clip(v: string | null | undefined, max: number): string {
   const t = (v ?? '').trim()
   return t.length > max ? `${t.slice(0, max - 1)}…` : t
@@ -84,12 +110,12 @@ function clip(v: string | null | undefined, max: number): string {
 export async function notifyOwnerOfContactLead(
   input: LeadNotifyInput,
 ): Promise<{ belled: boolean; emailed: boolean }> {
-  const owner = (input.ownerProfileId ?? '').trim()
-  // No owner means there is nobody to notify. The lead is still captured and still in the CRM; an
-  // ownerless Space is a real state (an unclaimed / imported Space), not an error.
-  if (!owner) return { belled: false, emailed: false }
-
   const admin = createAdminClient()
+  const recipients = await leadRecipients(admin, input.spaceId, input.ownerProfileId)
+  // Nobody to tell: no owner and no active team admin. The lead is still captured and still in the
+  // CRM; an unclaimed / imported Space is a real state, not an error.
+  if (recipients.length === 0) return { belled: false, emailed: false }
+
   const who = clip(input.fromName, 80) || clip(input.fromEmail, 120) || 'Someone'
   const preview = clip(input.message, PREVIEW_MAX)
   const crmUrl = `${APP_URL}/spaces/${input.spaceSlug}/crm`
@@ -97,7 +123,8 @@ export async function notifyOwnerOfContactLead(
   let belled = false
   // The bell opens the contact, so a message the allowance kept out of the CRM rings no bell.
   if (input.contactId) {
-    try {
+    for (const owner of recipients) {
+      try {
       // Mirrors the crm_inbound_reply bell (lib/crm/inbox.ts): the reference points at the CONTACT, so
       // the notification opens the person rather than a page they then have to search.
       await (
@@ -114,13 +141,15 @@ export async function notifyOwnerOfContactLead(
           body: `${who} sent a message through your contact form`,
         })
       belled = true
-    } catch {
-      /* best-effort: the lead is recorded regardless of the alert */
+      } catch {
+        /* best-effort: the lead is recorded regardless of the alert */
+      }
     }
   }
 
   let emailed = false
-  try {
+  for (const owner of recipients) {
+    try {
     const to = await resolveOwner(admin, owner)
     if (to) {
       await enqueueEmail(buildContactLeadEmail({
@@ -136,8 +165,9 @@ export async function notifyOwnerOfContactLead(
       }))
       emailed = true
     }
-  } catch {
-    /* best-effort: the bell and the CRM row both stand without the email */
+    } catch {
+      /* best-effort: the bell and the CRM row both stand without the email */
+    }
   }
 
   return { belled, emailed }
