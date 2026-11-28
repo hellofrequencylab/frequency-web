@@ -297,6 +297,33 @@ export async function recordContactInteraction(
   }
 }
 
+/**
+ * Record MANY keyed touches in one go (SCAN-1386: a campaign send lands on every recipient's
+ * timeline). Every row must carry an `idempotencyKey`; a keyless or invalid row is dropped, and a
+ * replay of a key is a no-op, so a re-run of the same send never doubles a touch. Written in chunks.
+ * FAIL-SAFE: returns how many rows were offered to the table, never throws.
+ */
+export async function recordContactInteractions(
+  inputs: readonly RecordInteractionInput[],
+  spaceId?: string | null,
+): Promise<number> {
+  const rows = inputs.flatMap((i) => {
+    const row = buildInteractionInsert(i, spaceId)
+    return row && row.idempotency_key ? [toDbInsert(row)] : []
+  })
+  let offered = 0
+  for (let i = 0; i < rows.length; i += 500) {
+    const chunk = rows.slice(i, i + 500)
+    try {
+      const { error } = await interactionsTable().upsert(chunk, { onConflict: 'idempotency_key', ignoreDuplicates: true })
+      if (!error) offered += chunk.length
+    } catch {
+      /* best-effort: a timeline write never breaks the send */
+    }
+  }
+  return offered
+}
+
 /** Filters for a timeline read. At least `ownerProfileId` (the personal timeline) is expected; a
  *  Studio read adds `spaceId`, a per-person read adds `subjectKind` + `subjectId`. */
 export interface ListInteractionsFilter {
