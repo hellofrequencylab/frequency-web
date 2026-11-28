@@ -173,6 +173,12 @@ describe('planTargetDef', () => {
     expect(planTargetDef('maintenance').createHref).toBeNull()
   })
 
+  it('knows a Client Plan, which is started from its deal and has no Studio (SCAN-1388)', () => {
+    expect(PLAN_TARGETS).toContain('client')
+    expect(planTargetDef('client').label).toBe('Client')
+    expect(planTargetDef('client').createHref).toBeNull()
+  })
+
   // ── THE DOORS OPEN (PROG-CAL8) ────────────────────────────────────────────────────────────────
   // Two of the four "Make it a Production" doors were dead for three days because every one of them
   // was handed the Space's UUID while their destinations resolve a SLUG. The failure was silent in

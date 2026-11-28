@@ -439,6 +439,7 @@
 # LIVE-1347: lib/ai/discovery-guidance-store.ts serves a strict-secret cron and stores only public guidance digests/status in the service-role-only platform_settings key. It has no user/tenant query or session-authorized surface.
 # lib/notifications/inapp.ts (added 2026-10-26, SCAN-1151): the 'inapp' outbox handler that writes the bell row. The caller is the QUEUE DRAIN (lib/queue/handlers.ts, run by the process-queue cron), so there is no session client to prefer and no cookie to run under. The row is addressed to ANOTHER member than whoever triggered it, and `notifications` has no insert policy for anybody. It writes exactly one `notifications` row from ids the router already gated (inapp_<category> switch, suppression, per-subject mute) and reads nothing.
 # lib/notifications/inbox-todos.ts (added 2026-11-25, SCAN-1347): the Inbox To-dos tab's read. crm_tasks has RLS on and NO client policy (see lib/crm/tasks.ts), so there is no session-client read to prefer. Every query is bound to the signed-in viewer's own profile id (from getMyProfileId, never a request): open to-dos assigned to them, plus open unclaimed to-dos on live Plans they own. It joins only those rows' Plan titles and Space id/slug/name, and writes nothing.
+# lib/crm/client-plan.ts (added 2026-11-28, SCAN-1388): the link between a pipeline deal and its Client Plan. crm_deals has RLS on and no client policy (lib/crm/pipeline.ts writes it with the admin client everywhere), and a Site Admin working the Frequency pipeline is not always a member of the Space the deal sits in, so the session client cannot start the Plan. Every call is behind the platform Pipeline's own staff gate (authorizeAction 'admin' in app/(main)/admin/crm/client-plan-actions.ts). It reads one deal by id, reads and inserts one space_plans row keyed to that deal and scoped to the deal's own space_id, and resolves that Space's slug. It lists nothing and takes no Space id from the request.
 # LIVE-1510 (the Circle page, new Circles design): three reads that the member session cannot serve, all behind the circle page's own member gate, all aggregate or already-visible-to-members. NOT a wider surface than the DAWN circle tab-facts / feed it replaces.
 #   lib/circles/page-facts.ts: the meetup "going" count and (only when the circle shows faces) first names of members going, the viewer's own RSVP, and the count of members who practiced this week; event_rsvps and practice_logs are RLS-readable only to their owner, the same case as lib/events/going-counts.ts. Circle meeting text, agreements and channel names are public circle fields. Writes nothing.
 #   lib/circles/circle-weeks.ts: per-week "did this circle meet quorum" over members' practice_logs for the Stats weeks strip. Reads profile_id and day only, returns booleans per week, never who practiced.
@@ -976,6 +977,7 @@ lib/crew/verify.ts
 lib/crm/capture-context.ts
 lib/crm/classification.ts
 lib/crm/client-notes.ts
+lib/crm/client-plan.ts
 lib/crm/contact-allowance.ts
 lib/crm/contact-consent.ts
 lib/crm/contacts-roster.ts
