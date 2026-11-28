@@ -6897,6 +6897,112 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5567,
+      "expiresAt": "2026-12-05T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346580000_playbook_frameworks.sql",
+          "sha256": "2992ef21871f8052d9fa04d415b434cb27dd26a6f11b543607fe23d755a453db"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/admin/crm/client-plan-actions.ts",
+          "status": "modified",
+          "sha256": "0a2fc5dc130e813827622d23353609fbfcf43779149ada215ca484a4bc5be2db",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/crm/client-plan-panel.tsx",
+          "status": "modified",
+          "sha256": "14ff0d8c1ceaa1e7e2f5b62953abe3de11b4949f82f425f2c1db92d6a172c989",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SCAN-1389.json",
+          "status": "modified",
+          "sha256": "31f81d7ffac511d16418b050e65093c6e1a6d9b4df7d17cd6b6b2f6200484788",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/playbooks.test.ts",
+          "status": "modified",
+          "sha256": "0c0d7da54714b37859bba253fcd9a7fdac99e3a83f8acc066c029150b5c5f0be",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/playbooks.ts",
+          "status": "modified",
+          "sha256": "0fbad8df9228effbb69f00f625825067980d67c42ca1d1a65f2d18351829ab80",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/deal-won.test.ts",
+          "status": "modified",
+          "sha256": "515fad15ff659ae3f3e497724045f6007a11291c445cb3cc2a12a9bd8bb7da11",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/deal-won.ts",
+          "status": "modified",
+          "sha256": "70afaf17300030f366f06ecfa47a52a80647dfb57ee522da4206decc675e84dd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/frameworks.ts",
+          "status": "added",
+          "sha256": "4c23109da11ebd7fa90b0270ca9793d36434baf6b95c9a58e99cac3706656073",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "7a537c95db545e06c10d04faf80150110278f485b571224ff9b5523ad2c919e7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "1cf1cf50e92f3b8dadf98b860c9e219b8161cd04434bd87b5b1121fa6be9813d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346580000_playbook_frameworks.sql",
+          "status": "added",
+          "sha256": "2992ef21871f8052d9fa04d415b434cb27dd26a6f11b543607fe23d755a453db",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/playbook_frameworks.test.sql",
+          "status": "added",
+          "sha256": "dd3b9911a018baa2ebdd3ecfacd779a6a083e5cf35b6f87a928455c4cc1377d4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
