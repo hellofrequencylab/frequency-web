@@ -95,9 +95,9 @@ interface FunnelFaq {
 export interface FunnelConfig {
   /** The /for/<slug> route (short slug, ADR-591). A SEARCH keyword, so it can be long. */
   slug: string
-  /** The funnel SEQUENCE slug this door starts (ADR-1238): the `/join?seq=<niche>` the Start free button
-   *  builds, and the key of NICHE_FUNNEL_DESTINATIONS that lands the finished operator in Create-a-Space
-   *  pre-seeded in the niche's Mode. This is the ONE bridge between the door vocabulary
+  /** The funnel SEQUENCE slug this door starts (ADR-1238): the key of NICHE_FUNNEL_DESTINATIONS, whose row the
+   *  Start free button links to directly, `/spaces/new?mode=<type>:<variant>`, so the operator lands in
+   *  Create-a-Space pre-seeded in the niche's Mode (SCAN-1378: the button no longer builds a /join sequence link). This is the ONE bridge between the door vocabulary
    *  (`coaches-and-healers`) and the funnel vocabulary (`coaches`); the Mode itself is declared once, on
    *  the destination row, never here. */
   niche: string
@@ -1064,11 +1064,11 @@ export function funnelStartDestination(config: FunnelConfig): FunnelDestination 
   return NICHE_FUNNEL_DESTINATIONS[config.niche]
 }
 
-/** The href every Start free button on a door renders (ADR-1238). A door whose niche has a destination row
- *  starts the niche's funnel sequence, `/join?seq=<niche>`: a signed-out visitor runs the induction with
- *  sign-up embedded and its completion lands them on that row's Space-create path; a signed-in member is
- *  sent straight to the same path. A door whose niche has NO row falls back to the Space directory, because
- *  the induction would otherwise end on the general Beta waitlist. PURE. */
+/** The href every Start free button on a door renders (ADR-1238). A door whose niche has a direct destination
+ *  row links straight to that row's Space-create path, `/spaces/new?mode=<type>:<variant>`; signed out, the
+ *  proxy opens the builder that needs no account with the same query (lib/create-space/door.ts). A door whose
+ *  niche has NO row falls back to the Space directory. PURE. (SCAN-1378: this used to describe a /join
+ *  sequence link the button stopped building.) */
 export function funnelStartHref(config: FunnelConfig): string {
   const destination = funnelStartDestination(config)
   return destination?.mode === 'direct' ? destination.url : FUNNEL_START_FALLBACK_HREF
