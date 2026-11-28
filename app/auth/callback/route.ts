@@ -14,6 +14,8 @@ import { callbackErrorCode } from '@/app/sign-in/errors'
 import { track } from '@/lib/analytics/track'
 import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { runGuestClaims } from '@/lib/auth/post-sign-in'
+import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
+import { runFirstAccountSetup } from '@/lib/auth/first-account'
 import {
   claimGuestOrdersOnSignIn,
   type OrderSessionClient,
@@ -85,6 +87,9 @@ export async function GET(request: Request) {
       // THE LAST-SIGN-IN HINT (ADR-1392): how this person came in, with a masked address, so the
       // sign-in page can point a returning member at the same door. Null when it cannot be read.
       let signInHint: string | null = null
+      // A brand-new account (SCAN-1361): set up once the destination is known, below. Null for a
+      // returning member, whose first touch and referral were settled when the account was made.
+      let newProfileId: string | null = null
 
       try {
         const { data: { user } } = await supabase.auth.getUser()
@@ -122,6 +127,7 @@ export async function GET(request: Request) {
             // THE ORDER LEG (LIVE-396), last, as in runPostSignInClaims: it attaches the guest's
             // Journey orders and names that Journey's welcome (PROG-GD5). Cast per ADR-246.
             orderLanding = await claimGuestOrdersOnSignIn(supabase as unknown as OrderSessionClient)
+            if (isNewAccount(user.created_at)) newProfileId = profile.id
           }
 
           // Read the funnel back through the SAME map that wrote it. `user_metadata` is
@@ -152,6 +158,12 @@ export async function GET(request: Request) {
       // behind `!hasExplicitNext`.
       const recovered = seatLanding ?? orderLanding ?? funnelLanding
       const destination = !hasExplicitNext && recovered ? recovered : next
+
+      // FIRST-ACCOUNT SETUP (SCAN-1361): a builder claim or a plain /sign-in makes an account too,
+      // and until now only the /join induction recorded where it came from and credited a scanned
+      // referral. The induction still does its own (it runs after this, with its answers), so an
+      // account headed into /join is left to it. Fail-safe: runFirstAccountSetup never throws.
+      if (newProfileId && !headedIntoInduction(destination)) await runFirstAccountSetup(newProfileId)
 
       const res = NextResponse.redirect(`${origin}${destination}`)
       res.cookies.delete(POST_LOGIN_COOKIE)

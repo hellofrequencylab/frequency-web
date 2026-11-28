@@ -7,6 +7,8 @@ const runGuestClaims = vi.fn(async () => null as string | null)
 const claimOrders = vi.fn(async () => null as string | null)
 vi.mock('@/lib/auth/post-sign-in', () => ({ runGuestClaims: (...a: unknown[]) => runGuestClaims(...(a as [])) }))
 vi.mock('@/lib/commerce/claim-guest-orders-on-sign-in', () => ({ claimGuestOrdersOnSignIn: () => claimOrders() }))
+const firstAccount = vi.fn(async (_id: string) => {})
+vi.mock('@/lib/auth/first-account', () => ({ runFirstAccountSetup: (id: string) => firstAccount(id) }))
 
 const { finishSignIn } = await import('./finish-sign-in')
 const { track } = await import('@/lib/analytics/track')
@@ -22,6 +24,7 @@ describe('finishSignIn', () => {
   beforeEach(() => {
     runGuestClaims.mockReset().mockResolvedValue(null)
     claimOrders.mockReset().mockResolvedValue(null)
+    firstAccount.mockReset()
   })
 
   it('runs the claims and the ledger row, and writes a password hint', async () => {
@@ -48,6 +51,17 @@ describe('finishSignIn', () => {
   it('refuses an off-site next and an unknown funnel', async () => {
     const out = await finishSignIn(client({ id: 'u', email: 'a@b.co', user_metadata: { funnel_seq: '../evil' } }), '//evil.com')
     expect(out.destination).toBe('/feed')
+  })
+
+  it('sets up a new account (SCAN-1361), but not a returning one or one headed into /join', async () => {
+    const fresh = new Date().toISOString()
+    await finishSignIn(client({ id: 'u', email: 'a@b.co', created_at: fresh }), null)
+    expect(firstAccount).toHaveBeenCalledWith('p1')
+    firstAccount.mockReset()
+    await finishSignIn(client({ id: 'u', email: 'a@b.co', created_at: '2026-01-01T00:00:00Z' }), null)
+    expect(firstAccount).not.toHaveBeenCalled()
+    await finishSignIn(client({ id: 'u', email: 'a@b.co', created_at: fresh }), '/join?seq=hosts')
+    expect(firstAccount).not.toHaveBeenCalled()
   })
 
   it('never throws on the login path', async () => {
