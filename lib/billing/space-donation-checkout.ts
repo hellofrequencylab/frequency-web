@@ -23,6 +23,7 @@
 // a Space on Business or above takes money (space_payments, lib/pricing/payments-gate.ts, outside the
 // grace window). Tips to a person stay open at 0% on every tier (lib/billing/tips.ts).
 
+import { notifyDonationRefund } from './sale-refund-notify'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe, appUrl } from './stripe'
@@ -414,6 +415,8 @@ async function recordSpaceDonationRefund(paymentIntentId: string | null): Promis
       sourceId: row.id,
       idempotencyKey: `space-donation-refund:${row.id}`,
     }).catch(() => {})
+    // Flipped just now: the one time the donor and the Space hear of it (LIVE-2561). Never throws.
+    await notifyDonationRefund(row.id)
   }
 }
 
