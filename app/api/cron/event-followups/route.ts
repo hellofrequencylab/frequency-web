@@ -28,6 +28,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { eventInstant } from '@/lib/time/zone'
 import { sendCredentialEmail, sendEventReplayEmail, sendMadeItEmail } from '@/lib/email'
+import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 import { issueAttendedForRun } from '@/lib/courses/credentials'
 import { runKeyOf } from '@/lib/events/run-series'
 import { courseHref } from '@/lib/courses/tracks'
@@ -160,6 +161,9 @@ async function handler(req: NextRequest) {
     }
     for (const [email, guest] of guests) {
       if (await isSuppressed(email)) continue
+      // THE CROSS-EMAIL CAP (SCAN-1364): a held note stays due, and the next hourly run inside the window retries it.
+      const guestCapKey = `made_it:${guestFollowUpKey(ev.id, email)}`
+      if ((await reserveLifecycleSend(admin, { recipient: email, kind: 'made_it', dedupeKey: guestCapKey })) !== 'reserved') continue
       try {
         await sendMadeItEmail({
           to: email,
@@ -173,6 +177,7 @@ async function handler(req: NextRequest) {
         })
         sent += 1
       } catch (err) {
+        await releaseLifecycleSend(admin, guestCapKey)
         log.error('cron.event_followups.send_failed', { eventId: ev.id, err: String(err) })
       }
     }
@@ -187,6 +192,7 @@ async function handler(req: NextRequest) {
       .limit(budget.items)
     for (const r of (memberRsvps ?? []) as { id: string; profile_id: string; approval_status: string | null }[]) {
       if (r.approval_status === 'pending' || budget.exhausted()) continue
+      let memberCapKey: string | null = null
       try {
         const { data: profile } = await admin
           .from('profiles')
@@ -197,6 +203,11 @@ async function handler(req: NextRequest) {
         const { data: { user } } = await admin.auth.admin.getUserById(profile.auth_user_id)
         if (!user?.email) continue
         if (!(await resolveSendGate(profile.id, 'email', 'events', { email: user.email })).allowed) continue
+        memberCapKey = `made_it:${memberMadeItKey(ev.id, profile.id)}`
+        if ((await reserveLifecycleSend(admin, { recipient: user.email, profileId: profile.id, kind: 'made_it', dedupeKey: memberCapKey })) !== 'reserved') {
+          memberCapKey = null
+          continue
+        }
         await sendMadeItEmail({
           to: user.email,
           name: profile.display_name,
@@ -209,6 +220,7 @@ async function handler(req: NextRequest) {
         })
         sent += 1
       } catch (err) {
+        if (memberCapKey) await releaseLifecycleSend(admin, memberCapKey)
         log.error('cron.event_followups.member_send_failed', { eventId: ev.id, err: String(err) })
       }
     }

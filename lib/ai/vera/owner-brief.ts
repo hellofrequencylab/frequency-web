@@ -25,6 +25,7 @@ import { buildTodayCards, type TodayCard } from '@/lib/ai/vera/today'
 import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
 import { completeText, AiUnavailableError } from '@/lib/ai/complete'
 import { palette } from '@/lib/theme/palette'
+import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
@@ -191,15 +192,29 @@ export async function sendOwnerBrief(
     })
     if (!gate.allowed) return { sent: false, reason: gate.reason }
 
+    // THE CROSS-EMAIL CAP LOG (SCAN-1364): the brief is logged with the other lifecycle email, so it shows in the send
+    // history and a second fire on the same UTC day dedupes on the key. It is cap-exempt (CAP_EXEMPT_KINDS, the owner's
+    // call 2026-11-28): never held, and never counted against the member emails this person also gets.
+    const capDb = createAdminClient()
+    const capKey = `owner_brief:${recipient.email.trim().toLowerCase()}:${now.toISOString().slice(0, 10)}`
+    const reservation = await reserveLifecycleSend(capDb, { recipient: recipient.email, profileId: recipient.profileId, kind: 'owner_brief', dedupeKey: capKey, now })
+    if (reservation === 'duplicate') return { sent: false, reason: 'frequency_cap' }
+    if (reservation !== 'reserved') return { sent: false, reason: 'error' }
+
     const unsubscribeUrl = buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipient.profileId, category: 'lifecycle' })
-    await enqueueEmail({
-      to: recipient.email,
-      subject: brief.subject,
-      html: ownerBriefEmailHtml(brief.html, unsubscribeUrl),
-      text: brief.text + `\nUnsubscribe or manage emails: ${unsubscribeUrl}\n`,
-      headers: listUnsubscribeHeaders(unsubscribeUrl),
-      tags: [{ name: OWNER_BRIEF_TAG, value: '1' }],
-    })
+    try {
+      await enqueueEmail({
+        to: recipient.email,
+        subject: brief.subject,
+        html: ownerBriefEmailHtml(brief.html, unsubscribeUrl),
+        text: brief.text + `\nUnsubscribe or manage emails: ${unsubscribeUrl}\n`,
+        headers: listUnsubscribeHeaders(unsubscribeUrl),
+        tags: [{ name: OWNER_BRIEF_TAG, value: '1' }],
+      })
+    } catch (e) {
+      await releaseLifecycleSend(capDb, capKey)
+      throw e
+    }
     return { sent: true, reason: 'ok' }
   } catch {
     return { sent: false, reason: 'error' }

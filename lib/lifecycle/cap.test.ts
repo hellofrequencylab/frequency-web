@@ -47,4 +47,9 @@ describe('capDecision for marketing (EMAIL-084)', () => {
   it('a campaign still obeys the daily cap after any lifecycle email', () => {
     expect(capDecision(now, 'campaign', [{ kind: 'nurture_step', sentAt: ago(2) }])).toMatchObject({ allowed: false, why: 'daily' })
   })
+  it('never holds the owner brief and never counts it against other emails', () => {
+    const briefs = [ago(1), ago(25), ago(49), ago(73)].map((sentAt) => ({ kind: 'owner_brief', sentAt }))
+    expect(capDecision(now, 'owner_brief', [{ kind: 'nurture_step', sentAt: ago(1) }, ...briefs])).toEqual({ allowed: true })
+    expect(capDecision(now, 'nurture_step', briefs)).toEqual({ allowed: true })
+  })
 })
