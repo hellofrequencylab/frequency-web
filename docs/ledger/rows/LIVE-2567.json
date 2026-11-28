@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2567",
+  "title": "Cancelling a paid booking refunds it: by the cancellation policy for the buyer, in full when the Space cancels",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Owner ask 2026-11-27 (project thread: Trace the House of Fates payment); audit /mnt/project-files/payments-audit/PAYMENTS-ORDERS-TICKETS-AUDIT-2026-11-27.md item 11"
+  },
+  "detail": "Before: cancelBooking flipped a paid booking to cancelled, reopened the slot and told both sides, and never touched the order. The deposit stayed charged until someone refunded the order by hand, and nothing said so. (The reverse direction already worked: refunding the order cancels the booking.)\n\nDONE 2026-11-28: after a confirmed booking cancels, cancelBooking reads its order_id and calls refundCommerceOrder. The buyer cancelling gets what the service's cancellation policy leaves them (the existing computed partial, or everything when there is no policy). A cancel by the Space, including an owner cancelling at their own Space, passes ignorePolicy and refunds everything still owed: a no-show fee is for a buyer who backs out late, never for one whose appointment was cancelled on them. A free booking has no order and nothing changes. A pending hold was never charged and is untouched. If the refund does not go through, the booking stays cancelled, the failure is logged in capitals with the order id, and the person cancelling is told to ask Frequency support. Paid booking deposits are still switched off in production, so this changes no live money today. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/booking-cancel-refund-2026-11-28.mjs LIVE-2567",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-28",
+  "wave": "W7"
+}
