@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2565",
+  "title": "A Space owner sees the next payout, the balance waiting and recent payouts on Get paid",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/admin/pages/economy/economy-body.tsx",
+    "ref": "Owner ask 2026-11-27 (project thread: Trace the House of Fates payment); audit /mnt/project-files/payments-audit/PAYMENTS-ORDERS-TICKETS-AUDIT-2026-11-27.md item 10"
+  },
+  "detail": "Before: the Get paid page (/spaces/<slug>/settings/payments) printed a dash for Next payout and had no payouts list, because the app keeps no payout ledger. A seller asking when their money arrives had to open Stripe's own dashboard.\n\nDONE 2026-11-28: getPayoutSummary (lib/billing/connect.ts) reads the owner's connected account live: the last six payouts and the balance (ready, and still clearing). The page fills Next payout with the amount and the day Stripe expects it, and lists recent payouts with Paid, On its way or Did not go through. Dates are read in UTC because Stripe stamps an arrival date at midnight UTC. The payout account is the owner's and can carry sales from outside this Space, so only the owner and staff are shown it; another manager keeps the empty value and the account is not read for them. A Stripe failure is logged and the page keeps its empty value. Read-only. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/space-payouts-2026-11-28.mjs LIVE-2565",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-28",
+  "wave": "W7"
+}

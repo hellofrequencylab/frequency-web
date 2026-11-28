@@ -418,3 +418,69 @@ export async function resyncConnectedAccounts(
 
   return { skipped: null, total, checked, changed, failed, remaining: Math.max(0, total - checked - failed) }
 }
+
+// ── What Stripe has paid out, and what is next (LIVE-2565) ───────────────────────────────────
+// The app keeps no payout ledger: Stripe pays a connected account on its own schedule, and until
+// now the only place to see a payout was Stripe's own dashboard. A seller asking "when does my
+// money arrive" had no answer on the page that is about getting paid.
+
+export interface PayoutLine {
+  id: string
+  amountCents: number
+  currency: string
+  /** The day Stripe expects the money in the bank, as a UTC date (ISO). */
+  arrivesOn: string
+  /** `on_the_way` covers Stripe's pending and in_transit; `failed` covers failed and canceled. */
+  state: 'paid' | 'on_the_way' | 'failed'
+}
+
+interface PayoutSummary {
+  /** The earliest payout still on its way, or null when none is scheduled. */
+  next: PayoutLine | null
+  /** The most recent payouts, newest first. */
+  recent: PayoutLine[]
+  /** Earned and cleared, waiting for the next payout. */
+  availableCents: number
+  /** Earned, still clearing with the card networks. */
+  pendingCents: number
+  currency: string
+}
+
+/** Stripe's payout rows as the page reads them. PURE. */
+export function toPayoutSummary(
+  payouts: { id: string; amount: number; currency: string; arrival_date: number; status: string }[],
+  balance: { available?: { amount: number; currency: string }[]; pending?: { amount: number; currency: string }[] },
+): PayoutSummary {
+  const recent: PayoutLine[] = payouts.map((p) => ({
+    id: p.id,
+    amountCents: p.amount,
+    currency: p.currency,
+    arrivesOn: new Date(p.arrival_date * 1000).toISOString(),
+    state: p.status === 'paid' ? 'paid' : p.status === 'pending' || p.status === 'in_transit' ? 'on_the_way' : 'failed',
+  }))
+  const onTheWay = recent.filter((p) => p.state === 'on_the_way').sort((a, b) => a.arrivesOn.localeCompare(b.arrivesOn))
+  const currency = balance.available?.[0]?.currency ?? balance.pending?.[0]?.currency ?? recent[0]?.currency ?? 'usd'
+  const sum = (rows?: { amount: number; currency: string }[]) =>
+    (rows ?? []).filter((r) => r.currency === currency).reduce((n, r) => n + r.amount, 0)
+  return { next: onTheWay[0] ?? null, recent, availableCents: sum(balance.available), pendingCents: sum(balance.pending), currency }
+}
+
+/** The payee's recent payouts and balance, read from their connected account. Null when there is no
+ *  account, Stripe is off, or Stripe cannot be read: the page then shows its empty value. Never throws. */
+export async function getPayoutSummary(profileId: string | null): Promise<PayoutSummary | null> {
+  if (!stripe || !profileId) return null
+  try {
+    const { data, error } = await db().from('profiles').select('stripe_account_id').eq('id', profileId).maybeSingle()
+    if (error) throw new Error(error.message)
+    const accountId = (data as { stripe_account_id: string | null } | null)?.stripe_account_id
+    if (!accountId) return null
+    const [payouts, balance] = await Promise.all([
+      stripe.payouts.list({ limit: 6 }, { stripeAccount: accountId }),
+      stripe.balance.retrieve({}, { stripeAccount: accountId }),
+    ])
+    return toPayoutSummary(payouts.data, balance)
+  } catch (err) {
+    console.error('[connect] payout summary read failed; the page shows no payouts', { profileId, err })
+    return null
+  }
+}

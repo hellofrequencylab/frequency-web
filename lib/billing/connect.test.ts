@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { toStatus } from './connect'
+import { toStatus, toPayoutSummary } from './connect'
 
 // `toStatus` is the pure derivation the UI and webhook both rely on: it maps the
 // mirrored Stripe flags into onboarded/ready. Lock its truth table down.
@@ -179,5 +179,36 @@ describe('the Connect column list stays bound to the real schema', () => {
     expect(known.has('email')).toBe(false) // the column that started this
 
     expect(selected.filter((c) => !known.has(c))).toEqual([])
+  })
+})
+
+// LIVE-2565: Stripe's payout rows as the Get paid page reads them.
+describe('toPayoutSummary', () => {
+  const day = (iso: string) => Date.parse(iso) / 1000
+  it('names the earliest payout still on its way as the next one', () => {
+    const s = toPayoutSummary(
+      [
+        { id: 'po_3', amount: 900, currency: 'usd', arrival_date: day('2026-12-03T00:00:00Z'), status: 'pending' },
+        { id: 'po_2', amount: 4400, currency: 'usd', arrival_date: day('2026-12-01T00:00:00Z'), status: 'in_transit' },
+        { id: 'po_1', amount: 12000, currency: 'usd', arrival_date: day('2026-11-20T00:00:00Z'), status: 'paid' },
+      ],
+      { available: [{ amount: 300, currency: 'usd' }], pending: [{ amount: 2500, currency: 'usd' }] },
+    )
+    expect(s.next?.id).toBe('po_2')
+    expect(s.next?.arrivesOn).toBe('2026-12-01T00:00:00.000Z')
+    expect(s.recent.map((p) => p.state)).toEqual(['on_the_way', 'on_the_way', 'paid'])
+    expect(s).toMatchObject({ availableCents: 300, pendingCents: 2500, currency: 'usd' })
+  })
+  it('has no next payout when everything is paid or failed, and never calls a failed one paid', () => {
+    const s = toPayoutSummary(
+      [
+        { id: 'po_2', amount: 100, currency: 'usd', arrival_date: day('2026-11-21T00:00:00Z'), status: 'failed' },
+        { id: 'po_1', amount: 100, currency: 'usd', arrival_date: day('2026-11-20T00:00:00Z'), status: 'canceled' },
+      ],
+      {},
+    )
+    expect(s.next).toBeNull()
+    expect(s.recent.map((p) => p.state)).toEqual(['failed', 'failed'])
+    expect(s).toMatchObject({ availableCents: 0, pendingCents: 0 })
   })
 })
