@@ -27,6 +27,7 @@ import { coursePageSchema, loadCoursePage } from '@/lib/courses/course-page'
 import { LIBRARY_NAME } from '@/lib/courses/tracks'
 import { FrequencyBusinessOfCommunity } from '@/components/frequency/site/pages/courses/business-of-community'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
+import { runCopy } from '@/lib/courses/run-copy'
 
 export const revalidate = 3600
 
@@ -97,7 +98,7 @@ export default async function BusinessOfCommunityPage() {
           <BlockRender config={platformConfig} data={data} />
         </>
       ) : (
-        <FrequencyBusinessOfCommunity />
+        <FrequencyBusinessOfCommunity run={runCopy(course?.context.sessions ?? [], 4)} />
       )}
     </>
   )
