@@ -2,6 +2,7 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { closeDealAsWon, findOpenDealForPayer } from '@/lib/crm/pipeline'
 import { loadRootSpaceId } from '@/lib/spaces/store'
+import { startFrameworkForWonDeal } from '@/lib/crm/frameworks'
 
 // WINNING A DEAL (SCAN-1387).
 //
@@ -21,10 +22,10 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 //
 // EVERYTHING HERE IS BEST-EFFORT. A payment settles whether or not a deal moves, so no path throws.
 
-/** What follows a won deal. The seam the client-project framework hooks into (SCAN-1389): today it
- *  does nothing, on purpose, so winning a deal and starting its project stay one call apart. */
-async function afterDealWon(dealId: string): Promise<void> {
-  void dealId
+/** What follows a won deal: its Client Plan opens and fills from the Space's framework, each step
+ *  handed to the person in its role (SCAN-1389). Best-effort; the deal is won either way. */
+async function afterDealWon(dealId: string, by: string | null = null): Promise<void> {
+  await startFrameworkForWonDeal(dealId, by)
 }
 
 /**
@@ -39,7 +40,7 @@ export async function markDealWon(
   const won = await closeDealAsWon(dealId, opts)
   if (won) {
     try {
-      await afterDealWon(dealId)
+      await afterDealWon(dealId, opts.by ?? null)
     } catch {
       /* the deal is won either way */
     }
