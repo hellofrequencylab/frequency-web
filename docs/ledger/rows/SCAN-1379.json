@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/admin/crm/actions.ts",
     "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
   },
-  "detail": "FOUND 2026-11-28: addActivity (app/(main)/admin/crm/actions.ts:154-169) writes a deal follow-up into crm_tasks with deal_id, space_id and due_at but never assignee_profile_id, and deal-detail.tsx has no picker. The Inbox To-dos tab (SCAN-1347) and the overdue nudge read the assignee, so a deal follow-up reaches nobody. Fix: a 'Who' picker on the deal's task composer, choices from the deal's Space team (assigneeChoices in lib/calendar/shared-tasks-core.ts), default the deal owner. Prod 11-28: 0 crm_tasks without a Plan, so no backfill.",
+  "detail": "FOUND 2026-11-28: addActivity (app/(main)/admin/crm/actions.ts:154-169) writes a deal follow-up into crm_tasks with deal_id, space_id and due_at but never assignee_profile_id, and deal-detail.tsx has no picker. The Inbox To-dos tab (SCAN-1347) and the overdue nudge read the assignee, so a deal follow-up reaches nobody. Fix: a 'Who' picker on the deal's task composer, choices from the deal's Space team (assigneeChoices in lib/calendar/shared-tasks-core.ts), default the deal owner. Prod 11-28: 0 crm_tasks without a Plan, so no backfill.\n\nDONE 2026-11-28: the deal page's task composer has a 'Who does it' picker (the Frequency Space team via listSpaceTeam, default the deal owner, or Nobody yet). addActivity checks the pick against the deal's Space team before saving assignee_profile_id, and the timeline shows 'for <name>'. app/(main)/admin/crm/actions.follow-up.test.ts covers save, refuse, and nobody.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1379",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

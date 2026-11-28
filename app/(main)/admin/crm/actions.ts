@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
 import { authorizeAction } from '@/lib/admin/guard'
 import { loadRootSpaceId } from '@/lib/spaces/store'
+import { listSpaceTeam } from '@/lib/spaces/membership'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 
 // The CRM suite is a steward tool — hosts and up. Every action gates here, and
@@ -148,6 +149,8 @@ export async function addActivity(input: {
   kind: 'note' | 'call' | 'email' | 'meeting' | 'task'
   body: string
   dueAt?: string | null
+  /** Who does the follow-up (SCAN-1379): someone on the deal's Space team, or null for nobody yet. */
+  assigneeProfileId?: string | null
 }): Promise<ActionResult> {
   const me = await requireCrm()
   const body = input.body?.trim()
@@ -155,9 +158,18 @@ export async function addActivity(input: {
   if (input.kind === 'task') {
     // A task goes in crm_tasks, the one task table (HYG-251), on the deal's own Space.
     const { data: deal } = await db().from('crm_deals').select('space_id').eq('id', input.dealId).maybeSingle()
+    const spaceId = (deal as { space_id?: string | null } | null)?.space_id ?? null
+    // The holder must be on the deal's Space team, the same people the calendar and Inbox serve. The
+    // id arrives from a browser, so it is checked here, never trusted.
+    const assignee = (input.assigneeProfileId ?? '').trim() || null
+    if (assignee) {
+      const team = spaceId ? await listSpaceTeam(spaceId) : []
+      if (!team.some((p) => p.profileId === assignee)) return fail('Pick someone on the team.')
+    }
     const { error } = await db().from('crm_tasks').insert({
       deal_id: input.dealId,
-      space_id: (deal as { space_id?: string | null } | null)?.space_id ?? null,
+      space_id: spaceId,
+      assignee_profile_id: assignee,
       title: body || 'Task',
       status: 'open',
       due_at: input.dueAt || null,

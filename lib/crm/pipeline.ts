@@ -122,7 +122,7 @@ export async function getActivities(dealId: string, spaceId?: string): Promise<C
       ascending: false,
     }),
     scopeBySpace(
-      db().from('crm_tasks').select('id, deal_id, title, status, due_at, completed_at, updated_at, created_by, created_at').eq('deal_id', dealId),
+      db().from('crm_tasks').select('id, deal_id, title, status, due_at, completed_at, updated_at, created_by, created_at, assignee_profile_id').eq('deal_id', dealId),
       spaceId,
     ).order('created_at', { ascending: false }),
   ])
@@ -135,7 +135,9 @@ export async function getActivities(dealId: string, spaceId?: string): Promise<C
   const rows: Record<string, unknown>[] = [...((data as Record<string, unknown>[] | null) ?? []), ...taskRows].sort((a, b) =>
     String(b.created_at).localeCompare(String(a.created_at)),
   )
-  const people = await resolvePeople(rows.map((r) => r.created_by).filter(Boolean) as string[])
+  const people = await resolvePeople(
+    rows.flatMap((r) => [r.created_by, r.assignee_profile_id]).filter(Boolean) as string[],
+  )
   return rows.map((r) => ({
     id: r.id as string,
     deal_id: (r.deal_id as string) ?? null,
@@ -146,6 +148,7 @@ export async function getActivities(dealId: string, spaceId?: string): Promise<C
     created_by: (r.created_by as string) ?? null,
     created_at: r.created_at as string,
     author: r.created_by ? people.get(r.created_by as string) ?? null : null,
+    assignee: r.assignee_profile_id ? people.get(r.assignee_profile_id as string) ?? null : null,
   }))
 }
 
