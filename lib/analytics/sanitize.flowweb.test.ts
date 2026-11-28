@@ -8,3 +8,10 @@ describe('FlowWeb traffic keeps its source in GA4 (SCAN-1370)', () => {
     expect(pixelSafeAttributionQuery('?utm_source=flowweb&utm_medium=whatever')).toBe('')
   })
 })
+
+describe('Space intents stay off pixels (SCAN-1374)', () => {
+  it('drops intents from what GA4 receives', async () => {
+    const { pixelSafeProps } = await import('./sanitize')
+    expect(pixelSafeProps({ intents: 'bookings,events', kit: 'new-world' })).toEqual({ kit: 'new-world' })
+  })
+})
