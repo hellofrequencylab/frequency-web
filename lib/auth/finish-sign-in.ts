@@ -5,6 +5,7 @@ import { track } from '@/lib/analytics/track'
 import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { runGuestClaims } from '@/lib/auth/post-sign-in'
 import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
+import { pendingInductionLanding } from '@/lib/auth/pending-induction'
 import { runFirstAccountSetup } from '@/lib/auth/first-account'
 import { claimGuestOrdersOnSignIn, type OrderSessionClient } from '@/lib/commerce/claim-guest-orders-on-sign-in'
 
@@ -77,6 +78,9 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
       if (typeof seq === 'string' && Object.prototype.hasOwnProperty.call(FUNNELS, seq)) {
         funnelLanding = `/join?seq=${encodeURIComponent(seq)}`
       }
+      // A /join entry account whose link opened in another browser (SCAN-1363): finish the induction, which
+      // beats re-asking the funnel. A fixed path; the flag is only ever read as `=== true`.
+      funnelLanding = pendingInductionLanding(user) ?? funnelLanding
     }
   } catch {
     // Swallowed on purpose. See FAIL-SAFE above.
