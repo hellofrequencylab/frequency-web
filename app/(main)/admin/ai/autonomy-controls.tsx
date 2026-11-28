@@ -150,6 +150,12 @@ export function AutonomyControls({ data }: { data: AutonomyControlsData }) {
                 {data.enabled ? 'On' : 'Off'}
               </StatusChip>{' '}
               <span className="text-subtle">also the global kill switch</span>
+              {data.dateReached ? null : (
+                <>
+                  {' '}
+                  <span className="text-subtle">Held until 1 February 2027 in code, so nothing sends before then.</span>
+                </>
+              )}
             </span>
           </div>
         </div>
