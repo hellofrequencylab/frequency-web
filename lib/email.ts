@@ -255,7 +255,10 @@ export async function sendWelcomeEmail(params: {
     subject: `Welcome to Frequency, ${displayName}`,
     html:    welcomeHtml({ displayName, inviterName: inviterName ?? null }),
     text:    welcomeText({ displayName, inviterName: inviterName ?? null }),
-  })
+  // ONE WELCOME PER ADDRESS (SCAN-1371): both induction finishers (/join and the legacy /onboarding)
+  // send it, and a retried finish re-runs the send. The key is unique on the queue, so a second
+  // enqueue for the same address does not land.
+  }, { dedupeKey: `welcome:${to.trim().toLowerCase()}` })
 }
 
 // ── Invite email ──────────────────────────────────────────────────────────────
