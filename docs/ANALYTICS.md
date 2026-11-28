@@ -248,6 +248,7 @@ Every key action in the member journey emits a named event. Initial set:
 | `qr.referral_activated` | a referred member activates and the referrer is credited | referrer |
 | `commerce.checkout_started` | a buyer pressed Buy or Get ticket | kind |
 | `commerce.purchase` | a Checkout Session settled paid (webhook) | kind, value, currency, transaction_id |
+| `commerce.trial_started` | a Space plan Checkout Session completed with nothing due today (webhook, SCAN-1366) | kind, plan, transaction_id |
 | `shop.order_completed` | a commerce_order session settled paid (writer for the shop vertical) | kind, value, currency, transaction_id |
 | `space.spotlight_published` | a Space publishes its Spotlight from the console (first-party only) | spaceId |
 | `space.website_published` | a Space switches its website on (first-party only) | spaceId |

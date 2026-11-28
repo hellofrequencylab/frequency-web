@@ -93,7 +93,7 @@ import {
 import { recordTransferCreated, recordTransferReversed } from '@/lib/commerce/transfers'
 import { recordDomainPurchaseFromSession, abandonDomainPurchaseFromSession } from '@/lib/sites/domain-purchase'
 import { track } from '@/lib/analytics/track'
-import { purchaseConversionFromSession } from '@/lib/analytics/purchase'
+import { purchaseConversionFromSession, trialStartFromSession } from '@/lib/analytics/purchase'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -243,6 +243,9 @@ export async function POST(req: Request) {
         })
       }
     }
+    // SCAN-1366: a Space plan trial completes with nothing paid, so it is counted as its own event.
+    const trial = trialStartFromSession(s)
+    if (trial) await track(trial.event, trial.props, trial.actorProfileId, { idempotencyKey: trial.idempotencyKey }).catch(() => false)
   }
 
   // A transient handler failure must NOT leave the claim row behind (the next Stripe retry

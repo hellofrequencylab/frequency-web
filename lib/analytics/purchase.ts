@@ -67,3 +67,30 @@ export function purchaseConversionFromSession(s: SessionLike): PurchaseConversio
     idempotencyKey: `commerce.purchase:${s.id}`,
   }
 }
+
+type TrialStart = {
+  event: 'commerce.trial_started'
+  props: Record<string, unknown>
+  actorProfileId: string | null
+  idempotencyKey: string
+}
+
+/**
+ * SCAN-1366: a Space plan session that completes with payment_status 'no_payment_required' is a trial start.
+ * purchaseConversionFromSession rightly ignores it (nothing was paid), which left the first sale of the business
+ * unmeasured between the Upgrade click and the first invoice. Null for anything else. Pure.
+ */
+export function trialStartFromSession(s: SessionLike): TrialStart | null {
+  if (s.payment_status !== 'no_payment_required') return null
+  if (!s.id) return null
+  const meta = s.metadata ?? {}
+  if (meta.kind !== 'space_plan') return null
+  const props: Record<string, unknown> = { kind: 'space_plan', transaction_id: s.id }
+  if (meta.plan) props.plan = meta.plan
+  return {
+    event: 'commerce.trial_started',
+    props,
+    actorProfileId: actorFromSession(s, 'space_plan'),
+    idempotencyKey: `commerce.trial_started:${s.id}`,
+  }
+}
