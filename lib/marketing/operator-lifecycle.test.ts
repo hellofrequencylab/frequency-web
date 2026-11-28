@@ -29,9 +29,10 @@ vi.mock('@/lib/lifecycle/cap-io', () => ({
   },
 }))
 
-import { operatorDayDue, sendOperatorLifecycle } from './operator-lifecycle'
+import { inSendWindow, operatorDayDue, sendOperatorLifecycle } from './operator-lifecycle'
 
-const NOW = new Date('2026-10-22T12:00:00Z')
+// Noon Pacific, inside the owner-local send window (SCAN-1376). These Spaces carry no zone, so HOME_TZ applies.
+const NOW = new Date('2026-10-22T19:00:00Z')
 const ago = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString()
 
 function admin(spaces: unknown[]): SupabaseClient {
@@ -139,5 +140,27 @@ describe('smart days (next best step)', () => {
     state.inventory = undefined
     await sendOperatorLifecycle(admin([space('a', 3.2)]), { limit: 50, now: NOW })
     expect(state.enqueued[0].subject).toBe('Three days in. Invite your regulars.')
+  })
+})
+
+describe('the owner-local send window (SCAN-1376)', () => {
+  it('opens at 8:00 and closes at 20:00 in the Space zone', () => {
+    expect(inSendWindow(new Date('2026-11-28T15:59:00Z'), 'America/Los_Angeles')).toBe(false) // 7:59 Pacific
+    expect(inSendWindow(new Date('2026-11-28T16:00:00Z'), 'America/Los_Angeles')).toBe(true) // 8:00
+    expect(inSendWindow(new Date('2026-11-29T03:59:00Z'), 'America/Los_Angeles')).toBe(true) // 19:59
+    expect(inSendWindow(new Date('2026-11-29T04:00:00Z'), 'America/Los_Angeles')).toBe(false) // 20:00
+  })
+  it('reads the Space zone, and falls back to the home zone when it has none', () => {
+    const at = new Date('2026-11-28T00:00:00Z') // the old fixed send time
+    expect(inSendWindow(at, 'Europe/London')).toBe(false) // midnight in London
+    expect(inSendWindow(at, 'Asia/Tokyo')).toBe(true) // 9:00 in Tokyo
+    expect(inSendWindow(at, null)).toBe(true) // 16:00 Pacific
+  })
+  it('holds a due Space whose owner is asleep, for a later hour of the same day', async () => {
+    const night = new Date('2026-10-22T10:00:00Z') // 3:00 Pacific
+    const sleeping = { ...space('a', 1.1), created_at: new Date(night.getTime() - 1.1 * 86_400_000).toISOString() }
+    const r = await sendOperatorLifecycle(admin([sleeping]), { limit: 50, now: night })
+    expect(r).toEqual({ sent: 0, skipped: 1, failed: 0 })
+    expect(state.enqueued).toHaveLength(0)
   })
 })

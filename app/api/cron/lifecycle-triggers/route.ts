@@ -2,7 +2,9 @@
 // The clock is CRON_TIME_BUDGET_MS from lib/cron/budget.ts; app/api/cron/budget.test.ts checks the
 // declaration is applied, not merely written down.
 /**
- * Lifecycle trigger cron. Runs daily at midnight UTC via Vercel Cron.
+ * Lifecycle trigger cron. Runs hourly via Vercel Cron (SCAN-1376: the operator emails wait for the owner's local
+ * daytime, so one daily run would skip most zones). The member check-ins are claimed by their day flags, so
+ * an hourly run sends each one once, within the hour its day comes due.
  * For each active membership that hasn't received a Day 1 / 3 / 7 check-in
  * notification, creates an in-app notification (and optionally an email)
  * at the right interval after joining.

@@ -192,7 +192,7 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'hourly',
     freshByMinutes: 120,
-    jobs: ['journey-prompt', 'practice-lifecycle', 'event-followups', 'embed-posts', 'calendar-holds'],
+    jobs: ['journey-prompt', 'practice-lifecycle', 'event-followups', 'embed-posts', 'calendar-holds', 'lifecycle-triggers'],
     why: 'the daily Journey prompt at each member\'s local morning (ADR-1225); practice state transitions; the guest follow-up after a gathering (LIVE-802); the feed interest signal (LIVE-677)',
   },
   {
@@ -203,7 +203,6 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
       'embed-help',
       'embed-library',
       'tag-library',
-      'lifecycle-triggers',
       'quiet-reengage',
       'event-occurrences',
       'refresh-traits',

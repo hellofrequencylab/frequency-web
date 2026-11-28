@@ -1,5 +1,5 @@
 // The operator lifecycle send (LIVE-1141): a Space owner gets the day 1, 3 and 7 emails from lib/marketing/operator-emails.
-// Runs inside the daily lifecycle-triggers cron with that cron's own service-role client, so it adds no admin client of its
+// Runs inside the hourly lifecycle-triggers cron with that cron's own service-role client, so it adds no admin client of its
 // own. Idempotent twice over: a send is only due in the day after its mark,
 // and the outbox dedupes on the Space and the day. Every send passes the lifecycle send gate (preference, consent and
 // suppression in one decision), and one owner's failure never stops the next.
@@ -12,11 +12,23 @@ import { buildOperatorEmail, operatorFocus, OPERATOR_DAYS, type OperatorDay } fr
 import { loadInventory } from '@/lib/launch/inventory-io'
 import { nextBestStep, type NextBestStep } from '@/lib/launch/next-best-step'
 import { log } from '@/lib/log'
+import { hourInZone } from '@/lib/time/zone'
+import { HOME_TZ } from '@/lib/time/home-zone'
 
 const DAY_MS = 86_400_000
-/** A send is due for the day after its mark. The cron runs daily, so each Space lands in exactly one window per email,
- *  and the outbox key stops a re-run inside it. */
+/** A send is due for the day after its mark. The cron runs hourly, so each Space's day window holds a stretch of its
+ *  owner's daytime, and the outbox key stops a second send inside it. */
 const GRACE_DAYS = 1
+
+/** Owner-local hours an operator email may go out in: 8:00 to 19:59 (SCAN-1376). Before this the one daily run sent at
+ *  00:00 UTC, which is late afternoon in Pacific and the middle of the night in most other places. */
+const SEND_WINDOW = { startHour: 8, endHour: 20 } as const
+
+/** True when `now` falls inside the send window in the Space's own zone (HOME_TZ when it has none). Pure. */
+export function inSendWindow(now: Date, timeZone: string | null | undefined): boolean {
+  const hour = hourInZone(now, timeZone || HOME_TZ)
+  return hour >= SEND_WINDOW.startHour && hour < SEND_WINDOW.endHour
+}
 
 type OperatorSpaceRow = {
   id: string
@@ -27,6 +39,7 @@ type OperatorSpaceRow = {
   preferences?: { profileData?: { kind?: string | null; category?: string | null } | null } | null
   owner_profile_id: string | null
   created_at: string
+  time_zone?: string | null
 }
 
 /** The one email due for a Space of this age, or null. Pure. */
@@ -116,7 +129,7 @@ export async function sendOperatorLifecycle(
   const result: OperatorLifecycleResult = { sent: 0, skipped: 0, failed: 0 }
   const { data, error } = await admin
     .from('spaces')
-    .select('id, name, slug, type, mode_variant, preferences, owner_profile_id, created_at')
+    .select('id, name, slug, type, mode_variant, preferences, owner_profile_id, created_at, time_zone')
     .eq('status', 'active')
     .neq('type', 'root')
     .gte('created_at', since)
@@ -129,7 +142,8 @@ export async function sendOperatorLifecycle(
   }
   for (const space of (data ?? []) as OperatorSpaceRow[]) {
     const day = operatorDayDue((now.getTime() - new Date(space.created_at).getTime()) / DAY_MS)
-    if (!day) {
+    // Outside the owner's daytime the Space waits for a later hour of the same day window.
+    if (!day || !inSendWindow(now, space.time_zone)) {
       result.skipped++
       continue
     }
