@@ -50,7 +50,7 @@ function TodoRows({ todos }: { todos: WorkTodo[] }) {
 }
 
 export default async function WorkPage() {
-  const { profileId } = await requireAdmin('janitor')
+  const { profileId } = await requireAdmin('admin')
   const { rollup, spaces } = await loadWorkRollup(profileId)
   const { mine, unassigned, plans, counts, datesPassed } = rollup
 

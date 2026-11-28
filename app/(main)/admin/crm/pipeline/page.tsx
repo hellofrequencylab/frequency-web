@@ -19,7 +19,7 @@ import { PipelineBoard } from '../pipeline-board'
 export const dynamic = 'force-dynamic'
 
 export default async function PipelinePage() {
-  await requireAdmin('janitor')
+  await requireAdmin('admin')
 
   // Scope the platform board to the platform's own (root) Space, and seed its funnel once. Fail-safe: a
   // missing root id degrades to the unscoped read (exactly the pre-rescope behavior), never a crash.

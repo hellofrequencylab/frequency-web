@@ -10,7 +10,7 @@ export default async function NewPipelineCardPage() {
   // Same janitor gate as the board and detail pages: the /admin layout only enforces the
   // community-host floor, and getStages reads via the service-role client, so without this
   // a non-staff host could open the form (the write half re-gates, but the read is the leak).
-  await requireAdmin('janitor')
+  await requireAdmin('admin')
   const rootId = (await loadRootSpaceId()) ?? undefined
   const stages = await getStages(rootId)
   return (

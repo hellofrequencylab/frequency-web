@@ -12,7 +12,7 @@ export default async function PipelineCardPage({ params }: { params: Promise<{ i
   // Staff axis (web_role janitor, ADR-208), matching the board and the rest of the CRM domain. The
   // platform Pipeline reads scope to the root Space so a card, its stages, and its activity all resolve
   // from the same tenant the board shows.
-  await requireAdmin('janitor')
+  await requireAdmin('admin')
 
   const rootId = (await loadRootSpaceId()) ?? undefined
   // The standard entity cover (PROG-P5, ADR-1136), resolved here because DealDetail is a client

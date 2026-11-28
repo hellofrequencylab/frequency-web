@@ -12,13 +12,14 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 // writes go through the untyped admin client (crm_* tables aren't in the generated
 // types yet — same cast as lib/crm/pipeline.ts).
 async function requireCrm(): Promise<string> {
-  // The platform CRM is a STAFF tool: gate on the staff axis (web_role janitor, ADR-208),
-  // matching the CRM pages (deals / deal detail / contacts all require janitor). The old
+  // The platform CRM is a STAFF tool: gate on the staff axis (web_role admin or janitor, ADR-208),
+  // matching the Pipeline pages, which admit Site Admins too (SCAN-1381, owner ruling 2026-11-28:
+  // Feargal works the Frequency pipeline from the Console board). The old
   // `atLeastRole(community_role, 'host')` gate was the wrong axis both ways: it locked out
   // Executive Admins (web_role=janitor, community_role=member) from every write, and admitted
   // non-staff community hosts to these RLS-bypassing crm_* writes.
   const caller = await getCallerProfile()
-  return (await authorizeAction(caller, 'janitor')).id
+  return (await authorizeAction(caller, 'admin')).id
 }
 
 function db() {
