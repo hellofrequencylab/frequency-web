@@ -3,7 +3,8 @@ import {
   AUTONOMY_CATEGORY_LABEL,
   type AutonomyCategory,
   getAutonomyTuning,
-  isAutonomyEnabled,
+  autonomyDateReached,
+  isAutonomySwitchOn,
   isBreakerArmed,
   listAutonomyDecisions,
   type AutonomyDecisionRow,
@@ -11,8 +12,10 @@ import {
 import { countAutonomousSends, measureBounceComplaintRate } from '@/lib/ai/vera/circuit-breaker'
 
 export interface AutonomyControlsData {
-  /** Master autonomy switch (default OFF). */
+  /** Master autonomy switch as set (default OFF). */
   enabled: boolean
+  /** False until AUTONOMY_NOT_BEFORE: the switch can be on and still nothing sends (SCAN-1367). */
+  dateReached: boolean
   /** Circuit-breaker armed latch (default TRUE = armed). false = tripped, needs re-arm. */
   breakerArmed: boolean
   categories: { key: AutonomyCategory; label: string; enabled: boolean }[]
@@ -27,7 +30,7 @@ export interface AutonomyControlsData {
  *  error) so the panel always renders; the switches/tuning use their own fail-safe readers. */
 export async function getAutonomyControlsData(): Promise<AutonomyControlsData> {
   const [enabled, breakerArmed, tuning, decisions] = await Promise.all([
-    isAutonomyEnabled(),
+    isAutonomySwitchOn(),
     isBreakerArmed(),
     getAutonomyTuning(),
     listAutonomyDecisions(25),
@@ -48,6 +51,7 @@ export async function getAutonomyControlsData(): Promise<AutonomyControlsData> {
 
   return {
     enabled,
+    dateReached: autonomyDateReached(),
     breakerArmed,
     categories: AUTONOMY_CATEGORIES.map((key) => ({
       key,
