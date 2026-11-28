@@ -63,6 +63,7 @@ import { reconcileBundleSubscription } from '@/lib/billing/bundle-seats'
 import { grantBetaFounding } from '@/lib/billing/beta-founding'
 import { foundingPaymentSignal } from '@/lib/billing/founding-payment'
 import { recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
+import { dealWonOnPayment } from '@/lib/crm/deal-won'
 import { lapseFoundingStatus } from '@/lib/founding/status'
 import { persistAccount } from '@/lib/billing/connect'
 import { recordTipFromSession, abandonTipFromSession, recordTipRefundFromCharge } from '@/lib/billing/tips'
@@ -224,6 +225,10 @@ export async function POST(req: Request) {
     await recordDomainPurchaseFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
     await recordFoundingYearFromSession(s)
+    // SCAN-1387: a paid Frequency sale (Crew, a Space plan, a Founding Year) wins the payer's open
+    // deal on the Frequency pipeline. It no-ops on a Space's own sales, on an unpaid session and on a
+    // redelivery, and it never throws into settlement.
+    await dealWonOnPayment(s)
     // LIVE-348: the conversion. Recorded here, not on the buy click, because checkout
     // settles on Stripe (or an Elements form that never navigates). Idempotent per
     // session id so completed + async_payment_succeeded cannot double-count.

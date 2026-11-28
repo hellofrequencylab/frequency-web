@@ -8,6 +8,7 @@ import { authorizeAction } from '@/lib/admin/guard'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { markDealWon } from '@/lib/crm/deal-won'
 
 // The CRM suite is a steward tool — hosts and up. Every action gates here, and
 // writes go through the untyped admin client (crm_* tables aren't in the generated
@@ -89,8 +90,16 @@ export async function createDeal(input: {
 }
 
 export async function moveDeal(dealId: string, stageId: string): Promise<ActionResult> {
-  await requireCrm()
+  const me = await requireCrm()
   const kind = await stageKind(stageId)
+  // Won goes through the one place a deal is won (SCAN-1387), the same path a payment takes, so
+  // whatever follows a won deal runs for a click too. False means it was already won (a move between
+  // two won stages), which falls through to the plain move below.
+  if (kind === 'won' && (await markDealWon(dealId, { stageId, by: me }))) {
+    revalidatePath('/admin/growth')
+    revalidatePath(`/admin/crm/pipeline/${dealId}`)
+    return ok()
+  }
   const { error } = await db()
     .from('crm_deals')
     .update({
