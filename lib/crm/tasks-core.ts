@@ -70,6 +70,9 @@ export interface CrmTask {
   createdAt: string
   updatedAt: string
   planId: string | null
+  /** The deal a pipeline follow-up belongs to (SCAN-1380), or null for a Plan / standalone to-do.
+   *  Optional so a row built before it was read still satisfies the type. */
+  dealId?: string | null
   dueOffsetDays: number | null
   /** Stored phase, or null when it is derived from `dueOffsetDays` (see `taskPhase`). Optional so
    *  a row built before the calendar suite migration still satisfies the type. */
