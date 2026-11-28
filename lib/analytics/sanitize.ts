@@ -124,6 +124,8 @@ const PIXEL_SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'age_band',
   'ageband',
   'gender',
+  // What a Space is for, picked in the builder (createspace.offer, SCAN-1374): a Space intent is a persona signal.
+  'intents',
 ])
 
 /**

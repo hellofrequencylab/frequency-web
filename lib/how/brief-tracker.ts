@@ -1,6 +1,7 @@
 'use client'
 
 import { browserAllowsAnalytics, browserGoogleAllowed } from '@/lib/analytics/browser-policy'
+import { pixelSafeProps } from '@/lib/analytics/sanitize'
 import { cleanRef, type BriefEventName, type PrivatePage } from '@/lib/how/brief-events'
 
 // Engagement tracking for the /how brief. Readers are mostly signed out, so this posts to
@@ -63,7 +64,7 @@ export function startBriefTracker(root: HTMLElement, page: PrivatePage = '/build
     } catch { /* tracking never throws into the page */ }
   }
   const ga = (name: string, params: Props = {}) => {
-    try { if (browserGoogleAllowed()) window.gtag?.('event', name, params) } catch { /* ignore */ }
+    try { if (browserGoogleAllowed()) window.gtag?.('event', name, pixelSafeProps(params)) } catch { /* ignore */ }
   }
 
   // ── engaged time: only while visible and recently active ───────────────────
