@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1383",
+  "title": "An overdue deal follow-up nudges the person holding it, else the deal's owner",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar/hold-lapse.ts",
+    "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
+  },
+  "detail": "FOUND 2026-11-28: the overdue to-do sweep in lib/calendar/hold-lapse.ts reads crm_tasks with .not('plan_id','is',null), so a deal follow-up is never nudged even when someone holds it, and the SCAN-1343 fallback (Plan owner, else Space owner) has no Plan to read. Fix: include plan-less tasks with a deal_id; fall back to crm_deals.owner_id, else the Space team per SCAN-1382. Same once-per-person-per-day dedupe.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1383",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
