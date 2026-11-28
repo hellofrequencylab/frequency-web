@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/crm/pipeline.ts",
     "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
   },
-  "detail": "FOUND 2026-11-28: no money path reads crm_deals. A checkout, subscription or Founding Year prepay never touches an open deal, so Won is manual and 0 prod deals have ever been won. Fix: one hook from the paid-checkout path: the payer's open deal in that Space (by contact email or profile) moves to its won stage with value and a link to the order. Additive SQL: an order reference on crm_deals.",
+  "detail": "FOUND 2026-11-28: no money path reads crm_deals. A checkout, subscription or Founding Year prepay never touches an open deal, so Won is manual and 0 prod deals have ever been won. Fix: one hook from the paid-checkout path: the payer's open deal in that Space (by contact email or profile) moves to its won stage with value and a link to the order. Additive SQL: an order reference on crm_deals. DONE 2026-11-28, NO SQL after all: lib/crm/deal-won.ts is the one place a deal is won. dealWonOnPayment runs in the Stripe webhook's paid-checkout list (completed + async_payment_succeeded): a paid Frequency sale (Crew, or a Space plan including a Founding Year) wins the payer's open deal on the root Space, matched by profile, by the owner of the Space they bought for, or by contact email; it fills an empty value from the payment and leaves a note with the amount and the Stripe checkout id (the order reference lives in that note, so no column was added). A Space's own sales never close a Frequency deal. The Won button goes through markDealWon too, which is the seam SCAN-1389 hooks. Replay-safe: only a deal that is not already won moves.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1387",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

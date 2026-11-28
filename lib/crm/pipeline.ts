@@ -354,6 +354,106 @@ export async function getFirstOpenStage(spaceId: string): Promise<{ id: string; 
   }
 }
 
+// ── Winning a deal (SCAN-1387) ────────────────────────────────────────────────────────────────────
+// The table half of lib/crm/deal-won.ts. It lives here because this file already holds the CRM's
+// service-role client; deal-won.ts decides WHEN a deal is won and these two do the reads and writes.
+// Both are FAIL-SAFE: a miss or an error returns null / false, never throws (a payment must settle
+// whether or not a deal moves).
+
+/** The payer's OPEN deal in one Space: matched on their member profile, on the owner of the Space
+ *  they bought for, or on a contact with their email. The most recently touched one wins. */
+export async function findOpenDealForPayer(
+  spaceId: string,
+  payer: {
+    profileIds?: readonly (string | null | undefined)[]
+    email?: string | null
+    /** A Space the payer bought a plan for: its owner is the person. */
+    ownerOfSpaceId?: string | null
+  },
+): Promise<{ id: string; value: number; title: string } | null> {
+  if (!spaceId) return null
+  try {
+    const profileIds = new Set((payer.profileIds ?? []).filter((x): x is string => typeof x === 'string' && x.length > 0))
+    if (payer.ownerOfSpaceId) {
+      const { data } = await db().from('spaces').select('owner_profile_id').eq('id', payer.ownerOfSpaceId).maybeSingle()
+      const owner = (data as { owner_profile_id?: string | null } | null)?.owner_profile_id
+      if (owner) profileIds.add(owner)
+    }
+    const email = (payer.email ?? '').trim().toLowerCase()
+    let contactIds: string[] = []
+    if (email) {
+      const { data } = await db().from('contacts').select('id').eq('space_id', spaceId).eq('email', email).limit(5)
+      contactIds = ((data as { id: string }[] | null) ?? []).map((c) => c.id)
+    }
+    if (profileIds.size === 0 && contactIds.length === 0) return null
+    const { data } = await db()
+      .from('crm_deals')
+      .select('id, value, title, profile_id, contact_id')
+      .eq('space_id', spaceId)
+      .eq('status', 'open')
+      .order('updated_at', { ascending: false })
+      .limit(200)
+    type Row = { id: string; value: number | null; title: string | null; profile_id: string | null; contact_id: string | null }
+    const rows = (data as Row[] | null) ?? []
+    const hit = rows.find(
+      (d) => (d.profile_id && profileIds.has(d.profile_id)) || (d.contact_id && contactIds.includes(d.contact_id)),
+    )
+    return hit ? { id: hit.id, value: Number(hit.value) || 0, title: hit.title ?? 'Untitled' } : null
+  } catch {
+    return null
+  }
+}
+
+/** Close one deal as WON: its Space's won stage (when it has one), status, closed_at, and optionally
+ *  a value and a note on the card. Only ever moves a deal that is not already won, so a replay is a
+ *  no-op. Returns true when THIS call won it. */
+export async function closeDealAsWon(
+  dealId: string,
+  opts: { stageId?: string | null; value?: number | null; note?: string | null; by?: string | null } = {},
+): Promise<boolean> {
+  if (!dealId) return false
+  try {
+    const { data: deal } = await db().from('crm_deals').select('id, space_id, status').eq('id', dealId).maybeSingle()
+    const d = deal as { id: string; space_id: string | null; status: string | null } | null
+    if (!d || d.status === 'won') return false
+    let stageId = opts.stageId ?? null
+    if (!stageId && d.space_id) {
+      const { data: stage } = await db()
+        .from('crm_stages')
+        .select('id')
+        .eq('space_id', d.space_id)
+        .eq('kind', 'won')
+        .order('sort_order')
+        .limit(1)
+        .maybeSingle()
+      stageId = (stage as { id: string } | null)?.id ?? null
+    }
+    const now = new Date().toISOString()
+    const { data: moved, error } = await db()
+      .from('crm_deals')
+      .update({
+        status: 'won',
+        closed_at: now,
+        updated_at: now,
+        ...(stageId ? { stage_id: stageId } : {}),
+        ...(typeof opts.value === 'number' && opts.value > 0 ? { value: opts.value } : {}),
+      })
+      .eq('id', dealId)
+      .neq('status', 'won')
+      .select('id')
+    if (error || !((moved as unknown[] | null) ?? []).length) return false
+    const note = (opts.note ?? '').trim()
+    if (note) {
+      await db()
+        .from('crm_activities')
+        .insert({ deal_id: dealId, space_id: d.space_id, kind: 'note', body: note, due_at: null, created_by: opts.by ?? null })
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 // ── Per-space tasks (CRM-STRATEGY §6/§7; crm_tasks, HYG-251) ──────────────────────────────────────
 // A Space CRM task is a crm_tasks row with no plan_id: a title, an optional due date (due_at), and a
 // completion stamp (completed_at, with status 'done'). It can hang off a deal (deal_id) and/or a contact
