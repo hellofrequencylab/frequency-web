@@ -70,7 +70,7 @@ function scopeBySpace<Q extends { eq: (col: string, val: string) => Q }>(
   return spaceId ? query.eq('space_id', spaceId) : query
 }
 
-const PERSON_COLS = 'id, display_name, handle, avatar_url'
+const PERSON_COLS = 'id, display_name, handle, avatar_url, is_system'
 
 export async function getStages(spaceId?: string): Promise<CrmStage[]> {
   // FAIL-SAFE: a read error or a missing space_id column yields [] so the per-space board renders
@@ -262,6 +262,30 @@ function hydrateDeal(d: Record<string, unknown>, people: Map<string, PersonLite>
     closed_at: (d.closed_at as string) ?? null,
     owner: d.owner_id ? people.get(d.owner_id as string) ?? null : null,
     member: d.profile_id ? people.get(d.profile_id as string) ?? null : null,
+    // Vera holds the lead when its owner is the system account (SCAN-1391).
+    veraHolds: d.owner_id ? people.get(d.owner_id as string)?.is_system === true : false,
+  }
+}
+
+/**
+ * Vera as someone a lead can be handed to (SCAN-1391). Vera is the ONE system profile
+ * (profiles.is_system, ADR-231), so "Vera holds this lead" is simply the deal's owner being her:
+ * no new column. Owner ruling 2026-11-28: she may hold a lead and DRAFT its next touch for a person
+ * to approve; she sends nothing by herself. Null when there is no system profile. Fail-safe.
+ */
+export async function getVeraHolder(): Promise<{ profileId: string; name: string } | null> {
+  try {
+    const { data } = await db()
+      .from('profiles')
+      .select('id, display_name')
+      .eq('is_system', true)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+    const row = data as { id: string; display_name: string | null } | null
+    return row ? { profileId: row.id, name: row.display_name || 'Vera' } : null
+  } catch {
+    return null
   }
 }
 

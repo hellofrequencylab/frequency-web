@@ -266,6 +266,11 @@ function DealCard({
           {lane.label}
         </span>
       )}
+      {deal.veraHolds && (
+        <span className="ml-1 mt-1 inline-block rounded-pill bg-primary-bg px-2 py-0.5 text-2xs font-semibold text-primary-strong">
+          Vera drafting
+        </span>
+      )}
       {who && <p className="mt-0.5 truncate text-meta text-muted">{who}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-body-sm font-bold tabular-nums text-text">{formatMoney(deal.value, deal.currency)}</span>

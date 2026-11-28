@@ -9,6 +9,10 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { markDealWon } from '@/lib/crm/deal-won'
+import { getDeal, getStages, getVeraHolder } from '@/lib/crm/pipeline'
+import { listInteractionsForPerson } from '@/lib/crm/interactions'
+import { buildTimeline } from '@/lib/crm/timeline'
+import { draftHeldLeadNextTouch } from '@/lib/ai/vera/today'
 
 // The CRM suite is a steward tool — hosts and up. Every action gates here, and
 // writes go through the untyped admin client (crm_* tables aren't in the generated
@@ -137,7 +141,9 @@ export async function updateDeal(
       const { data: deal } = await db().from('crm_deals').select('space_id').eq('id', dealId).maybeSingle()
       const spaceId = (deal as { space_id?: string | null } | null)?.space_id ?? null
       const team = spaceId ? await listSpaceTeam(spaceId) : []
-      if (!team.some((p) => p.profileId === owner)) return fail('Pick someone on the team.')
+      // Vera, the system account, can hold a lead too (SCAN-1391). She drafts; a person approves.
+      const onTeam = team.some((p) => p.profileId === owner) || (await getVeraHolder())?.profileId === owner
+      if (!onTeam) return fail('Pick someone on the team.')
     }
     row.owner_id = owner
   }
@@ -163,6 +169,33 @@ export async function deleteDeal(dealId: string): Promise<ActionResult> {
   if (error) return fail(error.message)
   revalidatePath('/admin/growth')
   return ok()
+}
+
+/**
+ * Vera drafts the next touch for a lead she holds (SCAN-1391, owner ruling 2026-11-28). Returns the
+ * text for a person to edit and save as a follow-up. It writes nothing and sends nothing.
+ */
+export async function draftNextTouch(dealId: string): Promise<ActionResult<{ draft: string }>> {
+  await requireCrm()
+  const rootId = (await loadRootSpaceId()) ?? undefined
+  const deal = await getDeal(dealId, rootId)
+  if (!deal) return fail('That card is not on this pipeline.')
+  if (!deal.veraHolds) return fail('Hand this lead to Vera first.')
+  const [stages, interactions] = await Promise.all([
+    getStages(rootId),
+    listInteractionsForPerson([deal.contact_id, deal.profile_id], 50),
+  ])
+  // Frequency's own and platform-level touches only, the same slice the card shows.
+  const timeline = buildTimeline({ interactions: interactions.filter((i) => !i.spaceId || i.spaceId === rootId) }, 5)
+  const newest = timeline[0]?.at ? new Date(timeline[0].at).getTime() : NaN
+  const who = (deal.member?.display_name ?? deal.contact_name ?? deal.title).trim()
+  const draft = await draftHeldLeadNextTouch({
+    name: who.split(/\s+/)[0] || who,
+    stage: stages.find((x) => x.id === deal.stage_id)?.name ?? 'Open',
+    recent: timeline.map((e) => (e.direction === 'inbound' ? `From them: ${e.title}` : `To them: ${e.title}`)),
+    daysSinceTouch: Number.isFinite(newest) ? Math.max(0, Math.floor((Date.now() - newest) / 86_400_000)) : null,
+  })
+  return ok({ draft })
 }
 
 // ── Activities & tasks ──────────────────────────────────────────────────────
