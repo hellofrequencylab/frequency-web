@@ -10,6 +10,8 @@
  * Then the refund side (LIVE-623, ADR-1615): every transfer a split refund still owes back is
  * reversed again, and every one over the same ceiling is logged as stuck
  * (lib/commerce/split-refund.ts reconcileSplitReversals).
+ * Then the sales side (LIVE-2564): a ticket, donation or order paid in Stripe but still pending here
+ * is settled (lib/billing/sales-reconcile.ts reconcilePendingSales), 25 sessions per kind.
  * Idempotent and bounded; safe to run at any time. Requires CRON_SECRET.
  */
 
@@ -21,6 +23,7 @@ import { reconcileTransfers } from '@/lib/commerce/transfers'
 import { reconcileSplitReversals } from '@/lib/commerce/split-refund'
 import { huntsRepairPass } from '@/lib/hunts/commerce-webhook'
 import { huntsSponsorPass } from '@/lib/hunts/sponsor-settlement'
+import { reconcilePendingSales } from '@/lib/billing/sales-reconcile'
 import { log, briefError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -44,9 +47,12 @@ async function handler(req: NextRequest) {
       log.error('cron.reconcile_transfers.hunt_sponsor_failed', { error: briefError(err) })
       return null
     })
+    // LIVE-2564: a sale paid in Stripe but still pending here (a lost webhook and a closed tab) is
+    // settled on this pass. It never throws, and a repair is logged as a warning by the pass itself.
+    const sales = await reconcilePendingSales({ limit: 25, exhausted: budget.exhausted })
     const summary = budget.summary(result.orders + reversals.orders, result.remainingOrders + reversals.remainingOrders)
-    log.info('cron.reconcile_transfers', { ...result, reversals, ...summary })
-    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, budget: summary })
+    log.info('cron.reconcile_transfers', { ...result, reversals, sales, ...summary })
+    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, budget: summary })
   } catch (err) {
     log.error('cron.reconcile_transfers.failed', { error: briefError(err) })
     return NextResponse.json({ error: 'transfer reconcile failed' }, { status: 500 })
