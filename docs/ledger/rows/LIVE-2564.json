@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2564",
+  "title": "A ticket, donation or order paid in Stripe but still pending here is settled within the hour",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/sales-reconcile.ts",
+    "ref": "Owner ask 2026-11-27 (project thread: Trace the House of Fates payment); audit /mnt/project-files/payments-audit/PAYMENTS-ORDERS-TICKETS-AUDIT-2026-11-27.md"
+  },
+  "detail": "Before: a sale settled in two places, the Stripe webhook and the buyer's return to the success page. A failed webhook delivery plus a closed tab left the card charged and the row pending: no ticket, no order, nothing in the Space's Orders tab, nobody told. Nothing compared Stripe with the database.\n\nDONE 2026-11-28: reconcilePendingSales (lib/billing/sales-reconcile.ts) rides the existing half-hourly reconcile-transfers cron, so no new route or schedule. It reads sales still pending behind a Checkout session, between 20 minutes and 48 hours old, at most 25 sessions per kind per pass, and asks Stripe about each through the same settle function the success page uses (recordTicketFromSessionId, recordSpaceDonationFromSessionId, recordCommerceOrderFromSessionId). A paid session settles exactly as if the webhook had landed; an unpaid one is left for its expiry event. Every repair logs sales.reconcile.repaired at warning level, because a repair means a webhook was lost. A settle that throws or a table that cannot be read is logged and counted, and the pass continues. It moves no money. No migration.\n\nNOT HERE: the other direction (a row marked paid that Stripe does not know, or a refund made in the Stripe dashboard whose event was lost) and tips or memberships.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sales-reconcile-2026-11-28.mjs LIVE-2564",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-28",
+  "wave": "W7"
+}
