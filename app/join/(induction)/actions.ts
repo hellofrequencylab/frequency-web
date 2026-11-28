@@ -719,6 +719,55 @@ export async function uploadPendingAvatar(dataUrl: string): Promise<string | nul
   }
 }
 
+/** The /join entry's answers for the signed-in caller, read back from their own unconverted beta lead row
+ *  (SCAN-1363), or null. The row is found by the address the magic link just proved (the caller's auth email), never by anything the
+ *  caller sends, so it can only ever be their own. Service role: signup_leads has no member read policy. */
+async function inductionFromLead(provenEmail: string | null | undefined): Promise<InductionData | null> {
+  try {
+    const email = provenEmail?.trim().toLowerCase()
+    if (!email) return null
+    const { data: lead } = await createAdminClient()
+      .from('signup_leads')
+      .select('display_name, handle, payload')
+      .eq('email', email)
+      .eq('source', 'beta_induction')
+      .is('converted_at', null)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const row = lead as { display_name: string | null; handle: string | null; payload: Record<string, unknown> | null } | null
+    const displayName = (row?.display_name ?? '').trim()
+    const handle = (row?.handle ?? '').trim()
+    if (!displayName || !handle) return null
+    const location = typeof row?.payload?.location === 'string' ? row.payload.location : ''
+    return {
+      displayName: displayName.slice(0, 120),
+      handle: handle.slice(0, 40),
+      bio: '',
+      avatarUrl: '',
+      location: location.slice(0, 160),
+      lat: null,
+      lng: null,
+      intent: '',
+      interests: '',
+      heardAbout: '',
+      beat: 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Clear the `pending_induction` flag sendSignupLink stamped (SCAN-1363), so no later sign-in lands on
+ *  /join/complete. Best-effort: the seams also only honour it on a new account. */
+async function clearPendingInductionFlag(): Promise<void> {
+  try {
+    await (await createClient()).auth.updateUser({ data: { pending_induction: null } })
+  } catch {
+    /* best-effort */
+  }
+}
+
 /**
  * Deferred path, step 2 (now authed, at /join/complete): read the
  * parked answers + uploaded avatar. A brand-new account is written in full; a
@@ -731,14 +780,23 @@ export async function finalizePendingInduction(
 ): Promise<{ ok: boolean; error?: string; merged?: boolean; target?: string }> {
   const store = await cookies()
   const raw = store.get(PENDING_INDUCTION_COOKIE)?.value
-  if (!raw) return { ok: false, error: 'No pending induction.' }
+  const { data: { user: caller } } = await (await createClient()).auth.getUser()
+  if (!caller) return { ok: false, error: 'Unauthorized' }
 
   let data: InductionData
-  try {
-    data = JSON.parse(raw) as InductionData
-  } catch {
-    store.delete(PENDING_INDUCTION_COOKIE)
-    return { ok: false, error: 'Could not read your answers.' }
+  if (!raw) {
+    // ANOTHER BROWSER (SCAN-1363): the link was opened where the cookie is not. The entry saved the same
+    // name, handle and town on the lead row as it went (captureLead / updateLead), so finish from that.
+    const fromLead = await inductionFromLead(caller.email)
+    if (!fromLead) return { ok: false, error: 'No pending induction.' }
+    data = fromLead
+  } else {
+    try {
+      data = JSON.parse(raw) as InductionData
+    } catch {
+      store.delete(PENDING_INDUCTION_COOKIE)
+      return { ok: false, error: 'Could not read your answers.' }
+    }
   }
 
   const payload: InductionData = { ...data, avatarUrl: avatarUrl ?? '' }
@@ -756,6 +814,7 @@ export async function finalizePendingInduction(
   }
 
   store.delete(PENDING_INDUCTION_COOKIE)
+  if (caller.user_metadata?.pending_induction === true) await clearPendingInductionFlag()
   // Default landing: a returning member (merged) → the bare feed; a brand-new Founder → the
   // feed with Vera's welcome. A NICHE funnel's destination overrides it, but ONLY when the
   // url (carried as the `?to=` on the completion path) re-validates here as a safe in-app

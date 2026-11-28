@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { isPendingInductionNext } from '@/lib/auth/pending-induction'
 import { headers, cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { rateLimitOk } from '@/lib/rate-limit'
@@ -210,7 +211,18 @@ export async function sendSignupLink(formData: FormData): Promise<{ ok: true } |
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: await getCallbackUrl(), shouldCreateUser: true, captchaToken },
+    options: {
+      emailRedirectTo: await getCallbackUrl(),
+      shouldCreateUser: true,
+      captchaToken,
+      // THE /join LINK CARRIES ITS FUNNEL (SCAN-1363). The answers ride in the fq_pending_induction cookie,
+      // which a link opened in another browser (a mail app, Instagram's webview) does not have, and so
+      // does the fq_post_login hop to /join/complete. A flag on the new account lets the sign-in seams
+      // send it to /join/complete anyway, where the finisher reads the answers back from the lead row.
+      // Only the beta entry asks for /join/complete; the builders' sends stamp nothing. Supabase writes
+      // `data` on a new account only, so a returning member's metadata is untouched.
+      ...(next && isPendingInductionNext(next) ? { data: { pending_induction: true } } : {}),
+    },
   })
   if (error) {
     if (isCaptchaError(error)) return { ok: false, error: SIGN_IN_ERRORS.bot }
