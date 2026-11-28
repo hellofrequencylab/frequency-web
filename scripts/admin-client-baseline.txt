@@ -460,6 +460,7 @@
 # LIVE-2531: lib/calendar/time-vote-notify.ts writes ONE notifications row to a Plan's lead after the caller's own session proved the Plan and the vote; the recipient is another member, so no session can insert it (the lib/notifications/inapp.ts seam).
 # EMAIL-092: lib/calendar/time-vote-guest.ts serves the signed Find a time email link to someone with no account, so there is no session; it verifies the link first and touches only that link's Plan's live candidate dates and that link's email address's votes.
 # EMAIL-093: lib/calendar/time-confirm.ts reads members' email addresses (auth.users) to send the confirmed date's calendar invite, the lib/calendar/plan-notify.ts recipient seam; the date itself is kept on the caller's session.
+# SCAN-1361: lib/auth/first-account.ts runs once at sign-in for the caller's own new profile (id read by auth_user_id on the session): first-touch acquisition into meta, the guarded free-to-crew beta comp (membership_tier is not member-writable), as the /join induction and lib/attribution/acquisition.ts already do under service role.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -846,6 +847,7 @@ lib/apps/overrides.ts
 lib/attribution/acquisition.ts
 lib/attribution/backfill.ts
 lib/attribution/rollup.ts
+lib/auth/first-account.ts
 lib/automations.ts
 lib/awards/cosmetics.ts
 lib/billing/bundle-checkout.ts
