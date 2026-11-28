@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
-import { getDeal, getStages, getActivities } from '@/lib/crm/pipeline'
+import { getDeal, getStages, getActivities, getVeraHolder } from '@/lib/crm/pipeline'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
 import { listInteractionsForPerson } from '@/lib/crm/interactions'
@@ -21,13 +21,15 @@ export default async function PipelineCardPage({ params }: { params: Promise<{ i
   // The standard entity cover (PROG-P5, ADR-1136), resolved here because DealDetail is a client
   // island. /admin/crm is deliberately UNMAPPED (an operator work surface), so this is a no-op
   // until a section row exists.
-  const [deal, stages, activities, hero, team] = await Promise.all([
+  const [deal, stages, activities, hero, team, vera] = await Promise.all([
     getDeal(id, rootId),
     getStages(rootId),
     getActivities(id, rootId),
     resolveDetailHero(`/admin/crm/pipeline/${id}`),
     // Who a follow-up can be handed to (SCAN-1379): the Frequency Space team.
     rootId ? listSpaceTeam(rootId) : Promise.resolve([]),
+    // Vera can hold a lead and draft its next touch (SCAN-1391).
+    getVeraHolder(),
   ])
   if (!deal) notFound()
 
@@ -40,6 +42,6 @@ export default async function PipelineCardPage({ params }: { params: Promise<{ i
   const timeline = buildTimeline({ interactions }, 40)
 
   return (
-    <DealDetail deal={deal} stages={stages} activities={activities} hero={hero} team={team} timeline={timeline} />
+    <DealDetail deal={deal} stages={stages} activities={activities} hero={hero} team={team} timeline={timeline} vera={vera} />
   )
 }

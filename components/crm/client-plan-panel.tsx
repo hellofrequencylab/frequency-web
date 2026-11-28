@@ -5,38 +5,58 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, ClipboardList, Loader2 } from 'lucide-react'
 import { Button, buttonClasses } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
-import { loadClientPlan, openClientPlan } from '@/app/(main)/admin/crm/client-plan-actions'
-import type { ClientPlanRef } from '@/lib/crm/client-plan'
+import {
+  loadClientPlan,
+  openClientPlan,
+  saveClientPlanRoles,
+  type ClientPlanState,
+} from '@/app/(main)/admin/crm/client-plan-actions'
+import { FRAMEWORK_ROLES, FRAMEWORK_ROLE_META, type FrameworkRole, type RoleHolders } from '@/lib/calendar/playbooks'
 
-// THE CLIENT PLAN CARD on a pipeline deal (SCAN-1388). One card, two states: the deal has a Client
-// Plan (open it) or it has none (start it). The Plan is an ordinary Plan in the deal's own Space,
-// so its to-dos, holders and due dates already show in Work, Inbox and on the calendar.
+// THE CLIENT PLAN CARD on a pipeline deal (SCAN-1388, SCAN-1389). One card, two states: the deal
+// has a Client Plan (open it) or it has none (start it). The Plan is an ordinary Plan in the deal's
+// own Space, so its to-dos, holders and due dates already show in Work, Inbox and on the calendar.
+//
+// When the Space runs a framework ("New Frequency business"), the card names it and says who sits
+// in each role. Starting the Plan writes the framework's to-dos, each to the person in its role.
 //
 // SELF-LOADING ON PURPOSE. It takes the deal id and nothing else, so the deal page mounts it with
 // one line and the page's own data loading does not grow a column. Semantic tokens only.
 
-type State = { status: 'loading' } | { status: 'ready'; plan: ClientPlanRef | null }
+type State = { status: 'loading' } | ({ status: 'ready' } & ClientPlanState)
+
+const UNSET = ''
 
 export function ClientPlanCard({ dealId }: { dealId: string }) {
   const router = useRouter()
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [holders, setHolders] = useState<RoleHolders>({})
   const [pending, start] = useTransition()
+  const [savingRoles, startRoles] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
     loadClientPlan(dealId)
       .then((res) => {
-        if (live) setState({ status: 'ready', plan: isError(res) ? null : res.data })
+        if (!live) return
+        const next: ClientPlanState = isError(res) ? { plan: null, framework: null } : res.data
+        setState({ status: 'ready', ...next })
+        setHolders(next.framework?.roleHolders ?? {})
       })
       .catch(() => {
-        if (live) setState({ status: 'ready', plan: null })
+        if (live) setState({ status: 'ready', plan: null, framework: null })
       })
     return () => {
       live = false
     }
   }, [dealId])
+
+  const ready = state.status === 'ready' ? state : null
+  const plan = ready?.plan ?? null
+  const framework = ready?.framework ?? null
 
   function startPlan() {
     setError(null)
@@ -46,12 +66,26 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
         setError(res.error)
         return
       }
-      setState({ status: 'ready', plan: res.data })
+      setState({ status: 'ready', plan: res.data, framework })
       router.push(res.data.href)
     })
   }
 
-  const plan = state.status === 'ready' ? state.plan : null
+  function setRole(role: FrameworkRole, profileId: string) {
+    const next: RoleHolders = { ...holders }
+    if (profileId === UNSET) delete next[role]
+    else next[role] = profileId
+    setHolders(next)
+    setError(null)
+    startRoles(async () => {
+      const res = await saveClientPlanRoles(dealId, next)
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      setHolders(res.data)
+    })
+  }
 
   return (
     <div className="rounded-card border border-border bg-surface p-5 lift-1">
@@ -61,14 +95,16 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
             <ClipboardList className="h-4 w-4 text-subtle" aria-hidden /> Client Plan
           </p>
           <p className="mt-1 text-body-sm text-muted">
-            {state.status === 'loading'
+            {!ready
               ? 'Checking for a Plan.'
               : plan
                 ? plan.title
-                : 'Start a Plan for this client. Its to-dos get a holder and a due date, and show up in Work and on the calendar.'}
+                : framework
+                  ? `Start a Plan for this client from the ${framework.title} framework. Its ${framework.stepCount} to-dos each get a holder and a due date, and show up in Work and on the calendar.`
+                  : 'Start a Plan for this client. Its to-dos get a holder and a due date, and show up in Work and on the calendar.'}
           </p>
         </div>
-        {state.status === 'loading' ? (
+        {!ready ? (
           <Loader2 className="h-4 w-4 animate-spin text-subtle" aria-label="Loading" />
         ) : plan ? (
           <Link href={plan.href} className={buttonClasses('secondary', 'sm')}>
@@ -80,6 +116,49 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
           </Button>
         )}
       </div>
+
+      {framework && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="eyebrow text-subtle">{framework.title}: who does what</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            {FRAMEWORK_ROLES.map((role) => {
+              const meta = FRAMEWORK_ROLE_META[role]
+              const count = framework.stepsByRole[role] ?? 0
+              const id = `client-plan-role-${role}`
+              return (
+                <div key={role} className="min-w-0">
+                  <label htmlFor={id} className="block text-body-sm font-semibold text-text">
+                    {meta.label}
+                  </label>
+                  <Select
+                    id={id}
+                    value={holders[role] ?? UNSET}
+                    disabled={savingRoles}
+                    onChange={(e) => setRole(role, e.target.value)}
+                    className="mt-1 w-full"
+                  >
+                    <option value={UNSET}>Whoever holds the deal</option>
+                    {framework.people.map((p) => (
+                      <option key={p.profileId} value={p.profileId}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="mt-1 text-meta text-subtle">
+                    {meta.blurb} {count} {count === 1 ? 'to-do' : 'to-dos'}.
+                  </p>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-meta text-subtle">
+            {plan
+              ? 'A change here applies to the next client. This Plan keeps the holders it has.'
+              : 'Saved as you choose. The same people are used for every new client until you change them.'}
+          </p>
+        </div>
+      )}
+
       {error && <p className="mt-2 text-body-sm text-danger" role="alert">{error}</p>}
     </div>
   )

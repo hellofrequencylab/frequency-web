@@ -272,6 +272,20 @@ interface Drafted {
   actionDraft: string
 }
 
+/** The ONE model call in this module, so every Today draft (a card's lines, a held lead's next
+ *  touch) is attributed to the `today` feature in one place. Returns the text, '' when empty. */
+async function todayComplete(system: string, content: string, maxTokens: number): Promise<string> {
+  const res = await completeText({
+    accounting: { feature: 'today' },
+    system,
+    messages: [{ role: 'user', content }],
+    tier: 'haiku',
+    maxTokens,
+    cacheSystem: true,
+  })
+  return res.text ?? ''
+}
+
 /** Draft the two card lines. Best-effort AI, deterministic fallback. Never throws. */
 async function draftCardLines(name: string, c: RankedCandidate): Promise<Drafted> {
   const fallback: Drafted = {
@@ -287,16 +301,9 @@ async function draftCardLines(name: string, c: RankedCandidate): Promise<Drafted
       next_best_action: c.nextBestAction,
       playbook: c.playbook.name,
     })
-    const res = await completeText({
-      accounting: { feature: 'today' },
-      system: TODAY_SYSTEM,
-      messages: [{ role: 'user', content: signal }],
-      tier: 'haiku',
-      maxTokens: 120,
-      cacheSystem: true,
-    })
+    const text = await todayComplete(TODAY_SYSTEM, signal, 120)
 
-    const lines = (res.text ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
     if (lines.length >= 2) return { whyNow: lines[0], actionDraft: lines[1] }
     if (lines.length === 1) return { whyNow: lines[0], actionDraft: fallback.actionDraft }
     return fallback
@@ -468,4 +475,62 @@ async function assembleCards(
   // Cards we could not resolve to a contact, plus the breaker-suppressed ones, roll into Later (owed).
   const dropped = ranked.today.length - cards.length
   return { cards, laterCount: ranked.later.length + dropped + suppressedCount }
+}
+
+// ── A held lead's next touch (SCAN-1391) ─────────────────────────────────────────────────────────
+// Owner ruling 2026-11-28 ("People, plus Vera drafting"): Vera can hold a lead (the deal's
+// `veraHolds`, i.e. its owner is the system account) and DRAFT the next touch. The draft goes to a
+// person, who edits it and saves it as a follow-up. Nothing here sends anything.
+
+/** What Vera knows about a lead when she drafts. Plain strings only, already scoped by the caller. */
+interface HeldLeadSignal {
+  /** The person's first name, or what the card calls them. */
+  name: string
+  /** The stage the deal sits in, e.g. "New lead". */
+  stage: string
+  /** The last few things sent to or heard from them, newest first, as short plain lines. */
+  recent: readonly string[]
+  /** Whole days since the newest of those, or null when there is no history. */
+  daysSinceTouch: number | null
+}
+
+/** The deterministic, in-voice draft (AI off, over budget, or an empty answer). PURE. No dashes. */
+export function fallbackNextTouch(s: HeldLeadSignal): string {
+  const name = s.name.trim() || 'there'
+  if (s.daysSinceTouch === null) {
+    return `Say hello to ${name}. Thank them for reaching out, ask what they are trying to get done, and offer a short call this week.`
+  }
+  if (s.daysSinceTouch >= 7) {
+    return `Check back in with ${name}. It has been ${s.daysSinceTouch} days. Ask if the timing still works and offer one clear next step.`
+  }
+  return `Follow up with ${name} on the last note. Answer anything open and propose a time to talk.`
+}
+
+const HELD_LEAD_SYSTEM = withVoice(
+  `You draft the next touch for a sales lead a community operator is working. You get the person's first name, the pipeline stage, how many days since the last touch, and the last few touches. Write the single next move as a short note the operator can send or act on: two or three plain sentences, concrete, warm, no preamble, no dashes, no promises about price or outcomes. Do not invent facts beyond what you are given. Return ONLY the note.`,
+)
+
+/**
+ * Draft a held lead's next touch. Best-effort AI through the same runtime as the Today cards
+ * (feature `today`, so it shares that budget), with the deterministic line as the fallback. Never
+ * throws, never sends: the caller shows the text to a person.
+ */
+export async function draftHeldLeadNextTouch(signal: HeldLeadSignal): Promise<string> {
+  const fallback = fallbackNextTouch(signal)
+  try {
+    if (!(await aiAvailable()) || (await featureOverBudget('today'))) return fallback
+    const text = await todayComplete(
+      HELD_LEAD_SYSTEM,
+      JSON.stringify({
+        name: signal.name,
+        stage: signal.stage,
+        days_since_last_touch: signal.daysSinceTouch,
+        recent_touches: signal.recent.slice(0, 5),
+      }),
+      160,
+    )
+    return text.trim() || fallback
+  } catch {
+    return fallback
+  }
 }

@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/ai/vera/today.ts",
     "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
   },
-  "detail": "FOUND 2026-11-28: a deal owner must be a profile and Vera has none, so Vera cannot hold a lead. Owner ruling 2026-11-28 ('People, plus Vera drafting'): Vera may hold a lead and draft next touches that wait for approval; no autonomous sends before Feb (circuit breaker stays off). Fix: a deal flag that Vera holds it (additive SQL) and Vera Today drafting a next touch for each held open deal into the existing approval path.",
+  "detail": "FOUND 2026-11-28: a deal owner must be a profile and Vera has none, so Vera cannot hold a lead. Owner ruling 2026-11-28 ('People, plus Vera drafting'): Vera may hold a lead and draft next touches that wait for approval; no autonomous sends before Feb (circuit breaker stays off). Fix: a deal flag that Vera holds it (additive SQL) and Vera Today drafting a next touch for each held open deal into the existing approval path. DONE 2026-11-28, NO SQL: the FOUND premise was wrong. Vera already has a profile, the one system account (profiles.is_system, ADR-231), so 'Vera holds this lead' is the deal's owner being her (CrmDeal.veraHolds, computed in lib/crm/pipeline.ts). The 'Who holds it' picker offers her, updateDeal admits her beside the Space team, the board card reads 'Vera drafting', and the deal page gains 'Draft the next touch': draftHeldLeadNextTouch (lib/ai/vera/today.ts, the Today runtime and budget, deterministic fallback) writes a short next move from the stage and Frequency's own touches into the follow-up box for a person to edit and save. It writes nothing and sends nothing; the circuit breaker and autonomous sends are untouched. Drafting is on demand from the card, not nightly.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1391",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

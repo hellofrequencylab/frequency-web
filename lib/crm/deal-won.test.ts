@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   finds: [] as { spaceId: string; payer: Record<string, unknown> }[],
   closes: [] as { dealId: string; opts: Record<string, unknown> }[],
   closeResult: true,
+  frameworks: [] as { dealId: string; by: string | null }[],
 }))
 
 vi.mock('@/lib/crm/pipeline', () => ({
@@ -19,6 +20,11 @@ vi.mock('@/lib/crm/pipeline', () => ({
   closeDealAsWon: vi.fn(async (dealId: string, opts: Record<string, unknown>) => {
     h.closes.push({ dealId, opts })
     return h.closeResult
+  }),
+}))
+vi.mock('@/lib/crm/frameworks', () => ({
+  startFrameworkForWonDeal: vi.fn(async (dealId: string, by: string | null) => {
+    h.frameworks.push({ dealId, by })
   }),
 }))
 vi.mock('@/lib/spaces/store', () => ({ loadRootSpaceId: vi.fn(async () => 'root') }))
@@ -42,6 +48,7 @@ beforeEach(() => {
   h.open = { id: 'd1', value: 0, title: 'Sam' }
   h.finds.length = 0
   h.closes.length = 0
+  h.frameworks.length = 0
   h.closeResult = true
 })
 
@@ -99,5 +106,23 @@ describe('markDealWon + paidLabel', () => {
   })
   it('formats minor units', () => {
     expect(paidLabel(44100, 'usd')).toBe('$441.00')
+  })
+})
+
+describe('a won deal starts its Client Plan framework (SCAN-1389)', () => {
+  it('starts the framework once, in the name of whoever pressed Won', async () => {
+    await markDealWon('d5', { by: 'me' })
+    expect(h.frameworks).toEqual([{ dealId: 'd5', by: 'me' }])
+  })
+
+  it('starts it for a payment too, with nobody at the keyboard', async () => {
+    await dealWonOnPayment(session({}))
+    expect(h.frameworks).toEqual([{ dealId: 'd1', by: null }])
+  })
+
+  it('starts nothing for a deal that was already won', async () => {
+    h.closeResult = false
+    await markDealWon('d5', { by: 'me' })
+    expect(h.frameworks).toEqual([])
   })
 })

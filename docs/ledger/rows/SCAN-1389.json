@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar/playbooks.ts",
     "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
   },
-  "detail": "FOUND 2026-11-28: playbooks (0 in prod) copy to-do titles onto a Plan, with no role or day offset per to-do, so every copied to-do starts unassigned. Owner ruling 2026-11-28: the first framework is 'New Frequency business' (setup, Spotlight, first event). Fix: playbook to-dos carry a role and a day offset; roles map to team members; Won (SCAN-1387) or a button opens the client Plan (SCAN-1388) from the framework.",
+  "detail": "FOUND 2026-11-28: playbooks (0 in prod) copy to-do titles onto a Plan, with no role or day offset per to-do, so every copied to-do starts unassigned. Owner ruling 2026-11-28: the first framework is 'New Frequency business' (setup, Spotlight, first event). Fix: playbook to-dos carry a role and a day offset; roles map to team members; Won (SCAN-1387) or a button opens the client Plan (SCAN-1388) from the framework. DONE 2026-11-28: a playbook step carries a role (Sales, Setup, Success) and a day offset (migration 20270346580000: steps, role_holders, runs_on, slug on space_plan_playbooks). The 'New Frequency business' framework ships in code (12 steps over 30 days) and seeds itself into the Frequency Space on first use. Winning a deal, by the Won button or by a payment (lib/crm/deal-won.ts afterDealWon), opens its Client Plan and writes each step as a to-do held by the person in its role, or by the deal's holder when the role is empty, due the won day plus its offset. The deal page's Client Plan panel shows the steps by role and lets staff pick who sits in each role. A Plan that already has to-dos is left alone. Before the migration is applied every read fails safe to no framework.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1389",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
