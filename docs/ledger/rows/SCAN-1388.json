@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1388",
+  "title": "A client Plan ties a project to a deal or contact and opens from the deal",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar/plans.ts",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: PLAN_TARGETS is event, journey, program, maintenance; a Plan cannot be about a client, and nothing links a Plan to a deal or contact. Fix: a 'client' Plan target with an optional deal_id / contact_id (additive SQL), and 'Open client Plan' on the deal page. The Plan's to-dos already reach the calendar, Work and Inbox.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1388",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

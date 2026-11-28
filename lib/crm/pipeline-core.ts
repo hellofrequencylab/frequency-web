@@ -61,6 +61,8 @@ export type CrmActivity = {
   created_by: string | null
   created_at: string
   author: PersonLite | null
+  /** A task's holder (crm_tasks.assignee_profile_id, SCAN-1379), or null when nobody has it yet. */
+  assignee?: PersonLite | null
 }
 
 /** One contact in a Space's CRM lane. */

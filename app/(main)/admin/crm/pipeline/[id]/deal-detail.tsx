@@ -34,10 +34,13 @@ export function DealDetail({
   stages,
   activities,
   hero,
+  team = [],
 }: {
   deal: CrmDeal
   stages: CrmStage[]
   activities: CrmActivity[]
+  /** The deal's Space team: who a follow-up can be handed to (SCAN-1379). */
+  team?: { profileId: string; name: string }[]
   /** The standard entity cover (PROG-P5, ADR-1136), resolved by the SERVER page — this client
    *  island cannot call the server-only resolver, so the page hands it the spreadable bag. */
   hero?: {
@@ -65,6 +68,10 @@ export function DealDetail({
   const [actKind, setActKind] = useState<CrmActivity['kind']>('note')
   const [actBody, setActBody] = useState('')
   const [actDue, setActDue] = useState('')
+  // Who does the follow-up. Defaults to the deal's owner when they are on the team.
+  const [actAssignee, setActAssignee] = useState(
+    deal.owner_id && team.some((p) => p.profileId === deal.owner_id) ? deal.owner_id : '',
+  )
 
   const wonStage = stages.find((s) => s.kind === 'won')
   const lostStage = stages.find((s) => s.kind === 'lost')
@@ -246,6 +253,21 @@ export function DealDetail({
             {actKind === 'task' && (
               <Input type="datetime-local" aria-label="Due" value={actDue} onChange={(e) => setActDue(e.target.value)} className={field} title="Due" />
             )}
+            {actKind === 'task' && team.length > 0 && (
+              <Select
+                value={actAssignee}
+                onChange={(e) => setActAssignee(e.target.value)}
+                aria-label="Who does it"
+                wrapperClassName="inline-block w-max max-w-full"
+              >
+                <option value="">Nobody yet</option>
+                {team.map((p) => (
+                  <option key={p.profileId} value={p.profileId}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
           <Textarea
             aria-label={actKind === 'task' ? 'What needs doing' : 'Activity note'}
@@ -262,7 +284,13 @@ export function DealDetail({
               disabled={pending || (!actBody.trim() && actKind !== 'task')}
               onClick={() =>
                 run(
-                  () => addActivity({ dealId: deal.id, kind: actKind, body: actBody, dueAt: actDue ? new Date(actDue).toISOString() : null }),
+                  () => addActivity({
+                    dealId: deal.id,
+                    kind: actKind,
+                    body: actBody,
+                    dueAt: actDue ? new Date(actDue).toISOString() : null,
+                    assigneeProfileId: actKind === 'task' ? actAssignee || null : null,
+                  }),
                   () => {
                     setActBody('')
                     setActDue('')
@@ -319,6 +347,9 @@ export function DealDetail({
                       <StatusChip tone="warning" size="sm">due {new Date(a.due_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</StatusChip>
                     )}
                     {done && <StatusChip tone="success" size="sm">done</StatusChip>}
+                    {isTask && a.assignee?.display_name && (
+                      <span className="text-meta text-subtle">for {a.assignee.display_name}</span>
+                    )}
                   </div>
                   {a.body && <p className={`mt-0.5 whitespace-pre-wrap text-body-sm ${done ? 'text-subtle line-through' : 'text-text'}`}>{a.body}</p>}
                   <p className="mt-0.5 text-meta text-subtle">
