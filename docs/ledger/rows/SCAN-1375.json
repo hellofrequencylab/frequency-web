@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P3",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/api/webhooks/flowweb-crm/route.ts",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: all five FlowWeb hooks verify an HMAC-SHA256 signature with a timing-safe compare and a 5-minute window (lib/flowweb/claim.ts). flowweb-crm, flowweb-link and flowweb-outcomes read the whole body with req.text() before any size check; only flowweb-claim enforces its 64 KB cap (SEC-030). There is no nonce, so a signed request can be replayed inside 5 minutes. Fix: the same byte cap on the other three; a replay nonce when FlowWeb can send one.",
+  "detail": "FOUND 2026-11-27: all five FlowWeb hooks verify an HMAC-SHA256 signature with a timing-safe compare and a 5-minute window (lib/flowweb/claim.ts). flowweb-crm, flowweb-link and flowweb-outcomes read the whole body with req.text() before any size check; only flowweb-claim enforces its 64 KB cap (SEC-030). There is no nonce, so a signed request can be replayed inside 5 minutes. Fix: the same byte cap on the other three; a replay nonce when FlowWeb can send one.\n\nDONE 2026-11-28: flowweb-crm (256 KB, room for its 20,000-character draft and reply), flowweb-link and flowweb-outcomes (64 KB each) read the body through readCappedText (lib/net/capped-body.ts), as flowweb-claim already did, and answer 413 past the cap before any signature check.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1375",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
