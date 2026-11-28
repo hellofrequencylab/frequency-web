@@ -56,8 +56,9 @@ export function ProfileBody({
   /** The header photo and the owner's focal point (an object-position value). */
   /** `overlay` / `overlayColor`: the member's own Header overlay choice (Settings, profile; LIVE-2364). */
   /** `image: null` means the member has no banner of their own: the Frequency wordmark banner shows instead.
-   *  `editHref`: the owner's "Change banner" door (Settings, profile), drawn on the cover. */
-  cover: { image: string | null; focus?: string | null; overlay?: 'none' | 'shadow' | 'fade'; overlayColor?: string | null; editHref?: string | null }
+   *  `editHref`: the owner's "Change banner" door (Settings, profile), drawn on the cover.
+   *  `ownBanner`: the image is the member's own upload (not the operator's /people image), so the door says Change. */
+  cover: { image: string | null; focus?: string | null; overlay?: 'none' | 'shadow' | 'fade'; overlayColor?: string | null; editHref?: string | null; ownBanner?: boolean }
   avatar: React.ReactNode
   metaLine: React.ReactNode
   name: string
@@ -100,7 +101,7 @@ export function ProfileBody({
         {cover.editHref && (
           <Link className="btn mc-cover-edit" href={cover.editHref}>
             <FqIcon name="edit" />
-            {cover.image ? 'Change banner' : 'Add a banner'}
+            {cover.ownBanner ? 'Change banner' : 'Add a banner'}
           </Link>
         )}
       </div>

@@ -423,8 +423,9 @@ export default async function ProfilePage({
   const base = `/people/${profile.handle as string}`
   // The reference's four numbers are in-person counts (check-ins, people met), read from the host's
   // attendance marks; the Circles and Practice tabs read only what their tab shows.
-  // The header photo (SCAN-882): the member's own photo and focal point. A member with no banner of
-  // their own gets the Frequency wordmark banner (ProfileBody, cover.image null), not a stock photo.
+  // The header photo (SCAN-882): the member's own photo and focal point, then the operator's /people
+  // image. With neither, the cover is the Frequency wordmark banner (ProfileBody, cover.image null),
+  // not a stock photo.
   const [fqHero, inPerson, tenure, myJourneys, practiceCounts] = await Promise.all([
     resolveIdentityHero(`/people/${profile.handle as string}`, {
       entityImage: headerImageUrl,
@@ -588,7 +589,7 @@ export default async function ProfilePage({
             </div>
           ) : null
         }
-        cover={{ image: headerImageUrl ? (fqHero.coverImage ?? headerImageUrl) : null, editHref: isOwner ? '/settings/profile#header-image' : null, focus: fqHero.coverFocus, overlay: readProfileOverlayStyle((profile as { meta?: unknown }).meta), overlayColor: readProfileOverlayColor((profile as { meta?: unknown }).meta) }}
+        cover={{ image: fqHero.coverImage, ownBanner: !!headerImageUrl, editHref: isOwner ? '/settings/profile#header-image' : null, focus: fqHero.coverFocus, overlay: readProfileOverlayStyle((profile as { meta?: unknown }).meta), overlayColor: readProfileOverlayColor((profile as { meta?: unknown }).meta) }}
         avatar={
           <CosmeticBorder value={equippedBorder}>
             <ProfilePhoto src={profile.avatar_url} initials={initials} name={profile.display_name} focus={readProfileAvatarFocusWithFallback(profile.meta, profile.avatar_url)} dimmed={isDemo} />
