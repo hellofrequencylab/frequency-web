@@ -38,6 +38,7 @@ import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 import { briefError, errorStack, log } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -88,6 +89,8 @@ async function handler(req: NextRequest) {
   let skipped = 0
   let optOut  = 0
   let deduped = 0
+  // The cross-email cap's log (SCAN-1364), read and claimed per member below.
+  const capDb = createAdminClient()
   let failed  = 0
 
   await log.time('cron.this_week', async () => {
@@ -119,11 +122,25 @@ async function handler(req: NextRequest) {
           continue
         }
 
+        // THE CROSS-EMAIL CAP (SCAN-1364, EMAIL-047): one lifecycle email a day, three a week per person.
+        // Checked before the week is claimed, so a held member is not marked as covered.
+        const key = thisWeekDedupeKey(recipient.profileId, now)
+        const capKey = `this_week:${key}`
+        const reservation = await reserveLifecycleSend(capDb, { recipient: email, profileId: recipient.profileId, kind: 'this_week', dedupeKey: capKey })
+        if (reservation === 'duplicate') {
+          deduped++
+          continue
+        }
+        if (reservation !== 'reserved') {
+          skipped++
+          continue
+        }
+
         // Claim this member's week BEFORE sending. A claim that already exists means an earlier
         // invocation covered them: skip, do not send twice.
-        const key = thisWeekDedupeKey(recipient.profileId, now)
         const { error: claimError } = await markers()('cron_run_markers').insert({ key })
         if (claimError) {
+          await releaseLifecycleSend(capDb, capKey)
           if (claimError.code === UNIQUE_VIOLATION) {
             deduped++
             continue
@@ -143,6 +160,7 @@ async function handler(req: NextRequest) {
         } catch (err) {
           // The send did not land: release the claim so the next run retries this member. A
           // release that fails is logged and the claim stands, which errs toward not double-sending.
+          await releaseLifecycleSend(capDb, capKey)
           const { error: releaseError } = await markers()('cron_run_markers').delete().eq('key', key)
           if (releaseError) {
             log.error('cron.this_week.release_failed', { profile_id: recipient.profileId, key, error: releaseError.message })

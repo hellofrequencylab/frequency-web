@@ -32,6 +32,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSignupRecoveryEmail } from '@/lib/email'
 import { log } from '@/lib/log'
+import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 import type { Json } from '@/lib/database.types'
 import { RECOVERY_EXCLUDED_SOURCES, isRecoveryExcludedSource, recoveryExcludedSourceFilter } from '@/lib/crm/lead-sources'
 
@@ -168,6 +169,15 @@ export async function runSignupLeadRecovery(opts: RecoveryRunOptions): Promise<R
       break
     }
 
+    // THE CROSS-EMAIL CAP (SCAN-1364, EMAIL-047): one lifecycle email a day, three a week per person. Reserved
+    // BEFORE the one-shot claim, so a held note stays due for a later run instead of being spent unsent.
+    const capKey = `signup_recovery:${lead.id}`
+    const reservation = await reserveLifecycleSend(admin, { recipient: lead.email, kind: 'signup_recovery', dedupeKey: capKey })
+    if (reservation === 'capped' || reservation === 'error') {
+      log.info('cron.signup_lead_recovery.held', { lead_id: lead.id, reservation })
+      continue
+    }
+
     // The claim: only a row still at NULL matches, so exactly one run sees it come back.
     const { data: claimed, error: claimError } = await admin
       .from('signup_leads')
@@ -178,12 +188,16 @@ export async function runSignupLeadRecovery(opts: RecoveryRunOptions): Promise<R
     if (claimError) {
       result.failed++
       log.error('cron.signup_lead_recovery.claim_failed', { lead_id: lead.id, error: claimError.message })
+      if (reservation === 'reserved') await releaseLifecycleSend(admin, capKey)
       continue
     }
     if (!Array.isArray(claimed) || claimed.length === 0) {
       result.lost++
+      if (reservation === 'reserved') await releaseLifecycleSend(admin, capKey)
       continue
     }
+    // A 'duplicate' reservation means an earlier run already sent this note and died before the claim landed.
+    if (reservation === 'duplicate') continue
 
     try {
       await sendSignupRecoveryEmail({
@@ -193,7 +207,9 @@ export async function runSignupLeadRecovery(opts: RecoveryRunOptions): Promise<R
       })
       result.sent++
     } catch (e) {
-      // The claim stands (header): a one-shot note is not re-sent, and the failure is loud.
+      // The claim stands (header): a one-shot note is not re-sent, and the failure is loud. The cap is given
+      // back, so it is not spent on an email that never left (EMAIL-061).
+      await releaseLifecycleSend(admin, capKey)
       result.failed++
       log.error('cron.signup_lead_recovery.enqueue_failed', {
         lead_id: lead.id,

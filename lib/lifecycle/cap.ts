@@ -14,6 +14,11 @@ const DAY_MS = 86_400_000
 export const MARKETING_KINDS: ReadonlySet<string> = new Set(['campaign'])
 const MARKETING_WEEKLY_CAP = 1
 
+/** SCAN-1364 (Daniel, 2026-11-28, "Daily, outside the cap"): kinds that are logged in lifecycle_send_log, so they show in
+ *  the send history and dedupe on their key, but are never held and never count toward anyone's daily or weekly cap.
+ *  Vera's owner brief is a daily work report for people who run a Space, not a nudge. */
+export const CAP_EXEMPT_KINDS: ReadonlySet<string> = new Set(['owner_brief'])
+
 interface RecentSend {
   kind: string
   sentAt: string
@@ -25,6 +30,8 @@ const ms = (iso: string): number => Date.parse(iso)
 
 /** Whether `kind` may go to a person now, given what they were already sent. Unreadable timestamps are ignored. */
 export function capDecision(now: Date, kind: string, recent: readonly RecentSend[]): CapDecision {
+  if (CAP_EXEMPT_KINDS.has(kind)) return { allowed: true }
+  recent = recent.filter((r) => !CAP_EXEMPT_KINDS.has(r.kind))
   const t = now.getTime()
   const times = recent.map((r) => ms(r.sentAt)).filter((x) => Number.isFinite(x) && x <= t).sort((a, b) => a - b)
   const inWeek = times.filter((x) => t - x < 7 * DAY_MS)

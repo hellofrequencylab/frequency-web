@@ -29,6 +29,8 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   { kind: 'weekly_digest', label: 'Weekly digest', trigger: 'Weekly', audience: 'member', rank: 3, file: 'app/api/cron/weekly-digest/route.ts' },
   // EMAIL-084 (owner, 2026-11-19): every Email Studio campaign or newsletter (one-shot and quiet-member) counts here,
   // and at most one may reach a person per rolling 7 days (MARKETING_KINDS in cap.ts).
+  // SCAN-1364 (owner, 2026-11-28): logged but outside the cap (CAP_EXEMPT_KINDS in cap.ts). One a day per address.
+  { kind: 'owner_brief', label: 'Vera daily owner brief', trigger: 'Daily, when Today has cards', audience: 'space_owner', rank: 2, file: 'lib/ai/vera/owner-brief.ts' },
   { kind: 'campaign', label: 'Email Studio campaign or newsletter', trigger: 'An approver sends or schedules it', audience: 'member', rank: 3, file: 'lib/email-studio/send.ts' },
 ]
 
