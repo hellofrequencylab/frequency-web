@@ -66,8 +66,9 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   // ── Commerce (LIVE-348). Purchase is server-only: checkout settles on Stripe or an
   // Elements form whose success never navigates, so a client-side purchase event cannot fire.
   // checkout_started is the buy click, the one step that must be client-side.
-  { name: 'commerce.checkout_started', category: 'engagement', description: 'A buyer pressed Buy or Get ticket (props.kind).', clientEmittable: true },
+  { name: 'commerce.checkout_started', category: 'engagement', description: 'A buyer pressed Buy or Get ticket, or a Space owner opened a plan checkout (props.kind).', clientEmittable: true },
   { name: 'commerce.purchase', category: 'engagement', description: 'A Checkout Session settled paid (props.kind, props.value, props.currency, props.transaction_id).', clientEmittable: false },
+  { name: 'commerce.trial_started', category: 'engagement', description: 'A Space plan Checkout Session completed with nothing due today, a trial start (props.kind, props.plan, props.transaction_id). Webhook only (SCAN-1366).', clientEmittable: false },
   { name: 'shop.order_completed', category: 'engagement', description: 'A commerce_order Checkout Session settled paid. Writer for the shop vertical reader.', clientEmittable: false },
   // ── Pricing (LIVE-758). The upgrade moment on a price surface: shown, trial started, or kept free.
   // Generic by design: props.surface (event, membership, booking, journey, product), props.action and

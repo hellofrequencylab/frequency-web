@@ -12,6 +12,7 @@ import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { track } from '@/lib/analytics/track'
 
 // SPACE PLAN BILLING ACTIONS (Pricing P3, ADR-363; collapsed ADR-552). The client-callable seams for
 // the space owner billing surface:
@@ -33,13 +34,13 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
  *  the owner, so the portal and a plan checkout move the owner's own money. A Network's
  *  central admins (SCAN-983) are admins of the parent and never isOwner, so this is what keeps billing
  *  the owner's. Staff viewing a Space are not its owner either and stay out. */
-async function authorizeOwner(slug: string): Promise<{ spaceId: string; brandName: string } | null> {
+async function authorizeOwner(slug: string): Promise<{ spaceId: string; brandName: string; profileId: string | null } | null> {
   const caller = await getCallerProfile()
   const space = await getVisibleSpaceBySlug(slug, caller?.id ?? null)
   if (!space) return null
   const caps = await getSpaceCapabilities(space, caller?.id ?? null)
   if (!caps.isOwner) return null
-  return { spaceId: space.id, brandName: space.brandName ?? space.name }
+  return { spaceId: space.id, brandName: space.brandName ?? space.name, profileId: caller?.id ?? null }
 }
 
 /** Open the Stripe billing portal for a Space owner to MANAGE the Space's subscription (payment method,
@@ -112,6 +113,9 @@ export async function startSpaceLoadoutCheckout(
   if ('error' in checkout) return fail(checkout.error)
   const handed = checkout.value
   if (!handed) return fail('Plan checkout is not available yet.')
+  // SCAN-1366: the Space plan Upgrade click, counted once a session exists (the marketplace and ticket buttons
+  // count theirs in the browser). Best effort: a failed write never stops the checkout.
+  await track('commerce.checkout_started', { kind: 'space_plan', plan, interval }, auth.profileId).catch(() => false)
   if (handed.clientSecret) return ok({ clientSecret: handed.clientSecret, sessionId: handed.sessionId })
   if (handed.url) return ok({ url: handed.url, sessionId: handed.sessionId })
   return fail('Could not start checkout.')
