@@ -72,6 +72,48 @@ const PROBES = {
     if (!/space_calendar_entries|createCalendarEntry|createEntry/.test(add)) f.push('logging a meeting on a deal writes a note only, nothing on the calendar')
     return f
   },
+  // A deal's owner can change, and a new lead gets one.
+  'SCAN-1385': () => {
+    const f = []
+    const upd = code(CRM_ACTIONS).split('export async function updateDeal')[1]?.split('export async function')[0] ?? ''
+    if (!/owner/i.test(upd)) f.push("updateDeal cannot change a deal's owner")
+    if (!/owner_id/.test(code('lib/crm/lead-deal.ts'))) f.push('a contact-form lead lands with no owner')
+    return f
+  },
+  // The deal card shows the person's timeline; broadcasts write to it.
+  'SCAN-1386': () => {
+    const f = []
+    if (!/timeline|Interactions/i.test(code(DEAL_PAGE))) f.push("the deal page never reads the person's conversation timeline")
+    if (!/recordContactInteraction/.test(code('lib/email-studio/broadcast.ts'))) f.push('a campaign send never lands on the person\'s timeline')
+    return f
+  },
+  // Paying moves the deal to Won.
+  'SCAN-1387': () =>
+    /markDealWon|dealWonOnPayment/.test(code('lib/crm/deal-won.ts')) ? [] : ['nothing moves a deal to Won when its person pays'],
+  // A client Plan, opened from the deal.
+  'SCAN-1388': () => {
+    const f = []
+    if (!/'client'/.test(code('lib/calendar/plans.ts'))) f.push('a Plan cannot be about a client')
+    if (!/[Cc]lient Plan/.test(code(DEAL_DETAIL))) f.push('the deal page has no client Plan')
+    return f
+  },
+  // Frameworks: to-dos with roles and offsets, opened on Won.
+  'SCAN-1389': () => {
+    const f = []
+    if (!/role/i.test(code('lib/calendar/playbooks.ts'))) f.push('a playbook to-do has no role, so every copied to-do starts unassigned')
+    if (!/playbook|framework/i.test(code('lib/crm/deal-won.ts'))) f.push('winning a deal starts no framework')
+    return f
+  },
+  // Drag between stages, and a working board on every Space.
+  'SCAN-1390': () => {
+    const f = []
+    if (!/draggable|onDrop|useDrag|dnd/.test(code('app/(main)/admin/crm/pipeline-board.tsx'))) f.push('the Console board has no drag and drop')
+    if (!/moveSpaceDeal|moveDeal/.test(code('modules/crm/components/space-pipeline.tsx'))) f.push("a Space's own pipeline cannot move a deal")
+    return f
+  },
+  // Vera can hold a lead and draft for approval.
+  'SCAN-1391': () =>
+    /vera_holds|veraHolds/.test(code('lib/ai/vera/today.ts') + code('lib/crm/pipeline.ts')) ? [] : ['Vera cannot hold a lead'],
 }
 
 const id = process.argv[2]

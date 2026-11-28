@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1386",
+  "title": "A deal card shows the person's whole conversation history, and campaign sends land on it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/admin/crm/pipeline/[id]/page.tsx",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: the contact timeline (contact_interactions, 1,701 prod rows; lib/crm/timeline.ts) renders on the Space contact page only. The deal page shows crm_activities and its own tasks, never the linked contact's emails, messages, bookings or notes. Email Studio broadcasts (lib/email-studio/broadcast.ts) never call recordContactInteraction, so campaigns are invisible per person (1 resend-sourced row ever). Fix: the deal page reads the linked contact's timeline; broadcast sends record one outbound email interaction per recipient contact.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1386",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
