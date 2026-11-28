@@ -12,7 +12,7 @@ export default async function EditPipelineCardPage({ params }: { params: Promise
   // Same janitor gate as the board and detail pages: the /admin layout only enforces the
   // community-host floor, and getDeal reads via the service-role client — without this a
   // non-staff host could read a deal's title, contact, value and notes straight off the form.
-  await requireAdmin('janitor')
+  await requireAdmin('admin')
   const rootId = (await loadRootSpaceId()) ?? undefined
   const [stages, deal] = await Promise.all([getStages(rootId), getDeal(id, rootId)])
   if (!deal) notFound()

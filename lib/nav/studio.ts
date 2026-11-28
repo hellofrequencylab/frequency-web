@@ -197,7 +197,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
     adminNav: { section: 'operations', heading: 'Platform' } },
   // Work (LIVE-2534, owner ruling 2026-11-24): the Console rollup of to-dos and live Plans across the
   // Frequency Space and every Space the viewer runs. Read-only; each row opens its Plan.
-  { id: 'work', href: '/admin/work', label: 'Work', desc: 'Your to-dos and live Plans across Frequency and every Space you run.', icon: 'ListTodo', min: 'janitor',
+  { id: 'work', href: '/admin/work', label: 'Work', desc: 'Your to-dos and live Plans across Frequency and every Space you run.', icon: 'ListTodo', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   { id: 'sms', href: '/admin/sms', label: 'Text messages', desc: 'SMS provisioning status and the operator on/off switch.', icon: 'MessageSquare', min: 'janitor', staffDomain: 'platform',
     adminNav: { section: 'operations', heading: 'Platform' } },
@@ -318,7 +318,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'crm-intelligence', href: '/admin/crm/intelligence', label: 'Intelligence', desc: "Vera's daily queue, the saved plays, and the resonance graph in one view.", icon: 'ClipboardList', min: 'janitor',
     world: 'overview', worldLabel: 'Intelligence', worldOrder: 1,
     adminNav: { section: 'crm', heading: 'Engine' } },
-  { id: 'crm-pipeline', href: '/admin/crm/pipeline', label: 'Pipeline', desc: 'Upsell members into Business Spaces and grow donations: every prospect by stage, split by lane, with quick add and one-tap stage moves.', icon: 'Briefcase', min: 'janitor',
+  { id: 'crm-pipeline', href: '/admin/crm/pipeline', label: 'Pipeline', desc: 'Upsell members into Business Spaces and grow donations: every prospect by stage, split by lane, with quick add and one-tap stage moves.', icon: 'Briefcase', min: 'admin',
     world: 'growth', worldLabel: 'CRM: Pipeline', worldOrder: 9,
     adminNav: { section: 'crm', heading: 'Engine' } },
   // RETIRED from the menu (2026-07) and now RETIRED OUTRIGHT (LIVE-239, 2026-09-15): the admin "Contacts"
