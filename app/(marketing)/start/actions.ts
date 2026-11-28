@@ -5,8 +5,8 @@
 // marketing signal even if they bounce before signing up. Email is optional: a
 // route-only lead flow (captureEmail:false) just carries the persona into the
 // induction via the URL, and there's nothing to write here. Mirrors the contacts
-// upsert in (marketing)/beta/actions.ts but does NOT send an email (no persona
-// nurture series exists yet — see ADR-125 follow-ups), so we never mis-mail.
+// upsert in (marketing)/beta/actions.ts. The only email it sends is the double opt-in
+// confirm, and only when the lead ticked the box (SCAN-1373).
 
 import type { Json } from '@/lib/database.types'
 import { headers } from 'next/headers'
@@ -20,6 +20,10 @@ import { enrollInNurture } from '@/lib/nurture/enroll'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { findSubject } from '@/lib/taxonomy/subjects'
 import { funnelRecord, hasFunnelSignal, parseFunnelContext } from '@/lib/onboarding/funnel-context'
+import { requestOptin } from '@/lib/crm/optin/store'
+import { buildOptinConfirmUrl } from '@/lib/crm/optin/tokens'
+import { sendOptinConfirmEmail } from '@/lib/email'
+import { SITE_URL } from '@/lib/site'
 
 export type LeadResult = { ok: true } | { ok: false; error: string }
 
@@ -42,6 +46,8 @@ export async function captureLead(input: {
   host?: { subject?: string; area?: string; link?: string }
   /** Honeypot (SCAN-1216): a field people never see. A bot that fills it is not a lead. */
   website?: string
+  /** The lead ticked "send me emails" (SCAN-1373). A new address is asked to confirm first; nothing is sent without it. */
+  optIn?: boolean
 }): Promise<LeadResult> {
   // A filled honeypot ends like a success and writes nothing, so a bot learns nothing.
   if (typeof input.website === 'string' && input.website.length > 0) return { ok: true }
@@ -140,6 +146,21 @@ export async function captureLead(input: {
   // said yes (SCAN-1216): a typed address on this door is unconfirmed, and mailing it would let a
   // stranger make Frequency email a third party. Fire-safe: a missing/disabled sequence is a no-op.
   if (contactId && existing?.consent_state === 'subscribed') await enrollInNurture({ contactId, email, persona })
+
+  // SCAN-1373: a lead who ticked the box and has not said yes yet gets the same double opt-in /subscribe sends.
+  // The persona is already on the contact, so the confirm click enrolls them in their persona's series
+  // (app/(marketing)/subscribe/confirm/actions.ts). requestOptin sends nothing for a subscribed, unsubscribed or
+  // suppressed address, and a failed send never fails the lead, which is already saved.
+  if (input.optIn === true && existing?.consent_state !== 'subscribed') {
+    try {
+      const outcome = await requestOptin({ email, name, suppressed: false, source })
+      if (outcome.action === 'send_confirm' && outcome.emailToConfirm) {
+        await sendOptinConfirmEmail({ to: outcome.emailToConfirm, confirmUrl: buildOptinConfirmUrl(SITE_URL, outcome.emailToConfirm), firstName: name })
+      }
+    } catch (err) {
+      console.error('[lead] opt-in confirm failed to queue:', err)
+    }
+  }
 
   return { ok: true }
 }

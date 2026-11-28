@@ -206,6 +206,9 @@ export async function confirmOptin(email: string): Promise<{
   displayName: string | null
   /** The confirmed contact row, so the caller can enroll it in the /subscribe nurture. Null on any non-confirm. */
   contactId?: string | null
+  /** The persona a lead flow stamped on the contact (app/(marketing)/start/actions.ts), so the caller enrolls the
+   *  persona's series instead of the /subscribe one (SCAN-1373). Null for a plain /subscribe confirm. */
+  persona?: string | null
 }> {
   const clean = email.trim().toLowerCase()
   if (!clean || !clean.includes('@')) return { status: 'invalid', firstConfirmation: false, profileId: null, displayName: null }
@@ -305,5 +308,6 @@ export async function confirmOptin(email: string): Promise<{
     profileId,
     displayName: existing?.display_name ?? null,
     contactId: existing?.id ?? insertedId,
+    persona: typeof existing?.meta?.persona === 'string' && existing.meta.lead_flow ? existing.meta.persona : null,
   }
 }

@@ -14,6 +14,7 @@ import { SUBJECTS } from '@/lib/taxonomy/subjects'
 import { FUNNEL_REGIONS } from '@/lib/onboarding/funnel-context'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { FnHead } from './parts'
 
 export function HostFunnelForm({
@@ -40,6 +41,7 @@ export function HostFunnelForm({
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [trap, setTrap] = useState('')
+  const [optIn, setOptIn] = useState(false)
   const [error, setError] = useState('')
 
   const regions = region
@@ -59,6 +61,7 @@ export function HostFunnelForm({
       funnel: params,
       host: { subject, area, link },
       website: trap,
+      optIn,
     })
     if (!res.ok) {
       setError(res.error)
@@ -134,6 +137,13 @@ export function HostFunnelForm({
               <Input tabIndex={-1} autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
             </label>
 
+            <Checkbox
+              checked={optIn}
+              onChange={(e) => setOptIn(e.target.checked)}
+              wrapperClassName="tick"
+              label="Send me tips for hosts on Frequency. Unsubscribe any time."
+            />
+
             {error && (
               <p className="jx-err" role="alert">
                 {error}
@@ -143,7 +153,7 @@ export function HostFunnelForm({
             <button className="btn fq-iri-btn" type="submit" disabled={busy || !email.trim()}>
               {busy ? 'One sec…' : 'Start my Space →'}
             </button>
-            <p className="jx-fine">Free to host. We only use your email to help you get set up.</p>
+            <p className="jx-fine">Free to host. If you tick the box, we email you a link to confirm first.</p>
           </form>
         </div>
       </div>

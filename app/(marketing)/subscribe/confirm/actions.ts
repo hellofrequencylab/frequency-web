@@ -43,8 +43,10 @@ export async function confirmSubscribe(input: { e: string; x: string; t: string 
     }
     // Start the casual-browser series (day 0, 3, 10). enrollInNurture never throws, is a no-op while the
     // sequence is paused or empty, and the unique (sequence, contact) key stops a double enrollment.
+    // A /start lead (SCAN-1373) carries its persona, so it starts that persona's series instead.
     if (result.contactId) {
-      await enrollInNurture({ contactId: result.contactId, email, persona: SUBSCRIBE_NURTURE_KEY })
+      if (result.persona) await enrollInNurture({ contactId: result.contactId, email, persona: result.persona })
+      else await enrollInNurture({ contactId: result.contactId, email, persona: SUBSCRIBE_NURTURE_KEY })
     }
   }
 
