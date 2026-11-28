@@ -8,6 +8,7 @@
 
 ---
 
+
 ## 1. The one-paragraph version
 
 Frequency is a platform for **place-based, in-person community practice**: local
