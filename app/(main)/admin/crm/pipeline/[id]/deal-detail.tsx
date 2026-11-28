@@ -18,6 +18,7 @@ import { ClientPlanCard } from '@/components/crm/client-plan-panel'
 import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity } from '../../actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { formatMoney, type CrmStage, type CrmDeal, type CrmActivity } from '@/lib/crm/pipeline-core'
+import type { TimelineEntry } from '@/lib/crm/timeline'
 import { PIPELINE_LANES, laneMeta, type PipelineLane } from '@/lib/crm/stage-templates'
 import { getInitials, relativeTime } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
@@ -36,12 +37,15 @@ export function DealDetail({
   activities,
   hero,
   team = [],
+  timeline = [],
 }: {
   deal: CrmDeal
   stages: CrmStage[]
   activities: CrmActivity[]
   /** The deal's Space team: who a follow-up can be handed to (SCAN-1379). */
   team?: { profileId: string; name: string }[]
+  /** The person's conversation timeline (SCAN-1386): emails, campaigns, calls, events. Newest first. */
+  timeline?: TimelineEntry[]
   /** The standard entity cover (PROG-P5, ADR-1136), resolved by the SERVER page — this client
    *  island cannot call the server-only resolver, so the page hands it the spreadable bag. */
   hero?: {
@@ -251,6 +255,37 @@ export function DealDetail({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Conversations and campaigns (SCAN-1386): what has been sent to, and heard from, this person. */}
+      <div className="rounded-card border border-border bg-surface p-5 lift-1">
+        <p className="text-body-sm font-bold text-text">Conversations and campaigns</p>
+        {timeline.length === 0 ? (
+          <p className="mt-2 text-body-sm text-muted">
+            {deal.contact_id || deal.profile_id
+              ? 'Nothing sent to this person yet. Emails, campaigns and replies show here as they happen.'
+              : 'This card is not linked to a person yet, so there is no history to show.'}
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {timeline.map((e) => {
+              const { Icon } = e.channel === 'email' ? ACTIVITY_META.email : e.channel === 'call' ? ACTIVITY_META.call : e.channel === 'event' || e.channel === 'in_person' ? ACTIVITY_META.meeting : ACTIVITY_META.note
+              return (
+                <li key={e.id} className="flex items-start gap-2">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-subtle" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-sm text-text">{e.title}</p>
+                    {e.detail && <p className="line-clamp-3 whitespace-pre-wrap text-meta text-muted">{e.detail}</p>}
+                    <p className="text-meta text-subtle">
+                      {e.direction === 'inbound' ? 'From them' : e.direction === 'outbound' ? 'To them' : 'Logged'}
+                      {e.at ? ` · ${relativeTime(e.at)}` : ''}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
 
       {/* Activities & tasks */}

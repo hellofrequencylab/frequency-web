@@ -54,6 +54,7 @@ import { appendCampaignUtm as appendUtm } from './utm'
 import {
   broadcastsEnabled,
   sendCampaignAsBroadcast,
+  traceCampaignOnTimeline,
   toResendMergeTags,
   resolveStaticMergeTags,
   RESEND_UNSUBSCRIBE_PLACEHOLDER,
@@ -953,6 +954,14 @@ export async function sendCampaignNow(
             { broadcastId },
           )
         }
+        // SCAN-1386: the send shows on each person's timeline (the deal card reads it).
+        await traceCampaignOnTimeline({
+          campaignId,
+          ownerProfileId: await loadCampaignCreatorProfileId(campaignId),
+          spaceId: rootSpaceId ?? null,
+          subject: resolveStaticMergeTags(subjectTemplate, fallbacks),
+          recipients: allowed.map((a) => ({ contactId: a.r.contactId || null, profileId: a.r.profileId ?? null })),
+        })
       }
     } else {
       // One recipient's email, or null when the gate refuses them. Pure per recipient, so a chunk builds
@@ -1074,6 +1083,7 @@ export async function sendCampaignNow(
       // progress and the lease. Between chunks: stop if an operator paused the campaign, and hand the rest
       // to the next cron run when this run's clock is spent. A serial per-recipient loop did ~1 a second and
       // died at the 300 s limit 300 people into the 585 person launch send.
+      let traceOwner: string | null | undefined
       for (let i = 0; i < pending.length; i += FAN_OUT_CHUNK) {
         if (i > 0) {
           if (!(await stillSending(campaignId))) {
@@ -1134,6 +1144,19 @@ export async function sendCampaignNow(
               campaignId,
               built.map((b) => ({ contactId: b.r.contactId || null, email: b.r.email })),
             )
+          }
+          // SCAN-1386: the send shows on each person's timeline. Conversation mode already mirrors
+          // each message there (appendConversationMessage), so only the plain campaign is traced here.
+          if (!conversationMode) {
+            traceOwner ??= await loadCampaignCreatorProfileId(campaignId)
+            await traceCampaignOnTimeline({
+              campaignId,
+              ownerProfileId: traceOwner,
+              spaceId: rootSpaceId ?? null,
+              // The subject with shared tokens filled and names left generic: one line for everyone.
+              subject: resolveStaticMergeTags(subjectTemplate, { ...MERGE_TAG_DEFAULT_FALLBACKS, ...productVars }),
+              recipients: built.map((b) => ({ contactId: b.r.contactId || null, profileId: b.r.profileId ?? null })),
+            })
           }
         }
         // Checkpoint: the console shows live progress, a crash keeps its count, and a long run keeps its lease.
