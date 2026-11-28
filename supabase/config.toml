@@ -238,6 +238,20 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# The auth emails (SCAN-1372). Built by lib/auth-email-templates.ts; the dashboard copy is the live one, so a
+# change here is pasted into Supabase, Authentication, Emails (docs/RUNBOOKS.md). These lines drive a local stack.
+[auth.email.template.confirmation]
+subject = "Confirm your email for Frequency"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your sign-in link for Frequency"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Frequency password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

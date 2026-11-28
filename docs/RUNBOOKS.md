@@ -563,7 +563,9 @@ production**, losing every write since that backup with no way back.
      and keys, then redeploy. GitHub's `SUPABASE_PROJECT_REF` variable and `SUPABASE_ACCESS_TOKEN`
      secret for the CI and maintenance reads.
    - **Auth settings and keys:** site URL, redirect URLs, providers, SMTP and email templates. New
-     keys mean every member is signed out and signs in again.
+     keys mean every member is signed out and signs in again. The confirm, sign-in link and reset
+     emails are checked in at `supabase/templates/` (built by `lib/auth-email-templates.ts`, SCAN-1372):
+     paste each file and its subject from `supabase/config.toml` into Authentication, Emails.
    - **Edge Functions:** redeploy `supabase/functions/embed`.
    - **Extensions and database settings** that are not in a migration.
    - **Storage:** bucket settings, and the files themselves, which exist nowhere else in Supabase
