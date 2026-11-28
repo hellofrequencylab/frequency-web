@@ -391,6 +391,8 @@ function schedulesBuilder() {
 const captureLeadSpy = vi.fn(async (_input: unknown) => null)
 // SEC-029: the three deposit gates, OFF by default so every existing suite keeps the dark path.
 let depositsOn = false
+const refundOrderSpy = vi.hoisted(() => vi.fn(async (_id: string, _o?: { ignorePolicy?: boolean }): Promise<{ ok?: true; error?: string }> => ({ ok: true })))
+vi.mock('@/lib/commerce/checkout', () => ({ refundCommerceOrder: refundOrderSpy }))
 vi.mock('@/lib/commerce/selling', async (orig) => ({
   ...(await orig<typeof import('@/lib/commerce/selling')>()),
   canTakePayments: () => depositsOn,
@@ -1826,6 +1828,70 @@ describe('a reschedule ignores the booking it replaces (BOOK-017)', () => {
 })
 
 // BOOK-018: a hold still waiting for payment or the guest's click can be cancelled for real.
+describe('cancelBooking refunds a paid booking (LIVE-2567)', () => {
+  beforeEach(() => {
+    refundOrderSpy.mockReset()
+    refundOrderSpy.mockResolvedValue({ ok: true })
+    db.bookings.push({
+      id: 'b1',
+      space_id: 'space-1',
+      member_profile_id: 'member-0000-4000-a000-0000000membr',
+      starts_at: '2026-06-30T10:00:00.000Z',
+      ends_at: '2026-06-30T10:30:00.000Z',
+      status: 'confirmed',
+      note: null,
+      order_id: 'order-1',
+    } as never)
+  })
+
+  it('the booker cancelling gets the refund the cancellation policy leaves them', async () => {
+    isAdmin = false
+    // Far enough out that the booker is inside the Space's notice window.
+    db.bookings[0]!.starts_at = '2099-06-30T10:00:00.000Z'
+    const r = await cancelBooking('b1')
+    expect('error' in r).toBe(false)
+    expect(refundOrderSpy).toHaveBeenCalledWith('order-1', { ignorePolicy: false })
+  })
+
+  it('an owner cancelling their own booking at their own Space is the Space cancelling', async () => {
+    const r = await cancelBooking('b1')
+    expect('error' in r).toBe(false)
+    expect(refundOrderSpy).toHaveBeenCalledWith('order-1', { ignorePolicy: true })
+  })
+
+  it('a cancel by the Space refunds in full, whatever the policy says', async () => {
+    currentProfileId = 'admin-0000-4000-a000-00000000admn'
+    isAdmin = true
+    const r = await cancelBooking('b1')
+    expect('error' in r).toBe(false)
+    expect(refundOrderSpy).toHaveBeenCalledWith('order-1', { ignorePolicy: true })
+  })
+
+  it('says so when the booking cancelled but the refund did not go through', async () => {
+    refundOrderSpy.mockResolvedValue({ error: 'Refund failed at the payment processor.' })
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const r = await cancelBooking('b1')
+    expect(db.bookings[0]!.status).toBe('cancelled')
+    expect('error' in r && r.error).toMatch(/refund did not go through/)
+    errSpy.mockRestore()
+  })
+
+  it('a free booking has no order and refunds nothing', async () => {
+    ;(db.bookings[0] as unknown as { order_id: string | null }).order_id = null
+    const r = await cancelBooking('b1')
+    expect('error' in r).toBe(false)
+    expect(refundOrderSpy).not.toHaveBeenCalled()
+  })
+
+  it('a permission refusal refunds nothing', async () => {
+    currentProfileId = 'other-0000-4000-a000-00000000othr'
+    canEdit = false
+    isAdmin = false
+    await cancelBooking('b1')
+    expect(refundOrderSpy).not.toHaveBeenCalled()
+  })
+})
+
 describe('cancelBooking drops a pending hold (BOOK-018)', () => {
   const hold = (over: Partial<BookRow> = {}): BookRow => ({
     id: 'h1',
