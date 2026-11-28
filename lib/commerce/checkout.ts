@@ -12,6 +12,7 @@
 //              seller's transfer pro rata in ./split-refund.ts (LIVE-623, ADR-1615)
 // Server-only. Flag-gated by payoutsLive() like every other billing path.
 
+import { notifyOrderRefund } from '@/lib/billing/sale-refund-notify'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe, appUrl } from '@/lib/billing/stripe'
@@ -1078,6 +1079,9 @@ export interface CommerceRefundOptions {
    *  releases it; a partial one arriving from the webhook alone (a dashboard goodwill refund) does not,
    *  because a partial refund by itself does not say the appointment was cancelled. */
   releaseBooking?: boolean
+  /** False keeps the refund notice quiet (LIVE-2563). A lost dispute records as a refund, but nobody
+   *  refunded anything: the bank took it, and the dispute notices already said so. */
+  notify?: boolean
 }
 
 interface RefundedOrderRow {
@@ -1143,11 +1147,11 @@ export async function recordCommerceRefund(
       return
     }
   }
-  await recordFullCommerceRefund(paymentIntentId)
+  await recordFullCommerceRefund(paymentIntentId, opts.notify !== false)
 }
 
 /** Flip a refunded order + reverse the ledger entry (idempotent; paid → refunded). */
-async function recordFullCommerceRefund(paymentIntentId: string): Promise<void> {
+async function recordFullCommerceRefund(paymentIntentId: string, notify = true): Promise<void> {
   const { data: updated, error: flipError } = await db()
     .from('commerce_orders')
     .update({ status: 'refunded', refunded_at: new Date().toISOString() })
@@ -1164,7 +1168,12 @@ async function recordFullCommerceRefund(paymentIntentId: string): Promise<void> 
     for (const row of (data ?? []) as RefundedOrderRow[]) await unwindFullCommerceRefund(row, paymentIntentId)
     return
   }
-  for (const row of rows) await unwindFullCommerceRefund(row, paymentIntentId)
+  for (const row of rows) {
+    await unwindFullCommerceRefund(row, paymentIntentId)
+    // The row flipped just now, so this is the one time the buyer and the seller hear of it
+    // (LIVE-2563). Never throws.
+    if (notify) await notifyOrderRefund(row.id)
+  }
 }
 
 /** Replay the same idempotent unwind after the refund status has committed. */
@@ -1355,6 +1364,6 @@ export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Prom
   if (taken <= 0) return
 
   console.warn('[commerce] dispute lost; recording it as a refund', { orderId: order.id, disputeId: dispute.id, taken })
-  await recordCommerceRefund(paymentIntentId, taken < order.amount_cents ? { refundedCents: taken } : undefined)
+  await recordCommerceRefund(paymentIntentId, taken < order.amount_cents ? { refundedCents: taken, notify: false } : { notify: false })
   if (order.funds_flow === 'separate') await reverseSplitTransfers(order.id, taken)
 }
