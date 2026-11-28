@@ -27,6 +27,7 @@ import { destinationFor, holdFor, parseHandoff } from '@/lib/create-space/handof
 import { isLeadToken, isZone, leadEmailOf } from '@/lib/create-space/lead'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
 import { readPendingLaunch, writePendingLaunch } from '@/lib/launch/pending-io'
+import { rememberPlanIntent } from '@/lib/create-space/plan-intent-io'
 import { getActiveLaunch, saveWizardResume, startLaunch } from '@/lib/launch/store'
 import { parseWizardResume } from '@/lib/launch/wizard-resume'
 import { rateLimitOk } from '@/lib/rate-limit'
@@ -125,6 +126,7 @@ export async function restoreDraft(token: string): Promise<{ draft: string | nul
 export async function claimWithEmail(formData: FormData): Promise<ClaimResult> {
   const email = String(formData.get('email') ?? '').trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { ok: false, error: 'Enter a full email address.' }
+  await rememberPlanIntent(formData.get('plan'))
   const handed = await handOver(formData.get('draft'), formData.get('tz'))
   if ('error' in handed) return { ok: false, error: handed.error }
   const send = new FormData()
@@ -148,6 +150,7 @@ function claimErrorCode(error: string): ClaimErrorCode {
  *  the page with ?claim_error=<code>, which the builder turns into a line (LIVE-2331). */
 // authz-ok: public by design, it is a sign-in door. The redirect is signInWithGoogle (per-IP throttle); the only write is the caller's own httpOnly hold cookie.
 export async function claimWithGoogle(formData: FormData): Promise<void> {
+  await rememberPlanIntent(formData.get('plan'))
   const handed = await handOver(formData.get('draft'), formData.get('tz'))
   if ('error' in handed) redirect(claimErrorHref(claimErrorCode(handed.error)))
   const send = new FormData()
@@ -159,6 +162,7 @@ export async function claimWithGoogle(formData: FormData): Promise<void> {
  *  via /launch/claim. Returns the address so the page can clear the local draft first. */
 export async function continueSignedIn(formData: FormData): Promise<{ ok: true; href: string } | { ok: false; error: string }> {
   if (!(await getMyProfileId())) return { ok: false, error: 'Your session ended. Sign in and try again.' }
+  await rememberPlanIntent(formData.get('plan'))
   const handed = await handOver(formData.get('draft'), formData.get('tz'))
   return 'error' in handed ? { ok: false, error: handed.error } : { ok: true, href: handed.next }
 }

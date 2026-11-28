@@ -14,11 +14,15 @@
 //   intents  the pricing calculator's picks, `a,b`
 //   niche    the Mega niche the door named; rides to the launch hold (lib/launch/pending.ts)
 //   name     the pricing calculator's "what is it called"
+//   plan     the paid plan a /pricing card named (SCAN-1362); a Space is born free and the launch ends on that plan's
+//            billing page. The proxy hands /spaces/new's query to the builder untouched, so the builder reads it here and
+//            sends it with the hand-over (lib/create-space/plan-intent-io.ts); this page's own fallback href does not add it.
 
 import { WIZARD_INTENTS, parseIntents } from '@/lib/spaces/create-wizard'
 import { isMegaNicheId, type MegaNicheId, type MegaThemeId } from '@/lib/theme/mega-theme'
 import { isPreviewKit, kitAccentIndex } from './preview-site'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
+import { paidPlanHint } from './plan-intent'
 
 type IntentId = (typeof WIZARD_INTENTS)[number]['id']
 
@@ -32,6 +36,8 @@ export interface DoorArrival {
   name: string
   goals: IntentId[]
   niche: MegaNicheId | null
+  /** The paid plan the door named, absent when none (SCAN-1362). */
+  plan?: string
 }
 
 /** The kit a cold visit starts on: New World once it is offered (Daniel, 2026-11-03), the house look until then. */
@@ -56,6 +62,12 @@ export function goalsFromDoor(mode: string | null | undefined, intents: string |
   return WIZARD_INTENTS.filter((i) => picked.has(i.id)).map((i) => i.id)
 }
 
+/** The plan hint as an optional field, so an arrival without one is unchanged. */
+function planOf(raw: string): { plan?: string } {
+  const plan = paidPlanHint(raw)
+  return plan ? { plan } : {}
+}
+
 /** Read a door's hints off an address. `get` is URLSearchParams.get or a server page's params. Total. */
 export function doorArrival(get: (key: string) => string | string[] | null | undefined): DoorArrival {
   const kitParam = one(get('kit')) || one(get('theme'))
@@ -68,6 +80,7 @@ export function doorArrival(get: (key: string) => string | string[] | null | und
     name: one(get('name')).trim().slice(0, NAME_MAX),
     goals: goalsFromDoor(one(get('mode')) || null, one(get('intents')) || null),
     niche: isMegaNicheId(niche) ? niche : null,
+    ...planOf(one(get('plan'))),
   }
 }
 
