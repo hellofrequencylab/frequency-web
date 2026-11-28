@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getDeal, getStages, getActivities } from '@/lib/crm/pipeline'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
+import { listInteractionsForPerson } from '@/lib/crm/interactions'
+import { buildTimeline } from '@/lib/crm/timeline'
 import { DealDetail } from './deal-detail'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 
@@ -29,5 +31,15 @@ export default async function PipelineCardPage({ params }: { params: Promise<{ i
   ])
   if (!deal) notFound()
 
-  return <DealDetail deal={deal} stages={stages} activities={activities} hero={hero} team={team} />
+  // The person's conversation timeline (SCAN-1386): every email, campaign, call and event touch
+  // logged for the deal's contact and member profile, newest first. Kept to Frequency's own touches
+  // and platform-level ones (no Space); another Space's history with this person never shows here.
+  const interactions = (await listInteractionsForPerson([deal.contact_id, deal.profile_id], 200)).filter(
+    (i) => !i.spaceId || i.spaceId === rootId,
+  )
+  const timeline = buildTimeline({ interactions }, 40)
+
+  return (
+    <DealDetail deal={deal} stages={stages} activities={activities} hero={hero} team={team} timeline={timeline} />
+  )
 }

@@ -22,6 +22,7 @@ import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
 import { aura, photo, photoImg } from '../shared/parts'
+import type { RunCopy } from '@/lib/courses/run-copy'
 
 const EVENT = '/events/business-of-community-pilot-session-1'
 const BUSINESS_HOURS = '/circles/business-hours'
@@ -77,7 +78,6 @@ const PROBLEMS: { n: string; title: string; body: string; shot: Shot }[] = [
 /** The four weeks. The title is the week's name; the meeting it teaches sits under it. */
 const WEEKS: {
   n: string
-  day: string
   name: string
   meeting: string
   cadence: string
@@ -87,7 +87,6 @@ const WEEKS: {
 }[] = [
   {
     n: '01',
-    day: '7',
     name: 'The Engine',
     meeting: 'The weekly sit-down',
     cadence: '30 min, weekly',
@@ -97,7 +96,6 @@ const WEEKS: {
   },
   {
     n: '02',
-    day: '14',
     name: 'The Container',
     meeting: 'The opening',
     cadence: 'First 30 min of every gathering',
@@ -107,7 +105,6 @@ const WEEKS: {
   },
   {
     n: '03',
-    day: '21',
     name: 'The Gathering',
     meeting: 'The full gathering',
     cadence: '90 min, plus 10 the next day',
@@ -117,7 +114,6 @@ const WEEKS: {
   },
   {
     n: '04',
-    day: '28',
     name: 'The Exchange',
     meeting: 'The money hour',
     cadence: '45 min, monthly',
@@ -218,7 +214,9 @@ function SaveSeat() {
   )
 }
 
-export function FrequencyBusinessOfCommunity() {
+/** `run` is the dates the calendar holds (lib/courses/run-copy.ts, SCAN-1377): no date on this page is typed by hand,
+ *  so it cannot keep saying a run starts after it has begun. */
+export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
   return (
     <div className="pa-page pa-boc" data-motion-scope style={{ display: 'contents' }}>
       <section className="boc-hero" data-screen-label="01 Hero">
@@ -234,7 +232,7 @@ export function FrequencyBusinessOfCommunity() {
             </nav>
             <span className="boc-pill">
               <i aria-hidden="true" />
-              Free launch workshop · Starts Thursday, January 7
+              Free launch workshop · {run.starts}
             </span>
             <h1 className="boc-h1">
               The Business of <em className="boc-s fq-iri-text">Community</em>
@@ -271,14 +269,14 @@ export function FrequencyBusinessOfCommunity() {
             </figure>
             <div className="boc-run fq-panel">
               <div className="boc-run-t">
-                <b>The January Run</b>
+                <b>{run.title}</b>
                 <span className="boc-chip boc-chip-g">Free</span>
               </div>
               <div className="boc-dates">
-                {WEEKS.map((w) => (
+                {WEEKS.map((w, i) => (
                   <div className="boc-date" key={w.n}>
-                    <small>JAN</small>
-                    <b>{w.day}</b>
+                    <small>{run.underway ? 'WEEK' : (run.dates[i]?.month ?? 'WEEK')}</small>
+                    <b>{run.underway ? w.n : (run.dates[i]?.day ?? w.n)}</b>
                     <span>{w.name}</span>
                   </div>
                 ))}
@@ -408,13 +406,13 @@ export function FrequencyBusinessOfCommunity() {
             practice it live, and leave with a one-page document you keep using.
           </Head>
           <div className="boc-weeks">
-            {WEEKS.map((w) => (
+            {WEEKS.map((w, i) => (
               <article className="boc-week" key={w.n}>
                 <figure className="boc-week-ph">
                   <Img shot={w.shot} sizes="(max-width: 980px) 90vw, 300px" />
                   <figcaption>
                     <span>Week {w.n}</span>
-                    <b>Jan {w.day}</b>
+                    {!run.underway && run.dates[i] ? <b>{run.dates[i].month.charAt(0) + run.dates[i].month.slice(1).toLowerCase()} {run.dates[i].day}</b> : null}
                   </figcaption>
                 </figure>
                 <div className="boc-week-b">
@@ -496,7 +494,7 @@ export function FrequencyBusinessOfCommunity() {
               <div className="boc-way-b">
                 <span className="boc-k">Live on Zoom · Runs several times a year</span>
                 <h3 className="boc-h3">The Business of Community workshop</h3>
-                <p className="boc-m">First Run: Thursdays, January 7 to 28</p>
+                {run.range ? <p className="boc-m">{run.underway ? 'This Run' : 'Next Run'}: {run.range}</p> : null}
                 <ul className="boc-list">
                   <li>
                     <Check />
@@ -677,7 +675,7 @@ export function FrequencyBusinessOfCommunity() {
           <Img shot={{ src: p('group-hug'), alt: '' }} sizes="100vw" />
         </div>
         <div className="wrap boc-close-in">
-          <span className="boc-k">Free · Four weeks · Starts January 7</span>
+          <span className="boc-k">Free · Four weeks · {run.starts}</span>
           <h2 className="boc-h2 boc-close-h">
             Build a community people come <em className="boc-s">back</em> to.
           </h2>

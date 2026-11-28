@@ -25,6 +25,7 @@
 
 import { Resend } from 'resend'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
+import { recordContactInteractions } from '@/lib/crm/interactions'
 
 /** The rollout switch. Off: every campaign takes the outbox path exactly as before. */
 export function broadcastsEnabled(): boolean {
@@ -243,4 +244,53 @@ export async function sendCampaignAsBroadcast(
   })
   if (sent.error || !sent.data) throw new Error(`Could not send the Resend broadcast: ${sent.error?.message ?? 'no id'}`)
   return { broadcastId: sent.data.id, existing: false }
+}
+
+// ── The send, on each person's timeline (SCAN-1386) ─────────────────────────────────────────────
+
+/** One person a campaign went to: their contact row, their member profile, or both. */
+export interface CampaignTraceRecipient {
+  contactId?: string | null
+  profileId?: string | null
+}
+
+/**
+ * Put a campaign send on every recipient's conversation timeline, so the deal card (and the person
+ * view) shows "this campaign went to them". One outbound email touch per person, keyed
+ * `campaign:<id>:<subject id>` so a re-run or a resumed fan-out never doubles it. Used by BOTH send
+ * paths (the Resend broadcast and the outbox fan-out). Best-effort: the mail has already gone, so a
+ * timeline blip never fails the send. `ownerProfileId` is the person who sent the campaign; with
+ * nobody to attribute it to, nothing is written.
+ */
+export async function traceCampaignOnTimeline(input: {
+  campaignId: string
+  ownerProfileId: string | null
+  spaceId: string | null
+  subject: string
+  recipients: readonly CampaignTraceRecipient[]
+}): Promise<number> {
+  if (!input.ownerProfileId || !input.campaignId) return 0
+  const owner = input.ownerProfileId
+  return recordContactInteractions(
+    input.recipients.flatMap((r) => {
+      // The contact row is the CRM's subject; a member with no contact row is traced on their profile.
+      const subjectId = (r.contactId ?? '').trim() || (r.profileId ?? '').trim()
+      if (!subjectId) return []
+      return [
+        {
+          ownerProfileId: owner,
+          subjectKind: (r.contactId ?? '').trim() ? ('contact' as const) : ('profile' as const),
+          subjectId,
+          channel: 'email' as const,
+          direction: 'outbound' as const,
+          summary: input.subject,
+          source: 'engagement' as const,
+          metadata: { provider: 'resend', campaign_id: input.campaignId },
+          idempotencyKey: `campaign:${input.campaignId}:${subjectId}`,
+          scope: { kind: 'campaign' as const, id: input.campaignId },
+        },
+      ]
+    }),
+    input.spaceId,
+  )
 }

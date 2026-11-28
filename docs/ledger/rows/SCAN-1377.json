@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P3",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/frequency/site/pages/courses/business-of-community.tsx",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: the sales page (/discover/journeys/the-business-of-community-101, which 308s to /courses/business-of-community) types 'Starts Thursday, January 7' and 'Thursdays, January 7 to 28' by hand (business-of-community.tsx:237,499,680). The four pilot session events exist in production (published, 7 to 28 Jan 2027, 10 AM Pacific, matching the page). After 7 Jan the page keeps saying it starts 7 Jan. Fix: read the next session from the events and switch the hero to the next run or the self-paced week 1 once the run starts.",
+  "detail": "FOUND 2026-11-27: the sales page (/discover/journeys/the-business-of-community-101, which 308s to /courses/business-of-community) types 'Starts Thursday, January 7' and 'Thursdays, January 7 to 28' by hand (business-of-community.tsx:237,499,680). The four pilot session events exist in production (published, 7 to 28 Jan 2027, 10 AM Pacific, matching the page). After 7 Jan the page keeps saying it starts 7 Jan. Fix: read the next session from the events and switch the hero to the next run or the self-paced week 1 once the run starts.\n\nDONE 2026-11-28: the kit sales page (components/frequency/site/pages/courses/business-of-community.tsx) types no date. The route passes runCopy(course sessions, 4) (lib/courses/run-copy.ts) read from the Run on the calendar: 'Starts Thursday, January 7' and 'Thursdays, January 7 to 28' while the whole run is ahead, 'Next meeting <day>' once it has begun (the week boxes show Week 01..04), and 'Start week 1 on your own \u00b7 Next live dates soon' when nothing is scheduled. The page revalidates hourly. The 'Thursdays, 10 to 11:30 AM Pacific' time line is still typed; it is not a date that goes stale. Test: lib/courses/run-copy.test.ts.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1377",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
