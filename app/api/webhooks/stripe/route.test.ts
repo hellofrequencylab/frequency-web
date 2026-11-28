@@ -47,6 +47,9 @@ vi.mock('@/lib/billing/tips', () => ({
   // abandon arms fire WITHOUT any success recorder leaking in.
   abandonTipFromSession: async () => { H.calls.push('abandonTip') },
 }))
+vi.mock('@/lib/billing/dispute-notify', () => ({
+  notifyChargeDisputeOpened: async () => { H.calls.push('disputeOpened') },
+}))
 vi.mock('@/lib/billing/tickets', () => ({
   recordTicketFromSession: async (s: Stripe.Checkout.Session) => { seen('ticket', s) },
   recordTicketRefundFromCharge: async () => { H.calls.push('ticketRefund') },
@@ -345,6 +348,14 @@ describe('stripe webhook — consolidated payout-channel dispatch', () => {
     H.event = plainEvent('transfer.reversed', { id: 'tr_1', amount_reversed: 100 })
     await post()
     expect(H.calls).toEqual(['transferCreated', 'transferReversed'])
+    expect(H.rpcCalls).toHaveLength(0)
+  })
+
+  it('routes charge.dispute.created to the open-dispute notice, and nowhere else (LIVE-2552)', async () => {
+    H.event = plainEvent('charge.dispute.created', { id: 'dp_1', status: 'needs_response', amount: 4400, payment_intent: 'pi_1' })
+    const res = await post()
+    expect(res.status).toBe(200)
+    expect(H.calls).toEqual(['disputeOpened'])
     expect(H.rpcCalls).toHaveLength(0)
   })
 

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2552",
+  "title": "An opened chargeback on a ticket, donation or order tells staff and the seller right away",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/api/webhooks/stripe/route.ts",
+    "ref": "Owner ask 2026-11-27 (project thread: Trace the House of Fates payment); audit /mnt/project-files/payments-audit/PAYMENTS-ORDERS-TICKETS-AUDIT-2026-11-27.md item 7"
+  },
+  "detail": "Before: the webhook handled charge.dispute.closed only, and only for a shop order. A dispute on a ticket or a donation was never mentioned anywhere, and nobody was told while the bank's reply window was still open. On a destination charge the bank debits Frequency's balance, so a missed dispute is Frequency's loss.\n\nDONE 2026-11-27: charge.dispute.created calls notifyChargeDisputeOpened (lib/billing/dispute-notify.ts). It matches the charge to a ticket, a donation or an order by PaymentIntent. Every admin and janitor gets a bell that opens the payment in the staff finder (/admin/payments?q=pi_...), matched or not. The seller (Space owner, host or maker) gets a bell and an email naming the sale and the amount. Nothing is written to the sale; the money outcome is still recorded at close. No migration.\n\nOPEN EVIDENCE 2026-11-27: the platform Stripe webhook destination must also be subscribed to charge.dispute.created for this to fire. Not verifiable from here (Stripe connector sign-in expired); asked the owner to confirm in Stripe.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/dispute-alerts-2026-11-27.mjs LIVE-2552",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-27",
+  "wave": "W7"
+}

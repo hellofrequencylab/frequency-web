@@ -156,6 +156,12 @@ export function notificationHref(n: NotificationItem): string {
     case 'journey':
       return '/journeys'
 
+    // A disputed payment (lib/billing/dispute-notify.ts, LIVE-2552). The only writer of this pair
+    // aims at staff, so the gated staff payment finder is the right door; the id is the Stripe
+    // payment id the finder searches by.
+    case 'payment':
+      return id && /^pi_[A-Za-z0-9]+$/.test(id) ? `/admin/payments?q=${id}` : '/admin/payments'
+
     default:
       return NOTIFICATION_FALLBACK_HREF
   }

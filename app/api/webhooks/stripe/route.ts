@@ -33,6 +33,9 @@
 //    of it by transfer reversal, the way a refund does. Platform account; subscribe to it there.
 //    (A charge.refunded of a split order also reverses its sellers' transfers, inside the commerce
 //    refund recorder.)
+//  - charge.dispute.created (LIVE-2552) — a bank opened a chargeback on any sale (ticket, donation,
+//    order). Staff get a bell that opens the payment in the staff finder; the seller gets a bell
+//    and an email. Nothing is written to the sale. Platform account; subscribe to it there.
 // Unhandled events are acked 200 so Stripe stops retrying.
 //
 // Configure the Stripe destinations to point at this ONE URL
@@ -69,6 +72,7 @@ import {
   recordTicketRefundFromCharge,
 } from '@/lib/billing/tickets'
 import { huntsAfterOrderDispute, huntsAfterOrderRefund, huntsAfterOrderSession } from '@/lib/hunts/order-hooks'
+import { notifyChargeDisputeOpened } from '@/lib/billing/dispute-notify'
 import { huntsAfterChargeRefund, huntsAfterDisputeClosed, huntsAfterTicketSession } from '@/lib/hunts/commerce-webhook'
 import { huntsAfterDonationRefund, huntsAfterDonationSession } from '@/lib/hunts/donation-sync'
 import { huntsAfterInvoicePaid } from '@/lib/hunts/sponsor-settlement'
@@ -456,6 +460,12 @@ export async function POST(req: Request) {
         await huntsAfterDonationRefund(charge)
         break
       }
+
+      case 'charge.dispute.created':
+        // A bank opened a chargeback (LIVE-2552). Staff and the seller are told now, while there is
+        // still time to answer; the money outcome is recorded when the dispute closes (below).
+        await notifyChargeDisputeOpened(event.data.object as Stripe.Dispute)
+        break
 
       case 'charge.dispute.closed':
         // A chargeback decided (LIVE-623). Only a LOST one on a commerce order changes anything: the
