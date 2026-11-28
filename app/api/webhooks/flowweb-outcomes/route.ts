@@ -7,6 +7,7 @@
 // Logic: lib/flowweb/outcomes.ts and lib/onboarding/region-metrics-load.ts.
 
 import { NextResponse } from 'next/server'
+import { readCappedText } from '@/lib/net/capped-body'
 import { envStringOrNull } from '@/lib/env/string'
 import { verifySignature } from '@/lib/flowweb/claim'
 import { clientIp, rateLimitOk, tooMany } from '@/lib/rate-limit'
@@ -19,6 +20,10 @@ import { log } from '@/lib/log'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
+/** The body is read before the signature can be checked, so anything past this is refused unread rather than
+ *  buffered, as the claim hook does (SEC-030, SCAN-1375). One item is a few KB of JSON. */
+const MAX_OUTCOMES_BODY_BYTES = 64 * 1024
+
 const ROW_CAP = 20_000
 
 export async function POST(req: Request) {
@@ -26,7 +31,8 @@ export async function POST(req: Request) {
   // stranger. 'allow' when KV is unset: the signature below is the gate, this only bounds the noise.
   if (!(await rateLimitOk('flowweb-outcomes', clientIp(req), 120, '1 m', { whenUnconfigured: 'allow' }))) return tooMany()
   const secret = envStringOrNull('FLOWWEB_OUTCOMES_SECRET') ?? ''
-  const body = await req.text()
+  const body = await readCappedText(req, MAX_OUTCOMES_BODY_BYTES)
+  if (body === null) return NextResponse.json({ error: 'payload too large' }, { status: 413 })
   const ts = req.headers.get('x-flowweb-timestamp') ?? ''
   const sig = req.headers.get('x-flowweb-signature') ?? ''
   if (!verifySignature(secret, ts, body, sig)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })

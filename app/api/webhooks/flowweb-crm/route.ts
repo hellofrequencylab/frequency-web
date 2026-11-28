@@ -7,6 +7,7 @@
 // request answers { status: 'off' } and nothing is written. Logic: lib/flowweb/crm.ts and crm-io.ts.
 
 import { NextResponse } from 'next/server'
+import { readCappedText } from '@/lib/net/capped-body'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { verifySignature } from '@/lib/flowweb/claim'
 import { clientIp, rateLimitOk, tooMany } from '@/lib/rate-limit'
@@ -19,12 +20,18 @@ import { log } from '@/lib/log'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
+/** The body is read before the signature can be checked, so anything past this is refused unread rather than
+ *  buffered, as the claim hook does (SEC-030, SCAN-1375). One item carries a draft and a reply of up to 20,000
+ *  characters each (lib/flowweb/crm.ts), so the cap leaves room for both in four-byte characters. */
+const MAX_CRM_BODY_BYTES = 256 * 1024
+
 export async function POST(req: Request) {
   // Throttled per address before any work (SCAN-1239): the sender is one Mac, so this only ever refuses a
   // stranger. 'allow' when KV is unset: the signature below is the gate, this only bounds the noise.
   if (!(await rateLimitOk('flowweb-crm', clientIp(req), 120, '1 m', { whenUnconfigured: 'allow' }))) return tooMany()
   const secret = flowwebSecret('crm')
-  const body = await req.text()
+  const body = await readCappedText(req, MAX_CRM_BODY_BYTES)
+  if (body === null) return NextResponse.json({ error: 'payload too large' }, { status: 413 })
   const ts = req.headers.get('x-flowweb-timestamp') ?? ''
   const sig = req.headers.get('x-flowweb-signature') ?? ''
   if (!verifySignature(secret, ts, body, sig)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
