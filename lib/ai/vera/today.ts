@@ -272,6 +272,20 @@ interface Drafted {
   actionDraft: string
 }
 
+/** The ONE model call in this module, so every Today draft (a card's lines, a held lead's next
+ *  touch) is attributed to the `today` feature in one place. Returns the text, '' when empty. */
+async function todayComplete(system: string, content: string, maxTokens: number): Promise<string> {
+  const res = await completeText({
+    accounting: { feature: 'today' },
+    system,
+    messages: [{ role: 'user', content }],
+    tier: 'haiku',
+    maxTokens,
+    cacheSystem: true,
+  })
+  return res.text ?? ''
+}
+
 /** Draft the two card lines. Best-effort AI, deterministic fallback. Never throws. */
 async function draftCardLines(name: string, c: RankedCandidate): Promise<Drafted> {
   const fallback: Drafted = {
@@ -287,16 +301,9 @@ async function draftCardLines(name: string, c: RankedCandidate): Promise<Drafted
       next_best_action: c.nextBestAction,
       playbook: c.playbook.name,
     })
-    const res = await completeText({
-      accounting: { feature: 'today' },
-      system: TODAY_SYSTEM,
-      messages: [{ role: 'user', content: signal }],
-      tier: 'haiku',
-      maxTokens: 120,
-      cacheSystem: true,
-    })
+    const text = await todayComplete(TODAY_SYSTEM, signal, 120)
 
-    const lines = (res.text ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
     if (lines.length >= 2) return { whyNow: lines[0], actionDraft: lines[1] }
     if (lines.length === 1) return { whyNow: lines[0], actionDraft: fallback.actionDraft }
     return fallback
@@ -476,7 +483,7 @@ async function assembleCards(
 // person, who edits it and saves it as a follow-up. Nothing here sends anything.
 
 /** What Vera knows about a lead when she drafts. Plain strings only, already scoped by the caller. */
-export interface HeldLeadSignal {
+interface HeldLeadSignal {
   /** The person's first name, or what the card calls them. */
   name: string
   /** The stage the deal sits in, e.g. "New lead". */
@@ -512,26 +519,17 @@ export async function draftHeldLeadNextTouch(signal: HeldLeadSignal): Promise<st
   const fallback = fallbackNextTouch(signal)
   try {
     if (!(await aiAvailable()) || (await featureOverBudget('today'))) return fallback
-    const res = await completeText({
-      accounting: { feature: 'today' },
-      system: HELD_LEAD_SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: JSON.stringify({
-            name: signal.name,
-            stage: signal.stage,
-            days_since_last_touch: signal.daysSinceTouch,
-            recent_touches: signal.recent.slice(0, 5),
-          }),
-        },
-      ],
-      tier: 'haiku',
-      maxTokens: 160,
-      cacheSystem: true,
-    })
-    const text = (res.text ?? '').trim()
-    return text || fallback
+    const text = await todayComplete(
+      HELD_LEAD_SYSTEM,
+      JSON.stringify({
+        name: signal.name,
+        stage: signal.stage,
+        days_since_last_touch: signal.daysSinceTouch,
+        recent_touches: signal.recent.slice(0, 5),
+      }),
+      160,
+    )
+    return text.trim() || fallback
   } catch {
     return fallback
   }
