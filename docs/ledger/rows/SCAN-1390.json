@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P3",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "modules/crm/components/space-pipeline.tsx",
     "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
   },
-  "detail": "FOUND 2026-11-28: the Console board moves deals with one-tap buttons only; a Space's Pipeline view (space-pipeline.tsx) renders deals and cannot add or move one. Fix: drag and drop on the board (keyboard path kept), and the same board with space-scoped, owner-gated add / move actions on /spaces/<slug>/crm?view=pipeline.",
+  "detail": "FOUND 2026-11-28: the Console board moves deals with one-tap buttons only; a Space's Pipeline view (space-pipeline.tsx) renders deals and cannot add or move one. Fix: drag and drop on the board (keyboard path kept), and the same board with space-scoped, owner-gated add / move actions on /spaces/<slug>/crm?view=pipeline. DONE 2026-11-28: both boards drag a card onto another stage (native drag and drop through one shared hook, components/crm/use-drag-deal.ts; the one-tap arrows stay for touch and keyboard). A Space manager's Pipeline view is now a working board (modules/crm/components/space-pipeline-board.tsx): add a deal, drag or tap to move. moveSpaceDeal / createSpaceDeal in lib/crm/stages.ts are manage-gated (canManage + the crm function) and bound to the Space on both the stage and the deal; a move into Won goes through markDealWon. A non-manager keeps the read-only columns. Tests: lib/crm/space-deals.test.ts. Not yet seen in a browser.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1390",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

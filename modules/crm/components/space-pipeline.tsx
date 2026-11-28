@@ -3,9 +3,16 @@ import { getDeals, getStages, formatMoney, type CrmDeal, type CrmStage } from '@
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StageEditor } from './stage-editor'
+import { SpacePipelineBoard } from './space-pipeline-board'
+import { moveSpaceDeal, createSpaceDeal } from '@/app/(main)/spaces/[slug]/crm/stage-actions'
 
 // PER-SPACE PIPELINE (ENTITY-SPACES-BUILD Phase 2; stages made EDITABLE by ADR-517 Phase F2). A self-
 // fetching server component that renders THIS Space's deals grouped by stage, scoped by space_id.
+//
+// A WORKING BOARD FOR A MANAGER (SCAN-1390): with `editable` + `slug`, the columns are the client board
+// (space-pipeline-board.tsx): add a deal, drag it between stages or tap the arrows. Each change is a
+// manage-gated, space-scoped server action (moveSpaceDeal / createSpaceDeal in lib/crm/stages.ts).
+// Everyone else keeps the read-only columns below.
 //
 // EDITABLE STAGES (F2): when `editable` + `slug` are passed (the board's Pipeline view, for a manager),
 // an owner-only "Edit stages" control mounts above the columns — add / rename / set kind / reorder /
@@ -66,7 +73,14 @@ export async function SpacePipeline({
         </div>
       )}
 
-      {deals.length === 0 ? (
+      {showEditor ? (
+        <SpacePipelineBoard
+          stages={stages}
+          deals={deals}
+          moveDeal={moveSpaceDeal.bind(null, slug!)}
+          addDeal={createSpaceDeal.bind(null, slug!)}
+        />
+      ) : deals.length === 0 ? (
         <EmptyState
           icon={Briefcase}
           title="No deals yet."

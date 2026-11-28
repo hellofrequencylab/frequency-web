@@ -18,6 +18,8 @@ import {
   setStageKind as setStageKindImpl,
   reorderStages as reorderStagesImpl,
   deleteStage as deleteStageImpl,
+  moveSpaceDeal as moveSpaceDealImpl,
+  createSpaceDeal as createSpaceDealImpl,
 } from '@/lib/crm/stages'
 import type { StageKind } from '@/lib/crm/pipeline'
 import { type ActionResult } from '@/lib/action-result'
@@ -64,4 +66,21 @@ export async function reorderStages(slug: string, orderedIds: string[]): Promise
 // the delete and the deal reassignment bound to the resolved space id).
 export async function deleteStage(slug: string, stageId: string): Promise<ActionResult> {
   return deleteStageImpl(slug, stageId)
+}
+
+/** Move a deal between this Space's stages (SCAN-1390). Gated + space-scoped. */
+// authz-ok: delegated to moveSpaceDeal in lib/crm/stages.ts (canManage + the crm function re-checked;
+// the stage and the deal are both read with the resolved space id, and the update is bound to it).
+export async function moveSpaceDeal(slug: string, dealId: string, stageId: string): Promise<ActionResult> {
+  return moveSpaceDealImpl(slug, dealId, stageId)
+}
+
+/** Add a deal to this Space's pipeline (SCAN-1390). Gated + space-scoped. */
+// authz-ok: delegated to createSpaceDeal in lib/crm/stages.ts (canManage + the crm function re-checked;
+// the insert is stamped with the resolved space id).
+export async function createSpaceDeal(
+  slug: string,
+  input: { title: string; contactName?: string | null; value?: number | null; stageId?: string | null },
+): Promise<ActionResult<{ id: string }>> {
+  return createSpaceDealImpl(slug, input)
 }

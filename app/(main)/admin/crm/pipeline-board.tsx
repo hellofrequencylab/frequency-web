@@ -16,6 +16,8 @@ import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/admin/status'
 import { chipClasses } from '@/components/ui/chip'
+import { useDragDeal } from '@/components/crm/use-drag-deal'
+import { cn } from '@/lib/utils'
 
 type LaneFilter = PipelineLane | 'all'
 
@@ -82,6 +84,15 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
   const byStage = (id: string) => shown.filter((d) => d.stage_id === id)
   const stageValue = (id: string) => byStage(id).reduce((s, d) => s + (d.value || 0), 0)
   const field = 'px-2.5 py-1.5'
+
+  const moveTo = (dealId: string, sid: string) =>
+    run(async () => {
+      const res = await moveDeal(dealId, sid)
+      return isError(res) ? res.error : null
+    })
+  // Drag a card onto another stage (SCAN-1390). The arrows on each card stay for touch and keyboard.
+  const drag = useDragDeal(moveTo)
+  const stageOf = (dealId: string) => deals.find((d) => d.id === dealId)?.stage_id ?? null
 
   return (
     <div className="space-y-4">
@@ -158,7 +169,14 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
         {stages.map((stage) => {
           const items = byStage(stage.id)
           return (
-            <div key={stage.id} className="w-72 shrink-0 rounded-card border border-border bg-surface-elevated/40 p-3">
+            <div
+              key={stage.id}
+              {...drag.columnProps(stage.id, (dealId) => stageOf(dealId) === stage.id)}
+              className={cn(
+                'w-72 shrink-0 rounded-card border border-border bg-surface-elevated/40 p-3 transition-colors',
+                drag.over === stage.id && 'border-primary bg-primary-bg/40',
+              )}
+            >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className={`h-2 w-2 shrink-0 rounded-pill ${stage.kind === 'won' ? 'bg-success' : stage.kind === 'lost' ? 'bg-danger' : 'bg-primary'}`} />
@@ -169,10 +187,13 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
               </div>
               <div className="space-y-2">
                 {items.map((deal) => (
-                  <DealCard key={deal.id} deal={deal} stages={stages} pending={pending} onMove={(sid) => run(async () => {
-                    const res = await moveDeal(deal.id, sid)
-                    return isError(res) ? res.error : null
-                  })} />
+                  <div
+                    key={deal.id}
+                    {...drag.cardProps(deal.id, !pending)}
+                    className={cn('cursor-grab active:cursor-grabbing', drag.dragging === deal.id && 'opacity-50')}
+                  >
+                    <DealCard deal={deal} stages={stages} pending={pending} onMove={(sid) => moveTo(deal.id, sid)} />
+                  </div>
                 ))}
                 {items.length === 0 && (
                   <p className="rounded-card border border-dashed border-border px-3 py-6 text-center text-meta text-subtle">Nothing here yet</p>

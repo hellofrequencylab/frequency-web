@@ -34,6 +34,7 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getStages, type CrmStage, type StageKind } from '@/lib/crm/pipeline'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { markDealWon } from '@/lib/crm/deal-won'
 
 /** A generous cap so a hostile write can never store an unbounded stage name; trims on write. */
 const MAX_STAGE_NAME = 60
@@ -421,5 +422,107 @@ async function countDealsInStage(spaceId: string, stageId: string): Promise<numb
     return count ?? 0
   } catch {
     return 0
+  }
+}
+
+// ── DEALS ON A SPACE'S OWN BOARD (SCAN-1390) ──────────────────────────────────────────────────────
+// A Space's Pipeline view used to render its deals and stop: no add, no move. These two are the same
+// manage-gated, space-scoped writes the stage editor uses, for the cards themselves. They live in this
+// file because it already holds the Space pipeline's gate (resolveStageManagerAccess) and its client.
+
+/** A generous cap so a hostile write can never store an unbounded title. */
+const MAX_DEAL_TITLE = 120
+
+/**
+ * Move one of THIS Space's deals to one of THIS Space's stages. Gated on canManage + the crm function.
+ * The stage is read with the Space filter, and the deal is updated with id AND space_id, so an id from
+ * another Space moves nothing. A move into a Won stage goes through markDealWon (SCAN-1387), the one
+ * place a deal is won.
+ */
+export async function moveSpaceDeal(slug: string, dealId: string, stageId: string): Promise<ActionResult> {
+  const auth = await resolveStageManagerAccess(slug)
+  if (!auth) return fail('You do not have permission to edit this pipeline.')
+  if (!dealId || !stageId) return fail('Pick a deal and a stage.')
+
+  try {
+    const { data: stage } = await db()
+      .from('crm_stages')
+      .select('id, kind')
+      .eq('id', stageId)
+      .eq('space_id', auth.spaceId)
+      .maybeSingle()
+    if (!stage) return fail('That stage is not part of this pipeline.')
+    const { data: deal } = await db()
+      .from('crm_deals')
+      .select('id')
+      .eq('id', dealId)
+      .eq('space_id', auth.spaceId)
+      .maybeSingle()
+    if (!deal) return fail('That deal is not part of this pipeline.')
+
+    const kind: StageKind = isStageKind(stage.kind) ? stage.kind : 'open'
+    const caller = await getCallerProfile()
+    if (kind === 'won' && (await markDealWon(dealId, { stageId, by: caller?.id ?? null }))) {
+      revalidateSpace(slug)
+      return ok()
+    }
+    const now = new Date().toISOString()
+    const { error } = await db()
+      .from('crm_deals')
+      .update({ stage_id: stageId, status: kind, closed_at: kind === 'open' ? null : now, updated_at: now })
+      .eq('id', dealId)
+      .eq('space_id', auth.spaceId)
+    if (error) return fail('Could not move the deal. Try again.')
+    revalidateSpace(slug)
+    return ok()
+  } catch {
+    return fail('Could not move the deal. Try again.')
+  }
+}
+
+/**
+ * Add a deal to THIS Space's pipeline. Gated on canManage + the crm function, stamped with the Space
+ * id and the caller as its holder. With no stage picked it lands in the first open stage; a picked
+ * stage must belong to this Space.
+ */
+export async function createSpaceDeal(
+  slug: string,
+  input: { title: string; contactName?: string | null; value?: number | null; stageId?: string | null },
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await resolveStageManagerAccess(slug)
+  if (!auth) return fail('You do not have permission to edit this pipeline.')
+
+  const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, MAX_DEAL_TITLE) : ''
+  if (!title) return fail('A deal needs a title.')
+
+  try {
+    const stages = await getStages(auth.spaceId)
+    const stage = input.stageId
+      ? stages.find((x) => x.id === input.stageId)
+      : (stages.find((x) => x.kind === 'open') ?? stages[0])
+    if (!stage) return fail(input.stageId ? 'That stage is not part of this pipeline.' : 'Add a stage first.')
+    const caller = await getCallerProfile()
+    const value = typeof input.value === 'number' && Number.isFinite(input.value) && input.value > 0 ? input.value : 0
+    const now = new Date().toISOString()
+    const { data, error } = await db()
+      .from('crm_deals')
+      .insert({
+        space_id: auth.spaceId,
+        title,
+        contact_name: (input.contactName ?? '').trim().slice(0, MAX_DEAL_TITLE) || null,
+        value,
+        stage_id: stage.id,
+        status: stage.kind,
+        closed_at: stage.kind === 'open' ? null : now,
+        owner_id: caller?.id ?? null,
+        created_by: caller?.id ?? null,
+      })
+      .select('id')
+      .maybeSingle()
+    if (error || !data) return fail('Could not add the deal. Try again.')
+    revalidateSpace(slug)
+    return ok({ id: data.id })
+  } catch {
+    return fail('Could not add the deal. Try again.')
   }
 }
