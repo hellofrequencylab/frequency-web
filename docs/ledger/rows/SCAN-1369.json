@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/frequency/site/pages/funnel/frequency-compare.tsx",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: /vs/eventbrite and /vs/mighty-networks are read by people choosing a tool to run their community, but every primary button goes to /discover ('Find a Circle near you', frequency-compare.tsx:42,91,111,173). There is no way into Launch Your Business or a Space from the highest-intent operator pages. Fix: the operator CTA (OPERATOR_CTA_LABEL to the Space builder) as the primary, with /discover as the quiet link.",
+  "detail": "FOUND 2026-11-27: /vs/eventbrite and /vs/mighty-networks are read by people choosing a tool to run their community, but every primary button goes to /discover ('Find a Circle near you', frequency-compare.tsx:42,91,111,173). There is no way into Launch Your Business or a Space from the highest-intent operator pages. Fix: the operator CTA (OPERATOR_CTA_LABEL to the Space builder) as the primary, with /discover as the quiet link.\n\nDONE 2026-11-28: every primary button on /vs and /vs/<slug> (components/frequency/site/pages/funnel/frequency-compare.tsx: both heroes, the side-by-side close and both KeepGoing blocks) is now OPERATOR_CTA_LABEL to OPERATOR_CTA_HREF (Open your Space, /spaces/new, which signed out opens the builder that needs no account). 'Find a Circle near you' stays on every block as the quiet link. The two KeepGoing lines now say hosting and joining are both free.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1369",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }

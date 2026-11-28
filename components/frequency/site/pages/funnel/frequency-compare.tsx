@@ -12,6 +12,7 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { COMPARISONS, comparisonCopy, comparisonPath, type Comparison } from '@/lib/marketing/comparisons'
 import { FnHead, FnPhotoHero } from './parts'
 import { photoImg } from '../shared/parts'
+import { OPERATOR_CTA_HREF, OPERATOR_CTA_LABEL } from '@/lib/site'
 
 // A Circle that keeps meeting, on the beach at golden hour: the photo inside the hub's second circle.
 const HERO_STILL = '/brand/frequency/photos/gathering-12.jpg'
@@ -39,11 +40,15 @@ export function FrequencyCompareIndex() {
               free. Here is how it stacks up against the tools you already know.
             </p>
             <div className="ctas">
-              <Link className="btn fq-iri-btn" href="/discover">
-                Find a Circle near you →
+              {/* SCAN-1369: the people reading /vs are choosing a tool to run their community, so the Space builder leads. */}
+              <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
+                {OPERATOR_CTA_LABEL} →
               </Link>
               <Link className="btn btn-ghost fq-iri-rim" href="/pricing">
                 See the honest pricing
+              </Link>
+              <Link className="btn btn-ghost fq-iri-rim" href="/discover">
+                Find a Circle near you
               </Link>
             </div>
           </div>
@@ -87,9 +92,9 @@ export function FrequencyCompareIndex() {
 
       <KeepGoing
         title="The tool is not the point. The people you keep seeing are."
-        body="Frequency is free to join, and it stays free. Find a Circle near you and start showing up."
-        primary={{ href: '/discover', label: 'Find a Circle near you →' }}
-        secondary={{ href: '/pricing', label: 'See the honest pricing' }}
+        body="Hosting is free, and so is joining. Open your Space for the people you gather, or find a Circle near you and start showing up."
+        primary={{ href: OPERATOR_CTA_HREF, label: `${OPERATOR_CTA_LABEL} →` }}
+        secondary={{ href: '/discover', label: 'Find a Circle near you' }}
       />
     </>
   )
@@ -108,8 +113,11 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
         lede={`${comparison.name} is a great ${comparison.category}. Frequency is a different shape: a free local Circle that keeps meeting in person. Here is how they compare.`}
       >
         <div className="ctas">
-          <Link className="btn fq-iri-btn" href="/discover">
-            Find a Circle near you →
+          <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
+            {OPERATOR_CTA_LABEL} →
+          </Link>
+          <Link className="btn btn-ghost fq-iri-rim" href="/discover">
+            Find a Circle near you
           </Link>
         </div>
       </FnPhotoHero>
@@ -170,8 +178,8 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
               </p>
             </div>
             <div className="ctas">
-              <Link className="btn fq-iri-btn" href="/discover">
-                Find a Circle near you →
+              <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
+                {OPERATOR_CTA_LABEL} →
               </Link>
               {comparison.moneyBeat ? (
                 <Link className="btn btn-ghost fq-iri-rim" href="/pricing">
@@ -227,9 +235,9 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
 
       <KeepGoing
         title="Skip the one-off. Find a group that meets again."
-        body="Frequency is free to join, and it stays free. Find a Circle near you, show up, and come back."
-        primary={{ href: '/discover', label: 'Find a Circle near you →' }}
-        secondary={{ href: '/vs', label: 'Every comparison' }}
+        body="Hosting is free, and so is joining. Open your Space for the people you gather, or find a Circle near you and come back."
+        primary={{ href: OPERATOR_CTA_HREF, label: `${OPERATOR_CTA_LABEL} →` }}
+        secondary={{ href: '/discover', label: 'Find a Circle near you' }}
       />
     </>
   )
