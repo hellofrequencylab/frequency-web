@@ -222,7 +222,9 @@ export function pixelSafeProps(
 export function pixelSafeAttributionQuery(search: string): string {
   const input = new URLSearchParams(search)
   const output = new URLSearchParams()
-  const pairs = ['email/email', 'qr_scan/qr', 'partner/referral', 'google/cpc', 'instagram/social', 'facebook/social', 'frequency/email']
+  // FlowWeb's outbound links (lib/flowweb/short-link.ts) carry utm_source=flowweb; founder_email is the founder's own
+  // mailbox (lib/onboarding/funnel-context.ts), email and social its other drafts (SCAN-1370).
+  const pairs = ['email/email', 'qr_scan/qr', 'partner/referral', 'google/cpc', 'instagram/social', 'facebook/social', 'frequency/email', 'flowweb/founder_email', 'flowweb/email', 'flowweb/social']
   const source = (input.get('utm_source') ?? '').toLowerCase()
   const medium = (input.get('utm_medium') ?? '').toLowerCase()
   if (pairs.includes(`${source}/${medium}`)) {
@@ -253,4 +255,4 @@ export function pixelSafeAttributionQuery(search: string): string {
  * that never matched. Change the rule above and this together; cookie-consent.test.ts runs both over
  * one table and fails when they disagree.
  */
-export const PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE = String.raw`function(search){var input=new URLSearchParams(search),output=new URLSearchParams(),pairs=['email/email','qr_scan/qr','partner/referral','google/cpc','instagram/social','facebook/social','frequency/email'],source=(input.get('utm_source')||'').toLowerCase(),medium=(input.get('utm_medium')||'').toLowerCase();if(pairs.indexOf(source+'/'+medium)>=0){output.set('utm_source',source);output.set('utm_medium',medium);}['utm_campaign','utm_id'].forEach(function(key){var value=input.get(key)||'',legacyEmail=key==='utm_campaign'&&source==='frequency'&&medium==='email'&&/^email-[0-9a-f]{8}$/i.test(value);if(/^(?:[0-9]{1,32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value)||legacyEmail)output.set(key,value);});['gclid','dclid','gbraid','wbraid'].forEach(function(key){var value=input.get(key)||'';if(/^[A-Za-z0-9_-]{20,200}$/.test(value))output.set(key,value);});var encoded=output.toString();return encoded?'?'+encoded:'';}`
+export const PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE = String.raw`function(search){var input=new URLSearchParams(search),output=new URLSearchParams(),pairs=['email/email','qr_scan/qr','partner/referral','google/cpc','instagram/social','facebook/social','frequency/email','flowweb/founder_email','flowweb/email','flowweb/social'],source=(input.get('utm_source')||'').toLowerCase(),medium=(input.get('utm_medium')||'').toLowerCase();if(pairs.indexOf(source+'/'+medium)>=0){output.set('utm_source',source);output.set('utm_medium',medium);}['utm_campaign','utm_id'].forEach(function(key){var value=input.get(key)||'',legacyEmail=key==='utm_campaign'&&source==='frequency'&&medium==='email'&&/^email-[0-9a-f]{8}$/i.test(value);if(/^(?:[0-9]{1,32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value)||legacyEmail)output.set(key,value);});['gclid','dclid','gbraid','wbraid'].forEach(function(key){var value=input.get(key)||'';if(/^[A-Za-z0-9_-]{20,200}$/.test(value))output.set(key,value);});var encoded=output.toString();return encoded?'?'+encoded:'';}`
