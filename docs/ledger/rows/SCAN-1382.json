@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/crm/lead-notify.ts",
     "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
   },
-  "detail": "FOUND 2026-11-28: notifyOwnerOfContactLead returns early when ownerProfileId is empty (lib/crm/lead-notify.ts, 'No owner means there is nobody to notify'). spaces.owner_profile_id is NULL for the Frequency Space (slug frequency) in prod, so a lead captured there (contact form, booking guest, lead magnet) is stored and nobody hears. Fix: when the Space has no owner, bell the Space's active admins (and per Daniel's card, which of them).",
+  "detail": "FOUND 2026-11-28: notifyOwnerOfContactLead returns early when ownerProfileId is empty (lib/crm/lead-notify.ts, 'No owner means there is nobody to notify'). spaces.owner_profile_id is NULL for the Frequency Space (slug frequency) in prod, so a lead captured there (contact form, booking guest, lead magnet) is stored and nobody hears. Fix: when the Space has no owner, bell the Space's active admins (and per Daniel's card, which of them).\n\nDONE 2026-11-28: notifyOwnerOfContactLead bells and emails the owner when the Space has one, otherwise its active team admins (capped at 10). Owner ruling (card 'Both of you'): Daniel and Feargal both hear Frequency's own leads. lib/crm/lead-notify.test.ts covers owner, ownerless, and nobody.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1382",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
