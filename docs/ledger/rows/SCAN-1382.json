@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1382",
+  "title": "A new lead in a Space with no owner still tells that Space's team (Frequency's own leads bell nobody today)",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/crm/lead-notify.ts",
+    "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
+  },
+  "detail": "FOUND 2026-11-28: notifyOwnerOfContactLead returns early when ownerProfileId is empty (lib/crm/lead-notify.ts, 'No owner means there is nobody to notify'). spaces.owner_profile_id is NULL for the Frequency Space (slug frequency) in prod, so a lead captured there (contact form, booking guest, lead magnet) is stored and nobody hears. Fix: when the Space has no owner, bell the Space's active admins (and per Daniel's card, which of them).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1382",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

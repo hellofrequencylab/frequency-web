@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1379",
+  "title": "A follow-up added on a deal can be handed to Daniel or Feargal and lands in their Inbox To-dos",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/admin/crm/actions.ts",
+    "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
+  },
+  "detail": "FOUND 2026-11-28: addActivity (app/(main)/admin/crm/actions.ts:154-169) writes a deal follow-up into crm_tasks with deal_id, space_id and due_at but never assignee_profile_id, and deal-detail.tsx has no picker. The Inbox To-dos tab (SCAN-1347) and the overdue nudge read the assignee, so a deal follow-up reaches nobody. Fix: a 'Who' picker on the deal's task composer, choices from the deal's Space team (assigneeChoices in lib/calendar/shared-tasks-core.ts), default the deal owner. Prod 11-28: 0 crm_tasks without a Plan, so no backfill.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1379",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
