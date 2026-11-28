@@ -4,6 +4,7 @@
 // Spotlight node patched through lib/spaces/store.ts, the one module that already holds the service-role client for
 // `spaces` (which has no update policy), so this file adds no RLS bypass of its own. Idempotent: a launch that already has its Space reuses it, so a second tap never makes a second.
 
+import { planIntentCarry } from '@/lib/create-space/plan-intent-io'
 import { revalidatePath } from 'next/cache'
 import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { hasNativeNodeStorage } from '@/lib/entity-blocks/legacy-write-guard'
@@ -46,9 +47,12 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
   if (!space) {
     const seed = resolveOnboardingNicheSeed(launch.resume?.niche ?? launch.niche, launch.resume?.modeHint)
     const mode = nicheModeChoice(seed?.mode ?? launch.resume?.modeHint)
+    // The paid plan a /pricing card named (SCAN-1362), kept in its own cookie: createSpace stores it as planIntent, so
+    // /launch can offer that plan's billing page. The callers clear the cookie once the Space exists.
+    const plan = await planIntentCarry()
     let last = 'We could not make your Space. Try again.'
     for (let attempt = 0; attempt < HANDLE_TRIES && !space; attempt++) {
-      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent) })
+      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), ...plan })
       if ('error' in made) {
         last = made.error
         if (!/already taken/i.test(made.error)) return { error: made.error }

@@ -9,6 +9,7 @@
 // What is NOT here on purpose: publishing a step. A step is done when its real thing exists (done-checks.ts),
 // so a step's own server code records it. A client cannot claim it.
 
+import { clearPlanIntent } from '@/lib/create-space/plan-intent-io'
 import { redirect } from 'next/navigation'
 import { getMyProfileId } from '@/lib/auth'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -131,6 +132,7 @@ export async function publishSpotlightFormAction(formData: FormData): Promise<vo
   const made = await publishSpotlightStep(profileId, launch, answers, carry)
   if ('error' in made) redirect(spotlightStepUrl('retry'))
   await clearPendingLaunch()
+  await clearPlanIntent()
   redirect(launchStepPublishedHref('spotlight'))
 }
 
@@ -213,6 +215,7 @@ export async function publishReviewFormAction(formData: FormData): Promise<void>
   const done = await publishReview(profileId, launch, edits, readCarry(held?.answers.spotlight))
   if ('error' in done) redirect(reviewUrl('retry'))
   if (held) await clearPendingLaunch()
+  await clearPlanIntent()
   redirect(PUBLISHED_HREF)
 }
 

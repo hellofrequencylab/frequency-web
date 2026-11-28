@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1391",
+  "title": "Vera can hold a lead and draft its next touch for a person to approve",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/ai/vera/today.ts",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: a deal owner must be a profile and Vera has none, so Vera cannot hold a lead. Owner ruling 2026-11-28 ('People, plus Vera drafting'): Vera may hold a lead and draft next touches that wait for approval; no autonomous sends before Feb (circuit breaker stays off). Fix: a deal flag that Vera holds it (additive SQL) and Vera Today drafting a next touch for each held open deal into the existing approval path.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1391",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1385",
+  "title": "A deal's owner can be changed, and a new lead lands with a default owner",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/admin/crm/actions.ts",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: crm_deals.owner_id is set to the creator by createDeal and never changes: updateDeal takes no owner, and the deal page has no picker. A contact-form lead (lib/crm/lead-deal.ts) inserts no owner_id, so 3 of 5 prod deals have none. Fix: an owner picker on the deal (the Space team, via listSpaceTeam, checked on the server) and a default owner for new leads (the Space's first active admin when it has no owner).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1385",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

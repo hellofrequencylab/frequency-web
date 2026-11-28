@@ -2457,6 +2457,36 @@ async function readBookingById(bookingId: string): Promise<BookingRow | null> {
   }
 }
 
+/** Refund the paid order behind a booking that was just cancelled. A booking with no order (a free
+ *  one) is a no-op. The cancel has already happened, so a refund that does not go through is logged
+ *  loudly and reported to the caller instead of undoing it. */
+async function refundCancelledBooking(bookingId: string, sellerCancelled: boolean): Promise<{ error?: string }> {
+  let orderId: string | null = null
+  try {
+    // order_id arrived with the paid-booking migration (20261102000000); a database without it, or a
+    // free booking, has nothing to refund.
+    const res = (await (bookingsTable() as unknown as {
+      select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { order_id?: string | null } | null; error?: unknown }> } }
+    })
+      .select('order_id')
+      .eq('id', bookingId)
+      .maybeSingle())
+    orderId = res.error ? null : res.data?.order_id ?? null
+  } catch {
+    return {}
+  }
+  if (!orderId) return {}
+  try {
+    const { refundCommerceOrder } = await import('@/lib/commerce/checkout')
+    const res = await refundCommerceOrder(orderId, { ignorePolicy: sellerCancelled })
+    if (!res.error) return {}
+    console.error('[booking] CANCELLED BUT NOT REFUNDED. Refund this order by hand.', { bookingId, orderId, error: res.error })
+  } catch (err) {
+    console.error('[booking] CANCELLED BUT NOT REFUNDED. Refund this order by hand.', { bookingId, orderId, err })
+  }
+  return { error: 'The booking is cancelled, but the refund did not go through. Ask Frequency support to refund it.' }
+}
+
 /**
  * Cancel a booking. Allowed for the BOOKER (the member who made it) OR a space admin. Reads the row
  * (admin client), checks ownership / admin, then flips status to 'cancelled' (which releases the
@@ -2557,6 +2587,13 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
       scope: { kind: 'booking', id: bookingId },
     })
   }
+  // THE MONEY GOES BACK WITH THE APPOINTMENT (LIVE-2567). A paid booking used to cancel and keep the
+  // deposit: the slot reopened, both sides were told, and the charge stayed until someone refunded
+  // the order by hand. The buyer who cancels gets what the service's cancellation policy leaves
+  // them; a cancel by the Space refunds in full.
+  const sellerCancelled = !(isBooker && !isAdmin)
+  const refund = await refundCancelledBooking(bookingId, sellerCancelled)
+  if (refund.error) return fail(refund.error)
   return ok()
 }
 

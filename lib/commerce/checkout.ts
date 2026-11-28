@@ -984,7 +984,15 @@ async function refundOversoldOrder(orderId: string, buyerProfileId: string | nul
  *  refund_application_fee; platform charges refund normally; a split order refunds on the platform
  *  and then reverses each seller's transfer pro rata (LIVE-623). A booking-backed service order with a
  *  cancellation/no-show policy refunds the COMPUTED (partial) amount; everything else refunds fully. */
-export async function refundCommerceOrder(orderId: string): Promise<{ ok?: true; error?: string }> {
+export async function refundCommerceOrder(
+  orderId: string,
+  opts: {
+    /** Refund everything still owed, whatever the booking's cancellation policy says. For a cancel
+     *  the SELLER made (LIVE-2567): a no-show fee is for a buyer who backs out late, never for a
+     *  buyer whose appointment was cancelled on them. */
+    ignorePolicy?: boolean
+  } = {},
+): Promise<{ ok?: true; error?: string }> {
   if (!stripe) return { error: 'Payments aren’t turned on yet.' }
   const { data } = await db()
     .from('commerce_orders')
@@ -1024,7 +1032,7 @@ export async function refundCommerceOrder(orderId: string): Promise<{ ok?: true;
   // policy refunds only the computed amount (the seller keeps the fee). undefined ⇒ full refund.
   // After an earlier partial the policy has had its say: what is left goes back whole.
   const partialAmount =
-    alreadyRefunded > 0
+    alreadyRefunded > 0 || opts.ignorePolicy
       ? null
       : await bookingPartialRefundCents({ id: order.id, amount_cents: order.amount_cents })
   const refundCents = partialAmount != null ? partialAmount : remaining

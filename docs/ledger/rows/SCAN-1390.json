@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1390",
+  "title": "Deals drag between stages, on the Console board and on every Space's own pipeline",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "modules/crm/components/space-pipeline.tsx",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: the Console board moves deals with one-tap buttons only; a Space's Pipeline view (space-pipeline.tsx) renders deals and cannot add or move one. Fix: drag and drop on the board (keyboard path kept), and the same board with space-scoped, owner-gated add / move actions on /spaces/<slug>/crm?view=pipeline.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1390",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

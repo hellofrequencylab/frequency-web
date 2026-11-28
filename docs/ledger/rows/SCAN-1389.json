@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1389",
+  "title": "Winning a deal can start the 'New Frequency business' framework: a client Plan with its to-dos handed to roles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar/playbooks.ts",
+    "ref": "Pipeline vision gap analysis 2026-11-28 (project thread: Weave the lead pipeline into the calendar; doc https://claude.ai/artifact/GyUebiookkVRKoDedmpwuY). Owner ruling 2026-11-28: build the whole path in order."
+  },
+  "detail": "FOUND 2026-11-28: playbooks (0 in prod) copy to-do titles onto a Plan, with no role or day offset per to-do, so every copied to-do starts unassigned. Owner ruling 2026-11-28: the first framework is 'New Frequency business' (setup, Spotlight, first event). Fix: playbook to-dos carry a role and a day offset; roles map to team members; Won (SCAN-1387) or a button opens the client Plan (SCAN-1388) from the framework.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1389",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
