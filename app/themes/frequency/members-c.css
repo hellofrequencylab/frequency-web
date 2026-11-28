@@ -79,7 +79,7 @@
 /* The photo overlaps the cover's foot with a negative margin. A cover with an overlay is position:relative
    (its ::after needs it), and a positioned box paints over a static one that comes after it, so the photo
    must be positioned and lifted too or the banner clips its top (the 2026-11-27 profile report). */
-[data-design="frequency"] [data-kit="members"] .mc-id-photo{position:relative;z-index:1;display:flex;margin-top:calc(var(--fq-space-11) * -1)}
+[data-design="frequency"] [data-kit="members"] .mc-id-photo{display:flex;position:relative;z-index:1;margin-top:calc(var(--fq-space-11) * -1)}
 [data-design="frequency"] [data-kit="members"] .mc-cover-wrap{position:relative}
 [data-design="frequency"] [data-kit="members"] .mc-cover-brand{display:grid;place-items:center;background:var(--fq-pa-soft)}
 [data-design="frequency"] [data-kit="members"] .mc-cover-mark{display:block;width:min(56%,480px);background-color:var(--fq-text-strong);opacity:.85;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center}
