@@ -399,6 +399,12 @@
       "reason": "Unauthenticated credential badge by design (owner 2026-11-18): the credential id (a random uuid) is the share. Reads one credential through getPublicCredential, which returns only the holder's display name, the course title and the issue date, the same as the public /credentials/<id> page; a revoked or unknown id is 404.",
       "checked": "2026-11-18",
       "digest": "8eaa80b6d2f0e253"
+    },
+    "app/api/feature-builder/signal/route.ts": {
+      "verdict": "public",
+      "reason": "The funnel signal sink of the four quick builders (/free-spotlight, /create-a-space quick builder, /launch-your-website, /email-marketing; SCAN-1368). Anonymous by design: a signed-out visitor has no account, and /api/track drops anonymous posts on purpose. Same shape as app/api/create-space/signal: rate limits by IP (fail-open when the limiter is unconfigured, because a dropped signal costs a count, never a person), refuses a body over 2KB or one that does not parse, then admits only featurebuilder.started and featurebuilder.claimed through parseFeatureSignalBody (lib/feature-builder/signal.ts), whose only props are a catalog feature id and a closed method word (email or google), so no typed text can be stored. Asks requestGoogleAllowed() and passes mirrorGa, so the GA4 copy goes only with consent. Writes through track() with no actor and an exactly-once key per tab, event and feature. Always 204 with no body.",
+      "checked": "2026-11-29",
+      "digest": "708a44dad19d6d72"
     }
   }
 }
