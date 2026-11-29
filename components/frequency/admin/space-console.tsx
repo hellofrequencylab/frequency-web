@@ -87,10 +87,14 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // let's drop it right under Home on the left menu."): the Space calendar desk (the space.calendar catalog row's
   // own page), alone under Home above the group headings. The page gates itself on the events feature.
   const calendar: AdminNavItem = { key: 'calendar', label: 'Calendar', href: `${base}/settings/calendar`, icon: 'event' }
+  // TODAY (SCAN-1399, the "four places" plan, ADR-1992): the one to-do list of what needs you, first in the
+  // menu above Home. Its page reads lib/work/needs-you.ts and gates itself like the calendar does.
+  const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
   return [
+    today,
     tab.get('dashboard')!,
     calendar,
     ...editorDoor,
