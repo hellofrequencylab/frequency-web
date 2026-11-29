@@ -132,7 +132,7 @@ export async function CrmBody({
           </Suspense>
 
           {/* A deal's to-dos live on Today and on the deal, not in a list of their own here (SCAN-1402,
-              the "four places" plan, ADR-1992). */}
+              the "four places" plan, ADR-1994). */}
           <div className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-crm-todos-on-today>
             <p className="text-body-sm text-muted">To-dos are on Today.</p>
             <Button asChild variant="secondary" size="sm">
