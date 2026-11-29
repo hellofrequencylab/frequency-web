@@ -1,0 +1,10 @@
+{
+  "id": "DEF-A2P",
+  "patch": {
+    "status": "parked"
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 OWNER RULING (Daniel, decision card in thread Check every list for what's left): \"Unpark them, park Twilio\". Twilio is one of the two things that may be parked, so this row is parked until Daniel reopens it."
+  },
+  "wave": null
+}
