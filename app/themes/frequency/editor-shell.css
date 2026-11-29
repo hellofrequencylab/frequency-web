@@ -391,3 +391,29 @@
   [data-design="frequency"] [data-kit="editor"] .fp .fp-steps{max-height:none;overflow:visible}
   [data-design="frequency"] [data-kit="editor"] .fp .fp-frame{height:70vh}
 }
+/* THE DIALOGS (LIVE-2572). Three faults LIVE-2518 found and left open.
+   1. THE BAND. The kit lays a 140px pastel band across the top of every dialog and stops it dead: a hard line that
+      crossed the first field under a short heading, by day and at night. The band keeps its colour and fades out
+      over its own height instead. The mask only reads the alpha of the ink token, so there is no literal colour.
+   2. PICK YOUR LOOK. Each column was a fixed 74vh under a heading of unknown height, so on a short screen the
+      preview ran past the sheet's bottom padding; and on a phone the sheet is one long scroll, so the theme list
+      was cut by the sheet's rounded bottom edge with the two buttons a dozen cards below. On a wide screen the
+      sheet is a column that fits itself: the heading takes what it needs and both columns share what is left.
+      On a phone the two buttons ride the bottom of the sheet on its own solid surface, clear of the home
+      indicator, so the list ends above them; and the sheet's height follows the visible screen.
+      (The bar's 28px and 32px undo the kit sheet's own 28px padding and the column's 4px scroll gutter.)
+   3. The Theme tab's draft and Change theme rows now carry the kit's text class (theme-drafts-panel.tsx,
+      shell.tsx), so their caption sits on its own line. No rule here: the kit's row rules already say so. */
+[data-design="frequency"] [data-kit="editor"] .modal::before{-webkit-mask-image:linear-gradient(to bottom,var(--fq-ink),transparent);mask-image:linear-gradient(to bottom,var(--fq-ink),transparent)}
+@media (min-width:821px){
+  [data-design="frequency"] [data-kit="editor"] .modal.fp{display:flex;flex-direction:column;overflow:hidden}
+  [data-design="frequency"] [data-kit="editor"] .fp>*{flex:none}
+  [data-design="frequency"] [data-kit="editor"] .fp .fp-grid{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+  [data-design="frequency"] [data-kit="editor"] .fp .fp-steps{max-height:none;min-height:0}
+  [data-design="frequency"] [data-kit="editor"] .fp .fp-preview{display:flex;flex-direction:column;min-height:0}
+  [data-design="frequency"] [data-kit="editor"] .fp .fp-frame{flex:1 1 auto;height:auto;min-height:0}
+}
+@media (max-width:820px){
+  [data-design="frequency"] [data-kit="editor"] .modal.fp{max-height:min(92vh,calc(100dvh - 48px - env(safe-area-inset-bottom,0px)))}
+  [data-design="frequency"] [data-kit="editor"] .fp .fp-steps .acts{position:sticky;bottom:-28px;z-index:2;margin:var(--fq-space-3) -32px 0 -28px;padding:var(--fq-space-4) 28px max(var(--fq-space-5),env(safe-area-inset-bottom,0px));background:var(--fq-surface-raised);box-shadow:0 -1px 0 var(--fq-border-hair)}
+}

@@ -393,7 +393,7 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
       <nav className="fqm-you-foot" aria-label="Quick links">
         <Link href="/feed">Home</Link>
         {!props.anonymous && <Link href="/settings">Account</Link>}
-        <Link href="/notifications">Notifications</Link>
+        <Link href="/inbox">Inbox</Link>
         <Link href="/help">Help</Link>
         {/* The business pages stay one click away for everyone signed in (owner, 2026-11-03). */}
         <Link href="/about">About</Link>

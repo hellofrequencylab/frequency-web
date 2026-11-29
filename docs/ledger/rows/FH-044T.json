@@ -1,0 +1,14 @@
+{
+  "id": "FH-044T",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const f=require(\"fs\");const read=(d)=>f.readdirSync(d,{recursive:true}).filter(x=>/\\.tsx?$/.test(String(x))&&!/\\.test\\./.test(String(x))).map(x=>f.readFileSync(d+\"/\"+x,\"utf8\")).join(\"\");const app=read(\"app\")+read(\"components\");process.exit(app.includes(\"importRegularsHuntAction({\")&&app.includes(\"importQrCampaignAction({\")&&/loadRunRecord\\(/.test(read(\"app/(main)/hunts/[slug]\"))?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29 (thread Finish the open Hunts rows): (1) both import doors call their actions through components/hunts/import-trail-button.tsx, from each Regulars hunt the Space hosts (components/spaces/loyalty/hunts-panel.tsx) and from each campaign on /admin/qr (campaigns.tsx); each shows the notices and a link to the private draft, and renders only while HUNTS_AUTHORING_ENABLED is on. (2) The play page reads the caller's run on a replaced edition (findEarlierRunId, loadRunRecord) and their earlier rewards (readOldGrants) into components/hunts/earlier-edition.tsx: counts and reward titles only. runStanding takes the grace from editionGraceEndsAt, so a run inside its 7 days reads as playing and loadRunRecord returns graceEndsAt. (3) The operator's release walk moved to FH-044U."
+  }
+}

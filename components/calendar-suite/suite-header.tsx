@@ -5,6 +5,7 @@ import { FqIcon } from '@/components/frequency/icon'
 import { IconButton, IconLink } from '@/components/ui/icon-button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { CalendarAudienceToggle } from './audience-toggle'
+import type { CalendarHome } from '@/lib/calendar/audience'
 import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
 import { monthName } from '@/lib/calendar/planner/month'
 import {
@@ -124,6 +125,7 @@ export function SuiteHeader({
   slug,
   teamRoomHref,
   planLayout,
+  home = 'console',
 }: {
   view: SuiteView
   /** The Plans layout used last, which the Plans tab opens on. */
@@ -150,6 +152,8 @@ export function SuiteHeader({
   slug: string
   /** The Space team room (SCAN-1350): one tap from the calendar to where the team talks. */
   teamRoomHref: string | null
+  /** Console or the Space's Calendar tab: which page the team side of the switch is. */
+  home?: CalendarHome
 }) {
   const ym = cursor.slice(0, 7)
   const plans = isPlanView(view)
@@ -205,7 +209,7 @@ export function SuiteHeader({
         </div>
       </div>
       <div className="cal-audience">
-        <CalendarAudienceToggle slug={slug} audience="team" />
+        <CalendarAudienceToggle slug={slug} audience="team" home={home} />
       </div>
       {plans ? null : (
         <div className="cal-paging" role="group" aria-label="Page through time">

@@ -1,0 +1,6 @@
+{
+  "id": "PROG-E8",
+  "append": {
+    "detail": "\n\nUPDATE 2026-11-29 (premise re-test, ADR-1082; no code change): item (2) is closed, and was already closed in code. reseedBlockCopy (lib/importer/compose.ts) asks through coachBlock (lib/ai/vera/block-coach.ts, the coachTool seam) under the seed-compose key with profile and Space attribution, and the LIVE-890 probe was amended to accept that seam under the owner's approval of 2026-11-18 (recorded on LIVE-890). The 2026-11-23 note on this row that still lists item (2) as blocked by the LIVE-890 probe is out of date. Checked on main today: the LIVE-890 and LIVE-1346 probes pass, and the block coach, compose and reseed wiring tests pass. Still open on this row: the coach on real documents in the website builder shell and the Space page builder shell (the Space builder's reseed prompts already come from the one coach seam; mounting the canvas coach panel there is an owner call); the page-level composer, bounded critic and ghosted layout review (owner-session cut, ADR-1573 and ADR-1939 section 4); the live count_tokens reading of Vera's cached prefix (needs an API key); the Prompt cache today column on /admin/ai, unverified against real rows."
+  }
+}

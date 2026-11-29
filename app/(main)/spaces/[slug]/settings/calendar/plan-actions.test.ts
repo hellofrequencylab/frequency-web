@@ -212,7 +212,8 @@ describe('a to-do on a shared Plan reaches the guest, and is handed over only in
 
   it('the inbox and the due-date layer read the same widened list, bound to the accepted shares', () => {
     expect(body(tasks, 'listSpaceTasks')).toContain('listTasksWithShared(editor.spaceId)')
-    const page = readFileSync(dir + 'page.tsx', 'utf8')
+    // The console reads its calendar through the shared team-calendar loader (owner 2026-11-29, "Yes, rewrite them").
+    const page = readFileSync('lib/calendar/team-suite.ts', 'utf8')
     expect(page).toContain('listTasksWithShared(space.id)')
     const due = readFileSync('lib/calendar/due-dates-store.ts', 'utf8')
     expect(due).toContain('listTasksWithShared(spaceId)')

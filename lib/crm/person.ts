@@ -17,6 +17,7 @@ import { cityFromMeta } from '@/lib/crm/contact-fields'
 import type { ContactFunnelOrigin } from '@/lib/crm/contacts-roster-core'
 import { parseFunnelContext } from '@/lib/onboarding/funnel-context'
 import { escapeLike } from '@/lib/search-sanitize'
+import { mergeSendHistory, type SendHistoryEntry } from '@/lib/crm/send-history'
 
 function db() {
   return createAdminClient()
@@ -340,4 +341,48 @@ async function loadCrm(contactId: string, profileId: string | null): Promise<{ a
     currency: (d.currency as string) ?? 'USD',
   }))
   return { activities, deals }
+}
+
+/**
+ * Everything one address was sent, across the four logs (EMAIL-088): campaigns, the persona nurture, the automatic
+ * follow-ups and the launch emails. Read only, newest 100 per log. A log that fails to read is left out and named in
+ * `unread`, so the page can say the history is partial instead of showing a short list as the whole truth.
+ */
+export async function loadSendHistory(emailAddress: string, profileId: string | null): Promise<{ entries: SendHistoryEntry[]; unread: string[] }> {
+  const email = emailAddress.trim().toLowerCase()
+  const like = escapeLike(email)
+  const unread: string[] = []
+  const rowsOf = <T,>(name: string, res: { data: unknown; error: unknown }): T[] => {
+    if (res.error) { unread.push(name); return [] }
+    return (res.data ?? []) as T[]
+  }
+
+  const [campaignRes, nurtureRes, lifecycleRes, launchRes] = await Promise.all([
+    db().from('outreach_sends').select('id, created_at, status, error, campaigns ( subject, topic, segment )').ilike('email', like).order('created_at', { ascending: false }).limit(100),
+    db().from('nurture_enrollments').select('id, enrolled_at, last_sent_at, status, next_step_order, persona, nurture_sequences ( name )').ilike('email', like).order('enrolled_at', { ascending: false }).limit(100),
+    db().from('lifecycle_send_log').select('id, kind, sent_at').eq('recipient', email).order('sent_at', { ascending: false }).limit(100),
+    profileId
+      ? db().from('space_launch').select('id').eq('owner_id', profileId).limit(50)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+
+  const launchIds = rowsOf<{ id: string }>('launch emails', launchRes).map((r) => r.id)
+  const launchLogRes = launchIds.length
+    ? await db().from('launch_email_log').select('id, trigger_kind, sent_at, message_ref').in('launch_id', launchIds).order('sent_at', { ascending: false }).limit(100)
+    : { data: [], error: null }
+
+  type One<T> = T | T[] | null
+  const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
+  const entries = mergeSendHistory({
+    campaigns: rowsOf<{ id: string; created_at: string; status: string; error: string | null; campaigns: One<{ subject: string | null; topic: string | null; segment: string | null }> }>('campaigns', campaignRes).map((r) => {
+      const c = one(r.campaigns)
+      return { id: r.id, created_at: r.created_at, status: r.status, error: r.error, subject: c?.subject ?? null, topic: c?.topic ?? null, segment: c?.segment ?? null }
+    }),
+    nurture: rowsOf<{ id: string; enrolled_at: string; last_sent_at: string | null; status: string; next_step_order: number; persona: string; nurture_sequences: One<{ name: string | null }> }>('nurture', nurtureRes).map((r) => ({
+      id: r.id, enrolled_at: r.enrolled_at, last_sent_at: r.last_sent_at, status: r.status, next_step_order: r.next_step_order, persona: r.persona, sequence_name: one(r.nurture_sequences)?.name ?? null,
+    })),
+    lifecycle: rowsOf<{ id: string; kind: string; sent_at: string }>('automatic emails', lifecycleRes),
+    launch: rowsOf<{ id: string; trigger_kind: string; sent_at: string; message_ref: string | null }>('launch emails', launchLogRes),
+  })
+  return { entries, unread: [...new Set(unread)] }
 }

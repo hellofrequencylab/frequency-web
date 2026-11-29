@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { updateBrowserAnalyticsPolicy } from '@/lib/analytics/browser-policy'
+import { funnelSignal } from '@/components/analytics/funnel-landing'
 import {
   CONSENT_COOKIE,
   CONSENT_MAX_AGE,
@@ -96,6 +97,8 @@ export function CookieBanner() {
   const answer = useCallback(
     (choice: ConsentChoice) => {
       setAsking(false)
+      // The funnel's second step (EMAIL-089): that an answer was given and which, with no cookie and no pixel.
+      funnelSignal('funnel.cookie_choice', { choice })
       // Withdrawal must stop this page even if the browser refuses to persist its cookie.
       if (choice === 'denied') updateBrowserAnalyticsPolicy(false)
       try {

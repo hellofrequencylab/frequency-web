@@ -36,7 +36,7 @@ export function ThemeDraftsPanel({ themes = SITE_THEMES, drafts, activeId, liveI
     <div className={k('we-caption')}>Theme drafts</div>
     <p className={k('we-note')}>Try more than one look on the same website. Your words, photos and menu are shared. Switching a draft changes only the preview. Visitors see a draft when you publish it.</p>
     {drafts.map((d) => <button type="button" key={d.id} className={k('we-row')} aria-pressed={d.id === activeId} onClick={() => d.id !== activeId && onSwitch(d.id)}>
-      <span>{d.label}{d.id === activeId ? ' · Editing' : ''}{d.id === liveId ? ' · Live' : ''}<small>{THEME_DRAFT_NAME[d.theme]} theme</small></span>
+      <span className={FQ_EDITOR ? 't' : undefined}>{d.label}{d.id === activeId ? ' · Editing' : ''}{d.id === liveId ? ' · Live' : ''}<small>{THEME_DRAFT_NAME[d.theme]} theme</small></span>
     </button>)}
     {renaming
       ? <label className={k('we-field')}>{FQ_EDITOR ? <span className="l">Draft name</span> : 'Draft name'}<Input variant="seamless" className={inputClass} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />

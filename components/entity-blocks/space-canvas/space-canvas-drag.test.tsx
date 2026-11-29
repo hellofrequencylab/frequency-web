@@ -153,14 +153,16 @@ describe('Space page builder, a long press drag on touch', () => {
     finger(tile(TEXT), 'pointermove', 300, 300)
     expect(landing()).toEqual([])
     finger(tile(TEXT), 'pointerup', 300, 300)
-    // And a place in another section is not a place for this block.
+    // A place in another section is a place for this block (PROG-E6J): it lights, and Escape there still
+    // lets go with nothing moved.
     finger(tile(TEXT), 'pointerdown')
     hold()
     under(column('r0', 0))
     finger(tile(TEXT), 'pointermove', 10, 0)
+    expect(landing()).toEqual(['end'])
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect(landing()).toEqual([])
     finger(tile(TEXT), 'pointerup', 10, 0)
-    expect(said()).toBe('Text stayed where it was.')
     expect(store.layout).toBe(before)
     await settle()
     expect(saved).not.toHaveBeenCalled()
@@ -198,12 +200,14 @@ describe('Space page builder, a mouse drag', () => {
     expect(saved).toHaveBeenCalledTimes(1)
   })
 
-  it('reorders by dropping on a tile, and takes no drop on the dragged tile or in another section', async () => {
+  it('reorders by dropping on a tile, takes no drop on the dragged tile, and takes one in another section', async () => {
     await mountNodes()
     drag(handle(CALLOUT), 'dragstart')
     expect(drag(tile(CALLOUT).closest('li')!, 'dragover').defaultPrevented).toBe(false)
-    expect(drag(column('r0', 0), 'dragover').defaultPrevented).toBe(false)
     expect(landing()).toEqual([])
+    // Another section is a landing place (PROG-E6J).
+    expect(drag(column('r0', 0), 'dragover').defaultPrevented).toBe(true)
+    expect(landing()).toEqual(['end'])
     expect(drag(tile(TEXT).closest('li')!, 'dragover').defaultPrevented).toBe(true)
     expect(landing()).toEqual(['before'])
     drag(tile(TEXT).closest('li')!, 'drop')

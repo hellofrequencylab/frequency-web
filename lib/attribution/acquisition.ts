@@ -7,6 +7,7 @@
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CHANNEL_COOKIE, FIRST_TOUCH_COOKIE, decodeFirstTouch } from '@/lib/attribution/first-touch'
+import { referrerHost } from '@/lib/attribution/channels'
 import type { Json } from '@/lib/database.types'
 
 export async function persistAcquisition(profileId: string): Promise<void> {
@@ -27,7 +28,8 @@ export async function persistAcquisition(profileId: string): Promise<void> {
     campaign: touch?.utm?.campaign ?? null,
     content: touch?.utm?.content ?? null,
     term: touch?.utm?.term ?? null,
-    ref: touch?.ref ?? null,
+    // A cookie written before EMAIL-087 still holds a full referrer URL: keep the site name only.
+    ref: referrerHost(touch?.ref),
     gclid: touch?.gclid ?? null,
     fbclid: touch?.fbclid ?? null,
     code: touch?.code ?? null,

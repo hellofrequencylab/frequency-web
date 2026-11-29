@@ -23,7 +23,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { listHuntsForSpace } from '@/lib/loyalty/hunt-store'
 import { parseTrailDraft, stopKey as stopKeyOf } from './draft'
 import {
-  buildCrosswalk, carryBindings, importQrCampaign, importRegularsHunt, parseEditionNote, parseImportNote, runStanding, sortOldGrants,
+  buildCrosswalk, carryBindings, editionGraceEndsAt, importQrCampaign, importRegularsHunt, parseEditionNote, parseImportNote, runStanding, sortOldGrants,
   type Binding, type EditionNote, type OldGrant,
 } from './editions'
 import { huntSwitchOn } from './flags'
@@ -189,6 +189,8 @@ type RunRecord = {
   standing: 'playing' | 'record'
   editionNo: number
   editionLabel: string | null
+  /** When a replaced edition stops taking credit (ISO), or null: the current edition, or no grace left to name. */
+  graceEndsAt: string | null
   title: string
   graph: ReturnType<typeof assembleTrail>['graph']
   content: ReturnType<typeof assembleTrail>['content']
@@ -199,15 +201,16 @@ type RunRecord = {
  * The caller's own run with the rules of the edition it started on. It reads missions and rule groups
  * by the run's version id, never the Hunt's current one, so a newer edition changes nothing it returns.
  */
-export async function loadRunRecord(profileId: string, runId: string): Promise<RunRecord | null> {
+export async function loadRunRecord(profileId: string, runId: string, now: number = Date.now()): Promise<RunRecord | null> {
   if (!huntSwitchOn('enabled')) return null
   const client = db()
   const { data: runRow, error } = await client.from('hunt_runs').select('id, hunt_id, version_id, state').eq('id', runId).eq('subject_profile_id', profileId).maybeSingle()
   const run = error ? null : (runRow as { id: string; hunt_id: string; version_id: string; state: string } | null)
   if (!run) return null
 
-  const [hunt, version, m, g, mem, progress] = await Promise.all([
+  const [hunt, editions, version, m, g, mem, progress] = await Promise.all([
     client.from('hunts').select('slug, current_version_id').eq('id', run.hunt_id).maybeSingle(),
+    client.from('hunt_versions').select('id, version_no, status, published_at').eq('hunt_id', run.hunt_id).in('status', ['published', 'superseded']).limit(100),
     client.from('hunt_versions').select('id, version_no, status, policy').eq('id', run.version_id).eq('hunt_id', run.hunt_id).in('status', ['published', 'superseded']).maybeSingle(),
     client.from('hunt_missions').select('mission_key, title, visible_body, locked_teaser, opens_at, closes_at', { count: 'exact' }).eq('version_id', run.version_id),
     client.from('hunt_rule_groups').select('id, target_mission_key, target_finish, logic, min_count, group_key', { count: 'exact' }).eq('version_id', run.version_id),
@@ -225,15 +228,36 @@ export async function loadRunRecord(profileId: string, runId: string): Promise<R
     mem.data as Parameters<typeof assembleTrail>[2],
   )
   const title = parseTrailDraft(v.policy?.trail).title.trim() || h.slug
+  // A failed read of the editions is no grace: the run reads as a record, and the claim command decides credit anyway.
+  const endsAt = editions.error || !Array.isArray(editions.data) ? null : editionGraceEndsAt(run.version_id, editions.data as Parameters<typeof editionGraceEndsAt>[1])
   return {
-    standing: runStanding({ versionId: run.version_id, state: run.state }, { currentVersionId: h.current_version_id }),
+    standing: runStanding({ versionId: run.version_id, state: run.state }, { currentVersionId: h.current_version_id }, { endsAt, now }),
     editionNo: v.version_no,
     editionLabel: parseEditionNote(v.policy?.edition)?.label ?? null,
+    graceEndsAt: endsAt === null ? null : new Date(endsAt).toISOString(),
     title,
     graph,
     content,
     credits: (progress.data as { mission_key: string; disposition: string }[]).filter((p) => p.disposition === 'credited').map((p) => ({ mission_key: p.mission_key })),
   }
+}
+
+/**
+ * The caller's newest run on an edition of this Hunt other than the current one, or null. Only the id:
+ * `loadRunRecord` reads the run itself, with its own ownership check.
+ */
+export async function findEarlierRunId(profileId: string, huntId: string, currentVersionId: string): Promise<string | null> {
+  if (!huntSwitchOn('enabled')) return null
+  const { data, error } = await db()
+    .from('hunt_runs')
+    .select('id')
+    .eq('hunt_id', huntId)
+    .eq('subject_profile_id', profileId)
+    .neq('version_id', currentVersionId)
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return error ? null : ((data as { id: string } | null)?.id ?? null)
 }
 
 // ── Imports ──────────────────────────────────────────────────────────────────────────────────────
