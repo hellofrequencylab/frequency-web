@@ -4,10 +4,11 @@
 // and never takes a profile id, a run id or a stop key from the request: the caller's own membership
 // picks the team and its run, and the code printed at the stop picks the stop. The roster rules are the
 // database's (lib/hunts/teams.ts); these only carry the answer back in words.
-// Dark until HUNTS_CLAIMS_ENABLED is on.
+// Dark until HUNTS_TEAMS_ENABLED is on (FH-048T: teams have a switch of their own under claims).
 
 import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
+import { deferHuntEvent, reasonClass } from '@/lib/hunts/analytics'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { claimAsTeamMember, joinMyTeam, leaveMyTeam, lockMyTeam, startTeam } from '@/lib/hunts/team-store'
 import { teamClaimKey, teamMessage, type TeamResult } from '@/lib/hunts/teams'
@@ -26,7 +27,7 @@ const field = (formData: FormData, name: string): string => {
 }
 
 async function caller(formData: FormData): Promise<{ profileId: string; slug: string } | TeamActionState> {
-  if (!huntSwitchOn('claims')) return error(OFF)
+  if (!huntSwitchOn('teams')) return error(OFF)
   const slug = field(formData, 'slug')
   if (!SLUG.test(slug)) return error('This Trail could not be found.')
   const profile = await getCallerProfile()
@@ -77,6 +78,13 @@ export async function claimTeamStopAction(_previous: TeamActionState, formData: 
   // One key per member, Trail and stop code: a retry or a second device replays instead of double crediting.
   const idempotencyKey = teamClaimKey(who.profileId, who.slug, code)
   const out = await claimAsTeamMember(who.profileId, { slug: who.slug, code, idempotencyKey, nowEpoch: Math.floor(Date.now() / 1000) })
+  // FH-048T: the outcome class only, under the `teams` expansion. No Hunt id is known here without a
+  // second read, and the code, the team and the stop never reach the event.
+  deferHuntEvent({
+    event: 'hunt.stop_claim',
+    actorProfileId: who.profileId,
+    props: { medium: 'typed', assurance: 'signed_node', expansion: 'teams', reason_class: reasonClass(out.ok ? out.result : out.reason), replayed: out.ok && out.replayed },
+  })
   if (!out.ok) {
     return error(out.reason === 'disabled' ? OFF : out.reason === 'not_on_team' || out.reason === 'roster_not_locked' ? teamMessage(out.reason) : 'This stop could not be confirmed.')
   }

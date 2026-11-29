@@ -79,7 +79,11 @@ export async function claimStopAction(_previous: ClaimStopState, formData: FormD
   deferHuntEvent({
     event: 'hunt.stop_claim',
     actorProfileId: caller.id,
-    props: { hunt_id: placement.huntId, medium: 'typed', assurance: 'signed_node', reason_class: reasonClass(outcome.ok ? outcome.result : outcome.reason), replayed: outcome.ok && outcome.replayed },
+    // FH-048T: a claim that carried a Mystery guess, or was answered as one, is counted under `branches`.
+    props: {
+      hunt_id: placement.huntId, medium: 'typed', assurance: 'signed_node', reason_class: reasonClass(outcome.ok ? outcome.result : outcome.reason), replayed: outcome.ok && outcome.replayed,
+      ...(answer || (!outcome.ok && /^answer_/.test(outcome.reason)) ? { expansion: 'branches' } : {}),
+    },
   })
   if (!outcome.ok) return refusalMessage(outcome)
 
