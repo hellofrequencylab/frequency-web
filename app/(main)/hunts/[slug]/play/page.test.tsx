@@ -20,6 +20,8 @@ const teams = vi.hoisted(() => ({ myTeamPanel: vi.fn() }))
 vi.mock('@/lib/hunts/team-store', () => teams)
 const finales = vi.hoisted(() => ({ loadRallyFinale: vi.fn() }))
 vi.mock('@/lib/hunts/rally-finale-store', () => finales)
+const editions = vi.hoisted(() => ({ findEarlierRunId: vi.fn(), loadRunRecord: vi.fn(), readOldGrants: vi.fn() }))
+vi.mock('@/lib/hunts/edition-store', () => editions)
 vi.mock('@/components/templates', () => ({ FocusTemplate: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 // The map is a client leaf: what the server passes it is what reaches the browser, so capture it whole.
 const mapProps = vi.hoisted(() => ({ sent: [] as string[] }))
@@ -65,6 +67,9 @@ beforeEach(() => {
   teams.myTeamPanel.mockResolvedValue(null)
   finales.loadRallyFinale.mockResolvedValue({ kind: 'none' })
   store.loadLockedMysteries.mockResolvedValue([])
+  editions.findEarlierRunId.mockResolvedValue(null)
+  editions.loadRunRecord.mockResolvedValue(null)
+  editions.readOldGrants.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -313,5 +318,49 @@ describe('Trail player Mystery stop (FH-042S)', () => {
   it('reads no attempts on a Trail with no Mystery', async () => {
     await render()
     expect(store.loadLockedMysteries).not.toHaveBeenCalled()
+  })
+})
+
+describe('FH-044T: a run from before the current edition', () => {
+  const record = {
+    standing: 'playing', editionNo: 1, editionLabel: 'Spring', graceEndsAt: '2026-12-06T12:00:00.000Z', title: 'Coast Trail',
+    graph: { missions: [{ mission_key: 'old-1' }, { mission_key: 'old-2' }] }, content: [{ mission_key: 'old-2', title: 'Secret old place', visible_body: 'Secret old clue' }],
+    credits: [{ mission_key: 'old-1' }],
+  }
+
+  it('shows nothing when the player has no earlier run and no earlier rewards', async () => {
+    const html = await render()
+    expect(html).not.toContain('From before this edition')
+    expect(editions.loadRunRecord).not.toHaveBeenCalled()
+  })
+
+  it('reads the earlier run by its own edition and says how long the old codes still count', async () => {
+    editions.findEarlierRunId.mockResolvedValue('run-old')
+    editions.loadRunRecord.mockResolvedValue(record)
+    const html = await render()
+    expect(editions.findEarlierRunId).toHaveBeenCalledWith('player-1', 'hunt-1', 'version-1')
+    expect(editions.loadRunRecord).toHaveBeenCalledWith('player-1', 'run-old')
+    expect(html).toContain('Edition 1 (Spring): 1 of 2 stops.')
+    expect(html).toContain('until December 6')
+    // Counts only: no stop content of the earlier edition leaves the server.
+    expect(html).not.toContain('Secret old')
+  })
+
+  it('calls a run past its grace a record, and lists rewards earned before this edition', async () => {
+    editions.findEarlierRunId.mockResolvedValue('run-old')
+    editions.loadRunRecord.mockResolvedValue({ ...record, standing: 'record', graceEndsAt: '2026-11-01T12:00:00.000Z' })
+    editions.readOldGrants.mockResolvedValue([{ source: 'regulars', title: 'Free coffee', earnedAt: '2026-10-02T09:00:00Z', state: 'held', editionNo: null }])
+    const html = await render()
+    expect(html).toContain('This run is a record now.')
+    expect(html).toContain('Free coffee')
+    expect(html).toContain('Regulars hunt, October 2, still yours to use.')
+  })
+
+  it('a failed read shows no block and the page still renders', async () => {
+    editions.findEarlierRunId.mockRejectedValue(new Error('down'))
+    editions.readOldGrants.mockRejectedValue(new Error('down'))
+    const html = await render()
+    expect(html).not.toContain('From before this edition')
+    expect(html).toContain('Stop 1')
   })
 })

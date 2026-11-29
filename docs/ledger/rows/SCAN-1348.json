@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1348",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/pm-audit-2026-11-25.mjs SCAN-1348"
+    },
+    "source": {
+      "file": "app/(main)/inbox/page.tsx",
+      "ref": "Plans and calendar clarity audit 2026-11-25 (project thread: Audit the project and calendar system; doc https://claude.ai/artifact/GUTHmChGkqaEmPSRUdzJHz)"
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-11-29: /notifications is now a next.config redirect to /inbox (its page file is gone, per HYG-043). The member You panel link, the Space console alerts and the admin console alerts all open /inbox, and the outreach push taps through to /inbox. Mark all as read moved onto the Inbox header and its action refreshes /inbox. Tests that pinned the old address (the You panel door order, the two admin shell fixtures, the e2e member shell list) now name /inbox. Owner approved two probe updates on 2026-11-29: this row's probe accepts the next.config redirect, and LIVE-935's probe no longer reads the retired page."
+  }
+}

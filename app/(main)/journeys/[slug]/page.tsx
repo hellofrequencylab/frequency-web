@@ -20,6 +20,7 @@ import { readJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { JourneyGuaranteeBlock } from '@/components/journey/guarantee-block'
 import { adoptPlanAction, forkPlanAction } from '../actions'
 import { getJourneyOffer, seatLine, isSoldOut, productIdsForJourneyPlan } from '@/lib/journeys/paid'
+import { keepInTouchAsk } from '@/lib/crm/lead-capture'
 import { checkJourneyTier } from '@/lib/journeys/tier-gate'
 import { BuyButton } from '../../marketplace/buy-button'
 import { getProductReviews, getMyProductReview, hasPurchasedProduct } from '@/lib/commerce/reviews'
@@ -186,6 +187,14 @@ export default async function JourneyPlanPage({
   const tierCheck = await checkJourneyTier(plan.id, profileId, { isOwner: isAuthor || canManageJourney })
   const tierGate = tierCheck.ok ? null : { reason: tierCheck.error, href: tierCheck.href }
 
+  // LIVE-2590: a Space's FREE Journey asks one question at the start button, "Let this Space keep in
+  // touch?". Never on a sold or membership-gated Journey, never to its author, and never when the
+  // person already answered that Space (keepInTouchAsk reads their contact there).
+  const keepInTouch =
+    host && !offer && !tierGate && !adopted && !isAuthor && profileId
+      ? await keepInTouchAsk(plan.space_id, profileId)
+      : null
+
   const buyControl = offer && !tierGate ? (
     <BuyButton
       productId={offer.productId}
@@ -308,6 +317,7 @@ export default async function JourneyPlanPage({
                 offer={offer}
                 buyControl={buyControl}
                 tierGate={tierGate}
+                keepInTouch={keepInTouch}
               />
               {plan.official && plan.quest_id && <QuestSponsorRewards questId={plan.quest_id} profileId={profileId} />}
             </>
