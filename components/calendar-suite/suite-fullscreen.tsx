@@ -145,7 +145,7 @@ export function SuiteFullscreen({
   return (
     <div ref={attachSlot} data-suite-fullscreen-slot>
       <div ref={probe} className="cal-suite" aria-hidden style={{ display: 'none' }} />
-      {host && styled ? createPortal(layer, host) : <div className="min-h-[560px]" aria-busy="true" />}
+      {host && styled ? createPortal(layer, host) : <div style={{ minHeight: 560 }} aria-busy="true" />}
     </div>
   )
 }
