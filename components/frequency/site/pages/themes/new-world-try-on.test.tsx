@@ -7,6 +7,7 @@ import { NEW_WORLD_KIT_INDEX } from '@/lib/sites/kits/new-world-profile-index'
 import { NEW_WORLD_OWN_LOOK, NEW_WORLD_TRY_KITS, NEW_WORLD_TRY_LOOKS } from '@/lib/themes/new-world-try-on'
 import { NewWorldTryOn } from './new-world-try-on'
 
+// eslint-disable-next-line @next/next/no-img-element -- a test stand-in for next/image
 vi.mock('next/image', () => ({ default: (p: { src: string; alt: string }) => <img src={p.src} alt={p.alt} /> }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
