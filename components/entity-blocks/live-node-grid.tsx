@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { isFeatureDataSource } from '@/lib/entity-blocks/block-content'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
-import { resolveNodeRows } from '@/lib/entity-blocks/node-ops'
+import { resolveNodeRows, setNodeContent } from '@/lib/entity-blocks/node-ops'
 import { nodeContentFor, setNodeDeviceField } from '@/lib/builder/node-device-edit'
 import { BUILDER_DEVICE_WIDTH } from '@/lib/builder/state'
 import type { BlockNode, NodeLayout } from '@/lib/entity-blocks/node-tree'
@@ -82,7 +82,15 @@ export function LiveNodeGrid({
   // Merge one content field into the node's bag against the FRESHEST layout (`edit` folds over a ref), so
   // two writes in one tick both land: the photo popup commits `image` then `alt`. An empty value clears the key.
   const setField = (nid: string, key: string, value: unknown) => {
-    store?.edit((current) => setNodeDeviceField(current, nid, device, key, value))
+    store?.edit((current) => {
+      // Tablet and phone write the device's own settings; desktop writes the node's bag as it always has.
+      if (device !== 'desktop') return setNodeDeviceField(current, nid, device, key, value)
+      const bag = { ...(findContent(current, nid) ?? {}) }
+      const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+      if (empty) delete bag[key]
+      else bag[key] = value
+      return setNodeContent(current, nid, Object.keys(bag).length ? bag : undefined)
+    })
   }
 
   const renderBlock = (stored: BlockNode): ReactNode => {
@@ -163,4 +171,9 @@ export function LiveNodeGrid({
       )}
     </>
   )
+}
+
+function findContent(layout: NodeLayout, nid: string): Record<string, unknown> | undefined {
+  for (const row of layout.rows) for (const stack of row.cells) for (const n of stack) if (n.nid === nid) return n.content
+  return layout.bench.find((n) => n.nid === nid)?.content
 }

@@ -153,7 +153,7 @@ assert.ok(
 )
 assert.ok(/mutate\(\(l\) => resetNodeDeviceField\(l, node\.nid, device, key\)\)/.test(rail))
 const grid = code(read('components/entity-blocks/live-node-grid.tsx'))
-assert.ok(/store\?\.edit\(\(current\) => setNodeDeviceField\(current, nid, device, key, value\)\)/.test(grid), 'an in-place edit on the page must go through the one rule and the store edit')
+assert.ok(/store\?\.edit\(\(current\) => \{/.test(grid) && /if \(device !== 'desktop'\) return setNodeDeviceField\(current, nid, device, key, value\)/.test(grid) && /return setNodeContent\(current, nid,/.test(grid), 'an in-place edit on the page must go through the store edit: the one rule on a device, the write it was on desktop')
 assert.ok(/nodeContentFor\(stored, device\)/.test(grid) && /maxWidth: BUILDER_DEVICE_WIDTH\[device\]/.test(grid), 'the page must draw each block for the device, at the device width')
 assert.ok(/if \(editable \|\| device !== 'desktop' \|\| !deviceSettings\) return drawBlock\(node\)/.test(grid), 'off, the owner view must draw exactly one copy')
 const model = code(read('components/entity-blocks/space-canvas/canvas-model.ts'))
