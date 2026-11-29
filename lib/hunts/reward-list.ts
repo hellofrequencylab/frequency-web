@@ -12,13 +12,9 @@
  *
  * Dark: null until HUNTS_REWARDS_ENABLED (which needs HUNTS_CLAIMS_ENABLED) is on.
  */
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { db } from './commerce-store'
 import { huntSwitchOn } from './flags'
 import { isEligible, stockLeft } from './rewards'
-
-// eslint-disable-next-line no-restricted-syntax -- the hunt tables are not in the generated types yet (ADR-246 exception)
-const db = () => createAdminClient() as unknown as SupabaseClient
 
 type RunRewardState = 'held' | 'ready' | 'locked' | 'none_left'
 export type RunReward = { key: string; title: string; state: RunRewardState }
