@@ -23,14 +23,20 @@ describe('hrefScore', () => {
 
 describe('the Space console sidebar', () => {
   const items = spaceNavItems('royal-temple', true)
-  it('is Home, the two public pages, then the hub tabs in four groups', () => {
-    expect(items.map((i) => i.key)).toEqual(['dashboard', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
-    expect(items.map((i) => i.group)).toEqual([undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+  // Calendar right under Home: owner 2026-11-29, "let's drop it right under Home on the left menu."
+  it('is Home, Calendar, the two public pages, then the hub tabs in four groups', () => {
+    expect(items.map((i) => i.key)).toEqual(['dashboard', 'calendar', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
+    expect(items.map((i) => i.group)).toEqual([undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
   })
   it('puts Spotlight up with the page editor, and lights it on its own page', () => {
     expect(items.find((i) => i.key === 'spotlight')).toMatchObject({ href: '/spaces/royal-temple/manage/spotlight' })
     expect(activeNav(items, '/spaces/royal-temple/manage/spotlight', q()).item?.key).toBe('spotlight')
     expect(spaceNavItems('royal-temple', false).some((i) => i.key === 'spotlight')).toBe(true)
+  })
+  it('gives Calendar its own row under Home, lit on the calendar desk', () => {
+    expect(items.find((i) => i.key === 'calendar')).toMatchObject({ href: '/spaces/royal-temple/settings/calendar' })
+    expect(activeNav(items, '/spaces/royal-temple/settings/calendar', q()).item?.key).toBe('calendar')
+    expect(spaceNavItems('royal-temple', false).some((i) => i.key === 'calendar')).toBe(true)
   })
   it('lights Profile & Settings on the Space-wide pages', () => {
     for (const page of ['manage/layout', 'manage/mode', 'manage/modules']) {
