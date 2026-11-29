@@ -48,6 +48,7 @@ function wireValues(node: StoredNode): CanvasNodeValues {
 }
 
 /** Whether a block is hidden from the page, as the tree reads. */
+const hasBlock = (tree: LayerTree | undefined, nid: string) => !!tree && treeLayers(tree).some((layer) => layer.id === nid)
 const hiddenIn = (tree: LayerTree | undefined, nid: string | null) => !!(nid && tree && treeLayers(tree).find((layer) => layer.id === nid)?.hidden)
 
 function withStyle(node: StoredNode, style: StoredNode['style']): StoredNode {
@@ -236,6 +237,10 @@ export function useCanvasDocument(document: CanvasDocumentView | undefined) {
   const remove = useCallback(() => {
     if (selectedId) send({ nid: selectedId, change: { kind: 'remove', keep: true } })
   }, [selectedId, send])
+  /** Take a named block off the page (the Layers Delete key, PROG-E6K). The same kept removal, so Undo puts it back. */
+  const removeBlock = useCallback((nid: string) => {
+    if (hasBlock(shown.current.tree, nid)) send({ nid, change: { kind: 'remove', keep: true } })
+  }, [send])
 
   /** Change a row (PROG-E6D): add an empty one, take an empty one off, move one up or down, or re-split it. The
    *  selected block (or the first on the page) rides along as the change's anchor and stays selected. Shown once
@@ -285,6 +290,7 @@ export function useCanvasDocument(document: CanvasDocumentView | undefined) {
     duplicate,
     toggleHidden,
     remove,
+    removeBlock,
     row,
     undo,
     /** What Undo would take back, in words, or null when there is nothing to undo. */
