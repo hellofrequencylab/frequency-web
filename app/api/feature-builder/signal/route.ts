@@ -1,0 +1,30 @@
+// THE QUICK BUILDER SIGNAL SINK (SCAN-1368). The four signed-out builders post their start and claim here
+// (lib/feature-builder/signal.ts), and they land in the engagement ledger through track(), the one sink, with no
+// actor: there is no account yet, and /api/track drops anonymous posts by design. The twin of
+// app/api/create-space/signal: rate limited by IP (fail-open, a dropped signal costs a count, never a person), a 2KB
+// cap, only the closed events and props, an exactly-once key, Google only with the browser's consent. Always 204.
+
+import { NextRequest, NextResponse } from 'next/server'
+import { track } from '@/lib/analytics/track'
+import { featureSignalKey, parseFeatureSignalBody } from '@/lib/feature-builder/signal'
+import { rateLimitOk } from '@/lib/rate-limit'
+import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
+
+export const dynamic = 'force-dynamic'
+
+const MAX_BODY = 2_000
+const ok = () => new NextResponse(null, { status: 204 })
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (!(await rateLimitOk('feature-builder-signal', ip, 120, '10m', { whenUnconfigured: 'allow' }))) return ok()
+  const text = await req.text().catch(() => '')
+  if (!text || text.length > MAX_BODY) return ok()
+  let raw: unknown
+  try { raw = JSON.parse(text) } catch { return ok() }
+  const body = parseFeatureSignalBody(raw)
+  if (!body) return ok()
+  const mirrorGa = await requestGoogleAllowed()
+  await track(body.event, body.props, null, { idempotencyKey: featureSignalKey(body), mirrorGa })
+  return ok()
+}

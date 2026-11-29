@@ -20,6 +20,8 @@ import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { Input, Textarea } from '@/components/ui/field'
 import { claimFeatureWithEmail, claimFeatureWithGoogle, finishSignedIn } from '@/lib/feature-builder/actions'
+import { FEATURE_SIGNAL_URL, type FeatureSignal } from '@/lib/feature-builder/signal'
+import { visitorKeyFrom } from '@/lib/create-space/signal'
 import { feature as featureEntry, type FeatureId } from '@/lib/feature-builder/catalog'
 import { DRAFT_FIELDS, cleanDraft, type FeatureDraft } from '@/lib/feature-builder/draft'
 import { clockView, readClock, startClock, stopClock, type ClockState } from '@/lib/feature-builder/clock'
@@ -111,6 +113,16 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
   const [liveHref, setLiveHref] = useState<string | null>(done?.liveHref ?? null)
   const [pending, start] = useTransition()
   const restored = useRef(false)
+  /** The tab's own key for the funnel signals (lib/feature-builder/signal.ts): minted on the first signal, never a cookie. */
+  const visitor = useRef<string | null>(null)
+  // SCAN-1368: start and claim, two closed events with no typed text, one per tab, event and feature. A count, never a blocker.
+  const signal = (event: FeatureSignal, extra: { method?: 'email' | 'google' } = {}) => {
+    if (signedIn) return // a member's build is counted on the server, with the member as actor
+    try {
+      visitor.current ??= visitorKeyFrom(window.sessionStorage, () => crypto.randomUUID())
+      void fetch(FEATURE_SIGNAL_URL, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: visitor.current, event, props: { feature, ...extra } }) }).catch(() => {})
+    } catch { /* no fetch, no storage: the page is still the page */ }
+  }
   const cardRef = useRef<HTMLDivElement>(null)
 
   // Pick up a draft and a clock this browser already has (a visitor who left and came back).
@@ -142,7 +154,10 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
   const doneSteps = steps.filter((s, i) => i < step || (phase !== 'build' && stepReady(s))).length
 
   const edit = (key: string, value: string) => {
-    if (clock.startedAt === null) setClock(startClock(feature))
+    if (clock.startedAt === null) {
+      setClock(startClock(feature))
+      signal('featurebuilder.started')
+    }
     setNow(wallClock())
     setDraft((d) => {
       const nextDraft = { ...d, [key]: value }
@@ -182,6 +197,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
   const sendLink = () => start(async () => {
     setNote(null)
     if (!EMAIL.test(email.trim())) { setNote('Enter a full email address.'); return }
+    signal('featurebuilder.claimed', { method: 'email' })
     const res = await claimFeatureWithEmail(form(botToken ? { email: email.trim(), [BOT_CHECK_FIELD]: botToken } : { email: email.trim() }))
     setBotToken('')
     setBotRound((n) => n + 1)
@@ -265,7 +281,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
                   </button>
                 ) : (
                   <>
-                    <form action={claimFeatureWithGoogle}>
+                    <form action={claimFeatureWithGoogle} onSubmit={() => signal('featurebuilder.claimed', { method: 'google' })}>
                       <input type="hidden" name="feature" value={feature} />
                       <input type="hidden" name="draft" value={JSON.stringify(cleanDraft(feature, draft))} />
                       <button type="submit" className="cs-google"><GoogleMark /> Continue with Google</button>

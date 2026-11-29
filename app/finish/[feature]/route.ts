@@ -8,6 +8,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { feature as featureEntry, finishHref, isFeatureId } from '@/lib/feature-builder/catalog'
 import { applyFeature } from '@/lib/feature-builder/apply'
 import { clearFeatureHold, readFeatureHold } from '@/lib/feature-builder/hold'
+import { track } from '@/lib/analytics/track'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,5 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const result = await applyFeature(profileId, feature, hold.draft)
   if (!result.ok) return NextResponse.redirect(new URL(`${page}?e=save`, request.url))
   await clearFeatureHold()
+  // SCAN-1368: the end of the quick builder funnel. A failed write never stops the hand-over.
+  await track('featurebuilder.finished', { feature, via: 'link' }, profileId).catch(() => false)
   return NextResponse.redirect(new URL(`${page}?done=1`, request.url))
 }

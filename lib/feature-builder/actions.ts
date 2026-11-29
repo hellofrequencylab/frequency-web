@@ -13,6 +13,7 @@ import { feature as featureEntry, finishHref, isFeatureId, type FeatureId } from
 import { parseDraft } from './draft'
 import { applyFeature } from './apply'
 import { writeFeatureHold } from './hold'
+import { track } from '@/lib/analytics/track'
 
 const LOST = 'We could not read that. Check the steps above and try again.'
 
@@ -32,7 +33,10 @@ export async function finishSignedIn(formData: FormData): Promise<FinishResult> 
   if (!profileId) return { ok: false, error: 'Your session ended. Sign in and try again.' }
   const got = read(formData)
   if (!got) return { ok: false, error: LOST }
-  return applyFeature(profileId, got.feature, got.draft)
+  const result = await applyFeature(profileId, got.feature, got.draft)
+  // SCAN-1368: a signed-in member's build counts as a finish too. Never fails the save.
+  if (result.ok) await track('featurebuilder.finished', { feature: got.feature, via: 'signed_in' }, profileId).catch(() => false)
+  return result
 }
 
 /** "Email me a link". The draft waits in the hold; the link signs them in and lands on the finish route. */
