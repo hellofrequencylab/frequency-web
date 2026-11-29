@@ -88,7 +88,8 @@ describe('FH-011S legacy regression with every Hunt switch off', () => {
   afterEach(() => { vi.unstubAllEnvs(); errors.mockRestore() })
 
   it('covers the full switch list and has them all off', () => {
-    expect([...SWITCHES].sort()).toEqual(['authoring', 'claims', 'commerce', 'enabled', 'rewards', 'worker'])
+    // FH-048T: the six capability rungs and the seven expansion switches under them.
+    expect([...SWITCHES].sort()).toEqual(['authoring', 'branches', 'claims', 'commerce', 'editions', 'enabled', 'gifts', 'partners', 'passes', 'rewards', 'sponsors', 'teams', 'worker'])
     expect(SWITCHES.map(huntSwitchOn)).toEqual(SWITCHES.map(() => false))
   })
 

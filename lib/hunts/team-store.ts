@@ -15,7 +15,7 @@
  * A member reads their own team's roster as first names only (owner ruling 2026-11-18,
  * docs/hunts/ROLE-MATRIX.md). Nothing here returns a surname, a profile id, a handle or anyone's
  * traversal, and nobody outside the team reads the roster at all.
- * Dark: every function answers `disabled` until HUNTS_CLAIMS_ENABLED (which needs HUNTS_ENABLED) is on.
+ * Dark: every function answers `disabled` until HUNTS_TEAMS_ENABLED (which needs HUNTS_CLAIMS_ENABLED) is on.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { signingSecret } from '@/lib/signing-secret'
@@ -85,7 +85,7 @@ async function liveHunt(client: SupabaseClient, slug: string): Promise<{ id: str
 
 /** The caller's own team on a Trail. */
 export async function myTeam(actorId: string, slug: string): Promise<MyTeam | null> {
-  if (!huntSwitchOn('claims')) return null
+  if (!huntSwitchOn('teams')) return null
   const client = db()
   const hunt = await liveHunt(client, slug)
   return hunt ? loadMyTeam(client, actorId, hunt.id) : null
@@ -145,7 +145,7 @@ type TeamShare = { shared: false } | { shared: true; units: number; mine: number
  * roster (the database answers `not_on_team`).
  */
 export async function shareTeamReward(actorId: string, runId: string, reward: { key: string; kind: string }): Promise<TeamShare> {
-  if (!huntSwitchOn('claims')) return { shared: false }
+  if (!huntSwitchOn('teams')) return { shared: false }
   const client = db()
   const { data, error } = await client.from('hunt_teams').select('id, state').eq('run_id', runId).maybeSingle()
   const team = error ? null : (data as { id: string; state: string } | null)
@@ -169,7 +169,7 @@ export async function shareTeamReward(actorId: string, runId: string, reward: { 
  * this code's Trail; the landing then falls back to the member's own run.
  */
 export async function openTeamClaim(actorId: string, code: string, nowEpoch: number): Promise<{ token: string } | null> {
-  if (!huntSwitchOn('claims')) return null
+  if (!huntSwitchOn('teams')) return null
   const placement = await loadScanPlacement({ code })
   if (!placement || placement.revokedAt !== null) return null
   const team = await loadMyTeam(db(), actorId, placement.huntId)
@@ -178,26 +178,26 @@ export async function openTeamClaim(actorId: string, code: string, nowEpoch: num
 }
 
 export async function startTeam(actorId: string, input: { slug: string; name: string }) {
-  if (!huntSwitchOn('claims')) return OFF
+  if (!huntSwitchOn('teams')) return OFF
   const hunt = await liveHunt(db(), input.slug)
   if (!hunt || !input.name.trim()) return { result: 'hunt_not_live' as const }
   return createTeam(huntRpc(), { actorId, huntId: hunt.id, name: input.name })
 }
 
 export async function joinMyTeam(actorId: string, input: { teamId: string; inviteCode: string }): Promise<{ result: TeamResult } | Disabled> {
-  if (!huntSwitchOn('claims')) return OFF
+  if (!huntSwitchOn('teams')) return OFF
   if (!UUID.test(input.teamId) || !input.inviteCode.trim()) return { result: 'bad_invite' }
   return joinTeam(huntRpc(), { actorId, teamId: input.teamId, inviteCode: input.inviteCode })
 }
 
 export async function lockMyTeam(actorId: string, teamId: string) {
-  if (!huntSwitchOn('claims')) return OFF
+  if (!huntSwitchOn('teams')) return OFF
   if (!UUID.test(teamId)) return { result: 'not_on_team' as const }
   return lockTeam(huntRpc(), { actorId, teamId })
 }
 
 export async function leaveMyTeam(actorId: string, teamId: string) {
-  if (!huntSwitchOn('claims')) return OFF
+  if (!huntSwitchOn('teams')) return OFF
   if (!UUID.test(teamId)) return { result: 'not_on_team' as const }
   return leaveTeam(huntRpc(), { actorId, teamId })
 }
@@ -223,7 +223,7 @@ export async function claimAsTeamMember(
   actorId: string,
   input: { slug: string; code: string; idempotencyKey: string; nowEpoch: number; token?: string },
 ): Promise<{ ok: true; result: TeamResult; replayed: boolean } | { ok: false; reason: TeamClaimRefusal | 'disabled' }> {
-  if (!huntSwitchOn('claims')) return { ok: false, reason: 'disabled' }
+  if (!huntSwitchOn('teams')) return { ok: false, reason: 'disabled' }
   const placement = await loadScanPlacement({ code: input.code })
   if (!placement || placement.revokedAt !== null || placement.huntSlug !== input.slug) return { ok: false, reason: 'placement_not_found' }
 
