@@ -75,10 +75,6 @@ export const MIN_IDS = 10
  *  without the reason.
  *  @type {Record<string, string>} */
 export const EXCEPTIONS = {
-  'LIVE-2591':
-    'TEMPORARY, remove in #5597. #5608 (227c56dee, 2026-11-29) registered #5597\'s migration and carried the id in ' +
-    'its title, so the id reached main before its row. The row lands with #5597, which deletes this entry in the ' +
-    'same change, since an excepted id that gains a row fails this gate.',
   'LIVE-044':
     'Retracted, not shipped. #2154 (de76c12a2, 2026-08-18) is titled "Retract LIVE-044: the 45-file ' +
     'label claim was false"; the row was withdrawn the day it was minted and LIVE-046 carries what ' +

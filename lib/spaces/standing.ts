@@ -9,7 +9,7 @@
 // this file, and none may ever be added. Every signal below is a thing a Space DID: it gathered
 // people, it kept a room open, someone chose to follow it, someone joined it, the operator filled
 // in the page. A Space on the free wedge and a Space on the top plan are scored by exactly the same
-// seven numbers. `lib/spaces/standing.test.ts` pins that with a source-shape guard, so a paid signal
+// eight numbers. `lib/spaces/standing.test.ts` pins that with a source-shape guard, so a paid signal
 // cannot be added here without a red test.
 //
 // PURE — no IO, no Supabase/Next imports, no clock — so the SAME formula serves both feeders:
@@ -57,13 +57,23 @@
 // did the day before. The ENGAGEMENT LEDGER IS STILL NEVER READ for this; the host mark is the whole
 // record, so no decision about the game can move the number.
 //
-// ── THE SEVEN SIGNALS, one line each, and why none of them can be bought ─────────────────────────
+// 🔴 **FREE PROGRAMS ARE THE EIGHTH SIGNAL (LIVE-2591, owner ruling 2026-11-29).** People who
+// finished one of this Space's FREE Journeys, or completed one of its Practices, in the same trailing
+// window. A program someone paid for never counts: a sale is a commercial fact, and this file scores
+// only what a Space did for people who owed it nothing. The rollup (lib/spaces/standing-rollup.ts)
+// drops any Journey that is sold or membership-gated and any enrolment that carries an order, so the
+// count reaching this file is already free-only. It joins the DOING half beside attendance: it is the
+// Space's work landing in someone's week, attested by the person who did it, not by the Space.
+//
+// ── THE EIGHT SIGNALS, one line each, and why none of them can be bought ─────────────────────────
 //
 //   gatherings — gatherings this Space actually HELD in the trailing window. Earned by hosting;
 //                money cannot make a date pass with a published gathering on it.
 //   attendance — people a host marked present at those gatherings. Earned by being worth turning
 //                up for, and attested by the host from the roster (ADR-1332), not by the platform's
 //                own reward path.
+//   programs   — people who finished this Space's free Journeys or completed its Practices. Earned
+//                by making something worth finishing; a sold program never counts (LIVE-2591).
 //   upcoming   — gatherings on the calendar ahead. Earned by planning the next one.
 //   rooms      — listed, joinable Circles the Space keeps open. Earned by tending a standing place.
 //   audience   — members who chose to follow it. Earned; a follow is another person's decision.
@@ -74,10 +84,11 @@
 // None is purchasable, and none is a proxy for a purchase: a paid Space and a free Space run the
 // same gathering, keep the same room, and are followed by the same people.
 
-/** The seven signals a standing score is composed from. */
+/** The eight signals a standing score is composed from. */
 type StandingSignal =
   | 'gatherings'
   | 'attendance'
+  | 'programs'
   | 'upcoming'
   | 'rooms'
   | 'audience'
@@ -87,6 +98,7 @@ type StandingSignal =
 export const STANDING_SIGNALS: readonly StandingSignal[] = [
   'gatherings',
   'attendance',
+  'programs',
   'upcoming',
   'rooms',
   'audience',
@@ -102,6 +114,7 @@ export const STANDING_SIGNALS: readonly StandingSignal[] = [
 export const DOING_SIGNALS: readonly StandingSignal[] = [
   'gatherings',
   'attendance',
+  'programs',
   'upcoming',
   'rooms',
 ] as const
@@ -117,6 +130,10 @@ export const STANDING_WEIGHTS: Record<StandingSignal, number> = {
   // so it never leads the half. Added 2026-09-28 (LIVE-456); the three weights above and below it
   // did not move.
   attendance: 0.35,
+  // People finishing the Space's free programs (LIVE-2591). Level with a date on the calendar and
+  // under attendance: a completion is the member's own report, so it never leads. Added 2026-11-29;
+  // no other weight moved.
+  programs: 0.3,
   upcoming: 0.3,
   rooms: 0.25,
   // BELONGING — joining is a bigger act than following, and both outrank a filled-in page.
@@ -141,6 +158,9 @@ export const STANDING_SCALES: Record<Exclude<StandingSignal, 'care'>, number> = 
   // saturate, and it was set at 0 marks platform-wide (first reading 2026-09-21), so it is a shape
   // to re-tune once the field test (LIVE-455) produces marks, not a measurement.
   attendance: 12,
+  // Six people finishing a free Journey or keeping a Practice in the window reads ~0.63. A first
+  // shape, set before any reading, to re-tune once the rollup has a month of counts.
+  programs: 6,
   upcoming: 2,
   rooms: 2,
   audience: 10,
@@ -169,6 +189,8 @@ interface StandingInput {
   gatherings?: number | null
   /** People a host marked present (`attended_at`, ADR-1332) at those held gatherings. */
   attendance?: number | null
+  /** People who finished this Space's free Journeys or completed its Practices (LIVE-2591). */
+  programs?: number | null
   /** Published, non-cancelled gatherings still ahead. */
   upcoming?: number | null
   /** Listed, joinable Circles this Space runs. */
@@ -196,7 +218,7 @@ export interface StandingResult {
   signals: Record<StandingSignal, number | null>
   /** Every signal that was measured, in declaration order. */
   present: StandingSignal[]
-  /** What this Space puts into the world (gatherings, attendance, upcoming, rooms). */
+  /** What this Space puts into the world (gatherings, attendance, programs, upcoming, rooms). */
   doing: StandingHalf
   /** What the world put back (audience, commons, care). */
   belonging: StandingHalf
@@ -279,6 +301,7 @@ export function standingScore(input: StandingInput): StandingResult {
   const signals = {
     gatherings: signalValue('gatherings', input),
     attendance: signalValue('attendance', input),
+    programs: signalValue('programs', input),
     upcoming: signalValue('upcoming', input),
     rooms: signalValue('rooms', input),
     audience: signalValue('audience', input),
@@ -395,6 +418,11 @@ const LEVER_COPY: Record<StandingSignal, { label: string; measures: string; move
     label: 'Attendance records',
     measures: 'Roster marks of presence at held gatherings. Repeat attendance counts again; marked ticket records also require succeeded, unrefunded payment.',
     move: 'After each gathering, open the roster and mark who came.',
+  },
+  programs: {
+    label: 'Free programs finished',
+    measures: 'People who finished one of your free Journeys or completed one of your Practices.',
+    move: 'Put out one free Journey or Practice that is short enough to finish.',
   },
   upcoming: {
     label: 'On the calendar',
