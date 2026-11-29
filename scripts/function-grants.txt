@@ -405,3 +405,8 @@ save_space_profile_draft internal
 space_bookings_set_chain_id internal
 # LIVE-2527: the author or a Space admin removes a team-thread comment (definer, checks the caller).
 remove_item_comment authenticated
+# LIVE-2571: comp tickets and ticket transfers. Service role only; the Manage roster action re-checks
+# the caller as host, cohost or staff before it calls them.
+comp_ticket_atomic                   internal
+release_comp_ticket                  internal
+transfer_ticket_atomic               internal

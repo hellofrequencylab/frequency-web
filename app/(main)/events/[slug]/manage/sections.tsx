@@ -33,6 +33,7 @@ import { tierBreakdown } from './roster-tiers'
 import { RosterCsvButton, type RosterCsvRow } from './roster-csv-button'
 import { ResendTicketButton } from './resend-ticket-button'
 import { RefundTicketFromRosterButton } from './refund-ticket-button'
+import { CompTicketForm, ReleaseCompButton, TransferTicketButton, type CompTierOption } from './ticket-holder-buttons'
 import { loadEventCoreStats } from '@/lib/events/event-stats'
 import {
   loadEventCrmAccess,
@@ -139,6 +140,7 @@ function RosterGroup({
                     {g.ticket?.tierName ?? 'Ticket'}
                     {g.ticket && g.ticket.qty > 1 ? ` ×${g.ticket.qty}` : ''}
                     {g.ticket && g.ticket.amountCents > 0 ? ` · ${money(g.ticket.amountCents, g.ticket.currency)}` : ''}
+                    {g.ticket?.comped ? ' · Comp' : ''}
                   </span>
                 )}
                 {g.plusOnes > 0 && (
@@ -165,6 +167,11 @@ function RosterGroup({
                 </span>
               )}
               {g.ticket && <ResendTicketButton eventId={eventId} ticketId={g.ticket.ticketId} />}
+              {g.ticket && !g.attendedAt && (
+                /* Move the seat to someone else (LIVE-2571). The payer stays on record for a refund. */
+                <TransferTicketButton eventId={eventId} slug={slug} ticketId={g.ticket.ticketId} />
+              )}
+              {g.ticket?.comped && <ReleaseCompButton eventId={eventId} slug={slug} ticketId={g.ticket.ticketId} />}
               {g.ticket && g.ticket.amountCents > 0 && (
                 /* The same refund the Sales list offers, where the host is already looking at the
                    holder. The action re-checks the caller and the money path server-side. */
@@ -186,18 +193,31 @@ function RosterGroup({
 }
 
 export async function RosterSection({ eventId, slug }: { eventId: string; slug: string }) {
-  const roster = await loadRoster(eventId)
+  const [roster, tierRows] = await Promise.all([
+    loadRoster(eventId),
+    // The comp form is an extra on the roster: a failed tier read hides it, never the guest list.
+    TICKETING_ENABLED ? listEventTicketTiers(eventId).catch((err: unknown) => {
+          console.error('[tickets] comp form: tier read failed; the form is hidden', { eventId, err })
+          return []
+        }) : Promise.resolve([]),
+  ])
   const going = roster.filter((g) => g.status === 'going')
   const maybe = roster.filter((g) => g.status === 'maybe')
   const waitlist = roster.filter((g) => g.status === 'waitlist')
+  // A comp takes a seat on one of the event's ticket types (LIVE-2571).
+  const compTiers: CompTierOption[] = tierRows.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name }))
+  const compForm = compTiers.length > 0 ? <CompTicketForm eventId={eventId} slug={slug} tiers={compTiers} /> : null
 
   if (going.length === 0 && maybe.length === 0 && waitlist.length === 0) {
     return (
-      <EmptyState
-        variant="first-use"
-        title="No RSVPs yet"
-        description="When people respond, they show up here grouped by going, interested, and the waitlist."
-      />
+      <div className="space-y-4">
+        {compForm}
+        <EmptyState
+          variant="first-use"
+          title="No RSVPs yet"
+          description="When people respond, they show up here grouped by going, interested, and the waitlist."
+        />
+      </div>
     )
   }
 
@@ -233,7 +253,10 @@ export async function RosterSection({ eventId, slug }: { eventId: string; slug: 
         ) : (
           <span />
         )}
-        <RosterCsvButton rows={csvRows} fileName={`${slug || 'event'}-guests.csv`} />
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {compForm}
+          <RosterCsvButton rows={csvRows} fileName={`${slug || 'event'}-guests.csv`} />
+        </span>
       </div>
       <RosterGroup title="Going" guests={going} eventId={eventId} slug={slug} />
       <RosterGroup title="Interested" guests={maybe} eventId={eventId} slug={slug} />

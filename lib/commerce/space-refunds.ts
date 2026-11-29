@@ -60,10 +60,12 @@ async function refundOrder(spaceId: string, orderId: string): Promise<RefundOutc
 }
 
 async function refundTicketSale(spaceId: string, ticketId: string): Promise<RefundOutcome> {
-  const { data: t, error } = await db().from('event_tickets').select('id, event_id').eq('id', ticketId).maybeSingle()
+  const { data: t, error } = await db().from('event_tickets').select('id, event_id, comped_at').eq('id', ticketId).maybeSingle()
   if (error) return { error: 'We could not read that ticket. Try again.' }
-  const ticket = t as { id: string; event_id: string } | null
+  const ticket = t as { id: string; event_id: string; comped_at?: string | null } | null
   if (!ticket) return { error: NOT_YOURS }
+  // A comp carries no money (LIVE-2571). It is taken back from the event's guest list, not refunded.
+  if (ticket.comped_at) return { error: 'This ticket was a comp, so there is nothing to refund. Take it back from the guest list.' }
   const { data: e } = await db().from('events').select('host_space_id, space_id').eq('id', ticket.event_id).maybeSingle()
   if (!eventSellsForSpace(e as { host_space_id: string | null; space_id: string | null } | null, spaceId)) {
     return { error: NOT_YOURS }
