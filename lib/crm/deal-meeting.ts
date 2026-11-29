@@ -1,5 +1,5 @@
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { getSpaceById } from '@/lib/spaces/store'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { dealMeetingEntry } from './deal-meeting-core'
@@ -8,7 +8,8 @@ import { dealMeetingEntry } from './deal-meeting-core'
 // used to write a crm_activities note only, so the call never showed on the shared calendar or held
 // its hour. This writes ONE team-only meeting entry on the deal's own Space, linked back to the deal
 // through source_kind 'crm_deal' + source_id. The caller (the CRM action) has already passed the CRM
-// gate; the Space and the title come from the deal row, never from the browser.
+// gate; the Space and the title come from the deal row, never from the browser. Both the read and the
+// write run as the signed-in person under the tables' own policies (staff and the Space's team pass).
 //
 // FAIL-SAFE BY RETURN VALUE: false when nothing was written, so the action can say so. It never throws.
 
@@ -21,8 +22,8 @@ export async function createCalendarEntryForDealMeeting(input: {
   createdBy: string
 }): Promise<boolean> {
   try {
-    const admin = createAdminClient()
-    const { data } = await admin.from('crm_deals').select('space_id, title').eq('id', input.dealId).maybeSingle()
+    const db = await createClient()
+    const { data } = await db.from('crm_deals').select('space_id, title').eq('id', input.dealId).maybeSingle()
     const deal = data as { space_id?: string | null; title?: string | null } | null
     if (!deal?.space_id) return false
     const space = await getSpaceById(deal.space_id)
@@ -34,7 +35,7 @@ export async function createCalendarEntryForDealMeeting(input: {
       timeZone: space?.timeZone ?? HOME_TZ,
     })
     if (!row) return false
-    const { error } = await (admin as unknown as EntriesInsert)
+    const { error } = await (db as unknown as EntriesInsert)
       .from('space_calendar_entries')
       .insert({ ...row, space_id: deal.space_id, created_by: input.createdBy })
     return !error
