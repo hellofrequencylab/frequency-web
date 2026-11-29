@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1392",
+  "title": "Quest Season 2 opens on the winter solstice and Season 1 rolls over by itself",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/seasons.ts",
+    "ref": "Feature map 2026-11-29 (https://claude.ai/artifact/By4KjZKRUQNrMKsYMg4iPa), Missing or needed item 1. Owner ruling 2026-11-29 16:40Z: Season 2 opens on the winter solstice, 21 Dec 2026, and runs to the spring equinox."
+  },
+  "detail": "FOUND 2026-11-29 in production: Season 1 'Stretch' ended 2026-09-22 but is still status active, there is no Season 2 row, and only one quests row (season-quest-1). The season-go-live cron only promotes a scheduled season when nothing is Live and never closes the old one (reset_season was manual), and nothing ever swaps the active Quest, so Dec 21 would pass with Season 1 still showing. Fix: (1) the cron closes the Live season through reset_season() when its ends_at has passed and the due season is the next number, then promotes it; every tick archives a Quest of another season and opens the Live season's scheduled Quest; an archived Quest's official Journeys keep a completion window to 7 days past the new start (the Hunts in-flight grace rule). (2) Migration 20270346610000 schedules Season 2 'Sit' (2026-12-21 08:00Z to 2027-03-20 07:00Z), its Quest (scheduled), three official ranked Journeys from the system practice library (Quiet Mornings, Keep Moving, Stay Close) with one Expression capstone each, and takes Hearts on Fire and Come Home off Season 1's Quest so the grace never caps their windows.\n\nCron rollover with 7-day grace, Season 2 Sit scheduled for 2026-12-21 08:00Z (migration 20270346610000).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/quest-season-2.mjs",
+    "note": "Passes once the cron rolls Season 1 into a scheduled Season 2 with its Quest, three Journeys, capstones and the 7-day grace."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}

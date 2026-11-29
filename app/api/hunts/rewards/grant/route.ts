@@ -3,6 +3,9 @@
 // `grantRunReward`, so a completion reward on a Trail that ends at an Event is refused for a player the
 // Event does not admit, before the database is called. Finishing a Trail never stands in for a seat.
 //
+// A reward that lands on a team's run is split across the roster by the same call (FH-043T), and the
+// answer says how: one each, or one for the team.
+//
 //   POST /api/hunts/rewards/grant   { runId, rewardKey }   ->   { ok, result, message }
 
 import { getCallerProfile } from '@/lib/auth'
@@ -10,6 +13,7 @@ import { grantRunReward } from '@/lib/hunts/finale-store'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { finaleRefusalMessage } from '@/lib/hunts/rally-finale'
 import { grantMessage } from '@/lib/hunts/rewards'
+import { teamRewardLine } from '@/lib/hunts/teams'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,6 +48,7 @@ export async function POST(request: Request) {
   }
   // A run that is not the caller's and a reward that does not exist read the same: not found.
   if (out.result === 'run_not_found' || out.result === 'reward_not_found') return Response.json({ ok: false, reason: 'not_found' }, { status: 404 })
-  const message = 'reason' in out ? finaleRefusalMessage(out.reason) : grantMessage(out)
+  const base = 'reason' in out ? finaleRefusalMessage(out.reason) : grantMessage(out)
+  const message = 'team' in out && out.team ? `${base} ${teamRewardLine(out.team)}` : base
   return Response.json({ ok: out.result === 'granted' || out.result === 'already_granted', result: out.result, message })
 }

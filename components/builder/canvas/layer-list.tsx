@@ -12,20 +12,36 @@
 // and each column's blocks. A drag reorders a block inside its own column. Up, Down and Alt+Arrow do that too, and at
 // a column's end they carry the block into the next column or row (lib/builder/canvas-tree.ts stepSlot), so every
 // place on the page is reachable with no drag at all. Each move is reported as a slot through `onMove`.
+//
+// THE KEYBOARD MODEL (PROG-E6K): the website Layers one (lib/sites/editor/layer-focus.ts), which the Space page
+// builder rail also uses. The whole list is one tab stop (a roving tabindex: the row last focused, else the selected
+// block, else the first); Up and Down walk every row in reading order, Home and End jump to the ends; Enter or Space
+// picks the row for the inspector; Delete or Backspace takes the block off the page and passes focus on; Alt and
+// Left or Right sends it to the end of the neighbouring column of its row and keeps focus on it, and is always
+// taken, so the browser's Back never fires. The selected row carries Move left and Move right for a pointer.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { canSplit, ROW_SPLIT_WORDS, ROW_SPLITS, stepSlot, type LayerSlot, type LayerTree, type RowChange, type RowSplit } from '@/lib/builder/canvas-tree'
+import { acrossSlot, canSplit, ROW_SPLIT_WORDS, ROW_SPLITS, stepSlot, treeLayers, type LayerSlot, type LayerTree, type RowChange, type RowSplit } from '@/lib/builder/canvas-tree'
 import { dropIndex, keyboardMove, LONG_PRESS_MS, longPressStep, reorder } from '@/lib/builder/gesture'
+import { flattenLayers, layerTabStop, planLayerKey } from '@/lib/sites/editor/layer-focus'
 
 export type Layer = { id: string; label: string; hidden?: true }
 
 /** One reorderable stack of rows: the whole flat list, or one column of the tree. `leave` says whether a row at
  *  this stack's top or bottom has somewhere further to go, and `onLeave` takes it there. */
 function LayerRows({
-  layers, onReorder, announce, selectedId, onSelect, leave, onLeave,
+  layers, onReorder, announce, selectedId, onSelect, leave, onLeave, stop, onFocusRow, onRowKey, across, onAcross,
 }: {
+  /** The one row of the whole list that takes Tab (the roving tabindex). */
+  stop: string | null
+  onFocusRow: (id: string) => void
+  /** A key on a row that is not a move along the stack: focus, pick, remove, or a move across columns. */
+  onRowKey: (id: string, e: KeyboardEvent<HTMLElement>) => void
+  /** Whether the block has a column on that side that can take it (the selected row draws the buttons). */
+  across?: (id: string, direction: -1 | 1) => boolean
+  onAcross?: (id: string, direction: -1 | 1) => void
   layers: readonly Layer[]
   onReorder: (next: Layer[], id: string, at: number) => void
   announce: (words: string) => void
@@ -72,10 +88,10 @@ function LayerRows({
   }
   /** Past this stack's end: -1 or 1 when the row can leave that way, else 0. */
   const beyond = (index: number, by: -1 | 1): -1 | 0 | 1 => (onLeave && ((by < 0 && index === 0 && leave?.up) || (by > 0 && index === layers.length - 1 && leave?.down)) ? by : 0)
-  const key = (index: number) => (e: KeyboardEvent) => {
+  const key = (index: number) => (e: KeyboardEvent<HTMLElement>) => {
     const next = keyboardMove(layers, index, e.key, e.altKey)
     const out = !next && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') ? beyond(index, e.key === 'ArrowUp' ? -1 : 1) : 0
-    if (!next && !out) return
+    if (!next && !out) { onRowKey(layers[index].id, e); return }
     e.preventDefault()
     if (next) commit(next, next.findIndex((l) => l.id === layers[index].id))
     else if (out) onLeave?.(layers[index].id, out)
@@ -88,34 +104,48 @@ function LayerRows({
 
   return (
     <ol ref={list} className="space-y-1">
-      {layers.map((layer, i) => (
+      {layers.map((layer, i) => {
+        // Only the row that holds the tab stop keeps its buttons in the tab order: Tab leaves the list in a few
+        // presses however long the page is, and the arrows reach every row.
+        const tab = layer.id === stop ? 0 : -1
+        const left = selectedId === layer.id && !!across?.(layer.id, -1)
+        const right = selectedId === layer.id && !!across?.(layer.id, 1)
+        return (
         <li
           key={layer.id}
           data-layer={layer.id}
           data-dragging={dragging === i ? '' : undefined}
           data-drop-before={dragging !== null && gap === i && gap !== dragging ? '' : undefined}
-          className="flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface px-3 data-[dragging]:opacity-60 data-[drop-before]:border-t-2 data-[drop-before]:border-t-primary"
+          className="flex min-h-11 flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-3 data-[dragging]:opacity-60 data-[drop-before]:border-t-2 data-[drop-before]:border-t-primary"
           style={{ touchAction: dragging === null ? 'pan-y' : 'none' }}
           onPointerDown={start(i)}
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
           onKeyDown={key(i)}
+          onFocus={() => onFocusRow(layer.id)}
         >
-          <span className="min-w-0 flex-1 break-words" tabIndex={0} aria-label={`${layer.label}${layer.hidden ? ', hidden' : ''}, position ${i + 1} of ${layers.length}`}>
+          <span className="min-w-0 flex-1 break-words rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-layer-name="" tabIndex={tab} aria-keyshortcuts={ROW_KEYS} aria-current={selectedId === layer.id ? 'true' : undefined} aria-label={`${layer.label}${layer.hidden ? ', hidden' : ''}, position ${i + 1} of ${layers.length}`}>
             {layer.label}
             {layer.hidden && <span className="ml-2 text-meta text-muted">Hidden</span>}
           </span>
           {onSelect && (
-            <Button type="button" size="sm" variant={selectedId === layer.id ? 'primary' : 'secondary'} className="min-h-11 min-w-11" aria-pressed={selectedId === layer.id} aria-label={`Edit ${layer.label}`} onClick={() => onSelect(layer.id)}>Edit</Button>
+            <Button type="button" size="sm" variant={selectedId === layer.id ? 'primary' : 'secondary'} className="min-h-11 min-w-11" aria-pressed={selectedId === layer.id} aria-label={`Edit ${layer.label}`} tabIndex={tab} onClick={() => onSelect(layer.id)}>Edit</Button>
           )}
-          <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" aria-label={`Move ${layer.label} up`} disabled={i === 0 && !beyond(i, -1)} onClick={() => step(i, -1)}>Up</Button>
-          <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" aria-label={`Move ${layer.label} down`} disabled={i === layers.length - 1 && !beyond(i, 1)} onClick={() => step(i, 1)}>Down</Button>
+          <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" aria-label={`Move ${layer.label} up`} tabIndex={tab} disabled={i === 0 && !beyond(i, -1)} onClick={() => step(i, -1)}>Up</Button>
+          <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" aria-label={`Move ${layer.label} down`} tabIndex={tab} disabled={i === layers.length - 1 && !beyond(i, 1)} onClick={() => step(i, 1)}>Down</Button>
+          {/* The move across columns for a pointer or a finger, on the selected row only, and only the sides that exist. */}
+          {left && <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" data-across="left" aria-label={`Move ${layer.label} left`} tabIndex={tab} onClick={() => onAcross?.(layer.id, -1)}>Move left</Button>}
+          {right && <Button type="button" size="sm" variant="secondary" className="min-h-11 min-w-11" data-across="right" aria-label={`Move ${layer.label} right`} tabIndex={tab} onClick={() => onAcross?.(layer.id, 1)}>Move right</Button>}
         </li>
-      ))}
+        )
+      })}
     </ol>
   )
 }
+
+/** What a row announces as its keys, the move keys first. */
+const ROW_KEYS = 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Enter Delete'
 
 /** The most rows a page holds (lib/builder/canvas-document.ts MAX_CANVAS_ROWS, kept client-side so this file stays
  *  free of the server document model). */
@@ -154,8 +184,10 @@ function RowTools({ tree, index, onRow, announce }: { tree: LayerTree; index: nu
  *  With `tree` and `onMove`, the rows are nested by row and column and a move is a slot in that tree (PROG-E6B);
  *  `layers` and `onChange` are then not used. With `onRow` as well, each row has its own tools (PROG-E6D). */
 export function LayerList({
-  layers, onChange, selectedId, onSelect, tree, onMove, onRow,
+  layers, onChange, selectedId, onSelect, tree, onMove, onRow, onRemove,
 }: {
+  /** Take a block off the page (Delete or Backspace on its row). Absent when the page cannot change. */
+  onRemove?: (id: string) => void
   layers: readonly Layer[]
   onChange: (next: Layer[]) => void
   selectedId?: string | null
@@ -165,6 +197,7 @@ export function LayerList({
   onRow?: (change: RowChange) => void
 }) {
   const [say, setSay] = useState('')
+  const [focusId, setFocusId] = useState<string | null>(null)
   const root = useRef<HTMLElement>(null)
   // A block carried into another column is drawn again there: put the keyboard back on it.
   const refocus = useRef<string | null>(null)
@@ -185,12 +218,52 @@ export function LayerList({
     setSay(`Moved to ${row?.label ?? 'another row'}${row && row.columns.length > 1 ? `, column ${to.col + 1}` : ''}`)
   }
 
+  // Every row in reading order, as the shared Layers rules read a list (PROG-E6K).
+  const blocks = nested ? treeLayers(nested) : layers
+  const rows = flattenLayers(blocks.map((layer) => ({ id: layer.id, slots: [] })))
+  const stop = focusId && rows.some((row) => row.id === focusId) ? focusId : layerTabStop(rows, selectedId ?? null)
+  const nameOf = (id: string) => blocks.find((layer) => layer.id === id)?.label ?? 'Block'
+  const focusRow = (id: string) => { refocus.current = id; setFocusId(id) }
+  const sendAcross = (id: string, direction: -1 | 1) => {
+    const to = nested && acrossSlot(nested, id, direction)
+    if (!to || !onMove) return
+    refocus.current = id
+    onMove(id, to)
+    setSay(`${nameOf(id)} moved to column ${to.col + 1}`)
+  }
+  const rowKey = (id: string, e: KeyboardEvent<HTMLElement>) => {
+    if (e.defaultPrevented) return
+    const plan = planLayerKey(rows, id, 0, e)
+    // Alt and Left or Right is taken anywhere on a row, even with no column to go to: left alone it is the
+    // browser's Back, which would leave the canvas.
+    if (plan?.kind === 'column') { e.preventDefault(); sendAcross(id, plan.direction); return }
+    // The rest belong to the row itself, not to a button inside it (Enter on Up is that button's own press).
+    const target = e.target as HTMLElement
+    if (target !== e.currentTarget && !target.hasAttribute('data-layer-name')) return
+    if ((e.key === 'Enter' || e.key === ' ') && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      if (!onSelect) return
+      e.preventDefault()
+      onSelect(id)
+      return
+    }
+    if (plan?.kind === 'focus') { e.preventDefault(); focusRow(plan.id) }
+    // Duplicate, hide and comments stay with the block actions above the inspector; only removal has a row key.
+    else if (plan?.kind === 'act' && plan.shortcut === 'delete' && onRemove) {
+      e.preventDefault()
+      onRemove(id)
+      setSay(`${nameOf(id)} removed`)
+      if (plan.refocus) focusRow(plan.refocus)
+    }
+  }
+  const rowProps = { stop, onFocusRow: setFocusId, onRowKey: rowKey }
+
   return (
     <section ref={root} aria-label="Layers" className="space-y-2">
       <h2 className="text-body-sm font-semibold">Layers</h2>
       {nested ? (
         <>
           <p className="text-meta text-muted">Press and hold a block, then drag it within its column. Up and Down, or Alt and the arrow keys, also carry it into the next column or row.</p>
+          <p className="text-meta text-muted">On a keyboard, the arrow keys walk the blocks and Enter picks one. Alt and Left or Right sends it to the next column.{onRemove ? ' Delete takes it off the page.' : ''}</p>
           <ol className="space-y-3" data-layer-tree="">
             {nested.map((row, rowIndex) => (
               <li key={row.id} data-layer-row={row.id} className="space-y-1">
@@ -211,6 +284,9 @@ export function LayerList({
                           onSelect={onSelect}
                           leave={{ up: at > 0, down: at < columns.length - 1 }}
                           onLeave={carry}
+                          across={(id, direction) => acrossSlot(nested, id, direction) !== null}
+                          onAcross={sendAcross}
+                          {...rowProps}
                         />
                       </li>
                     )
@@ -223,7 +299,7 @@ export function LayerList({
       ) : (
         <>
           <p className="text-meta text-muted">Press and hold a row, then drag. On a keyboard, Alt and the arrow keys move it.</p>
-          <LayerRows layers={layers} onReorder={(next) => onChange(next)} announce={setSay} selectedId={selectedId} onSelect={onSelect} />
+          <LayerRows layers={layers} onReorder={(next) => onChange(next)} announce={setSay} selectedId={selectedId} onSelect={onSelect} {...rowProps} />
         </>
       )}
       <p role="status" aria-live="polite" className="sr-only">{say}</p>

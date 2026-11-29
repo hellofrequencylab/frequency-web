@@ -1,8 +1,8 @@
 # Hunt partner agreement and scope (FH-028)
 
-Status is the ledger (`pnpm ledger:view FH-028`), never this file. Source: Frequency Hunts Build Plan, Tier 3 Collective, and the role grants in [ROLE-MATRIX.md](ROLE-MATRIX.md).
+Status is the ledger (`pnpm ledger:view FH-028T`), never this file. Source: Frequency Hunts Build Plan, Tier 3 Collective, and the role grants in [ROLE-MATRIX.md](ROLE-MATRIX.md).
 
-**DRAFT for owner approval.** Written 2026-11-15 under the owner's delegation to best practice. Nothing here is legal advice. Terms with money, liability or data retention in them need the partnerships owner and counsel before a venue signs. A venue is never bound by this page; it is bound by the terms pinned on its own invite (see "Pinned terms").
+**APPROVED BY OWNER.** Daniel approved these terms as drafted on 2026-11-29, in the project thread, in these words: "I approve FH-028S, FH-023, FH-035 and FH-045 as drafted." That is the owner's approval of this text. It is not a counsel review and it is not an operator walk-through; both are still owed (ledger row FH-028T), along with the four questions at the bottom of this page, before the partner switch is turned on for a first venue. Nothing here is legal advice. A venue is never bound by this page; it is bound by the terms pinned on its own invite (see "Pinned terms").
 
 ## What a partner is
 
