@@ -8,6 +8,8 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 
 type Currency = 'gems' | 'zaps'
 type Op = 'grant' | 'revoke'
+const CURRENCY_LABEL: Record<Currency, string> = { gems: 'Gems', zaps: 'Zaps' }
+const CURRENCY_SEGMENTS = (Object.keys(CURRENCY_LABEL) as Currency[]).map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))
 
 interface Props {
   profileId: string
@@ -67,10 +69,7 @@ export function EconomyPanel({ profileId, displayName }: Props) {
             label="Currency"
             value={currency}
             onChange={(c) => { setCurrency(c); setStatus(null) }}
-            segments={[
-              { value: 'gems', label: 'Gems' },
-              { value: 'zaps', label: 'Zaps' },
-            ]}
+            segments={CURRENCY_SEGMENTS}
           />
           <SegmentedControl
             label="Grant or revoke"
