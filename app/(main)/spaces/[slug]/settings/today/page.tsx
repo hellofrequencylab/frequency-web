@@ -11,7 +11,7 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { loadNeedsYou, type NeedsYouWho } from '@/lib/work/needs-you'
 
-// TODAY IN THE SPACE CONSOLE (SCAN-1399, the "four places" plan, ADR-1992). One to-do list for a Space's
+// TODAY IN THE SPACE CONSOLE (SCAN-1399, the "four places" plan, ADR-1994). One to-do list for a Space's
 // team: the decisions waiting on you (co-host offers, Pencils ending, Productions not public yet), then the
 // to-dos by when they are due, then the ones nobody has. It reads the one needs-you model
 // (lib/work/needs-you.ts), the same one the Console's Today reads, and writes through the calendar's own
