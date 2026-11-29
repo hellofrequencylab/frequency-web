@@ -47,8 +47,11 @@ insert into public.hunt_rewards (id, hunt_id, version_id, reward_key, title, sto
   ('00000000-0000-4000-a131-0000000000f1', '00000000-0000-4000-a131-0000000000a1', '00000000-0000-4000-a131-0000000000b1', 'finisher', 'Finisher', 3);
 insert into public.hunt_rewards (id, hunt_id, version_id, reward_key, title, stock, eligibility) values
   ('00000000-0000-4000-a131-0000000000f2', '00000000-0000-4000-a131-0000000000a1', '00000000-0000-4000-a131-0000000000b1', 'stop-one', 'Stop one', null, '{"missions":["m1"]}');
-insert into public.hunt_progress (run_id, mission_key, hunt_id, version_id) values
-  ('00000000-0000-4000-a131-0000000000d2', 'm1', '00000000-0000-4000-a131-0000000000a1', '00000000-0000-4000-a131-0000000000b1');
+insert into public.hunt_claims (id, hunt_id, run_id, version_id, mission_key, actor_profile_id, evidence_id, state) values
+  ('00000000-0000-4000-a131-0000000000ac', '00000000-0000-4000-a131-0000000000a1', '00000000-0000-4000-a131-0000000000d2',
+   '00000000-0000-4000-a131-0000000000b1', 'm1', '00000000-0000-4000-a131-000000000002', 'ev-fh031u-1', 'accepted');
+insert into public.hunt_progress (run_id, mission_key, hunt_id, version_id, credited_claim_id) values
+  ('00000000-0000-4000-a131-0000000000d2', 'm1', '00000000-0000-4000-a131-0000000000a1', '00000000-0000-4000-a131-0000000000b1', '00000000-0000-4000-a131-0000000000ac');
 
 -- Seats. Going and approved; a request the host has not answered; a waitlist place; a seat at ANOTHER
 -- Event for the player with none here; a paid ticket; a refunded ticket.
