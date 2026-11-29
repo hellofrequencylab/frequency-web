@@ -7270,7 +7270,7 @@
         {
           "file": "supabase/tests/comp_ticket_transfer.test.sql",
           "status": "added",
-          "sha256": "7db6ca23b0fb790a3529d4298ef802de4e76daa305d55490d8897f3e011829cc",
+          "sha256": "e1b124281c9f932880b330646984bd1c02d1c93f82a3632c6143af1f1b8b8218",
           "baseMode": "000000",
           "headMode": "100644"
         }
