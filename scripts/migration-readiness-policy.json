@@ -7363,6 +7363,98 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5615,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346640000_hunt_claim_choice_group.sql",
+          "sha256": "8384fdba7a0719f9e518ed5a2a41492cc5792e07d7fb5f53630eb19f7dce812f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/hunts/[slug]/play/actions.ts",
+          "status": "modified",
+          "sha256": "c10f477118de818e586e210193826f5f0ddbfc0881d3e124017d344776344ee6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/adr/ADR-1993.md",
+          "status": "added",
+          "sha256": "6ffa251584bcd99748335207a4d421ecf452512da4d0a2f6cea99e0337327ff3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/FH-042T.json",
+          "status": "added",
+          "sha256": "ee23989c24e7c808f95d096acf433aa0ffc712a6ad4ecdd4a2682d11da3f1eb3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/FH-042U.json",
+          "status": "added",
+          "sha256": "790752b02caff797574e796d5731f888b2586e0194672aec019f89cedb55d8d2",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/analytics.ts",
+          "status": "modified",
+          "sha256": "a4c88a1a07e66a15a3c7bb72364d8f497de74381e8b83d98faa984446c251c0e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/apply-claim.ts",
+          "status": "modified",
+          "sha256": "ba51174ea46a94e50b670311859b5ef510729fd940aff667300695df3ce9554a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/claim-choice.test.ts",
+          "status": "added",
+          "sha256": "16a99308f33f37f34a2b1f1f93e840497224d0a010443499993a9a0b4527f02c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/teams.ts",
+          "status": "modified",
+          "sha256": "a12efa297f434ce68e1433975303c52bb93348167746e3d1c068360c06eefb42",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346640000_hunt_claim_choice_group.sql",
+          "status": "added",
+          "sha256": "8384fdba7a0719f9e518ed5a2a41492cc5792e07d7fb5f53630eb19f7dce812f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/hunt_claim_choice_group.test.sql",
+          "status": "added",
+          "sha256": "c67159a1fc22c5a58989a429c7b59f8d6b868356035ad09cbabff717ffd25214",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
