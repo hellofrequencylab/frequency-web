@@ -7,5 +7,6 @@ export { BookingAvailabilityForm } from '@/components/spaces/booking-availabilit
 export { BookingAvailabilitySummary } from '@/components/spaces/booking-availability-summary'
 export { BookingServiceTypesForm } from '@/components/spaces/booking-service-types-form'
 export { BookingScheduleForm } from '@/components/spaces/booking-schedule-form'
+export { BookingFollowUpForm } from '@/components/spaces/booking-follow-up-form'
 export { BookingOwnerList } from '@/components/spaces/booking-owner-list'
 export { BookingMember } from '@/components/spaces/booking-member'
