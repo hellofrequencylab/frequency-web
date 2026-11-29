@@ -36,7 +36,9 @@ const SITES: Site[] = [
   { path: 'components/widgets/lead/lead-stats.tsx', stat: 'the leadership hub "Upcoming events"' },
   { path: 'app/(main)/nearby/page.tsx', stat: '/nearby "N upcoming events" + the Coming up header' },
   { path: 'app/(main)/spaces/[slug]/manage/rail-getters.ts', stat: 'the Space manage rail’s Calendar box', viaReader: true },
-  { path: 'app/(main)/spaces/[slug]/settings/calendar/page.tsx', stat: 'the Space calendar console’s "N upcoming events."', viaReader: true },
+  // The console and the Space tab's Admin view read their calendar through one loader (owner 2026-11-29,
+  // rewrite approved "Yes, rewrite them"), so the count lives there.
+  { path: 'lib/calendar/team-suite.ts', stat: 'the Space calendar console’s "N upcoming events."', viaReader: true },
   { path: 'lib/spaces/profile-stats.ts', stat: 'the public Space hero stats (Sessions / Offerings)', viaReader: true },
   { path: 'lib/pricing/member-meter-usage.ts', stat: 'the personal event_create meter' },
   { path: 'app/(main)/events/actions.ts', stat: 'the personal event_create create-path allowance' },

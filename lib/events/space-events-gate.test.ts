@@ -20,6 +20,7 @@ const consoleCalendar = readFileSync('app/(main)/spaces/[slug]/settings/calendar
 // mode of the public Calendar tab both call behind a manager gate.
 const adminLoader = readFileSync('lib/calendar/admin-calendar.ts', 'utf8')
 const calendarTab = readFileSync('app/(main)/spaces/[slug]/(profile)/calendar/page.tsx', 'utf8')
+const teamSuite = readFileSync('lib/calendar/team-suite.ts', 'utf8')
 
 /** Comments stripped: a gate described in a comment is exactly what failed here. */
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -46,15 +47,19 @@ describe('listEventsForSpace gates on publication by default', () => {
 describe('exactly one caller opts out, and it is the team calendar loader', () => {
   it('the team calendar loader asks for unpublished rows explicitly, and only managers reach it', () => {
     expect(code(adminLoader)).toContain('includeUnpublished: true')
+    // ONE loader reads the team calendar (lib/calendar/team-suite.ts, owner 2026-11-29, rewrite approved
+    // "Yes, rewrite them"), and both of its callers gate on managing the Space before they call it.
+    expect(code(teamSuite)).toContain('loadAdminCalendar(')
     // The console: gated on managing the Space before it loads.
     expect(code(consoleCalendar)).toContain('resolveSpaceManageAccess(')
-    expect(code(consoleCalendar)).toContain('loadAdminCalendar(')
-    // The public Calendar tab (SCAN-1344): one guest calendar for every viewer, the team included.
-    // It never calls the team loader at all; the team works on the console calendar it links to.
+    expect(code(consoleCalendar)).toMatch(/if \(!canManage && !staffViewing\) notFound\(\)[\s\S]*loadTeamCalendarSuite\(/)
+    // The Space's Calendar tab: the Admin view reaches the loader only behind adminAllowed (a manager
+    // with the events function, or staff), and every other viewer gets the guest calendar.
     const tab = code(calendarTab)
     expect(tab).toContain('CalendarWorkspace')
     expect(tab).not.toContain('loadAdminCalendar(')
-    expect(tab).not.toContain("view !== 'guest'")
+    expect(tab).toMatch(/resolveSpaceManageAccess\([\s\S]*if \(adminAllowed && !asksForPublicCalendar\(query\)\) \{[\s\S]*loadTeamCalendarSuite\(/)
+    expect(tab.split('loadTeamCalendarSuite(').length).toBe(2)
     expect(tab).not.toContain('includeUnpublished')
   })
 
