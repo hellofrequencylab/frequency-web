@@ -1,0 +1,18 @@
+{
+  "id": "FH-050S",
+  "title": "Hunts FH-050S: Let a finished run keep collecting stops",
+  "lane": "program",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/hunts/run-finish.ts",
+    "ref": "Split from FH-050 (2026-11-29). Owner ruling 2026-11-29: 'Finished, keep collecting stops' (ADR-1992)."
+  },
+  "detail": "Agent-buildable, needs a SQL slot. After FH-050 a finished run is completed, and hunt_claim_apply and hunt_team_claim_apply refuse any run that is not active, so a player who finished a 3 of 5 Passport cannot check in at stops 4 and 5. (1) Migration: both claim commands accept a run that is active or completed; a credit on a completed run leaves state and completed_at alone. Build on the live definition (last replaced by 20270346081000 for hunt_claim_apply; check main first, FH-042T replaces it too). (2) pgTAP: a completed run credits an uncredited stop, completed_at is unchanged, and a withdrawn or expired run is still refused; the test file must contain the text keeps_collecting. (3) Code: the player projection keeps naming the next open stop after the finish (lib/hunts/player.ts), the Trail page offers Confirm stop on a completed run, and the claim scope read accepts a completed run (lib/hunts/claim-store.ts). The page still says the player finished. Done when: on a database with the migration, a finished run credits one more stop and stays finished. Follow the migration order: registration PR merged, then apply; give the owner the SQL file and the editor link. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'const f=require(\"fs\");process.exit(f.readdirSync(\"supabase/tests\").some(x=>x.endsWith(\".sql\")&&/keeps_collecting/.test(f.readFileSync(\"supabase/tests/\"+x,\"utf8\")))?0:1)'"
+  },
+  "wave": "W7"
+}

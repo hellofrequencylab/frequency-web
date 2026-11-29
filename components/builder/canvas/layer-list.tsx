@@ -19,21 +19,35 @@
 // picks the row for the inspector; Delete or Backspace takes the block off the page and passes focus on; Alt and
 // Left or Right sends it to the end of the neighbouring column of its row and keeps focus on it, and is always
 // taken, so the browser's Back never fires. The selected row carries Move left and Move right for a pointer.
+//
+// THE DRAG ON THE TREE (PROG-E6L): a block is dragged to any column, of its own row or another. A finger or a pen
+// holds its name still and then drags, through the one long press hook the website Layers and the Space page
+// builder rail use (lib/builder/use-layer-touch-drag.ts), so the list scrolls near its edge while a block is held;
+// a mouse drags the row (the browser's own drag, as in those two). Every block (the place just before it) and every
+// column (its end, so an empty one can be filled) carries its target as data (lib/sites/editor/layer-touch.ts), and
+// both pointers end in one drop, decided by the Space page builder's drop rule (dropSlot, canvas-tree.ts). The flat
+// list, which has one column and no document, keeps the first drag (PROG-E6A).
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { acrossSlot, canSplit, ROW_SPLIT_WORDS, ROW_SPLITS, stepSlot, treeLayers, type LayerSlot, type LayerTree, type RowChange, type RowSplit } from '@/lib/builder/canvas-tree'
+import { acrossSlot, canSplit, columnFull, dropSlot, MAX_COLUMN_BLOCKS, ROW_SPLIT_WORDS, ROW_SPLITS, stepSlot, treeLayers, type LayerSlot, type LayerTree, type RowChange, type RowSplit } from '@/lib/builder/canvas-tree'
 import { dropIndex, keyboardMove, LONG_PRESS_MS, longPressStep, reorder } from '@/lib/builder/gesture'
+import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { flattenLayers, layerTabStop, planLayerKey } from '@/lib/sites/editor/layer-focus'
+import { canDropLayer, isTouchPress, layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
 
 export type Layer = { id: string; label: string; hidden?: true }
 
 /** One reorderable stack of rows: the whole flat list, or one column of the tree. `leave` says whether a row at
  *  this stack's top or bottom has somewhere further to go, and `onLeave` takes it there. */
 function LayerRows({
-  layers, onReorder, announce, selectedId, onSelect, leave, onLeave, stop, onFocusRow, onRowKey, across, onAcross,
+  layers, onReorder, announce, selectedId, onSelect, leave, onLeave, stop, onFocusRow, onRowKey, across, onAcross, held,
 }: {
+  /** The tree's drag (PROG-E6L), owned by the list around every column: which block is held, which row a drop
+   *  would land before, and what each row carries to be dragged and to be a landing place. With it, this stack
+   *  runs no drag of its own. */
+  held?: { dragging: string | null; before: string | null; row: (id: string, index: number) => HTMLAttributes<HTMLLIElement> }
   /** The one row of the whole list that takes Tab (the roving tabindex). */
   stop: string | null
   onFocusRow: (id: string) => void
@@ -114,18 +128,14 @@ function LayerRows({
         <li
           key={layer.id}
           data-layer={layer.id}
-          data-dragging={dragging === i ? '' : undefined}
-          data-drop-before={dragging !== null && gap === i && gap !== dragging ? '' : undefined}
+          data-dragging={(held ? held.dragging === layer.id : dragging === i) ? '' : undefined}
+          data-drop-before={(held ? held.before === layer.id : dragging !== null && gap === i && gap !== dragging) ? '' : undefined}
           className="flex min-h-11 flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-3 data-[dragging]:opacity-60 data-[drop-before]:border-t-2 data-[drop-before]:border-t-primary"
-          style={{ touchAction: dragging === null ? 'pan-y' : 'none' }}
-          onPointerDown={start(i)}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
+          {...(held ? held.row(layer.id, i) : { style: { touchAction: dragging === null ? 'pan-y' : 'none' }, onPointerDown: start(i), onPointerMove: move, onPointerUp: end, onPointerCancel: end })}
           onKeyDown={key(i)}
           onFocus={() => onFocusRow(layer.id)}
         >
-          <span className="min-w-0 flex-1 break-words rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-layer-name="" tabIndex={tab} aria-keyshortcuts={ROW_KEYS} aria-current={selectedId === layer.id ? 'true' : undefined} aria-label={`${layer.label}${layer.hidden ? ', hidden' : ''}, position ${i + 1} of ${layers.length}`}>
+          <span className="min-w-0 flex-1 break-words rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-layer-id={held ? layer.id : undefined} data-layer-name="" tabIndex={tab} aria-keyshortcuts={ROW_KEYS} aria-current={selectedId === layer.id ? 'true' : undefined} aria-label={`${layer.label}${layer.hidden ? ', hidden' : ''}, position ${i + 1} of ${layers.length}`}>
             {layer.label}
             {layer.hidden && <span className="ml-2 text-meta text-muted">Hidden</span>}
           </span>
@@ -257,14 +267,73 @@ export function LayerList({
   }
   const rowProps = { stop, onFocusRow: setFocusId, onRowKey: rowKey }
 
+  // ── The drag on the tree (PROG-E6L) ── `over` is the place the drag is on: lit when the block may land there,
+  // marked full when that column is at its cap.
+  const [over, setOver] = useState<{ key: string; full: boolean } | null>(null)
+  const [mouseDrag, setMouseDrag] = useState<string | null>(null)
+  const lastPointer = useRef('mouse')
+  const placeOf = (target: LayerDropTarget) => (target.parentId !== null && target.slotKey !== null ? { rowId: target.parentId, col: Number(target.slotKey), index: target.index } : null)
+  /** What a drag of `id` over the place `key` shows: the slot it lands in, or that the column is full. */
+  const weigh = (id: string, key: string, target: LayerDropTarget): { lands: LayerSlot | null; full: boolean } => {
+    const place = placeOf(target)
+    if (!nested || !place || !canDropLayer(id, { key, target })) return { lands: null, full: false }
+    const lands = dropSlot(nested, id, place)
+    return { lands, full: !lands && columnFull(nested, id, place) }
+  }
+  const whereWords = (slot: Pick<LayerSlot, 'rowId' | 'col'>) => {
+    const row = nested?.find((r) => r.id === slot.rowId)
+    return `${row?.label ?? 'another row'}${row && row.columns.length > 1 ? `, column ${slot.col + 1}` : ''}`
+  }
+  const dropBlock = (id: string, target: LayerDropTarget, key: string) => {
+    const { lands, full } = weigh(id, key, target)
+    const place = placeOf(target)
+    if (!lands || !onMove) { setSay(full && place ? `${whereWords(place)} is full. ${nameOf(id)} stayed where it was` : `${nameOf(id)} stayed where it was`); return }
+    refocus.current = id
+    onMove(id, lands)
+    setSay(`${nameOf(id)} moved to ${whereWords(lands)}, place ${lands.index + 1}`)
+  }
+  const touchDrag = useLayerTouchDrag({
+    onOver: (key, drag) => {
+      const state = key && drag ? weigh(drag.id, key, drag.target) : null
+      setOver(key && state && (state.lands || state.full) ? { key, full: state.full } : null)
+    },
+    onDrop: dropBlock,
+  })
+  // Escape, or letting go off every landing place, ends the browser's drag with no drop: nothing moved, and said so.
+  const endMouseDrag = () => {
+    if (mouseDrag) setSay(`${nameOf(mouseDrag)} stayed where it was`)
+    setMouseDrag(null)
+    setOver(null)
+  }
+  const landing = (key: string, target: LayerDropTarget) => ({
+    ...layerDropAttrs(key, target),
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (!mouseDrag) return
+      event.stopPropagation()
+      const state = weigh(mouseDrag, key, target)
+      if (state.lands) { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }
+      const lit = !!state.lands || state.full
+      if ((over?.key ?? null) !== (lit ? key : null) || (lit && over?.full !== state.full)) setOver(lit ? { key, full: state.full } : null)
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      if (!mouseDrag) return
+      event.preventDefault(); event.stopPropagation()
+      const id = mouseDrag
+      setMouseDrag(null); setOver(null)
+      dropBlock(id, target, key)
+    },
+  })
+  const { style: touchStyle, ...touchHandlers } = touchDrag.handlers
+  const dragging = touchDrag.dragging ?? mouseDrag
+
   return (
     <section ref={root} aria-label="Layers" className="space-y-2">
       <h2 className="text-body-sm font-semibold">Layers</h2>
       {nested ? (
         <>
-          <p className="text-meta text-muted">Press and hold a block, then drag it within its column. Up and Down, or Alt and the arrow keys, also carry it into the next column or row.</p>
+          <p className="text-meta text-muted">Press and hold a block by its name, then drag it to any column. Up and Down, or Alt and the arrow keys, also carry it into the next column or row.</p>
           <p className="text-meta text-muted">On a keyboard, the arrow keys walk the blocks and Enter picks one. Alt and Left or Right sends it to the next column.{onRemove ? ' Delete takes it off the page.' : ''}</p>
-          <ol className="space-y-3" data-layer-tree="">
+          <ol className="space-y-3" data-layer-tree="" data-dragging={dragging ? '' : undefined} style={touchStyle} {...touchHandlers} onPointerDownCapture={(event) => { lastPointer.current = event.pointerType }}>
             {nested.map((row, rowIndex) => (
               <li key={row.id} data-layer-row={row.id} className="space-y-1">
                 <h3 className="text-meta font-semibold text-muted">{row.label}</h3>
@@ -272,10 +341,14 @@ export function LayerList({
                 <ol className={row.columns.length > 1 ? 'grid gap-2 border-l border-border pl-3 md:grid-cols-2' : 'border-l border-border pl-3'}>
                   {row.columns.map((stack, col) => {
                     const at = columns.indexOf(`${row.id}:${col}`)
+                    // The column itself is the landing place for its END (so an empty column can be filled); a
+                    // block inside it is the place just before that block.
+                    const endKey = `${row.id}:${col}`
+                    const slotKey = String(col)
                     return (
-                      <li key={col} data-layer-column={col} className="min-w-0 space-y-1">
+                      <li key={col} data-layer-column={col} className="min-w-0 space-y-1" {...landing(endKey, { parentId: row.id, slotKey, index: stack.length })}>
                         {row.columns.length > 1 && <h4 className="text-meta text-muted">Column {col + 1}</h4>}
-                        {stack.length === 0 && <p className="text-meta text-muted">Empty. Move a block here with Up or Down.</p>}
+                        {stack.length === 0 && <p className="text-meta text-muted">Empty. Move a block here with Up or Down, or drag one in.</p>}
                         <LayerRows
                           layers={stack}
                           onReorder={(_next, id, index) => onMove?.(id, { rowId: row.id, col, index })}
@@ -286,8 +359,30 @@ export function LayerList({
                           onLeave={carry}
                           across={(id, direction) => acrossSlot(nested, id, direction) !== null}
                           onAcross={sendAcross}
+                          held={{
+                            dragging,
+                            before: over && !over.full ? over.key : null,
+                            row: (id, index) => ({
+                              ...landing(id, { parentId: row.id, slotKey, index }),
+                              draggable: true,
+                              onDragStart: (event) => {
+                                // A finger never starts the browser's drag here: it has the long press.
+                                if (isTouchPress(lastPointer.current)) { event.preventDefault(); return }
+                                event.stopPropagation()
+                                event.dataTransfer.effectAllowed = 'move'
+                                event.dataTransfer.setData('text/plain', nameOf(id))
+                                setMouseDrag(id)
+                              },
+                              onDragEnd: endMouseDrag,
+                            }),
+                          }}
                           {...rowProps}
                         />
+                        {over?.key === endKey && (over.full ? (
+                          <p data-landing="full" className="rounded-control border border-danger px-2 py-1.5 text-meta font-semibold text-danger">This column is full. It holds {MAX_COLUMN_BLOCKS} blocks.</p>
+                        ) : (
+                          <div data-landing="end" aria-hidden className="h-1 rounded-pill bg-primary" />
+                        ))}
                       </li>
                     )
                   })}
