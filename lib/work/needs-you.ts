@@ -31,7 +31,7 @@ const MAX_SPACES = 25
 
 type ScopedSpace = NeedsYouSpace & { timeZone?: string | null }
 
-export type NeedsYouScope = { space: ScopedSpace } | { all: true; includeRoot?: boolean }
+type NeedsYouScope = { space: ScopedSpace } | { all: true; includeRoot?: boolean }
 
 async function readDealTitles(spaceId: string, ids: readonly string[]): Promise<Record<string, string>> {
   if (ids.length === 0) return {}
