@@ -1,0 +1,18 @@
+{
+  "id": "FH-044U",
+  "title": "Hunts FH-044U: Walk one pilot Trail through a release with real printed codes",
+  "lane": "program",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/hunts/README.md",
+    "ref": "Split from FH-044T (2026-11-29): the import doors and the earlier-edition record shipped dark; the operator walk remains."
+  },
+  "detail": "Owed by an operator, not by an agent, after FH-044T and a pilot Trail (FH-019). With the Hunts switches on in the environment the walk runs in: publish a Trail, print its codes, start a run on one phone, release a new edition that moves one stop and drops one, then confirm (a) each old printed code that followed its place opens the right stop, (b) a dropped code opens the Trail and credits nothing, (c) the run started before the release still takes credit inside 7 days and the play page says until when, and (d) after the window the same run reads as a record and a new scan answers that the edition was replaced. Record it in docs/hunts/RELEASE-WALK.md with who walked it, the date, the release SHA and those four results marked pass or fail. Done when: that record exists. No agent writes the record without the walk having been done. Hunts switches stay OFF in production.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/RELEASE-WALK.md\")?0:1)'"
+  },
+  "wave": "W7"
+}

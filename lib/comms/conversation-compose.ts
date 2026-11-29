@@ -91,6 +91,10 @@ export interface StartConversationMessageInput {
    *  wraps the plain body. Pass the compiled document WITHOUT double-wrapping chrome. */
   bodyHtml?: string | null
   metadata?: Record<string, unknown>
+  /** Extra mail headers for a send that is bulk in fact (EMAIL-073: one designed email to many people, which
+   *  must carry List-Unsubscribe). A message with these is sent now, never held for the batch window: the
+   *  batch flush coalesces personal replies and would drop the headers. A true 1:1 note passes none. */
+  extraHeaders?: Record<string, string>
   /** The lane this compose belongs to (ADR-827 scope spine). Rides the conversation's thread key
    *  (a scoped compose opens/reuses a thread IN that scope) and stamps the timeline mirror. Callers
    *  with a scope keep the legacy metadata convention too (dual-write). */
@@ -154,7 +158,7 @@ export async function startConversationMessage(
     ? { html: input.bodyHtml, text: body }
     : renderReplyEmail(body, input.signature, brand, origin, conversationManageUrl(input.profileId))
 
-  if (conversationBatchWindowMinutes() > 0) {
+  if (conversationBatchWindowMinutes() > 0 && !input.extraHeaders) {
     const queued = await queueOutboundMessage({
       conversationId: conv.id,
       from: input.from,
@@ -182,8 +186,9 @@ export async function startConversationMessage(
       subject,
       html: rendered.html,
       text: rendered.text,
-      headers: { 'Message-ID': messageId },
-      // No List-Unsubscribe: a 1:1 human message is not bulk mail (CRM audit F6).
+      // No List-Unsubscribe on a 1:1 human message, which is not bulk mail (CRM audit F6). A caller whose send
+      // is bulk in fact passes the headers itself (EMAIL-073).
+      headers: { ...(input.extraHeaders ?? {}), 'Message-ID': messageId },
     })
   } catch {
     return null

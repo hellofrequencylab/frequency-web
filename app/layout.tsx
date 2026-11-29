@@ -27,6 +27,7 @@ import { organizationSchema, websiteSchema } from "@/lib/jsonld";
 import { FirstPartyAnalyticsPolicy, GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { CookieBanner } from "@/components/consent/cookie-banner";
 import { WebVitals } from "@/components/analytics/web-vitals";
+import { FunnelLanding } from "@/components/analytics/funnel-landing";
 import { Analytics } from "@/components/analytics/vercel-analytics";
 
 // Nunito: closest Google Font to the Frequency brand logo's rounded, bold letterforms.
@@ -246,6 +247,8 @@ export default function RootLayout({
           <ThemeModeSync />
         </Suspense>
         <WebVitals />
+        {/* The acquisition funnel's first step (EMAIL-089): one cookie-free count per outside arrival. */}
+        <FunnelLanding />
         {/* Vercel Web Analytics (OWN-047). The dashboard toggle only opens the endpoint — this
             script is what sends a pageview, so the project reported zero for as long as it was
             enabled without this. It covers the SIGNED-OUT funnel, which is the gap: the repo's own
