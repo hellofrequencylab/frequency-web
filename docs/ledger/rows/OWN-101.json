@@ -1,10 +1,15 @@
 {
   "id": "OWN-101",
   "patch": {
-    "status": "open"
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/retired-by-ruling.mjs OWN-101"
+    }
   },
   "append": {
-    "detail": "\n\n2026-11-29 OWNER RULING (Daniel, decision card in thread Check every list for what's left): \"Unpark them, park Twilio\". Only the iOS app build and Twilio may be parked, so this row is open again and prioritized. This reopens the 2026-11-16 ruling that dropped LinkedIn and Facebook for launch; LIVE-1134 waits on it."
+    "detail": "\n\n2026-11-29 OWNER RULING (Daniel, decision card in thread Check every list for what's left): \"Unpark them, park Twilio\". Only the iOS app build and Twilio may be parked, so this row is open again and prioritized. This reopens the 2026-11-16 ruling that dropped LinkedIn and Facebook for launch; LIVE-1134 waits on it.\n\nClosed as retired by owner ruling 2026-11-29 (ADR-1984, \"Close all six as retired\"): a later ruling retired what this row asks for. The probe now checks the retiring ruling is on record and the retired thing stays absent."
   },
   "wave": "W7"
 }

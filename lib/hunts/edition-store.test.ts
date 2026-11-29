@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: mocks
 vi.mock('./store', () => ({ authorizeHuntAction: mocks.authorizeHuntAction, publishTrail: mocks.publishTrail, createTrailDraft: mocks.createTrailDraft }))
 vi.mock('@/lib/loyalty/hunt-store', () => ({ listHuntsForSpace: mocks.listHuntsForSpace }))
 
-import { createImportedDraft, loadQrCampaignImport, loadRegularsImport, loadRunRecord, readOldGrants, releaseEdition } from './edition-store'
+import { createImportedDraft, findEarlierRunId, loadQrCampaignImport, loadRegularsImport, loadRunRecord, readOldGrants, releaseEdition } from './edition-store'
 
 type Row = Record<string, unknown>
 let tables: Record<string, Row[]>
@@ -36,6 +36,7 @@ function fakeFrom(table: string) {
   const q = {
     select: () => q,
     eq(column: string, value: unknown) { filters[column] = value; rows = rows.filter((r) => r[column] === value); return q },
+    neq(column: string, value: unknown) { rows = rows.filter((r) => r[column] !== value); return q },
     in(column: string, values: unknown[]) { rows = rows.filter((r) => values.includes(r[column])); return q },
     not(column: string) { rows = rows.filter((r) => r[column] != null); return q },
     order(column: string, opts?: { ascending?: boolean }) {
@@ -178,6 +179,24 @@ describe('loadRunRecord', () => {
     expect(record?.content.map((c) => [c.mission_key, c.title, c.visible_body])).toEqual([['stop-1', 'Pier', 'Old clue'], ['stop-2', 'Bakery', 'Old clue']])
     expect(record?.graph.missions[1].rule_groups).toEqual([{ logic: 'all', members: ['stop-1'] }])
     expect(writes).toEqual([])
+  })
+
+  it('FH-044T: inside the 7 days after the release the old run still reads as playing, then as a record', async () => {
+    await releaseEdition('hunt-1', actor, release)
+    const releasedAt = Date.parse('2026-11-01T12:00:00Z')
+    tables.hunt_versions[1].published_at = new Date(releasedAt).toISOString()
+    const day = 24 * 3600 * 1000
+    const inGrace = await loadRunRecord('player', 'run-old', releasedAt + 6 * day)
+    expect(inGrace).toMatchObject({ standing: 'playing', editionNo: 1, graceEndsAt: new Date(releasedAt + 7 * day).toISOString() })
+    expect((await loadRunRecord('player', 'run-old', releasedAt + 7 * day))?.standing).toBe('record')
+  })
+
+  it('FH-044T: finds the caller\'s own run on an earlier edition, and nobody else\'s', async () => {
+    expect(await findEarlierRunId('player', 'hunt-1', 'v1')).toBeNull()
+    expect(await findEarlierRunId('player', 'hunt-1', 'v2')).toBe('run-old')
+    expect(await findEarlierRunId('stranger', 'hunt-1', 'v2')).toBeNull()
+    vi.stubEnv('HUNTS_ENABLED', '')
+    expect(await findEarlierRunId('player', 'hunt-1', 'v2')).toBeNull()
   })
 
   it('a run on the current edition is still playing', async () => {

@@ -12,6 +12,7 @@ import { notificationHref } from '@/lib/notifications/href'
 import { SNOOZE_CHOICES, inboxCounts, inboxView, parseInboxView, type InboxView } from '@/lib/notifications/inbox'
 import { loadInboxTodos } from '@/lib/notifications/inbox-todos'
 import { FqFocusPage } from '@/components/frequency/members/shared/focus-page'
+import { markAllRead } from '@/app/(main)/notifications/actions'
 import { archiveNotice, loadInbox, snoozeNotice, unsnoozeNotice } from './actions'
 
 // /inbox: ONE PLACE FOR WHAT NEEDS YOU (LIVE-2526, hub plan 2026-11-24). The same notices as the bell,
@@ -53,6 +54,7 @@ export default async function InboxPage({ searchParams }: { searchParams?: Promi
   const all = load.kind === 'ok' ? load.items : []
   const counts = { ...inboxCounts(all, now), todos: todos.length }
   const items = inboxView(all, view, now)
+  const unread = all.filter((n) => !n.read_at).length
 
   const tabs = (
     <nav className="row wrap" aria-label="Inbox views" style={{ gap: 8 }}>
@@ -64,6 +66,14 @@ export default async function InboxPage({ searchParams }: { searchParams?: Promi
           </Link>
         </Button>
       ))}
+      {/* Moved here from /notifications when the two pages became one (SCAN-1348). */}
+      {unread > 0 && (
+        <form action={markAllRead}>
+          <Button type="submit" variant="ghost" size="sm">
+            Mark all as read
+          </Button>
+        </form>
+      )}
       <Button asChild variant="ghost" size="sm">
         <Link href="/settings/notifications">Manage</Link>
       </Button>

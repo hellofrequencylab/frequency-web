@@ -7285,6 +7285,77 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5589,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346610000_quest_season_2_sit.sql",
+          "sha256": "5c750ce2bedbb1d16c70cd04bdcab4b8d8d69a8c843cda9687e4ab760956964f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/api/cron/season-go-live/route.ts",
+          "status": "modified",
+          "sha256": "31b1b824d95b9d42a5adf5f18c40faf3299f103f072f305dd7c4b5b01e9f5c81",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/DATABASE.md",
+          "status": "modified",
+          "sha256": "4b27d926e9b864fe4420955827df88e8f1ee09d31259968757f8d1dbc073745b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SCAN-1392.json",
+          "status": "added",
+          "sha256": "e977ebde783e1fe3961555b304c2f377a8b3751d4755a90bfa70383d65443351",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/seasons-go-live.test.ts",
+          "status": "modified",
+          "sha256": "33334f27ca0a021e2ba779d1461048fce9e4a941bcac0bcda79ac4eb5b69c17e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/seasons.ts",
+          "status": "modified",
+          "sha256": "e7a868483f490770717f115c6687d5752280ba5c28704b2d32523c596e671cb0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/quest-season-2.mjs",
+          "status": "added",
+          "sha256": "96cdf13c45658c8f5828eae8aa0ef16ff18a5056db2a4506c7e7df27d9d159db",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346610000_quest_season_2_sit.sql",
+          "status": "added",
+          "sha256": "5c750ce2bedbb1d16c70cd04bdcab4b8d8d69a8c843cda9687e4ab760956964f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
