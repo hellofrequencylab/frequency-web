@@ -20,6 +20,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { Switch } from '@/components/ui/switch'
 import { setSpaceFeatureEnabled, setSpaceFeatureMinRole, saveSpaceModuleMenu } from './actions'
 import { buttonClasses } from '@/components/ui/button'
+import { chipClasses } from '@/components/ui/chip'
 
 // The Module Manager grid (ADR-546, docs/MODULAR-MENU.md — P3, client). The ONE place an owner manages
 // their menu + features (ADR-552 Phase 4 folded the retired settings/features surface in here). Each row
@@ -293,11 +294,7 @@ export function ModuleManager({
                           aria-label={isActivated ? `Remove ${row.label} from the menu` : `Activate ${row.label}`}
                           disabled={readOnly}
                           onClick={() => toggleActivated(id)}
-                          className={`flex h-7 items-center gap-1 rounded-control px-2 text-2xs font-semibold transition-colors disabled:opacity-40 motion-reduce:transition-none ${
-                            isActivated
-                              ? 'bg-primary-bg text-primary-strong hover:bg-primary-bg/70'
-                              : 'border border-primary/40 bg-surface text-primary-strong hover:bg-primary-bg/30'
-                          }`}
+                          className={chipClasses(isActivated, 'gap-1 disabled:opacity-40')}
                         >
                           {isActivated ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Plus className="h-3.5 w-3.5" aria-hidden />}
                           {isActivated ? 'In menu' : 'Activate'}

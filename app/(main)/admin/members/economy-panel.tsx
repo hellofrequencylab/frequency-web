@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Gem, Zap, PlusCircle, MinusCircle, Loader2 } from 'lucide-react'
 import { grantGems, revokeGems, grantZaps, revokeZaps } from './economy-actions'
 import { Input } from '@/components/ui/field'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 
 type Currency = 'gems' | 'zaps'
 type Op = 'grant' | 'revoke'
@@ -61,35 +62,25 @@ export function EconomyPanel({ profileId, displayName }: Props) {
 
       <form onSubmit={handleSubmit} className="space-y-2.5">
         {/* Currency + op toggles */}
-        <div className="flex gap-2">
-          <div className="flex rounded-control border border-border overflow-hidden text-meta font-medium">
-            {(['gems', 'zaps'] as Currency[]).map(c => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => { setCurrency(c); setStatus(null) }}
-                className={`px-3 py-1.5 capitalize transition-colors ${currency === c ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-elevated'}`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="flex rounded-control border border-border overflow-hidden text-meta font-medium">
-            <button
-              type="button"
-              onClick={() => { setOp('grant'); setStatus(null) }}
-              className={`flex items-center gap-1 px-3 py-1.5 transition-colors ${op === 'grant' ? 'bg-success text-on-success' : 'text-muted hover:bg-surface-elevated'}`}
-            >
-              <PlusCircle className="w-3 h-3" /> Grant
-            </button>
-            <button
-              type="button"
-              onClick={() => { setOp('revoke'); setStatus(null) }}
-              className={`flex items-center gap-1 px-3 py-1.5 transition-colors ${op === 'revoke' ? 'bg-danger text-on-danger' : 'text-muted hover:bg-surface-elevated'}`}
-            >
-              <MinusCircle className="w-3 h-3" /> Revoke
-            </button>
-          </div>
+        <div className="flex flex-wrap gap-2">
+          <SegmentedControl
+            label="Currency"
+            value={currency}
+            onChange={(c) => { setCurrency(c); setStatus(null) }}
+            segments={[
+              { value: 'gems', label: 'Gems' },
+              { value: 'zaps', label: 'Zaps' },
+            ]}
+          />
+          <SegmentedControl
+            label="Grant or revoke"
+            value={op}
+            onChange={(o) => { setOp(o); setStatus(null) }}
+            segments={[
+              { value: 'grant', label: <><PlusCircle className="h-3 w-3" aria-hidden /> Grant</>, selectedClassName: 'bg-success text-on-success' },
+              { value: 'revoke', label: <><MinusCircle className="h-3 w-3" aria-hidden /> Revoke</>, selectedClassName: 'bg-danger text-on-danger' },
+            ]}
+          />
         </div>
 
         {/* Amount + reason */}
