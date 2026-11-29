@@ -15,6 +15,13 @@
       "source": "synthetic adversarial fixture",
       "whyIncluded": "Unknown root placements, nested content, duplicate types, stored bench and hidden type",
       "sha256": "5bfb89d723211784e7e9445182a2f28ae1c1d91a34b9735a0eed5570866654ca"
+    },
+    {
+      "path": "scripts/fixtures/node-document-safety/legacy-benched-authored.json",
+      "source": "synthetic fixture in the stored legacy Space shape, added 2026-11-29 (PROG-E0D)",
+      "whyIncluded": "Type-valid authored values in the writer's own field order, so benched content (about, story), a benched style bag (heading), a hidden type and a duplicate placement compare byte for byte across save, load, save. The census holds synthetic markers the field sanitizers rewrite",
+      "kind": "space",
+      "sha256": "fbdb2768a1bfd9c61ca2b77fc7e47d3bf10ed3c6b4c1eead26f276b72f070248"
     }
   ]
 }
