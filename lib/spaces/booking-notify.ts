@@ -60,6 +60,8 @@ interface BookingNotifyContext {
   spaceSlug: string
   spaceName: string
   ownerProfileId: string | null
+  /** BOOK-019: the team member a by-turns booking was given to. They get the same work notice as the owner. */
+  hostProfileId?: string | null
   /** Null for a guest booking (LIVE-835); `guest` then names who to mail. */
   memberProfileId: string | null
   memberName: string | null
@@ -449,8 +451,10 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
         madeWith: { label: 'Made with Frequency', url: madeWithUrl('booking-email', APP_URL) },
       })
     }
-    if (ctx.ownerProfileId && ctx.ownerProfileId !== ctx.memberProfileId) {
-      const owner = await resolveRecipient(admin, ctx.ownerProfileId)
+    // The owner, and (BOOK-019) the host the booking was given to when that is someone else.
+    const team = [...new Set([ctx.ownerProfileId, ctx.hostProfileId ?? null])].filter((id): id is string => !!id && id !== ctx.memberProfileId)
+    for (const teamId of team) {
+      const owner = await resolveRecipient(admin, teamId)
       if (owner) {
         await sendBookingConfirmationEmail({
           to: owner.email,

@@ -2168,3 +2168,24 @@ describe('slot rules: start-time step and daily cap (BOOK-016, pure)', () => {
     ).toBeNull()
   })
 })
+
+describe('a service booked by turns stays open while any host is free (BOOK-019, pure)', () => {
+  const day = (slots: { startsAt: string }[]) => slots.filter((s) => s.startsAt.startsWith('2026-06-23')).map((s) => s.startsAt.slice(11, 16))
+  const at = (hhmm: string) => Date.parse(`2026-06-23T${hhmm}:00.000Z`)
+  const busy = (hhmm: string) => ({ startMs: at(hhmm), endMs: at(hhmm) + 30 * 60000 })
+
+  it('keeps a time one host has taken, and drops it once every host has', () => {
+    // Tue 10:00-12:00 UTC in 30 minute slots, two hosts.
+    const oneBusy = generateOpenSlots([utcWindow()], new Set(), NOW, 14, { hostRanges: [[busy('10:00')], []] })
+    expect(day(oneBusy)).toEqual(['10:00', '10:30', '11:00', '11:30'])
+    const bothBusy = generateOpenSlots([utcWindow()], new Set(), NOW, 14, { hostRanges: [[busy('10:00')], [busy('10:00')]] })
+    expect(day(bothBusy)).toEqual(['10:30', '11:00', '11:30'])
+  })
+
+  it('applies the buffer to each host on their own', () => {
+    const opts = { bufferAfterMinutes: 30, hostRanges: [[busy('10:00')], [busy('10:30')]] }
+    // 10:00 goes to host two (busy from 10:30). At 10:30 host one is still in their buffer and host two is
+    // busy, so it is gone. From 11:00 host one is clear again.
+    expect(day(generateOpenSlots([utcWindow()], new Set(), NOW, 14, opts))).toEqual(['10:00', '11:00', '11:30'])
+  })
+})
