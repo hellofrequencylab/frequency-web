@@ -18,15 +18,11 @@
  *
  * Dark: answers `disabled` until HUNTS_CLAIMS_ENABLED (which needs HUNTS_ENABLED) is on.
  */
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { db } from './commerce-store'
 import { huntSwitchOn } from './flags'
 import { evaluate, validateGraph } from './graph'
 import { loadEditionTrail } from './run-store'
 import { settleSponsorMilestone } from './sponsor-settlement'
-
-// eslint-disable-next-line no-restricted-syntax -- the hunt tables are not in the generated types yet (ADR-246 exception)
-const db = () => createAdminClient() as unknown as SupabaseClient
 
 type FinishStep = 'disabled' | 'not_found' | 'already' | 'not_active' | 'unreadable' | 'not_finished' | 'finished'
 
