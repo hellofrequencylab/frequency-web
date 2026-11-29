@@ -119,3 +119,12 @@ describe('createSpaceDeal', () => {
     expect(h.inserts).toHaveLength(0)
   })
 })
+
+describe('createSpaceDeal expected close (SCAN-1406)', () => {
+  it('keeps a YYYY-MM-DD close day and drops anything else', async () => {
+    await createSpaceDeal('demo', { title: 'Sam', expectedCloseDate: '2026-12-10' })
+    expect(h.inserts[0]).toMatchObject({ table: 'crm_deals', row: { expected_close_date: '2026-12-10' } })
+    await createSpaceDeal('demo', { title: 'Ana', expectedCloseDate: 'next tuesday' })
+    expect(h.inserts[1]).toMatchObject({ table: 'crm_deals', row: { expected_close_date: null } })
+  })
+})
