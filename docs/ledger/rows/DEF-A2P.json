@@ -1,0 +1,11 @@
+{
+  "id": "DEF-A2P",
+  "patch": {
+    "status": "parked",
+    "notes": "Parked by owner ruling 2026-11-29 (ADR-1982): parkedUntil Daniel reopens it. This supersedes, for this row, the owner ruling 2026-09-30 (ADR-1672) and the ADR-1703 unpark."
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 OWNER RULING (Daniel, decision card in thread Check every list for what's left): \"Unpark them, park Twilio\". Twilio is one of the two things that may be parked, so this row is parked until Daniel reopens it."
+  },
+  "wave": null
+}
