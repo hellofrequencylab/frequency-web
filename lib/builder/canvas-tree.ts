@@ -13,6 +13,7 @@
 // lets the tab show the result at once and lets the server and the tab agree on what a step or a slot means.
 
 import type { BlockNode, NodeLayout } from '@/lib/entity-blocks/node-tree'
+import { layerColumnTarget, type LayerNode } from '@/lib/sites/editor/layer-focus'
 
 /** A block in the tree. `hidden` is set when the page skips it (PROG-E6C). */
 type TreeLayer = { id: string; label: string; hidden?: true }
@@ -184,6 +185,24 @@ export function stepSlot(tree: LayerTree, id: string, by: -1 | 1): LayerSlot | n
   if (to >= 0 && to < columns[here]!.size) return { rowId: from.rowId, col: from.col, index: to }
   const next = columns[here + by]
   return next ? { rowId: next.rowId, col: next.col, index: by < 0 ? next.size : 0 } : null
+}
+
+/** The most blocks one column holds (lib/entity-blocks/node-ops.ts MAX_STACK, kept here so this file stays free of
+ *  the block registry). One more would be dropped when the page is stored. */
+export const MAX_COLUMN_BLOCKS = 12
+
+/** The tree as the shared Layers rules read it (lib/sites/editor/layer-focus.ts): a row holds its columns as slots. */
+function treeNodes(tree: LayerTree): LayerNode[] {
+  return tree.map((row) => ({ id: row.id, slots: row.columns.map((stack, col) => ({ key: String(col), children: stack.map((layer) => ({ id: layer.id, slots: [] })) })) }))
+}
+
+/** Where a block goes when it moves one column over inside its own row (PROG-E6K): the END of the neighbouring
+ *  column, the website Layers rule (`layerColumnTarget`) the Space page builder rail also uses. Null when the row
+ *  has one column, the block is already at that edge, it is not on the page, or that column is full. */
+export function acrossSlot(tree: LayerTree, id: string, direction: -1 | 1): LayerSlot | null {
+  const target = layerColumnTarget(treeNodes(tree), id, direction)
+  if (!target || target.index >= MAX_COLUMN_BLOCKS) return null
+  return { rowId: target.parentId, col: Number(target.slotKey), index: target.index }
 }
 
 /** The change that puts back what `change` does to block `nid`, worked out from the page BEFORE it is sent (PROG-E6C;
