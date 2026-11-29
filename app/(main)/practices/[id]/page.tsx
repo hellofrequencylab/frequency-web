@@ -20,6 +20,7 @@ import { PageModules } from '@/components/widgets/page-modules'
 import { LogPracticeButton } from '@/components/practice/log-practice-button'
 import { PracticeTimerButton } from '@/components/practice/practice-timer-button'
 import { AdoptPracticeButton } from '@/components/practice/adopt-practice-button'
+import { practiceKeepInTouchAsk } from '@/lib/crm/free-program-consent'
 import { PillarBadge } from '@/components/practice/pillar-badge'
 import { PracticeTimerPanel } from '@/components/practice/practice-timer-panel'
 import { ClaimPractice } from '@/components/practice/claim-practice'
@@ -105,7 +106,7 @@ export default async function PracticeDetailPage({ params }: Params) {
       ? getPracticeDepthContext(profileId, practice.id)
       : Promise.resolve({ lastSession: null, depthStreak: 0 })
 
-  const [pillars, state, creator, practiceCaps, depth, hero] = await Promise.all([
+  const [pillars, state, creator, practiceCaps, depth, hero, keepInTouch] = await Promise.all([
     getPillars(),
     profileId
       ? getPracticeMemberState(profileId, practice.id)
@@ -119,6 +120,8 @@ export default async function PracticeDetailPage({ params }: Params) {
     // with none falls to the operator's /practices Settings image, then to the section's
     // `placeholder` tail — the empty slot a manager can fill from the Settings drawer below.
     resolveDetailHero(`/practices/${id}`, { entityImage: practice.header_image }),
+    // LIVE-2570: a Space's Practice asks "Let this Space keep in touch?" in the Adopt panel.
+    isOwner ? Promise.resolve(null) : practiceKeepInTouchAsk(practice.id, profileId),
   ])
   // The Edit-practice affordance opens the in-place Settings drawer. Show it to a
   // manager only — practice.editSettings is exactly the owner / staff / parent-space
@@ -251,11 +254,11 @@ export default async function PracticeDetailPage({ params }: Params) {
         ) : practice.is_template ? (
           <>
             <ClaimPractice templateId={practice.id} fallback={fallback} />
-            <AdoptPracticeButton practiceId={practice.id} adopted={state.adopted} />
+            <AdoptPracticeButton practiceId={practice.id} adopted={state.adopted} keepInTouch={keepInTouch} />
           </>
         ) : (
           <>
-            <AdoptPracticeButton practiceId={practice.id} adopted={state.adopted} />
+            <AdoptPracticeButton practiceId={practice.id} adopted={state.adopted} keepInTouch={keepInTouch} />
             {/* Remix = fork a copy you own (ADR-109). Gated behind a confirm dialog so the
                 member knows they're creating a NEW practice, not editing the original. */}
             <RemixPracticeButton practiceId={practice.id} />

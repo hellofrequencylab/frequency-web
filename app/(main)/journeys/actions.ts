@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { checkFreeEnrol } from '@/lib/journeys/free-enrol-gate'
+import { keepInTouchAfterJourney } from '@/lib/crm/free-program-consent'
 import { journeyDeleteBlocker } from '@/lib/journeys/paid'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
 import {
@@ -89,6 +90,12 @@ export async function adoptPlanAction(formData: FormData) {
   const gate = await checkFreeEnrol(planId, profileId, { isOwner: meta.author_id === profileId })
   if (!gate.ok) return
   await adoptPlan(profileId, planId)
+  // LIVE-2570: the one question on a Space's free Journey. Only a tick the person made, and only after
+  // the join landed; the helper re-reads the Space and the enrolment rather than trusting the form.
+  if (formData.get('keepInTouch') === 'yes' && meta.author_id !== profileId) {
+    const slug = String(formData.get('slug') ?? '')
+    await keepInTouchAfterJourney(planId, profileId, slug ? `/journeys/${slug}` : null)
+  }
   revalidateSlug(formData)
 }
 

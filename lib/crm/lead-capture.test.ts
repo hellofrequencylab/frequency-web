@@ -17,8 +17,11 @@ import {
   captureShareBack,
   captureWarmIntro,
   acceptWarmIntro,
+  shouldAskKeepInTouch,
+  keepInTouchFromProgram,
   type PendingLeadGrab,
 } from './lead-capture'
+import { keepInTouchQuestion } from './keep-in-touch-copy'
 
 // A recording mock of the service-role admin client: every from() spins a fresh chainable/awaitable
 // builder that records the (method, args) sequence it received, so a test can assert HOW a query was
@@ -60,13 +63,22 @@ const { recordInteraction } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/crm/interactions', () => ({ recordContactInteraction: recordInteraction }))
 
+// LIVE-2570: the keep-in-touch yes writes a permission record and checks suppression. Both are spied
+// here so the test can read what was recorded; nothing else in this file reaches either.
+const { recordConsent, suppressed } = vi.hoisted(() => ({
+  recordConsent: vi.fn(async (_input: Record<string, unknown>) => true),
+  suppressed: { value: false },
+}))
+vi.mock('@/lib/email-studio/consent', () => ({ recordContactConsent: recordConsent }))
+vi.mock('@/lib/suppression', () => ({ isSuppressed: async () => suppressed.value }))
+
 // PURE-engine tests for the capture-now / claim-on-join lead-grab engine (CRM Phase 3). These lock the
 // three invariants the DB also enforces: entry-point immutability (a set-once, well-formed door row),
 // deterministic dedupe/claim keys (email + phone), and the consent posture (capture != marketing
 // consent unless the door is consent-native). No IO — network-free.
 
 describe('door taxonomy', () => {
-  it('recognizes exactly the six doors', () => {
+  it('recognizes exactly the eight doors', () => {
     expect([...LEAD_DOORS]).toEqual([
       'space_qr',
       'warm_intro',
@@ -75,6 +87,8 @@ describe('door taxonomy', () => {
       'share_back',
       'contact_form',
       'website_booking',
+      // LIVE-2570 (owner ruling 2026-11-29): a Space's free Journey or Practice asks to keep in touch.
+      'free_program',
     ])
     for (const d of LEAD_DOORS) expect(isLeadDoor(d)).toBe(true)
     expect(isLeadDoor('nope')).toBe(false)
@@ -349,5 +363,70 @@ describe('acceptWarmIntro flips the lead mailable + logs the accept', () => {
         c.calls.some(([m, a]) => m === 'insert' && JSON.stringify(a[0]).includes('intro_accepted')),
     )
     expect(logged).toBe(true)
+  })
+})
+
+// LIVE-2570 (owner ruling 2026-11-29): joining a Space's free Journey or adopting its free Practice asks
+// one question, "Let this Space keep in touch?". A yes makes the person that Space's contact, with a
+// permission record. Permission first: the program alone never does it, and a no for good stays a no.
+describe('free program keep-in-touch (LIVE-2570)', () => {
+  beforeEach(() => {
+    chains.length = 0
+    recordConsent.mockClear()
+    suppressed.value = false
+  })
+
+  it('the question names the Space, and falls back to "this Space"', () => {
+    expect(keepInTouchQuestion('Temple of Aset')).toBe('Let Temple of Aset keep in touch?')
+    expect(keepInTouchQuestion('  ')).toBe('Let this Space keep in touch?')
+  })
+
+  it('starting the program is not consent: only the tick makes the door mailable', () => {
+    expect(isMailableDoor('free_program')).toBe(false)
+    expect(isMailableDoor('free_program', { optedIn: true })).toBe(true)
+    expect(consentStateForDoor('free_program', 'unknown')).toBe('unknown')
+    expect(consentStateForDoor('free_program', 'unknown', { optedIn: true })).toBe('subscribed')
+    expect(consentStateForDoor('free_program', 'unsubscribed', { optedIn: true })).toBe('unsubscribed')
+  })
+
+  it('asks only when a real Space is behind it and the person has not answered that Space yet', () => {
+    const base = { spaceId: 's1', rootSpaceId: 'root', isSpaceOwner: false, consent: null, suppressed: false }
+    expect(shouldAskKeepInTouch(base)).toBe(true)
+    expect(shouldAskKeepInTouch({ ...base, consent: 'unknown' })).toBe(true)
+    expect(shouldAskKeepInTouch({ ...base, spaceId: null })).toBe(false)
+    expect(shouldAskKeepInTouch({ ...base, spaceId: 'root' })).toBe(false)
+    expect(shouldAskKeepInTouch({ ...base, isSpaceOwner: true })).toBe(false)
+    expect(shouldAskKeepInTouch({ ...base, consent: 'subscribed' })).toBe(false)
+    expect(shouldAskKeepInTouch({ ...base, consent: 'unsubscribed' })).toBe(false)
+    expect(shouldAskKeepInTouch({ ...base, suppressed: true })).toBe(false)
+  })
+
+  it('a yes makes the person the Space contact, subscribed, with a permission record of the question', async () => {
+    const id = await keepInTouchFromProgram({ spaceId: 'space-1', profileId: 'p1', program: 'journey', label: 'Sunday Sits', pagePath: '/journeys/sunday-sits' })
+    expect(id).toBe('c1')
+    const update = chains
+      .filter((c) => c.table === 'contacts')
+      .flatMap((c) => c.calls)
+      .find(([m, a]) => m === 'update' && (a[0] as Record<string, unknown>).consent_state === 'subscribed')
+    expect(update).toBeTruthy()
+    expect(recordConsent).toHaveBeenCalledTimes(1)
+    const rec = recordConsent.mock.calls[0][0]
+    expect(rec).toMatchObject({ contactId: 'c1', spaceId: 'space-1', source: 'free_program_keep_in_touch', formKey: 'journey', pagePath: '/journeys/sunday-sits' })
+    expect(String(rec.wording)).toContain('keep in touch?')
+    // The Space's CRM timeline shows where they came from (the mock already holds an entry point, so
+    // the touch is the refresh kind).
+    const touch = chains.find((c) => c.table === 'lead_touchpoints' && c.calls.some(([m]) => m === 'insert'))
+    expect(touch).toBeTruthy()
+  })
+
+  it('never subscribes a suppressed address, and never writes a record for it', async () => {
+    suppressed.value = true
+    expect(await keepInTouchFromProgram({ spaceId: 'space-1', profileId: 'p1', program: 'practice' })).toBeNull()
+    expect(recordConsent).not.toHaveBeenCalled()
+  })
+
+  it('never reaches the platform root Space', async () => {
+    expect(await keepInTouchFromProgram({ spaceId: 'root-1', profileId: 'p1', program: 'practice' })).toBeNull()
+    expect(recordConsent).not.toHaveBeenCalled()
   })
 })

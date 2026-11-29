@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
+import { keepInTouchAfterPractice } from '@/lib/crm/free-program-consent'
 import { atLeastRole } from '@/lib/core/roles'
 import { getCircleCapabilities, canCreate } from '@/lib/core/load-capabilities'
 import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
@@ -132,7 +133,7 @@ export interface AdoptOutcome {
  *  gets the held list back and offers a swap. */
 export async function adoptPracticeAction(
   practiceId: string,
-  opts?: { termWeeks?: number | null; cue?: string | null },
+  opts?: { termWeeks?: number | null; cue?: string | null; keepInTouch?: boolean },
 ): Promise<ActionResult<AdoptOutcome>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Not signed in')
@@ -157,6 +158,9 @@ export async function adoptPracticeAction(
     termWeeks: opts?.termWeeks ?? null,
     ...(opts && 'cue' in opts ? { cue: opts.cue } : {}),
   })
+  // LIVE-2570: "Let this Space keep in touch?" on a Space's Practice. Only the person's own tick; the
+  // helper re-reads the Space and confirms the adopt landed.
+  if (opts?.keepInTouch === true) await keepInTouchAfterPractice(practiceId, profileId, `/practices/${practiceId}`)
   revalidatePath('/practices')
   return ok({ adopted: true })
 }
@@ -170,7 +174,7 @@ export async function adoptPracticeAction(
 export async function swapPracticeAction(
   dropPracticeId: string,
   adoptPracticeId: string,
-  opts?: { termWeeks?: number | null; cue?: string | null },
+  opts?: { termWeeks?: number | null; cue?: string | null; keepInTouch?: boolean },
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Not signed in')
@@ -198,6 +202,7 @@ export async function swapPracticeAction(
     })
     return fail('That swap did not go through. Your list is unchanged.')
   }
+  if (opts?.keepInTouch === true) await keepInTouchAfterPractice(adoptPracticeId, profileId, `/practices/${adoptPracticeId}`)
   revalidatePath('/practices')
   return ok()
 }
