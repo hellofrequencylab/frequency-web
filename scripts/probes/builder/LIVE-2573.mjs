@@ -203,6 +203,14 @@ function mediaMatches(query, env) {
 // One document holds every scene, so each selector is compiled once; night is the root's class.
 const DOC = new JSDOM(`<!doctype html><html data-design="frequency"><body>${Object.entries(MARKUP).map(([name, html]) => `<div data-scene="${name}">${html}</div>`).join('')}</body></html>`).window.document
 const MATCHED = new Map()
+// One query per rule and register, not one question per element per rule: jsdom keeps 1 MB of parsed selectors per
+// document, and past that every el.matches() re-parses its selector, which is what made LIVE-2518's probe slow.
+const HITS = { day: new Map(), night: new Map() }
+function hits(r, key, el) {
+  if (!DOC.contains(el)) { try { return el.matches(r.base) } catch { return false } }
+  if (!HITS[key].has(r)) { let found; try { found = new Set(DOC.querySelectorAll(r.base)) } catch { found = new Set() } HITS[key].set(r, found) }
+  return HITS[key].get(r).has(el)
+}
 function scene(name, o) {
   DOC.documentElement.className = o.dark ? 'dark' : ''
   const env = { width: o.width, pointer: o.width < 821 ? 'coarse' : 'fine' }
@@ -212,7 +220,7 @@ function scene(name, o) {
     if (!MATCHED.has(el)) MATCHED.set(el, {})
     const mine = MATCHED.get(el)
     // Only a rule that names the night class can match differently at night.
-    if (!mine[key]) mine[key] = RULES.filter((r) => { if (key === 'night' && mine.day && !r.night) return mine.day.includes(r); try { return el.matches(r.base) } catch { return false } })
+    if (!mine[key]) mine[key] = RULES.filter((r) => { if (key === 'night' && mine.day && !r.night) return mine.day.includes(r); return hits(r, key, el) })
     return mine[key]
   }
   /** The winning declaration among `props`, with where it came from. Unlayered beats layered, then specificity, then order. */

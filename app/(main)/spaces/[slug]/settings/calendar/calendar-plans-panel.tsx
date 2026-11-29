@@ -65,7 +65,67 @@ export function CalendarPlansPanel({
       </div>
 
       <SectionHeader title="Templates" />
+<<<<<<< HEAD
       <PlanTemplates slug={slug} playbooks={playbooks} onError={setError} />
+=======
+      <ul className="space-y-1 text-body-sm">
+        {playbooks.map((b) => (
+          <li key={b.id} className="flex items-center justify-between gap-2">
+            <span>{b.title}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                start(async () => {
+                  const res = await startPlanFromPlaybook(slug, b.id)
+                  if (isError(res)) setError(res.error)
+                })
+              }
+            >
+              Start from template
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid gap-1">
+          <label htmlFor="playbook-title" className={labelClasses}>
+            Template title
+          </label>
+          <Input id="playbook-title" value={bookTitle} onChange={(e) => setBookTitle(e.target.value)} />
+        </div>
+        <div className="grid gap-1">
+          <label htmlFor="playbook-tasks" className={labelClasses}>
+            To-dos, one per line
+          </label>
+          <Textarea id="playbook-tasks" rows={3} value={bookTasks} onChange={(e) => setBookTasks(e.target.value)} />
+        </div>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        disabled={pending || !bookTitle.trim()}
+        onClick={() =>
+          start(async () => {
+            const res = await savePlaybook(slug, {
+              title: bookTitle,
+              eventType: 'workshop',
+              taskTitles: bookTasks.split('\n').map((t) => t.trim()).filter(Boolean),
+              notes: null,
+            })
+            if (isError(res)) setError(res.error)
+            else {
+              setBookTitle('')
+              setBookTasks('')
+            }
+          })
+        }
+      >
+        Save as template
+      </Button>
+>>>>>>> origin/main
 
       <SectionHeader title="Private team feed" />
       <p className="text-body-sm text-muted">

@@ -223,6 +223,21 @@ export const VERA_TOOLS: readonly VeraToolDef[] = [
       { name: 'value', type: 'string', required: true, description: 'The new value, of the kind the list says.' },
     ],
   },
+  // BOOK-021: weekly booking hours from plain words. The card shows every hour back (./booking-hours.ts), and the
+  // tap runs the Availability page's own guarded actions (./booking-hours-commit.ts).
+  {
+    key: 'set_booking_hours',
+    description:
+      'Propose the weekly booking hours of the Space they run, from what they said about when they see people. Use the grammar and the values the guide gives. The person sees the hours on a card and confirms; nothing changes until they do, and it replaces the hours they have now.',
+    mode: 'write',
+    confirmLabel: 'Set these hours',
+    params: [
+      { name: 'space', type: 'string', required: true, description: 'The Space slug from the guide.' },
+      { name: 'hours', type: 'string', required: true, description: 'The weekly hours, such as "tue-thu 10:00-16:00; fri 12:00-16:00".' },
+      { name: 'session_minutes', type: 'number', required: true, description: 'How long one session runs, from the guide\'s list.' },
+      { name: 'notice_hours', type: 'number', required: false, description: 'The minimum notice in hours, only when they asked for one.' },
+    ],
+  },
 
   {
     key: 'admin_lookup',
@@ -270,7 +285,7 @@ export const MEMBER_CHAT_TOOL_KEYS: ReadonlySet<string> = new Set([
 
 /** The Space-settings tools (LIVE-2157): offered on top of the member set only when the Space guide names
  *  them, which it does only for that Space's owner or an admin. */
-export const SPACE_MANAGER_TOOL_KEYS: ReadonlySet<string> = new Set(['set_space_feature', 'set_space_role', 'set_space_setting'])
+export const SPACE_MANAGER_TOOL_KEYS: ReadonlySet<string> = new Set(['set_space_feature', 'set_space_role', 'set_space_setting', 'set_booking_hours'])
 
 /** The operator tools (LIVE-2190, LIVE-2191): offered only when the caller's own session is staff. The lookup
  *  re-checks that before it reads, and a ticket change goes through the support console's own guarded action. */

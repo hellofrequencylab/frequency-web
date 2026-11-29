@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-1700",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const d='lib/calendar/planner/';const need=['week-layout','board','needs-you','command-parse','inbox-drop','hold'];const miss=need.filter(n=>!fs.existsSync(d+n+'.ts')||!fs.existsSync(d+n+'.test.ts'));if(miss.length){console.error('missing',miss);process.exit(1)}const m=fs.readFileSync(d+'suite-model.ts','utf8');if(/'plans'|'timeline'/.test((m.match(/SUITE_VIEWS = \\[[^\\]]*\\]/)||[''])[0])){console.error('the calendar still carries a Plans tab the Timeline belongs to');process.exit(1)}if(/Team this week/.test(fs.readFileSync('components/calendar-suite/suite-rail.tsx','utf8'))){console.error('the rail still shows the team load the owner retired');process.exit(1)}\"",
+      "note": "Planner engine files and tests present for the week grid, board, needs-you, command parser, inbox drop and holds; the Timeline and team-load engines left with the Plans tab and the rail's Team this week (SCAN-1397, ADR-1994), and the probe checks they did not come back."
+    }
+  },
+  "append": {
+    "detail": "2026-11-29 (SCAN-1397, ADR-1994 four places, owner 'Make all best practice choices and push this through'): the calendar holds a calendar. The Plans tab and its Timeline left the team calendar and the rail's Team this week went with them, so lib/calendar/planner/timeline.ts and team-load.ts (and their tests) were deleted as dead code. The probe was rewritten to measure the engine that still draws the calendar and that the retired parts stay gone."
+  },
+  "wave": "W7"
+}
