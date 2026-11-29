@@ -317,21 +317,23 @@ export function moveNodeAcross(layout: NodeLayout, nid: string, direction: -1 | 
 export type ColumnDrop = { rowId: string; col: number; index: number }
 
 /** Where a DRAGGED block lands (PROG-E6H), the twin of `columnMoveTarget` for a drop: a place inside its own
- *  column, or any place in another column of its own section. `rows` carries block KEYS only, so both canvas
- *  stores answer through this one function. The order inside a column is the shared drag rule (`reorder`,
- *  lib/builder/gesture.ts). Null, so nothing moves, when the block is not placed, the drop is in another
- *  section, the column does not exist, the block would land where it already is, or the other column is at
- *  the stack cap (normalizing would drop the block that just arrived), exactly as the button refuses. */
+ *  column, or any place in another column, of its own section or of any other section (PROG-E6J). `rows`
+ *  carries block KEYS only, so both canvas stores answer through this one function. The order inside a
+ *  column is the shared drag rule (`reorder`, lib/builder/gesture.ts). Null, so nothing moves, when the
+ *  block is not placed, the section or the column does not exist, the block would land where it already is,
+ *  or the column that would take it is at the stack cap (normalizing would drop the block that just
+ *  arrived), exactly as the button refuses. Another section is a landing place because a move adds nothing
+ *  to the page: the per-type limits and the live data section caps count the whole page, not a section. */
 export function dropMoveTarget(
   rows: readonly { id: string; cells: readonly (readonly string[])[] }[],
   key: string,
   drop: ColumnDrop,
 ): ColumnDrop | null {
   const row = rows.find((r) => r.id === drop.rowId)
-  const from = row ? row.cells.findIndex((stack) => stack.includes(key)) : -1
+  const home = rows.find((r) => r.cells.some((cell) => cell.includes(key)))
   const stack = row?.cells[drop.col]
-  if (!row || from < 0 || !stack || !Number.isInteger(drop.index) || drop.index < 0) return null
-  if (from !== drop.col) {
+  if (!row || !home || !stack || !Number.isInteger(drop.index) || drop.index < 0) return null
+  if (home !== row || home.cells.findIndex((cell) => cell.includes(key)) !== drop.col) {
     if (stack.length >= MAX_STACK) return null
     return { rowId: row.id, col: drop.col, index: Math.min(drop.index, stack.length) }
   }
@@ -340,7 +342,7 @@ export function dropMoveTarget(
   return index === at ? null : { rowId: row.id, col: drop.col, index }
 }
 
-/** Drop a placed node on a place in its own section. Its bags travel with it; like every move it adds
+/** Drop a placed node on a place in any section. Its bags travel with it; like every move it adds
  *  nothing, so no per-type cap or lock is tripped. A no-op where `dropMoveTarget` answers null. */
 export function moveNodeTo(layout: NodeLayout, nid: string, drop: ColumnDrop): NodeLayout {
   const target = dropMoveTarget(

@@ -69,8 +69,8 @@ export interface CanvasModel {
   acrossTarget: (key: string, direction: -1 | 1) => number | null
   /** Move a block one column over, to the end of that column. A no-op where `acrossTarget` is null. */
   across: (key: string, direction: -1 | 1) => void
-  /** Where a dragged block lands when dropped on `drop` (a place in its own section), or null when the
-   *  drop is refused (another section, the place it already has, a full column). */
+  /** Where a dragged block lands when dropped on `drop` (a place in its own section or any other), or null
+   *  when the drop is refused (the place it already has, a full column, a place that does not exist). */
   dropTarget: (key: string, drop: ColumnDrop) => ColumnDrop | null
   /** Drop a dragged block there. A no-op where `dropTarget` is null. */
   dropAt: (key: string, drop: ColumnDrop) => void

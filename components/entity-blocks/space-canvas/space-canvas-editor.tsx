@@ -86,7 +86,8 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
   const [moveSaid, setMoveSaid] = useState('')
   // A drag in the rail (PROG-E6H): a mouse drags a tile by its header (HTML drag), a finger or a pen holds
   // it still and then drags (the long press the website Layers uses, one shared hook). Every place a block
-  // can land carries its target as data, and both paths end in the same `dropBlock`. `over` is the place
+  // can land carries its target as data, and both paths end in the same `dropBlock`. A place may be in the
+  // block's own section or in any other (PROG-E6J). `over` is the place
   // the drag is on: lit when the block may land there, marked full when the column is at its cap.
   const [over, setOver] = useState<{ key: string; full: boolean } | null>(null)
   const [mouseDrag, setMouseDrag] = useState<string | null>(null)
@@ -178,7 +179,7 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
   }
 
   // ── Drag ops ── A landing place is a section's column and an index in it; the model decides what a drop
-  // there means (`dropTarget`: its own section only, never onto the place it has, never into a full column).
+  // there means (`dropTarget`: any section, never onto the place it has, never into a full column).
   const blockAt = (key: string) => {
     for (const row of model?.rows ?? [])
       for (const [col, stack] of row.cells.entries()) {
@@ -195,21 +196,30 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
     const from = blockAt(id)
     if (!model || !place || !from || !canDropLayer(id, { key, target })) return { lands: null, full: false }
     const lands = model.dropTarget(id, place)
-    const full = !lands && from.row.id === place.rowId && from.col !== place.col && (from.row.cells[place.col]?.length ?? 0) >= MAX_STACK
+    // Full means the column would have to take one more block: another column, in this section or another.
+    const to = model.rows.find((row) => row.id === place.rowId)
+    const full = !lands && !!to && (to.id !== from.row.id || from.col !== place.col) && (to.cells[place.col]?.length ?? 0) >= MAX_STACK
     return { lands, full }
+  }
+  /** "section 2, " when the place is in another section than the block's own (PROG-E6J), else nothing. */
+  const sectionSaid = (id: string, place: ColumnDrop, join: (n: number) => string) => {
+    const at = model?.rows.findIndex((row) => row.id === place.rowId) ?? -1
+    return at >= 0 && blockAt(id)?.row.id !== place.rowId ? join(at + 1) : ''
   }
   const stayed = (id: string, full?: ColumnDrop | null) => {
     const from = blockAt(id)
     const name = from ? label(from.block.type) : 'Block'
-    setMoveSaid(full ? `Column ${full.col + 1} is full. ${name} stayed where it was.` : `${name} stayed where it was.`)
+    setMoveSaid(full ? `Column ${full.col + 1}${sectionSaid(id, full, (n) => ` of section ${n}`)} is full. ${name} stayed where it was.` : `${name} stayed where it was.`)
   }
   const dropBlock = (id: string, target: LayerDropTarget, key: string) => {
     const from = blockAt(id)
     const place = placeOf(target)
     const { lands, full } = weigh(id, key, target)
     if (!model || !from || !place || !lands) { stayed(id, full ? place : null); return }
+    // Read before the drop: after it the block's own section is the one it landed in.
+    const section = sectionSaid(id, lands, (n) => `section ${n}, `)
     model.dropAt(id, place)
-    setMoveSaid(`${label(from.block.type)} moved to place ${lands.index + 1} in column ${lands.col + 1}.`)
+    setMoveSaid(`${label(from.block.type)} moved to ${section}place ${lands.index + 1} in column ${lands.col + 1}.`)
     focusTile(id)
   }
   const touchDrag = useLayerTouchDrag({

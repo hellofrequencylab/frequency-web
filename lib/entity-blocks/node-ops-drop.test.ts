@@ -70,11 +70,42 @@ describe('a drop in another column of the same section', () => {
   })
 })
 
-describe('a drop that is not a place in the block’s section', () => {
-  it('refuses another section, a column that does not exist, an unknown block and a broken index', () => {
+describe('a drop in another section (PROG-E6J)', () => {
+  it('lands at the place dropped on, with its words, and leaves its old section', () => {
+    const moved = moveNodeTo(page(), A, { rowId: 'r2', col: 0, index: 0 })
+    expect(ids(moved, 1)).toEqual([[B, C], [D]])
+    expect(ids(moved, 2)).toEqual([[A], []])
+    expect(moved.rows[2].cells[0][0].content).toEqual({ text: 'First words' })
+    expect(ids(moveNodeTo(page(), ALONE, { rowId: 'r1', col: 1, index: 0 }), 1)).toEqual([[A, B, C], [ALONE, D]])
+    expect(ids(moveNodeTo(page(), ALONE, { rowId: 'r1', col: 1, index: 0 }), 0)).toEqual([[]])
+    // Same column number, another section: it is still a move, and an index past the end is the end.
+    expect(ids(moveNodeTo(page(), A, { rowId: 'r0', col: 0, index: 9 }), 0)).toEqual([[ALONE, A]])
+  })
+  it('refuses a column at the 12 block cap in another section, and drops nothing', () => {
+    const full = page()
+    full.rows[2].cells[1] = Array.from({ length: 12 }, (_, i) => ({ nid: `nfull${String(i).padStart(6, '0')}`, type: 'text' }))
+    expect(moveNodeTo(full, A, { rowId: 'r2', col: 1, index: 0 })).toBe(full)
+    expect(dropMoveTarget(full.rows.map((r) => ({ id: r.id, cells: r.cells.map((s) => s.map((n) => n.nid)) })), A, { rowId: 'r2', col: 1, index: 12 })).toBeNull()
+    expect(ids(moveNodeTo(full, A, { rowId: 'r2', col: 0, index: 0 }), 2)[0]).toEqual([A])
+  })
+  it('keeps a live data section at its cap of one through the Space write guard', () => {
+    // The only Events section moves to another section: it is still the only one, where it landed.
+    const stored = sanitizeNodeLayout(moveNodeTo(page(), D, { rowId: 'r0', col: 0, index: 0 }), 'space')!
+    const types = stored.rows.map((row) => row.cells.map((stack) => stack.map((n) => n.type)))
+    expect(types).toEqual([[['events', 'editorial']], [['text', 'callout', 'text'], []], [[], []]])
+    // A drag cannot make a second one: the cap counts the whole page, so a page handed two keeps one.
+    const two = page()
+    two.rows[2].cells[0] = [{ nid: 'nevents0002', type: 'events' }]
+    const dragged = sanitizeNodeLayout(moveNodeTo(two, 'nevents0002', { rowId: 'r1', col: 0, index: 0 }), 'space')!
+    expect(dragged.rows.flatMap((row) => row.cells.flat()).filter((n) => n.type === 'events')).toHaveLength(1)
+  })
+})
+
+describe('a drop that is not a place for the block', () => {
+  it('refuses a section or a column that does not exist, an unknown block and a broken index', () => {
     const start = page()
-    expect(moveNodeTo(start, A, { rowId: 'r2', col: 0, index: 0 })).toBe(start)
-    expect(moveNodeTo(start, ALONE, { rowId: 'r1', col: 1, index: 0 })).toBe(start)
+    expect(moveNodeTo(start, A, { rowId: 'r9', col: 0, index: 0 })).toBe(start)
+    expect(moveNodeTo(start, A, { rowId: 'r2', col: 2, index: 0 })).toBe(start)
     expect(moveNodeTo(start, A, { rowId: 'r1', col: 2, index: 0 })).toBe(start)
     expect(moveNodeTo(start, A, { rowId: 'r1', col: 1, index: -1 })).toBe(start)
     expect(moveNodeTo(start, 'nnotthere01', { rowId: 'r1', col: 1, index: 0 })).toBe(start)
