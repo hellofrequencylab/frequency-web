@@ -8,6 +8,8 @@ import { Button, buttonGeometry } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 import { cn } from '@/lib/utils'
+import { keepInTouchQuestion } from '@/lib/crm/keep-in-touch-copy'
+import { Checkbox } from '@/components/ui/checkbox'
 import { TERM_PRESETS, ACTIVE_PRACTICE_CAP } from '@/lib/practices/adoption'
 
 // Toggle a practice in/out of your personal practices — with the COMMITMENT picker (ADR-920).
@@ -26,14 +28,19 @@ export function AdoptPracticeButton({
   practiceId,
   adopted,
   fullWidth = false,
+  keepInTouch = null,
 }: {
   practiceId: string
   adopted: boolean
   fullWidth?: boolean
+  /** LIVE-2590: the Space's name when adopting this Space's Practice should ask "Let this Space keep
+   *  in touch?". Absent = no question. Starts unticked: a yes is only ever the person's own. */
+  keepInTouch?: string | null
 }) {
   const [pending, start] = useTransition()
   const [panel, setPanel] = useState<{ top: number; left: number } | null>(null)
   const [cue, setCue] = useState('')
+  const [stayInTouch, setStayInTouch] = useState(false)
   // The cap's swap prompt (ADR-920 Phase 4): set when adopting bounced at 5 active — the
   // member picks one to make room, or backs out. Carries the term they chose.
   const [swap, setSwap] = useState<{ held: { id: string; title: string }[]; termWeeks: number | null } | null>(null)
@@ -43,7 +50,7 @@ export function AdoptPracticeButton({
   const defaultChipRef = useRef<HTMLButtonElement>(null)
 
   const PANEL_W = 256
-  const PANEL_H = 230 // approximate; clamped against the viewport below
+  const PANEL_H = keepInTouch ? 262 : 230 // approximate; clamped against the viewport below
 
   const openPanel = () => {
     const rect = buttonRef.current?.getBoundingClientRect()
@@ -108,7 +115,11 @@ export function AdoptPracticeButton({
 
   const adoptWith = (termWeeks: number | null) => {
     start(async () => {
-      const res = await adoptPracticeAction(practiceId, { termWeeks, cue: cue.trim() || null })
+      const res = await adoptPracticeAction(practiceId, {
+        termWeeks,
+        cue: cue.trim() || null,
+        ...(keepInTouch && stayInTouch ? { keepInTouch: true } : {}),
+      })
       if (!isError(res) && res.data.atCap && res.data.held) {
         // At the cap: keep the panel open, switch it to the swap prompt.
         setSwap({ held: res.data.held, termWeeks })
@@ -126,6 +137,7 @@ export function AdoptPracticeButton({
       const res = await swapPracticeAction(dropId, practiceId, {
         termWeeks: chosen?.termWeeks ?? null,
         cue: cue.trim() || null,
+        ...(keepInTouch && stayInTouch ? { keepInTouch: true } : {}),
       })
       if (isError(res)) {
         // The server rolled a half-swap back; say so and keep the panel so the member can retry.
@@ -236,6 +248,14 @@ export function AdoptPracticeButton({
               className="mt-1 text-meta"
             />
           </label>
+          {keepInTouch ? (
+            <Checkbox
+              checked={stayInTouch}
+              onChange={(e) => setStayInTouch(e.target.checked)}
+              label={keepInTouchQuestion(keepInTouch)}
+              wrapperClassName="mt-2.5"
+            />
+          ) : null}
         </div>
       )}
     </>

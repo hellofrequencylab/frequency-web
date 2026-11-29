@@ -984,6 +984,7 @@ lib/crm/contact-consent.ts
 lib/crm/contacts-roster.ts
 lib/crm/engagement-stats.ts
 lib/crm/frameworks.ts
+lib/crm/free-program-consent.ts
 lib/crm/graduation.ts
 lib/crm/import/commit.ts
 lib/crm/import/preview.ts
