@@ -44,6 +44,8 @@ const RESULTS = [
   'held',
   /** FH-029: the placement's venue has a partner row that is not in force (withdrawn, suspended, unanswered). Nothing is written. */
   'venue_not_active',
+  /** FH-042T: the run already holds a credited stop in this mission's choice group. Nothing is written. */
+  'choice_taken',
 ] as const
 
 type ClaimResult = (typeof RESULTS)[number]
