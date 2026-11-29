@@ -258,6 +258,12 @@ export function nextWebsiteState(current: WebsiteEditorState, draft: WebsiteSnap
  *  read from the desktop entry only: absent, the section renders exactly as it always has. */
 const SECTION_TONES = ['white', 'sand', 'pastel', 'ink'] as const
 export type SectionTone = (typeof SECTION_TONES)[number]
+/** What a person reads for each stored tone (LIVE-2574). The stored ids are the day theme's colour words and stay
+ *  as they are; the names say what the tone DOES, so they hold on a night theme too, where "white" is a dark
+ *  raised surface and "ink" is near white: Raised is the theme's raised surface, Soft its plain surface, Tinted a
+ *  wash of its accent, Contrast its text colour as the ground with the words flipped. One list, read by the
+ *  inspector's Background control and by the line Vera shows before a change. */
+export const SECTION_TONE_LABELS: Record<SectionTone, string> = { white: 'Raised', sand: 'Soft', pastel: 'Tinted', ink: 'Contrast' }
 const SECTION_WIDTHS = ['narrow', 'default', 'wide', 'full'] as const
 export type SectionWidth = (typeof SECTION_WIDTHS)[number]
 /** An anchor is a lowercase slug: the section's `id` on the live page, so `#visit` links to it. */

@@ -35,6 +35,8 @@ import type {
 export interface WorkspaceActions {
   sendAction?: (input: { conversationId: string; body: string; isInternal?: boolean }) => Promise<ActionResult>
   draftAction?: (conversationId: string) => Promise<ActionResult<{ draft: string }>>
+  /** BOOK-022: open booking times for the reply box. Only a Space inbox passes it. */
+  offerTimesAction?: (conversationId: string) => Promise<ActionResult<{ text: string }>>
   triageAction?: (input: {
     conversationId: string
     status?: string
@@ -402,6 +404,7 @@ function ThreadStatic({
             counterpartName={thread.counterpartName}
             sendAction={actions.sendAction}
             draftAction={actions.draftAction}
+            offerTimesAction={actions.offerTimesAction}
           />
         </>
       )}

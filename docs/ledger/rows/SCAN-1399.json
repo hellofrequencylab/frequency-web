@@ -7,7 +7,7 @@
   "status": "open",
   "source": {
     "file": "lib/calendar/planner/needs-you.ts",
-    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
   "detail": "FOUND 2026-11-29: five separate 'needs you' lists count by five rules (calendar pill, Space Home, CRM Cockpit, Inbox, Console Work), and one to-do can show in 12 places. Fix: one model in lib/work/needs-you.ts (Decide: invites, ending Pencils, unpublished Productions; Overdue; This week; No date; Nobody has these) feeding a Today page at /spaces/<slug>/settings/today, first in the Space console menu, with Mine / Everyone and Add to-do.",
   "verify": {
