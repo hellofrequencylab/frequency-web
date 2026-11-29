@@ -7179,7 +7179,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270346600000_comp_tickets_and_transfers.sql",
-          "sha256": "542581341513cb9bc98e1a9cdaf45d1ac5915f149bb8bf08fe5a4c596f765242"
+          "sha256": "540dad04dacfec4a1505af5c8f2e810f087c7e8932187f2bff43ac4f6215766f"
         }
       ],
       "reviewedChanges": [
@@ -7263,7 +7263,7 @@
         {
           "file": "supabase/migrations/20270346600000_comp_tickets_and_transfers.sql",
           "status": "added",
-          "sha256": "542581341513cb9bc98e1a9cdaf45d1ac5915f149bb8bf08fe5a4c596f765242",
+          "sha256": "540dad04dacfec4a1505af5c8f2e810f087c7e8932187f2bff43ac4f6215766f",
           "baseMode": "000000",
           "headMode": "100644"
         },
