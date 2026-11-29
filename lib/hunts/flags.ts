@@ -51,7 +51,6 @@ export const HUNT_SWITCH_KEYS: Record<HuntSwitch, string> = {
 
 /** The seven expansions, each with a switch of its own. Also the closed `expansion` dimension in lib/hunts/analytics.ts. */
 export const HUNT_EXPANSIONS = ['teams', 'branches', 'editions', 'partners', 'gifts', 'sponsors', 'passes'] as const satisfies readonly HuntSwitch[]
-export type HuntExpansion = (typeof HUNT_EXPANSIONS)[number]
 
 /** What each switch needs on first. A switch is on only when its own variable and every parent are on. */
 const PARENT: Record<HuntSwitch, HuntSwitch | null> = {
