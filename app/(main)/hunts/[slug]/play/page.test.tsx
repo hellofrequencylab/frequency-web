@@ -178,6 +178,16 @@ describe('Trail player hint reveal', () => {
     expect(await render()).not.toContain('Confirm stop')
   })
 
+  it('still offers Confirm stop on a finished run with a stop left, and not on a withdrawn one (FH-050S)', async () => {
+    const passport = { ...draft, finishCount: 2 }
+    store.loadPublishedTrail.mockResolvedValue({ ...trail, graph: draftToGraph(passport), content: publishRows(passport).missions })
+    store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-1' }, { mission_key: 'stop-2' }])
+    store.startOrResumeRun.mockResolvedValue({ runId: 'run-1', state: 'completed' })
+    expect(await render()).toContain('Confirm stop')
+    store.startOrResumeRun.mockResolvedValue({ runId: 'run-1', state: 'withdrawn' })
+    expect(await render()).not.toContain('Confirm stop')
+  })
+
   it('redirects a signed-out request before looking up a run', async () => {
     store.getMyProfileId.mockResolvedValue(null)
     await expect(render('stop-1')).rejects.toThrow('/sign-in?next=/hunts/coast-trail/play')
