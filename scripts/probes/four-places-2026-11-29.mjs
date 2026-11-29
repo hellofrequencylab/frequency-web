@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The "four places" clarity plan for project management (project thread "Simplify the project management
-// design", 2026-11-29; strategy page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992).
+// design", 2026-11-29; strategy page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994).
 // Owner rulings 2026-11-29 (decision cards): "Four places"; "Today page; Inbox is news only"; "Keep Admin
 // and Public views on the tab".
 //
