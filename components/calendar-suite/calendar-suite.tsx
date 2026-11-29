@@ -32,6 +32,7 @@ import { SuiteAgenda } from './suite-agenda'
 import { SuiteBoard } from './suite-board'
 import { CohostProvider, cohostActionsFor, useSuiteCohost, type CohostActions } from './use-suite-cohost'
 import { SuiteDetails } from './suite-details'
+import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
 import { SuiteHeader } from './suite-header'
 import { SuiteList } from './suite-list'
@@ -571,6 +572,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
             say={moves.say}
             onSelect={select}
             onClose={() => setSel(null)}
+            planHref={(planId) => plansPlaceHref(props.slug, { plan: planId })}
           />
         ) : null}
       </aside>
