@@ -28,7 +28,7 @@ const ACTIVITY_META: Record<CrmActivity['kind'], { Icon: typeof StickyNote; labe
   call: { Icon: Phone, label: 'Call' },
   email: { Icon: Mail, label: 'Email' },
   meeting: { Icon: Users, label: 'Meeting' },
-  task: { Icon: CheckSquare, label: 'Task' },
+  task: { Icon: CheckSquare, label: 'To-do' },
 }
 
 export function DealDetail({
@@ -268,7 +268,7 @@ export function DealDetail({
             <div className="min-w-0">
               <p className="text-body-sm font-bold text-text">{vera?.name ?? 'Vera'} has this deal</p>
               <p className="mt-0.5 text-meta text-muted">
-                She drafts the next touch. You read it, change it, and save it as a follow-up. Nothing is sent for you.
+                She drafts the next touch. You read it, change it, and save it as a to-do. Nothing is sent for you.
               </p>
             </div>
             <Button
@@ -328,7 +328,7 @@ export function DealDetail({
 
       {/* Activities & tasks */}
       <div className="rounded-card border border-border bg-surface p-5 lift-1">
-        <p className="text-body-sm font-bold text-text">Activity &amp; tasks</p>
+        <p className="text-body-sm font-bold text-text">Activity &amp; to-dos</p>
 
         {/* Add */}
         <div className="mt-3 space-y-2 rounded-card border border-border bg-surface-elevated/40 p-3">
@@ -428,7 +428,7 @@ export function DealDetail({
                     type="button"
                     disabled={pending}
                     onClick={() => run(() => toggleTask(a.id, deal.id, !done))}
-                    aria-label={done ? 'Mark task not done' : 'Mark task done'}
+                    aria-label={done ? 'Mark to-do not done' : 'Mark to-do done'}
                     className="tap-target group/check mt-0.5 inline-flex shrink-0 items-start"
                   >
                     <span
