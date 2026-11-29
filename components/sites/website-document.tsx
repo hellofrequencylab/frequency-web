@@ -12,8 +12,9 @@ import { bindSlots, readSlots } from '@/lib/spaces/content-slots'
 import { docHasRoleBlocks, roleBlocksCss } from '@/components/sites/role-blocks-css'
 
 /** Each tone as the site theme's own colours (DAWN aliases the website theme maps onto, WEBSITE_TOKEN_CSS),
- *  never a literal: White is the raised surface, Sand the theme's surface, Pastel a wash of its accent and
- *  Ink its darkest colour with the on-ink text. */
+ *  never a literal. The keys are the stored ids; the editor names them by role (SECTION_TONE_LABELS): white is
+ *  the raised surface (Raised), sand the theme's surface (Soft), pastel a wash of its accent (Tinted) and ink
+ *  its ink colour, or its text colour where the theme sets none, with the on-ink text (Contrast). */
 const SECTION_TONE_STYLE: Record<string, Record<string, string>> = {
   white: { background: 'var(--color-surface-elevated)' },
   sand: { background: 'var(--color-surface)' },

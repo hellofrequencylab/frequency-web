@@ -10,6 +10,7 @@ import { MEMBER_CHAT_TOOL_KEYS, requiresConfirmation, validateToolCall } from '@
 import { veraRoleCard, veraSwitchName, veraSwitchable } from '@/lib/ai/vera/space-guide'
 import { veraSettingValue, veraSettingWhere } from '@/lib/ai/vera/space-settings'
 import { ticketChange } from '@/lib/ai/vera/admin-changes'
+import { commitBookingHours } from '@/lib/ai/vera/booking-hours-commit'
 import { setTicketFields } from '@/app/(main)/admin/support/actions'
 import { getCallerProfile } from '@/lib/auth'
 import { isStaff } from '@/lib/core/roles'
@@ -89,6 +90,13 @@ export async function confirmProposal(tool: string, argsJson: string): Promise<{
   if (tool === 'set_space_feature') return setSpaceSwitch(args)
   if (tool === 'set_space_role') return setSpaceRole(args)
   if (tool === 'set_space_setting') return setSpaceSetting(args)
+  // Weekly booking hours (BOOK-021): checked again, then saved through the Availability page's own actions.
+  if (tool === 'set_booking_hours') {
+    if (!validateToolCall('set_booking_hours', args).ok) return { ok: false, error: 'That change was not complete. Ask Vera again?' }
+    const res = await commitBookingHours(String(args.space), args.hours, args.session_minutes, args.notice_hours)
+    if (res.ok) revalidatePath(`/spaces/${String(args.space)}`, 'layout')
+    return res
+  }
   // A ticket change (LIVE-2191) is for the Frequency team only and goes through the support console's own action.
   if (tool === 'set_ticket') return setTicket(args)
 

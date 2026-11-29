@@ -137,6 +137,41 @@ const worst = [...fanout.entries()]
   .sort((a, b) => b[3] - a[3])
   .slice(0, 12)
 
+// ── WHAT FILLS THE BIGGEST SHARED CHUNKS (HYG-245) ──────────────────────────────────────────
+// The ranked list names a chunk like `[root-of-the-server]__05bkxnx9m9w4o._.js` and stops there,
+// which is not a cut anyone can make. This names the packages and project folders whose paths
+// appear inside the three costliest shared chunks, so the next cut is readable from a build log.
+// Output only: it never changes the exit code, and a chunk it cannot read is skipped.
+function chunkContents(abs) {
+  let text
+  try {
+    text = readFileSync(abs, 'utf8')
+  } catch {
+    return null
+  }
+  // Each path mention owns the bytes up to the next mention: a rough share, enough to rank.
+  const hits = []
+  for (const m of text.matchAll(/node_modules\/((?:@[\w.-]+\/)?[\w.-]+)/g)) hits.push([m.index, `pkg ${m[1]}`])
+  for (const m of text.matchAll(/\[project\]\/((?!node_modules)[\w.-]+(?:\/[\w.-]+)?)/g)) hits.push([m.index, `src ${m[1]}`])
+  hits.sort((a, b) => a[0] - b[0])
+  const bytes = new Map()
+  hits.forEach(([at, k], i) => bytes.set(k, (bytes.get(k) ?? 0) + ((hits[i + 1]?.[0] ?? text.length) - at)))
+  const top = [...bytes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)
+  return { top, head: text.slice(0, 160).replace(/\s+/g, ' ') }
+}
+function printChunkContents(log) {
+  const chunks = worst.filter(([f]) => f.includes(`.next${path.sep}server${path.sep}chunks`)).slice(0, 3)
+  if (chunks.length === 0) return
+  log('   What fills the costliest shared chunks (rough KB by the paths named inside each):')
+  for (const [f, count, size] of chunks) {
+    const got = chunkContents(path.join(ROOT, f))
+    if (!got) continue
+    log(`     ${path.basename(f)}  (${(size / MB).toFixed(1)} MB x ${count} fns)`)
+    if (got.top.length === 0) log(`       no module paths in the text; it starts: ${got.head}`)
+    for (const [k, n] of got.top) log(`       ${(n / 1024).toFixed(0).padStart(6)} KB  ${k}`)
+  }
+}
+
 if (total > budgetBytes) {
   console.error(
     `\n🔴 check:build-budget — the deploy would write ${gb(total)} GB across ${traces.length} ` +
@@ -153,6 +188,7 @@ if (total > budgetBytes) {
     )
   }
   console.error('')
+  printChunkContents(console.error)
   process.exit(1)
 }
 
@@ -184,3 +220,4 @@ if (worst.length > 0) {
     )
   }
 }
+printChunkContents(console.log)

@@ -46,6 +46,10 @@ import { DonateBlock } from './donate'
 import { LinkCardsBlock } from './link-cards'
 import { SPACE_CONTENT_BLOCKS, type SpaceContentBlockComponent } from './authored-content'
 import { inSpotlightPreview } from '@/lib/spaces/spotlight-site'
+import { envFlag } from '@/lib/env/string'
+import { renderPathEnabled } from '@/lib/platform-flags'
+import { hasDeviceOverrides } from '@/lib/builder/node-responsive'
+import { renderDeviceVariants } from '@/components/entity-blocks/device-variants'
 
 // THE MODULE-ENGINE SPACE PROFILE RENDERER (Epic 1.7, S2 staff-preview). A non-Puck, block-style
 // render of a space profile: it resolves the ordered ProfileBlockId layout from the S1 registry + the
@@ -367,8 +371,22 @@ export async function SpaceProfileModules({
   // opens the block's settings and a pick in the editor scrolls the page to it. Only that preview is stamped;
   // every visitor render is byte-identical.
   const stamp = inSpotlightPreview()
+
+  // PER-DEVICE SETTINGS (PROG-E5C, owner ruling 2026-11-29). A node may carry tablet and phone overrides of
+  // its content. They are drawn only when all three hold: the SPACE_PAGE_DEVICE_OVERRIDES switch is on, this
+  // document has at least one override, and the Space page node render path is on (the only path that can
+  // have written one). Otherwise every node draws its desktop `content`, exactly as before, and no flag read
+  // is made. The rows are resolved once here and handed to the grid below.
+  const gridRows = grid ? resolveNodeRowsFor(grid, 'space') : null
+  const deviceOverrides =
+    gridRows !== null &&
+    envFlag('SPACE_PAGE_DEVICE_OVERRIDES') &&
+    hasDeviceOverrides(gridRows) &&
+    (await renderPathEnabled('space_profile'))
+  const draw = (node: BlockNode) => renderSpaceNode(node, space, data, authored)
+
   const renderNode = (node: BlockNode) => {
-    const rendered = renderSpaceNode(node, space, data, authored)
+    const rendered = deviceOverrides ? renderDeviceVariants(node, draw) : draw(node)
     if (rendered === null) return null
     return stamp ? (
       <div key={node.nid} data-spotlight-nid={node.nid} data-spotlight-block={node.type}>
@@ -380,11 +398,11 @@ export async function SpaceProfileModules({
   }
 
   // GRID path (ADR-516): resolve the effective rows AS NODES and render them. Fail-safe: unknown types drop.
-  if (grid) {
+  if (gridRows) {
     return (
       <div className="@container/profile">
         <EntityGrid
-          rows={resolveNodeRowsFor(grid, 'space')}
+          rows={gridRows}
           renderBlock={renderNode}
           wrapRow={wrapRow}
           className={wrapRow ? '' : undefined}

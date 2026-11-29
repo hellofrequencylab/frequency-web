@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-011",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nBooked sessions now show on the Space's team calendar (private layer, team only, with the service and the person), and ride the calendar sync push so a connected Google calendar gets one copy of each confirmed session. The third part, busy time that refreshes without Sync now, is split to BOOK-023: it needs a decision on a service-role token read (ADR-1976) and calendar sync is not switched on in production yet. No SQL."
+  }
+}

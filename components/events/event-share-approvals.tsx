@@ -8,8 +8,15 @@ import { ShareApprovalControls } from './share-approval-controls'
 // the Space's existing manage console (a Server Component, already gated on manage caps) beside the
 // placement approvals, so it adds no route and no menu item. Renders nothing when the inbox is empty.
 
-export async function EventShareApprovals({ spaceId }: { spaceId: string }) {
-  const requests = await listIncomingShareRequestsForSpace(spaceId)
+export async function EventShareApprovals({
+  spaceId,
+  requests: given,
+}: {
+  spaceId: string
+  /** Requests the page already read (the Calendar console counts them for its Shared with you door). */
+  requests?: Awaited<ReturnType<typeof listIncomingShareRequestsForSpace>>
+}) {
+  const requests = given ?? (await listIncomingShareRequestsForSpace(spaceId))
   if (requests.length === 0) return null
 
   return (

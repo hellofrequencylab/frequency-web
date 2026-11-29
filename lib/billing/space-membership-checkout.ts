@@ -21,7 +21,8 @@ import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
 import { getConnectStatus } from './connect'
 import { spaceTakeRateCents } from './fees'
 import { cardFeePassesThrough, sellerFeesNow } from './card-fee'
-import { applicationFeePercent } from './processing-fee'
+import { applicationFeePercent, guestCoversCardFeeCents } from './processing-fee'
+import { GUEST_CARD_FEE_LINE, GUEST_CARD_FEE_META, guestCardFeeApplies } from './guest-card-fee'
 import { FINDERS_FEE_MARK } from './membership-finders-fee'
 import { classifyOrderSource } from '@/lib/commerce/order-source'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
@@ -73,7 +74,7 @@ export async function createSpaceMembershipCheckout(
 
   // Defaults to hosted, which is what makes this rollout safe surface by surface: every caller that
   // does not ask for the on-page form keeps today's redirect exactly (docs/CHECKOUT.md §2).
-  const ui: CheckoutUi = opts.ui === 'elements' ? 'elements' : 'hosted'
+  const requestedUi: CheckoutUi = opts.ui === 'elements' ? 'elements' : 'hosted'
 
   try {
     const db = createAdminClient()
@@ -81,7 +82,7 @@ export async function createSpaceMembershipCheckout(
     // Resolve the space (its plan drives the take-rate) and its owner (the payout recipient).
     const { data: space } = (await db
       .from('spaces')
-      .select('id, owner_profile_id, plan, slug, network_connected')
+      .select('id, owner_profile_id, plan, slug, network_connected, preferences')
       .eq('id', spaceId)
       .maybeSingle()) as {
       data: {
@@ -90,6 +91,7 @@ export async function createSpaceMembershipCheckout(
         plan?: string | null
         slug?: string | null
         network_connected?: boolean | null
+        preferences?: unknown
       } | null
     }
     if (!space?.id || !space.owner_profile_id) return { reason: 'tier_not_found' }
@@ -134,8 +136,9 @@ export async function createSpaceMembershipCheckout(
     if (wantsYear && !(Number.isFinite(annualAmount) && annualAmount > 0)) {
       return { reason: 'no_annual_price' }
     }
-    const amount = wantsYear ? annualAmount : monthlyAmount
-    if (!Number.isFinite(amount) || amount <= 0) return { reason: 'free_tier' } // a $0 tier takes no charge (v1 join path)
+    // The tier's own price. `amount`, below, is what the member is charged each period.
+    const price = wantsYear ? annualAmount : monthlyAmount
+    if (!Number.isFinite(price) || price <= 0) return { reason: 'free_tier' } // a $0 tier takes no charge (v1 join path)
 
     // Differential take-rate (ADR-811 §A): a membership the space brings itself is 0% (the hard promise);
     // one the collective sourced (referral / discovery) pays the space plan's NETWORK rate. Fail-safe:
@@ -148,8 +151,16 @@ export async function createSpaceMembershipCheckout(
     // A standalone (disconnected) Space has left the graph → no network-sourced revenue (ADR-811 §3), so
     // the source collapses to self and the fee is 0 regardless of any referral signal.
     const effective = effectiveOrderSource(source, space.network_connected)
-    const fee = await spaceTakeRateCents(amount, asSpacePlan(space.plan), effective, space.id) // self → 0, network → tier bps
+    const fee = await spaceTakeRateCents(price, asSpacePlan(space.plan), effective, space.id) // self → 0, network → tier bps
     const interval: 'month' | 'year' = wantsYear ? 'year' : tier.interval === 'year' ? 'year' : 'month'
+
+    // GUEST COVERS THE CARD FEE (LIVE-2472): the Space's own opt-in, and only once the card fee passes
+    // through to sellers. The member pays the tier price plus this line each period and the Space keeps
+    // the price. Frequency's fee above was worked on the tier price alone, never on the added line.
+    const guestFee = guestCardFeeApplies(space.preferences) ? guestCoversCardFeeCents(price) : 0
+    const amount = price + guestFee
+    // The line has to be seen before paying, and only the hosted page lists line items (./guest-card-fee.ts).
+    const ui: CheckoutUi = guestFee > 0 ? 'hosted' : requestedUi
 
     // The cadence rides in the metadata so the webhook's membership row can record it even if the
     // subscription is read before its items are expanded (lib/billing/space-subscriptions.ts).
@@ -162,6 +173,7 @@ export async function createSpaceMembershipCheckout(
       // A finder's fee is charged ONCE (ADR-1978): this mark tells the invoice webhook to drop it
       // after the first payment (./membership-finders-fee.ts). Absent on an own-audience join.
       ...(fee > 0 ? { [FINDERS_FEE_MARK]: '1' } : {}),
+      ...(guestFee > 0 ? { [GUEST_CARD_FEE_META]: String(guestFee) } : {}),
       ...(await checkoutGaMetadata()),
     }
     // STRIPE'S OWN RECEIPT, AS A BACKSTOP (LIVE-344). `receipt_email` is a payment-intent parameter
@@ -177,11 +189,25 @@ export async function createSpaceMembershipCheckout(
           quantity: 1,
           price_data: {
             currency: 'usd',
-            unit_amount: amount,
+            unit_amount: price,
             recurring: { interval },
             product_data: { name: `${tier.name ?? 'Membership'} (Space membership)` },
           },
         },
+        // Second, never first: readers that take the membership price read the first item.
+        ...(guestFee > 0
+          ? [
+              {
+                quantity: 1,
+                price_data: {
+                  currency: 'usd',
+                  unit_amount: guestFee,
+                  recurring: { interval },
+                  product_data: { name: GUEST_CARD_FEE_LINE },
+                },
+              },
+            ]
+          : []),
       ],
       // Connect destination charge on the subscription: fee stays with the platform, the rest
       // transfers to the space owner's connected account on every invoice.

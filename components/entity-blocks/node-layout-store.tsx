@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { NodeLayout } from '@/lib/entity-blocks/node-tree'
+import type { BuilderDevice } from '@/lib/builder/state'
 import type { BuilderLayout } from '@/lib/entity-blocks/rows-ops'
 import { saveSpaceGridLayout } from '@/app/(main)/spaces/[slug]/settings/profile/actions'
 import type { SpotlightCapReached } from '@/lib/spotlight/caps'
@@ -46,6 +47,14 @@ interface NodeLayoutStoreValue {
    *  Cleared whenever the selected node changes, like the live store's. */
   selectedItemIndex: number | null
   selectItem: (index: number | null) => void
+  /** The device the builder is previewing and editing for (PROG-E5D). Desktop unless the owner picks another
+   *  in the builder's device switcher, which only shows while SPACE_PAGE_DEVICE_OVERRIDES is on. Never saved. */
+  device: BuilderDevice
+  setDevice: (device: BuilderDevice) => void
+  /** Counts changes that replace words the page's in-place editors already hold (a Reset to desktop). Those
+   *  editors seed once and are not controlled, so the device preview remounts when this moves. */
+  previewEpoch: number
+  refreshPreview: () => void
   /** Fold a change over the freshest layout, repaint now, save debounced. */
   edit: (change: (layout: NodeLayout) => NodeLayout) => void
   undo: () => void
@@ -72,6 +81,9 @@ export function NodeLayoutProvider({ identity, save, children }: { identity?: st
   const [layout, setLayout] = useState<NodeLayout | null>(null)
   const [selectedNid, setSelectedNid] = useState<string | null>(null)
   const [selectedItemIndex, setSelectedItemIndex] = useState<number | null>(null)
+  const [device, setDevice] = useState<BuilderDevice>('desktop')
+  const [previewEpoch, setPreviewEpoch] = useState(0)
+  const refreshPreview = useCallback(() => setPreviewEpoch((n) => n + 1), [])
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +96,7 @@ export function NodeLayoutProvider({ identity, save, children }: { identity?: st
     setLayout(null)
     setSelectedNid(null)
     setSelectedItemIndex(null)
+    setDevice('desktop')
     setSaving(false)
     setDirty(false)
     setError(null)
@@ -211,7 +224,7 @@ export function NodeLayoutProvider({ identity, save, children }: { identity?: st
 
   return (
     <NodeLayoutCtx.Provider
-      value={{ seeded: layout !== null, layout, selectedNid, select, selectedItemIndex, selectItem, edit, undo, canUndo, seed, saving, dirty, error, capReached }}
+      value={{ seeded: layout !== null, layout, selectedNid, select, selectedItemIndex, selectItem, device, setDevice, previewEpoch, refreshPreview, edit, undo, canUndo, seed, saving, dirty, error, capReached }}
     >
       {children}
     </NodeLayoutCtx.Provider>

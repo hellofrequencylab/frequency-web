@@ -438,6 +438,8 @@ interface SpaceLayoutRailData {
   nodeLayout?: NodeLayout
   /** The Space id the live-collaboration channel is named for. Present only while EDITOR_COLLAB is on. */
   collabEntityId?: string
+  /** True only while SPACE_PAGE_DEVICE_OVERRIDES is on with the node document: the builder shows its device switcher. */
+  deviceSettings?: boolean
   /** The pinned Top Hero's current values (operator overrides, else the Space's brand name / tagline), so the
    *  fixed hero editor opens showing what is on the page. Serializable (plain strings). */
   hero: HeroEditorValues
@@ -509,6 +511,7 @@ async function buildLayoutData(space: ResolvedSpaceRow, canManage: boolean): Pro
     // The pinned Top Hero seed: operator overrides atop the Space's brand name / tagline (pure; buildHero).
     ...(nodePath ? { nodeLayout: ownerNodeLayout(saved) } : {}),
     ...(nodePath && envFlag('EDITOR_COLLAB') ? { collabEntityId: space.id } : {}),
+    ...(nodePath && envFlag('SPACE_PAGE_DEVICE_OVERRIDES') ? { deviceSettings: true } : {}),
     hero: buildHero(space),
   }
 }
