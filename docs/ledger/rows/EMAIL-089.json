@@ -1,0 +1,10 @@
+{
+  "id": "EMAIL-089",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29: lib/analytics/funnel-steps.ts names FUNNEL_STEPS (landing, cookie_choice, signup, first_action, return) on fixed first-party events: funnel.landing, funnel.cookie_choice, account.created, funnel.first_action, funnel.return. The four funnel.* names sit in FIRST_PARTY_ONLY_EVENTS, so no pixel gets one. Landing is one cookie-free, storage-free count per outside arrival by a signed-out visitor (components/analytics/funnel-landing.tsx in the root layout); the cookie banner reports granted or denied under the same page-load key; both post to the quick builders' sink (no new function). First action is recorded in track() once per member on the first circle.joined, event.rsvp, practice.adopted or featurebuilder.finished. Return is recorded by /api/track once per member on a page view from the day after sign-up to day 30. Admin Insights, Engagement tab, shows the five totals with no inferred conversion rate."
+  }
+}

@@ -1,9 +1,9 @@
 import 'server-only'
-import { getDealTitles } from '@/lib/crm/pipeline'
+import { getDealTitles, listOpenDealCloseDates } from '@/lib/crm/pipeline'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { dealHref } from '@/lib/crm/deal-href'
 import { listTasksWithShared } from './shared-tasks'
-import { dueTasksInWindow, type PlanDueTask } from './due-dates'
+import { dealClosesInWindow, dueTasksInWindow, type PlanDueTask } from './due-dates'
 import type { CalendarEvent } from './item'
 
 // TASK DUE DATES IO (ADR-1386 P4). Service-role crm_tasks behind a staff-gated caller, plus the
@@ -33,7 +33,24 @@ export async function listDueDateItems(
       dealHref: deal?.href ?? null,
     }
   })
-  return dueTasksInWindow(due, fromDay, toDay)
+  return [...dueTasksInWindow(due, fromDay, toDay), ...(await listDealCloseItems(spaceId, fromDay, toDay))]
+}
+
+/** EXPECTED CLOSE DATES (SCAN-1384): each open deal of THIS Space paints a "Close" chip on the day
+ *  its expected_close_date names, beside the to-dos. FAIL-SAFE: no chips on any error. */
+async function listDealCloseItems(spaceId: string, fromDay: string, toDay: string): Promise<CalendarEvent[]> {
+  try {
+    const closes = await listOpenDealCloseDates(spaceId, fromDay, toDay)
+    if (closes.length === 0) return []
+    const [space, rootId] = await Promise.all([getSpaceById(spaceId), loadRootSpaceId()])
+    return dealClosesInWindow(
+      closes.map((d) => ({ id: d.id, title: d.title, expectedCloseDate: d.expectedCloseDate, href: space ? dealHref(d.id, space, rootId ?? null) : null })),
+      fromDay,
+      toDay,
+    )
+  } catch {
+    return []
+  }
 }
 
 /** This Space's deals by id: title + where each opens. FAIL-SAFE: an empty map on any error. */

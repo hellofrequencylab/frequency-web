@@ -1,0 +1,14 @@
+{
+  "id": "FH-028S",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const s=require(\"fs\").readFileSync(\"docs/hunts/PARTNER-AGREEMENT.md\",\"utf8\");process.exit(/APPROVED BY OWNER/.test(s)?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nOwner sign-off 2026-11-29 (thread Finish the open Hunts rows): Daniel wrote \"I approve FH-028S, FH-023, FH-035 and FH-045 as drafted.\" docs/hunts/PARTNER-AGREEMENT.md now carries the approval with his words and the date. What that is not: no operator has been walked through the terms, counsel has not reviewed them, and the four questions at the bottom of the page are unanswered. Those moved to FH-028T and gate turning the partner switch on."
+  }
+}

@@ -1,7 +1,9 @@
 'use client'
 
 // The Expedition team panel on the Trail page (FH-043S). The server reads the caller's own team (a name,
-// a state, a member count, never a roster) and every tap goes through the actions in
+// a state, a member count) and, since FH-043T, its roster as first names only (owner ruling 2026-11-18)
+// and the caller's own share of each team reward. No surname, handle or profile link ever reaches this
+// component, and only a member of the team is sent the roster. Every tap goes through the actions in
 // app/(main)/hunts/[slug]/play/team-actions.ts, which derive the caller themselves. The invite code is
 // shown once, right after the team is formed, because only its hash is kept.
 import Link from 'next/link'
@@ -27,6 +29,10 @@ type TeamPanelTeam = {
   captain: boolean
   size: number
   stopsDone: number | null
+  /** First names only, longest-standing first. Null or absent when the roster could not be read whole. */
+  roster?: { firstName: string; captain: boolean; you: boolean }[] | null
+  /** The caller's own units of each reward the team was awarded. */
+  awards?: { title: string; units: number }[]
 }
 
 function Status({ state }: { state: TeamActionState }) {
@@ -125,6 +131,27 @@ export function TeamPanel({ slug, team, joinTeamId }: { slug: string; team: Team
       {team ? (
         <>
           <p className="text-body-sm text-muted">{stateLine(team)}</p>
+          {team.roster && team.roster.length > 0 ? (
+            <ul aria-label="Your team" className="flex flex-wrap gap-1.5">
+              {team.roster.map((m, i) => (
+                <li key={`${i}-${m.firstName}`} className="rounded-pill border border-border px-2.5 py-0.5 text-meta text-text">
+                  {m.firstName}
+                  {m.you ? ' (you)' : ''}
+                  {m.captain ? ', captain' : ''}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {team.awards && team.awards.length > 0 ? (
+            <ul aria-label="Your team rewards" className="space-y-1 text-body-sm text-text">
+              {team.awards.map((a) => (
+                <li key={a.title}>
+                  {a.title}
+                  {a.units > 1 ? ` (${a.units})` : ''}: yours from the team.
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {team.state === 'forming' && team.captain ? (
             <TeamButton slug={slug} teamId={team.teamId} act={lockTeamAction} label="Lock the roster" busy="Locking" variant="primary" />
           ) : null}

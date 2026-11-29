@@ -29,7 +29,8 @@ export const dynamic = 'force-dynamic'
 // a locked stop shows its position, an open stop shows its clue without the place, and a visited
 // stop shows both. The current stop's optional hint requires an explicit request. The map (FH-016T)
 // gets pins for visited stops only: the loader asks for credited stops and `visitedPins` drops the rest.
-// The team panel (FH-043S) shows the caller's own Expedition team, never a roster; a team member confirms
+// The team panel (FH-043S) shows the caller's own Expedition team, with its roster as first names only
+// (FH-043T, owner ruling 2026-11-18) and the caller's own team rewards; a team member confirms
 // stops for the team's one run, so the solo confirm form steps aside while they are on a team.
 // The finale panel (FH-031S) shows a Trail's host Event from the Events tables: places left, the
 // player's own seat or why there is none, and a link to the Event. It never claims or holds a seat.
@@ -154,7 +155,7 @@ export default async function PlayPage({ params, searchParams }: {
         {teamsOpen && (
           <TeamPanel
             slug={slug}
-            team={team && team.state !== 'disbanded' ? { teamId: team.teamId, name: team.name, state: team.state, captain: team.captain, size: team.size, stopsDone: team.stopsDone } : null}
+            team={team && team.state !== 'disbanded' ? { teamId: team.teamId, name: team.name, state: team.state, captain: team.captain, size: team.size, stopsDone: team.stopsDone, roster: team.roster, awards: team.awards } : null}
             joinTeamId={joinTeamId}
           />
         )}

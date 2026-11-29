@@ -4,13 +4,17 @@
  * Hunt, the placement and the caller's own membership fresh, and only then calls the database, which
  * decides again under its own locks (supabase/migrations/20270346082000_hunt_teams_editions.sql).
  *
- *   myTeam(actorId, slug)              the caller's own team on a Trail: its state and size, never a roster
- *   myTeamPanel(actorId, slug)         the same, plus the team run's stop count, for the Trail page
+ *   myTeam(actorId, slug)              the caller's own team on a Trail: its state and size
+ *   myTeamPanel(actorId, slug)         the same, plus the team run's stop count, the roster as first names
+ *                                      and the caller's own share of each team reward, for the Trail page
+ *   shareTeamReward(actorId, runId, reward)   split a granted reward across the team whose run earned it
  *   startTeam / joinMyTeam / lockMyTeam / leaveMyTeam   the roster commands
  *   openTeamClaim(actorId, code, now)  the scan landing: a claim token bound to the team's run and the stop
  *   claimAsTeamMember(actorId, input)  a member credits a stop on the team's run (typed, or a scan with its token)
  *
- * Nothing here returns another member's name or traversal: docs/hunts/ROLE-MATRIX.md has no roster view.
+ * A member reads their own team's roster as first names only (owner ruling 2026-11-18,
+ * docs/hunts/ROLE-MATRIX.md). Nothing here returns a surname, a profile id, a handle or anyone's
+ * traversal, and nobody outside the team reads the roster at all.
  * Dark: every function answers `disabled` until HUNTS_TEAMS_ENABLED (which needs HUNTS_CLAIMS_ENABLED) is on.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -22,7 +26,7 @@ import { evaluate, validateGraph } from './graph'
 import { issueClaimToken, verifyClaimToken } from './placement'
 import { loadPublishedTrail } from './run-store'
 import { huntRpc, loadUniquePlacementMission } from './staff-store'
-import { applyTeamClaim, createTeam, joinTeam, leaveTeam, lockTeam, type TeamResult } from './teams'
+import { allocateTeamAward, applyTeamClaim, createTeam, joinTeam, leaveTeam, lockTeam, rosterFirstName, teamAwardUnits, type TeamResult } from './teams'
 
 // eslint-disable-next-line no-restricted-syntax -- the hunt tables are not in the generated types yet (ADR-246 exception)
 const db = () => createAdminClient() as unknown as SupabaseClient
@@ -87,15 +91,76 @@ export async function myTeam(actorId: string, slug: string): Promise<MyTeam | nu
   return hunt ? loadMyTeam(client, actorId, hunt.id) : null
 }
 
+type RosterEntry = { firstName: string; captain: boolean; you: boolean }
+type MyAward = { title: string; units: number }
+
+/** The team's active members as first names, longest-standing first. Null when a read fails or is cut short. */
+async function teamRoster(client: SupabaseClient, teamId: string, actorId: string): Promise<RosterEntry[] | null> {
+  const members = await client.from('hunt_team_members').select('profile_id, role, joined_at', { count: 'exact' }).eq('team_id', teamId).is('left_at', null)
+  const rows = members.data as { profile_id: string; role: string; joined_at: string }[] | null
+  if (members.error || !Array.isArray(rows) || members.count !== rows.length) return null
+  const names = await client.from('profiles').select('id, display_name').in('id', rows.map((r) => r.profile_id))
+  if (names.error || !Array.isArray(names.data)) return null
+  const byId = new Map((names.data as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name]))
+  return [...rows]
+    .sort((a, b) => (a.joined_at < b.joined_at ? -1 : a.joined_at > b.joined_at ? 1 : a.profile_id < b.profile_id ? -1 : 1))
+    .map((r) => ({ firstName: rosterFirstName(byId.get(r.profile_id)), captain: r.role === 'captain', you: r.profile_id === actorId }))
+}
+
+/** The caller's own units of each reward their team was awarded. Their row only; a failed read is none. */
+async function myTeamAwards(client: SupabaseClient, team: Pick<MyTeam, 'teamId' | 'huntId' | 'versionId'>, actorId: string): Promise<MyAward[]> {
+  const mine = await client.from('hunt_team_awards').select('award_key, units').eq('team_id', team.teamId).eq('profile_id', actorId)
+  const held = mine.error || !Array.isArray(mine.data) ? [] : (mine.data as { award_key: string; units: number }[]).filter((a) => a.units > 0)
+  if (held.length === 0) return []
+  const rewards = await client.from('hunt_rewards').select('reward_key, title').eq('hunt_id', team.huntId).eq('version_id', team.versionId).in('reward_key', held.map((a) => a.award_key))
+  if (rewards.error || !Array.isArray(rewards.data)) return []
+  const titles = new Map((rewards.data as { reward_key: string; title: string }[]).map((r) => [r.reward_key, r.title]))
+  return held.flatMap((a) => (titles.has(a.award_key) ? [{ title: titles.get(a.award_key) as string, units: a.units }] : []))
+}
+
 /**
  * The Trail page's team panel (FH-043S): the caller's own team plus the team run's credited stop count
- * once the roster is locked (null while forming, or when the read is incomplete). Never a roster.
+ * once the roster is locked (null while forming, or when the read is incomplete). FH-043T adds the
+ * roster as first names (null when it could not be read whole) and the caller's own team rewards.
  */
-export async function myTeamPanel(actorId: string, slug: string): Promise<(MyTeam & { stopsDone: number | null }) | null> {
+export async function myTeamPanel(actorId: string, slug: string): Promise<(MyTeam & { stopsDone: number | null; roster: RosterEntry[] | null; awards: MyAward[] }) | null> {
   const team = await myTeam(actorId, slug)
   if (!team) return null
-  const progress = team.state === 'locked' && team.runId ? await teamProgress(db(), team.runId) : null
-  return { ...team, stopsDone: progress ? progress.credits.length : null }
+  const client = db()
+  const [progress, roster, awards] = await Promise.all([
+    team.state === 'locked' && team.runId ? teamProgress(client, team.runId) : null,
+    team.state === 'disbanded' ? null : teamRoster(client, team.teamId, actorId),
+    team.state === 'locked' ? myTeamAwards(client, team, actorId) : [],
+  ])
+  return { ...team, stopsDone: progress ? progress.credits.length : null, roster, awards }
+}
+
+type TeamShare = { shared: false } | { shared: true; units: number; mine: number; replayed: boolean }
+
+/**
+ * FH-043T: where a team reward lands. Called after `hunt_reward_grant` answered for `runId`; when that
+ * run is a locked team's, the reward is split through `hunt_team_award_allocate` by the owner's rule
+ * (`teamAwardUnits`). Written once per team and reward: a second call, by any member, reads the first
+ * split. A run that is nobody's team run shares nothing, and neither does a caller who is not on the
+ * roster (the database answers `not_on_team`).
+ */
+export async function shareTeamReward(actorId: string, runId: string, reward: { key: string; kind: string }): Promise<TeamShare> {
+  if (!huntSwitchOn('teams')) return { shared: false }
+  const client = db()
+  const { data, error } = await client.from('hunt_teams').select('id, state').eq('run_id', runId).maybeSingle()
+  const team = error ? null : (data as { id: string; state: string } | null)
+  if (!team || team.state !== 'locked') return { shared: false }
+  const roster = await client.from('hunt_team_members').select('profile_id', { count: 'exact', head: true }).eq('team_id', team.id).is('left_at', null)
+  if (roster.error || roster.count === null || roster.count < 1) throw new Error('hunt_team_members read failed')
+  const units = teamAwardUnits(reward.kind, roster.count)
+  const out = await allocateTeamAward(huntRpc(), { actorId, teamId: team.id, awardKey: reward.key, units })
+  if (out.result !== 'allocated') return { shared: false }
+  return {
+    shared: true,
+    units: out.shares.reduce((sum, s) => sum + s.units, 0),
+    mine: out.shares.find((s) => s.profileId === actorId)?.units ?? 0,
+    replayed: out.replayed,
+  }
 }
 
 /**

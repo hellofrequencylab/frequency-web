@@ -16,6 +16,9 @@ interface Row {
 let row: Row
 const conversations: { email: string }[] = []
 let conversationThrows = false
+// EMAIL-073: what the consent gate was asked and which headers each message carried.
+const purposes: string[] = []
+const headersSeen: (Record<string, string> | undefined)[] = []
 
 vi.mock('@/lib/spaces/store', () => ({
   getSpaceById: async (id: string) => ({
@@ -43,7 +46,7 @@ vi.mock('@/lib/spaces/counted-meters', () => ({
   checkCampaignMonthMeter: async () => ({ ok: true }),
 }))
 vi.mock('@/lib/crm/contact-consent', () => ({
-  canEmailContact: async () => ({ allowed: true }),
+  canEmailContact: async (_email: string, purpose: string) => { purposes.push(purpose); return { allowed: true } },
 }))
 vi.mock('@/lib/comms/contact-preferences', () => ({
   isContactTopicMuted: async () => false,
@@ -55,9 +58,10 @@ vi.mock('@/lib/unsubscribe-tokens', () => ({
   buildSpaceUnsubscribeUrl: ({ email }: { email: string }) => `https://example.test/u/${email}`,
 }))
 vi.mock('@/lib/comms/conversation-compose', () => ({
-  startConversationMessage: async (input: { email: string }) => {
+  startConversationMessage: async (input: { email: string; extraHeaders?: Record<string, string> }) => {
     await new Promise((r) => setTimeout(r, 5))
     if (conversationThrows) throw new Error('compose down')
+    headersSeen.push(input.extraHeaders)
     conversations.push({ email: input.email })
     return true
   },
@@ -118,6 +122,8 @@ beforeEach(() => {
   row = { status: 'draft', sending_started_at: null }
   conversations.length = 0
   conversationThrows = false
+  purposes.length = 0
+  headersSeen.length = 0
 })
 
 describe('sendSpaceEmailDraftAsConversations claims the draft before it sends (LIVE-2346)', () => {
@@ -169,3 +175,25 @@ describe('sendSpaceEmailDraftAsConversations claims the draft before it sends (L
     expect(row).toMatchObject({ status: 'failed', sending_started_at: null })
   })
 })
+
+describe('a send to many people is bulk mail (EMAIL-073)', () => {
+  const many = Array.from({ length: 6 }, (_, i) => ({ email: `p${i}@b.com` }))
+
+  it('a handful of people stays a personal note: transactional consent, no list headers', async () => {
+    await send()
+    expect(purposes).toEqual(['transactional', 'transactional'])
+    expect(headersSeen).toEqual([undefined, undefined])
+  })
+
+  it('past the personal limit every copy needs the marketing yes and carries one-click unsubscribe', async () => {
+    const res = await sendSpaceEmailDraftAsConversations('space-A', 'draft-1', many)
+    expect(res).toEqual({ data: { recipientCount: 6, skippedCount: 0 } })
+    expect(purposes).toEqual(Array(6).fill('marketing'))
+    expect(headersSeen).toHaveLength(6)
+    for (const [i, h] of headersSeen.entries()) {
+      expect(h?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
+      expect(h?.['List-Unsubscribe']).toContain(`p${i}@b.com`)
+    }
+  })
+})
+

@@ -1,0 +1,10 @@
+{
+  "id": "EMAIL-088",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29: lib/crm/send-history.ts merges four logs for one address (outreach_sends with the campaign subject, nurture_enrollments with the sequence name, lifecycle_send_log through the lifecycle registry, launch_email_log through the person's launches) into one list, newest first, each line with what went out, why they got it, its status and how it stops; a cap reservation for a send that has its own line is not listed twice. lib/crm/person.ts loadSendHistory reads them (read only, no migration) and names any log it could not read. The admin contact page (/admin/crm/contacts/[id]) renders it for a lead, who used to land on the CRM home with nothing, and for a member with ?sends=1; the Contacts roster rows link to it as Emails sent. A member still forwards to the inline CRM view by default (ADR-459)."
+  }
+}
