@@ -456,7 +456,7 @@ export async function startPlanFromPlaybook(slug: string, playbookId: string): P
   if (!editor) return fail('You do not have access to this calendar.')
   const books = await listPlaybooks(editor.spaceId)
   const book = books.find((b) => b.id === playbookId)
-  if (!book) return fail('That playbook is gone.')
+  if (!book) return fail('That template is gone.')
   const seed = copyPlaybookToPlan(book)
   const created = await saveSpacePlan(slug, null, { title: seed.title, notes: seed.notes, playbookId: book.id })
   if (isError(created)) return created
