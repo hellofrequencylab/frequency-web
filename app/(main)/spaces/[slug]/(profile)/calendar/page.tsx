@@ -26,6 +26,7 @@ import { cookies } from 'next/headers'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
 import { CalendarSuite } from '@/components/calendar-suite/calendar-suite'
 import { SuiteFullscreen } from '@/components/calendar-suite/suite-fullscreen'
+import dynamic from 'next/dynamic'
 import { CalendarAudienceToggle } from '@/components/calendar-suite/audience-toggle'
 import { CALENDAR_NAME } from '@/lib/calendar/name'
 
@@ -136,6 +137,7 @@ export default async function SpaceCalendarPage({
       <>
         <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
         <div data-calendar-admin-view>
+          <ConsoleSheet />
           <SuiteFullscreen label={`${brandName} calendar`}>
             <CalendarSuite {...loaded.suite} home="tab" />
           </SuiteFullscreen>
@@ -216,6 +218,9 @@ export default async function SpaceCalendarPage({
     </>
   )
 }
+
+// The suite's console stylesheet, loaded only when the Admin view renders (LIVE-2570).
+const ConsoleSheet = dynamic(() => import('@/components/calendar-suite/console-sheet'))
 
 const PUBLIC_VIEW = 'guest'
 

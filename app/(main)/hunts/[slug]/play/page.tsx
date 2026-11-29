@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Check, Lock, MapPin } from 'lucide-react'
 import { getMyProfileId } from '@/lib/auth'
 import { ClaimStopForm } from '@/components/hunts/claim-stop-form'
+import { EarlierEdition } from '@/components/hunts/earlier-edition'
 import { FinalePanel } from '@/components/hunts/finale-panel'
 import { HuntFundraising } from '@/components/hunts/hunt-fundraising'
 import { HuntPlayerSafety } from '@/components/hunts/moderation-screens'
@@ -14,6 +15,7 @@ import { VisitedStopsMap } from '@/components/hunts/visited-stops-map'
 import { FocusTemplate } from '@/components/templates'
 import { buttonClasses } from '@/components/ui/button'
 import { CLOSED_STOP_MESSAGE } from '@/lib/hunts/closures'
+import { findEarlierRunId, loadRunRecord, readOldGrants } from '@/lib/hunts/edition-store'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { projectForPlayer, visitedPins } from '@/lib/hunts/player'
 import { loadRallyFinale } from '@/lib/hunts/rally-finale-store'
@@ -27,10 +29,14 @@ export const dynamic = 'force-dynamic'
 // a locked stop shows its position, an open stop shows its clue without the place, and a visited
 // stop shows both. The current stop's optional hint requires an explicit request. The map (FH-016T)
 // gets pins for visited stops only: the loader asks for credited stops and `visitedPins` drops the rest.
-// The team panel (FH-043S) shows the caller's own Expedition team, never a roster; a team member confirms
+// The team panel (FH-043S) shows the caller's own Expedition team, with its roster as first names only
+// (FH-043T, owner ruling 2026-11-18) and the caller's own team rewards; a team member confirms
 // stops for the team's one run, so the solo confirm form steps aside while they are on a team.
 // The finale panel (FH-031S) shows a Trail's host Event from the Events tables: places left, the
 // player's own seat or why there is none, and a link to the Event. It never claims or holds a seat.
+// The earlier-edition block (FH-044T) shows the player's run on an edition a release replaced, read by
+// its own edition's rules (loadRunRecord), and the rewards they earned before the current one. Counts
+// and reward titles only. A failed read shows no block.
 // A stop whose place is closed right now (FH-030S: a revoked code, a venue that left) says so plainly.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -75,6 +81,20 @@ export default async function PlayPage({ params, searchParams }: {
   const canConfirm = huntSwitchOn('claims') && view.canClaim && run?.state === 'active' && !team
   // A failed finale read shows no panel rather than a wrong seat; the Event page stays the authority.
   const finale = run ? await loadRallyFinale(run.runId, profileId, new Date().toISOString()).catch(() => null) : null
+  const [earlierRecord, oldGrants] = await Promise.all([
+    findEarlierRunId(profileId, trail.huntId, trail.versionId).then((id) => (id ? loadRunRecord(profileId, id) : null)).catch(() => null),
+    readOldGrants(profileId, trail.huntId).catch(() => []),
+  ])
+  const earlierRun = earlierRecord
+    ? {
+        standing: earlierRecord.standing,
+        editionNo: earlierRecord.editionNo,
+        editionLabel: earlierRecord.editionLabel,
+        graceEndsAt: earlierRecord.graceEndsAt,
+        stopsDone: earlierRecord.credits.length,
+        stopsTotal: earlierRecord.graph.missions.length,
+      }
+    : null
 
   return (
     <FocusTemplate
@@ -122,6 +142,7 @@ export default async function PlayPage({ params, searchParams }: {
         <VisitedStops stops={view.stops} />
         <TrailStoreLinks links={await loadTrailStoreLinks(trail.huntId)} />
         <VisitedStopsMap pins={pins} />
+        <EarlierEdition run={earlierRun} grants={oldGrants} />
         {canConfirm && (
           <div className="space-y-3">
             {/* The scanner (components/scan/scanner.tsx) only navigates: a Trail code lands on the confirm step. */}
@@ -134,7 +155,7 @@ export default async function PlayPage({ params, searchParams }: {
         {teamsOpen && (
           <TeamPanel
             slug={slug}
-            team={team && team.state !== 'disbanded' ? { teamId: team.teamId, name: team.name, state: team.state, captain: team.captain, size: team.size, stopsDone: team.stopsDone } : null}
+            team={team && team.state !== 'disbanded' ? { teamId: team.teamId, name: team.name, state: team.state, captain: team.captain, size: team.size, stopsDone: team.stopsDone, roster: team.roster, awards: team.awards } : null}
             joinTeamId={joinTeamId}
           />
         )}

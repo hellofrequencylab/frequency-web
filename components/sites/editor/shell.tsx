@@ -812,7 +812,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const themeFonts = String(canvasVars['--th-display' as keyof React.CSSProperties] ?? '').split(',')[0].replaceAll("'", '')
   const bodyFont = String(canvasVars['--th-body' as keyof React.CSSProperties] ?? '').split(',')[0].replaceAll("'", '')
   const spaceAccent = brandAccent && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(brandAccent) ? brandAccent : null
-  const changeThemeButton = <button type="button" className={k('we-row')} onClick={() => setModal('theme')}><span>Change theme<small>Now wearing {WEBSITE_THEME_LABEL[draft.theme]}. See every theme and its starter kits.</small></span></button>
+  const changeThemeButton = <button type="button" className={k('we-row')} onClick={() => setModal('theme')}><span className={FQ_EDITOR ? 't' : undefined}>Change theme<small>Now wearing {WEBSITE_THEME_LABEL[draft.theme]}. See every theme and its starter kits.</small></span></button>
   const draftsPanel = <ThemeDraftsPanel themes={SITE_THEMES} drafts={draftList} activeId={activeDraftId} liveId={liveDraftId} editorTheme={(id) => EDITOR_THEME[id]} error={draftError}
     onSwitch={(id) => changeDrafts(switchThemeDraft(draft, id), 'Theme draft', 'Showing this theme draft')}
     onAdd={(theme, label, from) => changeDrafts(addThemeDraft(draft, theme, label, from), 'New theme draft', 'Theme draft added')}

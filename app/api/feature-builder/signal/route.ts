@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { track } from '@/lib/analytics/track'
 import { featureSignalKey, parseFeatureSignalBody } from '@/lib/feature-builder/signal'
+import { funnelSignalKey, parseFunnelSignalBody } from '@/lib/analytics/funnel-steps'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
 
@@ -22,6 +23,14 @@ export async function POST(req: NextRequest) {
   if (!text || text.length > MAX_BODY) return ok()
   let raw: unknown
   try { raw = JSON.parse(text) } catch { return ok() }
+  // THE ACQUISITION FUNNEL'S TWO ANONYMOUS STEPS (EMAIL-089) share this door: a route of their own is a new
+  // function and the deploy sits at its size line. Same rules: a closed body, an exactly-once key, and never a
+  // pixel (track() refuses to mirror a funnel.* event whatever is passed here).
+  const funnel = parseFunnelSignalBody(raw)
+  if (funnel) {
+    await track(funnel.event, funnel.props, null, { idempotencyKey: funnelSignalKey(funnel), mirrorGa: false })
+    return ok()
+  }
   const body = parseFeatureSignalBody(raw)
   if (!body) return ok()
   const mirrorGa = await requestGoogleAllowed()
