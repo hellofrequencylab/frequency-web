@@ -10,7 +10,7 @@ import type { SpacePlan } from './plans'
 export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
-export const PLANS_VIEWS = ['board', 'list', 'templates'] as const
+const PLANS_VIEWS = ['board', 'list', 'templates'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
 /** The view a link asked for, else the Board. */
