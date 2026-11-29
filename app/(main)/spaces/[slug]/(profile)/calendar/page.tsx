@@ -24,10 +24,8 @@ import { calendarViewCookieName, firstSearchParam } from '@/lib/calendar/admin-v
 import { asksForPublicCalendar, audienceHref } from '@/lib/calendar/audience'
 import { cookies } from 'next/headers'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
-import { CalendarSuite } from '@/components/calendar-suite/calendar-suite'
-import { SuiteFullscreen } from '@/components/calendar-suite/suite-fullscreen'
+import { SpaceCalendarViews } from '@/components/calendar-suite/space-calendar-views'
 import dynamic from 'next/dynamic'
-import { CalendarAudienceToggle } from '@/components/calendar-suite/audience-toggle'
 import { CALENDAR_NAME } from '@/lib/calendar/name'
 
 // THE MERGED CALENDAR AND EVENTS PAGE (Events EC2, ADR-1385, ADR-1464, ADR-1467; merged by
@@ -112,40 +110,6 @@ export default async function SpaceCalendarPage({
     redirect(plan ? `${audienceHref(slug, 'team')}?plan=${encodeURIComponent(plan)}` : audienceHref(slug, 'team'))
   }
 
-  // ── ADMIN VIEW (owner 2026-11-29: "Public / Admin View on space. Admin can view all events / hide them
-  // to see what it looks like to the public.") ─────────────────────────────────────────────────────────
-  //
-  // A viewer who may run this Space's events opens the tab on the team calendar itself: the same suite
-  // the console draws, read through the same loader (lib/calendar/team-suite.ts), so every event, Pencil,
-  // Plan and private date is on it and editable where the console would let them edit. "Public view"
-  // (`?as=public`) hides all of that and shows exactly what a visitor sees. Fullscreen lifts the same
-  // calendar over the whole window. Everyone else only ever gets the public calendar below.
-  if (adminAllowed && !asksForPublicCalendar(query)) {
-    const jar = await cookies()
-    const [loaded, upcomingRows] = await Promise.all([
-      loadTeamCalendarSuite(space, {
-        canManage,
-        initialYear,
-        initialMonth1,
-        initialView: jar.get(calendarViewCookieName(slug))?.value ?? null,
-        returnPath: `/spaces/${slug}/calendar`,
-        now,
-      }),
-      loadSpaceUpcomingFeed(space.id, dayInZone(now, space.timeZone)),
-    ])
-    return (
-      <>
-        <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
-        <div data-calendar-admin-view>
-          <ConsoleSheet />
-          <SuiteFullscreen label={`${brandName} calendar`}>
-            <CalendarSuite {...loaded.suite} home="tab" />
-          </SuiteFullscreen>
-        </div>
-      </>
-    )
-  }
-
   const grid = monthGridWindow(initialYear, initialMonth1)
   // THE BAND'S FLOOR IS THE SPACE'S OWN DAY (LIVE-520), never UTC's. `starts_at` holds the wall
   // clock as UTC parts, so a UTC floor drops tonight's 7 PM gathering from 5 PM Pacific onward --
@@ -190,30 +154,60 @@ export default async function SpaceCalendarPage({
   const skyMarkers = skyOn ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
 
 
+  const publicCalendar = (
+    <CalendarWorkspace
+      slug={slug}
+      brandName={brandName}
+      showTeamLink={adminAllowed}
+      initialYear={initialYear}
+      initialMonth1={initialMonth1}
+      monthPinned={monthPinned}
+      guestEvents={guestEvents}
+      guestFirstUse={feed.isFirstUse}
+      subscribe={subscribe}
+      upcoming={upcoming}
+      memberLayers={memberLayers}
+      skyMarkers={skyMarkers}
+      loadGuestMonth={loadSpaceCalendarMonth.bind(null, slug)}
+    />
+  )
+
+  if (!adminAllowed) {
+    return (
+      <>
+        <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
+        {publicCalendar}
+      </>
+    )
+  }
+
+  // ── ADMIN VIEW AND PUBLIC VIEW, ON THIS PAGE (owner 2026-11-29: "Public / Admin View on space. Admin can
+  // view all events / hide them to see what it looks like to the public", "The Admin / Public view should
+  // not change pages, just views on that page") ────────────────────────────────────────────────────────
+  //
+  // A viewer who may run this Space's events gets both calendars, loaded here, and one switch that flips
+  // between them in place. Admin view is the team calendar itself: the same suite the console draws, read
+  // through the same loader (lib/calendar/team-suite.ts), so every event, Pencil, Plan and private date is
+  // on it and editable where the console would let them edit, with Fullscreen lifting that same calendar
+  // over the whole window. Public view is exactly what a visitor sees. `?as=public` opens on Public view.
+  const jar = await cookies()
+  const loaded = await loadTeamCalendarSuite(space, {
+    canManage,
+    initialYear,
+    initialMonth1,
+    initialView: jar.get(calendarViewCookieName(slug))?.value ?? null,
+    returnPath: `/spaces/${slug}/calendar`,
+    now,
+  })
   return (
     <>
       <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
-      {/* An admin looking at the public view gets the switch back to the Admin view. */}
-      {adminAllowed ? (
-        <div data-calendar-public-preview className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-body-sm text-muted">This is what the public sees.</p>
-          <CalendarAudienceToggle slug={slug} audience="public" home="tab" />
-        </div>
-      ) : null}
-      <CalendarWorkspace
-        slug={slug}
-        brandName={brandName}
-        showTeamLink={adminAllowed}
-        initialYear={initialYear}
-        initialMonth1={initialMonth1}
-        monthPinned={monthPinned}
-        guestEvents={guestEvents}
-        guestFirstUse={feed.isFirstUse}
-        subscribe={subscribe}
-        upcoming={upcoming}
-        memberLayers={memberLayers}
-        skyMarkers={skyMarkers}
-        loadGuestMonth={loadSpaceCalendarMonth.bind(null, slug)}
+      <ConsoleSheet />
+      <SpaceCalendarViews
+        suite={loaded.suite}
+        publicView={publicCalendar}
+        initial={asksForPublicCalendar(query) ? 'public' : 'admin'}
+        label={`${brandName} calendar`}
       />
     </>
   )

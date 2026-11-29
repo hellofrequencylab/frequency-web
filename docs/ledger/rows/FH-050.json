@@ -1,0 +1,19 @@
+{
+  "id": "FH-050",
+  "title": "Hunts FH-050: Mark a run finished when its finish rule is met",
+  "lane": "program",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "closed": "2026-11-29",
+  "source": {
+    "file": "lib/hunts/run-finish.ts",
+    "ref": "Found 2026-11-29 while re-testing FH-047T: hunt_runs.state allows completed and no code path or migration ever wrote it."
+  },
+  "detail": "Nothing set a run to completed, so a reward whose rule is a finished run (hunt_reward_grant), the finale and the sponsor milestone could not be reached; the Trail page only worked out 'You finished' from the graph. DONE 2026-11-29: finishRunIfDone (lib/hunts/run-finish.ts) reads the run's own edition and credited stops, uses the claim door's evaluator, and moves the run from active to completed once, with a run_completed audit row and a call to settleSponsorMilestone (FH-047T item 3). Called after a credit on the player door (claim-store.ts) and the team door (team-store.ts), and on the Trail page for a finished Trail whose run is still active. Fails shut on any read it cannot trust. No SQL. Owner ruling 2026-11-29 'Finished, keep collecting stops' (ADR-1992): the keep-collecting half needs a database change and is FH-050S. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'const fs=require(\"node:fs\");const r=(f)=>fs.readFileSync(f,\"utf8\");process.exit(/state: .completed./.test(r(\"lib/hunts/run-finish.ts\"))&&/finishRunIfDone\\(/.test(r(\"lib/hunts/claim-store.ts\"))&&/finishRunIfDone\\(/.test(r(\"lib/hunts/team-store.ts\"))?0:1)'"
+  },
+  "wave": "W7"
+}
