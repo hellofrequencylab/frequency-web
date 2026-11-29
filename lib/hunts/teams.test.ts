@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   TEAM_LIMITS, allocateAward, allocateTeamAward, applyTeamClaim, createTeam, inviteHash, joinTeam, leaveTeam, lockTeam,
-  newInviteCode, nextCaptain, teamMessage, type RosterMember,
+  newInviteCode, nextCaptain, rosterFirstName, teamAwardUnits, teamMessage, teamRewardLine, type RosterMember,
 } from './teams'
 
 const roster: RosterMember[] = [
@@ -115,6 +115,36 @@ describe('the calls', () => {
     const rpc = rpcReturning({ result: 'allocated', replayed: true, shares: [{ profile_id: 'a', units: 3 }, { profile_id: 'b', units: 2 }, { junk: 1 }] })
     expect(await allocateTeamAward(rpc, { actorId: 'a', teamId: 't', awardKey: 'finish', units: 5 }))
       .toEqual({ result: 'allocated', replayed: true, shares: [{ profileId: 'a', units: 3 }, { profileId: 'b', units: 2 }] })
+  })
+})
+
+describe('FH-043T: what a finished team reward is worth, and what a teammate is called', () => {
+  it('a badge is one for every teammate; a perk, a discount or an item is one for the team', () => {
+    expect(teamAwardUnits('badge', 4)).toBe(4)
+    for (const kind of ['perk', 'discount', 'item', 'something-new']) expect(teamAwardUnits(kind, 4)).toBe(1)
+    expect(teamAwardUnits('badge', 0)).toBe(1)
+  })
+
+  it('the single team unit lands on the longest-standing member, who is the captain', () => {
+    const shares = allocateAward(teamAwardUnits('item', 3), roster)
+    expect(shares.filter((s) => s.units > 0)).toEqual([{ profileId: 'a', units: 1 }])
+    expect(nextCaptain(roster, 'nobody')).toBe('a')
+    expect(allocateAward(teamAwardUnits('badge', 3), roster).map((s) => s.units)).toEqual([1, 1, 1])
+  })
+
+  it('shows a first name only, and never an email address', () => {
+    expect(rosterFirstName('Maya Lopez-Reyes')).toBe('Maya')
+    expect(rosterFirstName('  Sam  ')).toBe('Sam')
+    expect(rosterFirstName('maya@example.com')).toBe('Teammate')
+    expect(rosterFirstName('')).toBe('Teammate')
+    expect(rosterFirstName(null)).toBe('Teammate')
+  })
+
+  it('tells the asker how the team shares it, with no em dash', () => {
+    expect(teamRewardLine({ units: 4, mine: 1 })).toBe('Everyone on your team got one.')
+    expect(teamRewardLine({ units: 1, mine: 0 })).toBe('It is one for the whole team, and the captain holds it.')
+    expect(teamRewardLine('pending')).toMatch(/Tap again/)
+    for (const t of [{ units: 4, mine: 1 }, { units: 1, mine: 1 }, 'pending'] as const) expect(teamRewardLine(t)).not.toMatch(/—|–/)
   })
 })
 

@@ -1,0 +1,14 @@
+{
+  "id": "FH-029S",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const s=require(\"fs\").readFileSync(\"lib/hunts/partners.ts\",\"utf8\");process.exit(/approved:\\s*true,/.test(s)?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29: the owner approved the agreement (FH-028S), and lib/hunts/partners.test.ts pins PARTNER_TERMS to the file, so the constant moved to the approved text's sha256 with approved true in the same commit. Migration 20270346081000 was applied 2026-11-17. Not built here and moved to FH-029T: the full terms on the accept screen, the partner list link from the Hunt editor, and a screen that places a stop at a venue. The preview read-and-accept check by a named steward is part of FH-028T. No venue can accept in production: the Hunts switches are off."
+  }
+}

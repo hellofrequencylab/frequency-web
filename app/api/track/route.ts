@@ -14,6 +14,7 @@ import { hasConsent } from '@/lib/consent/consent'
 import { isClientEvent } from '@/lib/analytics/events'
 import { currentViewerAllowsAnalytics } from '@/lib/analytics/audience'
 import { rateLimitOk } from '@/lib/rate-limit'
+import { isReturnVisit, returnKey } from '@/lib/analytics/funnel-steps'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id')
+    .select('id, created_at')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!profile) return new NextResponse(null, { status: 204 })
@@ -51,5 +52,10 @@ export async function POST(req: NextRequest) {
 
   // The browser owns its Google event. This authenticated sink records its first-party copy only.
   await track(event, body.props ?? {}, profile.id, { mirrorGa: false })
+  // THE RETURN (EMAIL-089): a member who views a page on a later day, inside 30 days of sign-up, came back. The
+  // stable key keeps one row per person, and the window bounds the extra write to an account's first month.
+  if (event === 'nav.page_view' && isReturnVisit(profile.created_at)) {
+    await track('funnel.return', {}, profile.id, { idempotencyKey: returnKey(profile.id), mirrorGa: false })
+  }
   return new NextResponse(null, { status: 204 })
 }

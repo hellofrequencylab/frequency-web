@@ -17,6 +17,7 @@ import { sendSpaceEmailDraftToRecipients, sendSpaceEmailDraftAsConversations } f
 import { searchSpaceMemberRecipientsAction, type SpaceRecipientOption } from '@/modules/crm/client'
 import type { SpaceRecipient } from '@/lib/spaces/email'
 import { isError } from '@/lib/action-result'
+import { PERSONAL_SEND_MAX, isBulkSend } from '@/lib/spaces/bulk-send'
 
 type Kind = 'email' | 'conversation'
 
@@ -94,7 +95,11 @@ export function SpaceSendToPeople({
         return
       }
       const sent = res.data.recipientCount
-      setNote(`Sent to ${sent.toLocaleString()} ${sent === 1 ? 'person' : 'people'}.`)
+      const skipped = 'skippedCount' in res.data && typeof res.data.skippedCount === 'number' ? res.data.skippedCount : 0
+      setNote(
+        `Sent to ${sent.toLocaleString()} ${sent === 1 ? 'person' : 'people'}.` +
+          (skipped > 0 ? ` ${skipped.toLocaleString()} skipped: they have not said yes to email from you, or they opted out.` : ''),
+      )
       setPeople([])
       onSent?.()
     })
@@ -134,6 +139,12 @@ export function SpaceSendToPeople({
           </span>
         ))}
       </div>
+
+      {kind === 'conversation' && isBulkSend(people.length) && (
+        <p className="text-meta text-muted">
+          More than {PERSONAL_SEND_MAX} people is a bulk send. Only people who said yes to email from you get it, and each copy carries an unsubscribe link.
+        </p>
+      )}
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle" aria-hidden />

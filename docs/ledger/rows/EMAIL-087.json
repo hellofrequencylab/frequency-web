@@ -1,0 +1,10 @@
+{
+  "id": "EMAIL-087",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29: buildFirstTouch keeps the referring site's name only (referrerSite) and the landing path without a query string; proxy.ts sets fq_attr with the shared SECURE_COOKIE flag (Secure in production). A cookie written before this still holds a full URL, so persistAcquisition reduces it to the site name before it reaches profiles.acquisition, and referrerHost reads both shapes. HttpOnly stays a second step (the banner clears the cookie in the browser)."
+  }
+}

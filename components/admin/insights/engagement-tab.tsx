@@ -8,6 +8,7 @@ import { TableSkeleton } from '@/components/admin/table-skeleton'
 import { FreshnessNote } from '@/components/admin/freshness-note'
 import { RankList } from '@/components/admin/rank-list'
 import { EmptyState } from '@/components/ui/empty-state'
+import { acquisitionFunnel } from '@/lib/analytics/funnel-steps'
 import { getEngagementDashboard, type FunnelStep, type EventTypeCount } from '@/lib/analytics/dashboard'
 import { formatMedian } from '@/lib/create-space/funnel'
 import { ProgressTrack } from '@/components/ui/progress-track'
@@ -56,6 +57,9 @@ async function EngagementContent() {
         footnote={<FreshnessNote at={new Date()} label="Computed" />}
       >
         <TileGrid>
+          <Tile label="From arrival to coming back" span={3} caption="Our own count, no cookies and no pixels: visits that arrived from outside and answered the cookie question, then members who signed up, did a first useful thing and came back on a later day.">
+            <FunnelView steps={acquisitionFunnel(d.byType)} />
+          </Tile>
           <Tile label="New-member activation" span={3} caption="Induction → Vera → first circle → first practice.">
             <FunnelView steps={d.activationFunnel} />
           </Tile>

@@ -155,6 +155,31 @@ export async function applyTeamClaim(rpc: Rpc, input: TeamClaimInput) {
   return { result, claimId: str(answer.claim_id), replayed: answer.replayed === true }
 }
 
+/**
+ * How many units a finished team's reward is worth (FH-043T, owner ruling 2026-11-29: "Badges for all,
+ * one prize per team"). A badge is one unit for every teammate. A perk, a discount or an item is one
+ * unit for the whole team: the split hands a single unit to the longest-standing member, who is the
+ * captain (the captain's seat always passes to the longest-standing member), so a venue hands over one
+ * prize per team and stock stays what the reward published.
+ */
+export function teamAwardUnits(kind: string, size: number): number {
+  return kind === 'badge' ? Math.max(Math.trunc(size), 1) : 1
+}
+
+/** A teammate as the roster shows them (owner ruling 2026-11-18): a first name, nothing else. */
+export function rosterFirstName(displayName: string | null | undefined): string {
+  const name = (displayName ?? '').trim()
+  // An email address or an empty name is not a name: say "Teammate" rather than show either.
+  if (!name || name.includes('@')) return 'Teammate'
+  return name.split(/\s+/)[0].slice(0, 40)
+}
+
+/** What the player who asked reads about the team's share. */
+export function teamRewardLine(team: { units: number; mine: number } | 'pending'): string {
+  if (team === 'pending') return 'We are still sharing it with your team. Tap again in a moment.'
+  return team.units > 1 ? 'Everyone on your team got one.' : 'It is one for the whole team, and the captain holds it.'
+}
+
 /** Split a team award. Written once per team and award: a second call reads the first split. */
 export async function allocateTeamAward(rpc: Rpc, input: { actorId: string; teamId: string; awardKey: string; units: number }) {
   const { result, answer } = await call(rpc, 'hunt_team_award_allocate', {

@@ -7,7 +7,8 @@
 //   1. a drop on a tile lands the block just before it, inside its own column, above or below its start;
 //   2. a drop on another column of the same section lands at that place, with the block's words, and fills
 //      an empty column;
-//   3. a drop on the place the block already has, in another section, or on a missing column moves nothing;
+//   3. a drop on the place the block already has, or on a missing column, moves nothing; a drop in another
+//      section lands there (PROG-E6J lifted the first cut's refusal, owner approval 2026-11-29);
 //   4. a column at the 12 block cap refuses the drop instead of dropping a block (as the Move button does);
 //   5. a live data section at its cap (Events) is dragged and is still the only one after the write guard;
 //   6. a finger that moves before the long press lands is a scroll (never a drag), and one that holds arms;
@@ -72,8 +73,8 @@ assert.deepEqual(ids(moveNodeTo(emptied, B, at(1, 0)), 1), [[A, C, EVENTS], [B]]
 const start = page()
 assert.equal(moveNodeTo(start, A, at(0, 0)), start, 'a drop on its own place moves nothing')
 assert.equal(moveNodeTo(start, A, at(0, 1)), start, 'a drop just below itself moves nothing')
-assert.equal(moveNodeTo(start, A, at(0, 0, 'r2')), start, 'another section is not a landing place')
-assert.equal(moveNodeTo(start, ALONE, at(1, 0)), start)
+assert.deepEqual(ids(moveNodeTo(start, A, at(0, 0, 'r2')), 2), [[A], []], 'another section is a landing place (PROG-E6J)')
+assert.deepEqual(ids(moveNodeTo(start, ALONE, at(1, 0)), 1), [[A, B, C], [ALONE, EVENTS]], 'a block from another section lands at the place dropped on')
 assert.equal(moveNodeTo(start, A, at(2, 0)), start, 'a column that does not exist refuses')
 
 // 4. The 12 block cap refuses; a reorder inside the full column still works (it adds nothing).
