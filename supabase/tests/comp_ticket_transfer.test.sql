@@ -8,7 +8,7 @@
 -- Runs via `supabase test db` (see supabase/tests/README.md), NOT under vitest.
 
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a569-000000000001', 'live2569-buyer@test.local'),
@@ -108,11 +108,16 @@ select is(
                                  'live2569-buyer@test.local', null)) ->> 'reason',
   'attended', 'an attended ticket cannot move');
 
+-- The release runs in its own statement: a subquery in the same statement as the call reads the
+-- snapshot taken before the function's writes.
 select ok(
   public.release_comp_ticket(
     (select id from public.event_tickets where event_id = '00000000-0000-4000-e569-000000000001' and comped_at is not null),
-    '00000000-0000-4000-e569-000000000001')
-  and (select sold from public.event_ticket_types where id = '00000000-0000-4000-f569-000000000001') = 0
+    '00000000-0000-4000-e569-000000000001'),
+  'a comp can be taken back');
+
+select ok(
+  (select sold from public.event_ticket_types where id = '00000000-0000-4000-f569-000000000001') = 0
   and not exists (select 1 from public.event_rsvps
                    where event_id = '00000000-0000-4000-e569-000000000001'
                      and profile_id = '00000000-0000-4000-b569-000000000001'),
