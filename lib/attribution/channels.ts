@@ -128,8 +128,11 @@ export function deriveChannel(touch: {
 /** Lowercased hostname of a referrer URL, or null if absent/unparseable. */
 export function referrerHost(ref: string | null | undefined): string | null {
   if (!ref) return null
+  // New cookies hold the site name only (EMAIL-087); cookies written before that hold a full URL.
+  const value = ref.trim()
   try {
-    return new URL(ref).hostname.toLowerCase()
+    const host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`).hostname.toLowerCase()
+    return host || null
   } catch {
     return null
   }
