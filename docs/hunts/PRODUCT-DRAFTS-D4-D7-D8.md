@@ -22,6 +22,8 @@ Approved by the owner as drafted on 2026-11-29: see [CONTACT-POLICY.md](CONTACT-
 - **Daily reconciliation** during the pilot, by currency and provider account, with finance owning exceptions. Freeze sales if payee authority drifts.
 - **Needs a human:** seller and payee identity, tax responsibility, charge and refund allocation, ticket terms, provider readiness, and a list of live payment evidence gaps by path with owners.
 
+Approved by the owner as drafted on 2026-11-29: see [FUNDS-FLOW.md](FUNDS-FLOW.md). The points under "Needs a human" are still open (FH-035S).
+
 ## D8 beneficiary and sponsor model (FH-045, Legal and finance)
 
 - **Free play.** Donating is optional, separate and receipted. Public progress separates promised from paid.
