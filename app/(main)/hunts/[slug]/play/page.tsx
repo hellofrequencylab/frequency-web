@@ -19,6 +19,7 @@ import { findEarlierRunId, loadRunRecord, readOldGrants } from '@/lib/hunts/edit
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { projectForPlayer, visitedPins } from '@/lib/hunts/player'
 import { loadRallyFinale } from '@/lib/hunts/rally-finale-store'
+import { finishRunIfDone } from '@/lib/hunts/run-finish'
 import { loadLockedMysteries, loadPlayerRun, loadPublishedTrail, loadRunCredits, loadVisitedStopPoints, startOrResumeRun } from '@/lib/hunts/run-store'
 import { myTeamPanel } from '@/lib/hunts/team-store'
 
@@ -73,8 +74,11 @@ export default async function PlayPage({ params, searchParams }: {
       requestedKey: typeof hint === 'string' ? hint : undefined,
     },
   })
+  // FH-050: a run whose finish rule is met and is still marked active (a credit from staff review, or a
+  // finish write that failed) is finished here. The page reads the same either way.
+  if (run?.state === 'active' && view.progress.finished) await finishRunIfDone(run.runId).catch(() => null)
   const pins = visitedPins(view.stops, run ? await loadVisitedStopPoints(trail, credits) : [])
-  const teamsOpen = huntSwitchOn('claims') && trail.huntState === 'published'
+  const teamsOpen = huntSwitchOn('teams') && trail.huntState === 'published'
   // A failed team read leaves the panel on its start door; every team action checks again on the server.
   const team = teamsOpen ? await myTeamPanel(profileId, slug).catch(() => null) : null
   const joinTeamId = typeof joinParam === 'string' && UUID.test(joinParam) ? joinParam : null

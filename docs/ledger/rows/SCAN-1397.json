@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1397",
+  "title": "The team calendar page holds a calendar and nothing else",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/page.tsx",
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+  },
+  "detail": "FOUND 2026-11-29 on production (/spaces/danieltyack/settings/calendar, 1440 wide): the same 14 overdue to-dos show four times on one screen (needs-you strip, grid chips, desk To-dos, rail count) with counts 8, 26 and 14; Plans has four doors (view tab, rail list, desk tab, Pencil it in); the rail carries 'Team this week, 6% booked' and 38 test Pencils. Fix: Calendar keeps Month, Week, Agenda; the desk, the Plans view tab, the rail Plans list and Team this week leave (their jobs move to Today and Plans, SCAN-1399 and SCAN-1403); needs-you becomes one summary line linking to Today. Lands after PR #5614 (same files). The LIVE-2570 probe asserts the console keeps CalendarDeskPanels: its rewrite needs the owner's phrase.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1397",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

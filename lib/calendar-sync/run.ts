@@ -1,6 +1,8 @@
 import 'server-only'
 import { listEventsForSpace } from '@/lib/events/store'
 import { adminEventCeilingDay } from '@/lib/calendar/month-window'
+import { listCalendarBookings } from '@/lib/calendar/bookings-store'
+import { wallClockIn, type CalendarBooking } from '@/lib/calendar/bookings'
 import { dayInZone, eventInstant, resolveZone } from '@/lib/time/zone'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
@@ -50,8 +52,32 @@ function localEvents(rows: Awaited<ReturnType<typeof listEventsForSpace>>): Loca
     }))
 }
 
+/** Booked sessions as the push reads them (BOOK-011): one copy each on the connected calendar, so the
+ *  owner's own calendar shows who is coming in. Only confirmed sessions go out: a guest's hold that
+ *  still waits on their click is not a date yet. The copy is marked free like every pushed copy, so it
+ *  never comes back as busy time, and a session cancelled or moved here deletes or moves its copy by
+ *  the same rule as an event (lib/calendar-sync/plan.ts). The title names the service and the person,
+ *  which the owner already sees in their Bookings list; the booker's note and email are never sent. */
+function localBookings(bookings: CalendarBooking[], bookingZone: string, slug: string | null): LocalEvent[] {
+  return bookings.flatMap((b) => {
+    if (b.awaiting) return []
+    const startsAt = wallClockIn(b.startsAt, bookingZone)
+    const endsAt = wallClockIn(b.endsAt, bookingZone)
+    if (!startsAt || !endsAt) return []
+    return [{
+      id: b.id,
+      title: `${b.serviceName?.trim() || 'Booking'}: ${b.who.trim() || 'A guest'}`,
+      startsAt,
+      endsAt,
+      timeZone: bookingZone,
+      location: null,
+      url: slug ? `${SITE_URL}/spaces/${slug}/settings/offerings` : SITE_URL,
+    }]
+  })
+}
+
 export async function runCalendarSync(
-  space: { id: string; timeZone: string | null },
+  space: { id: string; timeZone: string | null; slug?: string | null },
   provider: CalendarProvider,
   actorId: string,
   answers: { force?: string[]; detach?: string[] } = {},
@@ -82,7 +108,9 @@ export async function runCalendarSync(
       const last = eventInstant(rows[rows.length - 1].starts_at, rows[rows.length - 1].time_zone)
       if (last) toMs = last.getTime()
     }
-    const local = localEvents(rows).filter((e) => {
+    // BOOK-011: booked sessions ride the same push. The reader answers only a caller who may edit the Space.
+    const booked = await listCalendarBookings(space.id)
+    const local = [...localEvents(rows), ...localBookings(booked.bookings, booked.timeZone, space.slug ?? null)].filter((e) => {
       const at = eventInstant(e.startsAt, e.timeZone)?.getTime()
       return at !== undefined && at >= fromMs && at < toMs
     })

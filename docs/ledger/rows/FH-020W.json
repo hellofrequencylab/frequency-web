@@ -1,0 +1,14 @@
+{
+  "id": "FH-020W",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"node:fs\");const m=\"20270346053000\";process.exit(fs.readFileSync(\"docs/hunts/EVIDENCE.md\",\"utf8\").includes(m)&&!fs.readFileSync(\"scripts/migration-readiness-policy.json\",\"utf8\").includes(m)?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 (thread Finish the open Hunts rows): docs/hunts/EVIDENCE.md now records, for 20270346053000, the exact-head workflow_dispatch db-tests run 43771485798 on 46705192 (full replay, pgTAP, the Launch API acceptance step, all green), the merge of #5004, the Frequency Community ledger entry, and a parity read (949 ledger rows, 949 files on main, identical version_name lists). The consumed registrations for 20270346052000 and 20270346053000 are removed from scripts/migration-readiness-policy.json. Not shown by any of that: who applied the migration and when, and pnpm check:migrations run with a database; the parity was a direct read of the ledger table. Those moved to FH-020Z."
+  }
+}

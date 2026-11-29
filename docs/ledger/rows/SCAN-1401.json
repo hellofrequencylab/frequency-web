@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1401",
+  "title": "The Inbox is news only and its To-dos tab sends people to Today",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/inbox/page.tsx",
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+  },
+  "detail": "FOUND 2026-11-29: the Inbox mixes news with what you owe (To-dos tab, SCAN-1347). Owner ruling 2026-11-29: 'Today page; Inbox is news only' (supersedes the 2026-11-25 Inbox To-dos ruling). Fix: drop the To-dos tab; ?view=todos redirects to Today.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1401",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}

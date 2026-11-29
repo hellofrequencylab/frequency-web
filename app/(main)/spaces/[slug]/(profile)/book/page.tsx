@@ -34,15 +34,26 @@ function serviceParam(raw: string | string[] | undefined): string | null {
   return value && /^[0-9a-zA-Z-]{1,64}$/.test(value) ? value : null
 }
 
+/** BOOK-022: `?at=<instant>` is a link to one open time (lib/messages/offer-times.ts writes them). Only a
+ *  full UTC instant passes, and the picker preselects it only while it is still one of the open times. */
+function startsAtParam(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value)) return null
+  const at = new Date(value)
+  return Number.isNaN(at.getTime()) ? null : at.toISOString()
+}
+
 export default async function SpaceActionPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ service?: string | string[] }>
+  searchParams: Promise<{ service?: string | string[]; at?: string | string[] }>
 }) {
   const { slug } = await params
-  const serviceId = serviceParam((await searchParams).service)
+  const query = await searchParams
+  const serviceId = serviceParam(query.service)
+  const startsAt = startsAtParam(query.at)
   const viewerProfileId = await getMyProfileId()
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
@@ -51,7 +62,7 @@ export default async function SpaceActionPage({
   return (
     <>
       <Suspense fallback={<ProfileBodySkeleton />}>
-        <EntityCta serviceId={serviceId} />
+        <EntityCta serviceId={serviceId} startsAt={startsAt} />
       </Suspense>
       {/* The quiet mark that lets a customer find Frequency (LIVE-804). */}
       <p className="mt-8 text-center text-2xs text-muted">

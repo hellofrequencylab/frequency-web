@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: mocks.from }) }))
 vi.mock('./claim-store', () => ({ loadScanPlacement: mocks.loadScanPlacement }))
 vi.mock('./run-store', () => ({ loadPublishedTrail: mocks.loadPublishedTrail }))
+const finishRunIfDone = vi.hoisted(() => vi.fn())
+vi.mock('./run-finish', () => ({ finishRunIfDone }))
 vi.mock('./staff-store', () => ({ huntRpc: () => mocks.rpc, loadUniquePlacementMission: mocks.loadUniquePlacementMission }))
 
 import { issueClaimToken } from './placement'
@@ -45,8 +47,10 @@ const trail = {
 const input = { slug: 'coast-trail', code: 'stop-code-1', idempotencyKey: 'key-12345678', nowEpoch: 1_800_000_000 }
 
 beforeEach(() => {
+  finishRunIfDone.mockResolvedValue({ step: 'not_finished' })
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', '1')
+  vi.stubEnv('HUNTS_TEAMS_ENABLED', '1')
   tables = {
     hunts: [{ id: 'hunt-1', slug: 'coast-trail', status: 'live', visibility: 'unlisted', current_version_id: 'v1' }],
     hunt_teams: [{ id: TEAM, hunt_id: 'hunt-1', version_id: 'v1', name: 'The Lanterns', state: 'locked', run_id: 'team-run' }],
@@ -71,6 +75,7 @@ afterEach(() => {
 describe('claimAsTeamMember', () => {
   it('credits the team run for a roster member, through the team door', async () => {
     expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'credited', replayed: false })
+    expect(finishRunIfDone).toHaveBeenCalledWith('team-run')
     const [fn, args] = mocks.rpc.mock.calls[0]
     expect(fn).toBe('hunt_team_claim_apply')
     expect(args).toMatchObject({ p_actor: 'member', p_team_id: TEAM, p_mission_key: 'stop-1', p_placement_id: 'pl-1', p_expected_progress_count: 0 })
@@ -246,21 +251,21 @@ describe('FH-043T: the roster as first names, and the team reward', () => {
     expect(mocks.rpc).toHaveBeenLastCalledWith('hunt_team_award_allocate', { p_actor: 'captain', p_team_id: TEAM, p_award_key: 'finisher', p_units: 1 })
   })
 
-  it('shares nothing for a solo run, an unlocked roster, a refusal, or with claims off', async () => {
+  it('shares nothing for a solo run, an unlocked roster, a refusal, or with teams off', async () => {
     expect(await shareTeamReward('captain', 'solo-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
     mocks.rpc.mockResolvedValue({ data: { result: 'not_on_team' }, error: null })
     expect(await shareTeamReward('stranger', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
     tables.hunt_teams[0] = { ...tables.hunt_teams[0], state: 'forming' }
     mocks.rpc.mockClear()
     expect(await shareTeamReward('captain', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
-    vi.stubEnv('HUNTS_CLAIMS_ENABLED', '')
+    vi.stubEnv('HUNTS_TEAMS_ENABLED', '')
     expect(await shareTeamReward('captain', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
 })
 
 describe('dark', () => {
-  it.each(['HUNTS_ENABLED', 'HUNTS_CLAIMS_ENABLED'])('with %s off nothing is read or written', async (flag) => {
+  it.each(['HUNTS_ENABLED', 'HUNTS_CLAIMS_ENABLED', 'HUNTS_TEAMS_ENABLED'])('with %s off nothing is read or written', async (flag) => {
     vi.stubEnv(flag, '')
     expect(await claimAsTeamMember('member', input)).toEqual({ ok: false, reason: 'disabled' })
     expect(await startTeam('captain', { slug: 'coast-trail', name: 'New' })).toEqual({ result: 'disabled' })
