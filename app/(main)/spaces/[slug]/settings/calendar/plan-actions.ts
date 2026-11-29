@@ -6,7 +6,16 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
-import { parseHoldUntilInput, parsePlanInput, planPublishLag, planTargetDef, type PlanInput } from '@/lib/calendar/plans'
+import {
+  CLIENT_STAGE_ONLY,
+  isClientPlan,
+  nextClientStageWrite,
+  parseHoldUntilInput,
+  parsePlanInput,
+  planPublishLag,
+  planTargetDef,
+  type PlanInput,
+} from '@/lib/calendar/plans'
 import { planStageTransition, type WorkflowStage } from '@/lib/calendar/workflow-board'
 import {
   archiveSpacePlanRows,
@@ -17,6 +26,7 @@ import {
   listPlaybooks,
   listPlanPublishedEventIds,
   planHasPublishedEntry,
+  setClientPlanStageRow,
   setPlanHoldRow,
   updateSpacePlan,
   transitionSpacePlanRows,
@@ -123,7 +133,19 @@ export async function saveSpacePlan(
     ? await updateSpacePlan(editor.spaceId, planId, details)
     : await insertSpacePlan(editor.spaceId, parsed.data, editor.profileId)
   if ('error' in res) return fail(res.error)
-  if (planId) {
+  if (planId && isClientPlan(res.data)) {
+    // A client Plan moves through its own stages (SCAN-1405), and only when the person chose a new
+    // one: a save that left the stage alone writes nothing to the column, and the event RPC below
+    // never runs for it, so a client Plan is never put back on an event step.
+    const next = nextClientStageWrite(input.stage, res.data.clientStage)
+    if (next) {
+      const moved = await setClientPlanStageRow(editor.spaceId, planId, next)
+      if ('error' in moved) {
+        revalidate(slug)
+        return fail(moved.error)
+      }
+    }
+  } else if (planId) {
     const moved = await transitionPlanStageForEditor(editor.spaceId, planId, stage)
     if ('error' in moved) return fail(moved.error)
   }
@@ -192,6 +214,8 @@ export async function transitionPlanStage(
   const editor = await resolveEditor(slug)
   if (!editor) return fail('You do not have access to this calendar.')
   if (!UUID_RE.test(planId)) return fail('That Plan no longer exists.')
+  // A client Plan is never dragged onto an event step (SCAN-1405). Calling it off is still allowed.
+  if (stage !== 'cancelled' && isClientPlan(await getSpacePlan(editor.spaceId, planId))) return fail(CLIENT_STAGE_ONLY)
   const moved = await transitionPlanStageForEditor(editor.spaceId, planId, stage)
   if ('error' in moved) return fail(moved.error)
   await recordPlanActivity({
@@ -392,6 +416,9 @@ export async function planReadiness(
     }))
   const todos = await listTasks({ spaceId: editor.spaceId, planId, limit: 100 })
   const openTodoCount = todos.filter((t) => t.status === 'open').length
+  // A client Plan goes live for nobody (SCAN-1405): no event fields to fill and no Studio to open,
+  // only its open to-dos.
+  if (isClientPlan(plan)) return { gaps: readinessGaps({ required: [], openTodoCount }), href: null }
   const href = planTargetDef(plan.targetKind).createHref?.({
     spaceId: editor.spaceId,
     spaceSlug: slug,
@@ -405,6 +432,7 @@ export async function planReadiness(
   // one save, rather than living only in a log line nobody opens.
   const lag = planPublishLag({
     stage: plan.stage,
+    targetKind: plan.targetKind,
     hasPublishedEvent: await planHasPublishedEntry(editor.spaceId, plan.id),
   })
   if (lag) gaps.unshift(lag)

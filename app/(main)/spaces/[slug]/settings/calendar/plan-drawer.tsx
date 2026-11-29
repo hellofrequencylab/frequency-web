@@ -12,7 +12,15 @@ import { RailManifestFields } from '@/components/admin/rail/rail-manifest-fields
 import { RailManifestRepeat } from '@/components/admin/rail/rail-manifest-repeat'
 import type { RepeatRow } from '@/components/admin/rail/rail-field-value'
 import { isError } from '@/lib/action-result'
-import { PLAN_MAX_FILES, PLAN_MAX_LINKS, planTargetDef, type SpacePlan } from '@/lib/calendar/plans'
+import {
+  CLIENT_STAGES,
+  CLIENT_STAGE_START,
+  PLAN_MAX_FILES,
+  PLAN_MAX_LINKS,
+  isClientPlan,
+  planTargetDef,
+  type SpacePlan,
+} from '@/lib/calendar/plans'
 import { assetRefFromField, assetRefToField } from '@/lib/library/asset-ref'
 // The drawer is a rail composed from this declaration (ADR-1468, PROG-CAL2): the eyebrow, the
 // section headings and every field come from the manifest, through PLAN_RAIL. No field is declared
@@ -388,6 +396,10 @@ export function PlanDrawer({
     if (e.key === 'Enter') e.preventDefault()
   }
 
+  // A client Plan (SCAN-1405) moves Setup, Launch, Running, Done, and is never made a Production.
+  const client = isClientPlan(plan)
+  const railFields = client ? PLAN_RAIL.fields.filter((f) => f.path !== 'stage' && f.path !== 'targetKind') : PLAN_RAIL.fields
+
   const readinessLabel = readOnly
     ? 'Held by the host Space'
     : readinessFailed
@@ -429,11 +441,13 @@ export function PlanDrawer({
     if (readOnly) return
     setError(null)
     start(async () => {
-      const stage = (values.stage || plan.stage) as SpacePlan['stage']
+      // A client Plan sends its client stage (SCAN-1405); the action writes it only when it changed.
+      // The callback still hears the event-side stage, which is what every caller keys its views by.
+      const stage = (client ? plan.stage : values.stage || plan.stage) as SpacePlan['stage']
       const res = await saveSpacePlan(slug, plan.id, {
         title: values.title ?? '',
         notes: values.notes ?? '',
-        stage,
+        stage: client ? values.stage || plan.clientStage || CLIENT_STAGE_START : stage,
         targetKind: values.targetKind ?? plan.targetKind,
         // The repeats' rows, as the action's own shapes. parsePlanLinks keeps only http(s) urls and
         // parsePlanFiles only real Loom references; both cap where the controls' `max` stops Add.
@@ -494,7 +508,7 @@ export function PlanDrawer({
           )}
           {gaps && gaps.length > 0 && (
             <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
-              <p className="font-medium">Still needed before this can go live</p>
+              <p className="font-medium">{client ? 'Still to do' : 'Still needed before this can go live'}</p>
               <ul className="mt-1 list-disc pl-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
             </div>
           )}
@@ -515,18 +529,36 @@ export function PlanDrawer({
             SPACE_PLAN_MANIFEST's; the ids keep the `plan-` prefix the e2e spec and the workspace
             render test point at. Stage sits beside "Production opens" because both are short kinds
             and RailManifestFields pairs consecutive short fields, not because this file says so. */}
-        {PLAN_RAIL.fields.length > 0 && (
+        {railFields.length > 0 && (
           <div className="space-y-3">
             {SPACE_PLAN_MANIFEST.sections?.[0] && (
               <p className={labelClasses}>{SPACE_PLAN_MANIFEST.sections[0].title}</p>
             )}
             <RailManifestFields
               idPrefix="plan-"
-              fields={PLAN_RAIL.fields}
+              fields={railFields}
               values={values}
               onChange={(path, next) => setValues((v) => ({ ...v, [path]: next }))}
               disabled={pending || readOnly}
             />
+            {/* THE CLIENT STAGES (SCAN-1405): a client Plan moves between its own four stages here,
+                in place of the event steps and the "Production opens" picker. */}
+            {client && (
+              <div className="grid gap-1">
+                <label htmlFor="plan-client-stage" className={labelClasses}>
+                  Stage
+                </label>
+                <Select
+                  id="plan-client-stage"
+                  data-plan-client-stage
+                  value={values.stage || CLIENT_STAGE_START}
+                  options={CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label }))}
+                  disabled={pending || readOnly}
+                  onChange={(e) => setValues((v) => ({ ...v, stage: e.target.value }))}
+                />
+                <p className="text-meta text-muted">{CLIENT_STAGES.find((s) => s.key === (values.stage || CLIENT_STAGE_START))?.hint}</p>
+              </div>
+            )}
           </div>
         )}
         {/* EVERY REPEAT THE PLAN DECLARES (PROG-CAL2, PROG-CAL14). The group's heading, its rows'
@@ -917,6 +949,8 @@ function planValues(plan: SpacePlan | null): Record<string, string> {
     const v = plan ? (plan as unknown as Record<string, unknown>)[f.path] : null
     out[f.path] = typeof v === 'string' ? v : v == null ? '' : String(v)
   }
+  // A client Plan's stage field holds its client stage (SCAN-1405), not the event step it reads as.
+  if (plan && isClientPlan(plan)) out.stage = plan.clientStage ?? CLIENT_STAGE_START
   return out
 }
 

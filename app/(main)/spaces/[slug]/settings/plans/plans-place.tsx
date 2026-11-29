@@ -15,11 +15,13 @@ import { Select } from '@/components/ui/select'
 import { HealthPill, StagePill } from '@/components/calendar-suite/suite-plan-bits'
 import type { SuiteTeamMember } from '@/components/calendar-suite/suite-types'
 import { isError } from '@/lib/action-result'
-import type { SpacePlan } from '@/lib/calendar/plans'
+import { clientStageLabel, type SpacePlan } from '@/lib/calendar/plans'
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
   PLAN_KIND_FILTERS,
+  boardFor,
   filterColumns,
+  splitClientCards,
   foldPastPencils,
   planKindFilter,
   planKindLabel,
@@ -152,6 +154,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
 export function PlansPlace({
   slug,
   columns,
+  clientColumns,
   kindById,
   plans,
   pencilByPlan,
@@ -161,6 +164,9 @@ export function PlansPlace({
   slug: string
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
   columns: PlansColumn[]
+  /** The client Plans in their own stages, Setup to Done (`buildClientBoard`, SCAN-1405). Drawn under
+   *  the Clients chip, and as their own board under All. */
+  clientColumns?: PlansColumn[]
   /** Each Plan's stored target kind, for the chips. */
   kindById: Record<string, string>
   /** This Space's Plans, open and recently cancelled, for the drawer. */
@@ -172,9 +178,14 @@ export function PlansPlace({
   const router = useRouter()
   const { view, kind, planId, go } = useUrlState(slug)
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
-  const shown = filterColumns(columns, kindById, kind)
+  // The Clients chip draws the client stages (SCAN-1405). All draws the event steps for every other
+  // Plan and the client stages as a second board below, so no live client Plan sits on an event step.
+  const { shown, clients } = splitClientCards(
+    filterColumns(boardFor(kind, { event: columns, client: clientColumns ?? columns }), kindById, kind),
+    kind === 'all' ? (clientColumns ?? []) : [],
+  )
   const total = columns.reduce((n, c) => n + c.cards.length, 0)
-  const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0)
+  const shownTotal = [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
@@ -243,9 +254,22 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' ? (
-        <PlansList columns={shown} kindById={kindById} teamById={teamById} onOpen={onOpen} />
+        <PlansList columns={[...shown, ...clients]} kindById={kindById} teamById={teamById} onOpen={onOpen} />
       ) : (
-        <PlansBoard columns={shown} teamById={teamById} onOpen={onOpen} />
+        <div className="space-y-5">
+          <PlansBoard
+            columns={shown}
+            label={kind === 'clients' ? 'Client Plans by stage' : 'Plans by stage'}
+            teamById={teamById}
+            onOpen={onOpen}
+          />
+          {clients.length ? (
+            <section aria-label="Client Plans" className="space-y-3">
+              <h2 className="text-body-sm font-semibold text-text">Client Plans</h2>
+              <PlansBoard columns={clients} label="Client Plans by stage" teamById={teamById} onOpen={onOpen} />
+            </section>
+          ) : null}
+        </div>
       )}
 
       <PlanDrawer
@@ -319,15 +343,19 @@ function PassedFold({ count, children }: { count: number; children: ReactNode })
 
 function PlansBoard({
   columns,
+  label,
   teamById,
   onOpen,
 }: {
   columns: PlansColumn[]
+  label: string
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
 }) {
+  // Five event columns or four client ones (SCAN-1405): the widest grid matches the board.
+  const wide = columns.length === 4 ? '2xl:grid-cols-4' : '2xl:grid-cols-5'
   return (
-    <div role="group" aria-label="Plans by stage" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <div role="group" aria-label={label} className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${wide}`}>
       {columns.map((col) => {
         const { live, passed } = foldPastPencils(col.cards)
         return (
@@ -416,7 +444,10 @@ function PlansList({
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
 }) {
-  const rows = columns.flatMap((c) => c.cards.map((card) => ({ card, label: c.label })))
+  // A client Plan reads its own stage word (Setup, Launch, Running, Done), whichever column holds it.
+  const rows = columns.flatMap((c) =>
+    c.cards.map((card) => ({ card, label: card.clientStage && card.stage !== 'cancelled' ? clientStageLabel(card.clientStage) : c.label })),
+  )
   const { live, passed } = foldPastPencils(rows.map((r) => r.card))
   const labelOf = new Map(rows.map((r) => [r.card.id, r.label]))
   const row = (card: PlansCard) => (

@@ -3,6 +3,7 @@ import { isPastPencil } from '../past-pencil'
 import { dayLabel } from './days'
 import { holdLine, isHoldLapsed } from './hold'
 import { isInvitePending, isShared } from './day-items'
+import { CLIENT_STAGES, CLIENT_STAGE_START, type ClientStage } from '../plans'
 import type { PlanStage, PlannerData, PlannerItem, PlannerPlan, PlannerTask } from './types'
 
 // THE BOARD (Kanban) AND THE LIST. Both group Plans by stage in the same order, so one function
@@ -95,6 +96,8 @@ interface BoardCard {
   title: string
   target: string
   stage: PlanStage
+  /** A client Plan's own stage (SCAN-1405), null on every other Plan. */
+  clientStage: ClientStage | null
   /** The next date's day key, or null. */
   nextDate: string | null
   /** "Wed, Oct 21 · 3 dates", or "No date yet". */
@@ -120,6 +123,30 @@ interface BoardColumn extends StageDef {
   cards: BoardCard[]
 }
 
+function boardCard(plan: PlannerPlan, data: PlannerData, today: string, ownSpaceId: string): BoardCard {
+  const s = planStats(plan, data, today)
+  return {
+    id: plan.id,
+    title: plan.title,
+    target: plan.target,
+    stage: plan.stage,
+    clientStage: plan.clientStage ?? null,
+    nextDate: s.next?.date ?? null,
+    when: s.next ? dayLabel(s.next.date) + (s.items.length > 1 ? ` · ${s.items.length} dates` : '') : 'No date yet',
+    dateCount: s.items.length,
+    tasks: s.todos.length ? `${s.done} of ${s.todos.length} to-dos` : 'No to-dos yet',
+    todoCount: s.todos.length,
+    todoDone: s.done,
+    pct: s.pct,
+    health: s.health,
+    hold: s.hold,
+    team: plan.team,
+    partnerSpaceIds: plan.spaces.filter((x) => x.id !== ownSpaceId).map((x) => x.id),
+    shared: isShared(plan, ownSpaceId),
+    invitePending: isInvitePending(plan, ownSpaceId),
+  }
+}
+
 /** The Plans grouped into the five stage columns, each card carrying its health and hold line. */
 export function buildBoard(data: PlannerData, today: string, ownSpaceId: string): BoardColumn[] {
   return STAGES.map((stage) => ({
@@ -127,30 +154,45 @@ export function buildBoard(data: PlannerData, today: string, ownSpaceId: string)
     dot: KINDS[stage.key].dot,
     cards: data.plans
       .filter((p) => p.stage === stage.key)
-      .map((plan) => {
-        const s = planStats(plan, data, today)
-        return {
-          id: plan.id,
-          title: plan.title,
-          target: plan.target,
-          stage: plan.stage,
-          nextDate: s.next?.date ?? null,
-          when: s.next ? dayLabel(s.next.date) + (s.items.length > 1 ? ` · ${s.items.length} dates` : '') : 'No date yet',
-          dateCount: s.items.length,
-          tasks: s.todos.length ? `${s.done} of ${s.todos.length} to-dos` : 'No to-dos yet',
-          todoCount: s.todos.length,
-          todoDone: s.done,
-          pct: s.pct,
-          health: s.health,
-          hold: s.hold,
-          team: plan.team,
-          partnerSpaceIds: plan.spaces.filter((x) => x.id !== ownSpaceId).map((x) => x.id),
-          shared: isShared(plan, ownSpaceId),
-          invitePending: isInvitePending(plan, ownSpaceId),
-        }
-      })
+      .map((plan) => boardCard(plan, data, today, ownSpaceId))
       // A Pencil whose dates all passed sinks to the bottom of its column (SCAN-1340), so the live ones lead.
       .sort((a, b) => Number(a.health.key === 'date-passed') - Number(b.health.key === 'date-passed')),
+  }))
+}
+
+interface ClientBoardColumn {
+  key: ClientStage
+  label: string
+  hint: string
+  dot: string
+  cards: BoardCard[]
+}
+
+/** The dot each client stage wears: the working colour while the work is on, the Published one once
+ *  it runs, and the quiet one when it is done. Borrowed from the planner kinds so no colour is new. */
+const CLIENT_DOT: Record<ClientStage, string> = {
+  client_setup: KINDS.planning.dot,
+  client_launch: KINDS.production.dot,
+  client_running: KINDS.event.dot,
+  client_done: KINDS.cancelled.dot,
+}
+
+/**
+ * THE CLIENT BOARD (SCAN-1405): the client Plans in their own four columns, Setup, Launch, Running and
+ * Done, never the event steps. Only the client Plans that are still live: a client Plan that was called
+ * off is in neither board's client columns (the event board's Cancelled column keeps it). A client Plan
+ * with no stored client stage reads as Setup. Cards are the same cards the event board draws.
+ */
+export function buildClientBoard(data: PlannerData, today: string, ownSpaceId: string): ClientBoardColumn[] {
+  const clients = data.plans.filter((p) => p.targetKind === 'client' && p.stage !== 'cancelled')
+  return CLIENT_STAGES.map((stage) => ({
+    key: stage.key,
+    label: stage.label,
+    hint: stage.hint,
+    dot: CLIENT_DOT[stage.key],
+    cards: clients
+      .filter((p) => (p.clientStage ?? CLIENT_STAGE_START) === stage.key)
+      .map((plan) => boardCard(plan, data, today, ownSpaceId)),
   }))
 }
 
