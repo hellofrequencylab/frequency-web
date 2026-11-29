@@ -348,6 +348,9 @@ One CRM engine, four scoped surfaces; each has ONE operator-facing name and a lo
 Never "resident CRM" (no "resident" entity exists), never "Event CRM" / "Circle CRM" in
 operator-facing copy (internal shorthand only).
 
+- **Deal** = one item on a Pipeline board (`crm_deals`, ADR-1992): a pipeline item is a Deal in
+  every line people read, never a "card", "lead", "prospect" or "Who".
+
 ## Events: Cohosts (people) vs Collaborators (Spaces) (ADR-834/ADR-835, July 2026, owner-ruled)
 
 Two distinct RELATIONS, one shared member-facing label. They must never blur underneath, and
