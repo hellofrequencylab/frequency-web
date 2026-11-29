@@ -53,7 +53,7 @@ const audits = () => (tables.hunt_audit ?? []).map((r) => r.action)
 
 beforeEach(() => {
   failAudit = false
-  tables = { hunts: [{ id: HUNT, title: 'North County Trail' }], spaces: [{ id: 'space-1', name: 'Soul Scape', brand_name: null }], hunt_donation_asks: [], hunt_audit: [] }
+  tables = { hunts: [{ id: HUNT, slug: 'north-county-trail' }], spaces: [{ id: 'space-1', name: 'Soul Scape', brand_name: null }], hunt_donation_asks: [], hunt_audit: [] }
 })
 
 describe('proposing a gift ask', () => {
@@ -114,6 +114,6 @@ describe('approving and withdrawing', () => {
 
   it('lists asks with the Trail and the Space named', async () => {
     await approveGiftAsk('staff-2', ASK, '2026-11-29T18:00:00Z')
-    expect(await listGiftAsks()).toEqual([{ id: ASK, huntId: HUNT, huntTitle: 'North County Trail', beneficiaryName: 'Soul Scape', headline: null, state: 'open', approvedAt: '2026-11-29T18:00:00Z' }])
+    expect(await listGiftAsks()).toEqual([{ id: ASK, huntId: HUNT, huntTitle: 'north-county-trail', beneficiaryName: 'Soul Scape', headline: null, state: 'open', approvedAt: '2026-11-29T18:00:00Z' }])
   })
 })

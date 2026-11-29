@@ -64,10 +64,11 @@ export async function listGiftAsks(): Promise<GiftAskItem[]> {
   const rows = (data ?? []) as GiftAskRow[]
   if (rows.length === 0) return []
   const [hunts, spaces] = await Promise.all([
-    db().from('hunts').select('id, title').in('id', [...new Set(rows.map((r) => r.hunt_id))]),
+    db().from('hunts').select('id, slug').in('id', [...new Set(rows.map((r) => r.hunt_id))]),
     db().from('spaces').select('id, name, brand_name').in('id', [...new Set(rows.map((r) => r.beneficiary_space_id))]),
   ])
-  const title = new Map(((hunts.data ?? []) as { id: string; title: string | null }[]).map((h) => [h.id, (h.title ?? '').trim()]))
+  // A Trail's title lives on its edition, not on the hunts row: staff see the Trail's address.
+  const title = new Map(((hunts.data ?? []) as { id: string; slug: string | null }[]).map((h) => [h.id, (h.slug ?? '').trim()]))
   const name = new Map(((spaces.data ?? []) as { id: string; name: string | null; brand_name: string | null }[]).map((s) => [s.id, (s.brand_name ?? s.name ?? '').trim()]))
   return rows.map((r) => ({
     id: r.id,
