@@ -92,6 +92,15 @@ describe('existing runs keep their rules', () => {
     expect(runStanding({ versionId: 'v2', state: 'completed' }, { currentVersionId: 'v2' })).toBe('record')
   })
 
+  it('FH-044T: a run on a replaced edition plays on inside its grace and is a record after it', () => {
+    const old = { versionId: 'v1', state: 'active' }
+    expect(runStanding(old, { currentVersionId: 'v2' }, { endsAt: 1000, now: 999 })).toBe('playing')
+    expect(runStanding(old, { currentVersionId: 'v2' }, { endsAt: 1000, now: 1000 })).toBe('record')
+    expect(runStanding(old, { currentVersionId: 'v2' }, { endsAt: null, now: 0 })).toBe('record')
+    // Grace never reopens a run that is over.
+    expect(runStanding({ versionId: 'v1', state: 'completed' }, { currentVersionId: 'v2' }, { endsAt: 1000, now: 1 })).toBe('record')
+  })
+
   it('the migration pins a run to its edition and freezes a published edition', () => {
     const sql = readFileSync(join('supabase', 'migrations', '20270346082000_hunt_teams_editions.sql'), 'utf8').toLowerCase()
     expect(sql).toContain('before update on public.hunt_runs')
