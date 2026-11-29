@@ -39,7 +39,7 @@ export const NEW_WORLD_KIT_LAYOUTS_CSS = `
 .nws-tile{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:var(--nw-radius-md);background:var(--nw-accent-tint);color:var(--nw-flare-400);box-shadow:inset 0 0 0 1px var(--nw-border-subtle)}
 .nws-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--nw-radius-pill);background:var(--nw-accent-tint);color:var(--nw-flare-400);font-family:var(--nw-font-mono);font-size:10px;letter-spacing:var(--nw-ls-mono);text-transform:uppercase;white-space:nowrap}
 .nws-name{display:flex;align-items:center;gap:12px;min-width:0}
-.nws-name span:last-child{font-family:var(--nw-font-display);font-stretch:var(--nw-stretch-display);font-weight:var(--nw-fw-display);text-transform:none;letter-spacing:var(--nw-ls-display);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nws-name > :last-child{color:inherit;text-wrap:inherit;font-family:var(--nw-font-display);font-stretch:var(--nw-stretch-display);font-weight:var(--nw-fw-display);text-transform:none;letter-spacing:var(--nw-ls-display);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nws-mark{font-size:18px;display:grid;place-items:center;flex:none;border-radius:50%;background:radial-gradient(70% 70% at 30% 20%,color-mix(in oklab,var(--nw-flare-300) 35%,transparent),transparent 70%),var(--nw-ink-950);box-shadow:0 0 0 1px color-mix(in oklab,var(--nw-flare-300) 40%,transparent),0 0 22px -6px var(--nw-flare-500);color:var(--nw-chrome-50);font-family:var(--nw-font-display);font-stretch:var(--nw-stretch-display);font-weight:var(--nw-fw-heavy);line-height:1}
 .nws-hero{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:var(--nw-spread-tr),var(--nw-spread-bl),var(--nw-surface-sunken);border-radius:0 0 var(--nw-radius-xl) var(--nw-radius-xl);isolation:isolate}
 .nws-hero img,.nws-story-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -122,7 +122,7 @@ export const NEW_WORLD_KIT_LAYOUTS_CSS = `
 .nws-profile-head--cover > *:not(.nws-profile-cover){position:relative;z-index:1}
 .nws-profile-cover{object-fit:cover;z-index:0}
 .nws-portrait-img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.nws-profile-name{font-size:32px}
+.nws-profile-name{font-size:32px;color:inherit}
 .nws-profile-head p{max-width:310px;font-size:15px;line-height:1.55;color:var(--nw-text-secondary)}
 .nws-review{padding:18px}
 .nws-review p{font-size:15px;line-height:1.5}

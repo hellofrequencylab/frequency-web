@@ -349,6 +349,13 @@ function dated(p: Props, metadata: Props | undefined, now: Date, count: number):
 
 // ── Home ─────────────────────────────────────────────────────────────────────────────────
 
+/** The block's headline. Inside the Space chrome the chrome already holds the page's one h1 (the Space's name), so
+ *  the headline steps down to an h2 that keeps the h1 size (`data-page-title`, app/themes/frequency/space-page.css).
+ *  On a stand-alone website (no chrome) it stays the h1. SpaceLanding sets `titleOwned` (SCAN-1032). */
+function PageTitle({ metadata, className, children }: { metadata?: Props; className: string; children: ReactNode }) {
+  return metadata?.titleOwned === true ? <h2 data-page-title="" className={className}>{children}</h2> : <h1 className={className}>{children}</h1>;
+}
+
 function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
   const src = img(p.image);
   const next = dated(p, metadata, now, 3);
@@ -360,9 +367,9 @@ function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
       <div className="nw-hero-in">
         <div className="nw-hero-copy">
           <Eyebrow label={str(p.eyebrow)} />
-          <h1 className="nw-display nw-lit">
+          <PageTitle metadata={metadata} className="nw-display nw-lit">
             <InlineText text={str(p.title)} />
-          </h1>
+          </PageTitle>
           {str(p.lead) && <p className="nw-hero-lead">{str(p.lead)}</p>}
           <div className="nw-actions">
             <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow />
@@ -1123,15 +1130,15 @@ function Closer({ p, metadata, pad, vis }: Common) {
 // ── Ways in, Our story, Book ───────────────────────────────────────────────────────────────
 
 /** A page's own head: the big title a Ways in or Book page opens with, under the site header. */
-function PageHead({ p, pad, vis }: Common) {
+function PageHead({ p, metadata, pad, vis }: Common) {
   return (
     <section data-th={regOf(p.register, undefined)} className={cls("nw-pagehead", pad, vis)}>
       <i className="nw-orb nw-orb--a" aria-hidden="true" />
       <div className="nw-wrap nw-stack nw-stack--lg">
         <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
-        <h1 className="nw-display nw-display--page nw-lit">
+        <PageTitle metadata={metadata} className="nw-display nw-display--page nw-lit">
           <InlineText text={str(p.title)} />
-        </h1>
+        </PageTitle>
         {str(p.lede) && <p className="nw-hero-lead">{str(p.lede)}</p>}
       </div>
     </section>
@@ -1224,9 +1231,9 @@ function AboutHero({ p, metadata, pad, vis }: Common) {
       <div className="nw-hero-in">
         <div className="nw-hero-copy">
           <Eyebrow label={str(p.eyebrow)} />
-          <h1 className="nw-display nw-lit nw-break">
+          <PageTitle metadata={metadata} className="nw-display nw-lit nw-break">
             <InlineText text={str(p.title)} />
-          </h1>
+          </PageTitle>
           {str(p.lead) && <p className="nw-hero-lead">{str(p.lead)}</p>}
           {chips.length > 0 && (
             <div className="nw-chips">
@@ -1348,9 +1355,9 @@ function Book({ p, metadata, now = new Date(), pad, vis }: Common) {
       <div className="nw-wrap nw-cols nw-cols--5-7">
         <div className="nw-stack nw-stack--lg nw-sticky">
           <Eyebrow label={str(p.eyebrow)} />
-          <h1 className="nw-display nw-display--lg nw-lit nw-break">
+          <PageTitle metadata={metadata} className="nw-display nw-display--lg nw-lit nw-break">
             <InlineText text={str(p.title)} />
-          </h1>
+          </PageTitle>
           {str(p.lede) && <p className="nw-lede">{str(p.lede)}</p>}
           {facts.length > 0 && (
             <div className="nw-card nw-summary">

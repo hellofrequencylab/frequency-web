@@ -26,7 +26,7 @@ export const MINDLESS_KIT_LAYOUTS_CSS = `
 .mls-foot i{display:block;width:60%;height:1px;background:var(--ml-line)}
 /* The wordmark: the name in the drip display in the accent, an ink extrusion behind it, the descriptor in tracked caps. */
 .mls-logo{display:inline-flex;flex-direction:column;align-items:center;gap:6px;max-width:100%}
-.mls-logo-name{display:block;font-family:var(--ml-font-display);font-weight:400;line-height:1;white-space:nowrap;text-transform:uppercase;color:var(--ml-accent);text-shadow:var(--ml-depth-ink)}
+.mls-logo-name{display:block;font-family:var(--ml-font-display);font-weight:400;line-height:1;letter-spacing:inherit;text-wrap:inherit;white-space:nowrap;text-transform:uppercase;color:var(--ml-accent);text-shadow:var(--ml-depth-ink)}
 .mls-logo-desc{display:flex;align-items:center;align-self:stretch;justify-content:center;gap:10px;${LABEL};font-size:11px;letter-spacing:.16em;color:var(--ml-muted);white-space:nowrap}
 .mls-logo-desc i{display:none}
 /* The round portrait, ringed in the accent. */
@@ -87,7 +87,7 @@ export const MINDLESS_KIT_LAYOUTS_CSS = `
 /* Profile. */
 .mls-profile{display:grid;gap:16px;padding:46px 22px 4px}
 .mls-profile-head{display:flex;gap:14px;align-items:center}
-.mls-profile-name{display:block;font-family:var(--ml-font-display);font-weight:400;font-size:28px;line-height:1;text-transform:uppercase;color:var(--ml-head);text-shadow:var(--ml-depth-ink)}
+.mls-profile-name{display:block;font-family:var(--ml-font-display);font-weight:400;font-size:28px;line-height:1;letter-spacing:inherit;text-wrap:inherit;text-transform:uppercase;color:var(--ml-head);text-shadow:var(--ml-depth-ink)}
 .mls-profile-role{display:block;margin-top:6px;font-size:14px;color:var(--ml-muted)}
 .mls-quote{font-weight:500;font-size:21px;line-height:1.3;color:var(--ml-head)}
 .mls-profile .mls-scrawl{justify-self:end}
