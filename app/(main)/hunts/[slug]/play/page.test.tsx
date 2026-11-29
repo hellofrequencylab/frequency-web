@@ -55,6 +55,8 @@ const render = async (hint?: string | string[]) => renderToStaticMarkup(await Pl
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', 'on')
+  vi.stubEnv('HUNTS_TEAMS_ENABLED', 'on')
+  vi.stubEnv('HUNTS_BRANCHES_ENABLED', 'on')
   store.getMyProfileId.mockResolvedValue('player-1')
   store.loadPublishedTrail.mockResolvedValue(trail)
   store.loadRunCredits.mockResolvedValue([])

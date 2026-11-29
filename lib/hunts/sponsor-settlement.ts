@@ -119,7 +119,9 @@ type SettleResult =
  * second call finds the first snapshot and the first settlement and creates nothing.
  */
 export async function settleSponsorMilestone(huntId: string, nowMs: number = Date.now()): Promise<SettleResult> {
-  if (!huntSwitchOn('commerce')) return { step: 'switch_off' }
+  // FH-048T: a new freeze needs the sponsors switch. A payment or a reversal on a settlement that already
+  // exists is synced below on HUNTS_COMMERCE_ENABLED alone.
+  if (!huntSwitchOn('sponsors')) return { step: 'switch_off' }
   const row = await agreementForHunt(huntId)
   if (!row) return { step: 'no_agreement' }
   const agreement = toAgreement(row)
@@ -160,7 +162,7 @@ export async function settleSponsorMilestone(huntId: string, nowMs: number = Dat
 
 /** The cron pass: every active agreement, bounded. One failure is logged and never stops the rest. */
 export async function huntsSponsorPass(limit = 50, nowMs: number = Date.now()): Promise<{ checked: number; invoiced: number; failed: number } | null> {
-  if (!huntSwitchOn('commerce')) return null
+  if (!huntSwitchOn('sponsors')) return null
   const { data, error } = await db().from('hunt_sponsor_agreements').select('hunt_id').eq('status', 'active').limit(limit)
   if (error) throw new Error(`hunt_sponsor_agreements read failed: ${error.message}`)
   const rows = (data as { hunt_id: string }[] | null) ?? []

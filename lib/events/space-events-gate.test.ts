@@ -54,11 +54,13 @@ describe('exactly one caller opts out, and it is the team calendar loader', () =
     expect(code(consoleCalendar)).toContain('resolveSpaceManageAccess(')
     expect(code(consoleCalendar)).toMatch(/if \(!canManage && !staffViewing\) notFound\(\)[\s\S]*loadTeamCalendarSuite\(/)
     // The Space's Calendar tab: the Admin view reaches the loader only behind adminAllowed (a manager
-    // with the events function, or staff), and every other viewer gets the guest calendar.
+    // with the events function, or staff), and every other viewer gets the guest calendar and returns
+    // before it. An admin gets both views loaded, so Admin / Public flips in place (owner 2026-11-29,
+    // "Yes, rewrite it").
     const tab = code(calendarTab)
     expect(tab).toContain('CalendarWorkspace')
     expect(tab).not.toContain('loadAdminCalendar(')
-    expect(tab).toMatch(/resolveSpaceManageAccess\([\s\S]*if \(adminAllowed && !asksForPublicCalendar\(query\)\) \{[\s\S]*loadTeamCalendarSuite\(/)
+    expect(tab).toMatch(/resolveSpaceManageAccess\([\s\S]*if \(!adminAllowed\) \{[\s\S]*return \([\s\S]*\{publicCalendar\}[\s\S]*loadTeamCalendarSuite\(/)
     expect(tab.split('loadTeamCalendarSuite(').length).toBe(2)
     expect(tab).not.toContain('includeUnpublished')
   })
