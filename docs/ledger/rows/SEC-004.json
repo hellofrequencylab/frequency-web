@@ -1,0 +1,14 @@
+{
+  "id": "SEC-004",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-11-29",
+      "evidence": "OPEN/P3: mobile lock now resolves node-forge 1.4.3 (the patched release for every node-forge advisory, published 2026-11-04) for both Expo signing consumers, inside their existing ^1.4.0 ranges; `pnpm audit --prod` in mobile/ drops from 7 findings to 3. Left: Zod 3.25.76 under Expo CLI (no upstream 3.x fix; the local size-gate backport stands), and glob 13.0.6 / minimatch 10.2.6 under @expo/config, config-plugins and metro-config, whose fixes (glob 14.0.2, minimatch 11.0.1) are majors Expo SDK 58 does not declare. Native/device and provider acceptance remain unverified. No forced major override."
+    }
+  },
+  "append": {
+    "detail": "2026-11-29 (sweep thread): node-forge 1.4.3 now exists and is the patched version for all four node-forge advisories (<=1.4.2). The mobile lockfile moves both consumers (@expo/cli 58.1.13 and @expo/code-signing-certificates 0.0.7) from 1.4.2 to 1.4.3 with no range or override change, a 5-line lock edit; `pnpm install --frozen-lockfile` in mobile/ is clean and scripts/expo-dependency-consumers.test.cjs passes 4 of 4. `pnpm audit --prod` in mobile/ goes from 1 high, 5 moderate, 1 low to the remaining three: zod <4.6.6 (Expo CLI's Zod 3, mitigated by the local patch), glob >=9 <=14.0.1 and minimatch >=7 <11.0.1 (both reach only the Expo config and metro toolchain at build time, and their fixes are majors). Row stays OPEN/P3 for those and for native acceptance."
+  },
+  "wave": "W7"
+}
