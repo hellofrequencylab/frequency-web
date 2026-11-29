@@ -40,7 +40,8 @@ export function manageQuickLinks({
   const siteUrl = subdomain ? `https://${subdomain}` : `${appOrigin()}/sites/${slug}`
   const links: ManageQuickLink[] = []
   if (inPanel) links.push({ key: 'console', label: 'Full console', href: `/spaces/${slug}/manage` })
-  links.push({ key: 'editor', label: 'Web editor', href: `/spaces/${slug}/edit-page` })
+  // Owner 2026-11-29: "Change Web Editor to Space Editor". Same door, same address.
+  links.push({ key: 'editor', label: 'Space Editor', href: `/spaces/${slug}/edit-page` })
   links.push({ key: 'builder', label: 'Website builder', href: siteAdminHandoffPath(slug, 'editor'), handoff: true })
   links.push(
     published

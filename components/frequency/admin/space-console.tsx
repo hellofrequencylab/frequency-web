@@ -68,8 +68,8 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
     phone: PHONE_SLOT[section.key],
     match: [
       ...SPACE_MODULES.flatMap((module) => {
-        // Check in has its own row below, so the Money tab does not also claim its page.
-        if (module.id === 'space.scanners' || sectionForModule(module) !== section.key || !module.deepLink) return []
+        // Check in and Calendar have their own rows below, so their tabs do not also claim their pages.
+        if (module.id === 'space.scanners' || module.id === 'space.calendar' || sectionForModule(module) !== section.key || !module.deepLink) return []
         const path = module.deepLink(slug).split('#')[0]
         return path === `${base}/manage` ? [] : [path]
       }),
@@ -83,11 +83,16 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // CHECK IN (LIVE-1177): the door and card programming have their own row, under Your Space right above
   // Profile & Settings, so it is never a search. No phone slot, so under 960px it sits in the More sheet.
   const checkin: AdminNavItem = { key: 'checkin', label: 'Check in', href: `${base}/settings/offerings?tab=checkin`, icon: 'checkin', group: NAV_GROUP.space }
+  // CALENDAR (owner 2026-11-29: "We need to make the Calendar for spaces more prevalent. It's a major feature,
+  // let's drop it right under Home on the left menu."): the Space calendar desk (the space.calendar catalog row's
+  // own page), alone under Home above the group headings. The page gates itself on the events feature.
+  const calendar: AdminNavItem = { key: 'calendar', label: 'Calendar', href: `${base}/settings/calendar`, icon: 'event' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
   return [
     tab.get('dashboard')!,
+    calendar,
     ...editorDoor,
     spotlight,
     row('resonance', NAV_GROUP.run),
