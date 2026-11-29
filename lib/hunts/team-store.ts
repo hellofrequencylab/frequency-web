@@ -24,6 +24,7 @@ import { loadScanPlacement } from './claim-store'
 import { huntSwitchOn } from './flags'
 import { evaluate, validateGraph } from './graph'
 import { issueClaimToken, verifyClaimToken } from './placement'
+import { finishRunIfDone } from './run-finish'
 import { loadPublishedTrail } from './run-store'
 import { huntRpc, loadUniquePlacementMission } from './staff-store'
 import { allocateTeamAward, applyTeamClaim, createTeam, joinTeam, leaveTeam, lockTeam, rosterFirstName, teamAwardUnits, type TeamResult } from './teams'
@@ -262,7 +263,11 @@ export async function claimAsTeamMember(
       idempotencyKey: input.idempotencyKey,
       expectedProgressCount: snapshot.total,
     })
-    if (out.result !== 'stale_progress' || attempt === 1) return { ok: true, result: out.result, replayed: out.replayed }
+    if (out.result !== 'stale_progress' || attempt === 1) {
+      // FH-050: the credit that meets the finish rule finishes the team's run.
+      if (out.result === 'credited') await finishRunIfDone(team.runId).catch(() => null)
+      return { ok: true, result: out.result, replayed: out.replayed }
+    }
     const reread = await teamProgress(client, team.runId)
     if (!reread) return { ok: false, reason: 'eligibility_unavailable' }
     snapshot = reread

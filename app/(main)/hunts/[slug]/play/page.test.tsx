@@ -16,6 +16,8 @@ const store = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth', () => ({ getMyProfileId: store.getMyProfileId }))
 vi.mock('@/lib/hunts/run-store', () => store)
+const finish = vi.hoisted(() => ({ finishRunIfDone: vi.fn() }))
+vi.mock('@/lib/hunts/run-finish', () => finish)
 const teams = vi.hoisted(() => ({ myTeamPanel: vi.fn() }))
 vi.mock('@/lib/hunts/team-store', () => teams)
 const finales = vi.hoisted(() => ({ loadRallyFinale: vi.fn() }))
@@ -53,6 +55,7 @@ const render = async (hint?: string | string[]) => renderToStaticMarkup(await Pl
 }))
 
 beforeEach(() => {
+  finish.finishRunIfDone.mockResolvedValue({ step: 'finished' })
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', 'on')
   store.getMyProfileId.mockResolvedValue('player-1')
@@ -174,8 +177,11 @@ describe('Trail player hint reveal', () => {
     store.loadPublishedTrail.mockResolvedValue({ ...trail, huntState: 'paused' })
     expect(await render()).not.toContain('Confirm stop')
     store.loadPublishedTrail.mockResolvedValue(trail)
+    expect(finish.finishRunIfDone).not.toHaveBeenCalled()
     store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-1' }, { mission_key: 'stop-2' }, { mission_key: 'stop-3' }])
     expect(await render()).not.toContain('Confirm stop')
+    // FH-050: a finished Trail whose run is still marked active is finished on this load.
+    expect(finish.finishRunIfDone).toHaveBeenCalledTimes(1)
   })
 
   it('redirects a signed-out request before looking up a run', async () => {
