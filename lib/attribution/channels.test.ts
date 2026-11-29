@@ -93,4 +93,10 @@ describe('acquisition channels', () => {
     expect(referrerHost('not a url')).toBe(null)
     expect(referrerHost(null)).toBe(null)
   })
+
+  it('reads a bare site name, which is all a new first-touch cookie keeps (EMAIL-087)', () => {
+    expect(referrerHost('www.google.com')).toBe('www.google.com')
+    expect(deriveChannel({ landing: '/', ref: 'www.google.com' })).toBe('search')
+    expect(deriveChannel({ landing: '/', ref: 't.co' })).toBe('social')
+  })
 })

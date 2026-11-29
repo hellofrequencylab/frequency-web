@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { keepInTouchQuestion } from '@/lib/crm/keep-in-touch-copy'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Gem,
   Trophy,
@@ -557,6 +559,7 @@ export function EnrollCta({
   offer,
   buyControl,
   tierGate,
+  keepInTouch,
 }: {
   planId: string
   slug: string
@@ -589,6 +592,9 @@ export function EnrollCta({
   buyControl?: React.ReactNode
   /** LIVE-411: this Journey is for one Space membership. Hide the till until they join. */
   tierGate?: { reason: string; href: string | null } | null
+  /** LIVE-2590: the Space's name when this free Journey should ask "Let this Space keep in touch?".
+   *  Absent = no question. The box starts unticked: a yes is only ever the person's own. */
+  keepInTouch?: string | null
 }) {
   const full = layout === 'block' ? 'w-full' : ''
 
@@ -665,6 +671,9 @@ export function EnrollCta({
         <button type="submit" disabled={!canStart} className={buttonClasses('primary', 'md', full)}>
           Start Journey
         </button>
+        {keepInTouch ? (
+          <Checkbox name="keepInTouch" value="yes" label={keepInTouchQuestion(keepInTouch)} wrapperClassName="mt-2" />
+        ) : null}
       </form>
     )
   )
@@ -721,6 +730,7 @@ export function AtAGlanceCard({
   offer,
   buyControl,
   tierGate,
+  keepInTouch,
 }: {
   plan: JourneyPlan
   slug: string
@@ -746,6 +756,8 @@ export function AtAGlanceCard({
   /** The till, forwarded to the rail's EnrollCta. See the prop's note on EnrollCta. */
   buyControl?: React.ReactNode
   tierGate?: { reason: string; href: string | null } | null
+  /** LIVE-2590: forwarded to the rail's EnrollCta. See the prop's note there. */
+  keepInTouch?: string | null
 }) {
   const time = formatMinutes(facts.totalMinutes)
   const phasesTotal = progress?.phasesTotal || facts.phaseCount
@@ -777,6 +789,7 @@ export function AtAGlanceCard({
               offer={offer}
               buyControl={buyControl}
               tierGate={tierGate}
+              keepInTouch={keepInTouch}
             />
           ) : null
         )}

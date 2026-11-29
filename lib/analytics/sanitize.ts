@@ -143,6 +143,11 @@ const FIRST_PARTY_ONLY_EVENTS: ReadonlySet<string> = new Set([
   'space.spotlight_published',
   'space.website_published',
   'space.campaign_sent',
+  // The acquisition funnel (EMAIL-089): our own count of our own doors.
+  'funnel.landing',
+  'funnel.cookie_choice',
+  'funnel.first_action',
+  'funnel.return',
 ])
 
 /** May this event be mirrored to a third-party pixel? False for the first-party-only set. */

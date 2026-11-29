@@ -175,7 +175,7 @@ test.describe('signed-in journeys @journey @shell', () => {
 
   test('the rest of the member shell answers (no bounce, no 5xx, no error card)', async ({ page, serverErrors }) => {
     const paths = [
-      '/nearby', '/friends', '/connections', '/messages', '/notifications', '/settings', '/search', '/discover',
+      '/nearby', '/friends', '/connections', '/messages', '/inbox', '/settings', '/search', '/discover',
       '/rewards', '/library', '/journal', '/practices', '/journeys', '/orders', '/marketplace', '/network/contacts',
       '/channels', '/events', '/events/calendar', '/circles', '/progress', '/people', '/profile', '/support',
     ]

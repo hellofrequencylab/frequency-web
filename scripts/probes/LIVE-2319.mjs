@@ -34,8 +34,13 @@ if (!/safeReturnPath\(returnTo\)/.test(form) || !/router\.push\(back \?\? `\/eve
   fails.push('the event form still always pushes /events/<slug> after a create')
 }
 
+// The console's calendar is read through the shared team-calendar loader (owner 2026-11-29, rewrite
+// approved "Yes, rewrite them"): the loader builds the new-event link, and the console hands it its own path.
 const consolePage = read('app/(main)/spaces/[slug]/settings/calendar/page.tsx')
-if (!/newEventHref = withReturnPath\(/.test(consolePage)) fails.push('the calendar console new-event link carries no return path')
+const teamSuite = read('lib/calendar/team-suite.ts')
+if (!/newEventHref = withReturnPath\([^)]*opts\.returnPath\)/.test(teamSuite) || !/returnPath: `\/spaces\/\$\{slug\}\/settings\/calendar`/.test(consolePage)) {
+  fails.push('the calendar console new-event link carries no return path')
+}
 const door = read('lib/calendar/stage-timeline.ts')
 if (!/return withReturnPath\(`\/events\/new\?/.test(door)) fails.push('the Go live door (productionDoorHref) carries no return path')
 const plans = read('lib/calendar/plans.ts')

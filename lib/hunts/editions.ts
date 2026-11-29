@@ -86,12 +86,20 @@ export function carryBindings(bindings: readonly Binding[], crosswalk: Record<st
 
 /**
  * What a run may do once editions have moved on. A run on the current edition plays. A run on an
- * earlier edition is a record: it keeps the rules and credits of the edition it started on, takes no
- * new credit once its grace is over (the claim command answers version_superseded, see
- * `editionGraceEndsAt`) and is never moved to the new rules.
+ * earlier edition plays on while its grace lasts (FH-044S: pass `grace` from `editionGraceEndsAt`), and
+ * is a record after that: it keeps the rules and credits of the edition it started on, takes no new
+ * credit (the claim command answers version_superseded) and is never moved to the new rules. Without
+ * `grace` an earlier edition always reads as a record, which is the safe answer for a caller that
+ * cannot read the editions.
  */
-export function runStanding(run: { versionId: string; state: string }, hunt: { currentVersionId: string | null }): 'playing' | 'record' {
-  return run.versionId === hunt.currentVersionId && run.state === 'active' ? 'playing' : 'record'
+export function runStanding(
+  run: { versionId: string; state: string },
+  hunt: { currentVersionId: string | null },
+  grace?: { endsAt: number | null; now: number },
+): 'playing' | 'record' {
+  if (run.state !== 'active') return 'record'
+  if (run.versionId === hunt.currentVersionId) return 'playing'
+  return grace && grace.endsAt !== null && grace.now < grace.endsAt ? 'playing' : 'record'
 }
 
 /**

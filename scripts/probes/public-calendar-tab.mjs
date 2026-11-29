@@ -26,19 +26,31 @@ const WORKSPACE_TEST = 'components/spaces/calendar-workspace.render.test.tsx'
 const TEAM_PAGE = 'app/(main)/spaces/[slug]/settings/calendar/page.tsx'
 const SUITE = 'components/calendar-suite/calendar-suite.tsx'
 const SUITE_DIR = 'components/calendar-suite/'
+const TEAM_SUITE = 'lib/calendar/team-suite.ts'
 
-/** The tab is one guest calendar with a door to the team calendar, and the team calendar is real. */
+/** The tab's public calendar is one guest calendar, and its Admin view is THE team calendar.
+ *
+ *  Owner 2026-11-29 ("Public / Admin View on space", rewrite approved "Yes, rewrite them") superseded the
+ *  2026-11-25 "public only" ruling: an admin opens the tab on the team calendar suite, read through the
+ *  one loader the console uses, with a switch to the public view. So the check is no longer "no team
+ *  records on the tab" but "no SECOND team calendar": the workspace mounts no team tool, the tab never
+ *  reads the team records by hand, and the suite it shows is gated to admins and comes from the loader. */
 function oneCalendarForEveryone() {
   const f = []
   const page = code(TAB_PAGE)
   const ws = code(WORKSPACE)
-  if (/loadAdminCalendar\(/.test(page)) f.push('the public Calendar tab reads the team records again')
+  if (/loadAdminCalendar\(/.test(page)) f.push('the public Calendar tab reads the team records by hand instead of through the shared loader')
+  if (/<CalendarSuite\b/.test(page)) {
+    if (!/loadTeamCalendarSuite\(/.test(page)) f.push('the tab draws a team calendar that is not read through lib/calendar/team-suite.ts, a second team calendar')
+    if (!/if \(adminAllowed && !asksForPublicCalendar\(query\)\)/.test(page)) f.push('the Admin view is not gated to admins, or no longer gives way to the public view')
+  }
   if (!/showTeamLink=\{adminAllowed\}/.test(page)) f.push('the tab no longer offers the team its link, or offers it to everyone')
   if (/StaffCalendar|CalendarConsole|VeraCalendarBox|PlanDrawer|CalendarListView|CalendarWorkflowView|CalendarTimeViews/.test(ws))
     f.push('the public tab mounts a team tool again, a second team calendar beside the console one')
   if (!/audienceHref\(slug, 'team'\)/.test(ws) || !/data-calendar-team-link/.test(ws) || !/Open team calendar/.test(ws))
     f.push('the tab has no "Open team calendar" button to the team calendar')
   if (!/<CalendarSuite\b/.test(code(TEAM_PAGE))) f.push('the team calendar page no longer renders the calendar suite')
+  if (!/loadTeamCalendarSuite\(/.test(code(TEAM_PAGE))) f.push('the console no longer reads its calendar through the shared loader')
   return f
 }
 
@@ -130,12 +142,12 @@ const CHECKS = {
   'LIVE-380': () => {
     const f = oneCalendarForEveryone()
     if (!/loadPublicSpaceWindow\(/.test(code(TAB_PAGE))) f.push('the tab no longer reads through the one public reader')
-    if (!/loadAdminCalendar\(/.test(code(TEAM_PAGE))) f.push('the team calendar no longer loads the full team calendar')
+    if (!/loadAdminCalendar\(/.test(code(TEAM_SUITE))) f.push('the team calendar no longer loads the full team calendar')
     return f
   },
   'LIVE-415': () => {
     const f = oneCalendarForEveryone()
-    if (!/loadAdminCalendar\(/.test(code(TEAM_PAGE))) f.push('the team calendar no longer loads the guest month plus the staff entries')
+    if (!/loadAdminCalendar\(/.test(code(TEAM_SUITE))) f.push('the team calendar no longer loads the guest month plus the staff entries')
     return f
   },
   'LIVE-1715': () => {

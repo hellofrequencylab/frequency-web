@@ -1,3 +1,4 @@
+import { huntSwitchOn } from '@/lib/hunts/flags'
 import Link from 'next/link'
 import { QrCode, ChartNoAxesColumn } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -360,7 +361,7 @@ export default async function QrStudioPage() {
         qrConfig={qrConfig}
         nodeProps={{ initialNodes, partners: partners ?? [] }}
         linkProps={{ initialLinks, nodes: nodeOptions, circles: circleOptions, events: eventOptions, partners: partners ?? [] }}
-        campaignProps={{ campaigns, codes: campaignCodes }}
+        campaignProps={{ campaigns, codes: campaignCodes, trailImportOpen: huntSwitchOn('authoring') }}
         memberCodes={memberCodes}
         marketingCodes={marketingCodes}
         analytics={analytics}

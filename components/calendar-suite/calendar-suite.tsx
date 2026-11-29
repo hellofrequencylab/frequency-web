@@ -9,6 +9,7 @@ import { addQuickItem, pencilItIn } from '@/app/(main)/spaces/[slug]/settings/ca
 import type { AstroMarker } from '@/lib/calendar/astro-markers'
 import type { DayNote } from '@/lib/calendar/day-notes'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
+import type { CalendarHome } from '@/lib/calendar/audience'
 import type { AdaptedCalendar } from '@/lib/calendar/planner/adapters'
 import { parseCommand } from '@/lib/calendar/planner/command-parse'
 import { findClashes } from '@/lib/calendar/planner/clash'
@@ -70,6 +71,9 @@ const serverNarrow = () => false
 
 export interface CalendarSuiteProps {
   slug: string
+  /** Console or the Space's Calendar tab (owner 2026-11-29): which page the Admin / Team side of the
+   *  audience switch is. Defaults to the console. */
+  home?: CalendarHome
   /** The Space team room's link, when the viewer is in it (SCAN-1350); null hides the door. */
   teamRoomHref?: string | null
   spaceId: string
@@ -502,6 +506,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           onSettings={openSettings}
           slug={slug}
           teamRoomHref={props.teamRoomHref ?? null}
+          home={props.home}
         />
         <SuiteNeedsYou entries={needs} onOpen={openNeed} />
         <div className="cal-view">
