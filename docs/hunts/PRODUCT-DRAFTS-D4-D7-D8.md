@@ -30,3 +30,5 @@ Approved by the owner as drafted on 2026-11-29: see [FUNDS-FLOW.md](FUNDS-FLOW.m
 - **Approved beneficiary and a capped sponsor pledge**, with a verified payee and documented settlement. Settled gifts are reported apart from pledges.
 - **No chance-based prize mechanics.** Any raffle or draw design fails template review pending dedicated legal authorization.
 - **Needs a human:** beneficiary status and payout capability, agreement and reporting terms, tax copy, donor consent, jurisdiction, and the refund policy with a beneficiary contact.
+
+Approved by the owner as drafted on 2026-11-29: see [FUNDRAISING-MODEL.md](FUNDRAISING-MODEL.md). The points under "Needs a human" are still open (FH-045S).
