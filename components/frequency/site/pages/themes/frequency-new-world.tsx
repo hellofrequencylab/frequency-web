@@ -8,6 +8,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Fragment } from 'react'
+import { CalendarDays, Clock, CreditCard, Send, type LucideIcon } from 'lucide-react'
 import { FreeSpotlightButton } from '@/components/marketing/free-spotlight-button'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
@@ -21,14 +22,35 @@ import {
   newWorldShot,
   type NewWorldSurface,
 } from '@/lib/themes/new-world-feature-data'
+import { NEW_WORLD_OWN_LOOK, NEW_WORLD_TRY_KITS, NEW_WORLD_TRY_LOOKS } from '@/lib/themes/new-world-try-on'
+import { NEW_WORLD_DAY_CSS, NEW_WORLD_TOKENS_CSS } from '@/lib/theme/new-world'
+import { NEW_WORLD_DIALS_CSS } from '@/components/sites/new-world-dials-css'
+import NEW_WORLD_PHOTOS from '@/lib/sites/new-world-photos.json'
 import { NewWorldBrowser, NewWorldMail, NewWorldPhone, NewWorldStage, type NewWorldSurfaceStatus } from './new-world-preview'
+import { NewWorldTryOn } from './new-world-try-on'
 
 const START_HREF = createSpaceHref('new-world')
+
+/** The needs the theme answers (BLD-214B, the handoff's row under the hero): an icon, a title and one line each. */
+const NEEDS: [LucideIcon, string, string][] = [
+  [Clock, 'Take bookings', 'Services with a price and a length, and open times people can pick from.'],
+  [CalendarDays, 'Show What’s Happening', 'One calendar, drawn the same on your site, your link page and in email.'],
+  [CreditCard, 'Sell and sign up', 'A shop and monthly plans, each with one clear button.'],
+  [Send, 'Stay in touch', 'Posts, a newsletter and forms that match the rest of your Space.'],
+]
+/** The theme's own photo the Website preview wears (lib/sites/new-world-photos.json). */
+const TRY_PHOTO = { src: '/sites/new-world/photos/circle-sunrise.webp', alt: (NEW_WORLD_PHOTOS as Record<string, { alt: string }>)['circle-sunrise']!.alt }
+/** What an owner can change on New World. The accent is fixed (Tide), so the shared Accent control is not offered here. */
+const LOOK_CONTROLS: readonly { name: string; options: string }[] = [
+  { name: 'Night or Day', options: 'One switch, the same blocks and words' },
+  { name: 'Looks', options: `${NEW_WORLD_TRY_LOOKS.slice(0, -1).map((l) => l.label).join(', ')} or ${NEW_WORLD_TRY_LOOKS[NEW_WORLD_TRY_LOOKS.length - 1]!.label}` },
+  ...THEME_LOOK_CONTROLS.filter((c) => c.name !== 'Accent'),
+]
 
 const PAGES: [string, string][] = [
   ['Home', 'What happens here, who it is for and a way to come along. The first thing people see.'],
   ['Services', 'Every offer with its length, price and a button. Free first visits are written as Free.'],
-  ['Events', 'Dated gatherings with seats people can save, as a list or a calendar.'],
+  ['What’s Happening', 'Dated gatherings with seats people can save, as a list or a calendar.'],
   ['Book', 'Pick a time without a phone call. Pulls from your booking tool.'],
   ['Join', 'Memberships and plans with member pricing, pause and change.'],
   ['About', 'Who is behind it, in your words, with the same face and accent as everywhere else.'],
@@ -55,7 +77,7 @@ const BUILT: [string, string, string][] = [
 const SETUP: [string, string, string][] = [
   ['01', 'Choose a kit', 'Pick the closest of the seven. The preview updates as you choose.'],
   ['02', 'Name and tools', 'Keep the kit’s tools or add more: booking, events, membership, a shop.'],
-  ['03', 'Your look', 'Night or Day, Tide or your own accent, your corners and spacing.'],
+  ['03', 'Your look', 'Night or Day, one of four Looks, your corners and spacing.'],
   ['04', 'Go live', 'Your Spotlight is live today. Space, website and emails switch on with a Business account, or wait as a draft.'],
 ]
 
@@ -199,6 +221,18 @@ export function FrequencyNewWorld() {
               <NewWorldStage priority status={status} />
             </div>
           </div>
+          <div className="nwf-needs" id="needs">
+            <h2 className="nwf-needs-h">The needs it answers</h2>
+            <ul>
+              {NEEDS.map(([Icon, title, line]) => (
+                <li className="nwf-need" key={title}>
+                  <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{line}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
           <a className="nwf-more" href="#why">
             <span>Where a place that gathers people lives online</span>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -310,9 +344,17 @@ export function FrequencyNewWorld() {
               <b>Seven kits</b>Each tuned to one kind of place
             </div>
             <h2 className="h-l">Try it on before you choose.</h2>
-            <p className="nwf-sh-p">Pick a kit. Switch surfaces. Every picture is the New World theme reading one profile.</p>
+            <p className="nwf-sh-p">Pick a kit. Choose Night or Day. Try a Look. The four previews are drawn live in the theme’s own colors and type.</p>
           </div>
           <div className="nwf-try">
+            {/* The theme's tokens and dial rules, printed once for the live previews. Scoped to [data-house-theme="new-world"], which only the previews carry. */}
+            <style dangerouslySetInnerHTML={{ __html: NEW_WORLD_TOKENS_CSS + NEW_WORLD_DAY_CSS + NEW_WORLD_DIALS_CSS }} />
+            <NewWorldTryOn kits={NEW_WORLD_TRY_KITS} looks={NEW_WORLD_TRY_LOOKS} own={NEW_WORLD_OWN_LOOK} photo={TRY_PHOTO} />
+            {/* The picture stage stays as it was: the kits' own pages as stored pictures, in Night. */}
+            <div className="nwf-tryhd">
+              <h3>The real pages, kit by kit</h3>
+              <p>Pictures of each kit’s own website, link page, Space page and email, in Night.</p>
+            </div>
             <NewWorldStage kits status={status} />
           </div>
         </div>
@@ -383,14 +425,14 @@ export function FrequencyNewWorld() {
             <div className="label">
               <b>Make it yours</b>Keep the kit, change the look
             </div>
-            <h2 className="h-l">Your accent. Your face. Your corners.</h2>
+            <h2 className="h-l">Night or Day. Your face. Your corners.</h2>
             <p className="nwf-sh-p">
               {SIGNATURE} Change the look from your editor and every surface that wears the theme follows. Your Space page stays the
               Frequency page people know, wearing your fonts and accent.
             </p>
           </div>
           <div className="nwf-cards">
-            {THEME_LOOK_CONTROLS.map((c) => (
+            {LOOK_CONTROLS.map((c) => (
               <div className="nwf-card" key={c.name}>
                 <h3>{c.name}</h3>
                 <p>{c.options}</p>
