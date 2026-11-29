@@ -91,7 +91,7 @@ const ALLOCATE = ['allocated', 'not_on_team', 'roster_not_locked'] as const
 const CLAIM = [
   'credited', 'already_credited', 'duplicate_evidence', 'key_conflict', 'run_not_found', 'run_not_active', 'hunt_not_live',
   'version_superseded', 'outside_window', 'mission_not_found', 'mission_closed', 'placement_not_valid', 'assurance_too_low',
-  'stale_progress', 'held', 'not_on_team', 'roster_not_locked',
+  'stale_progress', 'held', 'venue_not_active', 'choice_taken', 'not_on_team', 'roster_not_locked',
 ] as const
 
 export type TeamResult = (typeof CREATE)[number] | (typeof JOIN)[number] | (typeof LOCK)[number] | (typeof LEAVE)[number] | (typeof CLAIM)[number]
