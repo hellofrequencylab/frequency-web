@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { NEW_WORLD_DAY_CSS, NEW_WORLD_TOKENS_CSS } from '@/lib/theme/new-world'
 import { NEW_WORLD_ACCENT_CSS, NEW_WORLD_KIT_LAYOUTS_CSS } from './new-world-kit-layouts-css'
-import type { NewWorldLayoutKey, NewWorldSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
+import { newWorldSpotlightIsEmpty, type NewWorldLayoutKey, type NewWorldSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
 
 // THE NEW WORLD KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of the design's Spotlight Layouts page (Stack,
 // Card wall, Story, Calendar first, Shop front, Profile). Server Component, no hooks. Reads NewWorldSpotlightContent
@@ -100,10 +100,23 @@ function Hero({ c, height }: { c: C; height: number }) {
         <Eyebrow>{c.hero.eyebrow}</Eyebrow>
         <h1 className="nws-d">{c.hero.title} <em>{c.hero.em}</em></h1>
         <Rating c={c} />
-        <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>
+        {c.cta.href && <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>}
       </div>
     </section>
   )
+}
+/** NO LINKS YET (BLD-214C, the handoff's Spotlight Layouts screen): one line in a dashed box where the doors and the main
+ *  button would be. A kit page says how a door gets there; a Space's own link page is read by visitors, so it only states the fact. */
+const EMPTY_LINE: Record<NewWorldLayoutKey, string> = {
+  stack: 'No links yet. Switch on a function and its door shows up here.',
+  'card-wall': 'No links yet. Switch on a function and its card shows up here.',
+  story: 'No links yet. Switch on a function and its door shows up here.',
+  'calendar-first': 'Nothing on the calendar and no links yet. New dates show up here.',
+  'shop-front': 'Nothing in the shop and no links yet. New items show up here.',
+  profile: 'No links yet. Switch on a function and its door shows up here.',
+}
+function Empty({ c, layout }: { c: C; layout: NewWorldLayoutKey }) {
+  return <div className="nws-pad" style={{ paddingTop: 16 }}><p className="nws-empty" data-empty={layout}>{c.linkPage ? 'No links yet.' : EMPTY_LINE[layout]}</p></div>
 }
 type D = C['doors'][number]
 /** The owner's links in runs of one style (LIVE-2486): a run of text links shares a line, a button is a full-width
@@ -132,6 +145,7 @@ function Stack({ c }: { c: C }) {
   return (
     <>
       <Hero c={c} height={380} />
+      {newWorldSpotlightIsEmpty(c) && <Empty c={c} layout="stack" />}
       <div className="nws-stack-list">
         {doorRuns(c.doors).map((r) =>
           r.kind === 'text' ? <TextLinks key={r.doors[0]!.id} doors={r.doors} /> : r.kind === 'button' ? <ButtonLinks key={r.doors[0]!.id} doors={r.doors} /> : r.doors.map((d) => <Door key={d.id} d={d} />),
@@ -146,9 +160,11 @@ function Stack({ c }: { c: C }) {
 
 function CardWall({ c }: { c: C }) {
   const f = c.featured
+  const head = <div className="nws-wall-head"><Name c={c} size={22} /><Display title={c.hero.title} em={c.hero.em} size={34} className="big" /><Rating c={c} /></div>
+  if (newWorldSpotlightIsEmpty(c)) return <>{head}<Empty c={c} layout="card-wall" /><Foot /></>
   return (
     <>
-      <div className="nws-wall-head"><Name c={c} size={22} /><Display title={c.hero.title} em={c.hero.em} size={34} className="big" /><Rating c={c} /></div>
+      {head}
       <div className="nws-grid">
         <div className="nws-card nws-sq nws-wide">
           <Eyebrow accent>{f.eyebrow}</Eyebrow>
@@ -175,9 +191,10 @@ function Story({ c }: { c: C }) {
       </div>
       <div className="nws-story-body">
         <p>{c.hero.body}</p>
-        <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>
+        {c.cta.href && <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>}
         <div className="nws-links">{c.offers.map((o) => <Link key={o.name} href="/services">{o.name}</Link>)}</div>
       </div>
+      {newWorldSpotlightIsEmpty(c) && <Empty c={c} layout="story" />}
       <Quote c={c} />
       <Foot />
     </>
@@ -185,10 +202,12 @@ function Story({ c }: { c: C }) {
 }
 
 function CalendarFirst({ c }: { c: C }) {
+  const head = <div className="nws-lead"><Eyebrow>Book online</Eyebrow><Display title={c.headings.openings.title} em={c.headings.openings.em} size={34} /></div>
+  if (newWorldSpotlightIsEmpty(c)) return <><div className="nws-row-head"><Name c={c} size={20} /></div>{head}<Empty c={c} layout="calendar-first" /><Foot /></>
   return (
     <>
       <div className="nws-row-head"><Name c={c} size={20} /><Socials size={12} /></div>
-      <div className="nws-lead"><Eyebrow>Book online</Eyebrow><Display title={c.headings.openings.title} em={c.headings.openings.em} size={34} /></div>
+      {head}
       <div className="nws-pad" style={{ paddingTop: 14 }}>
         {c.openings.map((o, i) => (
           <Link key={o.day} href={c.featured.href} className="nws-date">
@@ -214,10 +233,16 @@ function CalendarFirst({ c }: { c: C }) {
 }
 
 function ShopFront({ c }: { c: C }) {
-  return (
+  const head = (
     <>
       <div className="nws-row-head"><Name c={c} size={20} /><Tag size={18} className="nws-sub" aria-hidden /></div>
       <div className="nws-lead"><Eyebrow>Services &amp; pricing</Eyebrow><Display title={c.headings.services.title} em={c.headings.services.em} size={34} /></div>
+    </>
+  )
+  if (newWorldSpotlightIsEmpty(c)) return <>{head}<Empty c={c} layout="shop-front" /><Foot /></>
+  return (
+    <>
+      {head}
       <div className="nws-grid">
         {c.offers.map((s, i) => (
           <div key={s.name} className={`nws-card nws-prod${i === 1 ? ' nws-prod--first' : ''}`}>
@@ -252,6 +277,7 @@ function Profile({ c }: { c: C }) {
         {c.story && <p>{c.story}</p>}
         {!page && <Socials size={14} />}
       </div>
+      {newWorldSpotlightIsEmpty(c) && <Empty c={c} layout="profile" />}
       {c.cta.href && <div className="nws-pad" style={{ paddingTop: 22 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>}
       {c.secondReview && <div className="nws-pad" style={{ paddingTop: 22 }}><Review r={c.secondReview} c={c} /></div>}
       {doors.length > 0 && (
@@ -270,6 +296,17 @@ function Profile({ c }: { c: C }) {
       )}
       {!page && <Foot />}
     </>
+  )
+}
+
+/** One door on its own, in the same root and sheet a layout wears (the staff Kit Overview matrix draws one per function).
+ *  `sheet={false}` when another door on the page already carries the sheet. */
+export function NewWorldKitDoor({ door, accent, register = 'night', sheet = true }: { door: D; accent: C['accent']; register?: 'night' | 'day'; sheet?: boolean }) {
+  return (
+    <div data-house-theme="new-world" data-th={register} data-accent={accent} className="nws" style={{ minHeight: 0, padding: 12, borderRadius: 'var(--nw-radius-md)' }}>
+      {sheet && <style dangerouslySetInnerHTML={{ __html: NEW_WORLD_TOKENS_CSS + NEW_WORLD_DAY_CSS + NEW_WORLD_ACCENT_CSS + NEW_WORLD_KIT_LAYOUTS_CSS }} />}
+      <Door d={door} />
+    </div>
   )
 }
 
