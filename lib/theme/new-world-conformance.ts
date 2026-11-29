@@ -23,7 +23,7 @@ import { NEW_WORLD_ACCENTS, newWorldAccentVars } from '@/lib/theme/new-world'
 
 /** `ruled`: the check misses the handoff's number because the owner ruled otherwise (white labels on accent buttons). */
 type Result = 'pass' | 'fail' | 'skip' | 'ruled'
-export interface ConformanceRow { id: string; name: string; result: Result; detail: string }
+interface ConformanceRow { id: string; name: string; result: Result; detail: string }
 
 // The two grounds and the text each register mixes the accent toward (lib/theme/new-world.ts, --nw-ink-900 and --nw-chrome-50).
 const NIGHT = { label: 'Night', ground: '#0A0E16', chrome: '#F2F5FA', mix: 0.7 }
@@ -156,7 +156,7 @@ export function newWorldConformance(): ConformanceRow[] {
 
 export type ConformanceRegister = 'night' | 'day'
 /** The pair a failing contrast check draws: the two contract tokens and their values in the register under test. */
-export interface ConformanceSpecimen { fgToken: string; bgToken: string; fg: string; bg: string; pair: string; note: string; /** The register's other text pairs under 4.5:1. */ also: string[] }
+interface ConformanceSpecimen { fgToken: string; bgToken: string; fg: string; bg: string; pair: string; note: string; /** The register's other text pairs under 4.5:1. */ also: string[] }
 export interface ConformanceCheck {
   /** "01" to "10", the screen's numbering. */
   no: string
@@ -191,7 +191,7 @@ const GROUND_TOKENS = ['--th-bg', '--th-surface', '--th-raised'] as const
 const HEX6 = /^#[0-9a-f]{6}$/i
 
 /** The register's colour tokens as the theme contract holds them: the Night block, with the Day block laid over it on Day. */
-export function newWorldContractTokens(register: ConformanceRegister): Record<string, string> {
+function newWorldContractTokens(register: ConformanceRegister): Record<string, string> {
   const nw = CONTRACT.themes.NewWorld as unknown as Record<string, unknown>
   const hex = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => k.startsWith('--th-') && typeof v === 'string' && HEX6.test(v))) as Record<string, string>
   return register === 'day' ? { ...hex(nw), ...hex(nw.day as Record<string, unknown>) } : hex(nw)

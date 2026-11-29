@@ -16,8 +16,8 @@ import { bindSlots } from '@/lib/spaces/content-slots'
 import { newWorldKitSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
 import { newWorldKitEmailFrom, newWorldKitEmailRows } from '@/lib/theme/new-world-kit-email'
 
-export const NEW_WORLD_TEMPLATE_FUNCTIONS = ['services', 'events', 'shop'] as const
-export type NewWorldTemplateFunction = (typeof NEW_WORLD_TEMPLATE_FUNCTIONS)[number]
+const NEW_WORLD_TEMPLATE_FUNCTIONS = ['services', 'events', 'shop'] as const
+type NewWorldTemplateFunction = (typeof NEW_WORLD_TEMPLATE_FUNCTIONS)[number]
 export const NEW_WORLD_TEMPLATE_SURFACES = ['spotlight', 'space', 'site', 'email'] as const
 export type NewWorldTemplateSurface = (typeof NEW_WORLD_TEMPLATE_SURFACES)[number]
 
@@ -42,7 +42,7 @@ export interface NewWorldTemplateSection {
   rows: Record<NewWorldTemplateSurface, NewWorldTemplateRow[] | null>
 }
 
-export interface NewWorldTemplates {
+interface NewWorldTemplates {
   kit: NewWorldKitNiche
   kitLabel: string
   name: string
