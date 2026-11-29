@@ -138,7 +138,9 @@ describe('the ephemeris import seam', () => {
     expect(runtime.sort()).toEqual(
       [
         join('app', '(main)', 'spaces', '[slug]', '(profile)', 'calendar', 'page.tsx'),
-        join('app', '(main)', 'spaces', '[slug]', 'settings', 'calendar', 'page.tsx'),
+        // The team calendar's one loader (server-only; owner 2026-11-29, "Yes, rewrite them"), shared by
+        // the console and the Space tab's Admin view, computes the console's sky.
+        join('lib', 'calendar', 'team-suite.ts'),
       ].sort(),
     )
     // The client components must be on the type-only side, and there must BE some: an empty list
