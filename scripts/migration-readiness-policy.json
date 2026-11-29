@@ -7172,6 +7172,119 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5587,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346600000_comp_tickets_and_transfers.sql",
+          "sha256": "540dad04dacfec4a1505af5c8f2e810f087c7e8932187f2bff43ac4f6215766f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/events/[slug]/manage/attendance-actions.ts",
+          "status": "modified",
+          "sha256": "2c73855a3fc4feebbc6c359fcc77627a8692f777b8c38ce6479316af9b7d4107",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/events/[slug]/manage/load.ts",
+          "status": "modified",
+          "sha256": "ead772ff677015702f2c72793b234ce09f09377a42f1ac7dd2687cbe793931a1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/events/[slug]/manage/sections.tsx",
+          "status": "modified",
+          "sha256": "92891989412415adb79b63c8bc2868c94f57e2f1b648751ba27b513139fcd364",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/events/[slug]/manage/ticket-holder-buttons.tsx",
+          "status": "added",
+          "sha256": "ce28e8adc9279cf1ea2718fa214e6feee8229cbd609926f2aeee3e6e4b79cf9c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-2571.json",
+          "status": "added",
+          "sha256": "364175883238c1d2477ce43038fe122b31f32fc3cddd3022a341393ad1730b91",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/billing/ticket-refund-notify.ts",
+          "status": "modified",
+          "sha256": "c16a0fc476fd52baa486af8471f0bc20e47bae079c6d4870aa615a33b465fac2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/space-refunds.ts",
+          "status": "modified",
+          "sha256": "1eb8427c7f90fd86a1c697fafad94ffd3870ef922ac99aa01848b069a142c007",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/space-sales.ts",
+          "status": "modified",
+          "sha256": "79a7c4a1483c090404c996a26de851906d8410ccbec5dedda88ee5d4715f5e91",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "2ceb6cd49fbf244cd6814d69a7f6b816b42f55d643e6835584d0a6e7caf1e58f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "1010619980b51d522515474b55cc21e640d77e32ddfd4c55e5c880306a49303c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/comp-ticket-transfer.mjs",
+          "status": "added",
+          "sha256": "199b6f5eb3fbb6f522a6ca062ab508e316fa92d8079d5763533c786a3218758c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346600000_comp_tickets_and_transfers.sql",
+          "status": "added",
+          "sha256": "540dad04dacfec4a1505af5c8f2e810f087c7e8932187f2bff43ac4f6215766f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/comp_ticket_transfer.test.sql",
+          "status": "added",
+          "sha256": "e1b124281c9f932880b330646984bd1c02d1c93f82a3632c6143af1f1b8b8218",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
