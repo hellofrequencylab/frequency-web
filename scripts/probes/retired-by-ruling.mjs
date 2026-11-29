@@ -47,7 +47,7 @@ const checks = {
     const site = read('lib/site.ts')
     const i = site.indexOf('SOCIAL_PROFILES')
     const block = site.slice(i, site.indexOf('];', i))
-    if (/linkedin\.com|facebook\.com/.test(block)) fail('SOCIAL_PROFILES lists LinkedIn or Facebook, which ADR-1957 dropped')
+    if (['linkedin.com', 'facebook.com'].some((host) => block.includes(host))) fail('SOCIAL_PROFILES lists LinkedIn or Facebook, which ADR-1957 dropped')
   },
 }
 
