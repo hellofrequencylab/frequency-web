@@ -3,8 +3,9 @@
  *
  * A Trail never takes a gift. The gift is an ordinary Space donation to the beneficiary's fund, taken by
  * lib/billing/space-donation-checkout.ts with its own receipt. This file does three things only:
- *   - GATE. `openDonationAsk` answers through `decideDonationAsk`. With HUNTS_COMMERCE_ENABLED off it reads
- *     nothing. With the switch on, an ask with no recorded approver (the D8 sign-off, FH-045) stays shut,
+ *   - GATE. `openDonationAsk` answers through `decideDonationAsk`. With HUNTS_GIFTS_ENABLED off (FH-048T: the
+ *     gifts switch, which needs HUNTS_COMMERCE_ENABLED) it reads nothing. The mirror and the totals below
+ *     read HUNTS_COMMERCE_ENABLED alone, so closing the ask never stops a refund from being mirrored. With the switch on, an ask with no recorded approver (the D8 sign-off, FH-045) stays shut,
  *     so no ask renders and no gift can be tagged to a Trail.
  *   - MIRROR. Each provider event re-reads the canonical donation and copies its status into
  *     `hunt_donation_gifts` through `giftStatusFromDonation`. A refunded amount only ever grows, so a
@@ -48,7 +49,7 @@ type OpenAsk = Readonly<{
  * ask. The cheap gates (switch, approval, Trail status) run before the payee is asked anything.
  */
 export async function openDonationAsk(huntId: string): Promise<OpenAsk | null> {
-  if (!huntId || !huntSwitchOn('commerce')) return null
+  if (!huntId || !huntSwitchOn('gifts')) return null
   try {
     const { data: askData, error: askError } = await db()
       .from('hunt_donation_asks')
@@ -66,7 +67,7 @@ export async function openDonationAsk(huntId: string): Promise<OpenAsk | null> {
       approvedAt: row.approved_at,
       approvedBy: row.approved_by,
     }
-    const gates = { commerceSwitchOn: huntSwitchOn('commerce'), ask, huntStatus }
+    const gates = { commerceSwitchOn: huntSwitchOn('gifts'), ask, huntStatus }
     if (!decideDonationAsk({ ...gates, beneficiaryPayeeReady: true }).show) return null
 
     // The payee is ready only when the beneficiary Space has a published fund AND can receive money.

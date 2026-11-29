@@ -7356,6 +7356,84 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5597,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346620000_space_standing_programs.sql",
+          "sha256": "e374d3c1c640410871e5cba97ca5855aa8b0d4b689aacafedbddfd94f489b8f7"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-2591.json",
+          "status": "added",
+          "sha256": "c86eeda35a39b6ad38767df39d46643ad36979bd5f7047198894f44981d798a4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "6b0447d6bff49d00fea9c70d4e6a7dbc85467776f645de988ac280c7a5276781",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/standing-rollup.test.ts",
+          "status": "modified",
+          "sha256": "6159aefbd19eba4f3cb27273e82af938bc2d623a186448651043fc1ab830d07f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/standing-rollup.ts",
+          "status": "modified",
+          "sha256": "30b90a92cb06da02cbf35383ec51063cc35027dd3fde652b7c7bb57aee3ec680",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/standing.test.ts",
+          "status": "modified",
+          "sha256": "1dddf5245f0a1efdbd556ff96c930d2e0607bce2ef5f4b1115ff034585aab6fd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/standing.ts",
+          "status": "modified",
+          "sha256": "fb624d26ea4df60dd158ed568477e86cd6adee6ac492d82abc57404888734927",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346620000_space_standing_programs.sql",
+          "status": "added",
+          "sha256": "e374d3c1c640410871e5cba97ca5855aa8b0d4b689aacafedbddfd94f489b8f7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-shipped-ids.mjs",
+          "status": "modified",
+          "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

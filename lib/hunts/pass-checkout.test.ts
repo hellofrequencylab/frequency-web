@@ -140,6 +140,7 @@ beforeEach(() => {
   H.storeFails = false
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_COMMERCE_ENABLED', '1')
+  vi.stubEnv('HUNTS_PASSES_ENABLED', '1')
 })
 
 describe('a pass bought through the real ticket checkout stores its purchase snapshot', () => {
@@ -193,6 +194,15 @@ describe('a pass bought through the real ticket checkout stores its purchase sna
     H.salesOpen = true
     expect((await buy()).error).toBeUndefined()
     expect(H.created).toHaveLength(1)
+  })
+
+  it('FH-048T: with the passes switch off a bound tier is refused like the sales pause, and an ordinary tier still sells', async () => {
+    vi.stubEnv('HUNTS_PASSES_ENABLED', '')
+    expect(await buy()).toEqual({ error: 'This pass is not on sale right now.' })
+    expect(H.created).toEqual([])
+    H.bindings = []
+    expect((await buy()).error).toBeUndefined()
+    expect(snapshotWrites()).toEqual([])
   })
 
   it('does not sell a pass whose snapshot could not be stored: the session is expired', async () => {
