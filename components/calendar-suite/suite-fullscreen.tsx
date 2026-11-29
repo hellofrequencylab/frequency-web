@@ -1,16 +1,30 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Maximize2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 // FULLSCREEN (owner 2026-11-29: "Fullscreen Popup (admin view on space page) - Display the same view as
-// the fullscreen", "Console Calendar view - Max viewing / edits").
+// the fullscreen", "Console Calendar view - Max viewing / edits", "Make sure there is a way to exit
+// fullscreen").
 //
 // One wrapper around the ONE team calendar suite, used by the console and by the Admin view of the
 // Space's Calendar tab. Fullscreen lifts the very same suite (same state, same selection, same edits)
-// into a layer over the whole window; it never mounts a second calendar. Escape or the button brings it
+// into a layer over the whole window, site header and footer included; it never mounts a second calendar.
+//
+// How it stays the same calendar: the suite renders through a portal into one host element this wrapper
+// owns. Going fullscreen MOVES that host to <body> (and back), so React keeps every bit of the suite's
+// state, while the layer escapes whatever stacking context the page put it in. The month scroll is kept
+// across the move. The layer sits at z-[75]: above the page chrome and the mobile sheets (z-[70]), below
+// the shared Dialog (z-[80]), so a save or delete dialog opened from the suite still shows on top.
+//
+// The suite mounts once the calendar's stylesheet is applied (the probe below reads `--cal-h` off a
+// `.cal-suite`), so the month grid measures its real height and opens on the month it was asked to,
+// never on the first month of the scroll window. A clear "Exit fullscreen" button and Escape bring it
 // back, unless something inside the suite (a sheet, the command bar) already took that Escape.
+
+const LAYER = 'fixed inset-0 z-[75] flex flex-col gap-3 overflow-auto bg-canvas p-3 sm:p-4'
 
 export function SuiteFullscreen({
   toolbar = null,
@@ -24,7 +38,56 @@ export function SuiteFullscreen({
   children: ReactNode
 }) {
   const [full, setFull] = useState(false)
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
+  const [styled, setStyled] = useState(false)
+  const slot = useRef<HTMLDivElement | null>(null)
+  const probe = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
+
+  // The host the suite renders into, created on the client and parked in the page's slot.
+  const attachSlot = useCallback((node: HTMLDivElement | null) => {
+    slot.current = node
+    if (!node) return
+    setHost((current) => {
+      if (current) return current
+      const el = document.createElement('div')
+      el.dataset.suiteFullscreenHost = ''
+      el.style.display = 'contents'
+      node.appendChild(el)
+      return el
+    })
+  }, [])
+  useEffect(() => () => host?.remove(), [host])
+
+  // Wait for the calendar's stylesheet before drawing the suite.
+  useEffect(() => {
+    if (styled) return
+    let frame = 0
+    let tries = 0
+    const check = () => {
+      const node = probe.current
+      const ready = node ? getComputedStyle(node).getPropertyValue('--cal-h').trim() !== '' : false
+      // Never hold the calendar back for more than about two seconds.
+      if (ready || ++tries > 120) setStyled(true)
+      else frame = requestAnimationFrame(check)
+    }
+    check()
+    return () => cancelAnimationFrame(frame)
+  }, [styled])
+
+  // Move the host between the page and <body>, keeping every scroll position inside it.
+  useLayoutEffect(() => {
+    if (!host || !slot.current) return
+    const target = full ? document.body : slot.current
+    if (host.parentElement === target) return
+    const scrollers = Array.from(host.querySelectorAll<HTMLElement>('.cal-scroll, [data-suite-scroll]'))
+    const kept = scrollers.map((el) => [el.scrollTop, el.scrollLeft] as const)
+    target.appendChild(host)
+    scrollers.forEach((el, i) => {
+      el.scrollTop = kept[i][0]
+      el.scrollLeft = kept[i][1]
+    })
+  }, [full, host])
 
   useEffect(() => {
     if (!full) return
@@ -52,13 +115,13 @@ export function SuiteFullscreen({
     buttonRef.current?.focus({ preventScroll: true })
   }, [full])
 
-  return (
+  const layer = (
     <div
       data-suite-fullscreen={full ? 'on' : 'off'}
       role={full ? 'dialog' : undefined}
       aria-modal={full ? true : undefined}
       aria-label={full ? label : undefined}
-      className={full ? 'fixed inset-0 z-50 flex flex-col gap-3 overflow-auto bg-canvas p-3 sm:p-4' : 'space-y-3'}
+      className={full ? LAYER : 'space-y-3'}
     >
       <div data-suite-fullscreen-bar className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">{toolbar}</div>
@@ -66,16 +129,23 @@ export function SuiteFullscreen({
           ref={buttonRef}
           type="button"
           size="sm"
-          variant="secondary"
+          variant={full ? 'primary' : 'secondary'}
           onClick={() => setFull((f) => !f)}
           aria-pressed={full}
           data-suite-fullscreen-toggle
         >
-          {full ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+          {full ? <X className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
           {full ? 'Exit fullscreen' : 'Fullscreen'}
         </Button>
       </div>
       <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+
+  return (
+    <div ref={attachSlot} data-suite-fullscreen-slot>
+      <div ref={probe} className="cal-suite" aria-hidden style={{ display: 'none' }} />
+      {host && styled ? createPortal(layer, host) : <div className="min-h-[560px]" aria-busy="true" />}
     </div>
   )
 }
