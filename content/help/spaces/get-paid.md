@@ -76,7 +76,7 @@ A new paid ticket, product or Journey has a small minimum price, and the form te
 
 Donations carry a 0% Frequency fee, always. There is no finder's fee on a donation, even when Frequency introduced the donor. A donation pays card processing only.
 
-Whether your guests cover card processing is your choice. Tickets are where you can make it today: once card processing comes out of your sales, the ticket editor can price a ticket all-in for you. One tap raises the price just enough that you keep what you typed, and guests see that one price from the start, with nothing added at checkout. Other sales do not have this option yet.
+Whether your guests cover card processing is your choice. For tickets, the ticket editor can price a ticket all-in for you once card processing comes out of your sales. One tap raises the price just enough that you keep what you typed, and guests see that one price from the start, with nothing added at checkout. For shop orders, memberships and gifts, open **Get paid** in your Space settings and tick **Guests cover card processing**. Checkout then adds a Card processing line, your guest sees it before paying, and you keep the price you set. It is off until you turn it on.
 
 [Plans and pricing](/help/spaces/plans-and-pricing) explains what each plan turns on, and the [pricing page](/pricing) has the plan prices, the finder's fee rate and its cap.
 

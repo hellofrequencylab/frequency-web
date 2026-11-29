@@ -77,6 +77,7 @@ export function BookingPicker({
   rescheduleBookingId = null,
   depositProductId = null,
   guest = null,
+  initialStartsAt = null,
 }: {
   spaceId: string
   /** The open slots (absolute UTC instants), grouped by day in the viewer's timezone at render. */
@@ -94,9 +95,15 @@ export function BookingPicker({
   depositProductId?: string | null
   /** LIVE-835: book as a guest on the Space's website (name + email, no account). Null keeps the member flow. */
   guest?: { slug: string } | null
+  /** BOOK-022: a time a link offered (`?at=` on the Book page). Preselected while it is still open. */
+  initialStartsAt?: string | null
 }) {
   const router = useRouter()
-  const [selected, setSelected] = useState<OpenSlot | null>(null)
+  // BOOK-022: a link to one time opens on that time, ready to confirm. A time that has gone is said so.
+  const [selected, setSelected] = useState<OpenSlot | null>(
+    () => (initialStartsAt ? (slots.find((s) => s.startsAt === initialStartsAt) ?? null) : null),
+  )
+  const [linkedGone, setLinkedGone] = useState(() => !!initialStartsAt && !slots.some((s) => s.startsAt === initialStartsAt))
   const [dayKey, setDayKey] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -116,7 +123,11 @@ export function BookingPicker({
 
   const days = useMemo(() => groupSlotsByDay(slots, viewerTz), [slots, viewerTz])
   // The chosen day, else the first open one (also after a refresh empties the chosen day).
-  const day = days.find((d) => d.key === dayKey) ?? days[0] ?? null
+  const day =
+    days.find((d) => d.key === dayKey) ??
+    (selected ? days.find((d) => d.slots.some((s) => s.startsAt === selected.startsAt)) : undefined) ??
+    days[0] ??
+    null
   const sessionLabel = useMemo(() => sessionLengthLabel(slots), [slots])
   const viewerTzLabel = timezoneLabel(viewerTz)
   const spaceTzLabel = timezoneLabel(spaceTimezone)
@@ -236,6 +247,11 @@ export function BookingPicker({
 
   return (
     <div className="space-y-5">
+      {linkedGone && (
+        <p className="rounded-card border border-border bg-surface-elevated/40 px-3 py-2 text-body-sm text-text" role="status">
+          That time has been taken. Here are the times still open.
+        </p>
+      )}
       <p className="flex items-center gap-1.5 text-body-sm text-muted">
         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {sessionLabel ? `${sessionLabel}. ` : ''}
@@ -251,6 +267,7 @@ export function BookingPicker({
         onSelect={(key) => {
           setDayKey(key)
           setSelected(null)
+          setLinkedGone(false)
           setError(null)
         }}
       />

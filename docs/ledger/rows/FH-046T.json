@@ -1,0 +1,6 @@
+{
+  "id": "FH-046T",
+  "append": {
+    "detail": "\n\n2026-11-29 (thread Finish the open Hunts rows): the owner approved D8 as drafted (FH-045, docs/hunts/FUNDRAISING-MODEL.md), and part (1) is built. Platform staff propose, approve and withdraw a Trail's gift ask on /hunts/finance (components/hunts/gift-asks-panel.tsx, lib/hunts/gift-admin.ts): an ask is written shut, approving records the signed-in staff member as approved_by and opens it, a repeat keeps the first approver, withdrawing keeps the record, and each step is written to hunt_audit. Dark until HUNTS_GIFTS_ENABLED is on. Still owed, by people: (2) the acceptance run against the payment provider in test mode and (3) its record in docs/hunts/GIFT-ACCEPTANCE.md, plus the D8 points left to FH-045S."
+  }
+}
