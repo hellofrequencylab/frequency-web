@@ -452,8 +452,8 @@
 .cal-needs { display: flex; align-items: center; gap: 10px; padding: 0 14px 10px; min-width: 0; }
 .cal-needs-pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: var(--fq-radius-orb); background: var(--cal-soft); box-shadow: inset 0 0 0 1px var(--fq-border-hair), 0 1px 2px var(--fq-track); color: var(--fq-text-strong); font: 600 var(--fq-text-body-s)/1 var(--fq-font-sans); }
 .cal-needs-toggle { color: var(--fq-text-muted); font-weight: 500; }
-.cal-needs-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
-.cal-need { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 5px 0 6px; border-radius: var(--fq-radius-orb); flex: none; max-width: 440px; background: var(--fq-surface-card); box-shadow: inset 0 0 0 1px var(--fq-border-hair); }
+.cal-needs-row { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; flex: 1; }
+.cal-need { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 5px 0 6px; border-radius: var(--fq-radius-orb); flex: 0 1 auto; min-width: 0; max-width: 440px; background: var(--fq-surface-card); box-shadow: inset 0 0 0 1px var(--fq-border-hair); }
 .cal-need-disc { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--fq-track); }
 .cal-need-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .cal-need-t { font: 600 var(--fq-text-body-s)/1 var(--fq-font-sans); color: var(--fq-text-strong); overflow: hidden; text-overflow: ellipsis; }

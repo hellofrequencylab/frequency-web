@@ -11,7 +11,7 @@ import { normalizeWebsiteFields } from '@/lib/sites/website-fields'
 import { useWebsiteFeatureSource } from './feature-source-context'
 import { FQ_EDITOR, k, on } from './skin'
 import { sectionDeviceLayout, sectionLayoutPreset, SECTION_SPACING_STEPS, snapSectionSpacing } from '@/lib/sites/editor/layout'
-import { cleanSectionAnchor, resolveWebsiteChrome, validWebsiteChrome, type WebsiteChrome, type Device, type SectionDisplay, type SectionTone, type SectionWidth } from '@/lib/sites/editor/state'
+import { SECTION_TONE_LABELS, cleanSectionAnchor, resolveWebsiteChrome, validWebsiteChrome, type WebsiteChrome, type Device, type SectionDisplay, type SectionTone, type SectionWidth } from '@/lib/sites/editor/state'
 import { slugify } from '@/lib/utils'
 import { bindSlots, keepSlotTokens, readSlots } from '@/lib/spaces/content-slots'
 import { inspectorTarget, type FieldFocus } from '@/lib/sites/editor/field-sync'
@@ -20,7 +20,8 @@ import { breakpointSourceLabel, resetSectionField, sectionFieldSource, type Brea
 // THE FREQUENCY DESIGN AND ADVANCED TABS (design_handoff/frequency/templates/admin/editor/editor.js renderInsp):
 // background tone, content width, align, spacing in four steps, columns; then reveal on scroll, show on each
 // device, the anchor and custom code. The controls write the same section layout the DAWN inspector writes.
-const TONES: { id: SectionTone; label: string }[] = [{ id: 'white', label: 'White' }, { id: 'sand', label: 'Sand' }, { id: 'pastel', label: 'Pastel' }, { id: 'ink', label: 'Ink' }]
+// The stored tone ids are the day theme's colour words; the names a person reads are roles, true on a night theme too.
+const TONES: { id: SectionTone; label: string }[] = (['white', 'sand', 'pastel', 'ink'] as const).map((id) => ({ id, label: SECTION_TONE_LABELS[id] }))
 const WIDTHS: { id: SectionWidth; label: string }[] = [{ id: 'narrow', label: 'Narrow' }, { id: 'default', label: 'Default' }, { id: 'wide', label: 'Wide' }, { id: 'full', label: 'Full' }]
 /** The design's four spacing steps (editor.js `PAD`): Tight 32, Snug 56, Default 88, Roomy 120 pixels. */
 export const DESIGN_PAD = [32, 56, 88, 120] as const
@@ -154,7 +155,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
   if (fq && part === 'content' && !sub) {
     // The design's content tab: the live note in its words, then the fields with their character counts.
     return <div ref={root} className="we-inspector" data-lit={lit ?? undefined} onFocusCapture={(e) => reportFocus(e.target)}>
-      {lit && <style>{`.we-inspector [data-field="${CSS.escape(lit)}"]{box-shadow:inset 3px 0 0 var(--x-violet-deep);background:color-mix(in srgb,var(--x-violet-deep) 9%,transparent)}`}</style>}
+      {lit && <style>{`.we-inspector [data-field="${CSS.escape(lit)}"]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--x-violet-deep) 45%,transparent);background:color-mix(in srgb,var(--x-violet-deep) 6%,transparent)}`}</style>}
       {litLabel && <div className="we-editing" role="status">Editing <strong>{litLabel}</strong></div>}
       {block.type === 'FeatureGrid' && <label className="fld"><span className="l">Content source</span><Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" value={liveFeatures ? String(block.props.source) : 'custom'} onChange={(e) => onChange({ ...block.props, source: e.target.value })}><option value="custom">Authored cards</option><option value="offerings">Space offerings</option><option value="events">Space events</option><option value="memberships">Space memberships</option><option value="tickets">Space tickets</option></Select></label>}
       {liveFeatures && sourceError && <p className="note err" role="alert">{sourceError}</p>}

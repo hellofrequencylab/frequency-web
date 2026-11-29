@@ -7,7 +7,7 @@
   "status": "open",
   "source": {
     "file": "lib/crm/deal-href.ts",
-    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
   "detail": "FOUND 2026-11-29: lib/crm/deal-href.ts sends a Space deal back to the board; only admin deals have a page and a Client Plan card. Fix: /spaces/<slug>/crm/deals/<id> using the deal detail component, with to-dos, timeline and Start client Plan.",
   "verify": {
