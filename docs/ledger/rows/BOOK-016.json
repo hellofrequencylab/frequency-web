@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-016",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nScheduling rules gain Start times (a time offered every 5 to 60 minutes) and Most bookings in a day. Each service gains its own Minimum notice and Booking window, which win over the Space's. The server check applies all four. Migration 20270346630000_booking_slot_rules.sql (four nullable columns, null keeps today's behavior)."
+  }
+}

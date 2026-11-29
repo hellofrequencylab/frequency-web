@@ -25,7 +25,10 @@ import {
 } from '@/lib/entity-blocks/node-row-ops'
 import { useProfileLayout } from '@/components/entity-blocks/profile-layout-context'
 import { useNodeLayout } from '@/components/entity-blocks/node-layout-store'
-import { setNodeContent } from '@/lib/entity-blocks/node-ops'
+import { nodeContentFor, resetNodeDeviceField, setNodeDeviceField } from '@/lib/builder/node-device-edit'
+import { getNode } from '@/lib/entity-blocks/node-ops'
+import type { BlockNode } from '@/lib/entity-blocks/node-tree'
+import type { BuilderDevice } from '@/lib/builder/state'
 
 // THE CANVAS MODEL (E0 task 12b, ADR-1852). What the on-canvas Space editor needs from whichever store drives
 // it, in one shape: sections of blocks, each block with a KEY (its type on the live store, its node id on the
@@ -75,6 +78,18 @@ export interface CanvasModel {
   /** Drop a dragged block there. A no-op where `dropTarget` is null. */
   dropAt: (key: string, drop: ColumnDrop) => void
   setField: (key: string, field: string, value: unknown) => void
+  /** Per-device settings (PROG-E5D), on the node store only. Absent on the type-keyed store, which has none:
+   *  the editor then shows no device switcher and no notes. `fields` reads and writes for `device`. */
+  devices?: {
+    device: BuilderDevice
+    setDevice: (device: BuilderDevice) => void
+    /** Moves when words the canvas already shows were replaced from outside (a Reset to desktop). */
+    epoch: number
+    /** The stored node behind a block, for the notes that say where each setting comes from. */
+    node: (key: string) => BlockNode | null
+    /** Take one setting of a block back to desktop on the device in view. */
+    reset: (key: string, field: string) => void
+  }
 }
 
 export function useLegacyCanvasModel(): CanvasModel | null {
@@ -129,6 +144,8 @@ export function useNodeCanvasModel(): CanvasModel | null {
   if (!store) return null
   const layout = store.layout
   const edit = store.edit
+  // The device the builder is on (PROG-E5D). Desktop reads and writes each node's own `content`, as before.
+  const device = store.device
   const palette = profilePaletteForKind('space')
   return {
     seeded: store.seeded && !!layout,
@@ -138,7 +155,7 @@ export function useNodeCanvasModel(): CanvasModel | null {
       columns: row.columns,
       ratio: row.ratio,
       title: row.title,
-      cells: row.cells.map((stack) => stack.map((n) => ({ key: n.nid, type: n.type, content: n.content ?? {}, nid: n.nid }))),
+      cells: row.cells.map((stack) => stack.map((n) => ({ key: n.nid, type: n.type, content: nodeContentFor(n, device), nid: n.nid }))),
     })),
     addable: layout ? palette.filter((b) => canPlaceType(layout, b.id)) : [],
     addSection: () => edit((l) => addNodeRow(l)),
@@ -168,18 +185,17 @@ export function useNodeCanvasModel(): CanvasModel | null {
     dropTarget: (key, drop) =>
       dropMoveTarget((layout?.rows ?? []).map((row) => ({ id: row.id, cells: row.cells.map((stack) => stack.map((n) => n.nid)) })), key, drop),
     dropAt: (key, drop) => edit((l) => moveNodeTo(l, key, drop)),
-    setField: (key, field, value) =>
-      edit((l) => {
-        const bag = { ...(findBag(l, key) ?? {}) }
-        const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
-        if (empty) delete bag[field]
-        else bag[field] = value
-        return setNodeContent(l, key, Object.keys(bag).length ? bag : undefined)
-      }),
+    setField: (key, field, value) => edit((l) => setNodeDeviceField(l, key, device, field, value)),
+    devices: {
+      device,
+      setDevice: store.setDevice,
+      epoch: store.previewEpoch,
+      node: (key) => (layout ? getNode(layout, key) : null),
+      reset: (key, field) => {
+        if (device === 'desktop') return
+        edit((l) => resetNodeDeviceField(l, key, device, field))
+        store.refreshPreview()
+      },
+    },
   }
-}
-
-function findBag(layout: { rows: { cells: { nid: string; content?: Record<string, unknown> }[][] }[]; bench: { nid: string; content?: Record<string, unknown> }[] }, nid: string) {
-  for (const row of layout.rows) for (const stack of row.cells) for (const n of stack) if (n.nid === nid) return n.content
-  return layout.bench.find((n) => n.nid === nid)?.content
 }

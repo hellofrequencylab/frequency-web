@@ -43,6 +43,7 @@ import { withDisplayName } from '@/lib/comms/from-address'
 import { listSpaceAssignableAgents } from '@/lib/comms/workspace'
 import { CONVERSATION_STATUSES, CONVERSATION_PRIORITIES, type ConversationPriority } from '@/lib/comms/labels'
 import { veraDraftReply, veraSummarize, veraSuggestTriage } from '@/lib/comms/vera-conversation'
+import { readOfferTimes } from '@/lib/messages/offer-times-read'
 
 interface SpaceGate {
   spaceId: string
@@ -280,6 +281,19 @@ export async function draftSpaceConversationReplyAction(
   const gated = await gateConversation(slug, conversationId)
   if ('error' in gated) return fail(gated.error)
   return veraDraftReply(gated.conv.id, gated.gate.viewerProfileId)
+}
+
+/** BOOK-022: three real open times with book links, for the owner to add to the reply they are writing.
+ *  Built from the Space's own open slots (lib/messages/offer-times.ts), never by a model, and never sent
+ *  from here: it lands in the reply box and the owner sends it. Same gate as every action in this file. */
+export async function offerTimesSpaceConversationAction(
+  slug: string,
+  conversationId: string,
+): Promise<ActionResult<{ text: string }>> {
+  const gated = await gateConversation(slug, conversationId)
+  if ('error' in gated) return fail(gated.error)
+  const offer = await readOfferTimes({ id: gated.gate.spaceId, slug: gated.gate.slug })
+  return 'error' in offer ? fail(offer.error) : ok({ text: offer.text })
 }
 
 /** One short summary of a conversation this space owns (a skim aid; never sent). */

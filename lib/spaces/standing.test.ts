@@ -64,10 +64,11 @@ describe('🔴 the cardinal invariant: exposure is earned, never sold', () => {
     expect(/^\s*import\s/m.test(SOURCE)).toBe(false)
   })
 
-  it('declares exactly seven signals, and attendance is the seventh (LIVE-456)', () => {
+  it('declares exactly eight signals: attendance the seventh (LIVE-456), free programs the eighth (LIVE-2591)', () => {
     expect([...STANDING_SIGNALS]).toEqual([
       'gatherings',
       'attendance',
+      'programs',
       'upcoming',
       'rooms',
       'audience',
@@ -81,6 +82,29 @@ describe('🔴 the cardinal invariant: exposure is earned, never sold', () => {
     expect(STANDING_SIGNALS).toContain('attendance')
     expect(DOING_SIGNALS).toContain('attendance')
     expect(BELONGING_SIGNALS).not.toContain('attendance')
+    // Owner ruling 2026-11-29: people finishing a Space's FREE programs is the eighth earned signal.
+    // The rollup throws every sold program out before the count reaches this module.
+    expect(DOING_SIGNALS).toContain('programs')
+    expect(BELONGING_SIGNALS).not.toContain('programs')
+  })
+
+  it('free programs sit under attendance, and no earlier weight moved (LIVE-2591)', () => {
+    expect(STANDING_WEIGHTS.programs).toBeLessThan(STANDING_WEIGHTS.attendance)
+    expect(STANDING_WEIGHTS.attendance).toBe(0.35)
+    expect(STANDING_WEIGHTS.gatherings).toBe(0.45)
+  })
+
+  it('a reader that cannot measure free programs scores exactly as before the eighth signal', () => {
+    const before = standingScore({ gatherings: 3, attendance: 4, upcoming: 2, rooms: 1, audience: 5, commons: 10, care: 0.5 })
+    const after = standingScore({ gatherings: 3, attendance: 4, programs: null, upcoming: 2, rooms: 1, audience: 5, commons: 10, care: 0.5 })
+    expect(after.score).toBeCloseTo(before.score, 12)
+    expect(after.present).not.toContain('programs')
+  })
+
+  it('a Space whose free programs people finish outranks one whose nobody finishes, all else equal', () => {
+    const finished = standingScore({ gatherings: 2, programs: 6, upcoming: 1, audience: 5, commons: 5, care: 0.5 })
+    const unfinished = standingScore({ gatherings: 2, programs: 0, upcoming: 1, audience: 5, commons: 5, care: 0.5 })
+    expect(finished.score).toBeGreaterThan(unfinished.score)
   })
 
   it('attendance sits under gatherings held, and the six weights that predate it did not move', () => {
@@ -97,7 +121,7 @@ describe('🔴 the cardinal invariant: exposure is earned, never sold', () => {
     expect(STANDING_WEIGHTS.care).toBe(0.25)
   })
 
-  it('splits the seven into the two halves with no signal in both or neither', () => {
+  it('splits the eight into the two halves with no signal in both or neither', () => {
     const halves = [...DOING_SIGNALS, ...BELONGING_SIGNALS]
     expect(halves.slice().sort()).toEqual([...STANDING_SIGNALS].sort())
     expect(new Set(halves).size).toBe(STANDING_SIGNALS.length)

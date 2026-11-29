@@ -208,9 +208,13 @@ export function SuiteHeader({
           ) : null}
         </div>
       </div>
-      <div className="cal-audience">
-        <CalendarAudienceToggle slug={slug} audience="team" home={home} />
-      </div>
+      {/* On the Space's own Calendar tab the Admin / Public switch sits above the suite and flips in place
+          (components/calendar-suite/space-calendar-views.tsx), so the header draws no second one. */}
+      {home === 'tab' ? null : (
+        <div className="cal-audience">
+          <CalendarAudienceToggle slug={slug} audience="team" home={home} />
+        </div>
+      )}
       {plans ? null : (
         <div className="cal-paging" role="group" aria-label="Page through time">
           <IconButton label="Previous" variant="plain" onClick={() => onPage(-1)}>
