@@ -13,6 +13,7 @@ import { feature as featureEntry, finishHref, isFeatureId, type FeatureId } from
 import { parseDraft } from './draft'
 import { applyFeature } from './apply'
 import { writeFeatureHold } from './hold'
+import { saveFeatureDraft } from './draft-io'
 import { track } from '@/lib/analytics/track'
 
 const LOST = 'We could not read that. Check the steps above and try again.'
@@ -39,14 +40,18 @@ export async function finishSignedIn(formData: FormData): Promise<FinishResult> 
   return result
 }
 
-/** "Email me a link". The draft waits in the hold; the link signs them in and lands on the finish route. */
-// authz-ok: public by design, it is a sign-in door. The send is sendSignupLink (per-IP and per-mailbox throttles); the only write is the caller's own httpOnly hold cookie.
+/** "Email me a link". The draft waits in the hold and on the server under the typed address (SCAN-1368); the link signs
+ *  them in and lands on the finish route, which finds the draft on any browser signed in with that address. */
+// authz-ok: public by design, it is a sign-in door. The send is sendSignupLink (per-IP and per-mailbox throttles); the writes are the caller's own httpOnly hold cookie and one service-role feature_drafts row under the address they typed, read back only for a signed-in session with that same address.
 export async function claimFeatureWithEmail(formData: FormData): Promise<ClaimResult> {
   const email = String(formData.get('email') ?? '').trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { ok: false, error: 'Enter a full email address.' }
   const got = read(formData)
   if (!got) return { ok: false, error: LOST }
   await writeFeatureHold(got)
+  const tz = formData.get('tz')
+  // A failed save never stops the claim: the hold cookie still carries the draft in this browser.
+  await saveFeatureDraft({ feature: got.feature, email, draft: got.draft, tz: typeof tz === 'string' ? tz : null })
   const send = new FormData()
   send.set('email', email)
   send.set('next', finishHref(got.feature))

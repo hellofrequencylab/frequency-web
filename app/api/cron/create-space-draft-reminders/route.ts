@@ -10,6 +10,11 @@
  * the words are draft-recovery-email.ts; this file is the auth, the switch, the budget and the heartbeat. The same run
  * purges drafts past their 90 days.
  *
+ * SCAN-1368: the same run, behind the same switch and clock, then sends the quick builder drafts' three notes
+ * (lib/feature-builder/draft-recovery-io.ts: the same 1h, 1d, 3d rule, for a visitor who asked for the sign-in link on
+ * /free-spotlight, /create-a-space, /launch-your-website or /email-marketing and never finished), and purges those
+ * drafts past their 30 days.
+ *
  * Dark until CREATE_SPACE_DRAFT_REMINDERS_ENABLED is set (docs/RUNBOOKS.md, "Create a Space draft reminders"). A skipped
  * run is logged, not silent. Claim, then send (ADR-1212): a per-draft failure is counted and answered as a 500 so the
  * heartbeat fail-pings.
@@ -23,6 +28,7 @@ import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { draftRemindersEnabled } from '@/lib/create-space/enabled'
 import { runDraftReminders } from '@/lib/create-space/draft-recovery-io'
+import { runFeatureDraftReminders } from '@/lib/feature-builder/draft-recovery-io'
 import { log } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -41,9 +47,14 @@ async function handler(req: NextRequest) {
     const result = await log.time('cron.create_space_draft_reminders', () =>
       runDraftReminders({ limit: budget.items, exhausted: budget.exhausted }),
     )
-    const summary = budget.summary(result.scanned - result.remaining, result.remaining)
-    log.info('[create-space-draft-reminders] run', { ...result, ...summary })
-    return NextResponse.json({ ok: result.failed === 0, ...result, budget: summary }, { status: result.failed === 0 ? 200 : 500 })
+    // The quick builders take what is left of the same clock and item budget.
+    const quick = await log.time('cron.feature_draft_reminders', () =>
+      runFeatureDraftReminders({ limit: Math.max(0, budget.items - result.scanned), exhausted: budget.exhausted }),
+    )
+    const summary = budget.summary(result.scanned - result.remaining + quick.scanned - quick.remaining, result.remaining + quick.remaining)
+    log.info('[create-space-draft-reminders] run', { ...result, quick, ...summary })
+    const ok = result.failed === 0 && quick.failed === 0
+    return NextResponse.json({ ok, ...result, quick, budget: summary }, { status: ok ? 200 : 500 })
   } catch (e) {
     log.error('cron.create_space_draft_reminders.read_failed', { error: e instanceof Error ? e.message : String(e) })
     return NextResponse.json({ error: 'create space draft reminders failed' }, { status: 500 })

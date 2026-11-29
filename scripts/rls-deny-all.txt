@@ -100,6 +100,11 @@ space_spotlight_clicks
 create_space_drafts
 # LIVE-1968: the reminder claim log, one row per (draft, kind); written only by the reminder cron through the admin client.
 create_space_draft_email_log
+# SCAN-1368: a quick builder draft (spotlight, space, website, email), saved when the visitor asks for the sign-in link.
+# Written and read only by lib/feature-builder/draft-io.ts and draft-recovery-io.ts through the admin client.
+feature_drafts
+# SCAN-1368: the quick builder reminder claim log, one row per (draft, kind); written only by the reminder cron.
+feature_draft_email_log
 space_standing
 space_tier_benefits
 space_venue_holds

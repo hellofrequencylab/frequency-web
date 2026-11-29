@@ -81,7 +81,7 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   // finish from the server with the new member as actor. props.feature is a catalog id, props.method email or google.
   { name: 'featurebuilder.started', category: 'lifecycle', description: 'A visitor made the first edit in a quick builder (props.feature).', clientEmittable: false },
   { name: 'featurebuilder.claimed', category: 'lifecycle', description: 'A visitor asked for a sign-in link or chose Google to keep a quick build (props.feature, props.method).', clientEmittable: false },
-  { name: 'featurebuilder.finished', category: 'lifecycle', description: 'A quick build was saved into the account (props.feature, props.via: link or signed_in).', clientEmittable: false },
+  { name: 'featurebuilder.finished', category: 'lifecycle', description: 'A quick build was saved into the account (props.feature, props.via: link, saved_draft or signed_in).', clientEmittable: false },
   { name: 'createspace.view', category: 'lifecycle', description: 'A visitor opened the Create a Space builder (props.kit, props.chosen).', clientEmittable: false },
   { name: 'createspace.name_started', category: 'lifecycle', description: 'A visitor typed the first letter of a name.', clientEmittable: false },
   { name: 'createspace.accent_picked', category: 'lifecycle', description: 'A visitor picked an accent (props.accent, an index).', clientEmittable: false },
