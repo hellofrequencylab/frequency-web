@@ -1,0 +1,10 @@
+{
+  "id": "EMAIL-073",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29: a Message Member send to more than 5 people (PERSONAL_SEND_MAX, lib/spaces/bulk-send.ts) is treated as bulk mail: sendSpaceEmailDraftAsConversations asks canEmailContact for the marketing yes instead of transactional, and passes listUnsubscribeHeaders with the per-Space unsubscribe link to startConversationMessage (extraHeaders), which sends such a message now and never through the batch window. Five or fewer stays a personal 1:1 note with no list headers. The composer warns past the limit and says how many were skipped. The limit of 5 is this thread's best-practice default; the owner card on the number was posted the same day."
+  }
+}

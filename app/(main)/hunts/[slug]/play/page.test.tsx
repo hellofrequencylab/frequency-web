@@ -207,7 +207,7 @@ describe('Trail player team panel (FH-043S)', () => {
     expect(await renderWith({ team: 'not-a-team' })).not.toContain('Join the team')
   })
 
-  it('shows a locked member the team\'s count and the team confirm, never the solo form or a roster', async () => {
+  it('shows a locked member the team\'s count and the team confirm, never the solo form or anyone\'s id', async () => {
     teams.myTeamPanel.mockResolvedValue(team)
     const html = await render()
     expect(html).toContain('The Lanterns')
@@ -216,6 +216,18 @@ describe('Trail player team panel (FH-043S)', () => {
     expect(html).toContain('Leave the team')
     expect(html).not.toContain('Lock the roster')
     expect(html).not.toMatch(/>Confirm stop<|team-run|hunt-1/)
+  })
+
+  it('FH-043T: shows a member the roster as first names and their own team reward', async () => {
+    teams.myTeamPanel.mockResolvedValue({
+      ...team,
+      roster: [{ firstName: 'Maya', captain: true, you: false }, { firstName: 'Sam', captain: false, you: true }],
+      awards: [{ title: 'Coast badge', units: 1 }],
+    })
+    const html = await render()
+    expect(html).toContain('Maya, captain')
+    expect(html).toContain('Sam (you)')
+    expect(html).toContain('Coast badge: yours from the team.')
   })
 
   it('gives the captain of a forming team the lock button', async () => {

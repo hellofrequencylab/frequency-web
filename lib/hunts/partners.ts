@@ -23,11 +23,12 @@ import type { PartnerRow } from './authz'
  * The terms version an invite pins. `hash` is the sha256 of docs/hunts/PARTNER-AGREEMENT.md and
  * `approved` mirrors its owner approval marker (ledger row FH-028S). partners.test.ts reads the file and
  * fails when either drifts, so the terms cannot change, or become approved, without this line changing
- * in the same commit. While `approved` is false no venue can accept.
+ * in the same commit. While `approved` is false no venue can accept. Approved by the owner 2026-11-29;
+ * acceptance still needs HUNTS_AUTHORING_ENABLED, which is off.
  */
 export const PARTNER_TERMS = {
-  hash: 'e160de00cd3c167c52fc1152e16a13f50cc124ed305cf3c9c8d95c355b6574e6',
-  approved: false,
+  hash: 'b371d8eaa92c52f75d869851a5279b19d65ddcd882493921788c64bc7d9b2068',
+  approved: true,
 } as const
 
 export type PartnerTerms = { hash: string; approved: boolean }
