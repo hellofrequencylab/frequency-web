@@ -38,6 +38,7 @@ Rows are roles; columns are what they may do. `own` means only their own records
 ## The participant data wall
 
 - No role gets a roster of participants with their traversal history. Owners and partners see counts and flow, not people.
+- One exception, and it is not a role: Expedition teammates see each other's first names (owner ruling 2026-11-18, built in FH-043T). A player on a team reads that team's active members as a first name each, with who the captain is. No surname, handle, profile link or stop history, nothing for a team they are not on, and nothing for the owner, a partner or staff. The reader is `myTeamPanel` in `lib/hunts/team-store.ts`.
 - A partner sees only its own venue: visits and assurance split, offer redemptions, and contacts who opted in to that named Space. Cells under a small count are suppressed.
 - No sponsor receives a combined roster. Each merchant's opt-in is its own record.
 - No public participant locations, no public leaderboard in the first release.
