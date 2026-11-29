@@ -5,8 +5,10 @@
 // Max viewing / edits"). ADR-1983.
 //
 // Passes while: an admin opens /spaces/<slug>/calendar on the team calendar suite read through the ONE
-// loader the console uses; a Public view switch shows the guest calendar; the tab and the console both
-// wrap that suite in the same Fullscreen; and the console keeps its full edit desk.
+// loader the console uses; an Admin view / Public view switch flips between it and the guest calendar IN
+// PLACE (owner 2026-11-29: "should not change pages, just views on that page"); the tab and the console
+// both wrap that suite in the same Fullscreen, which covers the whole window and has a way out; and the
+// console keeps its full edit desk.
 //
 // Usage: node scripts/probes/space-calendar-admin-view-2026-11-29.mjs LIVE-2570. Exit 0 pass, 1 fail.
 import { existsSync, readFileSync } from 'node:fs'
@@ -29,23 +31,31 @@ const audience = code('lib/calendar/audience.ts')
 
 if (!/export async function loadTeamCalendarSuite\(/.test(loader) || !/loadAdminCalendar\(/.test(loader))
   f.push('there is no one team-calendar loader that reads every event, Pencil and private date')
-if (!/if \(adminAllowed && !asksForPublicCalendar\(query\)\) \{[\s\S]*loadTeamCalendarSuite\([\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} home="tab" \/>/.test(tab))
-  f.push('an admin does not open the Space Calendar tab on the team calendar (Admin view)')
-if (!/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} home="tab"/.test(tab))
+const views = code('components/calendar-suite/space-calendar-views.tsx')
+if (!/loadTeamCalendarSuite\(/.test(tab) || !/<SpaceCalendarViews\b[\s\S]*suite=\{loaded\.suite\}[\s\S]*publicView=\{publicCalendar\}/.test(tab))
+  f.push('an admin does not get both the Admin view (team calendar) and the Public view on the Space Calendar tab')
+if (!/initial=\{asksForPublicCalendar\(query\) \? 'public' : 'admin'\}/.test(tab))
+  f.push('the tab does not open on the Admin view (or on the Public view for ?as=public)')
+if (!/label: 'Admin view'/.test(views) || !/label: 'Public view'/.test(views) || !/<SegmentedControl\b/.test(views))
+  f.push('there is no in-place Admin view / Public view switch')
+if (!/useState<SpaceCalendarView>/.test(views) || !/history\.replaceState/.test(views) || /router\.push|<Link\b|SegmentedLinks/.test(views))
+  f.push('the Admin / Public switch changes pages instead of views on the page')
+if (!/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.suite\} home="tab" \/>/.test(views))
   f.push('the Admin view on the Space tab has no Fullscreen around the same calendar')
-if (!/<CalendarAudienceToggle slug=\{slug\} audience="public" home="tab" \/>/.test(tab))
-  f.push('an admin on the public view has no switch back to the Admin view')
 if (!/label: home === 'tab' \? 'Admin view' : 'Team view'/.test(audience) || !/calendar\?as=public/.test(audience))
-  f.push('the switch does not read Admin view / Public view on the tab')
+  f.push('the console switch does not link to the tab views')
 if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
 if (!/<CalendarDeskPanels\b/.test(consolePage)) f.push('the console lost its edit desk (To-dos, Plans, Shared, Manage events)')
 if (!/fixed inset-0/.test(full) || !/aria-modal/.test(full) || !/Escape/.test(full))
   f.push('Fullscreen does not cover the window as a dialog that Escape closes')
+if (!/createPortal\(/.test(full) || !/document\.body/.test(full))
+  f.push('Fullscreen is not lifted to <body>, so the site header and footer can show over it')
+if (!/'Exit fullscreen'/.test(full)) f.push('Fullscreen has no visible way out')
 if (/<EventCalendar\b|loadAdminCalendar\(/.test(full)) f.push('Fullscreen mounts or loads a second calendar instead of lifting the same one')
 
 if (f.length) {
   console.error(`LIVE-2570 FAIL\n - ${f.join('\n - ')}`)
   process.exit(1)
 }
-console.log('LIVE-2570 ok: admins get the Admin view, a Public view switch and Fullscreen on the one team calendar')
+console.log('LIVE-2570 ok: admins flip Admin view / Public view in place, and Fullscreen lifts the one team calendar with a way out')
