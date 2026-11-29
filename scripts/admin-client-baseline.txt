@@ -1120,6 +1120,7 @@ lib/hunts/commerce-store.ts
 lib/hunts/edition-store.ts
 lib/hunts/moderation-store.ts
 lib/hunts/redemption-store.ts
+lib/hunts/run-finish.ts
 lib/hunts/run-store.ts
 lib/hunts/staff-queue-store.ts
 lib/hunts/staff-store.ts
