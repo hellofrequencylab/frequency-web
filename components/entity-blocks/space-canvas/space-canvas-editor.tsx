@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Loader2, Plus, Settings2, Trash2 } from 'lucide-react'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
 import { blockEditsAllFieldsInRail, fieldsForBlock, type FieldDef } from '@/lib/entity-blocks/block-content'
@@ -15,6 +15,8 @@ import { canDropLayer, isTouchPress, layerDropAttrs, type LayerDropTarget } from
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { MAX_STACK, type ColumnDrop } from '@/lib/entity-blocks/node-ops'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { DeviceSwitcher, NodeDeviceNotes } from '@/components/entity-blocks/node-device-controls'
+import { BUILDER_DEVICE_WIDTH } from '@/lib/builder/state'
 
 // THE ON-CANVAS WYSIWYG SPACE PAGE EDITOR — the space mirror of the Email Studio canvas editor. A two-pane
 // surface over the SHARED entity-layout store (same provider, seed, debounced save + sanitize as the
@@ -63,12 +65,14 @@ export function SpaceCanvasEditor(props: { loomScope?: string; focusBlockId?: st
 }
 
 /** The canvas editor on the node store (E0 task 12b): the same view, blocks keyed by node id. */
-export function NodeSpaceCanvasEditor(props: { loomScope?: string; focusBlockId?: string }) {
+export function NodeSpaceCanvasEditor(props: { loomScope?: string; focusBlockId?: string; deviceSettings?: boolean }) {
   const model = useNodeCanvasModel()
   return <SpaceCanvasEditorView model={model} {...props} />
 }
 
-function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
+function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings = false }: {
+  /** SPACE_PAGE_DEVICE_OVERRIDES is on (read by the server): show the device switcher and the notes (PROG-E5D). */
+  deviceSettings?: boolean
   model: CanvasModel | null
   /** The Loom library every image field / photo slot on this canvas opens into (the Space slug). */
   loomScope?: string
@@ -263,6 +267,15 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
     )
   }
 
+  // Per-device settings (PROG-E5D): only on the node store and only while the server says the switch is on.
+  // Otherwise `device` is desktop and nothing below changes.
+  const devices = deviceSettings ? model.devices : undefined
+  const device = devices?.device ?? 'desktop'
+  const deviceNotes = (key: string): ReactNode => {
+    const node = devices && device !== 'desktop' ? devices.node(key) : null
+    return node && devices ? <NodeDeviceNotes node={node} device={device} onReset={(field) => devices.reset(key, field)} /> : null
+  }
+
   // ── Block ops ──
   const onPlace = (type: string, rowId: string, col: number) => {
     const key = model.place(type, rowId, col)
@@ -424,6 +437,7 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
                           }}
                           loomScope={loomScope}
                           content={block.content}
+                          notes={deviceNotes(block.key)}
                           onSelect={() => toggleTile(block.key)}
                           onUp={() => model.nudge(block.key, -1)}
                           onDown={() => model.nudge(block.key, 1)}
@@ -473,10 +487,22 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId }: {
 
       {/* RIGHT — the live, clickable space canvas. */}
       <div className="min-w-0 overflow-x-auto rounded-card border border-border bg-surface p-4 sm:p-6" aria-label="Page canvas">
+        {devices && (
+          <div className="mx-auto mb-4 max-w-sm">
+            <DeviceSwitcher device={devices.device} onDevice={devices.setDevice} />
+          </div>
+        )}
         {model.rows.length === 0 ? (
           <p className="py-10 text-center text-body-sm text-subtle">Add a section to start building your page.</p>
         ) : (
-          <div className="space-y-8">
+          // On tablet or phone the canvas is held to that device's width and remounts when the device (or a
+          // Reset to desktop) changes the words under the in-place editors, which seed once (PROG-E5D).
+          <div
+            key={device === 'desktop' ? 'desktop' : `${device}-${devices?.epoch ?? 0}`}
+            className={device === 'desktop' ? 'space-y-8' : 'mx-auto space-y-8'}
+            style={device === 'desktop' ? undefined : { maxWidth: BUILDER_DEVICE_WIDTH[device] }}
+            data-device-preview={device === 'desktop' ? undefined : device}
+          >
             {model.rows.map((row) => (
               <section key={row.id} className="space-y-4">
                 {row.title && (
@@ -541,6 +567,7 @@ function BlockTile({
   tileRef,
   loomScope,
   content,
+  notes,
   onSelect,
   onUp,
   onDown,
@@ -571,6 +598,8 @@ function BlockTile({
   tileRef: (el: HTMLLIElement | null) => void
   loomScope?: string
   content: Record<string, unknown>
+  /** On tablet or phone: where each of this block's settings comes from, with its Reset to desktop. */
+  notes?: ReactNode
   onSelect: () => void
   onUp: () => void
   onDown: () => void
@@ -647,6 +676,7 @@ function BlockTile({
               )}
             </div>
           )}
+          {notes}
           {fields.length === 0 ? (
             <p className="text-2xs text-muted">This block has no structural settings. Edit its text on the canvas.</p>
           ) : (

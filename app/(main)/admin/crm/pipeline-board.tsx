@@ -54,7 +54,7 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
 
   function submitNew() {
     if (!title.trim()) {
-      setError('A card needs a title.')
+      setError('A deal needs a title.')
       return
     }
     run(
@@ -116,7 +116,7 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
         </div>
         <div className="flex items-center gap-2">
           <p className="text-body-sm text-muted">
-            {shown.length} card{shown.length === 1 ? '' : 's'} across {stages.length} stages
+            {shown.length} deal{shown.length === 1 ? '' : 's'} across {stages.length} stages
           </p>
           <Button type="button" size="sm" onClick={() => setAdding((v) => !v)}>
             <Plus className="h-4 w-4" /> Quick add
@@ -255,7 +255,7 @@ function DealCard({
         </Link>
         <Link
           href={`/admin/crm/pipeline/${deal.id}/edit`}
-          aria-label="Edit card"
+          aria-label="Edit deal"
           className="shrink-0 rounded p-1 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
         >
           <Pencil className="h-3.5 w-3.5" />

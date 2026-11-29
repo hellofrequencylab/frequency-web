@@ -23,6 +23,11 @@ const store: {
   members: Row[]
   rsvps: Row[]
   tickets: Row[]
+  plans: Row[]
+  products: Row[]
+  enrollments: Row[]
+  practices: Row[]
+  logs: Row[]
   /** Tables whose read should fail, to exercise the unmeasured path. */
   broken: Set<string>
   written: Row[] | null
@@ -35,6 +40,11 @@ const store: {
   members: [],
   rsvps: [],
   tickets: [],
+  plans: [],
+  products: [],
+  enrollments: [],
+  practices: [],
+  logs: [],
   broken: new Set(),
   written: null,
   writeFails: false,
@@ -107,6 +117,11 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (t === 'space_members') return builder(t, store.members)
       if (t === 'event_rsvps') return builder(t, store.rsvps)
       if (t === 'event_tickets') return builder(t, store.tickets)
+      if (t === 'journey_plans') return builder(t, store.plans)
+      if (t === 'commerce_products') return builder(t, store.products)
+      if (t === 'journey_enrollments') return builder(t, store.enrollments)
+      if (t === 'practices') return builder(t, store.practices)
+      if (t === 'practice_logs') return builder(t, store.logs)
       // The engagement ledger is deliberately NOT routed: a read of it would come back empty here,
       // and the ledger-never-read test below asserts the table is never asked for at all.
       if (t === 'engagement_events') throw new Error('the standing rollup must never read the engagement ledger')
@@ -134,6 +149,11 @@ beforeEach(() => {
   store.members = []
   store.rsvps = []
   store.tickets = []
+  store.plans = []
+  store.products = []
+  store.enrollments = []
+  store.practices = []
+  store.logs = []
   store.spaces = [
     {
       id: 'a',
@@ -160,7 +180,7 @@ beforeEach(() => {
 })
 
 describe('refreshSpaceStanding', () => {
-  it('writes one row per ACTIVE, non-root Space, with all seven signals and a score', async () => {
+  it('writes one row per ACTIVE, non-root Space, with all eight signals and a score', async () => {
     store.events = [
       { space_id: 'a', id: 'e1', starts_at: RECENT_PAST, status: 'published', is_cancelled: false, parent_event_id: null, recurrence_type: 'none', recurrence_until: null },
       { space_id: 'a', id: 'e2', starts_at: FUTURE, status: 'published', is_cancelled: false, parent_event_id: null, recurrence_type: 'none', recurrence_until: null },
@@ -329,7 +349,44 @@ describe('refreshSpaceStanding', () => {
     expect(result.spaces).toBe(2)
   })
 
-  it('🔴 writes no commercial column: the row is seven earned signals, a score, and a timestamp', async () => {
+  it('counts people finishing FREE programs once per Space, and never a paid one (LIVE-2591)', async () => {
+    const recent = RECENT_PAST
+    const recentDay = RECENT_PAST.slice(0, 10)
+    store.plans = [
+      { id: 'free', space_id: 'a', space_tier_id: null, space_plan_id: null },
+      { id: 'sold', space_id: 'a', space_tier_id: null, space_plan_id: null },
+      { id: 'gated', space_id: 'a', space_tier_id: 'tier-1', space_plan_id: null },
+    ]
+    store.products = [{ journey_plan_id: 'sold', status: 'active' }]
+    store.enrollments = [
+      { plan_id: 'free', profile_id: 'p1', order_id: null, completed_at: recent },
+      { plan_id: 'free', profile_id: 'p2', order_id: 'order-1', completed_at: recent }, // bought a seat
+      { plan_id: 'free', profile_id: 'p3', order_id: null, completed_at: null }, // still going
+      { plan_id: 'free', profile_id: 'p4', order_id: null, completed_at: PAST }, // outside the window
+      { plan_id: 'sold', profile_id: 'p5', order_id: null, completed_at: recent },
+      { plan_id: 'gated', profile_id: 'p6', order_id: null, completed_at: recent },
+    ]
+    store.practices = [{ id: 'pr1', space_id: 'a' }, { id: 'pr2', space_id: 'b' }]
+    store.logs = [
+      { practice_id: 'pr1', profile_id: 'p1', completed: true, logged_for: recentDay }, // same person as the Journey
+      { practice_id: 'pr1', profile_id: 'p7', completed: true, logged_for: recentDay },
+      { practice_id: 'pr1', profile_id: 'p8', completed: false, logged_for: recentDay },
+      { practice_id: 'pr2', profile_id: 'p9', completed: true, logged_for: recentDay },
+    ]
+    await refreshSpaceStanding()
+    expect(rowFor('a')!.programs).toBe(2) // p1 once, p7
+    expect(rowFor('b')!.programs).toBe(1)
+  })
+
+  it('leaves free programs UNMEASURED when a program read fails, and still writes the row', async () => {
+    store.broken = new Set(['practice_logs'])
+    store.practices = [{ id: 'pr1', space_id: 'a' }]
+    const result = await refreshSpaceStanding()
+    expect(result.error).toBeUndefined()
+    expect(rowFor('a')!.programs).toBe(0)
+  })
+
+  it('🔴 writes no commercial column: the row is eight earned signals, a score, and a timestamp', async () => {
     await refreshSpaceStanding()
     expect(Object.keys(rowFor('a')!).sort()).toEqual(
       [
@@ -339,6 +396,7 @@ describe('refreshSpaceStanding', () => {
         'commons',
         'computed_at',
         'gatherings_held',
+        'programs',
         'rooms',
         'space_id',
         'standing_score',

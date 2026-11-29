@@ -20,6 +20,8 @@ import { checkoutReturnFields, resolveCheckoutSession, type CheckoutUi } from '@
 import { getConnectStatus, payoutsLive } from '@/lib/billing/connect'
 import { spaceTakeRateCents, memberTakeRateCents } from '@/lib/billing/fees'
 import { sellerFeesNow } from '@/lib/billing/card-fee'
+import { guestCoversCardFeeCents } from '@/lib/billing/processing-fee'
+import { GUEST_CARD_FEE_LINE, GUEST_CARD_FEE_META, guestCardFeeApplies } from '@/lib/billing/guest-card-fee'
 import { classifyOrderSource } from './order-source'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
 import type { OrderSource } from '@/lib/billing/pricing-keys'
@@ -116,7 +118,10 @@ export interface CommerceCheckoutResult {
 type ResolvedCharge =
   // `source` is the EFFECTIVE source the fee was computed at: a disconnected space collapses it to `self`
   // (ADR-811 §3), so the persisted attribution matches the 0% it was actually billed (the honest receipt).
-  | { platformFeeCents: number; sellerStripeAccountId: string | null; source: OrderSource }
+  //
+  // `guestCoversCardFee` (LIVE-2472) is the Space seller's own opt-in, already checked against the
+  // pass-through date. Only a Space seller can set it, so it is absent on the other two branches.
+  | { platformFeeCents: number; sellerStripeAccountId: string | null; source: OrderSource; guestCoversCardFee?: boolean }
   | { error: string }
 
 async function resolveCharge(seller: ProductRow, grossCents: number, source: OrderSource): Promise<ResolvedCharge> {
@@ -161,11 +166,11 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
   }
   const { data } = await db()
     .from('spaces')
-    .select('owner_profile_id, plan, network_connected')
+    .select('owner_profile_id, plan, network_connected, preferences')
     .eq('id', seller.owner_space_id ?? '')
     .maybeSingle()
   const owner =
-    (data as { owner_profile_id?: string | null; plan?: string | null; network_connected?: boolean | null } | null) ??
+    (data as { owner_profile_id?: string | null; plan?: string | null; network_connected?: boolean | null; preferences?: unknown } | null) ??
     null
   if (!owner?.owner_profile_id) return { error: 'This storefront has no owner to pay.' }
   // THE PAYMENTS GATE (ADR-1709, LIVE-753): a Space shop takes money from Business up, through
@@ -187,6 +192,7 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
     platformFeeCents: await spaceTakeRateCents(grossCents, owner.plan ?? 'free', effective, seller.owner_space_id),
     sellerStripeAccountId: status.accountId,
     source: effective,
+    guestCoversCardFee: guestCardFeeApplies(owner.preferences),
   }
 }
 
@@ -321,8 +327,9 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     if (p && p.stock != null && p.stock < qty) return { error: 'This item is sold out.' }
   }
 
-  const gross = lines.reduce((sum, l) => sum + l.unitCents * l.qty, 0)
-  if (gross <= 0) return { error: 'Nothing to charge.' }
+  // What the cart's own lines add up to. `gross`, below, is what the buyer is charged.
+  const cartCents = lines.reduce((sum, l) => sum + l.unitCents * l.qty, 0)
+  if (cartCents <= 0) return { error: 'Nothing to charge.' }
 
   // ── THE FUNDS FLOW (LIVE-621, ADR-1576) ───────────────────────────────────────────────────────
   // ONE seam decides how the money moves, from the priced lines: one seller is a DESTINATION charge
@@ -407,9 +414,21 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   // of the one card fee on the charge, by gross, recorded beside its fee and taken from its transfer.
   const splits = withCardFeeShares(
     pricedSplits,
-    head ? 0 : sellerFeesNow(gross, splitTotals(pricedSplits).platformFeeCents).processingFeeCents,
+    head ? 0 : sellerFeesNow(cartCents, splitTotals(pricedSplits).platformFeeCents).processingFeeCents,
   )
   const splitFee = splitTotals(splits)
+
+  // GUEST COVERS THE CARD FEE (LIVE-2472). One Space seller paid by a destination charge, in US
+  // dollars (the card rate in processing-fee.ts is the US one), who turned the option on. The buyer
+  // pays the cart plus this line and the seller keeps the cart. Frequency's fee was worked on the
+  // cart alone, above. A cart split across sellers adds nothing: each seller's choice is their own
+  // and one line cannot stand for several. `gross` is what the buyer pays, and it is what the
+  // order stores, so the settle (which matches the paid amount) and every later reader agree.
+  const guestFee =
+    head && head.charge.sellerStripeAccountId && head.charge.guestCoversCardFee && cartCurrency === 'usd'
+      ? guestCoversCardFeeCents(cartCents)
+      : 0
+  const gross = cartCents + guestFee
   // A split order is network-sourced when ANY share was billed at a network rung: that is the reason
   // its fee is non-zero. Its provenance tag is the first such share's.
   const networkShare = priced.find((p) => p.charge.source === 'network') ?? null
@@ -467,7 +486,9 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       // person sat on that day is not derivable later from the items, and LIVE-622 plans one transfer
       // per entry. A destination order writes nothing here: its one share is the row itself.
       ...(head
-        ? {}
+        ? guestFee > 0
+          ? { metadata: { [GUEST_CARD_FEE_META]: guestFee } }
+          : {}
         : {
             metadata: {
               split: splits.map((s) => ({
@@ -524,7 +545,9 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   // shared on-page form has no Address Element, so a physical cart uses hosted Checkout —
   // the only surface that can take the address today. Digital / Journey / booking stay on-page.
   const needsShipping = cartNeedsShipping(products.map((p) => p.product_kind))
-  const ui: CheckoutUi = needsShipping ? 'hosted' : requestedUi
+  // A cart carrying the Card processing line also opens hosted: the line has to be seen before
+  // paying, and only the hosted page lists line items (lib/billing/guest-card-fee.ts).
+  const ui: CheckoutUi = needsShipping || guestFee > 0 ? 'hosted' : requestedUi
   if (needsShipping && requestedUi === 'elements') {
     console.error(
       '[commerce] physical goods need a Stripe-validated shipping address; using hosted checkout',
@@ -536,14 +559,19 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   try {
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      line_items: lines.map((l) => ({
-        quantity: l.qty,
-        price_data: {
-          currency: cartCurrency,
-          unit_amount: l.unitCents,
-          product_data: { name: l.title },
-        },
-      })),
+      line_items: [
+        ...lines.map((l) => ({
+          quantity: l.qty,
+          price_data: {
+            currency: cartCurrency,
+            unit_amount: l.unitCents,
+            product_data: { name: l.title },
+          },
+        })),
+        ...(guestFee > 0
+          ? [{ quantity: 1, price_data: { currency: cartCurrency, unit_amount: guestFee, product_data: { name: GUEST_CARD_FEE_LINE } } }]
+          : []),
+      ],
       ...(needsShipping
         ? { shipping_address_collection: { allowed_countries: [...SHIP_TO_COUNTRIES] } }
         : {}),

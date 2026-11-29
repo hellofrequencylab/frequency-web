@@ -14,27 +14,22 @@ import type { AdaptedCalendar } from '@/lib/calendar/planner/adapters'
 import { parseCommand } from '@/lib/calendar/planner/command-parse'
 import { findClashes } from '@/lib/calendar/planner/clash'
 import { addDays } from '@/lib/calendar/planner/days'
-import { needsYou } from '@/lib/calendar/planner/needs-you'
+import { needsYou, needsYouSummary } from '@/lib/calendar/planner/needs-you'
 import { shiftMonth, sunSignOn } from '@/lib/calendar/planner/month'
 import { nowMinutes } from '@/lib/calendar/planner/now'
 import {
   countByMonth,
-  isPlanView,
   resolveSuiteView,
   SUITE_VIEWS,
   suiteKeyAction,
-  viewCookieValue,
-  type PlanLayout,
   type SuiteView,
 } from '@/lib/calendar/planner/suite-model'
 import type { PlannerData, PlannerLayer } from '@/lib/calendar/planner/types'
 import { SuiteAgenda } from './suite-agenda'
-import { SuiteBoard } from './suite-board'
 import { CohostProvider, cohostActionsFor, useSuiteCohost, type CohostActions } from './use-suite-cohost'
 import { SuiteDetails } from './suite-details'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
 import { SuiteHeader } from './suite-header'
-import { SuiteList } from './suite-list'
 import { SuiteMonth, type MonthScrollRequest } from './suite-month'
 import { SuiteNeedsYou } from './suite-needs-you'
 import { SuiteRail } from './suite-rail'
@@ -45,7 +40,6 @@ import { VeraCalendarBox } from '@/components/spaces/vera-calendar-box'
 import { SuitePencil } from './suite-pencil'
 import { SuiteQuick } from './suite-quick'
 import { SuiteSettings } from './suite-settings'
-import { SuiteTimeline } from './suite-timeline'
 import type { QuickAnchor, SuiteContext, SuiteSelection, SuiteTeamMember } from './suite-types'
 import { SuiteWeek } from './suite-week'
 import { useSuiteCreate, type SuiteCreateActions } from './use-suite-create'
@@ -189,8 +183,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
   const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, serverNarrow)
   const [chosen, setChosen] = useState<SuiteView | null>(() => (props.initialView ? resolveSuiteView(props.initialView, null, false) : null))
   const view: SuiteView = chosen ?? resolveSuiteView(null, null, narrow)
-  // The Plans tab reopens the layout used last (SCAN-1349).
-  const [planLayout, setPlanLayout] = useState<PlanLayout>(() => (isPlanView(view) ? view : 'board'))
   const [cursor, setCursor] = useState(openYm === todayYm ? todayKey : `${openYm}-01`)
   const [hidden, setHidden] = useState<Partial<Record<PlannerLayer, boolean>>>({})
   const [pickedSel, setSel] = useState<SuiteSelection>(() => (props.initialPlanId ? { kind: 'plan', id: props.initialPlanId } : null))
@@ -236,7 +228,11 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     return there ? pickedSel : null
   }, [pickedSel, ctx])
   const needs = useMemo(
-    () => needsYou({ items: data.items, tasks: data.tasks, plans: data.plans }, todayKey, spaceId, data.spaceNames),
+    () =>
+      needsYouSummary(
+        needsYou({ items: data.items, tasks: data.tasks, plans: data.plans }, todayKey, spaceId, data.spaceNames),
+        data.tasks.filter((t) => !t.done && !t.due).length,
+      ),
     [data, todayKey, spaceId],
   )
   const monthCounts = useMemo(() => countByMonth({ items: data.items, tasks: data.tasks, plans: data.plans }), [data])
@@ -245,9 +241,8 @@ export function CalendarSuite(props: CalendarSuiteProps) {
   const chooseView = useCallback(
     (next: SuiteView) => {
       setChosen(next)
-      if (isPlanView(next)) setPlanLayout(next)
       try {
-        document.cookie = `${calendarViewCookieName(slug)}=${viewCookieValue(next)}; Path=/; Max-Age=31536000; SameSite=Lax`
+        document.cookie = `${calendarViewCookieName(slug)}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`
       } catch {
         // A blocked cookie only means the choice is not remembered.
       }
@@ -271,8 +266,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
 
   const page = useCallback(
     (delta: -1 | 1) => {
-      // List, Board and Timeline hold every Plan, not a stretch of time: there is nothing to page.
-      if (isPlanView(view)) return
       if (view === 'month') goToMonth(shiftMonth(activeYm, delta))
       else if (view === 'day') setCursor((c) => addDays(c, delta))
       else if (view === 'week') setCursor((c) => addDays(c, 7 * delta))
@@ -307,20 +300,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     setSel(next)
     setRailOpen(false)
   }, [])
-
-  const openNeed = useCallback(
-    (entry: ReturnType<typeof needsYou>[number]) => {
-      if (entry.op === 'inbox') {
-        setRailOpen(true)
-        requestAnimationFrame(() => document.getElementById('cal-inbox')?.scrollIntoView({ block: 'center' }))
-        return
-      }
-      if (entry.kind === 'overdue') select({ kind: 'todo', id: entry.ref })
-      else if (entry.kind === 'clash') select({ kind: 'item', id: entry.ref })
-      else select({ kind: 'plan', id: entry.ref })
-    },
-    [select],
-  )
 
   const toggleLayer = useCallback((layer: PlannerLayer) => setHidden((h) => ({ ...h, [layer]: !h[layer] })), [])
 
@@ -466,7 +445,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           brandName={brandName}
           data={plannerData}
           ctx={ctx}
-          team={team}
           hidden={hidden}
           activeYm={activeYm}
           cursor={cursor}
@@ -484,7 +462,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       <div className="cal-main">
         <SuiteHeader
           view={view}
-          planLayout={planLayout}
           cursor={cursor}
           todayYm={todayYm}
           minYm={minYm}
@@ -508,7 +485,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           teamRoomHref={props.teamRoomHref ?? null}
           home={props.home}
         />
-        <SuiteNeedsYou entries={needs} onOpen={openNeed} />
+        <SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />
         <div className="cal-view">
           {view === 'month' ? (
             <SuiteMonth
@@ -529,7 +506,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
             />
           ) : view === 'agenda' ? (
             <SuiteAgenda data={plannerData} ctx={ctx} sel={sel} cursor={cursor} focusDay={focusDay} dnd={dnd} onSelect={(ref) => select(ref)} />
-          ) : view === 'day' || view === 'week' ? (
+          ) : (
             <SuiteWeek
               data={plannerData}
               ctx={ctx}
@@ -551,12 +528,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
                   : undefined
               }
             />
-          ) : view === 'list' ? (
-            <SuiteList data={plannerData} ctx={ctx} sel={sel} onSelect={(ref) => select(ref)} />
-          ) : view === 'board' ? (
-            <SuiteBoard data={plannerData} ctx={ctx} sel={sel} dnd={dnd} onSelect={(ref) => select(ref)} onRestore={moves.restore} />
-          ) : (
-            <SuiteTimeline data={plannerData} ctx={ctx} sel={sel} onSelect={(ref) => select(ref)} />
           )}
         </div>
       </div>

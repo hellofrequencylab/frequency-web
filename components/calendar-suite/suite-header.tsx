@@ -8,29 +8,16 @@ import { CalendarAudienceToggle } from './audience-toggle'
 import type { CalendarHome } from '@/lib/calendar/audience'
 import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
 import { monthName } from '@/lib/calendar/planner/month'
-import {
-  PLAN_LAYOUTS,
-  SUITE_TAB_LABEL,
-  SUITE_VIEWS,
-  SUITE_VIEW_LABEL,
-  isPlanView,
-  tabOf,
-  viewForTab,
-  type PlanLayout,
-  type SuiteView,
-} from '@/lib/calendar/planner/suite-model'
+import { SUITE_TAB_LABEL, SUITE_VIEWS, tabOf, type SuiteView } from '@/lib/calendar/planner/suite-model'
 
 // THE HEADER (README 1.2, layout 1a): the month as a title that opens the jump panel, the sign line
-// under it, the paging pill, the seven-segment view control, and the two buttons on the right. On a
+// under it, the paging pill, the Month / Week / Agenda control, and the two buttons on the right. On a
 // narrow console the title row carries the button that opens the sidebar.
 
 const MONTH_CELLS = Array.from({ length: 12 }, (_, i) => i + 1)
 
 /** The title a view reads: the month, the day, or the week. */
 function titleFor(view: SuiteView, cursor: string): string {
-  if (view === 'list') return 'All Plans'
-  if (view === 'board') return 'Plans by stage'
-  if (view === 'timeline') return 'Next nine weeks'
   if (view === 'day') return `${weekdayName(cursor)}, ${monthDayLabel(cursor)}`
   if (view === 'week') {
     const start = weekStartOnOrBefore(cursor)
@@ -124,12 +111,9 @@ export function SuiteHeader({
   onSettings,
   slug,
   teamRoomHref,
-  planLayout,
   home = 'console',
 }: {
   view: SuiteView
-  /** The Plans layout used last, which the Plans tab opens on. */
-  planLayout: PlanLayout
   cursor: string
   todayYm: string
   minYm: string
@@ -156,7 +140,6 @@ export function SuiteHeader({
   home?: CalendarHome
 }) {
   const ym = cursor.slice(0, 7)
-  const plans = isPlanView(view)
   return (
     <header className="cal-head">
       <div className="cal-titlebox">
@@ -164,24 +147,17 @@ export function SuiteHeader({
           <FqIcon name="filter" size={16} />
         </IconButton>
         <div className="cal-titlewrap">
-          {plans ? (
-            // Every Plan, not a month: there is no month to jump to.
-            <div className="cal-title">
-              <h2>{titleFor(view, cursor)}</h2>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="cal-title"
-              data-jump-trigger
-              aria-expanded={jumpOpen}
-              aria-haspopup="dialog"
-              onClick={() => onJump(!jumpOpen)}
-            >
-              <h2>{titleFor(view, cursor)}</h2>
-              <FqIcon name="chevron" size={16} className="cal-down" />
-            </button>
-          )}
+          <button
+            type="button"
+            className="cal-title"
+            data-jump-trigger
+            aria-expanded={jumpOpen}
+            aria-haspopup="dialog"
+            onClick={() => onJump(!jumpOpen)}
+          >
+            <h2>{titleFor(view, cursor)}</h2>
+            <FqIcon name="chevron" size={16} className="cal-down" />
+          </button>
           <p className="cal-serif cal-sign">
             {sign ? (
               <>
@@ -192,7 +168,7 @@ export function SuiteHeader({
               zoneLabel
             )}
           </p>
-          {jumpOpen && !plans ? (
+          {jumpOpen ? (
             <JumpPanel
               ym={ym}
               todayYm={todayYm}
@@ -208,40 +184,32 @@ export function SuiteHeader({
           ) : null}
         </div>
       </div>
-      <div className="cal-audience">
-        <CalendarAudienceToggle slug={slug} audience="team" home={home} />
-      </div>
-      {plans ? null : (
-        <div className="cal-paging" role="group" aria-label="Page through time">
-          <IconButton label="Previous" variant="plain" onClick={() => onPage(-1)}>
-            <FqIcon name="chevron" size={16} className="cal-flip" />
-          </IconButton>
-          <button type="button" className="cal-today" onClick={onToday}>
-            Today
-          </button>
-          <IconButton label="Next" variant="plain" onClick={() => onPage(1)}>
-            <FqIcon name="chevron" size={16} />
-          </IconButton>
+      {/* On the Space's own Calendar tab the Admin / Public switch sits above the suite and flips in place
+          (components/calendar-suite/space-calendar-views.tsx), so the header draws no second one. */}
+      {home === 'tab' ? null : (
+        <div className="cal-audience">
+          <CalendarAudienceToggle slug={slug} audience="team" home={home} />
         </div>
       )}
+      <div className="cal-paging" role="group" aria-label="Page through time">
+        <IconButton label="Previous" variant="plain" onClick={() => onPage(-1)}>
+          <FqIcon name="chevron" size={16} className="cal-flip" />
+        </IconButton>
+        <button type="button" className="cal-today" onClick={onToday}>
+          Today
+        </button>
+        <IconButton label="Next" variant="plain" onClick={() => onPage(1)}>
+          <FqIcon name="chevron" size={16} />
+        </IconButton>
+      </div>
       <div className="cal-views">
         <SegmentedControl
           label="Calendar views"
           value={tabOf(view)}
-          onChange={(tab) => onView(viewForTab(tab, planLayout))}
+          onChange={onView}
           size="sm"
           segments={SUITE_VIEWS.map((v) => ({ value: v, label: SUITE_TAB_LABEL[v] }))}
         />
-        {plans ? (
-          // Board, List and Timeline are one set of Plans, sorted three ways (SCAN-1349).
-          <SegmentedControl
-            label="Show Plans as"
-            value={view}
-            onChange={onView}
-            size="sm"
-            segments={PLAN_LAYOUTS.map((v) => ({ value: v, label: SUITE_VIEW_LABEL[v] }))}
-          />
-        ) : null}
       </div>
       <div className="cal-acts">
         {teamRoomHref && (

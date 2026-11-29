@@ -80,7 +80,7 @@ export function SpaceTasksPanel({
     setError(null)
     const trimmed = title.trim()
     if (!trimmed) {
-      setError('Write a task first.')
+      setError('Write a to-do first.')
       return
     }
     const link = resolveLink(linkTo)
@@ -113,7 +113,7 @@ export function SpaceTasksPanel({
     setError(null)
     const trimmed = editTitle.trim()
     if (!trimmed) {
-      setError('A task needs a title.')
+      setError('A to-do needs a title.')
       return
     }
     start(async () => {
@@ -153,7 +153,7 @@ export function SpaceTasksPanel({
 
   return (
     <section>
-      <SectionHeader title="Tasks" count={open.length} />
+      <SectionHeader title="To-dos" count={open.length} />
 
       {!readOnly && (
         <form
@@ -169,7 +169,7 @@ export function SpaceTasksPanel({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What needs doing?"
               maxLength={280}
-              aria-label="Task title"
+              aria-label="To-do title"
             />
             <Input
               type="date"
@@ -213,7 +213,7 @@ export function SpaceTasksPanel({
                 </>
               ) : (
                 <>
-                  <Plus className="h-4 w-4" aria-hidden /> Add task
+                  <Plus className="h-4 w-4" aria-hidden /> Add to-do
                 </>
               )}
             </Button>
@@ -230,8 +230,8 @@ export function SpaceTasksPanel({
       {open.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title="No open tasks."
-          description="Tasks you add for this space show here, due soonest first."
+          title="No open to-dos."
+          description="To-dos you add for this space show here, due soonest first."
         />
       ) : (
         <ul className="space-y-2">
@@ -243,7 +243,7 @@ export function SpaceTasksPanel({
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     maxLength={280}
-                    aria-label="Task title"
+                    aria-label="To-do title"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
@@ -284,7 +284,7 @@ export function SpaceTasksPanel({
                       type="button"
                       onClick={() => toggle(task.id, true)}
                       disabled={pending}
-                      aria-label="Mark task complete"
+                      aria-label="Mark to-do done"
                       className="tap-target group/check mt-0.5 inline-flex shrink-0 items-start disabled:opacity-40"
                     >
                       <span className="inline-flex h-5 w-5 items-center justify-center rounded-control border border-border text-transparent transition-colors group-hover/check:border-success group-hover/check:text-success">
@@ -312,7 +312,7 @@ export function SpaceTasksPanel({
                     <IconButton
                       variant="bordered"
                       tone="danger"
-                      label="Delete task"
+                      label="Delete to-do"
                       onClick={() => remove(task.id)}
                       disabled={pending}
                       className="shrink-0"
@@ -359,7 +359,7 @@ export function SpaceTasksPanel({
                   {!readOnly && (
                     <IconButton
                       variant="bordered"
-                      label="Reopen task"
+                      label="Reopen to-do"
                       onClick={() => toggle(task.id, false)}
                       disabled={pending}
                       className="shrink-0"

@@ -77,3 +77,31 @@ export async function practiceKeepInTouchAsk(practiceId: string, profileId: stri
     return null
   }
 }
+
+/** The same ask for a whole grid of Practices (the library's Adopt buttons), in one read of the
+ *  practices and one keepInTouchAsk per distinct Space, so 24 cards never cost 24 lookups. Returns
+ *  practice id to Space name for the cards that should ask; a card missing from the map asks nothing. */
+export async function practicesKeepInTouchAsk(practiceIds: string[], profileId: string | null): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  const ids = [...new Set(practiceIds.filter(Boolean))]
+  if (!profileId || ids.length === 0) return out
+  try {
+    const { data } = (await (createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { in: (c: string, v: string[]) => PromiseLike<{ data: Row[] | null }> } }
+    })
+      .from('practices')
+      .select('id, space_id, created_by')
+      .in('id', ids)) as { data: Row[] | null }
+    const asking = (data ?? []).filter((p) => str(p?.space_id) && p?.created_by !== profileId)
+    const spaces = [...new Set(asking.map((p) => str(p?.space_id) as string))]
+    const names = new Map(await Promise.all(spaces.map(async (s) => [s, await keepInTouchAsk(s, profileId)] as const)))
+    for (const p of asking) {
+      const name = names.get(str(p?.space_id) as string)
+      const id = str(p?.id)
+      if (name && id) out.set(id, name)
+    }
+  } catch {
+    /* fail-safe: no card asks */
+  }
+  return out
+}

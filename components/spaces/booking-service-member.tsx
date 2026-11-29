@@ -33,6 +33,7 @@ export function BookingServiceMember({
   depositsLive = false,
   guest = null,
   initialServiceId = null,
+  initialStartsAt = null,
 }: {
   spaceId: string
   services: ServiceType[]
@@ -44,6 +45,8 @@ export function BookingServiceMember({
   guest?: { slug: string } | null
   /** BOOK-013: preselect this service (a shared service link). Ignored when it is not in `services`. */
   initialServiceId?: string | null
+  /** BOOK-022: a time a link offered, preselected on the linked service while it is still open. */
+  initialStartsAt?: string | null
 }) {
   // Undefined until the visitor picks or goes back, so a link's service (which can arrive after
   // hydration on the website) still applies; null is the list.
@@ -132,6 +135,7 @@ export function BookingServiceMember({
             questions={selected.questions}
             depositProductId={!guest && depositsLive && selected.productId ? selected.productId : null}
             guest={guest}
+            initialStartsAt={selected.id === initialServiceId ? initialStartsAt : null}
           />
         )}
       </div>

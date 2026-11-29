@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-022",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nBuilt as an owner tap, not an automatic reply: in a Space conversation the owner taps Offer times and three real open times, each with a link that opens the Book page on that time, are added under what they wrote. The owner sends it. No model writes any of it (lib/messages/offer-times.ts builds every line from listOpenSlots), which keeps the rule that Vera never writes a reply and the hold on automatic sends. The Book page takes ?at= and preselects that time while it is open; the booking still runs through validateAndPlaceBooking. An automatic Vera reply behind an owner switch is not built; that is an owner decision (card in the 2026-11-29 thread). No SQL."
+  }
+}

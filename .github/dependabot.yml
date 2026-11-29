@@ -24,6 +24,10 @@ updates:
     ignore:
       - dependency-name: "@sentry/*"
         versions: [">=11.11.0"]
+      # These two are direct dependencies only so next.config.ts can keep them external (HYG-245). Their
+      # versions must match what @sentry/nextjs installs, so they move with a Sentry bump, never alone.
+      - dependency-name: "@sentry/conventions"
+      - dependency-name: "@opentelemetry/api"
 
   - package-ecosystem: github-actions
     directory: "/"
