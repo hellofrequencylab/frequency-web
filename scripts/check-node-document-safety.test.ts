@@ -61,3 +61,73 @@ describe('node document safety gate', () => {
     expect(documentProblems(fixture(), mutate((doc) => { doc.rows[0].cells[0][0].nid = `nabcdef${next++}` }))).toContain('node ids are not deterministic')
   })
 })
+
+// PROG-E0D: the save, load, save arm. The writers are the shipped write guards; each mutant below is one
+// way a save path could lose author work, and the arm has to name it.
+describe('save, load, save round trip', async () => {
+  const { checkLegacyRoundTrip, roundTripReport, LEGACY_WRITER_QUARANTINE } = await import('./check-node-document-safety.mjs')
+  const { sanitizeEntityLayout, parseEntityLayout } = await import('../lib/entity-blocks/layout')
+  const { sanitizeNodeLayout } = await import('../lib/entity-blocks/node-ops')
+  const { sanitizeBlockContent, sanitizeBlockStyle } = await import('../lib/entity-blocks/block-content')
+  const { entityBlockById } = await import('../lib/entity-blocks/registry')
+  const real = {
+    saveNodes: sanitizeNodeLayout, saveLegacy: sanitizeEntityLayout, load: parseEntityLayout,
+    cleanContent: sanitizeBlockContent, cleanStyle: sanitizeBlockStyle,
+    known: (type: string) => entityBlockById(type) !== null,
+  }
+  const authored = () => JSON.parse(read('scripts/fixtures/node-document-safety/legacy-benched-authored.json'))
+
+  it('holds over every pinned input with the shipped write guards', () => {
+    const arm = checkLegacyRoundTrip(real)
+    expect(arm.problems).toEqual([])
+    expect(arm.total.documents).toBeGreaterThanOrEqual(39)
+    expect(arm.total.benchBags).toBeGreaterThan(0)
+    expect(arm.notes).toHaveLength(LEGACY_WRITER_QUARANTINE.length)
+  })
+
+  it('keeps the benched bags of the authored fixture byte for byte through both writers', () => {
+    const raw = authored()
+    const nodes = sanitizeNodeLayout(raw, 'space')!
+    const legacy = sanitizeEntityLayout(raw, 'space')!
+    for (const type of ['about', 'story']) {
+      expect(JSON.stringify(nodes.bench.find((n) => n.type === type)?.content)).toBe(JSON.stringify(raw.content[type]))
+      expect(JSON.stringify(legacy.content?.[type])).toBe(JSON.stringify(raw.content[type]))
+    }
+    expect(JSON.stringify(nodes.bench.find((n) => n.type === 'heading')?.style)).toBe(JSON.stringify(raw.style.heading))
+    expect(JSON.stringify(legacy.style?.heading)).toBe(JSON.stringify(raw.style.heading))
+  })
+
+  it('names a node writer that drops the bench', () => {
+    const lossy = { ...real, saveNodes: (raw: unknown, kind: 'space') => { const out = sanitizeNodeLayout(raw, kind); return out ? { ...out, bench: [] } : out } }
+    const problems = roundTripReport(authored(), 'space', lossy).problems
+    expect(problems).toContain('node save: benched about was lost')
+    expect(problems).toContain('node save: about.content authored bytes lost')
+  })
+
+  it('names a node writer that rewrites an unknown block', () => {
+    const lossy = { ...real, saveNodes: (raw: unknown, kind: 'space') => {
+      const out = sanitizeNodeLayout(raw, kind)
+      for (const node of out ? allNodes(out) : []) if (node.type === 'unknown-retired-type') node.content = { text: 'normalized' }
+      return out
+    } }
+    expect(roundTripReport(fixture(), 'space', lossy).problems).toContain('node save: unknown unknown-retired-type changed')
+  })
+
+  it('names a save that is not stable across a reload', () => {
+    let saves = 0
+    const drifting = { ...real, saveLegacy: (raw: unknown, kind: 'space') => { const out = sanitizeEntityLayout(raw, kind); return out && saves++ ? { ...out, hidden: undefined } : out } }
+    expect(roundTripReport(authored(), 'space', drifting).problems).toContain('legacy save: the second save differs from the first')
+  })
+
+  it('fails an undeclared legacy drop and a quarantine entry that no longer happens', () => {
+    expect(checkLegacyRoundTrip(real, process.cwd(), []).problems).toContain(`${fixturePath}: legacy save dropped content.unknown-benched-type (undeclared)`)
+    const stale = [{ ...LEGACY_WRITER_QUARANTINE[0], drops: [...LEGACY_WRITER_QUARANTINE[0].drops, 'content.text'] }]
+    expect(checkLegacyRoundTrip(real, process.cwd(), stale).problems).toContain(`${fixturePath}: quarantined drop content.text no longer happens; remove it from LEGACY_WRITER_QUARANTINE`)
+    const lossy = { ...real, saveLegacy: (raw: unknown, kind: 'space') => { const out = sanitizeEntityLayout(raw, kind); if (out?.content) delete out.content.about; return out } }
+    expect(roundTripReport(authored(), 'space', lossy).legacyDrops).toEqual(['content.about'])
+  })
+
+  it('holds the quarantine at one entry: it may shrink, not grow', () => {
+    expect(LEGACY_WRITER_QUARANTINE.length).toBeLessThanOrEqual(1)
+  })
+})
