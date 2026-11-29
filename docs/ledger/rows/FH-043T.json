@@ -1,0 +1,14 @@
+{
+  "id": "FH-043T",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const f=require(\"fs\");const hit=(d)=>f.readdirSync(d,{recursive:true}).map(String).filter(x=>/\\.tsx?$/.test(x)&&!/\\.test\\.tsx?$/.test(x)&&!(d+\"/\"+x).endsWith(\"lib/hunts/teams.ts\")).some(x=>f.readFileSync(d+\"/\"+x,\"utf8\").includes(\"allocateTeamAward(\"));process.exit(hit(\"lib/hunts\")||hit(\"app\")?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29 (thread Finish the open Hunts rows; owner ruling by decision card the same day: Badges for all, one prize per team; ADR-1990): (1) grantRunReward (lib/hunts/finale-store.ts) calls shareTeamReward (lib/hunts/team-store.ts) after a grant lands, which splits the reward through hunt_team_award_allocate: a badge is one unit for every teammate, a perk, discount or item is one unit for the team, held by the captain. Stock is unchanged, the split is written once, and a failed split leaves the grant standing and is retried by the next tap. (3) The team panel shows the roster as first names only with who the captain is, and a member's own team rewards (myTeamPanel; docs/hunts/ROLE-MATRIX.md records the exception). (2) and (4), the two-session lock check on real Postgres and the design look, moved to FH-043U."
+  }
+}

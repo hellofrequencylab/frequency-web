@@ -15,9 +15,10 @@ function query(table: string) {
   const q = {
     select: () => q,
     eq: (c: string, v: unknown) => (filters.push([c, v]), q),
+    is: (c: string, v: unknown) => (filters.push([c, v]), q),
     limit: () => q,
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-    then: (res: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(res),
+    then: (res: (v: unknown) => unknown) => Promise.resolve({ data: rows(), count: rows().length, error: null }).then(res),
   }
   return q
 }
@@ -57,6 +58,8 @@ beforeEach(() => {
   tables.event_rsvps = []
   tables.event_tickets = []
   tables.engagement_events = []
+  tables.hunt_teams = []
+  tables.hunt_team_members = []
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -121,5 +124,48 @@ describe('POST /api/hunts/rewards/grant', () => {
     expect(await ask('nope')).toMatchObject({ status: 404, reason: 'not_found' })
     expect((await post({ runId: 'not-a-run', rewardKey: 'finisher' })).status).toBe(400)
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  // FH-043T (owner ruling 2026-11-29): a reward that lands on a team's run is split by the same call.
+  describe('a team run', () => {
+    const TEAM = '44444444-4444-4444-8444-444444444444'
+    beforeEach(() => {
+      tables.hunt_versions = [{ id: 'v1', hunt_id: 'h1', policy: {} }]
+      tables.hunt_teams = [{ id: TEAM, run_id: RUN, state: 'locked' }]
+      tables.hunt_team_members = ['player', 'mate-1', 'mate-2'].map((profile_id) => ({ team_id: TEAM, profile_id, left_at: null }))
+      tables.hunt_rewards = [
+        { hunt_id: 'h1', version_id: 'v1', reward_key: 'finisher', kind: 'item', eligibility: { run_state: 'completed' } },
+        { hunt_id: 'h1', version_id: 'v1', reward_key: 'badge', kind: 'badge', eligibility: { run_state: 'completed' } },
+      ]
+      rpc.mockImplementation(async (fn: string, args: R) => fn === 'hunt_team_award_allocate'
+        ? { data: { result: 'allocated', replayed: false, shares: ['player', 'mate-1', 'mate-2'].map((profile_id, i) => ({ profile_id, units: args.p_units === 3 ? 1 : i === 0 ? 1 : 0 })) }, error: null }
+        : { data: { result: 'granted', grant_id: 'g1' }, error: null })
+    })
+
+    it('a badge goes to every teammate', async () => {
+      expect(await ask('badge')).toMatchObject({ ok: true, result: 'granted', message: 'It is yours. Everyone on your team got one.' })
+      expect(rpc.mock.calls.map((c) => c[0])).toEqual(['hunt_reward_grant', 'hunt_team_award_allocate'])
+      expect(rpc.mock.calls[1][1]).toEqual({ p_actor: 'player', p_team_id: TEAM, p_award_key: 'badge', p_units: 3 })
+    })
+
+    it('an item is one unit for the whole team', async () => {
+      expect(await ask('finisher')).toMatchObject({ ok: true, message: 'It is yours. It is one for the whole team, and the captain holds it.' })
+      expect(rpc.mock.calls[1][1]).toMatchObject({ p_award_key: 'finisher', p_units: 1 })
+    })
+
+    it('a refused grant splits nothing', async () => {
+      rpc.mockResolvedValue({ data: { result: 'sold_out', terms: 'First come.' }, error: null })
+      expect(await ask('finisher')).toMatchObject({ ok: false, result: 'sold_out' })
+      expect(rpc).toHaveBeenCalledTimes(1)
+    })
+
+    it('a split that fails leaves the grant standing and says to tap again', async () => {
+      rpc.mockImplementation(async (fn: string) => fn === 'hunt_team_award_allocate' ? { data: null, error: { message: 'down' } } : { data: { result: 'already_granted' }, error: null })
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      expect(await ask('badge')).toMatchObject({ ok: true, result: 'already_granted' })
+      expect((await ask('badge')).message).toMatch(/Tap again in a moment\.$/)
+      expect(errors).toHaveBeenCalled()
+      errors.mockRestore()
+    })
   })
 })

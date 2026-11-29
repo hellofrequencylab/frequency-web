@@ -11,7 +11,8 @@
  * - `grantRunReward`: THE way a route grants a Hunt reward. A completion reward on a Trail that ends at
  *   an Event goes through `grantFinaleReward`, so a finished player with no seat is refused before the
  *   database is called. The same check inside hunt_reward_grant is owed as SQL (FH-031U);
- *   this path is correct with or without it.
+ *   this path is correct with or without it. A reward that lands on a team's run is then split across
+ *   the roster (FH-043T, lib/hunts/team-store.ts `shareTeamReward`).
  */
 import { hostingSpaceId } from '@/lib/events/belonging'
 import { db, huntRpc } from './commerce-store'
@@ -20,6 +21,7 @@ import { partnerLive } from './partners'
 import { grantFinaleReward } from './rally-finale'
 import { loadRallyFinale } from './rally-finale-store'
 import { grantReward } from './rewards'
+import { shareTeamReward } from './team-store'
 
 type HuntOwner = { id: string; owner_space_id: string | null; owner_profile_id: string | null }
 type EventRow = { id: string; title: string; starts_at: string | null; status: string | null; is_cancelled: boolean | null; removed_at: string | null; host_space_id: string | null; space_id: string | null; host_id: string | null }
@@ -85,7 +87,9 @@ export async function finaleBlocksPublish(hunt: HuntOwner, eventId: string | und
   return finaleEventAllowed(data ? eventFacts(data as EventRow) : null, rule) ? null : FINALE_BLOCK_ITEM
 }
 
-type GrantOutcome = Awaited<ReturnType<typeof grantFinaleReward>> | { result: 'run_not_found' | 'reward_not_found'; replayed: false }
+/** How a granted reward was shared with a team: null for a solo run, `pending` when the split could not be written yet. */
+type TeamShareOutcome = { units: number; mine: number } | 'pending' | null
+type GrantOutcome = (Awaited<ReturnType<typeof grantFinaleReward>> | { result: 'run_not_found' | 'reward_not_found'; replayed: false }) & { team?: TeamShareOutcome }
 
 /**
  * Grant one reward to the caller's own run. `profileId` comes from the session, never from the request.
@@ -98,10 +102,21 @@ export async function grantRunReward(input: { profileId: string; runId: string; 
   const run = await db().from('hunt_runs').select('hunt_id, version_id').eq('id', input.runId).eq('subject_profile_id', input.profileId).maybeSingle()
   const at = run.data as { hunt_id: string; version_id: string } | null
   if (run.error || !at) return { result: 'run_not_found', replayed: false }
-  const reward = await db().from('hunt_rewards').select('eligibility').eq('hunt_id', at.hunt_id).eq('version_id', at.version_id).eq('reward_key', input.rewardKey).maybeSingle()
+  const reward = await db().from('hunt_rewards').select('eligibility, kind').eq('hunt_id', at.hunt_id).eq('version_id', at.version_id).eq('reward_key', input.rewardKey).maybeSingle()
   if (reward.error) throw new Error(`hunt_rewards read failed: ${reward.error.message}`)
   if (!reward.data) return { result: 'reward_not_found', replayed: false }
 
   const grant = { actorId: input.profileId, runId: input.runId, rewardKey: input.rewardKey, idempotencyKey: `reward-grant:${input.runId}:${input.rewardKey}` }
-  return isCompletionReward((reward.data as { eligibility: unknown }).eligibility) ? grantFinaleReward(huntRpc, grant, finale) : grantReward(huntRpc, grant)
+  const spec = reward.data as { eligibility: unknown; kind?: unknown }
+  const out = await (isCompletionReward(spec.eligibility) ? grantFinaleReward(huntRpc, grant, finale) : grantReward(huntRpc, grant))
+  if (out.result !== 'granted' && out.result !== 'already_granted') return out
+  // FH-043T: the grant stands whatever happens next. The split is written once and can be repeated, so a
+  // failure here is reported as pending (and logged) and the next tap, which replays the grant, writes it.
+  try {
+    const share = await shareTeamReward(input.profileId, input.runId, { key: input.rewardKey, kind: typeof spec.kind === 'string' ? spec.kind : 'perk' })
+    return { ...out, team: share.shared ? { units: share.units, mine: share.mine } : null }
+  } catch (err) {
+    console.error('[hunts] team reward split not written', { runId: input.runId, rewardKey: input.rewardKey, message: err instanceof Error ? err.message : String(err) })
+    return { ...out, team: 'pending' }
+  }
 }
