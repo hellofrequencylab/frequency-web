@@ -11,7 +11,7 @@
  *
  * Every Hunt table is service role only, so this file is the tenancy wall: a write runs after
  * `authorizeHuntAction` (lib/hunts/authz.ts), a member read is scoped to the profile id the action
- * derived. Authoring calls answer nothing until HUNTS_AUTHORING_ENABLED is on, member reads until
+ * derived. Authoring calls answer nothing until HUNTS_EDITIONS_ENABLED is on (FH-048T), member reads until
  * HUNTS_ENABLED is on.
  *
  * Release is not one transaction, like publish (ADR-1940). Its order makes a failure half way safe:
@@ -90,7 +90,7 @@ export async function releaseEdition(
   actor: Actor,
   input: { baseRevision: number; label: string; visibility: PublishVisibility; permissionConfirmed: boolean },
 ): Promise<ReleaseResult> {
-  if (!huntSwitchOn('authoring')) return { ok: false, reason: 'forbidden' }
+  if (!huntSwitchOn('editions')) return { ok: false, reason: 'forbidden' }
   const hunt = await authorizeHuntAction(huntId, actor, 'publish')
   if (!hunt) return { ok: false, reason: 'forbidden' }
   const client = db()
@@ -139,7 +139,7 @@ export type ReleasePreview = {
 
 /** The release preview for the editor's publish step, or null when there is no live edition and open draft. */
 export async function previewRelease(huntId: string, actor: Actor): Promise<ReleasePreview | null> {
-  if (!huntSwitchOn('authoring')) return null
+  if (!huntSwitchOn('editions')) return null
   const hunt = await authorizeHuntAction(huntId, actor, 'publish')
   if (!hunt?.currentVersionId) return null
   const client = db()
@@ -242,14 +242,14 @@ type Imported = ReturnType<typeof importRegularsHunt>
 
 /** A Regulars hunt this Space hosts, as a draft. `listHuntsForSpace` runs the loyalty owner gate, so only the host's owner reads it. */
 export async function loadRegularsImport(input: { spaceId: string; legacyHuntId: string }): Promise<Imported | null> {
-  if (!huntSwitchOn('authoring')) return null
+  if (!huntSwitchOn('editions')) return null
   const source = (await listHuntsForSpace(input.spaceId)).find((h) => h.id === input.legacyHuntId && h.hostSpaceId === input.spaceId)
   return source ? importRegularsHunt(source, new Date().toISOString()) : null
 }
 
 /** A QR campaign (a qr_scan challenge and its code set), as a draft. The caller has passed the admin QR gate. */
 export async function loadQrCampaignImport(challengeId: string): Promise<Imported | null> {
-  if (!huntSwitchOn('authoring')) return null
+  if (!huntSwitchOn('editions')) return null
   const admin = createAdminClient()
   const { data: challenge } = await admin.from('season_challenges').select('id, name, description, criteria, target').eq('id', challengeId).maybeSingle()
   if (!challenge || (challenge.criteria as { type?: unknown } | null)?.type !== 'qr_scan') return null

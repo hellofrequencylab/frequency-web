@@ -47,6 +47,7 @@ const input = { slug: 'coast-trail', code: 'stop-code-1', idempotencyKey: 'key-1
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', '1')
+  vi.stubEnv('HUNTS_TEAMS_ENABLED', '1')
   tables = {
     hunts: [{ id: 'hunt-1', slug: 'coast-trail', status: 'live', visibility: 'unlisted', current_version_id: 'v1' }],
     hunt_teams: [{ id: TEAM, hunt_id: 'hunt-1', version_id: 'v1', name: 'The Lanterns', state: 'locked', run_id: 'team-run' }],
@@ -197,7 +198,7 @@ describe('the scan hand-off (FH-043S)', () => {
 })
 
 describe('dark', () => {
-  it.each(['HUNTS_ENABLED', 'HUNTS_CLAIMS_ENABLED'])('with %s off nothing is read or written', async (flag) => {
+  it.each(['HUNTS_ENABLED', 'HUNTS_CLAIMS_ENABLED', 'HUNTS_TEAMS_ENABLED'])('with %s off nothing is read or written', async (flag) => {
     vi.stubEnv(flag, '')
     expect(await claimAsTeamMember('member', input)).toEqual({ ok: false, reason: 'disabled' })
     expect(await startTeam('captain', { slug: 'coast-trail', name: 'New' })).toEqual({ result: 'disabled' })

@@ -64,6 +64,7 @@ const release = { baseRevision: 7, label: ' Summer ', visibility: 'unlisted' as 
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_AUTHORING_ENABLED', '1')
+  vi.stubEnv('HUNTS_EDITIONS_ENABLED', '1')
   writes = []
   tables = {
     hunts: [{ id: 'hunt-1', slug: 'coast-trail', current_version_id: 'v1' }],
