@@ -32,6 +32,8 @@ function typedAnswers(input: unknown): Map<number, string> {
 
 export async function saveChallengesAction(input: { huntId: string; baseRevision: number; challenges: unknown }): Promise<ActionResult<SaveChallengesResult>> {
   if (!huntSwitchOn('authoring')) return fail('Trails are not open yet.')
+  // FH-048T: forks and Mysteries have a switch of their own, so they can stay shut while authoring is open.
+  if (!huntSwitchOn('branches')) return fail('Forks and Mysteries are not open yet.')
   const caller = await getCallerProfile()
   if (!caller) return fail('Sign in first.')
   if (typeof input.huntId !== 'string' || !Number.isInteger(input.baseRevision) || input.baseRevision < 1) return fail('Those challenges could not be saved.')

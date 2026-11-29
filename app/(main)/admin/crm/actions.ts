@@ -9,6 +9,7 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { markDealWon } from '@/lib/crm/deal-won'
+import { createCalendarEntryForDealMeeting } from '@/lib/crm/deal-meeting'
 import { getDeal, getStages, getVeraHolder } from '@/lib/crm/pipeline'
 import { listInteractionsForPerson } from '@/lib/crm/interactions'
 import { buildTimeline } from '@/lib/crm/timeline'
@@ -244,6 +245,15 @@ export async function addActivity(input: {
     created_by: me,
   })
   if (error) return fail(error.message)
+  // A meeting with a time also lands on the team calendar (SCAN-1384), so the call holds its slot.
+  // The note is already saved; if the calendar write fails the person is told, not left guessing.
+  if (input.kind === 'meeting' && input.dueAt) {
+    const onCalendar = await createCalendarEntryForDealMeeting({ dealId: input.dealId, startsAt: input.dueAt, body: body || '', createdBy: me })
+    if (!onCalendar) {
+      revalidatePath(`/admin/crm/pipeline/${input.dealId}`)
+      return fail('The meeting note is saved, but it could not be added to the calendar. Add it on the calendar by hand.')
+    }
+  }
   revalidatePath(`/admin/crm/pipeline/${input.dealId}`)
   revalidatePath('/admin/growth')
   return ok()

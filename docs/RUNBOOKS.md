@@ -965,13 +965,29 @@ Gate before it is ever wanted on production: measure first-visit and repeat-visi
 
 ## Frequency Hunts switches
 
-Six switches (`lib/hunts/flags.ts`, all blank = dark, `1` / `true` / `on` = on): `HUNTS_ENABLED` (browse, entry, the player's own run), `HUNTS_CLAIMS_ENABLED` (a scan may credit a mission), `HUNTS_REWARDS_ENABLED` (a credit may grant a reward), `HUNTS_AUTHORING_ENABLED` (creators draft and publish), `HUNTS_WORKER_ENABLED` (the outbox worker delivers), `HUNTS_COMMERCE_ENABLED` (paid Experience Passes, store-item benefits, the finance view; activation gate: the D7 funds-flow sign-off on FH-035 and a green `hunt_commerce_state` kill switch drill). Each is on only when its parent is: claims, authoring, the worker and commerce need `HUNTS_ENABLED`; rewards need claims. Setting a lower rung alone never opens a higher one.
+Six capability switches (`lib/hunts/flags.ts`, all blank = dark; the seven expansion switches are in the next section), `1` / `true` / `on` = on): `HUNTS_ENABLED` (browse, entry, the player's own run), `HUNTS_CLAIMS_ENABLED` (a scan may credit a mission), `HUNTS_REWARDS_ENABLED` (a credit may grant a reward), `HUNTS_AUTHORING_ENABLED` (creators draft and publish), `HUNTS_WORKER_ENABLED` (the outbox worker delivers), `HUNTS_COMMERCE_ENABLED` (paid Experience Passes, store-item benefits, the finance view; activation gate: the D7 funds-flow sign-off on FH-035 and a green `hunt_commerce_state` kill switch drill). Each is on only when its parent is: claims, authoring, the worker and commerce need `HUNTS_ENABLED`; rewards need claims. Setting a lower rung alone never opens a higher one.
 
 `HUNTS_CLAIMS_ENABLED` also opens the staff door (`POST /api/hunts/staff/verify`, FH-020S), which signs and checks one-time player codes with `HUNTS_PROOF_SECRET`. Set that secret in Production before turning claims on: production refuses to fall back to the service-role key and the door answers 500 until it is set. A held claim is decided through `hunt_claim_review` (approve, reject or an audited override); an approval resumes it exactly once.
 
 Gate to turn one on: every Hunt migration up to the rung is applied in Frequency Community (hunt_outbox for the worker, hunt_claim_apply for claims), the legacy check-in, reward and commerce paths show no change with all switches off, and the rung below has run clean. Order: enabled, claims, authoring, worker, rewards. Rollback is unsetting the switch: no data moves, claims already credited stay credited, and outbox rows wait for the worker to return.
 
 `HUNTS_GUEST_ANALYTICS_ENABLED` (FH-025, `lib/hunts/analytics.ts`, blank = off, needs `HUNTS_ENABLED`) lets a signed-out visitor's Hunt events leave for Google Analytics. Off, a guest's scan is counted in the first-party ledger only. A member's Hunt events are forwarded only with that member's recorded analytics consent, and a venue's staff events are never forwarded, whatever this switch says. Every Hunt event carries only the closed dimensions on the allowlist (reason class, medium, cohort, assurance, the Hunt id, replayed): no location, code, venue or contact. Gate to turn it on: the privacy owner has signed FH-023 and named guest forwarding in that sign-off, and the consent banner covers signed-out visitors in every region the Hunt runs. Rollback is unsetting it.
+
+### Frequency Hunts expansion switches
+
+Seven more switches in `lib/hunts/flags.ts` (FH-048T, owner ruling 2026-11-29: every expansion gets its own). All blank = dark. Each opens one expansion and nothing else, and is on only when its own variable and the rung it sits under are on.
+
+| Switch | Opens | Needs | Off also means |
+|---|---|---|---|
+| `HUNTS_TEAMS_ENABLED` | Expedition teams: the team panel, the roster commands, a team claim | `HUNTS_CLAIMS_ENABLED` | Team rows stay. A solo player is unaffected. |
+| `HUNTS_BRANCHES_ENABLED` | Saving a fork or a Mystery in the editor, and judging a Mystery guess | `HUNTS_CLAIMS_ENABLED` | No guess is read, recorded or spent. A fork that is already published is still evaluated, so a live route keeps working; unpublish or release an edition without it to remove one. |
+| `HUNTS_EDITIONS_ENABLED` | Releasing a new edition with the printed codes carried, and the two import doors | `HUNTS_AUTHORING_ENABLED` | The editor falls back to its plain publish. A released edition is not undone. |
+| `HUNTS_PARTNERS_ENABLED` | Partner venue invites and the partner pages | `HUNTS_AUTHORING_ENABLED` | Accepted partners and their credit stay; a venue still leaves by withdrawal or revocation. |
+| `HUNTS_GIFTS_ENABLED` | A Trail's donation ask | `HUNTS_COMMERCE_ENABLED` | No new gift can be tagged to a Trail. Refunds on earlier gifts are still mirrored and totals still read. |
+| `HUNTS_SPONSORS_ENABLED` | Freezing a sponsor milestone and issuing its invoice | `HUNTS_COMMERCE_ENABLED` | Nothing new is frozen or invoiced. A payment on an existing settlement is still synced. |
+| `HUNTS_PASSES_ENABLED` | Selling a paid Experience Pass through the pass rules | `HUNTS_COMMERCE_ENABLED` | A bound tier refuses a new checkout with the sales-pause line, an ordinary ticket still sells, and refunds, disputes and the finance view go on. |
+
+Gate to turn one on: the rung it needs has run clean, the expansion's own rows in the ledger are closed (teams FH-043U, branches FH-042T, editions FH-044U, partners FH-029S, gifts FH-046T, sponsors FH-047T, passes FH-041S), and for the three money switches the D7 and D8 sign-offs are recorded. Each expansion's events carry `expansion` (a closed set in `lib/hunts/analytics.ts`), so its use and failures can be counted alone before and after. Rollback is unsetting that one switch: no data moves and no other expansion changes. For the three money switches, unsetting the expansion switch is the safe stop; unsetting `HUNTS_COMMERCE_ENABLED` also stops refund handling and stays the last resort.
 
 ### Stripe and progressive-dinner pilot gate
 

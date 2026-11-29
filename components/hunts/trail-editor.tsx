@@ -93,7 +93,7 @@ type ManageLinks = { health: string; report: string }
 /** FH-044S: the edition actions the page hands in, for a Trail that already has a live edition. */
 export type EditionActions = { release: typeof releaseEditionAction; preview: typeof previewReleaseAction }
 
-export function TrailEditor({ initial, manage = null, edition = null, finaleEvents = [] }: { initial: TrailEditorState; manage?: ManageLinks | null; edition?: EditionActions | null; finaleEvents?: readonly { value: string; label: string }[] }) {
+export function TrailEditor({ initial, manage = null, edition = null, finaleEvents = [], partnersHref = null }: { initial: TrailEditorState; manage?: ManageLinks | null; edition?: EditionActions | null; finaleEvents?: readonly { value: string; label: string }[]; /** FH-029T: the organiser's partner list, when partner venues are open. */ partnersHref?: string | null }) {
   const router = useRouter()
   const [draft, setDraft] = useState<TrailDraft>(initial.draft)
   const [revision, setRevision] = useState(initial.revision)
@@ -513,6 +513,13 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
               )}
             </section>
           ))}
+          {partnersHref && (
+            <p className="text-body-sm text-muted">
+              Want a stop at someone else&apos;s venue?{' '}
+              <Link href={partnersHref} prefetch={false} className="text-text underline">Invite a partner venue</Link>
+              . Once they accept, you can pick them for a stop here.
+            </p>
+          )}
           <StudioField label="Or paste a list, one stop per line (place, then the clue after a colon)">
             <Textarea
               rows={3}
