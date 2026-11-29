@@ -2112,3 +2112,59 @@ describe("cleanBookerTimeZone keeps only a real zone (BOOK-009, pure)", () => {
     expect(cleanBookerTimeZone('A'.repeat(65))).toBeNull()
   })
 })
+
+describe('slot rules: start-time step and daily cap (BOOK-016, pure)', () => {
+  const day = (slots: { startsAt: string }[]) => slots.filter((s) => s.startsAt.startsWith('2026-06-23')).map((s) => s.startsAt.slice(11, 16))
+
+  it('offers a start every step, each slot the full length, and none that runs past the window', () => {
+    // Tue 10:00-12:00 UTC, a 45 minute service, starts every 15 minutes: the last start is 11:15.
+    const slots = generateOpenSlots([utcWindow()], new Set(), NOW, 14, { durationMinutes: 45, startIncrementMinutes: 15 })
+    expect(day(slots)).toEqual(['10:00', '10:15', '10:30', '10:45', '11:00', '11:15'])
+    expect(slots.every((s) => s.slotMinutes === 45)).toBe(true)
+  })
+
+  it('keeps one slot after another with no step, or a step the form does not offer', () => {
+    expect(day(generateOpenSlots([utcWindow()], new Set(), NOW, 14, { durationMinutes: 45 }))).toEqual(['10:00', '10:45'])
+    expect(day(generateOpenSlots([utcWindow()], new Set(), NOW, 14, { durationMinutes: 45, startIncrementMinutes: 7 }))).toEqual(['10:00', '10:45'])
+  })
+
+  it('drops every stepped start that overlaps a booking', () => {
+    const start = Date.parse('2026-06-23T10:30:00.000Z')
+    const slots = generateOpenSlots([utcWindow()], new Set([start]), NOW, 14, {
+      durationMinutes: 45,
+      startIncrementMinutes: 15,
+      bookedRanges: [{ startMs: start, endMs: start + 45 * 60000 }],
+    })
+    // 10:00 to 10:45 and 10:15 to 11:00 overlap the 10:30 booking; 11:15 starts as it ends.
+    expect(day(slots)).toEqual(['11:15'])
+  })
+
+  it('stops offering a day once it reaches the cap, and leaves other days alone', () => {
+    const taken = [Date.parse('2026-06-23T10:00:00.000Z'), Date.parse('2026-06-23T10:30:00.000Z')]
+    const opts = { maxBookingsPerDay: 2, bookingStartsMs: taken, overrideTimezone: 'UTC' }
+    const slots = generateOpenSlots([utcWindow()], new Set(taken), NOW, 14, opts)
+    expect(day(slots)).toEqual([])
+    expect(slots.some((s) => s.startsAt.startsWith('2026-06-30'))).toBe(true)
+    // Under the cap the day still offers its open times.
+    expect(day(generateOpenSlots([utcWindow()], new Set(taken), NOW, 14, { ...opts, maxBookingsPerDay: 3 }))).toEqual(['11:00', '11:30'])
+  })
+
+  it('counts the cap by the day in the schedule zone, not the UTC day', () => {
+    // 2026-06-24T02:00Z is still Tuesday 23 June in Los Angeles, so it fills Tuesday there.
+    const laWindow = utcWindow({ timezone: 'America/Los_Angeles' })
+    const opts = { maxBookingsPerDay: 1, bookingStartsMs: [Date.parse('2026-06-24T02:00:00.000Z')], overrideTimezone: 'America/Los_Angeles' }
+    const slots = generateOpenSlots([laWindow], new Set(), NOW, 14, opts)
+    expect(slots.some((s) => s.startsAt.startsWith('2026-06-23T17'))).toBe(false)
+    expect(slots.some((s) => s.startsAt.startsWith('2026-06-30T17'))).toBe(true)
+  })
+
+  it('the server check refuses a start on a full day and accepts a stepped start', () => {
+    const windows = [utcWindow()]
+    const at = Date.parse('2026-06-23T10:15:00.000Z')
+    expect(slotLengthAt(windows, at, NOW, 14, { durationMinutes: 45, startIncrementMinutes: 15 })).toBe(45)
+    expect(slotLengthAt(windows, at, NOW, 14, { durationMinutes: 45 })).toBeNull()
+    expect(
+      slotLengthAt(windows, at, NOW, 14, { durationMinutes: 45, startIncrementMinutes: 15, maxBookingsPerDay: 1, bookingStartsMs: [Date.parse('2026-06-23T11:00:00.000Z')], overrideTimezone: 'UTC' }),
+    ).toBeNull()
+  })
+})

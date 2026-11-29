@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2574",
+  "title": "The website editor's Background names say what each tone does, so they are true on a night theme",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/state.ts",
+    "ref": "Child of LIVE-EDITOR-SHELL; the naming call LIVE-2573 left for the owner, who said yes to new names on 2026-11-29."
+  },
+  "detail": "Split from LIVE-EDITOR-SHELL on 2026-11-29. LIVE-2573 found that the Design tab's Background names (White, Sand, Pastel, Ink) are a day theme's colours: a tone paints the Site theme's own surfaces (components/sites/website-document.tsx), so on New World at night three swatches are dark and Ink is near white. The swatches were right and the names were wrong. The owner approved a rename.\n\nPREMISE RE-TESTED. The four words lived in one place, the TONES list in components/sites/editor/inspector.tsx, as fixed strings. One more line printed the stored id to a person: the sentence Vera shows before a background change (lib/sites/editor/vera-layout.ts, 'Give About the sand background'). No test and no probe pinned the old words.\n\nTHE NAMES, by what each tone does on every theme: white is now Raised (the theme's raised surface), sand is Soft (its plain surface), pastel is Tinted (a wash of its accent), ink is Contrast (its ink or text colour as the ground, with the words flipped). The unset choice still reads Theme. One fixed set, not names that change with the theme: a name that moved when the theme changed would rename a choice the person already made, and role names do not need it.\n\nWHAT CHANGED. A single list of names beside the stored tones (SECTION_TONE_LABELS in lib/sites/editor/state.ts). The inspector's Background buttons and readout read it, and so does Vera's line, which now says 'Give About the soft background'. LABELS ONLY: the stored values are still white, sand, pastel, ink, so no saved page changes, there is no migration and no SQL, and what Vera's model is offered (the ids) is the same.\n\nNOT CHANGED, ON PURPOSE. The comment author name the owner saw ('Awesome Possum') is left exactly as it is, by the same owner decision. The design handoff's reference script (design_handoff/frequency/templates/admin/editor/editor.js) still carries the old four words; it is the design source, not this app. The page editor's Network block has its own Background choice with Sand and Ink (components/page-editor/blocks/network.tsx); it is a different control on a different surface and was not part of the decision.\n\nVERIFIED: the probe fails on the base tree (four names, each a colour word) and passes here. NOT VERIFIED: nobody has looked at the new names on the signed-in route.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-2574.mjs",
+    "note": "Fails on the base tree: the real inspector's Background buttons are named White, Sand, Pastel and Ink, colour words that are wrong on a night theme. Passes once the mounted Design tab names all four tones with one plain non-colour word each, the buttons still store white, sand, pastel and ink in that order and the renderer reads each back, the readout shows the same name, and Vera's line for a background change uses that name instead of the stored id."
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}

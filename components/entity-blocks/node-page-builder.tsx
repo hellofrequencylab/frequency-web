@@ -52,6 +52,8 @@ import { BlockPill, BlocksTray, Menu, MenuItem, RowLayoutPicker, label, type Bui
 import { Input } from '@/components/ui/field'
 import { capsLabel } from '@/components/ui/caps-label'
 import { SaveErrorOrCapPanel } from './spotlight-cap-panel'
+import { DeviceSwitcher, NodeDeviceNotes } from './node-device-controls'
+import { nodeContentFor, resetNodeDeviceField, setNodeDeviceContent } from '@/lib/builder/node-device-edit'
 
 // Presence (BLD-401) is its own chunk: it loads only once a live EditorCollab session has heard a peer, so a
 // visitor (and an owner with EDITOR_COLLAB off) never pays for it, and this file keeps the builder ratchet (BLD-101).
@@ -109,6 +111,8 @@ export function NodePageBuilder({
   const [loading, setLoading] = useState(true)
   const [matchId, setMatchId] = useState<string | null>(null)
   const [collabId, setCollabId] = useState<string | null>(null)
+  // Per-device settings (PROG-E5D): on only when the server says SPACE_PAGE_DEVICE_OVERRIDES is on.
+  const [deviceSettings, setDeviceSettings] = useState(false)
   // Who else is editing (BLD-401): filled only by a live EditorCollab session, so empty with EDITOR_COLLAB off.
   const [peers, setPeers] = useState<PresenceState[]>([])
   const canvasRef = useRef<HTMLDivElement | null>(null)
@@ -151,6 +155,7 @@ export function NodePageBuilder({
       if (!active) return
       setMatchId(d?.matchId ?? null)
       setCollabId(d?.collabEntityId ?? null)
+      setDeviceSettings(d?.deviceSettings === true)
       setLockedIds(d?.lockedIds ?? [])
       setPickerData(d?.pickerData ?? {})
       if (d && store) store.seed(seedLayout(d))
@@ -192,6 +197,7 @@ export function NodePageBuilder({
 
   // The rail follows the page: a new selection scrolls its open settings panel into view.
   const selectedNid = store?.selectedNid ?? null
+  const device = (deviceSettings && store?.device) || 'desktop'
   useEffect(() => {
     if (selectedNid && selectedNid !== prevSelected.current) {
       activePanelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -281,7 +287,8 @@ export function NodePageBuilder({
     setOpenMenu(null)
   }
   function onEditContent(nid: string, props: Record<string, unknown>) {
-    mutate((l) => setNodeContent(l, nid, Object.keys(props).length ? props : undefined))
+    // Desktop writes the block's own content, as before; tablet and phone write only what differs (PROG-E5D).
+    mutate((l) => (device === 'desktop' ? setNodeContent(l, nid, Object.keys(props).length ? props : undefined) : setNodeDeviceContent(l, nid, device, props)))
     if (entityBlockById(typeOf(nid))?.category === 'data') {
       dataDirty.current = true
       setReconciling(true)
@@ -438,9 +445,21 @@ export function NodePageBuilder({
   // SETTINGS-ONLY (`contentOnCanvas`): text and photos are edited on the page.
   const editPanelFor = (node: BlockNode) =>
     selectedNid === node.nid ? (
+      <>
+      {device !== 'desktop' ? (
+        <NodeDeviceNotes
+          node={node}
+          device={device}
+          onReset={(key) => {
+            mutate((l) => resetNodeDeviceField(l, node.nid, device, key))
+            store.refreshPreview()
+            say(`${label(node.type)} setting reset to desktop.`)
+          }}
+        />
+      ) : null}
       <BlockEditPanel
         id={node.type}
-        content={node.content ?? {}}
+        content={nodeContentFor(node, device)}
         style={node.style ?? {}}
         hidden={node.hidden === true}
         editHref={editHrefFor?.(node.type) ?? null}
@@ -452,6 +471,7 @@ export function NodePageBuilder({
         onStyle={(s) => onEditStyle(node.nid, s)}
         onToggleHide={() => onToggleHide(node.nid)}
       />
+      </>
     ) : null
 
   return (
@@ -477,6 +497,8 @@ export function NodePageBuilder({
           </span>
         )}
       </header>
+
+      {deviceSettings && kind === 'space' ? <DeviceSwitcher device={device} onDevice={store.setDevice} /> : null}
 
       <SaveErrorOrCapPanel error={store.error} capReached={store.capReached} />
 

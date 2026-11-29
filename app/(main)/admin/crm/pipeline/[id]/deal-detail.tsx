@@ -121,7 +121,7 @@ export function DealDetail({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full min-w-0 text-lead font-bold text-text sm:text-page-title"
-            aria-label="Card title"
+            aria-label="Deal title"
           />
         }
         badges={
@@ -261,12 +261,12 @@ export function DealDetail({
         </div>
       </div>
 
-      {/* Vera holds this lead (SCAN-1391): she drafts the next touch, a person approves it. */}
+      {/* Vera has this deal (SCAN-1391): she drafts the next touch, a person approves it. */}
       {deal.veraHolds && (
         <div className="rounded-card border border-border bg-surface p-5 lift-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-body-sm font-bold text-text">{vera?.name ?? 'Vera'} holds this lead</p>
+              <p className="text-body-sm font-bold text-text">{vera?.name ?? 'Vera'} has this deal</p>
               <p className="mt-0.5 text-meta text-muted">
                 She drafts the next touch. You read it, change it, and save it as a follow-up. Nothing is sent for you.
               </p>
@@ -302,7 +302,7 @@ export function DealDetail({
           <p className="mt-2 text-body-sm text-muted">
             {deal.contact_id || deal.profile_id
               ? 'Nothing sent to this person yet. Emails, campaigns and replies show here as they happen.'
-              : 'This card is not linked to a person yet, so there is no history to show.'}
+              : 'This deal is not linked to a person yet, so there is no history to show.'}
           </p>
         ) : (
           <ul className="mt-3 space-y-3">
@@ -491,7 +491,7 @@ export function DealDetail({
           onClick={() => setConfirmingDelete(true)}
           className="inline-flex items-center gap-1.5 rounded-control border border-danger px-3 py-1.5 text-body-sm font-semibold text-danger transition-colors hover:bg-danger-bg/30 disabled:opacity-50"
         >
-          <Trash2 className="h-4 w-4" /> Delete card
+          <Trash2 className="h-4 w-4" /> Delete deal
         </button>
       </div>
       </div>
@@ -500,9 +500,9 @@ export function DealDetail({
       <DangerModal
         open={confirmingDelete}
         onClose={() => setConfirmingDelete(false)}
-        title="Delete card"
-        body="This removes the card and its activity timeline. This cannot be undone."
-        confirmLabel="Delete card"
+        title="Delete deal"
+        body="This removes the deal and its activity timeline. This cannot be undone."
+        confirmLabel="Delete deal"
         onConfirm={() => run(() => deleteDeal(deal.id), () => router.push('/admin/crm/pipeline'))}
       />
     </div>

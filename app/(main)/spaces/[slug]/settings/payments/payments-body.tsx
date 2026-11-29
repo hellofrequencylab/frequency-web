@@ -14,7 +14,14 @@ import { spaceMayTakeDonations } from '@/lib/pricing/paying-accounts'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { PAYOUT_CHANNEL_WORDS, type PayoutChannel } from '@/lib/billing/payout-prompt'
 import { SpacePayoutSetupPrompt } from '@/components/billing/payout-setup-prompt'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { cardFeePassThroughFrom } from '@/lib/billing/card-fee'
+import { guestCoversCardFeePref } from '@/lib/billing/guest-card-fee'
+import { guestCoversCardFeeCents } from '@/lib/billing/processing-fee'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import type { Space } from '@/lib/spaces/types'
+import { saveGuestCoversCardFee } from './actions'
 
 // GET PAID (LIVE-294) — the chrome-free body, so the standalone page frames it and a `?panel=`
 // workspace could mount the same thing later without a second copy.
@@ -91,6 +98,14 @@ export async function PaymentsBody({ slug }: { slug: string }) {
         <SectionHeader title="Your rate" />
         <Suspense fallback={<BandSkeleton />}>
           <RateBand space={space} />
+        </Suspense>
+      </section>
+
+      {/* BAND 3b — who covers card processing (LIVE-2472). Only someone who may change it sees the form. */}
+      <section className="mb-10">
+        <SectionHeader title="Card processing" />
+        <Suspense fallback={<BandSkeleton />}>
+          <CardFeeBand space={space} slug={slug} viewerProfileId={viewerProfileId} />
         </Suspense>
       </section>
 
@@ -230,6 +245,41 @@ export async function RateBand({ space }: { space: Space }) {
           ? `Someone who already follows you, or who you brought here yourself, costs you nothing, on every plan, always. The ${pct}% applies only when Frequency found the buyer, only on their first purchase, and is never more than ${cap}.`
           : 'This space takes no sales from the network, so the network takes no rate.'}
       </p>
+    </div>
+  )
+}
+
+/** BAND 3b (LIVE-2472, ADR-1978 item 6). The seller's choice, unticked by default: guests cover card
+ *  processing on shop orders, memberships and gifts. It only takes effect from the pass-through date
+ *  (lib/billing/card-fee.ts); before it, the seller pays no card fee, so there is nothing to cover.
+ *  Tickets are priced all-in in the ticket editor instead, so they are named and left out. */
+async function CardFeeBand({ space, slug, viewerProfileId }: { space: Space; slug: string; viewerProfileId: string | null }) {
+  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const on = guestCoversCardFeePref(space.preferences)
+  const from = cardFeePassThroughFrom()
+  const fromLabel = from ? from.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: HOME_TZ }) : null
+  const example = formatPriceCents(guestCoversCardFeeCents(2000))
+  return (
+    <div className="rounded-card border border-border bg-surface p-5">
+      <p className="text-body font-bold leading-tight text-text">
+        {on ? 'Your guests cover card processing.' : 'You cover card processing.'}
+      </p>
+      <p className="mt-2 text-body-sm leading-relaxed text-muted">
+        Turn this on and a shop order, a membership or a gift adds a Card processing line at checkout, so you keep the
+        price you set. On a $20 sale the guest pays {example} more. They see the line before they pay.{' '}
+        {fromLabel
+          ? `It applies to sales from ${fromLabel}, when card processing starts coming out of your sales.`
+          : 'It starts when card processing starts coming out of your sales. Until then Frequency covers it and nothing is added.'}{' '}
+        Tickets work differently: price a ticket all-in from the ticket editor.
+      </p>
+      {caps.canManageMembers && (
+        <form action={saveGuestCoversCardFee.bind(null, slug)} className="mt-4 flex flex-wrap items-center gap-3">
+          <Checkbox name="guestCoversCardFee" defaultChecked={on} label="Guests cover card processing" />
+          <Button type="submit" size="sm" variant="secondary">
+            Save
+          </Button>
+        </form>
+      )}
     </div>
   )
 }

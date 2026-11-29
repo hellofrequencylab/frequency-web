@@ -21,6 +21,9 @@ interface SpaceSwitches {
   roleCard?: (feature: string, role: string) => string | null
   /** The card words for a Space setting (LIVE-2186), or null for a setting or value Vera may not propose. */
   settingCard?: (setting: string, value: unknown) => string | null
+  /** The card words for weekly booking hours (BOOK-021), or null for hours that do not check. Present only
+   *  when the Space guide offered the tool. */
+  hoursCard?: (hours: unknown, sessionMinutes: unknown, noticeHours: unknown) => string | null
   /** The operator lookup (LIVE-2190), present only when the caller's session is staff. It re-checks that itself. */
   lookup?: (question: unknown) => Promise<string>
   /** The card words for a support ticket change (LIVE-2191), present only with the lookup. */
@@ -60,6 +63,9 @@ export async function handleModelToolCalls(
     } else if (c.name === 'set_space_setting' && !space?.settingCard?.(String(c.input.setting), c.input.value)) {
       content = 'That setting or value cannot be changed from this chat. Tell them exactly where to change it. Nothing was changed.'
       continueCoaching = true
+    } else if (c.name === 'set_booking_hours' && !space?.hoursCard?.(c.input.hours, c.input.session_minutes, c.input.notice_hours)) {
+      content = 'Those hours cannot be set from this chat as written. Check the grammar and the allowed values, ask them if anything is unclear, or point them to their Availability page. Nothing was changed.'
+      continueCoaching = true
     } else if (c.name === 'admin_lookup') {
       content = space?.lookup ? await space.lookup(c.input.question) : 'That lookup is for the Frequency team only. Nothing was read.'
       continueCoaching = true
@@ -76,6 +82,8 @@ export async function handleModelToolCalls(
               ? (space?.roleCard?.(String(c.input.feature), String(c.input.role)) ?? undefined)
               : c.name === 'set_space_setting'
                 ? (space?.settingCard?.(String(c.input.setting), c.input.value) ?? undefined)
+                : c.name === 'set_booking_hours'
+                  ? (space?.hoursCard?.(c.input.hours, c.input.session_minutes, c.input.notice_hours) ?? undefined)
                 : c.name === 'set_ticket'
                   ? (space?.ticketCard?.(c.input.ticket, c.input.field, c.input.value) ?? undefined)
                   : undefined

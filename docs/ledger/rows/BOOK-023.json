@@ -1,0 +1,19 @@
+{
+  "id": "BOOK-023",
+  "title": "Busy time from a connected calendar refreshes itself, so a booking never lands on an outside meeting",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar-sync/run.ts",
+    "ref": "Split from BOOK-011 on 2026-11-29 (Space booking audit 2026-11-21)"
+  },
+  "detail": "FOUND 2026-11-21, SPLIT 2026-11-29: BOOK-011 put booked sessions on the Space calendar and into the calendar sync push. The third part of it is left here. A sync still runs only from the calendar settings (Sync now, answering a conflict) and once right after connecting, on the owner's own session (ADR-1976 chose no worker and no queue). So busy time mirrored from Google is only as fresh as the last Sync now, and a booking can land on a meeting added since. A scheduled refresh needs two things decided first. One: the sync store reads the sealed tokens on the owner's session under RLS, so a job with no session needs a service-role read of them, which ADR-1976 did not allow. Two: calendar sync is not switched on in production (CALENDAR_SYNC_ENABLED off, Google client and scope owed by the owner, docs/RUNBOOKS.md Calendar sync), so nothing can be proven against a real calendar yet. Fix once both are settled: a short-interval refresh for connected Spaces inside an existing cron (no new route), bounded per run, with a skipped run logged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/booking-busy-refresh.mjs",
+    "note": "Fails today; passes once a scheduled job runs the calendar sync."
+  },
+  "wave": "W7"
+}
