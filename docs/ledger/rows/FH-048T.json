@@ -1,0 +1,14 @@
+{
+  "id": "FH-048T",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const s=require(\"node:fs\").readFileSync(\"lib/hunts/flags.ts\",\"utf8\");const m=s.match(/HUNT_SWITCH_KEYS[^=]*=\\s*\\{([^}]*)\\}/);process.exit(m&&(m[1].match(/HUNTS_[A-Z_]+_ENABLED|HUNTS_ENABLED/g)||[]).length>6?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29 (thread Finish the open Hunts rows; owner ruling by decision card the same day: All seven; ADR-1991). lib/hunts/flags.ts holds seven expansion switches under their present parents: HUNTS_TEAMS_ENABLED and HUNTS_BRANCHES_ENABLED under claims, HUNTS_EDITIONS_ENABLED and HUNTS_PARTNERS_ENABLED under authoring, HUNTS_GIFTS_ENABLED, HUNTS_SPONSORS_ENABLED and HUNTS_PASSES_ENABLED under commerce. Each is read at its expansion's doors, is blank in .env.example, has its gate and rollback in docs/RUNBOOKS.md (Frequency Hunts expansion switches) and is covered by lib/hunts/flags.test.ts and the legacy regression switch list. The three money switches stop new money only: the gift mirror, a sponsor's payment sync, pass refunds and the finance view still read HUNTS_COMMERCE_ENABLED alone. Hunt events carry a closed expansion dimension (teams and Mystery claims emit it today), and answer_wrong and answer_locked are reason classes of their own. A published fork is still evaluated with branches off, by decision (ADR-1991 item 4). All thirteen switches stay off in production."
+  }
+}

@@ -29,6 +29,7 @@ const TEAM = '00000000-0000-4000-a043-0000000000aa'
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', 'on')
+  vi.stubEnv('HUNTS_TEAMS_ENABLED', 'on')
   mocks.getCallerProfile.mockResolvedValue({ id: 'player-1' })
 })
 afterEach(() => {

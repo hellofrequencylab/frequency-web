@@ -1,7 +1,7 @@
 'use server'
 
 // Edition and import actions for a Trail's creator (FH-044). Each establishes the caller itself and
-// refuses while HUNTS_AUTHORING_ENABLED is off, like the creator actions beside it. The gate on the Hunt
+// refuses while HUNTS_EDITIONS_ENABLED is off (FH-048T: its own switch, under HUNTS_AUTHORING_ENABLED). The gate on the Hunt
 // (owner or admin for a release) lives in lib/hunts/edition-store.ts through lib/hunts/authz.ts. An
 // import is a governed create, the same road as naming a new trail, and lands as a private draft:
 // it carries the legacy hunt's shape and nobody's progress.
@@ -18,7 +18,7 @@ const OFF = 'Trails are not open yet.'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function authorizeAuthoring(): Promise<{ profileId: string } | { error: string }> {
-  if (!huntSwitchOn('authoring')) return { error: OFF }
+  if (!huntSwitchOn('editions')) return { error: OFF }
   const caller = await getCallerProfile()
   if (!caller) return { error: 'Sign in first.' }
   return { profileId: caller.id }

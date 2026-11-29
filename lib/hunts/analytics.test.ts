@@ -111,6 +111,14 @@ describe('the allowlist', () => {
     expect(reasonClass('forbidden')).toBe('not_permitted')
     for (const unknown of ['player@example.com', 'stop-code-1', 'constructor', 'toString', '', null, undefined]) expect(reasonClass(unknown)).toBe('unavailable')
   })
+
+  it('FH-048T: counts a Mystery miss and a lockout as themselves, and names an expansion from a closed set', () => {
+    expect(reasonClass('answer_wrong')).toBe('answer_wrong')
+    expect(reasonClass('answer_locked')).toBe('answer_locked')
+    expect(reasonClass('not_on_team')).toBe('not_permitted')
+    for (const expansion of ['teams', 'branches', 'editions', 'partners', 'gifts', 'sponsors', 'passes']) expect(huntEventProps({ expansion })).toEqual({ expansion })
+    for (const bad of ['enabled', 'claims', 'Teams', 'the-coast-trail', '', 7, null]) expect(huntEventProps({ expansion: bad })).toEqual({})
+  })
 })
 
 describe('the registry', () => {

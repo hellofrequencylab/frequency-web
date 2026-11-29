@@ -571,6 +571,32 @@ export async function getDealTitles(ids: readonly string[], spaceId: string): Pr
   return resolveDealLabels([...new Set(ids)], spaceId)
 }
 
+/** This Space's OPEN deals with an expected close date in [fromDay, toDay), for the team calendar's
+ *  Close chips (SCAN-1384). Space-bound and fail-safe (an empty list on any error). A won or lost
+ *  deal has closed, so its date leaves the calendar. */
+export async function listOpenDealCloseDates(
+  spaceId: string,
+  fromDay: string,
+  toDay: string,
+): Promise<{ id: string; title: string; expectedCloseDate: string }[]> {
+  if (!spaceId) return []
+  try {
+    const { data } = await scopeBySpace(db().from('crm_deals').select('id, title, expected_close_date'), spaceId)
+      .eq('status', 'open')
+      .gte('expected_close_date', fromDay)
+      .lt('expected_close_date', toDay)
+    return ((data as Record<string, unknown>[] | null) ?? [])
+      .filter((d) => typeof d.expected_close_date === 'string')
+      .map((d) => ({
+        id: d.id as string,
+        title: ((d.title as string) ?? '').trim() || 'Untitled deal',
+        expectedCloseDate: d.expected_close_date as string,
+      }))
+  } catch {
+    return []
+  }
+}
+
 /** Map a set of deal ids (within this Space) to their titles. Fail-safe to an empty map. The space
  *  filter is applied BEFORE the id `in`, so the read is `.eq('space_id', …).in('id', …)`. */
 async function resolveDealLabels(ids: string[], spaceId: string): Promise<Map<string, string>> {
