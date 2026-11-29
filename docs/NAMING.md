@@ -348,6 +348,9 @@ One CRM engine, four scoped surfaces; each has ONE operator-facing name and a lo
 Never "resident CRM" (no "resident" entity exists), never "Event CRM" / "Circle CRM" in
 operator-facing copy (internal shorthand only).
 
+- **Deal** = one item on a Pipeline board (`crm_deals`, ADR-1992): a pipeline item is a Deal in
+  every line people read, never a "card", "lead", "prospect" or "Who".
+
 ## Events: Cohosts (people) vs Collaborators (Spaces) (ADR-834/ADR-835, July 2026, owner-ruled)
 
 Two distinct RELATIONS, one shared member-facing label. They must never blur underneath, and
@@ -523,6 +526,10 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
   word "plan" is also the membership **plans page** (ADR-1374) and a member's own plans in prose.
   Capital-P Plan is the planning object only, and on a membership surface the word stays lowercase and
   never names this object.
+- **Template** (`space_plan_playbooks`, ADR-1992) = a Plan starter: a saved title and list of to-dos
+  that fills an ordinary Plan ("Save as template", "Start from template"). Never "Playbook" or
+  "framework" for this; CRM automation **Playbooks** (`/admin/crm/intelligence`) are a different
+  feature and keep their name.
 - **Production** (stage 3) = ready to run; publishing it creates the real event in the existing event
   Studio, prefilled from the entry and its Plan (PROG-CAL3). A published Production IS an event, and
   every event rule in this canon applies to it. Verb: **"Make it a Production"**. Once published, member-facing surfaces call it an event; the

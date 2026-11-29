@@ -70,7 +70,7 @@ export function CalendarPlansPanel({
         </Button>
       </div>
 
-      <SectionHeader title="Playbooks" />
+      <SectionHeader title="Templates" />
       <ul className="space-y-1 text-body-sm">
         {playbooks.map((b) => (
           <li key={b.id} className="flex items-center justify-between gap-2">
@@ -86,7 +86,7 @@ export function CalendarPlansPanel({
                 })
               }
             >
-              Start from this
+              Start from template
             </Button>
           </li>
         ))}
@@ -94,7 +94,7 @@ export function CalendarPlansPanel({
       <div className="grid gap-2 md:grid-cols-2">
         <div className="grid gap-1">
           <label htmlFor="playbook-title" className={labelClasses}>
-            Playbook title
+            Template title
           </label>
           <Input id="playbook-title" value={bookTitle} onChange={(e) => setBookTitle(e.target.value)} />
         </div>
@@ -126,7 +126,7 @@ export function CalendarPlansPanel({
           })
         }
       >
-        Save playbook
+        Save as template
       </Button>
 
       <SectionHeader title="Private team feed" />

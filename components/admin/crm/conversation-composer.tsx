@@ -8,7 +8,8 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, Lock, Send, Sparkles } from 'lucide-react'
+import { CalendarClock, Loader2, Lock, Send, Sparkles } from 'lucide-react'
+import { appendOffer } from '@/lib/messages/offer-times'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { sendConversationReply } from '@/app/(main)/admin/crm/conversations/actions'
 import { Textarea } from '@/components/ui/field'
@@ -16,12 +17,14 @@ import { Button } from '@/components/ui/button'
 
 type SendAction = (input: { conversationId: string; body: string; isInternal?: boolean }) => Promise<ActionResult>
 type DraftAction = (conversationId: string) => Promise<ActionResult<{ draft: string }>>
+type OfferTimesAction = (conversationId: string) => Promise<ActionResult<{ text: string }>>
 
 export function ConversationComposer({
   conversationId,
   counterpartName,
   sendAction = sendConversationReply,
   draftAction,
+  offerTimesAction,
 }: {
   conversationId: string
   counterpartName: string | null
@@ -29,6 +32,9 @@ export function ConversationComposer({
   sendAction?: SendAction
   /** Optional "Coach my reply" action; the button only shows when it is provided. */
   draftAction?: DraftAction
+  /** BOOK-022: optional "Offer times" action. It adds real open booking times under what is written;
+   *  nothing is sent until the person presses Send. The button only shows when it is provided. */
+  offerTimesAction?: OfferTimesAction
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -37,6 +43,7 @@ export function ConversationComposer({
   const [internal, setInternal] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guidance, setGuidance] = useState<string | null>(null)
+  const [offering, startOffer] = useTransition()
 
   function submit() {
     const text = body.trim()
@@ -88,6 +95,27 @@ export function ConversationComposer({
     })
   }
 
+  function offerTimes() {
+    if (!offerTimesAction || offering) return
+    setError(null)
+    startOffer(async () => {
+      let res: ActionResult<{ text: string }>
+      try {
+        res = await offerTimesAction(conversationId)
+      } catch {
+        setError('Could not read your open times. Your text is still here. Try again.')
+        return
+      }
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      const offer = res.data.text
+      // Their own words stay exactly as typed; the times go underneath.
+      setBody((own) => appendOffer(own, offer))
+    })
+  }
+
   return (
     <div className="border-t border-border p-3">
       <div className="mb-2 flex items-center gap-1 rounded-control bg-surface-elevated p-0.5 text-meta">
@@ -134,7 +162,9 @@ export function ConversationComposer({
         </p>
       )}
       <div className="mt-2 flex items-center justify-between gap-2">
-        {draftAction && !internal ? (
+        {(draftAction || offerTimesAction) && !internal ? (
+          <div className="flex flex-wrap items-center gap-2">
+          {draftAction ? (
           <button
             type="button"
             onClick={draft}
@@ -145,6 +175,20 @@ export function ConversationComposer({
             {drafting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             Coach my reply
           </button>
+          ) : null}
+          {offerTimesAction ? (
+          <button
+            type="button"
+            onClick={offerTimes}
+            disabled={offering || pending}
+            title="Add three open booking times to your reply"
+            className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+          >
+            {offering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}
+            Offer times
+          </button>
+          ) : null}
+          </div>
         ) : (
           <p className="text-2xs text-muted">
             {internal ? 'Only your team sees notes.' : 'Their reply comes back to this thread. Opt-outs are honored.'}

@@ -52,11 +52,11 @@ describe('needsYou', () => {
   it('words overdue, clash and hold entries', () => {
     expect(out[1]).toMatchObject({ text: 'Confirm gong practitioner', sub: 'Overdue since Thu, Oct 15', action: 'Do today', op: 'today' })
     expect(out[2]).toMatchObject({ text: 'Sunset stretch overlaps unavailable time', sub: 'Tue, Oct 27', op: 'open' })
-    expect(out[3]).toMatchObject({ text: 'Founders breakfast is pencilled', sub: 'Hold ends Oct 27', action: 'Confirm' })
-    expect(out[4]).toMatchObject({ text: 'Winter solstice has 3 dates pencilled', sub: 'Hold ends Nov 2', action: 'Pick one' })
+    expect(out[3]).toMatchObject({ text: 'Founders breakfast is penciled', sub: 'Pencil ends Oct 27', action: 'Confirm' })
+    expect(out[4]).toMatchObject({ text: 'Winter solstice has 3 penciled dates', sub: 'Pencil ends Nov 2', action: 'Pick one' })
   })
   it('says so when a hold has lapsed', () => {
-    expect(out[5]).toMatchObject({ text: 'The hold on Garden day has lapsed', sub: 'Hold ended Oct 19', tone: 'var(--live)' })
+    expect(out[5]).toMatchObject({ text: 'The Pencil on Garden day ended', sub: 'Pencil ended Oct 19', tone: 'var(--live)' })
   })
   it('asks to publish a production and counts the undated to-dos', () => {
     expect(out[6]).toMatchObject({ text: 'Sound bath is ready to go live', sub: 'Production · not public yet', action: 'Publish' })
