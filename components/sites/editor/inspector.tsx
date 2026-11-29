@@ -154,7 +154,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
   if (fq && part === 'content' && !sub) {
     // The design's content tab: the live note in its words, then the fields with their character counts.
     return <div ref={root} className="we-inspector" data-lit={lit ?? undefined} onFocusCapture={(e) => reportFocus(e.target)}>
-      {lit && <style>{`.we-inspector [data-field="${CSS.escape(lit)}"]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--x-violet-deep) 45%,transparent);background:color-mix(in srgb,var(--x-violet-deep) 6%,transparent)}`}</style>}
+      {lit && <style>{`.we-inspector [data-field="${CSS.escape(lit)}"]{box-shadow:inset 3px 0 0 var(--x-violet-deep);background:color-mix(in srgb,var(--x-violet-deep) 9%,transparent)}`}</style>}
       {litLabel && <div className="we-editing" role="status">Editing <strong>{litLabel}</strong></div>}
       {block.type === 'FeatureGrid' && <label className="fld"><span className="l">Content source</span><Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" value={liveFeatures ? String(block.props.source) : 'custom'} onChange={(e) => onChange({ ...block.props, source: e.target.value })}><option value="custom">Authored cards</option><option value="offerings">Space offerings</option><option value="events">Space events</option><option value="memberships">Space memberships</option><option value="tickets">Space tickets</option></Select></label>}
       {liveFeatures && sourceError && <p className="note err" role="alert">{sourceError}</p>}
