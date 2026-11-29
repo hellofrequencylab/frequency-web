@@ -4,6 +4,7 @@
 //   • longPressStep: the press state machine (hold still LONG_PRESS_MS to arm; moving past the slop is a scroll).
 //   • dropIndex: which gap a pointer is over, from the rows' measured boxes.
 //   • reorder / keyboardMove: the new order, from a drag or from a key.
+//   • edgeScrollSpeed / edgeScrollStep: how fast the list scrolls while a held block is near its edge.
 
 export const LONG_PRESS_MS = 400
 /** A finger drifts a little while it holds; past this many px it is scrolling, not pressing. */
@@ -37,6 +38,39 @@ export function longPressStep(state: PressState, input: PressInput): PressState 
       return input.at - state.at >= LONG_PRESS_MS ? { phase: 'armed' } : state
     }
   }
+}
+
+/** How near (px) the top or bottom edge of the scrolling box a held block starts the list scrolling. */
+export const EDGE_SCROLL_ZONE = 56
+/** The scroll speed (px per second) at the very edge, and past it. */
+export const EDGE_SCROLL_MAX = 900
+/** The slowest it scrolls just inside the zone, so the start is felt and not a creep. */
+const EDGE_SCROLL_MIN = 120
+
+/** Auto scroll while a block is held (PROG-E6I): the speed, in px per second, for a pointer at `y` inside a
+ *  scrolling box from `top` to `bottom` (all in viewport px). Negative scrolls up, positive down, 0 is still.
+ *  The speed climbs in a straight line from the inner edge of the zone to the box edge; a pointer past the
+ *  edge scrolls at full speed. A box too short for two zones gives each edge a third of it, so its middle
+ *  always holds still. */
+export function edgeScrollSpeed(y: number, top: number, bottom: number): number {
+  const height = bottom - top
+  if (!Number.isFinite(y) || !Number.isFinite(height) || height <= 0) return 0
+  const zone = Math.min(EDGE_SCROLL_ZONE, height / 3)
+  const up = top + zone - y
+  const down = y - (bottom - zone)
+  const depth = Math.max(up, down)
+  if (depth <= 0) return 0
+  const speed = EDGE_SCROLL_MIN + (EDGE_SCROLL_MAX - EDGE_SCROLL_MIN) * Math.min(1, depth / zone)
+  return up > down ? -speed : speed
+}
+
+/** The whole px to scroll this frame at `speed` (px per second) after `elapsedMs`. Never less than 1px while
+ *  the speed is not 0, so a slow frame rate cannot round a scroll away; a long gap (a tab that slept) counts
+ *  as one slow frame, so the list never jumps. */
+export function edgeScrollStep(speed: number, elapsedMs: number): number {
+  if (!speed || !Number.isFinite(speed)) return 0
+  const ms = Math.max(0, Math.min(Number.isFinite(elapsedMs) ? elapsedMs : 0, 50))
+  return Math.sign(speed) * Math.max(1, Math.round((Math.abs(speed) * ms) / 1000))
 }
 
 type RowBox = Readonly<{ top: number; height: number }>
