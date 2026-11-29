@@ -113,7 +113,7 @@ const css = compiler.build(tokens)
 // Each compiled rule as the media conditions it sits under: [{ op: '<' | '>=', px }].
 const conditions = new Map()
 for (const token of tokens) {
-  const selector = `.${token.replace(/[[\]:]/g, '\\$&')} {`
+  const selector = `.${token.replace(/[\\[\]:]/g, '\\$&')} {`
   const at = css.indexOf(selector)
   assert.ok(at > 0, `the class ${token} must compile to a rule`)
   assert.ok(/^\s*display: none;/.test(css.slice(at + selector.length)), `the class ${token} must hide and do nothing else`)

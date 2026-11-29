@@ -108,7 +108,7 @@ describe('the classes that pick the copy', () => {
     const tokens = [...new Set(Object.values(DEVICE_COPY_CLASS).flatMap((c) => c.split(' ')))]
     const css = compiler.build(tokens)
     for (const token of tokens) {
-      const selector = `.${token.replace(/[[\]:]/g, '\\$&')}`
+      const selector = `.${token.replace(/[\\[\]:]/g, '\\$&')}`
       expect(css, token).toContain(selector)
     }
     expect(css).toMatch(/@media \(width < 601px\) \{\s*\.max-\\\[601px\\\]\\:hidden/)
