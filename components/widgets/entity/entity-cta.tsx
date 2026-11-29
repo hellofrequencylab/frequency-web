@@ -76,7 +76,7 @@ import { createSpaceCtaClickToken } from '@/lib/spaces/cta-click-token'
 // `hasBookableServices`) leads with booking whatever its Focus says (`bookPageKind`), on both sides.
 
 /** `serviceId` (BOOK-013) is the Book page's `?service=<id>`, handed to the booking surface to preselect. */
-export async function EntityCta({ serviceId = null }: { serviceId?: string | null } = {}) {
+export async function EntityCta({ serviceId = null, startsAt = null }: { serviceId?: string | null; startsAt?: string | null } = {}) {
   const space = getActiveSpace()
   if (!space) return null
   const ctaLabel = defaultPrimaryCtaLabel(space.type)
@@ -104,6 +104,7 @@ export async function EntityCta({ serviceId = null }: { serviceId?: string | nul
             slug={space.slug}
             ownerProfileId={space.ownerProfileId}
             serviceId={serviceId}
+            startsAt={startsAt}
           />
         </Suspense>
       </ModuleCard>
