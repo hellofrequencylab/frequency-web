@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "supabase/config.toml",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: there is no supabase/templates folder and the auth email template blocks in supabase/config.toml:241-250 are commented out, so the confirm, magic-link and password-reset emails exist only in the Supabase dashboard (RUNBOOKS lists them among settings a migration does not carry). The first email every person gets cannot be reviewed for voice, sender or the brand rules. Fix: check the live templates into supabase/templates and point config.toml at them; dashboard stays the deploy step.",
+  "detail": "FOUND 2026-11-27: there is no supabase/templates folder and the auth email template blocks in supabase/config.toml:241-250 are commented out, so the confirm, magic-link and password-reset emails exist only in the Supabase dashboard (RUNBOOKS lists them among settings a migration does not carry). The first email every person gets cannot be reviewed for voice, sender or the brand rules. Fix: check the live templates into supabase/templates and point config.toml at them; dashboard stays the deploy step. DONE 2026-11-28: lib/auth-email-templates.ts builds the confirm, magic-link and reset emails with the shared emailShell; supabase/templates/{confirmation,magic_link,recovery}.html are its checked-in output (a test fails on drift) and supabase/config.toml points at them. Live deploy stays a paste into the Supabase dashboard (RUNBOOKS); owner to paste.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1372",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-28"
 }
