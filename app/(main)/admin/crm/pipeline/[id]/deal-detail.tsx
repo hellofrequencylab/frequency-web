@@ -348,6 +348,17 @@ export function DealDetail({
             {actKind === 'task' && (
               <Input type="datetime-local" aria-label="Due" value={actDue} onChange={(e) => setActDue(e.target.value)} className={field} title="Due" />
             )}
+            {/* A meeting with a time also lands on the team calendar (SCAN-1384). */}
+            {actKind === 'meeting' && (
+              <Input
+                type="datetime-local"
+                aria-label="Meeting time (adds it to the team calendar)"
+                value={actDue}
+                onChange={(e) => setActDue(e.target.value)}
+                className={field}
+                title="Meeting time (adds it to the team calendar)"
+              />
+            )}
             {actKind === 'task' && team.length > 0 && (
               <Select
                 value={actAssignee}

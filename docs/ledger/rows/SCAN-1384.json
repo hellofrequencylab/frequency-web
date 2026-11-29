@@ -4,16 +4,16 @@
   "lane": "live",
   "priority": "P3",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/admin/crm/actions.ts",
     "ref": "Pipeline and calendar audit 2026-11-28 (project thread: Weave the lead pipeline into the calendar)"
   },
-  "detail": "FOUND 2026-11-28: logging a 'meeting' on a deal (addActivity kind meeting) writes a crm_activities note only, no space_calendar_entries row, so the call never blocks the shared calendar or shows on it. crm_deals.expected_close_date is set on the deal form and read nowhere in lib/calendar. A booked call (lib/spaces/booking.ts) captures the guest as a CRM contact but no deal. Fix: a meeting with a time writes a team-only Private entry linked to the deal; close dates paint on the To-dos layer as 'Close' chips.",
+  "detail": "FOUND 2026-11-28: logging a 'meeting' on a deal (addActivity kind meeting) writes a crm_activities note only, no space_calendar_entries row, so the call never blocks the shared calendar or shows on it. crm_deals.expected_close_date is set on the deal form and read nowhere in lib/calendar. A booked call (lib/spaces/booking.ts) captures the guest as a CRM contact but no deal. Fix: a meeting with a time writes a team-only Private entry linked to the deal; close dates paint on the To-dos layer as 'Close' chips.\n\nCLOSED 2026-11-29: logging a meeting on a deal now takes a time, and with one it writes a team-only meeting entry on the deal's Space calendar (30 minutes, holds its time, source_kind crm_deal + source_id the deal). Each open deal's expected close date paints a Close chip on the To-dos layer that opens the deal; a won or lost deal drops off. No migration: the entry table already had the meeting kind and the source link. Not built here: a booked call still creates a contact, not a deal.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1384",
-    "note": "Passes once the consequence in the title holds."
+    "cmd": "node scripts/probes/pipeline-calendar-2026-11-28.mjs SCAN-1384"
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }
