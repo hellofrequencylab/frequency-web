@@ -115,7 +115,7 @@ export async function sendOutreach(message: string): Promise<ActionResult<{ sent
           'push',
           {
             profileId: p.id,
-            payload: { title: `✉️ ${authorName}`, body: body.slice(0, 180), url: '/notifications', tag: `outreach-${caller.id}` },
+            payload: { title: `✉️ ${authorName}`, body: body.slice(0, 180), url: '/inbox', tag: `outreach-${caller.id}` },
             category: 'dispatches',
           },
           { lane: 'bulk', dedupeKey: `${recipientKey}:push` },

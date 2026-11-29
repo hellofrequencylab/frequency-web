@@ -32,7 +32,7 @@ describe('the rail docks rest on the footer', () => {
 
   it('lists the critical doors before the site map in the You panel', () => {
     const foot = shell.slice(shell.indexOf('className="fqm-you-foot"'))
-    const order = ['/feed', '/settings', '/notifications', '/help', '/site-map'].map((h) => foot.indexOf(`href="${h}"`))
+    const order = ['/feed', '/settings', '/inbox', '/help', '/site-map'].map((h) => foot.indexOf(`href="${h}"`))
     expect(order.every((i) => i > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
