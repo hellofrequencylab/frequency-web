@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1394",
+  "title": "A pipeline item is called a Deal everywhere people read it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/pipeline-board.tsx",
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+  },
+  "detail": "FOUND 2026-11-29: the same pipeline item is a 'card' (board count, 'A card needs a title', 'Delete card'), a 'lead' ('Vera holds this lead'), a 'prospect' (admin menu blurb) and a Deal (Space board). Fix: copy reads Deal; add Deal to docs/NAMING.md.\n\nThe Pipeline board, the deal page, its edit page and the admin menu now call a pipeline item a deal, and NAMING.md has a Deal entry.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1394",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}

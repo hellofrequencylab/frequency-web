@@ -361,7 +361,7 @@ export default async function QrStudioPage() {
         qrConfig={qrConfig}
         nodeProps={{ initialNodes, partners: partners ?? [] }}
         linkProps={{ initialLinks, nodes: nodeOptions, circles: circleOptions, events: eventOptions, partners: partners ?? [] }}
-        campaignProps={{ campaigns, codes: campaignCodes, trailImportOpen: huntSwitchOn('authoring') }}
+        campaignProps={{ campaigns, codes: campaignCodes, trailImportOpen: huntSwitchOn('editions') }}
         memberCodes={memberCodes}
         marketingCodes={marketingCodes}
         analytics={analytics}

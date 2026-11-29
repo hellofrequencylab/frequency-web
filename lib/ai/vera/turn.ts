@@ -22,6 +22,7 @@ import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { veraSpaceGuide } from './space-guide'
 import { SPACE_FUNCTIONS, spaceFunctionDef, spaceFunctionEnabled, spaceFunctionMinRole } from '@/lib/spaces/functions'
 import { veraSettingsGuide } from './space-settings'
+import { veraBookingHoursGuide } from './booking-hours'
 import type { Space } from '@/lib/spaces/types'
 import { readSkyMarkersEnabled } from '@/lib/spaces/sky-markers'
 import { readHeroConfig } from '@/lib/spaces/hero-config'
@@ -155,6 +156,19 @@ function pageLookNow(space: Space): Record<string, string> {
   }
 }
 
+/** The booking hours guide (BOOK-021), only while Availability is on for this Space, the same door the
+ *  Availability page uses. The hours now come from the saved windows; a failed read offers nothing. */
+async function bookingHoursGuideFor(space: Space): Promise<string> {
+  const availability = spaceFunctionDef('availability')
+  if (!availability || !spaceFunctionEnabled(space, availability)) return ''
+  try {
+    const { listSpaceAvailability } = await import('@/lib/spaces/booking')
+    return veraBookingHoursGuide(space.slug, await listSpaceAvailability(space.id))
+  } catch {
+    return ''
+  }
+}
+
 /** The settings guide for the Space page they are on (LIVE-2147). Their role comes from the Space's own
  *  capability resolver, never from the request; anyone who cannot edit the Space gets nothing. FAIL-SAFE:
  *  any miss is an empty guide and the turn goes on. */
@@ -169,7 +183,9 @@ async function spaceGuideFor(slug: string | undefined, profileId: string): Promi
     const space = { ...found, minRoles }
     const guide = veraSpaceGuide(space, await getSpaceCapabilities(space, profileId))
     // The settings she may propose (LIVE-2186) ride only an owner's or admin's guide, the one that offers changes.
-    return guide.includes('set_space_feature') ? [guide, veraSettingsGuide(found.slug, { ...pageLookNow(found), ...settingsNow(found) })].filter(Boolean).join('\n') : guide
+    // Her booking hours tool (BOOK-021) rides the same guide.
+    const hours = guide.includes('set_space_feature') ? await bookingHoursGuideFor(found) : ''
+    return guide.includes('set_space_feature') ? [guide, veraSettingsGuide(found.slug, { ...pageLookNow(found), ...settingsNow(found) }), hours].filter(Boolean).join('\n') : guide
   } catch {
     return ''
   }

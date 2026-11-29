@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-2472",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/LIVE-2472.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-11-29 (owner chose 'Build the code ones now' on a decision card, 2026-11-29 17:01Z, so it ships before launch): one Space-wide opt-in, spaces.preferences.guestCoversCardFee, set on the Get paid page (owner or admin, off by default). When it is on and the card fee passes through, the shop, Space membership and donation checkouts each add guestCoversCardFeeCents(price) as a Card processing line, and the seller keeps the price. The stored sale amount is what the buyer paid, Frequency's fee is worked on the price alone, and a session with the line opens on the hosted page so the line is seen before payment. A cart split across sellers and a non-USD cart add nothing. No migration. Help and CHECKOUT.md section 9 updated. Not tested against live Stripe."
+  }
+}

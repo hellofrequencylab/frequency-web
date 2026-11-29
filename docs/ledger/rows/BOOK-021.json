@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-021",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nAn owner or admin tells Vera when they see people and she proposes the weekly hours, session length and optional minimum notice on a confirm card that shows them back in plain words. Nothing is saved until the tap, and the tap runs the Availability page's own guarded actions. No SQL."
+  }
+}

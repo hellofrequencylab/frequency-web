@@ -1,5 +1,5 @@
 // SPACE STANDING, the nightly rollup (LIVE-263 - docs/CORE-MODEL.md Phase 10). The v1 half of the
-// earned-exposure score: once a night, compute all seven signals for every active Space and write
+// earned-exposure score: once a night, compute all eight signals for every active Space and write
 // them, plus the resolved score, to `space_standing` (migration 20270345002900).
 //
 // WHY A ROLLUP AT ALL. The directory can afford three grouped counts per page render (that is v0,
@@ -20,6 +20,13 @@
 // gatherings-held window, so a mark on a gathering outside it (or on a cancelled or unpublished
 // one) is not a mark on anything this score counts.
 //
+// FREE PROGRAMS (LIVE-2591, owner ruling 2026-11-29). People who finished one of this Space's free
+// Journeys (journey_enrollments.completed_at) or completed one of its Practices (practice_logs with
+// completed = true), in the same trailing window, counted once per person per Space. PAID PROGRAMS
+// NEVER COUNT: a Journey with any product that is not archived, or one gated to a membership, is
+// dropped, and so is any enrolment carrying an order. Those commercial columns are read here ONLY to
+// exclude; none reaches the score, and lib/spaces/standing.ts never sees them.
+//
 // WHERE IT RUNS: app/api/cron/refresh-traits, beside the trait / resonance-edge / embedding /
 // density steps, as the same kind of best-effort nightly rebuild.
 //
@@ -30,8 +37,9 @@
 // because an unreadable or empty `space_standing` simply means those two signals were not measured
 // and the score renormalises over the four that were.
 //
-// 🔴 NO PAID SIGNAL. Nothing in this file reads a plan, tier, entitlement, seat, price or Stripe
-// field, and the score it calls (lib/spaces/standing.ts) cannot: it is pure, imports nothing, and a
+// 🔴 NO PAID SIGNAL. Nothing in this file lets a plan, tier, entitlement, seat, price or Stripe field
+// RAISE a score. The one place it reads a commercial column is the free-program count above, and only
+// to throw a sold program out. The score it calls (lib/spaces/standing.ts) cannot: it is pure, imports nothing, and a
 // source-shape test fails on any commercial token in it. Exposure is earned, never sold.
 //
 // authz-delegated: the WRITE is a platform-wide nightly rollup with no per-caller scope, exactly
@@ -173,6 +181,89 @@ async function attendanceFor(
   return out
 }
 
+/** One read the free-program count can leave unmeasured. */
+type ProgramRead = { data: Record<string, unknown>[] | null; error: unknown }
+
+/** Distinct people per Space, from (space, person) pairs. */
+function distinctPeople(pairs: Iterable<[string, string]>): Map<string, number> {
+  const seen = new Set<string>()
+  const out = new Map<string, number>()
+  for (const [spaceId, profileId] of pairs) {
+    const key = `${spaceId}:${profileId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.set(spaceId, (out.get(spaceId) ?? 0) + 1)
+  }
+  return out
+}
+
+/**
+ * FREE PROGRAMS (LIVE-2591): people, per Space, who finished one of its free Journeys or completed one
+ * of its Practices since `fromIso`. One person counts once per Space however many they finished.
+ *
+ * A Journey is free only when nothing sells it (no commerce product that is not archived) and no
+ * membership gates it (space_tier_id and space_plan_id both empty), and an enrolment counts only with
+ * no order on it. Practices on Frequency are never sold, so a completed log on a Space's Practice
+ * counts.
+ *
+ * Returns `null` (not measured) when any read fails: half a count is not a count. FAIL-SAFE.
+ */
+async function programsFor(ids: readonly string[], fromIso: string): Promise<Map<string, number> | null> {
+  const [plansRes, practicesRes] = (await Promise.all([
+    table('journey_plans').select('id, space_id, space_tier_id, space_plan_id').in('space_id', ids),
+    table('practices').select('id, space_id').in('space_id', ids),
+  ])) as [ProgramRead, ProgramRead]
+  if (plansRes.error || !plansRes.data || practicesRes.error || !practicesRes.data) return null
+
+  const planSpace = new Map<string, string>()
+  for (const p of plansRes.data) {
+    if (typeof p.id !== 'string' || typeof p.space_id !== 'string') continue
+    if (p.space_tier_id || p.space_plan_id) continue // gated to a membership: not a free program
+    planSpace.set(p.id, p.space_id)
+  }
+  const practiceSpace = new Map<string, string>()
+  for (const p of practicesRes.data) {
+    if (typeof p.id === 'string' && typeof p.space_id === 'string') practiceSpace.set(p.id, p.space_id)
+  }
+
+  const pairs: [string, string][] = []
+
+  if (planSpace.size > 0) {
+    const planIds = [...planSpace.keys()]
+    const [soldRes, doneRes] = (await Promise.all([
+      table('commerce_products').select('journey_plan_id').neq('status', 'archived').in('journey_plan_id', planIds),
+      table('journey_enrollments')
+        .select('plan_id, profile_id')
+        .is('order_id', null)
+        .gte('completed_at', fromIso)
+        .in('plan_id', planIds),
+    ])) as [ProgramRead, ProgramRead]
+    if (soldRes.error || !soldRes.data || doneRes.error || !doneRes.data) return null
+    const sold = new Set(soldRes.data.map((r) => r.journey_plan_id).filter((v): v is string => typeof v === 'string'))
+    for (const row of doneRes.data) {
+      const planId = typeof row.plan_id === 'string' ? row.plan_id : null
+      if (!planId || sold.has(planId) || typeof row.profile_id !== 'string') continue
+      const spaceId = planSpace.get(planId)
+      if (spaceId) pairs.push([spaceId, row.profile_id])
+    }
+  }
+
+  if (practiceSpace.size > 0) {
+    const logsRes = (await table('practice_logs')
+      .select('practice_id, profile_id')
+      .eq('completed', true)
+      .gte('logged_for', fromIso.slice(0, 10))
+      .in('practice_id', [...practiceSpace.keys()])) as ProgramRead
+    if (logsRes.error || !logsRes.data) return null
+    for (const row of logsRes.data) {
+      const spaceId = typeof row.practice_id === 'string' ? practiceSpace.get(row.practice_id) : undefined
+      if (spaceId && typeof row.profile_id === 'string') pairs.push([spaceId, row.profile_id])
+    }
+  }
+
+  return distinctPeople(pairs)
+}
+
 /**
  * Rebuild `space_standing` for every ACTIVE, non-root Space. Returns how many rows were written.
  *
@@ -261,6 +352,16 @@ export async function refreshSpaceStanding(): Promise<StandingRollupResult> {
     // fails, exactly as each signal above is.
     const attendance = await attendanceFor(heldRes.error ? null : heldRes.data)
 
+    // ── 2c. The eighth signal: people finishing this Space's FREE programs (LIVE-2591) ──────────
+    // Its own reads, in the same trailing window. Unmeasured (null) when any of them fails; never
+    // thrown, so one broken table degrades this signal and not the whole rollup.
+    let programs: Map<string, number> | null = null
+    try {
+      programs = await programsFor(ids, heldFromIso)
+    } catch {
+      programs = null
+    }
+
     // ── 3. Score, in the one place standing is defined ──────────────────────────────────────────
     const rows = spaces.map((s) => {
       const profile = readProfileData(s.preferences)
@@ -276,6 +377,7 @@ export async function refreshSpaceStanding(): Promise<StandingRollupResult> {
       const result = standingScore({
         gatherings: held ? held.get(s.id) ?? 0 : null,
         attendance: attendance ? attendance.get(s.id) ?? 0 : null,
+        programs: programs ? programs.get(s.id) ?? 0 : null,
         upcoming: upcoming ? upcoming.get(s.id) ?? 0 : null,
         rooms: rooms ? rooms.get(s.id) ?? 0 : null,
         audience: audience ? audience.get(s.id) ?? 0 : null,
@@ -286,6 +388,7 @@ export async function refreshSpaceStanding(): Promise<StandingRollupResult> {
         space_id: s.id,
         gatherings_held: held?.get(s.id) ?? 0,
         attendance: attendance?.get(s.id) ?? 0,
+        programs: programs?.get(s.id) ?? 0,
         upcoming_gatherings: upcoming?.get(s.id) ?? 0,
         rooms: rooms?.get(s.id) ?? 0,
         audience: audience?.get(s.id) ?? 0,
@@ -321,10 +424,12 @@ export async function refreshSpaceStanding(): Promise<StandingRollupResult> {
 
 /** One Space's standing as the receipt page reads it. */
 interface SpaceStandingRow {
-  /** The seven raw counts, exactly as the rollup wrote them. */
+  /** The eight raw counts, exactly as the rollup wrote them. */
   gatheringsHeld: number
   /** People a host marked present at those gatherings (LIVE-456). */
   attendance: number
+  /** People who finished this Space's free Journeys or completed its Practices (LIVE-2591). */
+  programs: number
   upcomingGatherings: number
   rooms: number
   audience: number
@@ -348,7 +453,7 @@ export async function readSpaceStanding(spaceId: string): Promise<SpaceStandingR
   if (!spaceId) return null
   try {
     const res = (await table('space_standing')
-      .select('space_id, gatherings_held, attendance, upcoming_gatherings, rooms, audience, commons, care, computed_at')
+      .select('space_id, gatherings_held, attendance, programs, upcoming_gatherings, rooms, audience, commons, care, computed_at')
       .eq('space_id', spaceId)
       .limit(1)) as { data: Record<string, unknown>[] | null; error: unknown }
     if (res.error || !res.data || res.data.length === 0) return null
@@ -357,6 +462,7 @@ export async function readSpaceStanding(spaceId: string): Promise<SpaceStandingR
     const counts = {
       gatheringsHeld: n('gatherings_held'),
       attendance: n('attendance'),
+      programs: n('programs'),
       upcomingGatherings: n('upcoming_gatherings'),
       rooms: n('rooms'),
       audience: n('audience'),
@@ -369,6 +475,7 @@ export async function readSpaceStanding(spaceId: string): Promise<SpaceStandingR
       detail: standingScore({
         gatherings: counts.gatheringsHeld,
         attendance: counts.attendance,
+        programs: counts.programs,
         upcoming: counts.upcomingGatherings,
         rooms: counts.rooms,
         audience: counts.audience,

@@ -12,6 +12,7 @@ import { LiveProfileGrid } from '@/components/entity-blocks/live-profile-grid'
 import { LiveNodeGrid } from '@/components/entity-blocks/live-node-grid'
 import { ownerNodeLayout } from '@/lib/entity-blocks/node-seed'
 import { renderPathEnabled } from '@/lib/platform-flags'
+import { envFlag } from '@/lib/env/string'
 import { SpaceProfileEditorEntry } from './space-profile-editor-entry'
 import { readModuleMenuPrefs } from '@/lib/spaces/module-menu'
 
@@ -147,6 +148,7 @@ export async function OwnerSpaceLayoutPreview({ slug }: { slug: string }) {
           spaceSlug={context.slug}
           profilePublished={profilePublished}
           hasUnpublishedChanges={hasUnpublishedChanges}
+          deviceSettings={envFlag('SPACE_PAGE_DEVICE_OVERRIDES')}
         />
       ) : (
         <LiveProfileGrid
