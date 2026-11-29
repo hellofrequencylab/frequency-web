@@ -57,7 +57,7 @@ function oneCalendarForEveryone() {
 /** A file under the suite that holds `re`, so the team half of a row has a home. */
 function suiteHas(re) {
   const files = [
-    'calendar-suite.tsx', 'suite-header.tsx', 'suite-command.tsx', 'suite-week.tsx', 'suite-timeline.tsx',
+    'calendar-suite.tsx', 'suite-header.tsx', 'suite-command.tsx', 'suite-week.tsx',
     'suite-month.tsx', 'use-suite-dnd.ts', 'use-suite-moves.tsx', 'suite-details.tsx', 'suite-pencil.tsx',
   ]
   return files.some((f) => re.test(code(SUITE_DIR + f)))
@@ -185,7 +185,9 @@ const CHECKS = {
   'LIVE-1178': () => {
     const f = oneCalendarForEveryone()
     if (!existsSync(SUITE_DIR + 'suite-week.tsx')) f.push('the team calendar has no Week view')
-    if (!existsSync(SUITE_DIR + 'suite-timeline.tsx')) f.push('the team calendar has no Timeline')
+    // The nine-week Plan Timeline left the calendar with the Plans tab (SCAN-1397, ADR-1994): a calendar
+    // shows time, Plans are a place of their own. Day stays, opened from a Week column or the D key.
+    if (!/d: 'day'/.test(code('lib/calendar/planner/suite-model.ts'))) f.push('the team calendar has no Day view')
     return f
   },
   // The Space's zone reaches the team calendar's surfaces from one value.

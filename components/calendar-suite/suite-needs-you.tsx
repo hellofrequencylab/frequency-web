@@ -1,45 +1,19 @@
-'use client'
+import Link from 'next/link'
 
-import { useState } from 'react'
-import { FqIcon, type FqIconName } from '@/components/frequency/icon'
-import type { needsYou } from '@/lib/calendar/planner/needs-you'
-import { InviteAnswerButtons } from './suite-cohost'
+// THE NEEDS-YOU LINE (SCAN-1397, ADR-1994). One summary line above the calendar: what is waiting on
+// you, counted by kind, and one link to the Space's Today page, where each thing is answered. It used
+// to be a strip of one chip per item, and fourteen overdue to-dos stacked over the month grid. The
+// calendar shows time; Today holds the list.
 
-// THE NEEDS-YOU ROW (README 1.2): the count as a pill with a breathing dot, then the things waiting on
-// a person as chips that scroll sideways. Hide folds the row away and the pill stays to bring it back.
-// Every chip opens its record in Details, because the answer to it is made there.
-
-type Entry = ReturnType<typeof needsYou>[number]
-
-export function SuiteNeedsYou({ entries, onOpen }: { entries: readonly Entry[]; onOpen: (entry: Entry) => void }) {
-  const [open, setOpen] = useState(true)
-  if (entries.length === 0) return null
+export function SuiteNeedsYou({ summary, href }: { summary: string; href: string }) {
+  if (!summary) return null
   return (
-    <div className="cal-needs">
-      <button type="button" className="cal-needs-pill" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="cal-dot cal-dot-live fq-breathe" aria-hidden />
-        {entries.length} need{entries.length === 1 ? 's' : ''} you
-        <span className="cal-needs-toggle">{open ? 'Hide' : 'Show'}</span>
-      </button>
-      {open ? (
-        <ul className="cal-plain cal-needs-row" aria-label="Waiting on you">
-          {entries.map((entry) => (
-            <li key={entry.id} className="cal-need" data-kind={entry.kind}>
-              <span className="cal-need-disc" style={{ color: entry.tone }} aria-hidden>
-                <FqIcon name={entry.icon as FqIconName} size={14} />
-              </span>
-              <span className="cal-need-text">
-                <span className="cal-need-t">{entry.text}</span>
-                <span className="cal-as">{entry.sub}</span>
-              </span>
-              {entry.kind === 'invite' ? <InviteAnswerButtons planId={entry.ref} /> : null}
-              <button type="button" className="cal-need-act" onClick={() => onOpen(entry)}>
-                {entry.op === 'inbox' ? 'Show' : 'Open'}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <p className="cal-needs">
+      <span className="cal-dot cal-dot-live fq-breathe" aria-hidden />
+      <span className="cal-needs-t">Waiting on you: {summary}.</span>
+      <Link className="cal-link cal-needs-go" href={href}>
+        Open Today
+      </Link>
+    </p>
   )
 }

@@ -19,7 +19,7 @@ export default async function HuntPartnerInvitePage({ params, searchParams }: {
   params: Promise<{ huntId: string; spaceId: string }>
   searchParams: Promise<{ said?: string | string[] }>
 }) {
-  if (!huntSwitchOn('authoring')) notFound()
+  if (!huntSwitchOn('partners')) notFound()
   const { huntId, spaceId } = await params
   if (!UUID.test(huntId) || !UUID.test(spaceId)) notFound()
   const profileId = await getMyProfileId()

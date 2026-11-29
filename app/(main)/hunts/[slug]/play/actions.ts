@@ -79,7 +79,11 @@ export async function claimStopAction(_previous: ClaimStopState, formData: FormD
   deferHuntEvent({
     event: 'hunt.stop_claim',
     actorProfileId: caller.id,
-    props: { hunt_id: placement.huntId, medium: 'typed', assurance: 'signed_node', reason_class: reasonClass(outcome.ok ? outcome.result : outcome.reason), replayed: outcome.ok && outcome.replayed },
+    // FH-048T: a claim that carried a Mystery guess, or was answered as one, is counted under `branches`.
+    props: {
+      hunt_id: placement.huntId, medium: 'typed', assurance: 'signed_node', reason_class: reasonClass(outcome.ok ? outcome.result : outcome.reason), replayed: outcome.ok && outcome.replayed,
+      ...(answer || (!outcome.ok && /^answer_/.test(outcome.reason)) ? { expansion: 'branches' } : {}),
+    },
   })
   if (!outcome.ok) return refusalMessage(outcome)
 
@@ -92,5 +96,7 @@ export async function claimStopAction(_previous: ClaimStopState, formData: FormD
   // FH-020V: the stop's placement opted in to staff review, so the visit is kept, not refused. Nothing
   // is credited yet, so the page is not revalidated; a repeat gets this same answer.
   if (outcome.result === 'held') return { status: 'held', message: HELD_VISIT_MESSAGE }
+  // FH-042T: the database refused a second branch of a fork. Same words as the app-side refusal.
+  if (outcome.result === 'choice_taken') return error('This stop is not open for you yet, or it is on a path you did not take.')
   return error('This stop could not be confirmed.')
 }

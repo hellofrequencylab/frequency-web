@@ -32,6 +32,8 @@ Sorted by what blocks the most.
 | ⚠️ | **Turning the commerce switch off stops refund handling for Hunt benefits and Trail gifts.** For money features the safe stop is the sales pause, not the switch. See "Rollback for money features". | Finance and release |
 | ⚠️ | **Legacy retirement has no inventory.** The queries are below. Nobody has run them. | Owner |
 
+> **Update 2026-11-29 (FH-048T).** Every expansion now has a switch of its own: `HUNTS_TEAMS_ENABLED`, `HUNTS_BRANCHES_ENABLED`, `HUNTS_EDITIONS_ENABLED`, `HUNTS_PARTNERS_ENABLED`, `HUNTS_GIFTS_ENABLED`, `HUNTS_SPONSORS_ENABLED` and `HUNTS_PASSES_ENABLED`, all off (owner ruling 2026-11-29). The three money switches stop new money only and leave refund handling running, and each expansion's events carry an `expansion` dimension. The tables below describe the tree as it was reviewed on 2026-11-23; [the runbook](../RUNBOOKS.md#frequency-hunts-expansion-switches) has the switches as they are now.
+
 ## The switches as they are
 
 Six capability switches in [`lib/hunts/flags.ts`](../../lib/hunts/flags.ts), plus one forwarding switch in [`lib/hunts/analytics.ts`](../../lib/hunts/analytics.ts). All default blank, which is off.

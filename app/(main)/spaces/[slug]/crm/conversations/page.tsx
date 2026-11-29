@@ -4,6 +4,7 @@
 // staffer gets a read-only preview); the thread reader is tenancy-checked so a manager can only open their
 // own space's threads. Reuses <ConversationWorkspace> with the space-bound reply/triage actions injected.
 
+import { spaceFunctionDef, spaceFunctionEnabled } from '@/lib/spaces/functions'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -28,6 +29,7 @@ import {
   setSpaceConversationTriageAction,
   startSpaceConversationAction,
   draftSpaceConversationReplyAction,
+  offerTimesSpaceConversationAction,
   summarizeSpaceConversationAction,
   suggestSpaceConversationTriageAction,
 } from '../conversations-actions'
@@ -72,6 +74,9 @@ export default async function SpaceConversationsPage({
   // TENANCY: the reader reads through the service-role client, so scope it to this space's own threads.
   const thread = rawThread && rawThread.spaceId === space.id ? rawThread : null
   const awaiting = rows.filter((r) => r.awaitingReply).length
+  // BOOK-022: the Offer times button shows only while this Space takes bookings.
+  const availability = spaceFunctionDef('availability')
+  const offersBooking = !!availability && spaceFunctionEnabled(space, availability)
 
   return (
     <ConsoleDashboardTemplate
@@ -107,6 +112,7 @@ export default async function SpaceConversationsPage({
           sendAction: sendSpaceConversationReplyAction.bind(null, space.slug),
           triageAction: setSpaceConversationTriageAction.bind(null, space.slug),
           draftAction: draftSpaceConversationReplyAction.bind(null, space.slug),
+          offerTimesAction: offersBooking ? offerTimesSpaceConversationAction.bind(null, space.slug) : undefined,
           summarizeAction: summarizeSpaceConversationAction.bind(null, space.slug),
           aiTriageAction: suggestSpaceConversationTriageAction.bind(null, space.slug),
         }}

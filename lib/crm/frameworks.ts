@@ -163,7 +163,7 @@ export async function saveFrameworkRoleHolders(input: {
   spaceId: string
   roleHolders: unknown
 }): Promise<{ data: RoleHolders } | { error: string }> {
-  if (!UUID_RE.test(input.frameworkId) || !UUID_RE.test(input.spaceId)) return { error: 'That framework no longer exists.' }
+  if (!UUID_RE.test(input.frameworkId) || !UUID_RE.test(input.spaceId)) return { error: 'That template no longer exists.' }
   const holders = parseRoleHolders(input.roleHolders)
   try {
     const { error } = await db()
