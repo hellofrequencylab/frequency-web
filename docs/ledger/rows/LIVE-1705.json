@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-1705",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const need=['lib/calendar/planner/stage-drop.ts','lib/calendar/planner/stage-drop.test.ts','lib/calendar/planner/board.ts','components/calendar-suite/suite-plan-bits.tsx'];const miss=need.filter(f=>!fs.existsSync(f));if(miss.length){console.error('missing',miss);process.exit(1)}const m=fs.readFileSync('lib/calendar/planner/suite-model.ts','utf8');if(!/SUITE_VIEWS = \\['month', 'week', 'agenda'\\]/.test(m)){console.error('the calendar views are not Month, Week and Agenda: Plans views belong at the Plans place (ADR-1994)');process.exit(1)}if(!/MOVED_TO_PLANS/.test(m)||!/=== 'admin' \\|\\| MOVED_TO_PLANS\\.has\\(value\\)\\) return 'month'/.test(m)){console.error('an old Plans, Board, List or Timeline link does not land on Month');process.exit(1)}\"",
+      "note": "The stage-drop rule, the board engine and the Plan pills stay (the Plans place, SCAN-1403, draws the Board and List); the calendar itself offers Month, Week and Agenda only, and an old Plans/Board/List/Timeline link lands on Month."
+    },
+    "source": {
+      "file": "lib/calendar/planner/suite-model.ts",
+      "ref": "Daniel, 2026-10-28: redesign the Space calendar with the Calendar system handoff; every Space gets the full calendar and project suite (pass 4 of 9)"
+    }
+  },
+  "append": {
+    "detail": "2026-11-29 (SCAN-1397, ADR-1994 four places): the owner ruled that Plans are a place of their own. The calendar's Plans tab (List, Kanban, Timeline) was removed and suite-list.tsx, suite-board.tsx, suite-timeline.tsx and list-sort.ts were deleted as dead code. The Board and List of every Plan are rebuilt at the Plans place (SCAN-1403); dragging a Plan card between stage columns on the calendar is retired, and a Plan's stage moves from its drawer and Details. The probe was rewritten to measure that consequence."
+  },
+  "wave": "W7"
+}
