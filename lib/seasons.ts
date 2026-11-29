@@ -194,9 +194,9 @@ export async function promoteDueScheduledSeasons(): Promise<SeasonGoLiveResult> 
 
 /**
  * Line the Quests up with the Live season (see promoteDueScheduledSeasons). Evergreen Quests
- * (season null) are never touched. Exported for the test.
+ * (season null) are never touched.
  */
-export async function syncQuestsToLiveSeason(
+async function syncQuestsToLiveSeason(
   client: SupabaseClient,
   live: SeasonRow,
 ): Promise<{ archived: number; opened: number }> {
