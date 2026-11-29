@@ -57,6 +57,15 @@ alter table public.event_tickets
   add column if not exists transferred_at     timestamptz,
   add column if not exists transferred_by     uuid references public.profiles(id) on delete set null;
 
+-- Partial indexes so a profile delete does not scan event_tickets for these
+-- nullable attribution keys (check:fk-indexes).
+create index if not exists event_tickets_comped_by_idx
+  on public.event_tickets (comped_by) where comped_by is not null;
+create index if not exists event_tickets_paid_by_profile_id_idx
+  on public.event_tickets (paid_by_profile_id) where paid_by_profile_id is not null;
+create index if not exists event_tickets_transferred_by_idx
+  on public.event_tickets (transferred_by) where transferred_by is not null;
+
 alter table public.event_tickets drop constraint if exists event_tickets_amount_cents_check;
 alter table public.event_tickets
   add constraint event_tickets_amount_cents_check
