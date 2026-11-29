@@ -7422,13 +7422,6 @@
           "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
           "baseMode": "100644",
           "headMode": "100644"
-        },
-        {
-          "file": "scripts/probes/builder/LIVE-2573.mjs",
-          "status": "modified",
-          "sha256": "26837821938184221a8aed10b1e8c31e4f3e5e00c82116bf7cb211b6da13db37",
-          "baseMode": "100644",
-          "headMode": "100644"
         }
       ],
       "workflowPath": ".github/workflows/db-tests.yml",
