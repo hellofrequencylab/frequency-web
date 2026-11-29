@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2571",
+  "title": "A host can comp a ticket, move a ticket to someone else, and take a comp back, from the event's guest list",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "closed": "2026-11-29",
+  "source": {
+    "file": "app/(main)/events/[slug]/manage/sections.tsx",
+    "ref": "Payments audit 2026-11-27 follow-up; owner ruling 2026-11-29 (decision card, thread Check every list for what's left): Build both in one SQL PR"
+  },
+  "detail": "FOUND 2026-11-28 (payments audit): event_tickets.amount_cents carried CHECK (> 0), so a host could not give anyone a ticket, and buyer_profile_id/guest_email were both who paid and who holds the seat, so moving a ticket would lose the payer a refund goes back to.\n\nDONE 2026-11-29: migration 20270346600000_comp_tickets_and_transfers.sql adds comped_at/comped_by, paid_by_profile_id/paid_by_email (written once, on the first transfer) and transferred_at/transferred_by; the amount check allows 0 only on a comped row. Three service-role functions: comp_ticket_atomic (takes the tier's quantity under the reserve lock, bumps sold, mints the seat), release_comp_ticket (comps only; gives the quantity and the seat back) and transfer_ticket_atomic (live, not attended; keeps the payer, moves the seat, clears reminder stamps). An address resolves to a member when an auth user owns it, else a guest ticket that sign-in claims. The Manage guest list gains Comp a ticket, Transfer and Take back, each re-gated as host, cohost or staff (attendance-actions.ts), and the new holder gets the existing ticket receipt with no amount. Refund notices go to the payer; comps stay out of the Space Orders list and are refused by the money refund. Not here: partial refunds (parked 2026-11-28) and splitting a multi-seat ticket.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/comp-ticket-transfer.mjs",
+    "note": "Passes once the consequence in the title holds."
+  }
+}
