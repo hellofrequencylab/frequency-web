@@ -1,4 +1,4 @@
-// WHAT NEEDS YOU, the pure half (SCAN-1399, the "four places" plan, ADR-1992). Five lists used to count
+// WHAT NEEDS YOU, the pure half (SCAN-1399, the "four places" plan, ADR-1994). Five lists used to count
 // "needs you" by five rules (the calendar pill, Space Home, the CRM Cockpit, the Inbox, Console Work). This
 // is the one model they read: the decisions waiting on you first, then the to-dos by when they are due,
 // then the ones nobody has. Today in the Space console renders it; the Console's Today renders the same
@@ -23,11 +23,11 @@ import { dealHref } from '@/lib/crm/deal-href'
 import { planHref } from './rollup-core'
 
 /** A Pencil ending within this many days is a decision to make now. */
-export const PENCIL_SOON_DAYS = 7
+const PENCIL_SOON_DAYS = 7
 
 export type NeedsYouWho = 'mine' | 'everyone'
 
-export type NeedsYouSectionKey = 'decide' | 'overdue' | 'week' | 'later' | 'undated' | 'nobody'
+type NeedsYouSectionKey = 'decide' | 'overdue' | 'week' | 'later' | 'undated' | 'nobody'
 
 export interface NeedsYouSpace {
   id: string
@@ -68,7 +68,7 @@ export interface NeedsYouInput {
   rootSpaceId?: string | null
 }
 
-export type NeedsYouDecisionKind = 'invite' | 'pencil-ending' | 'pencil-ended' | 'publish'
+type NeedsYouDecisionKind = 'invite' | 'pencil-ending' | 'pencil-ended' | 'publish'
 
 export interface NeedsYouDecision {
   kind: 'decision'
@@ -108,9 +108,9 @@ export interface NeedsYouTodo {
   space: NeedsYouSpace
 }
 
-export type NeedsYouRow = NeedsYouDecision | NeedsYouTodo
+type NeedsYouRow = NeedsYouDecision | NeedsYouTodo
 
-export interface NeedsYouSection {
+interface NeedsYouSection {
   key: NeedsYouSectionKey
   title: string
   rows: NeedsYouRow[]
@@ -133,7 +133,7 @@ const SECTION_TITLE: Record<NeedsYouSectionKey, string> = {
   nobody: 'Nobody has these',
 }
 
-export const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['decide', 'overdue', 'week', 'later', 'undated', 'nobody']
+const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['decide', 'overdue', 'week', 'later', 'undated', 'nobody']
 
 /** The deep link that answers a co-host offer: the Shared tab under the calendar. */
 function sharedHref(slug: string): string {
