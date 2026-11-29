@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "modules/crm/components/space-pipeline-board.tsx",
     "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
-  "detail": "FOUND 2026-11-29: the admin board (app/(main)/admin/crm/pipeline-board.tsx) and the Space board (modules/crm/components/space-pipeline-board.tsx) are built separately over the same CRM engine, and the Space one is read-only. Fix: one DealsBoard component used by both, with drag, add deal and stage moves where the viewer may edit.",
+  "detail": "FOUND 2026-11-29: the admin board (app/(main)/admin/crm/pipeline-board.tsx) and the Space board (modules/crm/components/space-pipeline-board.tsx) are built separately over the same CRM engine, and the Space one is read-only. Fix: one DealsBoard component used by both, with drag, add deal and stage moves where the viewer may edit.\n\nOne DealsBoard (app/(main)/admin/crm/pipeline-board.tsx) now draws the Console Pipeline and every Space CRM Pipeline tab: lanes filter and full-form link on the Console, drag plus arrows and Add a deal wherever the viewer may edit (Space writes stay the manage-gated moveSpaceDeal/createSpaceDeal, which now keep an expected close day), the same columns read-only for everyone else. modules/crm/components/space-pipeline-board.tsx is gone. The board stays at the admin path because SCAN-1390's probe reads its drag code there.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1406",
-    "note": "Passes once the consequence in the title holds."
+    "note": "Passes while the Space CRM and the Console draw the one DealsBoard (app/(main)/admin/crm/pipeline-board.tsx) and the separate Space board is gone."
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }

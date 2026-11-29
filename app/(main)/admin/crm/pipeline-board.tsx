@@ -4,9 +4,8 @@ import { useState, useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Loader2, Plus, ChevronLeft, ChevronRight, CalendarClock, Pencil } from 'lucide-react'
-import { createDeal, moveDeal } from './actions'
-import { isError } from '@/lib/action-result'
+import { Loader2, Plus, ChevronLeft, ChevronRight, CalendarClock, Pencil, X } from 'lucide-react'
+import { isError, type ActionResult } from '@/lib/action-result'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { formatMoney, type CrmStage, type CrmDeal, type PersonLite } from '@/lib/crm/pipeline-core'
@@ -19,25 +18,73 @@ import { chipClasses } from '@/components/ui/chip'
 import { useDragDeal } from '@/components/crm/use-drag-deal'
 import { cn } from '@/lib/utils'
 
+// THE ONE DEALS BOARD (SCAN-1406). The Console Pipeline (/admin/crm/pipeline) and a Space's CRM
+// Pipeline tab (modules/crm/components/space-pipeline.tsx) both draw this board, so a deal looks and
+// moves the same everywhere. It owns no writes of its own: the page hands in the actions the viewer
+// may use, already bound and gated on the server (the Console's staff actions in ./actions.ts, or a
+// Space's manage-gated, space-scoped actions in app/(main)/spaces/[slug]/crm/stage-actions.ts).
+//
+//   moveDeal + addDeal  present: a working board (drag between stages, arrows for touch and keyboard,
+//                       Add a deal). Absent: the same columns, read-only.
+//   lanes               the Console's platform lanes (Business upsell, Donations): a filter above the
+//                       board and a lane pick on Add. A Space's deals have no lanes, so it leaves it off.
+//   dealHrefBase        where a deal opens: `${dealHrefBase}/${id}`. Null keeps the title as plain text.
+//   editHrefs           the Console's pencil to `${dealHrefBase}/${id}/edit`.
+//
+// The arrows stay beside drag on purpose: touch screens and keyboards never fire drag events
+// (components/crm/use-drag-deal.ts). This layer is fast feedback only; every action re-checks its own
+// gate. Semantic tokens only; columns snap one at a time at phone width and sit side by side on a desk.
+
+export type AddDealInput = {
+  title: string
+  contactName: string
+  value: number
+  stageId: string
+  expectedCloseDate: string | null
+  source?: string
+}
+
 type LaneFilter = PipelineLane | 'all'
 
-export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: CrmDeal[] }) {
+export function DealsBoard({
+  stages,
+  deals,
+  moveDeal,
+  addDeal,
+  lanes = false,
+  dealHrefBase = null,
+  editHrefs = false,
+}: {
+  stages: CrmStage[]
+  deals: CrmDeal[]
+  /** Move a deal to a stage. Leave it out for a read-only board. */
+  moveDeal?: (dealId: string, stageId: string) => Promise<ActionResult>
+  /** Add a deal. Leave it out and the board has no Add a deal button. */
+  addDeal?: (input: AddDealInput) => Promise<ActionResult<{ id: string }>>
+  /** Show the platform lanes (the Console board only). */
+  lanes?: boolean
+  /** Where a deal opens, without the trailing id. */
+  dealHrefBase?: string | null
+  /** Show the pencil that opens the full edit form (the Console board only). */
+  editHrefs?: boolean
+}) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const canMove = Boolean(moveDeal)
 
   // Which lane the board is showing. 'all' shows both motions; a lane id (a crm_deals.source value)
-  // narrows to that motion's cards. The stage columns are shared, so the filter only hides cards.
+  // narrows to that motion's deals. The stage columns are shared, so the filter only hides deals.
   const [lane, setLane] = useState<LaneFilter>('all')
 
-  // new-card form. `newLane` pre-tags the card's source so it lands in the right lane on create.
+  // The Add a deal form. `newLane` pre-tags the deal's source so it lands in the right lane.
   const [title, setTitle] = useState('')
   const [contact, setContact] = useState('')
   const [value, setValue] = useState('')
-  const [stageId, setStageId] = useState(stages[0]?.id ?? '')
+  const [stageId, setStageId] = useState(stages.find((s) => s.kind === 'open')?.id ?? stages[0]?.id ?? '')
   const [close, setClose] = useState('')
-  const [newLane, setNewLane] = useState<PipelineLane>('upsell_business')
+  const [newLane, setNewLane] = useState<PipelineLane>(PIPELINE_LANES[0]!.id)
 
   function run(fn: () => Promise<string | null>, after?: () => void) {
     setError(null)
@@ -53,19 +100,20 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
   }
 
   function submitNew() {
+    if (!addDeal) return
     if (!title.trim()) {
       setError('A deal needs a title.')
       return
     }
     run(
       async () => {
-        const res = await createDeal({
+        const res = await addDeal({
           title,
           contactName: contact,
           value: value ? Number(value) : 0,
           stageId,
           expectedCloseDate: close || null,
-          source: newLane,
+          ...(lanes ? { source: newLane } : {}),
         })
         return isError(res) ? res.error : null
       },
@@ -79,18 +127,22 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
     )
   }
 
-  // Cards for the current lane view: 'all' shows everything, a lane id narrows by crm_deals.source.
-  const shown = lane === 'all' ? deals : deals.filter((d) => d.source === lane)
+  const shown = lanes && lane !== 'all' ? deals.filter((d) => d.source === lane) : deals
   const byStage = (id: string) => shown.filter((d) => d.stage_id === id)
   const stageValue = (id: string) => byStage(id).reduce((s, d) => s + (d.value || 0), 0)
+  // The biggest column sets the scale for each column's value bar, so the money reads at a glance.
+  const topValue = Math.max(1, ...stages.map((s) => stageValue(s.id)))
+  const openValue = shown.filter((d) => d.status === 'open').reduce((s, d) => s + (d.value || 0), 0)
   const field = 'px-2.5 py-1.5'
 
-  const moveTo = (dealId: string, sid: string) =>
+  const moveTo = (dealId: string, sid: string) => {
+    if (!moveDeal) return
     run(async () => {
       const res = await moveDeal(dealId, sid)
       return isError(res) ? res.error : null
     })
-  // Drag a card onto another stage (SCAN-1390). The arrows on each card stay for touch and keyboard.
+  }
+  // Drag a deal onto another stage (SCAN-1390). The arrows on each deal stay for touch and keyboard.
   const drag = useDragDeal(moveTo)
   const stageOf = (dealId: string) => deals.find((d) => d.id === dealId)?.stage_id ?? null
 
@@ -102,52 +154,53 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
         </Banner>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Lane filter: All / Business upsell / Donations. Narrows the board to one motion. */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lane">
-          <LaneTab active={lane === 'all'} onClick={() => setLane('all')}>
-            All
-          </LaneTab>
-          {PIPELINE_LANES.map((l) => (
-            <LaneTab key={l.id} active={lane === l.id} onClick={() => setLane(l.id)}>
-              {l.label}
-            </LaneTab>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-body-sm text-muted">
-            {shown.length} deal{shown.length === 1 ? '' : 's'} across {stages.length} stages
+            <span className="font-semibold tabular-nums text-text">{shown.length}</span> deal{shown.length === 1 ? '' : 's'}
+            <span aria-hidden> · </span>
+            <span className="font-semibold tabular-nums text-text">{formatMoney(openValue)}</span> open
           </p>
-          <Button type="button" size="sm" onClick={() => setAdding((v) => !v)}>
-            <Plus className="h-4 w-4" /> Quick add
-          </Button>
+          {lanes && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lane">
+              <LaneTab active={lane === 'all'} onClick={() => setLane('all')}>
+                All
+              </LaneTab>
+              {PIPELINE_LANES.map((l) => (
+                <LaneTab key={l.id} active={lane === l.id} onClick={() => setLane(l.id)}>
+                  {l.label}
+                </LaneTab>
+              ))}
+            </div>
+          )}
         </div>
+        {addDeal && (
+          <Button type="button" size="sm" variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+            {adding ? <X className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />} {adding ? 'Close' : 'Add a deal'}
+          </Button>
+        )}
       </div>
 
-      {adding && (
-        <div className="grid gap-2 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-6">
-          <Select
-            value={newLane}
-            onChange={(e) => setNewLane(e.target.value as PipelineLane)}
-            aria-label="Lane"
-          >
-            {PIPELINE_LANES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.cta}
-              </option>
-            ))}
-          </Select>
-          <Input aria-label="Who" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Who, in a few words" className={`lg:col-span-2 ${field}`} />
+      {addDeal && adding && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitNew()
+          }}
+          className={cn('grid gap-2 rounded-card border border-border bg-surface p-4 lift-1 sm:grid-cols-2', lanes ? 'lg:grid-cols-6' : 'lg:grid-cols-5')}
+        >
+          {lanes && (
+            <Select value={newLane} onChange={(e) => setNewLane(e.target.value as PipelineLane)} aria-label="Lane">
+              {PIPELINE_LANES.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.cta}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Input aria-label="Deal" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Who or what, in a few words" className={`sm:col-span-2 ${field}`} />
           <Input aria-label="Contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Contact (optional)" className={field} />
-          <Input
-            type="number"
-            aria-label="Value"
-            min={0}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Value $"
-            className={field}
-          />
+          <Input type="number" aria-label="Value" min={0} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Value $" className={field} />
           <Select value={stageId} onChange={(e) => setStageId(e.target.value)} aria-label="Stage">
             {stages.map((s) => (
               <option key={s.id} value={s.id}>
@@ -155,51 +208,74 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
               </option>
             ))}
           </Select>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
+          <div className={cn('flex gap-2 sm:col-span-2', lanes ? 'lg:col-span-6' : 'lg:col-span-5')}>
             <Input type="date" aria-label="Expected close" value={close} onChange={(e) => setClose(e.target.value)} className={`min-w-0 flex-1 ${field}`} title="Expected close" />
-            <Button type="button" size="sm" disabled={pending} onClick={submitNew} className="shrink-0">
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add
+            <Button type="submit" size="sm" disabled={pending} className="shrink-0">
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />} Add
             </Button>
           </div>
-        </div>
+        </form>
       )}
 
-      {/* Board — horizontally scrolling stage columns */}
-      <div className="flex gap-3 overflow-x-auto pb-2">
-        {stages.map((stage) => {
+      {canMove && stages.length > 1 && (
+        <p className="text-meta text-subtle">Drag a deal to another stage, or use its arrows.</p>
+      )}
+
+      {/* The board: one column per stage. At phone width each column fills most of the screen and
+          snaps into place as you swipe; on a desk they sit side by side. */}
+      <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 sm:snap-none" role="list" aria-label="Stages">
+        {stages.map((stage, idx) => {
           const items = byStage(stage.id)
+          const total = stageValue(stage.id)
+          const prev = idx > 0 ? stages[idx - 1] : null
+          const next = idx < stages.length - 1 ? stages[idx + 1] : null
           return (
-            <div
+            <section
               key={stage.id}
-              {...drag.columnProps(stage.id, (dealId) => stageOf(dealId) === stage.id)}
+              role="listitem"
+              aria-label={`${stage.name}, ${items.length} deal${items.length === 1 ? '' : 's'}`}
+              {...(canMove ? drag.columnProps(stage.id, (dealId) => stageOf(dealId) === stage.id) : {})}
               className={cn(
-                'w-72 shrink-0 rounded-card border border-border bg-surface-elevated/40 p-3 transition-colors',
+                'flex w-[82%] max-w-80 shrink-0 snap-start flex-col rounded-card border border-border bg-surface-elevated/40 p-3 transition-colors sm:w-72',
                 drag.over === stage.id && 'border-primary bg-primary-bg/40',
               )}
             >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className={`h-2 w-2 shrink-0 rounded-pill ${stage.kind === 'won' ? 'bg-success' : stage.kind === 'lost' ? 'bg-danger' : 'bg-primary'}`} />
-                  <p className="truncate text-body-sm font-semibold text-text">{stage.name}</p>
-                  <span className="shrink-0 text-meta tabular-nums text-subtle">{items.length}</span>
+              <header className="mb-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className={cn('h-2 w-2 shrink-0 rounded-pill', stageDot(stage.kind))} aria-hidden />
+                    <h3 className="truncate text-body-sm font-semibold text-text">{stage.name}</h3>
+                    <span className="shrink-0 rounded-pill bg-surface px-1.5 text-meta font-semibold tabular-nums text-muted">{items.length}</span>
+                  </div>
+                  <span className="shrink-0 text-meta font-medium tabular-nums text-muted">{formatMoney(total)}</span>
                 </div>
-                <span className="shrink-0 text-meta font-medium tabular-nums text-muted">{formatMoney(stageValue(stage.id))}</span>
-              </div>
-              <div className="space-y-2">
+                <div className="h-1 overflow-hidden rounded-pill bg-surface" aria-hidden>
+                  <div className={cn('h-full rounded-pill transition-[width]', stageDot(stage.kind))} style={{ width: `${Math.round((total / topValue) * 100)}%` }} />
+                </div>
+              </header>
+              <div className="flex-1 space-y-2">
                 {items.map((deal) => (
                   <div
                     key={deal.id}
-                    {...drag.cardProps(deal.id, !pending)}
-                    className={cn('cursor-grab active:cursor-grabbing', drag.dragging === deal.id && 'opacity-50')}
+                    {...(canMove ? drag.cardProps(deal.id, !pending) : {})}
+                    className={cn(canMove && 'cursor-grab active:cursor-grabbing', drag.dragging === deal.id && 'opacity-50')}
                   >
-                    <DealCard deal={deal} stages={stages} pending={pending} onMove={(sid) => moveTo(deal.id, sid)} />
+                    <DealCard
+                      deal={deal}
+                      href={dealHrefBase ? `${dealHrefBase}/${deal.id}` : null}
+                      editHref={dealHrefBase && editHrefs ? `${dealHrefBase}/${deal.id}/edit` : null}
+                      lanes={lanes}
+                      move={canMove ? { prev, next, pending, onMove: (sid) => moveTo(deal.id, sid) } : null}
+                    />
                   </div>
                 ))}
                 {items.length === 0 && (
-                  <p className="rounded-card border border-dashed border-border px-3 py-6 text-center text-meta text-subtle">Nothing here yet</p>
+                  <p className="rounded-card border border-dashed border-border px-3 py-6 text-center text-meta text-subtle">
+                    {canMove ? 'Drop a deal here' : 'No deals'}
+                  </p>
                 )}
               </div>
-            </div>
+            </section>
           )
         })}
       </div>
@@ -207,14 +283,18 @@ export function PipelineBoard({ stages, deals }: { stages: CrmStage[]; deals: Cr
   )
 }
 
+function stageDot(kind: CrmStage['kind']): string {
+  return kind === 'won' ? 'bg-success' : kind === 'lost' ? 'bg-danger' : 'bg-primary'
+}
+
+/** A date-only value (YYYY-MM-DD) read as a local day, so it never slips back a day west of UTC. */
+function localDay(date: string): Date {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00`) : new Date(date)
+}
+
 function LaneTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={chipClasses(Boolean(active))}
-    >
+    <button type="button" onClick={onClick} aria-pressed={active} className={chipClasses(Boolean(active))}>
       {children}
     </button>
   )
@@ -222,9 +302,9 @@ function LaneTab({ active, onClick, children }: { active: boolean; onClick: () =
 
 function Avatar({ person }: { person: PersonLite }) {
   return person.avatar_url ? (
-    <Image src={avatarSrc(person.avatar_url)} alt={person.display_name} width={20} height={20} className="h-5 w-5 rounded-pill object-cover" style={avatarFocusStyle(person.avatar_url)} />
+    <Image src={avatarSrc(person.avatar_url)} alt={person.display_name} title={person.display_name} width={20} height={20} className="h-5 w-5 rounded-pill object-cover" style={avatarFocusStyle(person.avatar_url)} />
   ) : (
-    <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-primary-bg text-2xs font-semibold text-primary-strong select-none">
+    <span title={person.display_name} className="flex h-5 w-5 items-center justify-center rounded-pill bg-primary-bg text-2xs font-semibold text-primary-strong select-none">
       {getInitials(person.display_name)}
     </span>
   )
@@ -232,77 +312,101 @@ function Avatar({ person }: { person: PersonLite }) {
 
 function DealCard({
   deal,
-  stages,
+  href,
+  editHref,
+  lanes,
+  move,
+}: {
+  deal: CrmDeal
+  href: string | null
+  editHref: string | null
+  lanes: boolean
+  move: { prev: CrmStage | null; next: CrmStage | null; pending: boolean; onMove: (stageId: string) => void } | null
+}) {
+  const who = deal.member?.display_name ?? deal.contact_name
+  const lane = lanes ? laneMeta(deal.source) : null
+  const closeDay = deal.expected_close_date ? localDay(deal.expected_close_date) : null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const closeLate = Boolean(closeDay && deal.status === 'open' && closeDay < today)
+  const titleText = <span className="line-clamp-2 text-body-sm font-semibold text-text">{deal.title}</span>
+
+  return (
+    <article className="group rounded-card border border-border bg-surface p-3 lift-1 transition-colors hover:border-border-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+      <div className="flex items-start justify-between gap-1">
+        {href ? (
+          <Link href={href} className="block min-w-0 flex-1 outline-none hover:[&>span]:underline">
+            {titleText}
+          </Link>
+        ) : (
+          <div className="min-w-0 flex-1">{titleText}</div>
+        )}
+        {editHref && (
+          <Link
+            href={editHref}
+            aria-label={`Edit ${deal.title}`}
+            className="tap-target -m-1 inline-flex shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
+      {who && <p className="mt-0.5 truncate text-meta text-muted">{who}</p>}
+      {(lane || deal.veraHolds) && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {lane && <span className="rounded-pill bg-surface-elevated px-2 py-0.5 text-2xs font-semibold text-muted">{lane.label}</span>}
+          {deal.veraHolds && <span className="rounded-pill bg-primary-bg px-2 py-0.5 text-2xs font-semibold text-primary-strong">Vera drafting</span>}
+        </div>
+      )}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-body-sm font-bold tabular-nums text-text">{formatMoney(deal.value, deal.currency)}</span>
+        <div className="flex items-center gap-2">
+          {closeDay && (
+            <span className={cn('inline-flex items-center gap-1 text-meta', closeLate ? 'font-semibold text-danger' : 'text-subtle')} title={closeLate ? 'Expected close has passed' : 'Expected close'}>
+              <CalendarClock className="h-3 w-3" aria-hidden />
+              {closeDay.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+          )}
+          {deal.owner && <Avatar person={deal.owner} />}
+        </div>
+      </div>
+      {move && (move.prev || move.next) && (
+        <div className="mt-2 flex items-center justify-between gap-1 border-t border-border pt-2">
+          <MoveButton dir="prev" stage={move.prev} pending={move.pending} onMove={move.onMove} />
+          <MoveButton dir="next" stage={move.next} pending={move.pending} onMove={move.onMove} />
+        </div>
+      )}
+    </article>
+  )
+}
+
+function MoveButton({
+  dir,
+  stage,
   pending,
   onMove,
 }: {
-  deal: CrmDeal
-  stages: CrmStage[]
+  dir: 'prev' | 'next'
+  stage: CrmStage | null
   pending: boolean
   onMove: (stageId: string) => void
 }) {
-  const idx = stages.findIndex((s) => s.id === deal.stage_id)
-  const prev = idx > 0 ? stages[idx - 1] : null
-  const next = idx >= 0 && idx < stages.length - 1 ? stages[idx + 1] : null
-  const who = deal.member?.display_name ?? deal.contact_name
-  const lane = laneMeta(deal.source)
-
+  const Icon = dir === 'prev' ? ChevronLeft : ChevronRight
+  const label = stage ? `Move to ${stage.name}` : dir === 'prev' ? 'First stage' : 'Last stage'
   return (
-    <div className="rounded-card border border-border bg-surface p-3 lift-1">
-      <div className="flex items-start justify-between gap-1">
-        <Link href={`/admin/crm/pipeline/${deal.id}`} className="block min-w-0 flex-1">
-          <p className="line-clamp-2 text-body-sm font-semibold text-text hover:underline">{deal.title}</p>
-        </Link>
-        <Link
-          href={`/admin/crm/pipeline/${deal.id}/edit`}
-          aria-label="Edit deal"
-          className="shrink-0 rounded p-1 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </Link>
-      </div>
-      {lane && (
-        <span className="mt-1 inline-block rounded-pill bg-surface-elevated px-2 py-0.5 text-2xs font-semibold text-muted">
-          {lane.label}
-        </span>
+    <button
+      type="button"
+      disabled={!stage || pending}
+      onClick={() => stage && onMove(stage.id)}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'tap-target inline-flex min-w-0 items-center gap-0.5 rounded-md px-1.5 text-meta text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-30 disabled:hover:bg-transparent',
+        dir === 'next' && 'flex-row-reverse',
       )}
-      {deal.veraHolds && (
-        <span className="ml-1 mt-1 inline-block rounded-pill bg-primary-bg px-2 py-0.5 text-2xs font-semibold text-primary-strong">
-          Vera drafting
-        </span>
-      )}
-      {who && <p className="mt-0.5 truncate text-meta text-muted">{who}</p>}
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-body-sm font-bold tabular-nums text-text">{formatMoney(deal.value, deal.currency)}</span>
-        {deal.owner && <Avatar person={deal.owner} />}
-      </div>
-      {deal.expected_close_date && (
-        <p className="mt-1 flex items-center gap-1 text-meta text-subtle">
-          <CalendarClock className="h-3 w-3" />
-          {new Date(deal.expected_close_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-        </p>
-      )}
-      <div className="mt-2 flex items-center justify-between gap-1">
-        <button
-          type="button"
-          disabled={!prev || pending}
-          onClick={() => prev && onMove(prev.id)}
-          title={prev ? `Move to ${prev.name}` : 'First stage'}
-          className="rounded-md border border-border p-1 text-muted transition-colors hover:text-text disabled:opacity-30"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" />
-        </button>
-        <span className="truncate text-2xs font-semibold uppercase tracking-wide text-muted">{stages[idx]?.name ?? '–'}</span>
-        <button
-          type="button"
-          disabled={!next || pending}
-          onClick={() => next && onMove(next.id)}
-          title={next ? `Move to ${next.name}` : 'Last stage'}
-          className="rounded-md border border-border p-1 text-muted transition-colors hover:text-text disabled:opacity-30"
-        >
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    </div>
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      {stage && <span className="truncate">{stage.name}</span>}
+    </button>
   )
 }

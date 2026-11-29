@@ -6,7 +6,8 @@ import { StatCard } from '@/components/ui/stat-card'
 import { Button } from '@/components/ui/button'
 import { getStages, getDeals, countOpenTasks, computeMetrics, formatMoney, ensurePlatformPipeline } from '@/lib/crm/pipeline'
 import { loadRootSpaceId } from '@/lib/spaces/store'
-import { PipelineBoard } from '../pipeline-board'
+import { DealsBoard } from '../pipeline-board'
+import { createDeal, moveDeal } from '../actions'
 
 // The platform Pipeline (renamed from Deals). ONE operator pipeline for the platform team's own growth
 // motion: upselling members onto a Business Space, and turning members into donors. The board keeps the
@@ -34,7 +35,7 @@ export default async function PipelinePage() {
       title="Pipeline"
       eyebrow="CRM"
       icon={GitBranch}
-      description="Members worth an upsell onto a Business Space, and members you are asking to give. Move a card forward as it advances, or start a new one."
+      description="Members worth an upsell onto a Business Space, and members you are asking to give. Move a deal forward as it advances, or start a new one."
       width="wide"
     >
       <AdminSection>
@@ -61,23 +62,34 @@ export default async function PipelinePage() {
             label="Open value"
             value={formatMoney(metrics.openValue)}
             icon={CircleDollarSign}
-            detail={`${metrics.openCount} open ${metrics.openCount === 1 ? 'card' : 'cards'}`}
+            detail={`${metrics.openCount} open ${metrics.openCount === 1 ? 'deal' : 'deals'}`}
           />
         </div>
       </AdminSection>
 
       <AdminSection
         title="Board"
-        description="Filter by lane, move a card between stages, or open one for the full record."
+        description="Filter by lane, drag a deal between stages, or open one for the full record."
       >
         <div className="mb-3 flex justify-end">
-          <Button asChild size="sm">
+          {/* Add a deal on the board is the quick path; this is the full form, every field at once. */}
+          <Button asChild size="sm" variant="secondary">
             <Link href="/admin/crm/pipeline/new">
-              <Plus className="h-4 w-4" /> New card
+              <Plus className="h-4 w-4" /> New deal, full form
             </Link>
           </Button>
         </div>
-        <PipelineBoard stages={stages} deals={deals} />
+        {/* The one Deals board (SCAN-1406), the same one a Space's CRM Pipeline tab draws. The staff
+            actions re-check their own gate (requireCrm in ../actions.ts). */}
+        <DealsBoard
+          stages={stages}
+          deals={deals}
+          moveDeal={moveDeal}
+          addDeal={createDeal}
+          lanes
+          dealHrefBase="/admin/crm/pipeline"
+          editHrefs
+        />
       </AdminSection>
     </AdminTemplate>
   )

@@ -487,7 +487,14 @@ export async function moveSpaceDeal(slug: string, dealId: string, stageId: strin
  */
 export async function createSpaceDeal(
   slug: string,
-  input: { title: string; contactName?: string | null; value?: number | null; stageId?: string | null },
+  input: {
+    title: string
+    contactName?: string | null
+    value?: number | null
+    stageId?: string | null
+    /** The expected close day (YYYY-MM-DD, SCAN-1406). Anything else is dropped, never stored. */
+    expectedCloseDate?: string | null
+  },
 ): Promise<ActionResult<{ id: string }>> {
   const auth = await resolveStageManagerAccess(slug)
   if (!auth) return fail('You do not have permission to edit this pipeline.')
@@ -514,6 +521,10 @@ export async function createSpaceDeal(
         stage_id: stage.id,
         status: stage.kind,
         closed_at: stage.kind === 'open' ? null : now,
+        expected_close_date:
+          typeof input.expectedCloseDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.expectedCloseDate)
+            ? input.expectedCloseDate
+            : null,
         owner_id: caller?.id ?? null,
         created_by: caller?.id ?? null,
       })
