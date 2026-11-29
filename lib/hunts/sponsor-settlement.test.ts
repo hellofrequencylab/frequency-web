@@ -68,6 +68,7 @@ const paidInvoice = (extra: Row = {}) => ({ id: 'in_1', metadata: { hunt_sponsor
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_COMMERCE_ENABLED', 'on')
+  vi.stubEnv('HUNTS_SPONSORS_ENABLED', 'on')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   writes.length = 0
   reads.length = 0
@@ -132,6 +133,16 @@ describe('without the approval nothing happens', () => {
     const { settleSponsorMilestone } = await lib()
     expect(await settleSponsorMilestone('h1', NOW)).toEqual({ step: 'not_active' })
     expect(tables.hunt_sponsor_settlements).toEqual([])
+  })
+
+  it('FH-048T: with the sponsors switch off nothing new is frozen or invoiced, and money lines are still read', async () => {
+    vi.stubEnv('HUNTS_SPONSORS_ENABLED', '')
+    const { settleSponsorMilestone, huntsSponsorPass, sponsorMoneyLines } = await lib()
+    expect(await settleSponsorMilestone('h1', NOW)).toEqual({ step: 'switch_off' })
+    expect(await huntsSponsorPass(50, NOW)).toBeNull()
+    expect(writes).toEqual([])
+    // The payment side reads HUNTS_COMMERCE_ENABLED alone, so it does not go dark with the expansion.
+    expect(await sponsorMoneyLines('h1', 0)).not.toBeNull()
   })
 
   it('reads and writes nothing while the commerce switch is off', async () => {

@@ -7,13 +7,13 @@ import { huntSwitchOn } from '@/lib/hunts/flags'
 import { invitePartner, respondAsSteward, revokePartner } from '@/lib/hunts/partner-store'
 
 // The partner actions (FH-029). Each one establishes the caller itself and refuses while
-// HUNTS_AUTHORING_ENABLED is off. A browser supplies only ids, a Space address and a handle, and reads back only a fixed code: who may
+// HUNTS_PARTNERS_ENABLED is off (FH-048T: its own switch, under HUNTS_AUTHORING_ENABLED). A browser supplies only ids, a Space address and a handle, and reads back only a fixed code: who may
 // answer for a venue, and who may run the Hunt, are read fresh inside lib/hunts/partner-store.ts.
 
 const UUID = /^[0-9a-f-]{36}$/i
 
 async function caller(...ids: string[]): Promise<string | null> {
-  if (!huntSwitchOn('authoring') || ids.some((id) => !UUID.test(id))) return null
+  if (!huntSwitchOn('partners') || ids.some((id) => !UUID.test(id))) return null
   return (await getCallerProfile())?.id ?? null
 }
 

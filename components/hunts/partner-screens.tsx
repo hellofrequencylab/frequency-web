@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Field, Input } from '@/components/ui/field'
 import type { OrganiserRefusal, PartnerListItem, StewardInviteView } from '@/lib/hunts/partner-store'
 import { stewardRefusalMessage, type StewardRefusal } from '@/lib/hunts/partners'
+import { PartnerTerms } from './partner-terms'
 import { invitePartnerAction, revokePartnerAction, stewardAnswerAction } from '@/app/(main)/hunts/partners/actions'
 
 // The bodies of the two partner screens (FH-029); each page composes the Focus shell around one.
@@ -136,7 +137,11 @@ export function HuntStewardInvite({ view, said }: { view: StewardInviteView; sai
               <li>Accepting lets your staff confirm visits and redeem rewards at your venue.</li>
               <li>You can withdraw at any time. New visits stop counting, and credit players already earned stays.</li>
             </ul>
-            {view.termsVersion && <p className="text-body-sm text-muted">Terms version {view.termsVersion.slice(0, 12)}</p>}
+            {canAccept ? (
+              <PartnerTerms version={view.termsVersion} />
+            ) : (
+              view.termsVersion && <p className="text-body-sm text-muted">Terms version {view.termsVersion.slice(0, 12)}</p>
+            )}
             {!view.termsApproved ? (
               <p className="text-body-sm text-text">The partner terms are not final yet, so this invite cannot be accepted today.</p>
             ) : !view.termsCurrent ? (

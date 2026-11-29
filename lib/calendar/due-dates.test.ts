@@ -34,3 +34,20 @@ describe('dueTaskToCalendarItem', () => {
     expect(item?.dealHref).toBeNull()
   })
 })
+
+describe('deal close dates on the To-dos layer (SCAN-1384)', () => {
+  it('paints a Close chip on the expected close day that opens the deal', async () => {
+    const { dealClosesInWindow } = await import('./due-dates')
+    const items = dealClosesInWindow(
+      [
+        { id: 'd1', title: 'Sunrise Yoga', expectedCloseDate: '2026-12-10', href: '/admin/crm/pipeline/d1' },
+        { id: 'd2', title: 'Out of window', expectedCloseDate: '2027-02-01', href: null },
+        { id: 'd3', title: 'Bad date', expectedCloseDate: 'soon', href: null },
+      ],
+      '2026-12-01',
+      '2027-01-01',
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ slug: 'close-d1', dayKey: '2026-12-10', timeLabel: 'Close', layer: 'todos', dealHref: '/admin/crm/pipeline/d1' })
+  })
+})
