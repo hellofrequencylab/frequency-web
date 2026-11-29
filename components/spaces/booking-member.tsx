@@ -49,14 +49,17 @@ export async function BookingMember({
   slug,
   ownerProfileId,
   serviceId = null,
+  startsAt = null,
 }: {
   spaceId: string
   slug: string
   ownerProfileId: string | null
   /** BOOK-013: a shared service link's id, preselected when it names an active service. */
   serviceId?: string | null
+  /** BOOK-022: a time a link offered (`?at=`), preselected while it is still open. */
+  startsAt?: string | null
 }) {
-  if (!(await getMyProfileId())) return <GuestBooking spaceId={spaceId} slug={slug} serviceId={serviceId} />
+  if (!(await getMyProfileId())) return <GuestBooking spaceId={spaceId} slug={slug} serviceId={serviceId} startsAt={startsAt} />
 
   const [slots, services] = await Promise.all([
     listOpenSlots(spaceId),
@@ -80,6 +83,7 @@ export async function BookingMember({
           timezone={timezone}
           depositsLive={depositsLive}
           initialServiceId={serviceId}
+          initialStartsAt={startsAt}
         />
       </>
     )
@@ -137,7 +141,7 @@ export async function BookingMember({
   return (
     <>
       <BookingMine spaceId={spaceId} />
-      <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} />
+      <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} initialStartsAt={startsAt} />
     </>
   )
 }
@@ -148,10 +152,12 @@ async function GuestBooking({
   spaceId,
   slug,
   serviceId,
+  startsAt,
 }: {
   spaceId: string
   slug: string
   serviceId: string | null
+  startsAt: string | null
 }) {
   const visible = await getVisibleSpaceBySlug(slug, null)
   if (!visible || visible.id !== spaceId) {
@@ -174,6 +180,7 @@ async function GuestBooking({
         timezone={setup.timezone}
         guest={guest}
         initialServiceId={serviceId}
+        initialStartsAt={startsAt}
       />
     )
   }
@@ -188,5 +195,5 @@ async function GuestBooking({
       />
     )
   }
-  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={setup.timezone} guest={guest} />
+  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={setup.timezone} guest={guest} initialStartsAt={startsAt} />
 }

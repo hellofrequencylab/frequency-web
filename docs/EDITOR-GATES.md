@@ -74,10 +74,22 @@ and byte-preserving authored content/style bags on placed and benched nodes. The
 contains synthetic field markers rather than tenant values; its seven dropped email-template shapes
 remain explicitly archived. Recapture requires the manifest hash, date and reason to change together.
 
-This bounded gate does not prove the legacy save path, exact raw legacy document roundtrip, Puck
-documents, registry up/down migrations, or all D0-D7 below. In particular D4 still exposes loss in the
-legacy dedupe writer, and E1 has not supplied D6 migrations. Those remain subsequent program work;
-passing this gate does not close E0.
+A second arm (PROG-E0D) runs the save path. Each pinned document, in its stored legacy shape, goes
+through the real write guard, is serialized, read back by `parseEntityLayout` and saved again, once
+through the node writer (`sanitizeNodeLayout`) and once through the legacy type-keyed writer
+(`sanitizeEntityLayout`). It fails when the second save is not byte-identical to the first, when a
+placed or benched node is lost or re-minted, when a benched block loses a bag, when an unknown type
+changes under the node writer, or when an authored bag already in the writer's canonical form does
+not come back byte for byte. A third pinned fixture, `legacy-benched-authored.json`, carries
+type-valid authored values for that last comparison, because the census holds synthetic markers the
+field sanitizers rewrite. The legacy writer still deletes a type the registry does not know, with
+its bags: that loss is listed in `LEGACY_WRITER_QUARANTINE`, printed on every run, and the arm fails
+on a drop that is not listed and on a listed drop that no longer happens.
+
+The gate does not prove Puck documents (`lib/page-editor` has a `.tsx` registry, a types-only
+census and no sanitize step on its save path, so it needs its own gate), a database round trip
+(jsonb reorders keys), registry up/down migrations, or all D0-D7 below. E1 has not supplied D6
+migrations. Those remain subsequent program work; passing this gate does not close E0.
 
 
 **Invariant:** a document that goes into the registry comes back out identical, including the parts
