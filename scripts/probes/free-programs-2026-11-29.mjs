@@ -14,7 +14,7 @@ const code = (p) =>
 const PROBES = {
   // Joining a Space's free Journey or adopting its Practice asks "Let this Space keep in touch?", and
   // a yes makes the person that Space's contact with a permission record.
-  'LIVE-2570': () => {
+  'LIVE-2590': () => {
     const f = []
     const journeyAction = code('app/(main)/journeys/actions.ts')
     const practiceAction = code('app/(main)/practices/actions.ts')
@@ -28,7 +28,7 @@ const PROBES = {
   },
   // People completing a Space's free Practices and Journeys is an earned standing signal, written
   // nightly, and paid programs never count.
-  'LIVE-2571': () => {
+  'LIVE-2591': () => {
     const f = []
     const standing = code('lib/spaces/standing.ts')
     const rollup = code('lib/spaces/standing-rollup.ts')

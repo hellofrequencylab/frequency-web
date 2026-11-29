@@ -592,7 +592,7 @@ export function EnrollCta({
   buyControl?: React.ReactNode
   /** LIVE-411: this Journey is for one Space membership. Hide the till until they join. */
   tierGate?: { reason: string; href: string | null } | null
-  /** LIVE-2570: the Space's name when this free Journey should ask "Let this Space keep in touch?".
+  /** LIVE-2590: the Space's name when this free Journey should ask "Let this Space keep in touch?".
    *  Absent = no question. The box starts unticked: a yes is only ever the person's own. */
   keepInTouch?: string | null
 }) {
@@ -756,7 +756,7 @@ export function AtAGlanceCard({
   /** The till, forwarded to the rail's EnrollCta. See the prop's note on EnrollCta. */
   buyControl?: React.ReactNode
   tierGate?: { reason: string; href: string | null } | null
-  /** LIVE-2570: forwarded to the rail's EnrollCta. See the prop's note there. */
+  /** LIVE-2590: forwarded to the rail's EnrollCta. See the prop's note there. */
   keepInTouch?: string | null
 }) {
   const time = formatMinutes(facts.totalMinutes)

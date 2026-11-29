@@ -63,7 +63,7 @@ const { recordInteraction } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/crm/interactions', () => ({ recordContactInteraction: recordInteraction }))
 
-// LIVE-2570: the keep-in-touch yes writes a permission record and checks suppression. Both are spied
+// LIVE-2590: the keep-in-touch yes writes a permission record and checks suppression. Both are spied
 // here so the test can read what was recorded; nothing else in this file reaches either.
 const { recordConsent, suppressed } = vi.hoisted(() => ({
   recordConsent: vi.fn(async (_input: Record<string, unknown>) => true),
@@ -87,7 +87,7 @@ describe('door taxonomy', () => {
       'share_back',
       'contact_form',
       'website_booking',
-      // LIVE-2570 (owner ruling 2026-11-29): a Space's free Journey or Practice asks to keep in touch.
+      // LIVE-2590 (owner ruling 2026-11-29): a Space's free Journey or Practice asks to keep in touch.
       'free_program',
     ])
     for (const d of LEAD_DOORS) expect(isLeadDoor(d)).toBe(true)
@@ -366,10 +366,10 @@ describe('acceptWarmIntro flips the lead mailable + logs the accept', () => {
   })
 })
 
-// LIVE-2570 (owner ruling 2026-11-29): joining a Space's free Journey or adopting its free Practice asks
+// LIVE-2590 (owner ruling 2026-11-29): joining a Space's free Journey or adopting its free Practice asks
 // one question, "Let this Space keep in touch?". A yes makes the person that Space's contact, with a
 // permission record. Permission first: the program alone never does it, and a no for good stays a no.
-describe('free program keep-in-touch (LIVE-2570)', () => {
+describe('free program keep-in-touch (LIVE-2590)', () => {
   beforeEach(() => {
     chains.length = 0
     recordConsent.mockClear()

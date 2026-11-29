@@ -19,7 +19,7 @@ export const CONSENT_WORDING = {
     'Hear from Daniel. A few notes a month on Circles, practices, and events. Unsubscribe any time, one click. [Confirm subscription]',
   import_attestation:
     'The list owner confirmed that everyone on this imported list agreed to get email from them.',
-  // LIVE-2570: the one question a free Journey or Practice asks. The caller passes the exact words
+  // LIVE-2590: the one question a free Journey or Practice asks. The caller passes the exact words
   // with the Space's name filled in (keepInTouchQuestion in lib/crm/lead-capture.ts).
   free_program_keep_in_touch: 'Let this Space keep in touch?',
 } as const

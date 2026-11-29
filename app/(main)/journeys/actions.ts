@@ -90,7 +90,7 @@ export async function adoptPlanAction(formData: FormData) {
   const gate = await checkFreeEnrol(planId, profileId, { isOwner: meta.author_id === profileId })
   if (!gate.ok) return
   await adoptPlan(profileId, planId)
-  // LIVE-2570: the one question on a Space's free Journey. Only a tick the person made, and only after
+  // LIVE-2590: the one question on a Space's free Journey. Only a tick the person made, and only after
   // the join landed; the helper re-reads the Space and the enrolment rather than trusting the form.
   if (formData.get('keepInTouch') === 'yes' && meta.author_id !== profileId) {
     const slug = String(formData.get('slug') ?? '')

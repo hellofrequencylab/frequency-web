@@ -59,7 +59,7 @@ export const LEAD_DOORS = [
   'contact_form',
   // LIVE-835: a guest booked a time on the Space's own website.
   'website_booking',
-  // LIVE-2570: a member joined a Space's free Journey or adopted its free Practice and said yes to
+  // LIVE-2590: a member joined a Space's free Journey or adopted its free Practice and said yes to
   // "Let this Space keep in touch?".
   'free_program',
 ] as const
@@ -118,7 +118,7 @@ export function isMailableDoor(door: LeadDoor, opts: DoorConsentOpts = {}): bool
   if (door === 'contact_form') return !!opts.optedIn
   // A website booking (LIVE-835) carries a "Keep me posted" box: booking a time is not asking for mail.
   if (door === 'website_booking') return !!opts.optedIn
-  // A free Journey or Practice (LIVE-2570) asks one question, "Let this Space keep in touch?". Taking
+  // A free Journey or Practice (LIVE-2590) asks one question, "Let this Space keep in touch?". Taking
   // the program is not asking for mail, so only the yes makes the contact mailable.
   if (door === 'free_program') return !!opts.optedIn
   // event + share_back are never mailable on capture alone.
@@ -869,11 +869,11 @@ export async function ensureSpaceMemberContact(spaceId: string, profileId: strin
   }
 }
 
-/** Which free program the yes came from (LIVE-2570). */
+/** Which free program the yes came from (LIVE-2590). */
 export type FreeProgramKind = 'journey' | 'practice'
 
 /**
- * PURE: should a free program ASK "Let this Space keep in touch?" of this person (LIVE-2570)?
+ * PURE: should a free program ASK "Let this Space keep in touch?" of this person (LIVE-2590)?
  * Ask only when there is a real (non-root) Space behind the program, the viewer is not the one who
  * runs it, and the person's contact in that Space is not already decided: a 'subscribed' contact has
  * said yes, and an 'unsubscribed' or suppressed one said no for good, which a fresh tick must never undo.
@@ -928,7 +928,7 @@ export async function keepInTouchAsk(spaceId: string | null, profileId: string |
 }
 
 /**
- * A YES TO "Let this Space keep in touch?" on a free Journey or Practice (LIVE-2570). Makes the person
+ * A YES TO "Let this Space keep in touch?" on a free Journey or Practice (LIVE-2590). Makes the person
  * that Space's contact, mailable, with a permission record (contact_consents, EMAIL-085) holding the
  * exact question they saw, where, and when.
  *

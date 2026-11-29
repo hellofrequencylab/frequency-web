@@ -1,4 +1,4 @@
-// LIVE-2570: the server half of "Let this Space keep in touch?" on a Space's free Journey or Practice.
+// LIVE-2590: the server half of "Let this Space keep in touch?" on a Space's free Journey or Practice.
 //
 // The join or adopt action calls one of these AFTER its own write landed, and only when the person
 // ticked the box. Neither trusts the page for anything but the tick: the Space, the title, and whether

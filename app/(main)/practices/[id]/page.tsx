@@ -120,7 +120,7 @@ export default async function PracticeDetailPage({ params }: Params) {
     // with none falls to the operator's /practices Settings image, then to the section's
     // `placeholder` tail — the empty slot a manager can fill from the Settings drawer below.
     resolveDetailHero(`/practices/${id}`, { entityImage: practice.header_image }),
-    // LIVE-2570: a Space's Practice asks "Let this Space keep in touch?" in the Adopt panel.
+    // LIVE-2590: a Space's Practice asks "Let this Space keep in touch?" in the Adopt panel.
     isOwner ? Promise.resolve(null) : practiceKeepInTouchAsk(practice.id, profileId),
   ])
   // The Edit-practice affordance opens the in-place Settings drawer. Show it to a

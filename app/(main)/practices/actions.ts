@@ -158,7 +158,7 @@ export async function adoptPracticeAction(
     termWeeks: opts?.termWeeks ?? null,
     ...(opts && 'cue' in opts ? { cue: opts.cue } : {}),
   })
-  // LIVE-2570: "Let this Space keep in touch?" on a Space's Practice. Only the person's own tick; the
+  // LIVE-2590: "Let this Space keep in touch?" on a Space's Practice. Only the person's own tick; the
   // helper re-reads the Space and confirms the adopt landed.
   if (opts?.keepInTouch === true) await keepInTouchAfterPractice(practiceId, profileId, `/practices/${practiceId}`)
   revalidatePath('/practices')

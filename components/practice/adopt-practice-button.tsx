@@ -33,7 +33,7 @@ export function AdoptPracticeButton({
   practiceId: string
   adopted: boolean
   fullWidth?: boolean
-  /** LIVE-2570: the Space's name when adopting this Space's Practice should ask "Let this Space keep
+  /** LIVE-2590: the Space's name when adopting this Space's Practice should ask "Let this Space keep
    *  in touch?". Absent = no question. Starts unticked: a yes is only ever the person's own. */
   keepInTouch?: string | null
 }) {
