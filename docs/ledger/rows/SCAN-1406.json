@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1406",
+  "title": "The Space and the Console draw one Deals board",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "modules/crm/components/space-pipeline-board.tsx",
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+  },
+  "detail": "FOUND 2026-11-29: the admin board (app/(main)/admin/crm/pipeline-board.tsx) and the Space board (modules/crm/components/space-pipeline-board.tsx) are built separately over the same CRM engine, and the Space one is read-only. Fix: one DealsBoard component used by both, with drag, add deal and stage moves where the viewer may edit.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1406",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
