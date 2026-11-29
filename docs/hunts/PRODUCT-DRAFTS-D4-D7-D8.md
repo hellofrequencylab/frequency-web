@@ -12,6 +12,8 @@ Status is the ledger. These three rows need a human with legal, privacy or finan
 - **Player area** shows consent history, withdrawal, and data access and deletion intake.
 - **Needs a human:** jurisdiction and exact retention periods, California privacy and email-rule review, and the adults-only versus youth policy.
 
+Approved by the owner as drafted on 2026-11-29: see [CONTACT-POLICY.md](CONTACT-POLICY.md). The points under "Needs a human" are still open (FH-023S).
+
 ## D7 one-seller funds flow (FH-035, Finance and legal)
 
 - **One accountable seller** for the first paid pilot, selling an Experience Pass as a tier on a canonical Event ticket. Destination charges through the existing ticket and Stripe path; no new money rail.
