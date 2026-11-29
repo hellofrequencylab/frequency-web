@@ -65,16 +65,16 @@ insert into public.event_tickets (id, event_id, buyer_profile_id, ticket_type_id
   ('00000000-0000-4000-a131-0000000000c6', '00000000-0000-4000-a131-0000000000e1', '00000000-0000-4000-a131-000000000006', null, 1, 4400, 'refunded', now(), now());
 
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'finisher', 'key-fh031u-01', 'hash-fh031u-01'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'finisher', 'key-fh031u-01', 'hash-fh031u-request-01'))->>'result',
   'not_admitted', 'a finished player with no seat at the finale Event is not_admitted, even with a seat at another Event');
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000003', '00000000-0000-4000-a131-0000000000d3', 'finisher', 'key-fh031u-02', 'hash-fh031u-02'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000003', '00000000-0000-4000-a131-0000000000d3', 'finisher', 'key-fh031u-02', 'hash-fh031u-request-02'))->>'result',
   'not_admitted', 'a request the host has not answered is not a seat');
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000004', '00000000-0000-4000-a131-0000000000d4', 'finisher', 'key-fh031u-03', 'hash-fh031u-03'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000004', '00000000-0000-4000-a131-0000000000d4', 'finisher', 'key-fh031u-03', 'hash-fh031u-request-03'))->>'result',
   'not_admitted', 'a waitlist place is not a seat');
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000006', '00000000-0000-4000-a131-0000000000d6', 'finisher', 'key-fh031u-04', 'hash-fh031u-04'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000006', '00000000-0000-4000-a131-0000000000d6', 'finisher', 'key-fh031u-04', 'hash-fh031u-request-04'))->>'result',
   'not_admitted', 'a refunded ticket is not a seat');
 select is((select count(*)::int from public.hunt_reward_grants where hunt_id = '00000000-0000-4000-a131-0000000000a1'), 0,
   'a refusal writes no grant');
@@ -84,22 +84,22 @@ select is((select count(*)::int from public.hunt_command_keys where idempotency_
   'and stores no command key, so a player who gets a seat later can ask again');
 
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000001', '00000000-0000-4000-a131-0000000000d1', 'finisher', 'key-fh031u-05', 'hash-fh031u-05'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000001', '00000000-0000-4000-a131-0000000000d1', 'finisher', 'key-fh031u-05', 'hash-fh031u-request-05'))->>'result',
   'granted', 'a going RSVP the host has approved is a seat');
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000005', '00000000-0000-4000-a131-0000000000d5', 'finisher', 'key-fh031u-06', 'hash-fh031u-06'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000005', '00000000-0000-4000-a131-0000000000d5', 'finisher', 'key-fh031u-06', 'hash-fh031u-request-06'))->>'result',
   'granted', 'a succeeded ticket that was not refunded is a seat');
 
 -- A reward earned by a named stop is not a completion reward: no seat is asked for.
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'stop-one', 'key-fh031u-07', 'hash-fh031u-07'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'stop-one', 'key-fh031u-07', 'hash-fh031u-request-07'))->>'result',
   'granted', 'a reward for a named stop does not need a seat');
 
 -- The player with no seat gets one, then asks again and is granted.
 insert into public.event_rsvps (event_id, profile_id, status, approval_status) values
   ('00000000-0000-4000-a131-0000000000e1', '00000000-0000-4000-a131-000000000002', 'going', 'none');
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'finisher', 'key-fh031u-01', 'hash-fh031u-01'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000002', '00000000-0000-4000-a131-0000000000d2', 'finisher', 'key-fh031u-01', 'hash-fh031u-request-01'))->>'result',
   'granted', 'the same request succeeds once the Event admits the player');
 
 -- A cancelled Event has no finale: nobody new is granted, seat or not.
@@ -107,7 +107,7 @@ update public.event_rsvps set approval_status = 'approved'
  where event_id = '00000000-0000-4000-a131-0000000000e1' and profile_id = '00000000-0000-4000-a131-000000000003';
 update public.events set is_cancelled = true where id = '00000000-0000-4000-a131-0000000000e1';
 select is(
-  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000003', '00000000-0000-4000-a131-0000000000d3', 'finisher', 'key-fh031u-08', 'hash-fh031u-08'))->>'result',
+  (public.hunt_reward_grant('00000000-0000-4000-a131-000000000003', '00000000-0000-4000-a131-0000000000d3', 'finisher', 'key-fh031u-08', 'hash-fh031u-request-08'))->>'result',
   'not_admitted', 'a cancelled Event admits nobody');
 select is((select granted_count from public.hunt_rewards where id = '00000000-0000-4000-a131-0000000000f1'), 3,
   'three units went to the three admitted players');
