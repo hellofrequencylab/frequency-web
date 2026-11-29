@@ -47,6 +47,8 @@ export interface GuestTicket {
   qty: number
   amountCents: number
   currency: string
+  /** A host gave this ticket (LIVE-2571): no money in it, so it is taken back, never refunded. */
+  comped?: boolean
 }
 
 interface RsvpRow {
@@ -72,6 +74,7 @@ interface TicketRow {
   currency: string | null
   guest_email: string | null
   attended_at: string | null
+  comped_at: string | null
   created_at: string
   buyer: { id: string; display_name: string; handle: string; avatar_url: string | null } | null
 }
@@ -97,7 +100,7 @@ export async function loadRoster(eventId: string): Promise<ManageGuest[]> {
     admin
       .from('event_tickets')
       .select(
-        'id, buyer_profile_id, ticket_type_id, qty, amount_cents, currency, guest_email, attended_at, created_at, buyer:profiles!buyer_profile_id ( id, display_name, handle, avatar_url )',
+        'id, buyer_profile_id, ticket_type_id, qty, amount_cents, currency, guest_email, attended_at, comped_at, created_at, buyer:profiles!buyer_profile_id ( id, display_name, handle, avatar_url )',
       )
       .eq('event_id', eventId)
       .eq('status', 'succeeded')
@@ -113,6 +116,7 @@ export async function loadRoster(eventId: string): Promise<ManageGuest[]> {
     qty: Math.max(1, Number(t.qty) || 1),
     amountCents: Number(t.amount_cents) || 0,
     currency: t.currency ?? 'usd',
+    comped: t.comped_at != null,
   })
   // A member's tickets, keyed by profile, so an RSVP row can carry the ticket its holder bought.
   const ticketByProfile = new Map<string, GuestTicket>()

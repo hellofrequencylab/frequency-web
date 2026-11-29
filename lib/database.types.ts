@@ -6175,6 +6175,8 @@ export type Database = {
           attended_by: string | null
           attribution_ref: string | null
           buyer_profile_id: string | null
+          comped_at: string | null
+          comped_by: string | null
           created_at: string
           currency: string
           entity_id: string
@@ -6183,6 +6185,8 @@ export type Database = {
           hunt_pass: Json | null
           id: string
           order_source: string | null
+          paid_by_email: string | null
+          paid_by_profile_id: string | null
           payment_processing_at: string | null
           platform_fee_cents: number
           qty: number
@@ -6196,6 +6200,8 @@ export type Database = {
           succeeded_at: string | null
           take_rate_bps: number | null
           ticket_type_id: string | null
+          transferred_at: string | null
+          transferred_by: string | null
         }
         Insert: {
           amount_cents: number
@@ -6203,6 +6209,8 @@ export type Database = {
           attended_by?: string | null
           attribution_ref?: string | null
           buyer_profile_id?: string | null
+          comped_at?: string | null
+          comped_by?: string | null
           created_at?: string
           currency?: string
           entity_id?: string
@@ -6211,6 +6219,8 @@ export type Database = {
           hunt_pass?: Json | null
           id?: string
           order_source?: string | null
+          paid_by_email?: string | null
+          paid_by_profile_id?: string | null
           payment_processing_at?: string | null
           platform_fee_cents?: number
           qty?: number
@@ -6224,6 +6234,8 @@ export type Database = {
           succeeded_at?: string | null
           take_rate_bps?: number | null
           ticket_type_id?: string | null
+          transferred_at?: string | null
+          transferred_by?: string | null
         }
         Update: {
           amount_cents?: number
@@ -6231,6 +6243,8 @@ export type Database = {
           attended_by?: string | null
           attribution_ref?: string | null
           buyer_profile_id?: string | null
+          comped_at?: string | null
+          comped_by?: string | null
           created_at?: string
           currency?: string
           entity_id?: string
@@ -6239,6 +6253,8 @@ export type Database = {
           hunt_pass?: Json | null
           id?: string
           order_source?: string | null
+          paid_by_email?: string | null
+          paid_by_profile_id?: string | null
           payment_processing_at?: string | null
           platform_fee_cents?: number
           qty?: number
@@ -6252,6 +6268,8 @@ export type Database = {
           succeeded_at?: string | null
           take_rate_bps?: number | null
           ticket_type_id?: string | null
+          transferred_at?: string | null
+          transferred_by?: string | null
         }
         Relationships: [
           {
@@ -23684,6 +23702,16 @@ export type Database = {
           unit_label: string
         }[]
       }
+      comp_ticket_atomic: {
+        Args: {
+          _by: string
+          _email: string
+          _event_id: string
+          _qty: number
+          _tier_id: string
+        }
+        Returns: Json
+      }
       confirm_paid_commerce_booking: {
         Args: { _order: string }
         Returns: boolean
@@ -25036,6 +25064,10 @@ export type Database = {
         Args: { _order: string; _token: string }
         Returns: undefined
       }
+      release_comp_ticket: {
+        Args: { _event_id: string; _ticket_id: string }
+        Returns: boolean
+      }
       release_guest_seat: { Args: { p_token: string }; Returns: string }
       remove_item_comment: { Args: { p_comment_id: string }; Returns: boolean }
       remove_plan_comment: { Args: { p_comment_id: string }; Returns: boolean }
@@ -25869,6 +25901,10 @@ export type Database = {
       st_wrapx: {
         Args: { geom: unknown; move: number; wrap: number }
         Returns: unknown
+      }
+      transfer_ticket_atomic: {
+        Args: { _by: string; _email: string; _event_id: string; _ticket_id: string }
+        Returns: Json
       }
       transition_space_plan_stage: {
         Args: { p_plan_id: string; p_space_id: string; p_stage: string }
