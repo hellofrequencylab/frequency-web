@@ -28,6 +28,18 @@ The [build backlog](../BUILD-BACKLOG.json) is the status record. Use `pnpm ledge
 | Legacy QR | `20260605010000_qr_codes_dynamic_links.sql` and `20260605030001_qr_campaign_challenges.sql`. | Source references. No real QR scan was made for this pin because the legacy GET can record an event. |
 | New Hunts | `20270346031000_hunts_schema.sql`, `20270346032000_hunt_runs.sql`, `20270346036000_hunt_outbox.sql` and `20270346037000_hunt_claim_apply.sql`. | The [dated outbox checkpoint](https://github.com/hellofrequencylab/frequency-web/issues/4306#issuecomment-6770923613) observed migration `20270346036000` and its tables and lease function in Frequency Community. The [claim checkpoint](https://github.com/hellofrequencylab/frequency-web/issues/4306#issuecomment-6772601615) later observed `20270346037000` and `public.hunt_claim_apply`. No migration replay or claim was run for this pin. |
 
+### Held-claim migration 20270346053000 (FH-020W)
+
+Read on November 29, 2026. Each line says what was observed and what it does not show.
+
+| Evidence | Observation | What it proves |
+|---|---|---|
+| Exact-head database run | [db-tests run 43771485798](https://github.com/hellofrequencylab/frequency-web/actions/runs/43771485798), a `workflow_dispatch` on `46705192dd8bc89ad56e2a727573545c49fc13a1`, the final head of [#5004](https://github.com/hellofrequencylab/frequency-web/pull/5004). It passed on November 15: "Start local Supabase (applies all migrations)", "Run pgTAP RLS/RPC tests", "Refuse an unstated permanent skip in the TAP output", "Real local service, anon and authenticated Launch API acceptance" and "Always destroy dispatched staging containers and volumes". Its `migration-readiness` job also passed. | The full replay, the pgTAP suite including `supabase/tests/hunt_claim_hold.test.sql`, and the real API acceptance step ran green on the exact reviewed head. |
+| Merge | #5004 merged on November 16 at 00:07 UTC after its registration (#5005). The file on main still hashes to `c6aab04916aa60d60c4868c4013b2fd829818b42eaf7dbc8eb9952d083d8845d`, the registered value. | The bytes on main are the bytes that were reviewed and replayed. |
+| Production ledger | Frequency Community lists version `20270346053000`, name `hunt_claim_hold`, and `20270346052000`, name `hunt_claim_progress_guard`. The live `public.hunt_claim_apply` contains the `hold_for_review` branch. | The migration is recorded as applied and its behaviour is present. A later migration, `20270346081000`, replaced the same function, so the live body cannot be compared byte for byte with this file alone. |
+| Ledger parity | The ledger holds 949 rows and main at `f53f44de266fb261ccbfa38f3833c3d3d246d168` holds 949 migration files. The sorted `version_name` lists are identical (same md5, `17fa1f663648c31583bcb5f539df72ff`). | Every migration on main is in the ledger and nothing else is. This was a direct read of the ledger table compared by hand, not `pnpm check:migrations` run with a database. |
+| Not observed | Who applied the migration and when. The ledger row carries no author and no time. | The apply sequence rests on the owner's statement, which is ledger row FH-020X. |
+
 FH-002 uses this baseline to reproduce interruption and retry outcomes in isolation. Keep production payment, signed-in check-in, device and field acceptance with their existing owners and gates.
 
 ## Legacy seams in isolation
