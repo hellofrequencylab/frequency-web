@@ -17,6 +17,8 @@ const mystery = { stop: 3, mystery: true, question: 'What is painted on the door
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_AUTHORING_ENABLED', 'on')
+  vi.stubEnv('HUNTS_CLAIMS_ENABLED', 'on')
+  vi.stubEnv('HUNTS_BRANCHES_ENABLED', 'on')
   mocks.getCallerProfile.mockResolvedValue({ id: 'author-1' })
   mocks.loadChallenges.mockResolvedValue([])
   mocks.saveChallenges.mockResolvedValue({ applied: true, revision: 8 })
@@ -55,6 +57,10 @@ describe('saveChallengesAction (FH-042S)', () => {
     vi.stubEnv('HUNTS_AUTHORING_ENABLED', '')
     expect('error' in (await saveChallengesAction({ huntId: HUNT, baseRevision: 7, challenges: [] }))).toBe(true)
     vi.stubEnv('HUNTS_AUTHORING_ENABLED', 'on')
+    // FH-048T: forks and Mysteries have a switch of their own; authoring on is not enough.
+    vi.stubEnv('HUNTS_BRANCHES_ENABLED', '')
+    expect(await saveChallengesAction({ huntId: HUNT, baseRevision: 7, challenges: [] })).toEqual({ error: 'Forks and Mysteries are not open yet.' })
+    vi.stubEnv('HUNTS_BRANCHES_ENABLED', 'on')
     mocks.getCallerProfile.mockResolvedValueOnce(null)
     expect('error' in (await saveChallengesAction({ huntId: HUNT, baseRevision: 7, challenges: [] }))).toBe(true)
     mocks.loadChallenges.mockResolvedValueOnce(null)

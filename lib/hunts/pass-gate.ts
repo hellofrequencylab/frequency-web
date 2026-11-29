@@ -95,7 +95,11 @@ export async function resolvePassCheckout(
       // The ticket path owns the sales window and the active flag and refuses first; the pass adds the rest.
       salesOpen: true,
     }
-    const out = resolvePurchase(binding, canonical, { eventId: input.eventId, ticketTypeId: input.ticketTypeId, qty: input.qty }, await commerceSalesOpen())
+    // FH-048T: HUNTS_PASSES_ENABLED is the passes' own switch. Off (with commerce on), a bound tier is
+    // refused exactly as the sales pause refuses it, an ordinary ticket still sells, and refunds, disputes
+    // and the finance view (which read HUNTS_COMMERCE_ENABLED alone) go on.
+    const salesOpen = huntSwitchOn('passes') && (await commerceSalesOpen())
+    const out = resolvePurchase(binding, canonical, { eventId: input.eventId, ticketTypeId: input.ticketTypeId, qty: input.qty }, salesOpen)
     return out.ok ? { purchase: out } : { refusal: passRefusalMessage(out.reason) }
   } catch (err) {
     console.error('[hunts-commerce] pass gate could not read; selling as a normal ticket', err)

@@ -31,6 +31,7 @@ import {
   setSpaceAvailability as setSpaceAvailabilityImpl,
   setSpaceServiceTypes as setSpaceServiceTypesImpl,
   setSpaceSchedule as setSpaceScheduleImpl,
+  setBookingFollowUp as setBookingFollowUpImpl,
   listOpenSlots as listOpenSlotsImpl,
   createBooking as createBookingImpl,
   rescheduleBooking as rescheduleBookingImpl,
@@ -71,6 +72,14 @@ export async function setSpaceSchedule(
   input: ScheduleInput,
 ): Promise<ActionResult> {
   return setSpaceScheduleImpl(spaceId, input)
+}
+
+/** Save whether a thank-you follows a session, and the owner's own line (BOOK-020). canEditProfile. */
+export async function setBookingFollowUp(
+  spaceId: string,
+  input: { enabled: boolean; note: string },
+): Promise<ActionResult> {
+  return setBookingFollowUpImpl(spaceId, input)
 }
 
 /** The open slots for a chosen service (P1), so the client service picker can load times per service

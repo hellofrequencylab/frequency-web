@@ -62,6 +62,7 @@ const mission = (mission_key: string, extra: Row = {}) => ({ version_id: 'v-1', 
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', '1')
+  vi.stubEnv('HUNTS_BRANCHES_ENABLED', '1')
   vi.stubEnv('HUNTS_PROOF_SECRET', 'test-proof-secret')
   rpc.mockImplementation(fakeClaimApply)
   Object.assign(tables, {
@@ -145,6 +146,15 @@ describe('a Mystery answer at the claim door', () => {
     expect(await claim('riddle')).toEqual({ ok: false, reason: 'answer_required' })
     expect(await claim('riddle', '   ')).toEqual({ ok: false, reason: 'answer_required' })
     expect(attempts()).toHaveLength(0)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('FH-048T: with the branches switch off no guess is judged, recorded or spent', async () => {
+    vi.stubEnv('HUNTS_BRANCHES_ENABLED', '')
+    credit('river')
+    expect(await claim('riddle', 'lighthouse')).toEqual({ ok: false, reason: 'disabled' })
+    expect(attempts()).toHaveLength(0)
+    expect(inserts).not.toHaveBeenCalled()
     expect(rpc).not.toHaveBeenCalled()
   })
 

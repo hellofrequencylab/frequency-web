@@ -9,7 +9,7 @@ import { sendRawSms } from '@/lib/comms/sms-send'
 import { recordContactInteraction } from '@/lib/crm/interactions'
 import type { SendCategory } from '@/lib/comms/send-gate'
 import { RESEARCH_JOB_KIND, researchHandler } from '@/lib/importer/queue'
-import { BOOKING_REMINDER_KIND, runBookingReminder } from '@/lib/spaces/booking-notify'
+import { BOOKING_FOLLOW_UP_KIND, BOOKING_REMINDER_KIND, runBookingFollowUp, runBookingReminder } from '@/lib/spaces/booking-notify'
 import { SPACE_CAMPAIGN_EMAIL_KIND, runSpaceCampaignEmail } from '@/lib/spaces/email'
 import { TICKET_REFUND_KIND, runTicketRefund } from '@/lib/events/cancellation'
 import { INAPP_JOB_KIND, runHubLadder, runInappNotification } from '@/lib/notifications/inapp'
@@ -23,6 +23,9 @@ export const queueHandlers: Record<string, JobHandler> = {
   // 1:1 booking reminder (ADR-605 P3). Idempotent: re-reads the booking and no-ops unless it is still
   // confirmed and in the future, so a cancel / reschedule needs no job surgery.
   [BOOKING_REMINDER_KIND]: runBookingReminder,
+  // The follow-up after a session (BOOK-020). Idempotent the same way: re-reads the booking, and the
+  // lifecycle cap's dedupe key refuses a second send.
+  [BOOKING_FOLLOW_UP_KIND]: runBookingFollowUp,
   // Smart Business Importer research run (harvest -> extract -> verify), a durable
   // background job (docs/BUSINESS-IMPORTER.md §6.2). Lands the intake in 'review' with a
   // verified, ledgered draft; a soft failure is recorded on the row's status.

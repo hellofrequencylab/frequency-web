@@ -26,7 +26,7 @@
 import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
-import { getSpaceById } from '@/lib/spaces/store'
+import { getSpaceById, patchSpacePreferences } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { isJanitor } from '@/lib/core/roles'
@@ -1756,6 +1756,27 @@ export async function setSpaceSchedule(spaceId: string, input: ScheduleInput): P
 }
 
 /**
+ * Save a Space's follow-up settings (BOOK-020): whether a thank-you goes out after a session, and the
+ * owner's own line. Same gate as the scheduling rules. Stored on the Space's preferences, this key only.
+ */
+export async function setBookingFollowUp(spaceId: string, input: { enabled: boolean; note: string }): Promise<ActionResult> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to change your follow-up.')
+
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('Space not found.')
+
+  const caps = await getSpaceCapabilities(space, profileId)
+  if (!caps.canEditProfile) return fail('You do not have permission to change the follow-up for this space.')
+  if (!spaceFunctionAccess(space, 'availability', caps.role))
+    return fail('Availability is not turned on for this space, or your role cannot use it.')
+
+  const { followUpPreferencesPatch } = await import('@/lib/spaces/booking-follow-up')
+  const saved = await patchSpacePreferences(spaceId, followUpPreferencesPatch(input))
+  return saved ? ok() : fail('Could not save your follow-up. Try again.')
+}
+
+/**
  * Book an open slot. Any authenticated member (resolved via getMyProfileId). The server is the
  * authority: it re-validates that `startsAtISO` is a real, still-future slot WITHIN the Space's
  * published availability, then inserts a confirmed booking. The partial unique index is the final
@@ -2282,7 +2303,7 @@ export async function afterBookingPlaced(
   },
   placed: PlacedBooking,
 ): Promise<void> {
-  const { notifyBookingConfirmed, scheduleBookingReminder } = await import('@/lib/spaces/booking-notify')
+  const { notifyBookingConfirmed, scheduleBookingReminder, scheduleBookingFollowUp } = await import('@/lib/spaces/booking-notify')
   const booker = placed.booker
   await notifyBookingConfirmed({
     bookingId: placed.bookingId,
@@ -2299,6 +2320,8 @@ export async function afterBookingPlaced(
     serviceName: placed.serviceName,
   })
   await scheduleBookingReminder(placed.bookingId, placed.startsAt)
+  // BOOK-020: thanks, a book-again link and a review ask, a couple of hours after the session ends.
+  await scheduleBookingFollowUp(placed.bookingId, placed.endsAt)
   if (!('profileId' in booker)) return
   // Log the booking onto the member's Space timeline (event attendance shows on Resonance, ADR-796).
   // Keyed to THIS booking row so a member who books, cancels, and re-books logs each occurrence.
