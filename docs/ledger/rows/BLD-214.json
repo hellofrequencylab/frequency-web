@@ -1,0 +1,6 @@
+{
+  "id": "BLD-214",
+  "append": {
+    "detail": "\n\nUPDATE 2026-11-29 (Spotlight Layouts screen; split out and closed as BLD-214C): the owner delivered the six acceptance screens as a Claude Design handoff. Screen 5, Spotlight Layouts, is built as a staff page at /admin/appearance/spotlight-layouts: the six real New World link-page layouts in phone frames, Night and Day, with a main button and with no links yet. Every layout now has a designed empty state (one line in a dashed box, no button), which a Space's Profile link page with no links also shows. Not done under BLD-214C: the live layouts were not redrawn to the handoff's simpler drawings, and the handoff's layout blurbs and the capital in \"What's Happening\" on the door are pinned by existing tests and wait on the owner. Still open on this row: the other acceptance screens (Web Theme, Kit Overview, Conformance against the handoff, Theme Feature Page, Templates). The Theme Feature Page is stopped on an owner decision: test/theme-pages-share-one-layout.render.test.tsx holds /themes/new-world to the Nocturne layout, which the handoff's page replaces."
+  }
+}

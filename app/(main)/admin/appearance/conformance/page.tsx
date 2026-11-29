@@ -1,7 +1,9 @@
+import Link from 'next/link'
 import { CheckCircle2, CircleDashed, ShieldCheck, XCircle } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { buttonClasses } from '@/components/ui/button'
 import { StatCard } from '@/components/ui/stat-card'
 import { newWorldConformance, type ConformanceRow } from '@/lib/theme/new-world-conformance'
 
@@ -29,6 +31,11 @@ export default async function NewWorldConformancePage() {
       eyebrow="Theme Studio"
       title="New World checks"
       description="The ten rules every theme has to hold before an owner gets its settings, run live against New World's code each time this page loads."
+      actions={
+        <Link href="/admin/appearance/spotlight-layouts" className={buttonClasses('secondary', 'md')}>
+          Spotlight layouts
+        </Link>
+      }
     >
       <AdminSection>
         <div className="grid gap-3 sm:grid-cols-3">

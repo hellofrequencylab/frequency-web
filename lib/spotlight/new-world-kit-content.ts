@@ -220,6 +220,19 @@ export function newWorldKitSpotlightContent(kit: string, opts: { name?: string; 
   }
 }
 
+/** A page with no way in yet (BLD-214C): no door, no offer, no open time and no main button. The layouts draw their
+ *  one-line empty state for it instead of an empty list. */
+export function newWorldSpotlightIsEmpty(c: NewWorldSpotlightContent): boolean {
+  return c.doors.length === 0 && c.offers.length === 0 && c.openings.length === 0 && !c.cta.href && !c.footerCta
+}
+
+/** A kit's page before any function is on: the name and the hero stay, every way in and the main button are gone.
+ *  All six layouts are listed, since each one has to hold up with nothing in it. Nothing is invented. */
+export function newWorldNoLinksContent(kit: string, opts: { name?: string; accent?: string } = {}): NewWorldSpotlightContent {
+  const base = newWorldKitSpotlightContent(kit, { ...opts, sample: false })
+  return { ...base, doors: [], offers: [], openings: [], cta: { label: '', href: '' }, footerCta: undefined, letter: null, layouts: ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'] }
+}
+
 /** The icon a link page door wears, by where the link goes. */
 function linkIcon(host: string): IconName {
   if (host.includes('instagram')) return 'eye'
