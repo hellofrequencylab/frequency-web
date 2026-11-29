@@ -38,7 +38,7 @@ Read on November 29, 2026. Each line says what was observed and what it does not
 | Merge | #5004 merged on November 16 at 00:07 UTC after its registration (#5005). The file on main still hashes to `c6aab04916aa60d60c4868c4013b2fd829818b42eaf7dbc8eb9952d083d8845d`, the registered value. | The bytes on main are the bytes that were reviewed and replayed. |
 | Production ledger | Frequency Community lists version `20270346053000`, name `hunt_claim_hold`, and `20270346052000`, name `hunt_claim_progress_guard`. The live `public.hunt_claim_apply` contains the `hold_for_review` branch. | The migration is recorded as applied and its behaviour is present. A later migration, `20270346081000`, replaced the same function, so the live body cannot be compared byte for byte with this file alone. |
 | Ledger parity | The ledger holds 949 rows and main at `f53f44de266fb261ccbfa38f3833c3d3d246d168` holds 949 migration files. The sorted `version_name` lists are identical (same md5, `17fa1f663648c31583bcb5f539df72ff`). | Every migration on main is in the ledger and nothing else is. This was a direct read of the ledger table compared by hand, not `pnpm check:migrations` run with a database. |
-| Not observed | Who applied the migration and when. The ledger row carries no author and no time. | The apply sequence rests on the owner's statement, which is ledger row FH-020X. |
+| Not observed | Who applied the migration and when. The ledger row carries no author and no time. | The apply sequence rests on the owner's statement, which is ledger row FH-020Z. |
 
 FH-002 uses this baseline to reproduce interruption and retry outcomes in isolation. Keep production payment, signed-in check-in, device and field acceptance with their existing owners and gates.
 
