@@ -66,7 +66,8 @@ export interface BlockNode {
   hidden?: boolean
   /** Sparse per-breakpoint content overrides (PROG-E5). Desktop is `content`; a tablet or phone entry holds only
    *  the fields authored for that device, and every other field inherits. Optional and additive: a document
-   *  without it loads and renders exactly as before, and public renderers do not read it. */
+   *  without it loads and renders exactly as before. A public Space page reads it only while
+   *  SPACE_PAGE_DEVICE_OVERRIDES is on (PROG-E5C, components/entity-blocks/device-variants.tsx); nothing else does. */
   responsive?: NodeResponsive
 }
 
