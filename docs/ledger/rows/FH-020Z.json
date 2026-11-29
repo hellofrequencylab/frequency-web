@@ -1,0 +1,18 @@
+{
+  "id": "FH-020Z",
+  "title": "Hunts FH-020Z: State who applied the held-claim migration and run the strict parity check",
+  "lane": "program",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/hunts/EVIDENCE.md",
+    "ref": "Split from FH-020W (2026-11-29): the machine-readable evidence is recorded; the owner's statement and the strict check remain."
+  },
+  "detail": "Owed by release engineering or Daniel, not by an agent. docs/hunts/EVIDENCE.md records what could be read for migration 20270346053000. Two things could not be: (1) who applied it to Frequency Community and when, because the ledger row carries no author and no time; (2) pnpm check:migrations run with a database, in place of the hand comparison of the ledger table. Add both to the same section of EVIDENCE.md under a line that begins 'Apply statement (FH-020Z):'. Done when: that line exists. No agent writes it without the owner's statement. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(/Apply statement \\(FH-020Z\\):/.test(require(\"fs\").readFileSync(\"docs/hunts/EVIDENCE.md\",\"utf8\"))?0:1)'"
+  },
+  "wave": "W7"
+}
