@@ -88,6 +88,8 @@ async function ticketSales(spaceId: string, limit: number): Promise<{ rows: Tick
     .select('id, event_id, buyer_profile_id, guest_email, qty, amount_cents, platform_fee_cents, currency, status, refunded_at, succeeded_at, stripe_payment_intent_id')
     .in('event_id', [...titles.keys()])
     .not('succeeded_at', 'is', null)
+    // A comp is a seat, not a sale (LIVE-2571): it lives on the event's guest list, not in Orders.
+    .is('comped_at', null)
     .order('succeeded_at', { ascending: false })
     .limit(limit)
   if (error) throw new Error(error.message)
