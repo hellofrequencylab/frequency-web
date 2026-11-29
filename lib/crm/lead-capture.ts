@@ -870,7 +870,7 @@ export async function ensureSpaceMemberContact(spaceId: string, profileId: strin
 }
 
 /** Which free program the yes came from (LIVE-2590). */
-export type FreeProgramKind = 'journey' | 'practice'
+type FreeProgramKind = 'journey' | 'practice'
 
 /**
  * PURE: should a free program ASK "Let this Space keep in touch?" of this person (LIVE-2590)?
