@@ -85,6 +85,7 @@ const CLASS_OF: Readonly<Record<string, ReasonClass>> = {
   held: 'held',
   mission_not_eligible: 'not_eligible',
   assurance_too_low: 'not_eligible',
+  choice_taken: 'not_eligible',
   not_eligible: 'not_eligible',
   run_not_active: 'closed',
   hunt_not_live: 'closed',

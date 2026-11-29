@@ -92,5 +92,7 @@ export async function claimStopAction(_previous: ClaimStopState, formData: FormD
   // FH-020V: the stop's placement opted in to staff review, so the visit is kept, not refused. Nothing
   // is credited yet, so the page is not revalidated; a repeat gets this same answer.
   if (outcome.result === 'held') return { status: 'held', message: HELD_VISIT_MESSAGE }
+  // FH-042T: the database refused a second branch of a fork. Same words as the app-side refusal.
+  if (outcome.result === 'choice_taken') return error('This stop is not open for you yet, or it is on a path you did not take.')
   return error('This stop could not be confirmed.')
 }
