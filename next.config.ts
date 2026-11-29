@@ -710,6 +710,9 @@ const nextConfig: NextConfig = {
       { source: '/admin/crm/inbox', destination: '/admin/crm/conversations', permanent: false },
       // CRM Tasks folded into the Console Work page (SCAN-1346, owner ruling 2026-11-25).
       { source: '/admin/crm/tasks', destination: '/admin/work', permanent: false },
+      // The Console Work rollup retired into Today (SCAN-1400, the four places plan, ADR-1994): an old link or
+      // bookmark lands on /admin/today, which runs the Console's gate itself.
+      { source: '/admin/work', destination: '/admin/today', permanent: false },
       { source: '/admin/crm/playbooks', destination: '/admin/crm/intelligence', permanent: false },
       { source: '/admin/crm/today', destination: '/admin/crm/intelligence', permanent: false },
       { source: '/admin/demo/studio', destination: '/admin/demo', permanent: false },

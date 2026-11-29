@@ -5,8 +5,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 
 const fail = (m) => { console.error(`LIVE-2534: ${m}`); process.exit(1) }
-const page = 'app/(main)/admin/work/page.tsx'
-if (!existsSync(page)) fail(`${page} is missing`)
+if (!/\{ source: '\/admin\/work', destination: '\/admin\/today'/.test(readFileSync('next.config.ts', 'utf8'))) fail('/admin/work does not send to /admin/today in next.config.ts')
 if (!/loadNeedsYou\(\{[^}]*scope: \{ all: true, includeRoot: true \}/.test((existsSync('app/(main)/admin/today/page.tsx') ? readFileSync('app/(main)/admin/today/page.tsx', 'utf8') : '')) || !/import \{ consoleSpaces \} from '\.\/rollup'[\s\S]*consoleSpaces\(/.test(readFileSync('lib/work/needs-you.ts', 'utf8'))) fail('Console Today does not read the shared needs-you model across the Frequency Space and every Space the viewer runs')
 const loader = readFileSync('lib/work/rollup.ts', 'utf8')
 if (!/loadRootSpaceId\(/.test(loader)) fail('the rollup leaves out the Frequency root Space')
