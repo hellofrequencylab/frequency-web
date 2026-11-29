@@ -1,0 +1,14 @@
+{
+  "id": "FH-031U",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const f=require(\"fs\");process.exit(f.readdirSync(\"supabase/migrations\").some(x=>x.endsWith(\".sql\")&&/not_admitted/.test(f.readFileSync(\"supabase/migrations/\"+x,\"utf8\")))?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29 (thread Finish the open Hunts rows), parts (1) and (4). (1) Migration 20270346660000_hunt_reward_finale_seat.sql: on a Hunt whose edition names a finale Event, hunt_reward_grant answers not_admitted and writes nothing for a completion reward unless the caller holds a succeeded, unrefunded ticket or a going, not pending RSVP at that published Event; supabase/tests/hunt_reward_finale_seat.test.sql. Written from the function on main (the live body matched 20270346042000 on 2026-11-29); the old draft branch held no SQL. (4) The Trail page lists the run's rewards with a Claim button that posts to /api/hunts/rewards/grant (lib/hunts/reward-list.ts, components/hunts/reward-panel.tsx). Parts (2), (3) and (5) moved to FH-031V: no editor path creates an Event stop yet, and the finale notice needs an owner ruling on who is told and how. Production apply is the owner's: merged first, then applied."
+  }
+}
