@@ -39,6 +39,18 @@ const NOTICES = [
 
 const WINDOWS = [7, 14, 30, 60, 90] as const
 
+// BOOK-016: how often a time starts, and the most bookings one day takes. 0 = the default (off).
+const START_STEPS = [
+  { value: 0, label: 'One after another' },
+  { value: 5, label: 'Every 5 min' },
+  { value: 10, label: 'Every 10 min' },
+  { value: 15, label: 'Every 15 min' },
+  { value: 20, label: 'Every 20 min' },
+  { value: 30, label: 'Every 30 min' },
+  { value: 60, label: 'Every hour' },
+] as const
+const DAILY_CAPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20] as const
+
 function minutesToHHMM(total: number | null): string {
   if (total == null) return '09:00'
   const h = Math.floor(total / 60)
@@ -89,6 +101,8 @@ export function BookingScheduleForm({
   const [bufferAfter, setBufferAfter] = useState(initialSettings.bufferAfterMinutes)
   const [minNotice, setMinNotice] = useState(initialSettings.minNoticeMinutes)
   const [windowDays, setWindowDays] = useState(initialSettings.bookingWindowDays)
+  const [startStep, setStartStep] = useState(initialSettings.startIncrementMinutes ?? 0)
+  const [dailyCap, setDailyCap] = useState(initialSettings.maxBookingsPerDay ?? 0)
   const [overrides, setOverrides] = useState<OverrideDraft[]>(() => toOverrideDrafts(initialOverrides))
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -138,6 +152,8 @@ export function BookingScheduleForm({
         bufferAfterMinutes: bufferAfter,
         minNoticeMinutes: minNotice,
         bookingWindowDays: windowDays,
+        startIncrementMinutes: startStep || null,
+        maxBookingsPerDay: dailyCap || null,
         overrides: cleanOverrides,
       })
       if (isError(result)) {
@@ -221,6 +237,44 @@ export function BookingScheduleForm({
               </option>
             ))}
           </Select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-meta font-medium text-muted">Start times</span>
+          <Select
+            value={startStep}
+            onChange={(e) => {
+              setStartStep(Number(e.target.value))
+              setSaved(false)
+            }}
+          >
+            {START_STEPS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+          <span className="text-meta text-subtle">
+            How often a time is offered. One after another means a 45 minute session starts at 9:00, 9:45, 10:30.
+          </span>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-meta font-medium text-muted">Most bookings in a day</span>
+          <Select
+            value={dailyCap}
+            onChange={(e) => {
+              setDailyCap(Number(e.target.value))
+              setSaved(false)
+            }}
+          >
+            <option value={0}>No limit</option>
+            {DAILY_CAPS.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+            {dailyCap > 0 && !(DAILY_CAPS as readonly number[]).includes(dailyCap) ? <option value={dailyCap}>{dailyCap}</option> : null}
+          </Select>
+          <span className="text-meta text-subtle">Once a day reaches this, it stops offering times.</span>
         </label>
       </div>
 

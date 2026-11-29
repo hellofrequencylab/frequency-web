@@ -30,6 +30,8 @@ import { stripe, appUrl } from './stripe'
 import { checkoutReturnFields, resolveCheckoutSession, type CheckoutUi } from './checkout-ui'
 import { getConnectStatus, payoutsLive } from './connect'
 import { sellerFeesNow } from './card-fee'
+import { guestCoversCardFeeCents } from './processing-fee'
+import { GUEST_CARD_FEE_LINE, GUEST_CARD_FEE_META, guestCardFeeApplies } from './guest-card-fee'
 import { spaceMayTakeDonations } from '@/lib/pricing/paying-accounts'
 import { classifyOrderSource } from '@/lib/commerce/order-source'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
@@ -103,6 +105,7 @@ interface SpaceRow {
   network_connected: boolean | null
   name: string | null
   brand_name: string | null
+  preferences?: unknown
 }
 
 /**
@@ -128,16 +131,16 @@ export async function createSpaceDonationCheckout(opts: {
 }): Promise<DonationCheckoutResult> {
   if (!stripe) return { error: 'Giving is not turned on yet.' }
   if (!(await payoutsLive())) return { error: 'Giving is not turned on yet.' }
-  const ui: CheckoutUi = opts.ui === 'elements' ? 'elements' : 'hosted'
+  const requestedUi: CheckoutUi = opts.ui === 'elements' ? 'elements' : 'hosted'
 
   const amountCheck = resolveDonationCents(opts.amountCents)
   if ('error' in amountCheck) return { error: amountCheck.error }
-  const amount = amountCheck.cents
+  const gift = amountCheck.cents
 
   try {
     const { data: spaceData } = await db()
       .from('spaces')
-      .select('id, slug, owner_profile_id, plan, network_connected, name, brand_name')
+      .select('id, slug, owner_profile_id, plan, network_connected, name, brand_name, preferences')
       .eq('id', opts.spaceId)
       .maybeSingle()
     const space = (spaceData ?? null) as SpaceRow | null
@@ -185,6 +188,14 @@ export async function createSpaceDonationCheckout(opts: {
     // pass-through is on (sellerFeesNow below), exactly as on any other sale.
     const fee = DONATION_FINDERS_FEE_CENTS
 
+    // GUEST COVERS THE CARD FEE (LIVE-2472): the Space's own opt-in, and only once the card fee passes
+    // through. The donor pays the gift plus this line and the fund keeps the gift. `amount` is what the
+    // donor pays in full, and it is what the row stores, so every later reader works from the real charge.
+    const guestFee = guestCardFeeApplies(space.preferences) ? guestCoversCardFeeCents(gift) : 0
+    const amount = gift + guestFee
+    // The line has to be seen before paying, and only the hosted page lists line items (./guest-card-fee.ts).
+    const ui: CheckoutUi = guestFee > 0 ? 'hosted' : requestedUi
+
     const fundLabel = (ask.fund_label ?? '').trim() || 'the fund'
     const spaceName = (space.brand_name ?? space.name ?? 'this space').trim()
     const message = opts.message?.trim().slice(0, 280) || null
@@ -195,6 +206,7 @@ export async function createSpaceDonationCheckout(opts: {
       ask_id: ask.id,
       ...(opts.donorProfileId ? { donor_profile_id: opts.donorProfileId } : {}),
       ...(opts.huntAskId ? { hunt_ask_id: opts.huntAskId } : {}),
+      ...(guestFee > 0 ? { [GUEST_CARD_FEE_META]: String(guestFee) } : {}),
       ...(await checkoutGaMetadata()),
     }
 
@@ -207,13 +219,16 @@ export async function createSpaceDonationCheckout(opts: {
           quantity: 1,
           price_data: {
             currency: 'usd',
-            unit_amount: amount,
+            unit_amount: gift,
             product_data: {
               name: `${fundLabel} (${spaceName})`,
               ...(message ? { description: message } : {}),
             },
           },
         },
+        ...(guestFee > 0
+          ? [{ quantity: 1, price_data: { currency: 'usd', unit_amount: guestFee, product_data: { name: GUEST_CARD_FEE_LINE } } }]
+          : []),
       ],
       // Connect destination charge: the application fee stays with the platform, the rest transfers
       // to the owner. It is Frequency's fee plus the card fee once the pass-through is on

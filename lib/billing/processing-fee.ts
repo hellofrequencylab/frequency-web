@@ -94,3 +94,15 @@ export function allInPriceCents(netCents: number): number {
   while (price - cardProcessingCents(price) < net) price += 1
   return price
 }
+
+/**
+ * What a guest adds on top of `priceCents` so the seller keeps the price after card processing
+ * (LIVE-2472, ADR-1978 item 6: guest covers the card fee is the seller's choice). It is the gap
+ * between the price and its all-in price, so the same math prices a ticket (LIVE-2450) and a shop
+ * order, a Space membership or a gift. 0 for a non-positive or non-finite price.
+ */
+export function guestCoversCardFeeCents(priceCents: number): number {
+  if (!Number.isFinite(priceCents) || priceCents <= 0) return 0
+  const price = Math.ceil(priceCents)
+  return allInPriceCents(price) - price
+}

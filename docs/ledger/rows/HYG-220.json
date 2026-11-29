@@ -1,0 +1,13 @@
+{
+  "id": "HYG-220",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/stripe-api-version-2026-11-18.mjs",
+      "note": "Superseded by HYG-253 on 2026-11-29 (ADR-1936: the version is a billing decision): the pin and the SDK moved together to 2026-11-18.endive, so this row's guarantee, that the pin matches the installed SDK, is now read by HYG-253's probe."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 (HYG-253): the pin and the SDK moved together to 2026-11-18.endive with stripe 23.2.0. This row's probe now reads the new pin."
+  }
+}

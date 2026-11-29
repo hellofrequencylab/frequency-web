@@ -1,0 +1,14 @@
+{
+  "id": "FH-042T",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const f=require(\"fs\");process.exit(f.readdirSync(\"supabase/tests\").some(x=>x.endsWith(\".sql\")&&/choice_group/.test(f.readFileSync(\"supabase/tests/\"+x,\"utf8\")))?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29 (thread Finish the open Hunts rows). (1) Owner ruling 2026-11-29: 'Yes, refuse it in the database' (ADR-1993). Migration 20270346640000_hunt_claim_choice_group.sql: hunt_claim_apply answers choice_taken and writes nothing when the run already holds a credited stop in the mission's choice_group. (2) supabase/tests/hunt_claim_choice_group.test.sql runs the second branch after the first against real Postgres in the db-tests job: stale count, fresh count and no count. It is one session in the order the run lock forces, not two live sessions. (3) The operator step, the staff-review path and the two-session run moved to FH-042U. Production apply is the owner's: merged first, then applied."
+  }
+}

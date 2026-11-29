@@ -56,6 +56,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     return back(slug, 'failed')
   }
   // The first sync runs now, so the calendar shows the result the moment the page comes back.
-  await runCalendarSync({ id: space.id, timeZone: space.timeZone ?? null }, provider, caller.id)
+  await runCalendarSync({ id: space.id, timeZone: space.timeZone ?? null, slug: space.slug }, provider, caller.id)
   return back(slug, 'connected')
 }

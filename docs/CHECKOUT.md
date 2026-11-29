@@ -330,7 +330,12 @@ module; a creator asks it and never restates the number.
   the gate is in [RUNBOOKS](RUNBOOKS.md#card-fee-pass-through).
 - **Guest covers the card fee is the seller's choice.** For tickets it is a price, not a flag:
   `allInPriceCents()` reprices a fixed tier so the host keeps what they typed, and checkout adds
-  nothing (LIVE-2450). The opt-in for shop, membership and donation sales is LIVE-2472 (open).
+  nothing (LIVE-2450). For shop, Space membership and donation sales it is one Space-wide opt-in
+  (`spaces.preferences.guestCoversCardFee`, set on the Get paid page, off by default, LIVE-2472):
+  `lib/billing/guest-card-fee.ts` decides, and each creator adds `guestCoversCardFeeCents(price)` as
+  its own "Card processing" line. The stored sale amount is what the buyer paid, Frequency's fee is
+  worked on the price alone, and a session carrying the line always opens hosted so the line is seen
+  before payment. A cart split across sellers adds nothing.
 - **Donations carry no finder's fee.** `DONATION_FINDERS_FEE_CENTS` is 0 whoever the donor is
   (LIVE-2449); the card fee still passes through from the date.
 - **The Founding Year is paid now, never a trial.** Yearly Business ($441) or Collective ($990) bought

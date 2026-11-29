@@ -146,15 +146,19 @@ function scene(o) {
   const doc = new JSDOM(html(o)).window.document
   const env = { width: o.width, pointer: o.width < 821 ? 'coarse' : 'fine' }
   const live = RULES.filter((r) => r.media.every((q) => mediaMatches(q, env)))
+  // Ask each rule once per scene: one querySelectorAll per rule, kept as a set, instead of
+  // el.matches per element per rule, which re-parses every selector once jsdom's cache is full.
+  const hitSets = new Map()
+  const hits = (r) => { if (!hitSets.has(r)) { let found; try { found = new Set(doc.querySelectorAll(r.base)) } catch { found = new Set() } hitSets.set(r, found) } return hitSets.get(r) }
   /** The winning declaration among `props`. Unlayered beats layered, then specificity, then order. */
   const prop = (el, props, pseudo = null) => {
     let best = null
+    const names = [].concat(props)
     for (const r of live) {
       if (r.pseudo !== pseudo) continue
-      let hit = false
-      try { hit = el.matches(r.base) } catch { hit = false }
-      if (!hit) continue
-      for (const name of [].concat(props)) {
+      if (!names.some((name) => r.decls.has(name))) continue
+      if (!hits(r).has(el)) continue
+      for (const name of names) {
         if (!r.decls.has(name)) continue
         const rank = [r.layered ? 0 : 1, r.spec, r.order]
         if (!best || rank[0] > best.rank[0] || (rank[0] === best.rank[0] && (rank[1] > best.rank[1] || (rank[1] === best.rank[1] && rank[2] > best.rank[2])))) best = { rank, value: r.decls.get(name) }

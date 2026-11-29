@@ -278,7 +278,24 @@ const nextConfig: NextConfig = {
   // `sharp` is a NATIVE binary: it re-encodes every OG card from Satori's lossless PNG to a
   // ~12x smaller JPEG (lib/og/deliver.ts). It must stay external or the bundler tries to trace a
   // platform-specific .node file into the serverless output.
-  serverExternalPackages: ['@resvg/resvg-wasm', 'pdf-parse', 'mammoth', 'sharp'],
+  //
+  // The Sentry server SDK ships ONCE, external (HYG-245). Before this, Turbopack bundled @sentry/core,
+  // @sentry/conventions and @opentelemetry/api into two shared server chunks (about 1.1 GB of the deploy
+  // across 455 and 381 functions) while @sentry/node's own copy of the same files was traced external
+  // beside them, so every function carried Sentry twice. Next only externalises a package whose bare name
+  // resolves from the project root, which under pnpm only @sentry/nextjs did; the four are now direct
+  // dependencies pinned to the versions @sentry/nextjs 11.10 already installs (same .pnpm copies, no
+  // version change), so the bundled and the external code are one module instance.
+  serverExternalPackages: [
+    '@resvg/resvg-wasm',
+    'pdf-parse',
+    'mammoth',
+    'sharp',
+    '@sentry/core',
+    '@sentry/node',
+    '@sentry/conventions',
+    '@opentelemetry/api',
+  ],
   // The help center is plain Markdown under content/help/**, read from disk at
   // RUNTIME by (a) the "Ask Vera" reindex — nightly cron + admin "Build index" —
   // and (b) the support launcher's search index in the (main) layout. Next's

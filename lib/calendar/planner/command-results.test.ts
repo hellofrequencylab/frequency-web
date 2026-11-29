@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { commandRows } from './command-results'
 
-const views = ['month', 'week', 'agenda', 'plans'] as const
+const views = ['month', 'week', 'agenda'] as const
 const plans = [
   { id: 'p1', title: 'Supper club', stage: 'pencil' as const },
   { id: 'p2', title: 'Sound bath under the new moon', stage: 'event' as const },
@@ -11,9 +11,9 @@ const items = [{ id: 'i1', title: 'Supper club setup', kind: 'planning' as const
 describe('commandRows', () => {
   it('with nothing typed offers the views and today', () => {
     const rows = commandRows({ query: '', create: null, views, plans, items })
-    expect(rows.map((r) => r.label)).toEqual(['Open Month view', 'Open Week view', 'Open Agenda view', 'Open Plans view', 'Jump to today'])
+    expect(rows.map((r) => r.label)).toEqual(['Open Month view', 'Open Week view', 'Open Agenda view', 'Jump to today'])
     expect(rows[0]).toMatchObject({ meta: 'Press M' })
-    expect(rows[4]).toMatchObject({ meta: 'Press T' })
+    expect(rows[3]).toMatchObject({ meta: 'Press T' })
   })
   it('puts the create row first once there are three letters to read', () => {
     const create = { kind: 'pencil' as const, label: 'Add pencil: Supper club', meta: 'Fri, Oct 23, 7 PM' }
