@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/spaces/[slug]/settings/calendar/calendar-plans-panel.tsx",
     "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
-  "detail": "FOUND 2026-11-29: space_plan_playbooks is one table shown as 'Playbooks' on the Plans desk and as a 'framework' on the client Plan card. CRM automation playbooks are a different feature and keep their name. Fix: Plan starter copy reads Template (Save as template, Start from template); add Template to NAMING.md.",
+  "detail": "FOUND 2026-11-29: space_plan_playbooks is one table shown as 'Playbooks' on the Plans desk and as a 'framework' on the client Plan card. CRM automation playbooks are a different feature and keep their name. Fix: Plan starter copy reads Template (Save as template, Start from template); add Template to NAMING.md.\n\nThe Plans panel and the client Plan card now call a Plan starter a template, and NAMING.md has a Template entry.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1395",
     "note": "Passes once the consequence in the title holds."
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }
