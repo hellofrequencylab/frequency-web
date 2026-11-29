@@ -1,0 +1,18 @@
+{
+  "id": "FH-043U",
+  "title": "Hunts FH-043U: Check the team row lock with two real sessions, and give the team panel a design look",
+  "lane": "program",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/hunts/team-panel.tsx",
+    "ref": "Split from FH-043T (2026-11-29): the reward split and the first-names roster shipped dark; what needs a person and a real database remains."
+  },
+  "detail": "Owed by the database owner and a designer, not by an agent, after FH-043T. (1) Database owner: migration 20270346082000_hunt_teams_editions.sql was applied in production 2026-11-17. On a database with the Hunts switches on, have two members of one locked team claim the same stop from two sessions at once and confirm one credit, the second answer reading as already credited, and the two commands queueing on the team row lock; then finish the Trail, ask for a badge reward and an item reward as the captain, and read hunt_team_awards: the badge is one unit each, the item one unit on the captain. (2) Designer: a look at components/hunts/team-panel.tsx with a real roster of two to six first names and one team reward, on a phone. Record both in docs/hunts/TEAM-CHECK.md with who ran each, the date and the release SHA. Done when: that record exists. No agent writes the record without the checks having been run. Hunts switches stay OFF in production.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/TEAM-CHECK.md\")?0:1)'"
+  },
+  "wave": "W7"
+}

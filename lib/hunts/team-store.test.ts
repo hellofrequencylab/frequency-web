@@ -14,7 +14,7 @@ vi.mock('./run-store', () => ({ loadPublishedTrail: mocks.loadPublishedTrail }))
 vi.mock('./staff-store', () => ({ huntRpc: () => mocks.rpc, loadUniquePlacementMission: mocks.loadUniquePlacementMission }))
 
 import { issueClaimToken } from './placement'
-import { claimAsTeamMember, joinMyTeam, leaveMyTeam, lockMyTeam, myTeam, myTeamPanel, openTeamClaim, startTeam } from './team-store'
+import { claimAsTeamMember, joinMyTeam, leaveMyTeam, lockMyTeam, myTeam, myTeamPanel, openTeamClaim, shareTeamReward, startTeam } from './team-store'
 
 const TEAM = '00000000-0000-4000-a043-0000000000aa'
 type Row = Record<string, unknown>
@@ -193,6 +193,69 @@ describe('the scan hand-off (FH-043S)', () => {
     tables.hunt_teams[0] = { ...tables.hunt_teams[0], state: 'forming', run_id: null }
     expect(await myTeamPanel('captain', 'coast-trail')).toMatchObject({ captain: true, stopsDone: null })
     expect(await myTeamPanel('outsider', 'coast-trail')).toBeNull()
+  })
+})
+
+describe('FH-043T: the roster as first names, and the team reward', () => {
+  beforeEach(() => {
+    tables.hunt_team_members = [
+      { team_id: TEAM, hunt_id: 'hunt-1', profile_id: 'captain', role: 'captain', joined_at: '2026-11-01T10:00:00Z', left_at: null },
+      { team_id: TEAM, hunt_id: 'hunt-1', profile_id: 'member', role: 'member', joined_at: '2026-11-01T10:05:00Z', left_at: null },
+      { team_id: TEAM, hunt_id: 'hunt-1', profile_id: 'departed', role: 'member', joined_at: '2026-11-01T10:01:00Z', left_at: '2026-11-02T00:00:00Z' },
+    ]
+    tables.profiles = [
+      { id: 'captain', display_name: 'Maya Lopez', handle: 'mayal' },
+      { id: 'member', display_name: 'sam@example.com', handle: 'sam' },
+      { id: 'departed', display_name: 'Gone Person', handle: 'gone' },
+      { id: 'stranger', display_name: 'Not On Team', handle: 'x' },
+    ]
+    tables.hunt_team_awards = [
+      { team_id: TEAM, award_key: 'finisher', profile_id: 'captain', units: 1 },
+      { team_id: TEAM, award_key: 'finisher', profile_id: 'member', units: 0 },
+      { team_id: TEAM, award_key: 'badge', profile_id: 'member', units: 1 },
+    ]
+    tables.hunt_rewards = [
+      { hunt_id: 'hunt-1', version_id: 'v1', reward_key: 'finisher', title: 'Free coffee' },
+      { hunt_id: 'hunt-1', version_id: 'v1', reward_key: 'badge', title: 'Coast badge' },
+    ]
+  })
+
+  it('a member reads active teammates as first names, and nothing else about them', async () => {
+    const panel = await myTeamPanel('member', 'coast-trail')
+    expect(panel?.roster).toEqual([
+      { firstName: 'Maya', captain: true, you: false },
+      { firstName: 'Teammate', captain: false, you: true },
+    ])
+    const sent = JSON.stringify(panel?.roster)
+    for (const secret of ['Lopez', 'mayal', 'example.com', 'Gone', 'profile', 'departed']) expect(sent).not.toContain(secret)
+    expect(await myTeamPanel('stranger', 'coast-trail')).toBeNull()
+  })
+
+  it('a member reads their own share of each team reward, not a teammate\'s', async () => {
+    expect((await myTeamPanel('member', 'coast-trail'))?.awards).toEqual([{ title: 'Coast badge', units: 1 }])
+    expect((await myTeamPanel('captain', 'coast-trail'))?.awards).toEqual([{ title: 'Free coffee', units: 1 }])
+  })
+
+  it('splits a badge one each and an item as one for the team, through the allocation command', async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: 'allocated', replayed: false, shares: [{ profile_id: 'captain', units: 1 }, { profile_id: 'member', units: 1 }] }, error: null })
+    expect(await shareTeamReward('captain', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: true, units: 2, mine: 1, replayed: false })
+    expect(mocks.rpc).toHaveBeenLastCalledWith('hunt_team_award_allocate', { p_actor: 'captain', p_team_id: TEAM, p_award_key: 'badge', p_units: 2 })
+
+    mocks.rpc.mockResolvedValue({ data: { result: 'allocated', replayed: true, shares: [{ profile_id: 'captain', units: 1 }, { profile_id: 'member', units: 0 }] }, error: null })
+    expect(await shareTeamReward('captain', 'team-run', { key: 'finisher', kind: 'item' })).toEqual({ shared: true, units: 1, mine: 1, replayed: true })
+    expect(mocks.rpc).toHaveBeenLastCalledWith('hunt_team_award_allocate', { p_actor: 'captain', p_team_id: TEAM, p_award_key: 'finisher', p_units: 1 })
+  })
+
+  it('shares nothing for a solo run, an unlocked roster, a refusal, or with claims off', async () => {
+    expect(await shareTeamReward('captain', 'solo-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
+    mocks.rpc.mockResolvedValue({ data: { result: 'not_on_team' }, error: null })
+    expect(await shareTeamReward('stranger', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
+    tables.hunt_teams[0] = { ...tables.hunt_teams[0], state: 'forming' }
+    mocks.rpc.mockClear()
+    expect(await shareTeamReward('captain', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
+    vi.stubEnv('HUNTS_CLAIMS_ENABLED', '')
+    expect(await shareTeamReward('captain', 'team-run', { key: 'badge', kind: 'badge' })).toEqual({ shared: false })
+    expect(mocks.rpc).not.toHaveBeenCalled()
   })
 })
 

@@ -1,0 +1,14 @@
+{
+  "id": "FH-023",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/CONTACT-POLICY.md\")?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nOwner sign-off 2026-11-29 (thread Finish the open Hunts rows): Daniel wrote \"I approve FH-028S, FH-023, FH-035 and FH-045 as drafted.\" docs/hunts/CONTACT-POLICY.md records the contact policy as approved, word for word from the 2026-11-10 draft. What that is not: the points the draft marked as needing a person with legal, privacy or finance authority are undecided. They moved to FH-023S."
+  }
+}

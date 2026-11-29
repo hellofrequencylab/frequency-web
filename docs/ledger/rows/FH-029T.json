@@ -1,0 +1,18 @@
+{
+  "id": "FH-029T",
+  "title": "Hunts FH-029T: Show the full partner terms and let an organiser place a stop at a venue",
+  "lane": "program",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "components/hunts/partner-screens.tsx",
+    "ref": "Split from FH-029S (2026-11-29): the terms are approved and pinned; three screens remain."
+  },
+  "detail": "Agent-buildable, no SQL. (1) The accept screen shows the full approved terms, not only a summary and the version (components/hunts/partner-screens.tsx). (2) The Hunt editor links to the partner list. (3) A screen writes hunt_mission_placements.venue_space_id, so the publish guard has something to refuse when a stop sits at a venue with no live partner. Done when: a steward on the accept screen can read every section of the agreement before accepting, the editor reaches the partner list in one click, and an organiser can pick a venue for a stop. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"components/hunts/partner-terms.tsx\")?0:1)'"
+  },
+  "wave": "W7"
+}

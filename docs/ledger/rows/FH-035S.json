@@ -1,0 +1,18 @@
+{
+  "id": "FH-035S",
+  "title": "Hunts FH-035S: Name the seller and payee and list the live payment evidence gaps",
+  "lane": "program",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/hunts/FUNDS-FLOW.md",
+    "ref": "Split from FH-035 (2026-11-29): the owner approved the product position as drafted; the points the draft marked as needing a human remain."
+  },
+  "detail": "Owed by a person with the authority (Finance and legal), not by an agent. The owner approved docs/hunts/FUNDS-FLOW.md as drafted on 2026-11-29. Still undecided: seller and payee identity, tax responsibility, charge and refund allocation, ticket terms, provider readiness, and a list of live payment evidence gaps by path with owners. Before the first real-money sale, record each point in docs/hunts/FUNDS-FLOW-REVIEW.md with who decided it and the date. Done when: that record exists. No agent writes the record without the decisions having been made. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/FUNDS-FLOW-REVIEW.md\")?0:1)'"
+  },
+  "wave": "W7"
+}

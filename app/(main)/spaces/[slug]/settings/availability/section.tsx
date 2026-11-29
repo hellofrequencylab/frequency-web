@@ -6,6 +6,8 @@ import { BookingAvailabilityForm } from '@/modules/booking'
 import { BookingAvailabilitySummary } from '@/modules/booking'
 import { BookingServiceTypesForm } from '@/modules/booking'
 import { BookingScheduleForm } from '@/modules/booking'
+import { BookingFollowUpForm } from '@/modules/booking'
+import { readFollowUpSettings } from '@/lib/spaces/booking-follow-up'
 import { BookingOwnerList } from '@/modules/booking'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -111,6 +113,19 @@ export async function AvailabilitySection({
             initialSettings={schedule.settings}
             initialOverrides={schedule.overrides}
           />
+        </fieldset>
+      </section>
+
+      {/* THE FOLLOW-UP (BOOK-020): one email a couple of hours after a session ends. On by default; the
+          owner can switch it off or add a line of their own. */}
+      <section>
+        <SectionHeader title="After a session" />
+        <p className="-mt-2 mb-4 text-body-sm text-muted">
+          Two hours after a session ends, the person gets one email: thanks, a link to book the same thing
+          again, and an ask for a review. It never goes to someone you marked as a no-show.
+        </p>
+        <fieldset disabled={staffViewing} className="contents">
+          <BookingFollowUpForm spaceId={space.id} initial={readFollowUpSettings(space.preferences)} />
         </fieldset>
       </section>
 

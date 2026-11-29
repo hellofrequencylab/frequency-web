@@ -1542,6 +1542,58 @@ View booking: ${params.manageUrl}
   }
 }
 
+// ── The follow-up after a session (BOOK-020) ─────────────────────────────────
+// Built, not sent: lib/spaces/booking-notify.ts (runBookingFollowUp) sends it a couple of hours after a
+// booked session ends, inside the lifecycle caps. Thanks, book the same thing again, leave a review. The
+// owner's own line rides above the buttons when they wrote one. Plain voice, no feelings narrated.
+
+interface BookingFollowUpEmailParams {
+  to: string
+  recipientName: string
+  spaceName: string
+  serviceName: string | null
+  /** The owner's own line. Empty when they wrote none. */
+  note: string
+  /** Opens the Book page on the same service. */
+  bookAgainUrl: string
+  /** Opens the Space's reviews. */
+  reviewUrl: string
+  unsubscribeUrl: string
+}
+
+export function buildBookingFollowUpEmail(params: BookingFollowUpEmailParams): EmailPayload {
+  const what = params.serviceName ?? 'your session'
+  const subject = `Thanks for coming to ${params.spaceName}`
+  const lead = `Hi ${params.recipientName}, thanks for booking ${what} with ${params.spaceName}.`
+  const ask = `If it was worth your time, a short review helps the next person decide.`
+  return {
+    to: params.to,
+    subject,
+    headers: listUnsubscribeHeaders(params.unsubscribeUrl),
+    html: emailShell(`
+      ${emailKicker(`Thank you`)}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(subject)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">${escapeHtml(lead)}</p>
+      ${params.note ? `<p data-fq="fq-p" style="${pStyle}">${escapeHtml(params.note)}</p>` : ''}
+      ${emailButton(`Book again`, `${params.bookAgainUrl}`)}
+      <p data-fq="fq-p" style="${pStyle}">${escapeHtml(ask)}</p>
+      ${emailButton(`Leave a review`, `${params.reviewUrl}`)}
+      <p data-fq="fq-p" style="${pStyle}">Not for you? <a href="${params.unsubscribeUrl}">Stop these follow-ups</a>.</p>
+    `),
+    text: `${subject}
+
+${lead}
+${params.note ? `\n${params.note}\n` : ''}
+Book again: ${params.bookAgainUrl}
+
+${ask}
+Leave a review: ${params.reviewUrl}
+
+Stop these follow-ups: ${params.unsubscribeUrl}
+`,
+  }
+}
+
 // ── Housing match alert (DEF-HOUS, ADR-1278) ──────────────────────────────────
 // Built, not sent: the notification router (lib/notifications/router.ts) transports it on the
 // `matches` category once the member's own switch and the suppression list have been read, and

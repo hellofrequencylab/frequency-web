@@ -1,0 +1,18 @@
+{
+  "id": "FH-023S",
+  "title": "Hunts FH-023S: Settle the legal and privacy points the contact policy leaves open",
+  "lane": "program",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/hunts/CONTACT-POLICY.md",
+    "ref": "Split from FH-023 (2026-11-29): the owner approved the product position as drafted; the points the draft marked as needing a human remain."
+  },
+  "detail": "Owed by a person with the authority (Privacy and CRM), not by an agent. The owner approved docs/hunts/CONTACT-POLICY.md as drafted on 2026-11-29. Still undecided: jurisdiction and exact retention periods, California privacy and email-rule review, and the adults-only versus youth policy. Before any venue receives a player contact, record each point in docs/hunts/CONTACT-POLICY-REVIEW.md with who decided it and the date. Done when: that record exists. No agent writes the record without the decisions having been made. Hunts switches stay OFF.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/CONTACT-POLICY-REVIEW.md\")?0:1)'"
+  },
+  "wave": "W7"
+}

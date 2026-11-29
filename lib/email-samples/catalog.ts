@@ -10,6 +10,7 @@
 
 import type { EmailPayload } from '@/lib/email'
 import {
+  buildBookingFollowUpEmail,
   buildBookingReminderEmail,
   buildDirectMessageEmail,
   buildHousingMatchEmail,
@@ -372,6 +373,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   { id: 'booking-confirmation-owner', group: 'Tickets and bookings', run: () => sendBookingConfirmationEmail({ to: TO, recipientName: 'Jordan', audience: 'owner', spaceName: 'North Light Yoga', serviceName: 'Private session', whenAbsolute: WHEN, durationMinutes: 60, otherPartyName: 'Maya', manageUrl: `${SITE}/spaces/north-light/bookings/abc123`, icsBase64: null }) },
   { id: 'guest-booking-confirm', group: 'Tickets and bookings', run: () => sendGuestBookingConfirmEmail({ to: TO, guestName: 'Maya', spaceName: 'North Light Yoga', serviceName: 'Private session', whenAbsolute: WHEN, durationMinutes: 60, confirmUrl: `${SITE}/bookings/confirm/abc123`, holdMinutes: 30 }) },
   { id: 'booking-reminder', group: 'Tickets and bookings', run: () => buildBookingReminderEmail({ to: TO, recipientName: 'Maya', spaceName: 'North Light Yoga', serviceName: 'Private session', whenAbsolute: WHEN, manageUrl: `${SITE}/bookings/abc123` }) },
+  { id: 'booking-follow-up', group: 'Tickets and bookings', run: () => buildBookingFollowUpEmail({ to: TO, recipientName: 'Maya', spaceName: 'North Light Yoga', serviceName: 'Private session', note: 'Drink some water and take it easy tonight.', bookAgainUrl: `${SITE}/spaces/north-light-yoga/book?service=abc123`, reviewUrl: `${SITE}/spaces/north-light-yoga/reviews`, unsubscribeUrl: `${SITE}/unsubscribe/abc123` }) },
   { id: 'booking-cancelled', group: 'Tickets and bookings', run: () => sendBookingCancelledEmail({ to: TO, recipientName: 'Maya', audience: 'member', spaceName: 'North Light Yoga', serviceName: 'Private session', whenAbsolute: WHEN, reason: 'Jordan is out sick this week.', bookUrl: `${SITE}/spaces/north-light/book` }) },
 
   // ── Digests ──────────────────────────────────────────────────────────────────────────────────────────
