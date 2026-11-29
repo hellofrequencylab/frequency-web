@@ -31,6 +31,7 @@ import type { MemberContext } from '@/lib/ai/memory'
 import { VERA_TOOLS, MEMBER_CHAT_TOOL_KEYS, OPERATOR_TOOL_KEYS, SPACE_MANAGER_TOOL_KEYS, type VeraToolDef } from './tools'
 import { veraRoleCard, veraSwitchCard, veraSwitchable } from './space-guide'
 import { veraSettingCard } from './space-settings'
+import { veraBookingHoursCard } from './booking-hours'
 import { ticketCard } from './admin-changes'
 import { handleModelToolCalls } from './model-tools'
 import { getVeraConfig, type VeraConfig } from './config'
@@ -324,7 +325,7 @@ export async function runVeraClaudeTurn(input: {
     // as empty Remember cards and the server then refused. Every turn also paid for their schemas.
     // The Space switch (LIVE-2157) rides along only when the Space guide offers it, which it does only for
     // that Space's owner or an admin; the confirm path re-checks their authority before anything is written.
-    const managerChecks = input.spaceGuide?.includes('set_space_feature') ? { switchable: veraSwitchable, card: veraSwitchCard, roleCard: veraRoleCard, settingCard: veraSettingCard } : undefined
+    const managerChecks = input.spaceGuide?.includes('set_space_feature') ? { switchable: veraSwitchable, card: veraSwitchCard, roleCard: veraRoleCard, settingCard: veraSettingCard, hoursCard: input.spaceGuide.includes('set_booking_hours') ? veraBookingHoursCard : undefined } : undefined
     // The operator lookup (LIVE-2190) rides the same checks object; a staff caller outside a Space they run gets
     // the lookup and no Space change at all.
     const adminLookup = input.viewer?.isOperator ? input.adminLookup : undefined
