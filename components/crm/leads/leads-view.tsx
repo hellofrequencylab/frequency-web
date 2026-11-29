@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { QrCode, UserCheck, UserPlus, Gift, CalendarDays, CalendarCheck, Handshake, Sparkles, MessageSquare, CircleCheck, CircleDashed } from 'lucide-react'
+import { QrCode, UserCheck, UserPlus, Gift, CalendarDays, CalendarCheck, Handshake, Sparkles, MessageSquare, Route, CircleCheck, CircleDashed } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -46,6 +46,11 @@ const DOOR_META: Record<LeadDoor, { label: string; Icon: LucideIcon; blurb: stri
     label: 'Website booking',
     Icon: CalendarCheck,
     blurb: 'They booked a time on your website. Booking is not consent, so they are mailable only if they ticked the box.',
+  },
+  free_program: {
+    label: 'Free program',
+    Icon: Route,
+    blurb: 'They started one of your free Journeys or Practices and said yes to hearing from you.',
   },
 }
 

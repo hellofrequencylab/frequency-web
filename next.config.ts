@@ -709,6 +709,9 @@ const nextConfig: NextConfig = {
       { source: '/settings/appearance', destination: '/settings#appearance', permanent: false },
       { source: '/settings/connections', destination: '/settings#connections', permanent: false },
       { source: '/settings/notifications', destination: '/settings#notifications', permanent: false },
+      // One Inbox (SCAN-1348): /notifications listed the same notices as /inbox. Exact path only;
+      // the server actions under app/(main)/notifications are still what the bell and the Inbox call.
+      { source: '/notifications', destination: '/inbox', permanent: false },
       { source: '/vault', destination: '/crew/store', permanent: false },
 
       // The 15 retired marketing/SEO guides. All 308, as they already were: these slugs are indexed,

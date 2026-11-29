@@ -11,7 +11,7 @@ vi.mock('./admin-nav', () => ({ AdminCrumb: () => null, AdminNav: () => null, Ad
 const props: Omit<AdminShellProps, 'children'> = {
   homeHref: '/admin', crumbRoot: 'Frequency', navLabel: 'Console',
   space: { name: 'Frequency', role: 'Staff', avatarUrl: null, switchTo: [] },
-  items: [], search: { href: '/search', label: 'Search' }, alerts: { href: '/notifications', unread: 0 },
+  items: [], search: { href: '/search', label: 'Search' }, alerts: { href: '/inbox', unread: 0 },
   me: { name: 'Staff', avatarUrl: null, href: '/profile' },
 }
 function documentFor(content: ReactNode) {

@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
+import { ImportTrailButton } from '@/components/hunts/import-trail-button'
 
 export interface CampaignCard {
   id: string
@@ -43,9 +44,12 @@ export interface CampaignCodeOption {
 export function Campaigns({
   campaigns,
   codes,
+  trailImportOpen = false,
 }: {
   campaigns: CampaignCard[]
   codes: CampaignCodeOption[]
+  /** FH-044T: staff may start a Trail draft from a campaign. The server passes the authoring switch. */
+  trailImportOpen?: boolean
 }) {
   const [creating, setCreating] = useState(false)
 
@@ -88,14 +92,14 @@ export function Campaigns({
           <p className="text-body-sm text-muted py-6 text-center">No campaigns yet.</p>
         )}
         {campaigns.map((c) => (
-          <CampaignRow key={c.id} campaign={c} codes={codes} />
+          <CampaignRow key={c.id} campaign={c} codes={codes} trailImportOpen={trailImportOpen} />
         ))}
       </div>
     </div>
   )
 }
 
-function CampaignRow({ campaign, codes }: { campaign: CampaignCard; codes: CampaignCodeOption[] }) {
+function CampaignRow({ campaign, codes, trailImportOpen }: { campaign: CampaignCard; codes: CampaignCodeOption[]; trailImportOpen: boolean }) {
   const [pending, start] = useTransition()
   const [editing, setEditing] = useState(false)
   const router = useRouter()
@@ -154,6 +158,12 @@ function CampaignRow({ campaign, codes }: { campaign: CampaignCard; codes: Campa
           <span>· ends {new Date(campaign.validUntil).toLocaleDateString()}</span>
         )}
       </div>
+
+      {trailImportOpen && (
+        <div className="mt-3">
+          <ImportTrailButton source={{ kind: 'qr_campaign', challengeId: campaign.id }} />
+        </div>
+      )}
 
       {editing && (
         <div className="mt-3 border-t border-border pt-3">

@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-935",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\"),p=require(\"path\");const w=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?w(p.join(d,e.name)):[p.join(d,e.name)]);const ok=[\"member-head.tsx\",\"messages-states.tsx\"];const q=String.fromCharCode(34);const needle=\"className=\"+q+\"head\"+q;const bad=w(\"components/frequency/members\").filter(f=>f.endsWith(\".tsx\")&&!ok.includes(p.basename(f))&&fs.readFileSync(f,\"utf8\").includes(needle));if(bad.length){console.error(\"LIVE-935: hand-rolled head in \"+bad.join(\", \"));process.exit(1)}for(const f of [\"app/(main)/journal/page.tsx\"]){if(!fs.readFileSync(f,\"utf8\").includes(\"FqFocusPage\")){console.error(\"LIVE-935: \"+f+\" lost its Frequency head\");process.exit(1)}}'",
+      "checked": "2026-10-20"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 (SCAN-1348, One Inbox; owner approved this probe update on a decision card the same day): /notifications is now a next.config redirect to /inbox, so its page file is gone and this probe reads the journal page alone. /inbox wears the same Frequency head (FqFocusPage)."
+  }
+}

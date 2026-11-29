@@ -43,6 +43,8 @@ import { canAddSpaceContact } from '@/lib/crm/contact-allowance'
 import { recordContactInteraction } from '@/lib/crm/interactions'
 import { isSuppressed } from '@/lib/suppression'
 import { escapeLike } from '@/lib/search-sanitize'
+import { recordContactConsent } from '@/lib/email-studio/consent'
+import { keepInTouchQuestion } from '@/lib/crm/keep-in-touch-copy'
 import type { Json } from '@/lib/database.types'
 
 // ── Doors ─────────────────────────────────────────────────────────────────────────────────────────
@@ -57,6 +59,9 @@ export const LEAD_DOORS = [
   'contact_form',
   // LIVE-835: a guest booked a time on the Space's own website.
   'website_booking',
+  // LIVE-2590: a member joined a Space's free Journey or adopted its free Practice and said yes to
+  // "Let this Space keep in touch?".
+  'free_program',
 ] as const
 export type LeadDoor = (typeof LEAD_DOORS)[number]
 
@@ -81,6 +86,8 @@ export function doorLabel(door: LeadDoor): string {
       return 'Contact form'
     case 'website_booking':
       return 'Website booking'
+    case 'free_program':
+      return 'Free program'
   }
 }
 
@@ -111,6 +118,9 @@ export function isMailableDoor(door: LeadDoor, opts: DoorConsentOpts = {}): bool
   if (door === 'contact_form') return !!opts.optedIn
   // A website booking (LIVE-835) carries a "Keep me posted" box: booking a time is not asking for mail.
   if (door === 'website_booking') return !!opts.optedIn
+  // A free Journey or Practice (LIVE-2590) asks one question, "Let this Space keep in touch?". Taking
+  // the program is not asking for mail, so only the yes makes the contact mailable.
+  if (door === 'free_program') return !!opts.optedIn
   // event + share_back are never mailable on capture alone.
   return false
 }
@@ -854,6 +864,167 @@ export async function ensureSpaceMemberContact(spaceId: string, profileId: strin
       .select(CONTACT_COLS)
       .maybeSingle()) as { data: ContactRow | null }
     return inserted?.id ?? null // e.g. a pre-migration collision with a root row — fail-safe no-op
+  } catch {
+    return null
+  }
+}
+
+/** Which free program the yes came from (LIVE-2590). */
+type FreeProgramKind = 'journey' | 'practice'
+
+/**
+ * PURE: should a free program ASK "Let this Space keep in touch?" of this person (LIVE-2590)?
+ * Ask only when there is a real (non-root) Space behind the program, the viewer is not the one who
+ * runs it, and the person's contact in that Space is not already decided: a 'subscribed' contact has
+ * said yes, and an 'unsubscribed' or suppressed one said no for good, which a fresh tick must never undo.
+ */
+export function shouldAskKeepInTouch(input: {
+  spaceId: string | null
+  rootSpaceId: string | null
+  isSpaceOwner: boolean
+  consent: ConsentState | null
+  suppressed: boolean
+}): boolean {
+  if (!input.spaceId || input.spaceId === input.rootSpaceId) return false
+  if (input.isSpaceOwner || input.suppressed) return false
+  return input.consent !== 'subscribed' && input.consent !== 'unsubscribed'
+}
+
+/**
+ * The name to put in the keep-in-touch question, or null when the program should not ask (see
+ * shouldAskKeepInTouch). Read-only and FAIL-SAFE: any error reads as "do not ask", because a missing
+ * question costs a contact while a wrong one could re-subscribe someone who said no.
+ */
+export async function keepInTouchAsk(spaceId: string | null, profileId: string | null): Promise<string | null> {
+  try {
+    const sid = (spaceId ?? '').trim()
+    const pid = (profileId ?? '').trim()
+    if (!sid || !pid) return null
+    const { data: space } = (await createAdminClient()
+      .from('spaces')
+      .select('name, owner_profile_id')
+      .eq('id', sid)
+      .maybeSingle()) as { data: { name?: string | null; owner_profile_id?: string | null } | null }
+    if (!space) return null
+    const member = await findContactByProfile(pid)
+    const email = member?.email ? normalizeEmail(member.email) : null
+    if (!email) return null
+    const [root, existing, suppressed] = await Promise.all([
+      rootSpaceId(),
+      findContactByEmail(email, sid),
+      isSuppressed(email, sid),
+    ])
+    const ask = shouldAskKeepInTouch({
+      spaceId: sid,
+      rootSpaceId: root,
+      isSpaceOwner: space.owner_profile_id === pid,
+      consent: (existing?.consent_state as ConsentState | null) ?? null,
+      suppressed,
+    })
+    return ask ? (space.name ?? '').trim() || 'this Space' : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A YES TO "Let this Space keep in touch?" on a free Journey or Practice (LIVE-2590). Makes the person
+ * that Space's contact, mailable, with a permission record (contact_consents, EMAIL-085) holding the
+ * exact question they saw, where, and when.
+ *
+ * Same tenancy as ensureSpaceMemberContact: the member's root contact is read ONLY for identity; THIS
+ * Space's row is resolved or created by (space_id, email) with profile_id NULL. Same permanence rule
+ * as every door: an 'unsubscribed' contact or a suppressed address is never re-subscribed. A NEW row is
+ * metered like every lead door (ADR-917). Call it only after the free join or adopt landed, and only
+ * when the person ticked the box. Idempotent + fail-safe: returns the contactId, or null.
+ */
+export async function keepInTouchFromProgram(input: {
+  spaceId: string
+  profileId: string
+  program: FreeProgramKind
+  /** The program's title, for the door label on the Space's CRM. */
+  label?: string | null
+  /** The page the question was asked on. */
+  pagePath?: string | null
+}): Promise<string | null> {
+  try {
+    const sid = (input.spaceId ?? '').trim()
+    const pid = (input.profileId ?? '').trim()
+    if (!sid || !pid) return null
+    if (sid === (await rootSpaceId())) return null
+
+    const member = await findContactByProfile(pid)
+    const email = member?.email ? normalizeEmail(member.email) : null
+    if (!member || !email) return null
+    if (await isSuppressed(email, sid)) return null
+
+    const { data: space } = (await createAdminClient()
+      .from('spaces')
+      .select('name')
+      .eq('id', sid)
+      .maybeSingle()) as { data: { name?: string | null } | null }
+    if (!space) return null
+
+    const nowIso = new Date().toISOString()
+    const label = clip(input.label, MAX_LABEL) ?? doorLabel('free_program')
+    let contact = await findContactByEmail(email, sid)
+    if (contact) {
+      const current = (contact.consent_state as ConsentState) ?? 'unknown'
+      if (current === 'unsubscribed') return null
+      const patch: Record<string, unknown> = { last_seen_at: nowIso, updated_at: nowIso }
+      const next = consentStateForDoor('free_program', current, { optedIn: true })
+      if (next !== current) patch.consent_state = next
+      if (!contact.display_name && member.display_name) patch.display_name = member.display_name
+      const { error } = (await table('contacts').update(patch).eq('id', contact.id)) as { error: unknown }
+      if (error) return null
+    } else {
+      if (!(await canAddSpaceContact(sid))) return null
+      const { data: inserted } = (await table('contacts')
+        .insert([
+          {
+            email,
+            space_id: sid,
+            display_name: member.display_name ?? null,
+            consent_state: consentStateForDoor('free_program', 'unknown', { optedIn: true }),
+            source: 'lead_free_program',
+            last_seen_at: nowIso,
+          },
+        ])
+        .select(CONTACT_COLS)
+        .maybeSingle()) as { data: ContactRow | null }
+      contact = inserted ?? null
+      if (!contact) return null
+    }
+
+    // The permission record: the exact question, where, when (EMAIL-085). Best-effort by its own design.
+    await recordContactConsent({
+      contactId: contact.id,
+      spaceId: sid,
+      source: 'free_program_keep_in_touch',
+      pagePath: input.pagePath ?? null,
+      formKey: input.program,
+      wording: `${keepInTouchQuestion(space.name ?? '')} (ticked when starting the free ${input.program === 'journey' ? 'Journey' : 'Practice'} "${label}")`,
+    })
+
+    const firstTouch = await stampEntryPoint({
+      spaceId: sid,
+      contactId: contact.id,
+      door: 'free_program',
+      label,
+      metadata: { member: true, program: input.program },
+    })
+    await stampContactAcquisition(contact, 'free_program', null, label)
+    await logTouchpoint({
+      spaceId: sid,
+      contactId: contact.id,
+      kind: firstTouch ? 'capture' : 'rescan',
+      channel: 'system',
+      note: label,
+      actorProfileId: pid,
+      metadata: { door: 'free_program', member: true, program: input.program },
+    })
+    await recordInteractionForCapture(sid, contact.id, 'free_program', null, label, null, null)
+    return contact.id
   } catch {
     return null
   }
