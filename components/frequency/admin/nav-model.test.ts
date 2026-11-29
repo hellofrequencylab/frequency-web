@@ -24,9 +24,15 @@ describe('hrefScore', () => {
 describe('the Space console sidebar', () => {
   const items = spaceNavItems('royal-temple', true)
   // Calendar right under Home: owner 2026-11-29, "let's drop it right under Home on the left menu."
-  it('is Home, Calendar, the two public pages, then the hub tabs in four groups', () => {
-    expect(items.map((i) => i.key)).toEqual(['dashboard', 'calendar', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
-    expect(items.map((i) => i.group)).toEqual([undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+  it('is Today, Home, Calendar, the two public pages, then the hub tabs in four groups', () => {
+    expect(items.map((i) => i.key)).toEqual(['today', 'dashboard', 'calendar', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
+    expect(items.map((i) => i.group)).toEqual([undefined, undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+  })
+  // Owner 2026-11-29, decision card "Yes, Today replaces one slot": Today joins the phone bar and Programs moves to More.
+  it('puts Today, Home, Community and Money in the phone bar, and Programs in More', () => {
+    const { tabs, more } = phoneSlots(items)
+    expect(tabs.map((t) => t.phoneLabel)).toEqual(['Today', 'Home', 'Community', 'Money'])
+    expect(more.some((m) => m.key === 'programs')).toBe(true)
   })
   it('puts Spotlight up with the page editor, and lights it on its own page', () => {
     expect(items.find((i) => i.key === 'spotlight')).toMatchObject({ href: '/spaces/royal-temple/manage/spotlight' })

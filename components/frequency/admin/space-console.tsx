@@ -36,11 +36,16 @@ const SECTION_ICON: Record<SpaceHubSection, FqIconName> = {
 }
 
 /** The phone bar's five slots (the fifth is More): the short labels, in the owner's order. The page title
- *  keeps the full tab name. Marketing and Profile & Settings fall into the More sheet. */
+ *  keeps the full tab name. Today takes slot 0 (its own row below). Marketing, Content & Programs and Profile &
+ *  Settings fall into the More sheet.
+ *  WHY PROGRAMS LEFT THE BAR (owner 2026-11-29, decision card "Yes, Today replaces one slot": the least used of
+ *  the four moves into More): Programs was the slot the 2026-10-20 phone proposal already named as the one to
+ *  give up (its alternative put Marketing in the bar and Programs in More), and its one daily phone door, the
+ *  Calendar (lib/spaces/console-thumb.ts, LIVE-704), now has its own row outside the tab. Community (people,
+ *  CRM) and Money (Shop orders, Check in) still hold daily phone doors. */
 const PHONE_SLOT: Partial<Record<SpaceHubSection, { label: string; slot: number }>> = {
-  dashboard: { label: 'Home', slot: 0 },
-  resonance: { label: 'Community', slot: 1 },
-  programs: { label: 'Programs', slot: 2 },
+  dashboard: { label: 'Home', slot: 1 },
+  resonance: { label: 'Community', slot: 2 },
   offerings: { label: 'Money', slot: 3 },
 }
 
@@ -87,9 +92,10 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // let's drop it right under Home on the left menu."): the Space calendar desk (the space.calendar catalog row's
   // own page), alone under Home above the group headings. The page gates itself on the events feature.
   const calendar: AdminNavItem = { key: 'calendar', label: 'Calendar', href: `${base}/settings/calendar`, icon: 'event' }
-  // TODAY (SCAN-1399, the "four places" plan, ADR-1992): the one to-do list of what needs you, first in the
-  // menu above Home. Its page reads lib/work/needs-you.ts and gates itself like the calendar does.
-  const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun' }
+  // TODAY (SCAN-1399, the "four places" plan, ADR-1994): the one to-do list of what needs you, first in the
+  // menu above Home and first in the phone bar. Its page reads lib/work/needs-you.ts and gates itself like the
+  // calendar does.
+  const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun', phone: { label: 'Today', slot: 0 } }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
