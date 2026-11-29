@@ -20,6 +20,7 @@ import {
   sendBookingConfirmationEmail,
   sendGuestBookingConfirmEmail,
   buildBookingReminderEmail,
+  buildBookingFollowUpEmail,
   sendBookingCancelledEmail,
   enqueueEmail,
   type BookingWhere,
@@ -34,6 +35,8 @@ const REMINDER_LEAD_MS = 24 * 60 * 60 * 1000 // 24h before the session
 const SHORT_REMINDER_LEAD_MS = 60 * 60 * 1000
 const SHORT_REMINDER_MIN_GAP_MS = 30 * 60 * 1000
 export const BOOKING_REMINDER_KIND = 'booking_reminder'
+/** BOOK-020: the outbox job that sends the follow-up after a session ends. */
+export const BOOKING_FOLLOW_UP_KIND = 'booking_follow_up'
 
 // A loose query surface for the not-yet-typed booking tables (ADR-246, mirroring lib/spaces/booking.ts):
 // space_availability_schedules / space_availability / space_bookings are absent from the generated DB
@@ -715,3 +718,154 @@ export async function runBookingReminder(payload: Record<string, unknown>): Prom
     },
   )
 }
+
+// ── outbox handler: the follow-up after a session (BOOK-020) ────────────────────────────────────
+
+/** Enqueue the follow-up for a couple of hours after the session ends. One job per booking (the dedupe
+ *  key), and the handler re-reads the booking, so a cancel or a reschedule needs no job surgery.
+ *  Best-effort; never throws back into the booking flow. */
+export async function scheduleBookingFollowUp(bookingId: string, endsAt: string): Promise<void> {
+  try {
+    const { followUpRunAt } = await import('@/lib/spaces/booking-follow-up')
+    const runAfter = followUpRunAt(endsAt)
+    if (!runAfter) return
+    await enqueue(BOOKING_FOLLOW_UP_KIND, { bookingId }, { runAfter, dedupeKey: `booking_follow_up:${bookingId}` })
+  } catch (err) {
+    console.error('[booking-notify] schedule follow-up failed', err)
+  }
+}
+
+/** The `booking_follow_up` outbox handler: thanks, a book-again link for the same service and a review ask.
+ *  Sends nothing unless the booking is still confirmed, the session is over, the owner left the follow-up
+ *  on and did not mark a no-show. It is a lifecycle email (rank 2, lib/lifecycle/registry.ts), so it is
+ *  reserved against the person's one a day and three a week first, and a held one is dropped, not retried:
+ *  a thank-you that arrives days late is worse than none. Consent: a member's lifecycle switch and their
+ *  mute of this Space; a guest's contact lane. Every copy carries the one-click unsubscribe. */
+export async function runBookingFollowUp(payload: Record<string, unknown>): Promise<void> {
+  const bookingId = typeof payload.bookingId === 'string' ? payload.bookingId : null
+  if (!bookingId) return
+  const admin = createAdminClient()
+  // The follow-up's own dependencies load here, on the one path that needs them, so the module's static
+  // imports (which the email consequence probe pins) stay as they were.
+  const [rules, cap, gateMod, consent, tokens, siteBooking, interactions] = await Promise.all([
+    import('@/lib/spaces/booking-follow-up'),
+    import('@/lib/lifecycle/cap-io'),
+    import('@/lib/comms/send-gate'),
+    import('@/lib/crm/contact-consent'),
+    import('@/lib/unsubscribe-tokens'),
+    import('@/lib/sites/site-booking'),
+    import('@/lib/crm/interactions'),
+  ])
+
+  const read = await looseFrom(admin, 'space_bookings')
+    .select('id, space_id, member_profile_id, starts_at, ends_at, status, service_type_id, guest_name, guest_email')
+    .eq('id', bookingId)
+    .maybeSingle()
+  const booking = read.data as {
+    id: string
+    space_id: string
+    member_profile_id: string | null
+    guest_name: string | null
+    guest_email: string | null
+    service_type_id: string | null
+    starts_at: string
+    ends_at: string
+    status: string
+  } | null
+  if (!booking) return
+
+  const spaceRead = await looseFrom(admin, 'spaces')
+    .select('name, brand_name, slug, domain, owner_profile_id, preferences')
+    .eq('id', booking.space_id)
+    .maybeSingle()
+  const space = spaceRead.data as {
+    name: string
+    brand_name: string | null
+    slug: string
+    domain: string | null
+    owner_profile_id: string | null
+    preferences: unknown
+  } | null
+  if (!space) return
+  const settings = rules.readFollowUpSettings(space.preferences)
+
+  // BOOK-012: an owner's no-show mark is a timeline entry keyed per booking. Someone who did not come is
+  // not thanked for coming.
+  const noShowRead = await looseFrom(admin, 'contact_interactions')
+    .select('id')
+    .eq('space_id', booking.space_id)
+    .eq('idempotency_key', `booking_no_show:${booking.id}`)
+    .limit(1)
+    .maybeSingle()
+  if (noShowRead.error) throw new Error('booking follow-up: the no-show read failed') // retried by the queue
+  const skip = rules.followUpSkipReason({ status: booking.status, endsAt: booking.ends_at, enabled: settings.enabled, noShow: !!noShowRead.data })
+  if (skip) return
+
+  const spaceName = space.brand_name?.trim() || space.name
+  const member = booking.member_profile_id ? await resolveRecipient(admin, booking.member_profile_id) : null
+  const recipient = booking.member_profile_id
+    ? member
+    : booking.guest_email && booking.guest_name
+      ? { email: booking.guest_email, name: booking.guest_name }
+      : null
+  if (!recipient) return
+
+  // Consent, before anything is reserved. Fail-closed: a read error denies the send.
+  // The contact lane first, for everyone: it is what the "Stop these follow-ups" link switches off. Then, for a
+  // member, their own lifecycle switch and their mute of this Space.
+  if (!(await consent.canEmailContact(recipient.email, 'transactional', booking.space_id)).allowed) return
+  if (booking.member_profile_id) {
+    const gate = await gateMod.resolveSendGate(booking.member_profile_id, 'email', 'lifecycle', {
+      email: recipient.email,
+      subject: { subjectType: 'space', subjectId: booking.space_id },
+    })
+    if (!gate.allowed) return
+  }
+
+  const dedupeKey = `booking_follow_up:${booking.id}`
+  const reservation = await cap.reserveLifecycleSend(admin, {
+    recipient: recipient.email,
+    profileId: booking.member_profile_id,
+    kind: 'booking_follow_up',
+    dedupeKey,
+  })
+  if (reservation === 'error') throw new Error('booking follow-up: the cap could not be read') // retried by the queue
+  if (reservation !== 'reserved') return // capped (dropped on purpose) or already sent
+
+  const serviceName = await serviceNameOf(admin, booking.service_type_id)
+  try {
+    const bookUrl = booking.member_profile_id
+      ? `${APP_URL}/spaces/${space.slug}/book`
+      : await siteBooking.siteBookUrl({ id: booking.space_id, slug: space.slug, domain: space.domain })
+    await enqueueEmail(
+      buildBookingFollowUpEmail({
+        to: recipient.email,
+        recipientName: recipient.name,
+        spaceName,
+        serviceName,
+        note: settings.note,
+        bookAgainUrl: rules.bookAgainUrl(bookUrl, booking.service_type_id),
+        reviewUrl: `${APP_URL}/spaces/${space.slug}/reviews`,
+        unsubscribeUrl: tokens.buildSpaceUnsubscribeUrl({ baseUrl: APP_URL, spaceId: booking.space_id, email: recipient.email }),
+      }),
+      { dedupeKey },
+    )
+  } catch (err) {
+    // EMAIL-061: the cap is not spent on an email that never left.
+    await cap.releaseLifecycleSend(admin, dedupeKey)
+    throw err
+  }
+
+  // The owner's record of the person shows the follow-up went out (members only: a guest has no timeline).
+  await interactions.recordSpaceMemberActivity({
+    spaceId: booking.space_id,
+    spaceOwnerProfileId: space.owner_profile_id,
+    memberProfileId: booking.member_profile_id,
+    channel: 'email',
+    direction: 'outbound',
+    summary: `Follow-up sent after ${serviceName ?? 'a session'}: thanks, book again, review`,
+    idempotencyKey: dedupeKey,
+    metadata: { kind: 'booking_follow_up', bookingId: booking.id },
+  })
+}
+

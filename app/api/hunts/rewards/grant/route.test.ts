@@ -41,6 +41,7 @@ const ask = async (rewardKey = 'finisher') => {
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', 'on')
+  vi.stubEnv('HUNTS_TEAMS_ENABLED', 'on')
   vi.stubEnv('HUNTS_REWARDS_ENABLED', 'on')
   caller.mockResolvedValue({ id: 'player' })
   rpc.mockReset()

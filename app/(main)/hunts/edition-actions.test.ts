@@ -29,6 +29,7 @@ const imported = {
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_AUTHORING_ENABLED', 'on')
+  vi.stubEnv('HUNTS_EDITIONS_ENABLED', 'on')
   mocks.getCallerProfile.mockResolvedValue({ id: 'owner' })
   mocks.proposeAndConfirmCreate.mockImplementation(async (input: { commit: (ctx: { actorProfileId: string }) => Promise<unknown> }) => ({ data: await input.commit({ actorProfileId: 'owner' }) }))
   mocks.createImportedDraft.mockResolvedValue({ huntId: 'hunt-new' })
@@ -65,6 +66,11 @@ describe('releaseEditionAction', () => {
     vi.stubEnv('HUNTS_AUTHORING_ENABLED', '')
     expect(await releaseEditionAction(input)).toEqual({ error: 'Trails are not open yet.' })
     expect(await importRegularsHuntAction({ spaceId: ID, legacyHuntId: ID })).toEqual({ error: 'Trails are not open yet.' })
+    expect(await importQrCampaignAction({ challengeId: ID })).toEqual({ error: 'Trails are not open yet.' })
+    // FH-048T: editions have a switch of their own; authoring on is not enough.
+    vi.stubEnv('HUNTS_AUTHORING_ENABLED', 'on')
+    vi.stubEnv('HUNTS_EDITIONS_ENABLED', '')
+    expect(await releaseEditionAction(input)).toEqual({ error: 'Trails are not open yet.' })
     expect(await importQrCampaignAction({ challengeId: ID })).toEqual({ error: 'Trails are not open yet.' })
     expect(mocks.releaseEdition).not.toHaveBeenCalled()
     expect(mocks.requireAdmin).not.toHaveBeenCalled()

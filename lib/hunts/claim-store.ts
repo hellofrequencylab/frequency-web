@@ -230,6 +230,9 @@ export async function claimAsPlayer(
     if (evaluation.credited.includes(scope.missionKey)) return { ok: true, result: 'already_credited', replayed: false }
     if (!evaluation.eligible.includes(scope.missionKey)) return { ok: false, reason: 'mission_not_eligible' }
     if (!answered) {
+      // FH-048T: a Mystery is judged only while HUNTS_BRANCHES_ENABLED is on. Off, no guess is read or
+      // recorded and no attempt is spent; the stop that stands in for it still credits the usual way.
+      if (!huntSwitchOn('branches')) return { ok: false, reason: 'disabled' }
       // Judged once per request, and only for a mission that is eligible, so a locked stop costs no attempt.
       const judged = await judgeMysteryAttempt(scope, actorId, input.answer)
       if (!judged.ok) return judged

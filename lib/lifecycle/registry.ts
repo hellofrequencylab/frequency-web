@@ -26,6 +26,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   { kind: 'operator_lifecycle', label: 'New Space owner (day 1, 3, 7)', trigger: 'Days since the Space opened', audience: 'space_owner', rank: 2, file: 'lib/marketing/operator-emails.ts' },
   { kind: 'signup_recovery', label: 'Finish setting up your account', trigger: 'Left the sign-up cold for 24 hours', audience: 'lead', rank: 3, file: 'lib/crm/signup-lead-recovery.ts' },
   { kind: 'nurture_step', label: 'Persona nurture step', trigger: 'Time since a /start lead was captured', audience: 'lead', rank: 3, file: 'lib/nurture/runner.ts' },
+  { kind: 'booking_follow_up', label: 'Thanks after a session', trigger: 'Two hours after a booked session ends', audience: 'guest', rank: 2, file: 'lib/spaces/booking-notify.ts' },
   { kind: 'made_it', label: 'Did you make it?', trigger: 'The day after a gathering', audience: 'guest', rank: 2, file: 'lib/events/dispatch.ts' },
   { kind: 'this_week', label: 'This week', trigger: 'Weekly', audience: 'member', rank: 3, file: 'lib/this-week.ts' },
   { kind: 'weekly_digest', label: 'Weekly digest', trigger: 'Weekly', audience: 'member', rank: 3, file: 'app/api/cron/weekly-digest/route.ts' },

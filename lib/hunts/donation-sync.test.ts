@@ -67,6 +67,7 @@ const playerState = () => ({
 beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', 'on')
   vi.stubEnv('HUNTS_COMMERCE_ENABLED', 'on')
+  vi.stubEnv('HUNTS_GIFTS_ENABLED', 'on')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   writes.length = 0
   reads.length = 0
@@ -106,6 +107,20 @@ describe('the gate', () => {
     const { openDonationAsk, huntGiftAskId } = await sync()
     expect(await openDonationAsk('h1')).toBeNull()
     expect(await huntGiftAskId('h1', 's1')).toBeNull()
+  })
+
+  it('FH-048T: with the gifts switch off the ask is shut, and a refund on an earlier gift is still mirrored', async () => {
+    vi.stubEnv('HUNTS_GIFTS_ENABLED', '')
+    tables.space_donations = [donation('d1', 'succeeded')]
+    const { openDonationAsk, huntGiftAskId, mirrorGiftForSession, huntsAfterDonationRefund, huntGiftTotals } = await sync()
+    // A gift taken while gifts were on.
+    vi.stubEnv('HUNTS_GIFTS_ENABLED', 'on')
+    expect(await mirrorGiftForSession('cs_d1', 'a1')).not.toBeNull()
+    vi.stubEnv('HUNTS_GIFTS_ENABLED', '')
+    expect(await openDonationAsk('h1')).toBeNull()
+    expect(await huntGiftAskId('h1', 's1')).toBeNull()
+    expect(await huntsAfterDonationRefund({ payment_intent: 'pi_d1', amount_refunded: 1000 })).not.toBeNull()
+    expect(await huntGiftTotals('a1')).not.toEqual([])
   })
 
   it('reads and writes nothing while the commerce switch is off', async () => {

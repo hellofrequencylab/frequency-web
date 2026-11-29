@@ -78,7 +78,7 @@ export default async function PlayPage({ params, searchParams }: {
   // finish write that failed) is finished here. The page reads the same either way.
   if (run?.state === 'active' && view.progress.finished) await finishRunIfDone(run.runId).catch(() => null)
   const pins = visitedPins(view.stops, run ? await loadVisitedStopPoints(trail, credits) : [])
-  const teamsOpen = huntSwitchOn('claims') && trail.huntState === 'published'
+  const teamsOpen = huntSwitchOn('teams') && trail.huntState === 'published'
   // A failed team read leaves the panel on its start door; every team action checks again on the server.
   const team = teamsOpen ? await myTeamPanel(profileId, slug).catch(() => null) : null
   const joinTeamId = typeof joinParam === 'string' && UUID.test(joinParam) ? joinParam : null
