@@ -2,7 +2,7 @@
 // THE SPACE CALENDAR'S ADMIN VIEW, FULLSCREEN AND CONSOLE (owner 2026-11-29: "1. Public / Admin View on
 // space. Admin can view all events / hide them to see what it looks like to the public. 2. Fullscreen
 // Popup (admin view on space page) - Display the same view as the fullscreen 3. Console Calendar view -
-// Max viewing / edits"). ADR-1982.
+// Max viewing / edits"). ADR-1983.
 //
 // Passes while: an admin opens /spaces/<slug>/calendar on the team calendar suite read through the ONE
 // loader the console uses; a Public view switch shows the guest calendar; the tab and the console both

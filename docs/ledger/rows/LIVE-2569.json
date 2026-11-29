@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2569",
+  "title": "Space Calendar sits right under Home on the Space console menu, and the Manage shortcut reads Space Editor",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/admin/space-console.tsx",
+    "ref": "Owner ask 2026-11-29 16:03Z (project thread: Put Calendar under Home in Space menu): \"We need to make the Calendar for spaces more prevalent. It's a major feature, let's drop it right under Home on the left menu. Change Web Editor to Space Editor\""
+  },
+  "detail": "The Space calendar desk (/spaces/<slug>/settings/calendar, the space.calendar catalog row) was only reachable as a card inside Content & Programs. spaceNavItems now puts a Calendar row directly under Home, above the group headings, and lights it on the calendar desk (Content & Programs no longer claims that page). The Manage quick link 'Web editor' is renamed 'Space Editor', same /edit-page address. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const fs=require('fs');const s=fs.readFileSync('components/frequency/admin/space-console.tsx','utf8');const q=fs.readFileSync('components/spaces/manage-quick-links.tsx','utf8');if(!/tab\\.get\\('dashboard'\\)!,\\s*calendar,/.test(s)){console.error('LIVE-2569: Calendar is not right under Home');process.exit(1)}if(!/label: 'Space Editor'/.test(q)){console.error('LIVE-2569: the Manage shortcut does not read Space Editor');process.exit(1)}\"",
+    "note": "Passes once Calendar is the row after Home and the shortcut reads Space Editor."
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}

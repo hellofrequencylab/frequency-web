@@ -1,0 +1,11 @@
+{
+  "id": "LIVE-229",
+  "patch": {
+    "status": "open",
+    "closed": null
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 OWNER RULING (Daniel, decision card in thread Check every list for what's left): \"Unpark them, park Twilio\". Only the iOS app build and Twilio may be parked, so this row is open again and prioritized. Its probe fails today because operator_seat was retired from the catalog, so the row cannot close without a probe rewrite in Daniel's own words."
+  },
+  "wave": "W7"
+}
