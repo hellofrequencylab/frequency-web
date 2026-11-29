@@ -1,13 +1,13 @@
 // LIVE-190 budget (ADR-1252): BOUNDED BY DESIGN. One promotion per invocation, by the seasons model
 // (only one season is live at a time), so the stated 1 is the work itself and the due count it
 // reports is the remainder. app/api/cron/budget.test.ts names this route in BOUNDED_BY_DESIGN.
-// Auto-go-live for Scheduled seasons. When a season's go-live time arrives, flip
-// it from Scheduled to Live (stored 'active') — the START side of the lifecycle.
-// The rich season ROLLOVER (mint trophies, convert Zaps->Gems, reset counters,
-// open the next season) is reset_season(), a manual janitor action; this cron does
-// NOT touch that. It promotes at most one season per run and only when no season is
-// currently Live (the schema enforces at most one 'active' season — the operator must
-// end the prior season via the manual rollover first).
+// Auto-go-live for Scheduled seasons, with the rollover. When a season's go-live time arrives,
+// flip it from Scheduled to Live (stored 'active'). If the prior season is still Live, its ends_at
+// has passed and the due season is the next number, this run first closes it through
+// reset_season() (mint trophies, convert Zaps to Gems, reset counters); any other Live season
+// blocks the promotion and the run reports the skip. Every run also lines the Quests up with the
+// Live season (old Quest archived with a 7-day grace for runs in flight, new Quest opened).
+// See promoteDueScheduledSeasons in lib/seasons.ts.
 //
 // Requires CRON_SECRET (matched against Vercel Cron's Authorization: Bearer header).
 // The season write goes through the service-role admin client inside the helper.
@@ -36,6 +36,9 @@ async function handler(request: Request) {
       promoted: result.promoted,
       promotedId: result.promotedId,
       skippedBecauseActive: result.skippedBecauseActive,
+      closedId: result.closedId,
+      questsArchived: result.questsArchived,
+      questsOpened: result.questsOpened,
     })
 
     return NextResponse.json({
@@ -44,6 +47,9 @@ async function handler(request: Request) {
       promoted: result.promoted,
       promotedId: result.promotedId,
       skippedBecauseActive: result.skippedBecauseActive,
+      closedId: result.closedId,
+      questsArchived: result.questsArchived,
+      questsOpened: result.questsOpened,
       budget: summary,
     })
   } catch (e) {
