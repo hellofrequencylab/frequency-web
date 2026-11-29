@@ -64,7 +64,7 @@ export async function notifyTicketRefund(ticketId: string): Promise<void> {
     const admin = createAdminClient()
     const { data: t, error: tErr } = await admin
       .from('event_tickets')
-      .select('id, event_id, buyer_profile_id, guest_email, qty, amount_cents, currency')
+      .select('id, event_id, buyer_profile_id, guest_email, paid_by_profile_id, paid_by_email, transferred_at, qty, amount_cents, currency')
       .eq('id', ticketId)
       .maybeSingle()
     const ticket = t as unknown as {
@@ -72,6 +72,9 @@ export async function notifyTicketRefund(ticketId: string): Promise<void> {
       event_id: string
       buyer_profile_id: string | null
       guest_email: string | null
+      paid_by_profile_id?: string | null
+      paid_by_email?: string | null
+      transferred_at?: string | null
       qty: number | null
       amount_cents: number | null
       currency: string | null
@@ -97,6 +100,13 @@ export async function notifyTicketRefund(ticketId: string): Promise<void> {
       return
     }
     if (ev.is_cancelled) return
+
+    // THE PAYER, not the holder (LIVE-2571). A transferred ticket's money goes back to whoever paid,
+    // who is kept in paid_by_* from the first transfer on; the holder columns then name the new holder.
+    if (ticket.transferred_at) {
+      ticket.buyer_profile_id = ticket.paid_by_profile_id ?? null
+      ticket.guest_email = ticket.paid_by_profile_id ? null : (ticket.paid_by_email ?? null)
+    }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
     const eventUrl = `${appUrl}/events/${ev.slug}`
