@@ -1,0 +1,18 @@
+{
+  "rows": [
+    {"id":"r0","columns":1,"cells":[["editorial"]]},
+    {"id":"r1","columns":2,"cells":[["contact"],["text","text"]],"title":"Reach us","headerOn":true}
+  ],
+  "content": {
+    "editorial": {"eyebrow":"Since 2019","title":"A studio by the river","body":"Two rooms, one kettle.<br>Come as you are."},
+    "about": {"eyebrow":"Benched","title":"Who we are","body":"Taken off the page, kept for later."},
+    "story": {"title":"How it started","body":"A borrowed hall and six mats."},
+    "text": {"text":"The first text block owns this bag."}
+  },
+  "style": {
+    "editorial": {"mb":"lg"},
+    "contact": {"background":true},
+    "heading": {"mt":"lg"}
+  },
+  "hidden": ["events"]
+}

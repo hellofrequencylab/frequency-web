@@ -20,7 +20,7 @@ import {
 } from '@/lib/crm/space-deal-writes'
 import type { ActionResult } from '@/lib/action-result'
 import type { ClientPlanRef } from '@/lib/crm/client-plan'
-import type { ClientPlanState } from '@/lib/crm/client-plan-framework'
+import type { ClientPlanState } from '@/lib/crm/client-plan-template'
 import type { RoleHolders } from '@/lib/calendar/playbooks'
 
 /** Edit a Space deal's fields. */

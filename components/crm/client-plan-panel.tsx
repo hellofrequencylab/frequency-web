@@ -8,7 +8,7 @@ import { Button, buttonClasses } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { loadClientPlan, openClientPlan, saveClientPlanRoles } from '@/app/(main)/admin/crm/client-plan-actions'
-import type { ClientPlanState } from '@/lib/crm/client-plan-framework'
+import type { ClientPlanState } from '@/lib/crm/client-plan-template'
 import type { ClientPlanRef } from '@/lib/crm/client-plan'
 import { FRAMEWORK_ROLES, FRAMEWORK_ROLE_META, type FrameworkRole, type RoleHolders } from '@/lib/calendar/playbooks'
 
@@ -50,12 +50,12 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
       .load(dealId)
       .then((res) => {
         if (!live) return
-        const next: ClientPlanState = isError(res) ? { plan: null, framework: null } : res.data
+        const next: ClientPlanState = isError(res) ? { plan: null, template: null } : res.data
         setState({ status: 'ready', ...next })
-        setHolders(next.framework?.roleHolders ?? {})
+        setHolders(next.template?.roleHolders ?? {})
       })
       .catch(() => {
-        if (live) setState({ status: 'ready', plan: null, framework: null })
+        if (live) setState({ status: 'ready', plan: null, template: null })
       })
     return () => {
       live = false
@@ -64,7 +64,7 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
 
   const ready = state.status === 'ready' ? state : null
   const plan = ready?.plan ?? null
-  const framework = ready?.framework ?? null
+  const template = ready?.template ?? null
 
   function startPlan() {
     setError(null)
@@ -74,7 +74,7 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
         setError(res.error)
         return
       }
-      setState({ status: 'ready', plan: res.data, framework })
+      setState({ status: 'ready', plan: res.data, template })
       router.push(res.data.href)
     })
   }
@@ -107,8 +107,8 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
               ? 'Checking for a Plan.'
               : plan
                 ? plan.title
-                : framework
-                  ? `Start a Plan for this client from the ${framework.title} framework. Its ${framework.stepCount} to-dos each get a holder and a due date, and show up in Work and on the calendar.`
+                : template
+                  ? `Start a Plan for this client from the ${template.title} template. Its ${template.stepCount} to-dos each get a holder and a due date, and show up in Work and on the calendar.`
                   : 'Start a Plan for this client. Its to-dos get a holder and a due date, and show up in Work and on the calendar.'}
           </p>
         </div>
@@ -125,13 +125,13 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
         )}
       </div>
 
-      {framework && (
+      {template && (
         <div className="mt-4 border-t border-border pt-4">
-          <p className="eyebrow text-subtle">{framework.title}: who does what</p>
+          <p className="eyebrow text-subtle">{template.title}: who does what</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-3">
             {FRAMEWORK_ROLES.map((role) => {
               const meta = FRAMEWORK_ROLE_META[role]
-              const count = framework.stepsByRole[role] ?? 0
+              const count = template.stepsByRole[role] ?? 0
               const id = `client-plan-role-${role}`
               return (
                 <div key={role} className="min-w-0">
@@ -146,7 +146,7 @@ export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: 
                     className="mt-1 w-full"
                   >
                     <option value={UNSET}>Whoever holds the deal</option>
-                    {framework.people.map((p) => (
+                    {template.people.map((p) => (
                       <option key={p.profileId} value={p.profileId}>
                         {p.name}
                       </option>

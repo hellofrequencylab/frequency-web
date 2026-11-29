@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: mocks.from }) }))
 vi.mock('./claim-store', () => ({ loadScanPlacement: mocks.loadScanPlacement }))
 vi.mock('./run-store', () => ({ loadPublishedTrail: mocks.loadPublishedTrail }))
+const finishRunIfDone = vi.hoisted(() => vi.fn())
+vi.mock('./run-finish', () => ({ finishRunIfDone }))
 vi.mock('./staff-store', () => ({ huntRpc: () => mocks.rpc, loadUniquePlacementMission: mocks.loadUniquePlacementMission }))
 
 import { issueClaimToken } from './placement'
@@ -45,6 +47,7 @@ const trail = {
 const input = { slug: 'coast-trail', code: 'stop-code-1', idempotencyKey: 'key-12345678', nowEpoch: 1_800_000_000 }
 
 beforeEach(() => {
+  finishRunIfDone.mockResolvedValue({ step: 'not_finished' })
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', '1')
   vi.stubEnv('HUNTS_TEAMS_ENABLED', '1')
@@ -72,6 +75,7 @@ afterEach(() => {
 describe('claimAsTeamMember', () => {
   it('credits the team run for a roster member, through the team door', async () => {
     expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'credited', replayed: false })
+    expect(finishRunIfDone).toHaveBeenCalledWith('team-run')
     const [fn, args] = mocks.rpc.mock.calls[0]
     expect(fn).toBe('hunt_team_claim_apply')
     expect(args).toMatchObject({ p_actor: 'member', p_team_id: TEAM, p_mission_key: 'stop-1', p_placement_id: 'pl-1', p_expected_progress_count: 0 })

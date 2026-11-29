@@ -15,6 +15,7 @@ import { getPillars, pillarsById } from '@/lib/pillars'
 import { pillarIcon } from '@/lib/practices/pillar-icon'
 import { getGlobalCapabilities } from '@/lib/core/load-capabilities'
 import { AdoptPracticeButton } from '@/components/practice/adopt-practice-button'
+import { practicesKeepInTouchAsk } from '@/lib/crm/free-program-consent'
 import { PracticeAdminMenu } from '@/components/practice/practice-admin-menu'
 import { EntityCard } from '@/components/cards/entity-card'
 import { PracticeAuthor } from '@/components/practice/practice-author'
@@ -91,7 +92,16 @@ export async function PracticesLibrary() {
   // creator's handle/name. Resolve the distinct creators in ONE batch query rather than enriching
   // the shared search fn (searchLibraryPractices is also used by /discover). Rendered in the card
   // footer, which sits outside the card's main link, so a nested profile link is valid.
-  const creators = await getPracticeCreators(result.rows.map((p) => p.created_by))
+  // LIVE-2590: a Space's Practice asks "Let this Space keep in touch?" on Adopt, the same question the
+  // Practice page asks. Batched (one practices read, one ask per distinct Space), only for cards the
+  // viewer has not adopted yet.
+  const [creators, keepInTouch] = await Promise.all([
+    getPracticeCreators(result.rows.map((p) => p.created_by)),
+    practicesKeepInTouchAsk(
+      result.rows.filter((p) => !mineIds.has(p.id)).map((p) => p.id),
+      profileId,
+    ),
+  ])
 
   const base = {
     q: qParam || undefined,
@@ -181,7 +191,7 @@ export async function PracticesLibrary() {
               const PillarIcon = pillarIcon(pillarSlug)
               const creator = p.created_by ? creators.get(p.created_by) ?? null : null
               const author = creator?.handle ? <PracticeAuthor creator={creator} /> : null
-              const adopt = profileId ? <AdoptPracticeButton practiceId={p.id} adopted={mineIds.has(p.id)} fullWidth /> : null
+              const adopt = profileId ? <AdoptPracticeButton practiceId={p.id} adopted={mineIds.has(p.id)} keepInTouch={keepInTouch.get(p.id) ?? null} fullWidth /> : null
               // Length + cadence read as one fact ("12 min · Daily"); show whichever is present.
               const lengthCadence = [p.duration_min ? `${p.duration_min} min` : null, p.cadence].filter(Boolean).join(' · ')
               const footer =

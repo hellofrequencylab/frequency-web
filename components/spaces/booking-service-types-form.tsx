@@ -39,7 +39,25 @@ interface ServiceDraft {
   /** BOOK-010: where it happens. '' = not set. */
   locationKind: '' | 'in_person' | 'phone' | 'video'
   locationValue: string
+  /** BOOK-016: this service's own notice (minutes) and window (days). null = the Space's scheduling rule. */
+  minNoticeMinutes: number | null
+  bookingWindowDays: number | null
 }
+
+// BOOK-016: a service can ask for its own notice and window. The first choice keeps the Space's rule.
+const SERVICE_NOTICES = [
+  { value: '', label: 'Same as your scheduling rules' },
+  { value: '0', label: 'No minimum' },
+  { value: '60', label: '1 hour' },
+  { value: '120', label: '2 hours' },
+  { value: '240', label: '4 hours' },
+  { value: '720', label: '12 hours' },
+  { value: '1440', label: '1 day' },
+  { value: '2880', label: '2 days' },
+  { value: '10080', label: '1 week' },
+] as const
+const SERVICE_WINDOWS = [7, 14, 30, 60, 90, 180] as const
+const numberOrNull = (v: string): number | null => (v === '' ? null : Number(v))
 
 // BOOK-010: the three places a session can happen, and what the owner types for each.
 const LOCATION_KINDS = [
@@ -63,6 +81,8 @@ function toDrafts(services: ServiceType[]): ServiceDraft[] {
     questions: s.questions,
     locationKind: s.location?.kind ?? '',
     locationValue: s.location?.value ?? '',
+    minNoticeMinutes: s.minNoticeMinutes,
+    bookingWindowDays: s.bookingWindowDays,
   }))
 }
 
@@ -112,6 +132,8 @@ export function BookingServiceTypesForm({
         questions: [],
         locationKind: '',
         locationValue: '',
+        minNoticeMinutes: null,
+        bookingWindowDays: null,
       }])
     setSaved(false)
   }
@@ -178,6 +200,8 @@ export function BookingServiceTypesForm({
           r.locationKind && r.locationValue.trim()
             ? { kind: r.locationKind, value: r.locationValue.trim() }
             : null,
+        minNoticeMinutes: r.minNoticeMinutes,
+        bookingWindowDays: r.bookingWindowDays,
       })
     }
 
@@ -308,6 +332,43 @@ export function BookingServiceTypesForm({
                   />
                 </label>
               ) : null}
+            </div>
+
+            {/* BOOK-016: this service's own notice and window. Left alone, the Space's scheduling rules apply. */}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-meta font-medium text-muted">Minimum notice</span>
+                <Select
+                  value={r.minNoticeMinutes === null ? '' : String(r.minNoticeMinutes)}
+                  onChange={(e) => update(i, { minNoticeMinutes: numberOrNull(e.target.value) })}
+                >
+                  {SERVICE_NOTICES.map((n) => (
+                    <option key={n.value} value={n.value}>
+                      {n.label}
+                    </option>
+                  ))}
+                  {r.minNoticeMinutes !== null && !SERVICE_NOTICES.some((n) => n.value === String(r.minNoticeMinutes)) ? (
+                    <option value={String(r.minNoticeMinutes)}>{r.minNoticeMinutes} min</option>
+                  ) : null}
+                </Select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-meta font-medium text-muted">Booking window</span>
+                <Select
+                  value={r.bookingWindowDays === null ? '' : String(r.bookingWindowDays)}
+                  onChange={(e) => update(i, { bookingWindowDays: numberOrNull(e.target.value) })}
+                >
+                  <option value="">Same as your scheduling rules</option>
+                  {SERVICE_WINDOWS.map((d) => (
+                    <option key={d} value={d}>
+                      {d} days out
+                    </option>
+                  ))}
+                  {r.bookingWindowDays !== null && !(SERVICE_WINDOWS as readonly number[]).includes(r.bookingWindowDays) ? (
+                    <option value={String(r.bookingWindowDays)}>{r.bookingWindowDays} days out</option>
+                  ) : null}
+                </Select>
+              </label>
             </div>
 
             {/* Booking questions (P3): asked when a member books this service. */}

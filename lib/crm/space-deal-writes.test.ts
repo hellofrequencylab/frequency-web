@@ -47,7 +47,7 @@ vi.mock('@/lib/crm/frameworks', () => ({
   saveFrameworkRoleHolders: vi.fn(),
   getWonFramework: vi.fn(async () => null),
 }))
-vi.mock('@/lib/crm/client-plan-framework', () => ({ clientPlanFramework: vi.fn(async () => null), cleanRoleHolders: vi.fn() }))
+vi.mock('@/lib/crm/client-plan-template', () => ({ clientPlanFramework: vi.fn(async () => null), cleanRoleHolders: vi.fn() }))
 vi.mock('@/lib/calendar/plan-activity-store', () => ({ recordPlanActivity: vi.fn() }))
 
 import { addSpaceDealActivity, updateSpaceDeal, openSpaceClientPlan, spaceDealPath } from './space-deal-writes'

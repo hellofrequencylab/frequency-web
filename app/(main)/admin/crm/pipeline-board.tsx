@@ -14,6 +14,7 @@ import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/admin/status'
+import { ProgressTrack } from '@/components/ui/progress-track'
 import { chipClasses } from '@/components/ui/chip'
 import { useDragDeal } from '@/components/crm/use-drag-deal'
 import { cn } from '@/lib/utils'
@@ -249,9 +250,15 @@ export function DealsBoard({
                   </div>
                   <span className="shrink-0 text-meta font-medium tabular-nums text-muted">{formatMoney(total)}</span>
                 </div>
-                <div className="h-1 overflow-hidden rounded-pill bg-surface" aria-hidden>
-                  <div className={cn('h-full rounded-pill transition-[width]', stageDot(stage.kind))} style={{ width: `${Math.round((total / topValue) * 100)}%` }} />
-                </div>
+                <ProgressTrack
+                  value={total}
+                  max={topValue}
+                  size="sm"
+                  track="surface"
+                  tone={stage.kind === 'won' ? 'success' : stage.kind === 'lost' ? 'danger' : 'primary'}
+                  label={`${stage.name}: ${formatMoney(total)}`}
+                  animate
+                />
               </header>
               <div className="flex-1 space-y-2">
                 {items.map((deal) => (

@@ -5,6 +5,7 @@ import { parseEntityLayout, resolveRows } from '@/lib/entity-blocks/layout'
 import { layoutRendersSame } from '@/lib/entity-blocks/layout-equal'
 import { ownerNodeLayout } from '@/lib/entity-blocks/node-seed'
 import { renderPathEnabled } from '@/lib/platform-flags'
+import { envFlag } from '@/lib/env/string'
 import { SpaceCanvasEditorMount } from './space-canvas-editor-mount'
 
 // THE SERVER SECTION that gates + seeds the on-canvas WYSIWYG Space editor. Mirrors OwnerSpaceLayoutPreview's
@@ -69,6 +70,7 @@ export async function SpaceCanvasEditorSection({ slug, focusBlockId }: {
       content={saved?.content ?? {}}
       style={saved?.style ?? {}}
       nodeLayout={nodePath ? ownerNodeLayout(saved) : undefined}
+      deviceSettings={nodePath && envFlag('SPACE_PAGE_DEVICE_OVERRIDES')}
     />
   )
 }

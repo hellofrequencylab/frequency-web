@@ -22,7 +22,7 @@ import { resolveStageManagerAccess } from '@/lib/crm/stages'
 import { createCalendarEntryForDealMeeting } from '@/lib/crm/deal-meeting'
 import { getClientPlanForDeal, type ClientPlanRef } from '@/lib/crm/client-plan'
 import { saveFrameworkRoleHolders, startFrameworkForDeal, getWonFramework } from '@/lib/crm/frameworks'
-import { clientPlanFramework, cleanRoleHolders, type ClientPlanState } from '@/lib/crm/client-plan-framework'
+import { clientPlanFramework, cleanRoleHolders, type ClientPlanState } from '@/lib/crm/client-plan-template'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import type { RoleHolders } from '@/lib/calendar/playbooks'
 
@@ -204,7 +204,7 @@ export async function loadSpaceClientPlan(slug: string, dealId: string): Promise
     getClientPlanForDeal(dealId),
     clientPlanFramework(g.spaceId, { id: g.me, name: 'You' }),
   ])
-  return ok({ plan, framework })
+  return ok({ plan, template: framework })
 }
 
 /** Open this deal's client Plan, starting it when it has none. Pressing twice lands on the same Plan. */

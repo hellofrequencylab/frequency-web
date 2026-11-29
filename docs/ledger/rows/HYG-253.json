@@ -1,0 +1,14 @@
+{
+  "id": "HYG-253",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/stripe-api-version-2026-11-18.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-11-29: stripe 23.1.0 to 23.2.0 and STRIPE_API_VERSION to 2026-11-18.endive, moved together. Read before moving: the Endive line is additive after 2026-09-30, and the 2026-11-18 release adds Connect account options, new Accounts v2 capabilities, lodging and car rental payment details, Refund.application and Claimable Sandboxes; nothing this code calls is removed or reshaped. SDK notes: clearer webhook signature errors, and a request id now prefixed to error messages (no code here matches on Stripe message text for control flow). The Founding Year checkout (LIVE-2541) merged 2026-11-25. HYG-220's probe is superseded by this row's. Not exercised against live Stripe from this change; the preview build and the billing tests are the check."
+  }
+}

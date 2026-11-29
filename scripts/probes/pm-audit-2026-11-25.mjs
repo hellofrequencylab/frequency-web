@@ -28,14 +28,18 @@ const PROBES = {
     return f
   },
   // The Space Calendar console is one workspace: the panels stacked under the calendar move into it.
-  // SpaceTodosPanel may still be written in page.tsx (HYG-117's probe requires it there), but only as
-  // the To-dos tab handed to the desk, never stacked beside the other panels.
+  // Since SCAN-1397 (ADR-1994, 2026-11-29) the four-tab desk is gone too: each panel is the body of one
+  // door on the line under the calendar (calendar-doors.tsx) and opens in a drawer, one at a time.
+  // The panels may still be written in page.tsx (HYG-117's probe requires SpaceTodosPanel there), but
+  // only as a door's body, never in the page's own markup under the calendar.
   'SCAN-1341': () => {
     const page = code(CAL_PAGE)
-    const f = ['CalendarPlansPanel', 'SharedPlansPanel', 'SpaceEventsManager', 'EventShareApprovals']
-      .filter((c) => new RegExp(`<${c}\\b`).test(page))
+    const markup = page.slice(page.indexOf('return ('))
+    const f = ['SpaceTodosPanel', 'CalendarPlansPanel', 'SharedPlansPanel', 'SpaceEventsManager', 'EventShareApprovals']
+      .filter((c) => new RegExp(`<${c}\\b`).test(markup))
       .map((c) => `the Calendar console still stacks <${c}> under the calendar`)
-    if (!/<CalendarDeskPanels\b/.test(page)) f.push('the Calendar console has no one-panel-at-a-time desk under the calendar')
+    if (!/<CalendarDoors doors=\{doors\}/.test(markup)) f.push('the Calendar console has no one-panel-at-a-time line of doors under the calendar')
+    if (!/<Dialog\b[^>]*open=\{!!door\}/.test(code(`${CAL}/calendar-doors.tsx`))) f.push('a door does not open one panel at a time')
     return f
   },
   // The Plan pop-up is split into tabs, names the owner, and only says Production at Production.
