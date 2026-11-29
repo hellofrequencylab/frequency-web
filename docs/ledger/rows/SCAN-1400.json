@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/admin/work/page.tsx",
     "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
-  "detail": "FOUND 2026-11-29: /admin/work is a separate rollup with its own rules ('Yours', 'Unclaimed', 'Live Plans'). Owner ruling: Today replaces Console Work. Fix: /admin/today renders the same Today component over every Space the viewer is on, with a Space column; /admin/work redirects there; the admin menu row is renamed.",
+  "detail": "FOUND 2026-11-29: /admin/work is a separate rollup with its own rules ('Yours', 'Unclaimed', 'Live Plans'). Owner ruling: Today replaces Console Work. Fix: /admin/today renders the same Today component over every Space the viewer is on, with a Space column; /admin/work redirects there; the admin menu row is renamed.\n\nThe Console has Today at /admin/today: the same Today a Space console shows (components/work/today-board.tsx over lib/work/needs-you.ts), across the Frequency Space and every Space the viewer runs, with each row naming its Space, Mine or Everyone, and Add to-do. /admin/work and /admin/crm/tasks send to it, and the Platform menu's Work row is now Today.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1400",
-    "note": "Passes once the consequence in the title holds."
+    "note": "Passes once the Console has a Today page that reads the shared needs-you model and /admin/work sends there."
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }
