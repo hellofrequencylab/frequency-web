@@ -19,6 +19,8 @@ vi.mock('@/lib/hunts/run-store', () => store)
 const teams = vi.hoisted(() => ({ myTeamPanel: vi.fn() }))
 vi.mock('@/lib/hunts/team-store', () => teams)
 const finales = vi.hoisted(() => ({ loadRallyFinale: vi.fn() }))
+const rewardList = vi.hoisted(() => ({ loadRunRewards: vi.fn() }))
+vi.mock('@/lib/hunts/reward-list', () => rewardList)
 vi.mock('@/lib/hunts/rally-finale-store', () => finales)
 const editions = vi.hoisted(() => ({ findEarlierRunId: vi.fn(), loadRunRecord: vi.fn(), readOldGrants: vi.fn() }))
 vi.mock('@/lib/hunts/edition-store', () => editions)
@@ -34,6 +36,7 @@ vi.mock('@/components/hunts/visited-stops-map', () => ({
 vi.mock('next/navigation', () => ({
   notFound: () => { throw new Error('NOT_FOUND') },
   redirect: (to: string) => { throw new Error(to) },
+  useRouter: () => ({ refresh: () => {} }),
 }))
 
 const draft = {
@@ -64,6 +67,7 @@ beforeEach(() => {
   store.loadPlayerRun.mockResolvedValue(run)
   teams.myTeamPanel.mockResolvedValue(null)
   finales.loadRallyFinale.mockResolvedValue({ kind: 'none' })
+  rewardList.loadRunRewards.mockResolvedValue(null)
   store.loadLockedMysteries.mockResolvedValue([])
   editions.findEarlierRunId.mockResolvedValue(null)
   editions.loadRunRecord.mockResolvedValue(null)
@@ -176,6 +180,17 @@ describe('Trail player hint reveal', () => {
     store.loadPublishedTrail.mockResolvedValue(trail)
     store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-1' }, { mission_key: 'stop-2' }, { mission_key: 'stop-3' }])
     expect(await render()).not.toContain('Confirm stop')
+  })
+
+  it('shows the run\'s rewards with a Claim button for one that is ready, and no panel when the read fails (FH-031U)', async () => {
+    rewardList.loadRunRewards.mockResolvedValue([{ key: 'finisher', title: 'Finisher pin', state: 'ready' }, { key: 'early', title: 'Early bird', state: 'locked' }])
+    const html = await render()
+    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1')
+    expect(html).toContain('Claim Finisher pin')
+    expect(html).toContain('Not unlocked yet.')
+    expect(html).not.toContain('Claim Early bird')
+    rewardList.loadRunRewards.mockRejectedValue(new Error('down'))
+    expect(await render()).not.toContain('trail-rewards')
   })
 
   it('redirects a signed-out request before looking up a run', async () => {
