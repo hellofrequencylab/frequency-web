@@ -1,0 +1,81 @@
+// PLANS, THE PLACE (SCAN-1403, four places plan, ADR-1994). The pure half of /spaces/<slug>/settings/plans:
+// which view is open, which kind of Plan the chips keep, and how a column folds its Pencils whose dates
+// all passed (SCAN-1340). No React, no Supabase. The columns themselves come from the one board model,
+// lib/calendar/planner/board.ts `buildBoard`, so this page, the calendar's Kanban and its List never
+// disagree about a Plan's stage, health or next date.
+
+import { buildBoard } from './planner/board'
+import type { SpacePlan } from './plans'
+
+export type PlansColumn = ReturnType<typeof buildBoard>[number]
+export type PlansCard = PlansColumn['cards'][number]
+
+export const PLANS_VIEWS = ['board', 'list', 'templates'] as const
+export type PlansView = (typeof PLANS_VIEWS)[number]
+
+/** The view a link asked for, else the Board. */
+export function plansView(raw: string | null | undefined): PlansView {
+  return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'board'
+}
+
+type TargetKind = SpacePlan['targetKind']
+
+/** The kind chips, in the order they show. Each names the `space_plans.target_kind` values it keeps
+ *  (lib/calendar/plans.ts PLAN_TARGETS). A Journey is a path people take over time, so it sits with
+ *  Programs; Maintenance is the team's own upkeep. Every target lands under exactly one chip. */
+export const PLAN_KIND_FILTERS = [
+  { key: 'all', label: 'All', targets: null },
+  { key: 'events', label: 'Events', targets: ['event'] },
+  { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
+  { key: 'clients', label: 'Clients', targets: ['client'] },
+  { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
+] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
+
+export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']
+
+/** The chip a link asked for, else All. */
+export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
+  return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
+}
+
+/** True when a Plan of this target kind shows under the chip. An unknown kind shows under All only. */
+export function matchesPlanKind(targetKind: string | null | undefined, filter: PlanKindFilter): boolean {
+  const def = PLAN_KIND_FILTERS.find((f) => f.key === filter)
+  if (!def || def.targets === null) return true
+  return (def.targets as readonly string[]).includes(targetKind ?? '')
+}
+
+/** The chip's word for a target kind, for the List's kind column ("Events" chip, "Event" row). */
+export function planKindLabel(targetKind: string | null | undefined): string {
+  const def = PLAN_KIND_FILTERS.find((f) => f.targets !== null && (f.targets as readonly string[]).includes(targetKind ?? ''))
+  return def ? def.label : 'Other'
+}
+
+/** A column split into the cards that lead it and the Pencils whose dates all passed (SCAN-1340), which
+ *  fold away under the column so the live work leads. Order inside each half is kept. */
+export function foldPastPencils(cards: readonly PlansCard[]): { live: PlansCard[]; passed: PlansCard[] } {
+  const live: PlansCard[] = []
+  const passed: PlansCard[] = []
+  for (const c of cards) (c.health.key === 'date-passed' ? passed : live).push(c)
+  return { live, passed }
+}
+
+/** The columns with only the cards whose Plan the chip keeps. `kindById` is each Plan's target kind. */
+export function filterColumns(
+  columns: readonly PlansColumn[],
+  kindById: Readonly<Record<string, string>>,
+  filter: PlanKindFilter,
+): PlansColumn[] {
+  return columns.map((col) => ({ ...col, cards: col.cards.filter((c) => matchesPlanKind(kindById[c.id], filter)) }))
+}
+
+/** The Plans page's own address with a view, a chip and an open Plan, leaving out the defaults so the
+ *  plain link stays plain. */
+export function plansPlaceHref(slug: string, opts: { view?: PlansView; kind?: PlanKindFilter; plan?: string | null } = {}): string {
+  const q = new URLSearchParams()
+  if (opts.view && opts.view !== 'board') q.set('view', opts.view)
+  if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
+  if (opts.plan) q.set('plan', opts.plan)
+  const s = q.toString()
+  return `/spaces/${slug}/settings/plans${s ? `?${s}` : ''}`
+}

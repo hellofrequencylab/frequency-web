@@ -83,6 +83,8 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
 function revalidate(slug: string) {
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
+  // The Plans page draws the same Plans (SCAN-1403).
+  revalidatePath(`/spaces/${slug}/settings/plans`)
 }
 
 /**
