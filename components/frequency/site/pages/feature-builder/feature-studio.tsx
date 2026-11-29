@@ -198,7 +198,10 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
     setNote(null)
     if (!EMAIL.test(email.trim())) { setNote('Enter a full email address.'); return }
     signal('featurebuilder.claimed', { method: 'email' })
-    const res = await claimFeatureWithEmail(form(botToken ? { email: email.trim(), [BOT_CHECK_FIELD]: botToken } : { email: email.trim() }))
+    // The browser's zone, so the reminders (SCAN-1368) only arrive 8am to 8pm where the visitor is.
+    let tz = ''
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch { /* no zone, no reminders */ }
+    const res = await claimFeatureWithEmail(form(botToken ? { email: email.trim(), tz, [BOT_CHECK_FIELD]: botToken } : { email: email.trim(), tz }))
     setBotToken('')
     setBotRound((n) => n + 1)
     if (!res.ok) { setNote(res.error); return }

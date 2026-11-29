@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/feature-builder/hold.ts",
     "ref": "Funnel and onboarding audit 2026-11-27 (project thread: Audit funnels and onboarding for Fergal; doc https://claude.ai/artifact/K6WJF8sPmATEFjjDNCr3sh)"
   },
-  "detail": "FOUND 2026-11-27: /free-spotlight, /create-a-space, /launch-your-website and /email-marketing keep the draft only in the fq_feature_hold cookie (3 days, lib/feature-builder/hold.ts), with no server copy and no reminder, unlike Launch Your Business (create_space_drafts plus 1h/1d/3d reminders). A magic link opened in another browser lands on /feed with nothing saved. No component under components/frequency/site/pages/feature-builder emits an event. Fix: save to the same draft store with the same reminder rules, and emit start, claim and finish signals through the create-space signal pipe. PROGRESS 2026-11-29 (events half, no SQL): Daniel ruled 'Yes, save and remind' 2026-11-29 04:14Z. The four quick builders now record featurebuilder.started (first edit) and featurebuilder.claimed (email or google) through their own anonymous sink app/api/feature-builder/signal (closed props via lib/feature-builder/signal.ts), and featurebuilder.finished on the server at /finish/<feature> (via link) and finishSignedIn (via signed_in). The server draft store with the 1h/1d/3d reminders is the next PR, which closes this row.",
+  "detail": "FOUND 2026-11-27: /free-spotlight, /create-a-space, /launch-your-website and /email-marketing keep the draft only in the fq_feature_hold cookie (3 days, lib/feature-builder/hold.ts), with no server copy and no reminder, unlike Launch Your Business (create_space_drafts plus 1h/1d/3d reminders). A magic link opened in another browser lands on /feed with nothing saved. No component under components/frequency/site/pages/feature-builder emits an event. Fix: save to the same draft store with the same reminder rules, and emit start, claim and finish signals through the create-space signal pipe. PROGRESS 2026-11-29 (events half, no SQL): Daniel ruled 'Yes, save and remind' 2026-11-29 04:14Z. The four quick builders now record featurebuilder.started (first edit) and featurebuilder.claimed (email or google) through their own anonymous sink app/api/feature-builder/signal (closed props via lib/feature-builder/signal.ts), and featurebuilder.finished on the server at /finish/<feature> (via link) and finishSignedIn (via signed_in). The server draft store with the 1h/1d/3d reminders is the next PR, which closes this row. DONE 2026-11-29: migration 20270346590000 adds feature_drafts (one open row per address and builder, service role only, 30-day purge) and feature_draft_email_log. claimFeatureWithEmail saves the draft under the typed address (lib/feature-builder/draft-io.ts); /finish/<feature> reads it for the signed-in session's own address when the browser has no hold cookie, so a sign-in on another browser or device still finds the build. The create-space-draft-reminders cron also sends the 1h/1d/3d notes (lib/feature-builder/draft-recovery-io.ts, the Create a Space rule, lifecycle cap kind feature_draft), behind CREATE_SPACE_DRAFT_REMINDERS_ENABLED. Probe: node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1368.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/funnel-audit-2026-11-27.mjs SCAN-1368",
     "note": "Passes once the consequence in the title holds."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-11-29"
 }

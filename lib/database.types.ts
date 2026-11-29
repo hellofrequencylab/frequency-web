@@ -6576,6 +6576,80 @@ export type Database = {
           },
         ]
       }
+      feature_draft_email_log: {
+        Row: {
+          draft_id: string
+          id: string
+          message_ref: string | null
+          sent_at: string
+          trigger_kind: string
+        }
+        Insert: {
+          draft_id: string
+          id?: string
+          message_ref?: string | null
+          sent_at?: string
+          trigger_kind: string
+        }
+        Update: {
+          draft_id?: string
+          id?: string
+          message_ref?: string | null
+          sent_at?: string
+          trigger_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_draft_email_log_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "feature_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_drafts: {
+        Row: {
+          created_at: string
+          draft: Json
+          email: string
+          feature: string
+          finished_at: string | null
+          id: string
+          purge_after: string
+          saved_at: string
+          tz: string | null
+          unsubscribed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          draft?: Json
+          email: string
+          feature: string
+          finished_at?: string | null
+          id?: string
+          purge_after?: string
+          saved_at?: string
+          tz?: string | null
+          unsubscribed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          draft?: Json
+          email?: string
+          feature?: string
+          finished_at?: string | null
+          id?: string
+          purge_after?: string
+          saved_at?: string
+          tz?: string | null
+          unsubscribed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       financial_transactions: {
         Row: {
           amount_cents: number

@@ -386,6 +386,8 @@ share_links                           internal
 share_link_opens                      internal
 create_space_drafts                   internal
 create_space_draft_email_log         internal
+feature_drafts                        internal
+feature_draft_email_log               internal
 space_wall_bans                       authenticated
 space_wall_settings                   public
 # FH-005 Frequency Hunts authoring tables: service role only, the app writes after its own gate
