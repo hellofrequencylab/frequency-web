@@ -5,6 +5,7 @@ import { eventDayKey } from '@/lib/events/calendar-grid'
 import { listStaffCalendarItems } from './entries-store'
 import { listDayNotes } from './day-notes-store'
 import { listDueDateItems } from './due-dates-store'
+import { listBookingCalendarItems } from './bookings-store'
 import { adminEventCeilingDay, adminEventFloorDay, monthGridWindow } from './month-window'
 import { listSpacePlans } from './plans-store'
 import type { DayNote } from './day-notes'
@@ -160,13 +161,15 @@ export async function loadAdminCalendar(
   // THE PRIVATE LAYER: this month's entries. Other months load as the calendar browses. Read on the
   // caller's own session, so RLS decides what a viewer sees.
   const grid = entryWindow ?? monthGridWindow(year, month1)
-  const [entryItems, dayNotes, dueItems, plans] = await Promise.all([
+  const [entryItems, dayNotes, dueItems, plans, bookingItems] = await Promise.all([
     listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage }),
     listDayNotes(spaceId),
     listDueDateItems(spaceId, grid.fromDay, grid.toDay),
     canManage ? listSpacePlans(spaceId) : Promise.resolve([]),
+    // Booked sessions (BOOK-011). The reader answers only someone who may edit the Space.
+    canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([]),
   ])
-  events.push(...entryItems, ...dueItems)
+  events.push(...entryItems, ...dueItems, ...bookingItems)
 
   return { events, ownedRows, dayNotes, plans }
 }
