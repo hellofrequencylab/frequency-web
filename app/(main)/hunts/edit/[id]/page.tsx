@@ -33,5 +33,6 @@ export default async function EditTrailPage({ params }: { params: Promise<{ id: 
   const edition = state.releasesEdition ? { release: releaseEditionAction, preview: previewReleaseAction } : null
   // FH-031T: the Events this trail may end at, loaded after loadTrail authorised the caller.
   const finaleEvents = await loadFinaleEventOptions(state.huntId)
-  return <TrailEditor initial={state} manage={manage} edition={edition} finaleEvents={finaleEvents} />
+  // FH-029T: one click from the editor to the partner list.
+  return <TrailEditor initial={state} manage={manage} edition={edition} finaleEvents={finaleEvents} partnersHref={`/hunts/edit/${id}/partners`} />
 }
