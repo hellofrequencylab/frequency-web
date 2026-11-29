@@ -80,7 +80,13 @@ export async function moveSpaceDeal(slug: string, dealId: string, stageId: strin
 // the insert is stamped with the resolved space id).
 export async function createSpaceDeal(
   slug: string,
-  input: { title: string; contactName?: string | null; value?: number | null; stageId?: string | null },
+  input: {
+    title: string
+    contactName?: string | null
+    value?: number | null
+    stageId?: string | null
+    expectedCloseDate?: string | null
+  },
 ): Promise<ActionResult<{ id: string }>> {
   return createSpaceDealImpl(slug, input)
 }
