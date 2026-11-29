@@ -73,9 +73,22 @@ describe('breakpoint overrides on a BlockNode (PROG-E5)', () => {
     expect(JSON.stringify(legacy(withOverrides))).not.toContain('Hi')
   })
 
-  it('only the editor canvas reads overrides: no public renderer or block view mentions them', () => {
+  // Changed by PROG-E5C (owner ruling 2026-11-29: public Space pages read the tablet and phone overrides).
+  // Before, this pinned that no public renderer reads them. The new truth: the shared projection modules and
+  // block views still never do, and the one public renderer that does (the Space page) reads them only behind
+  // the SPACE_PAGE_DEVICE_OVERRIDES switch. What it draws on and off is in
+  // components/widgets/space-profile/space-profile-modules.device.test.tsx.
+  it('overrides are read by the editor canvas, and by the public Space page only behind its switch', () => {
     const files = ['lib/entity-blocks/node-projection.ts', 'lib/entity-blocks/rows-ops.ts', 'lib/entity-blocks/layout.ts', 'lib/entity-blocks/block-content.ts']
     for (const f of files) expect(readFileSync(f, 'utf8')).not.toMatch(/responsive|node-responsive/)
     expect(readFileSync('app/(main)/pages/canvas/page.tsx', 'utf8')).toMatch(/envFlag\('EDITOR_CANVAS'\)\) notFound\(\)/)
+    const space = readFileSync('components/widgets/space-profile/space-profile-modules.tsx', 'utf8')
+    expect(space).toMatch(/envFlag\('SPACE_PAGE_DEVICE_OVERRIDES'\) &&\s+hasDeviceOverrides\(gridRows\) &&\s+\(await renderPathEnabled\('space_profile'\)\)/)
+    expect(space).toMatch(/deviceOverrides \? renderDeviceVariants\(node, draw\) : draw\(node\)/)
+    expect(space.match(/renderDeviceVariants\(/g)).toHaveLength(1)
+    // No other public renderer of a node document reads them.
+    for (const f of ['components/widgets/member-profile/member-profile-modules.tsx', 'components/entity-blocks/entity-grid.tsx', 'components/entity-blocks/content-block-view.tsx']) {
+      expect(readFileSync(f, 'utf8')).not.toMatch(/node-responsive|device-variants|\.responsive\b/)
+    }
   })
 })

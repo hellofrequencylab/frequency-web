@@ -92,8 +92,8 @@ export function needsYou(
         kind: 'lapsed',
         tone: 'var(--live)',
         icon: 'edit',
-        text: `The hold on ${plan.title} has lapsed`,
-        sub: `Hold ended ${monthDayLabel(plan.hold)}`,
+        text: `The Pencil on ${plan.title} ended`,
+        sub: `Pencil ended ${monthDayLabel(plan.hold)}`,
         action: n > 1 ? 'Pick one' : 'Confirm',
         op: 'plan',
         ref: plan.id,
@@ -105,8 +105,8 @@ export function needsYou(
       kind: 'hold',
       tone: 'var(--text-muted)',
       icon: 'edit',
-      text: n > 1 ? `${plan.title} has ${n} dates pencilled` : `${plan.title} is pencilled`,
-      sub: `Hold ends ${monthDayLabel(plan.hold)}`,
+      text: n > 1 ? `${plan.title} has ${n} penciled dates` : `${plan.title} is penciled`,
+      sub: `Pencil ends ${monthDayLabel(plan.hold)}`,
       action: n > 1 ? 'Pick one' : 'Confirm',
       op: 'plan',
       ref: plan.id,
@@ -145,4 +145,29 @@ export function needsYou(
   }
 
   return out
+}
+
+/** What each kind of entry is called in the one summary line, singular and plural. Every part names
+ *  what it counts, so "14 overdue to-dos" never reads as a different total from the rail's To-dos
+ *  tile, which counts this month's to-dos. */
+const SUMMARY_WORDS: Record<NeedsYouKind, readonly [string, string]> = {
+  invite: ['co-host invite', 'co-host invites'],
+  overdue: ['overdue to-do', 'overdue to-dos'],
+  clash: ['clash with unavailable time', 'clashes with unavailable time'],
+  lapsed: ['Pencil to confirm', 'Pencils to confirm'],
+  hold: ['Pencil to confirm', 'Pencils to confirm'],
+  publish: ['Plan ready to go live', 'Plans ready to go live'],
+  undated: ['to-do with no date', 'to-dos with no date'],
+}
+
+/** The needs-you list as ONE line (SCAN-1397): each kind counted once, in the list's own order. The
+ *  undated entry is one row standing for many to-dos, so it counts them, not itself. */
+export function needsYouSummary(entries: readonly NeedsYouEntry[], undatedCount = 0): string {
+  const counts = new Map<string, number>()
+  for (const e of entries) {
+    const word = SUMMARY_WORDS[e.kind][0]
+    counts.set(word, (counts.get(word) ?? 0) + (e.kind === 'undated' ? Math.max(1, undatedCount) : 1))
+  }
+  const plural = new Map(Object.values(SUMMARY_WORDS).map(([one, many]) => [one, many]))
+  return [...counts].map(([one, n]) => `${n} ${n === 1 ? one : plural.get(one)}`).join(', ')
 }

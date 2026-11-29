@@ -23,8 +23,8 @@ describe('dueTaskToCalendarItem', () => {
       dealTitle: 'Sam, Business Space',
       dealHref: '/admin/crm/pipeline/d1',
     })
-    expect(item?.timeLabel).toBe('Follow-up')
-    expect(item?.notes).toBe('Follow-up for Sam, Business Space')
+    expect(item?.timeLabel).toBe('To-do')
+    expect(item?.notes).toBe('To-do for Sam, Business Space')
     expect(item?.dealHref).toBe('/admin/crm/pipeline/d1')
   })
 

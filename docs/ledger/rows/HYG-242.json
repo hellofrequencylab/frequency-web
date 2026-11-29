@@ -1,0 +1,15 @@
+{
+  "id": "HYG-242",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-11-29",
+      "evidence": "PASSES 2026-11-29: the ten latest checks runs on main (ci runs 46285825590, 46283885378, 46283573333, 46280369732, 46227840794, 46225739415, 46223964618, 46198040685, 46196733289, 46195352693; 2026-11-28 22:17Z to 2026-11-29 16:47Z) printed guard-cost at 45.8 to 58.6 percent of the budget the contract test computes for that probe count and runner speed ((2000 + 180 x n) x runner-speed median / 75). Highest: 113034 ms of 193048 ms at n=808. Against the unscaled 2000 + 180 x n the same ten read 50.9 to 85.8 percent. BASE_CPU_MS and PER_PROBE_ALLOWANCE_MS unchanged."
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-11-29 on CI readings: ten checks runs in a row on main at or under 58.6 percent of the runner-scaled budget (the row's own close condition was 85). What bought the room: the shared compile cache (#5064), the budget relative to runner speed (#5075) and the in-process conversion of the slowest probes. The 84.2 percent reading on a slow runner (run 46280369732, full sweep, unscaled) is the thinnest margin seen."
+  }
+}

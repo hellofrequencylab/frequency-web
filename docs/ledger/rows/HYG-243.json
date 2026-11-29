@@ -1,0 +1,15 @@
+{
+  "id": "HYG-243",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-11-29",
+      "evidence": "PASSES 2026-11-29: the three latest CI test jobs on main that printed [backlog-budget] (ci runs 46283885378, 46283573333, 46280369732) read guardCpuMs 340560, 305260 and 429720 ms against 2000 + 180 x n of 511580, 510680 and 510500 ms: 66.6, 59.8 and 84.2 percent, all under 90. BASE_CPU_MS and PER_PROBE_ALLOWANCE_MS unchanged. The newest run (46285825590) printed no [backlog-budget] line because the sweep failed first on an unrelated row; its own guard-cost line read 270201 ms at n=2831, 52.8 percent."
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-11-29 on CI readings: three CI test jobs in a row on main under 90 percent of 2000 + 180 x n (66.6, 59.8, 84.2), constants unchanged. Worked under HYG-242, which closes on the same day."
+  }
+}

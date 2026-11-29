@@ -26,6 +26,7 @@ import { judgeAnswer, MAX_ANSWER_ATTEMPTS } from './mystery'
 import { issueClaimToken } from './placement'
 import { editionGraceEndsAt } from './editions'
 import { isPublishedTrailVersion, loadEditionTrail, loadPublishedTrail, loadRunProgressSnapshot } from './run-store'
+import { finishRunIfDone } from './run-finish'
 import { huntRpc, loadUniquePlacementMission } from './staff-store'
 
 // eslint-disable-next-line no-restricted-syntax -- the FH-005 hunt tables are not in the generated types yet (ADR-246 exception)
@@ -238,7 +239,11 @@ export async function claimAsPlayer(
       answered = true
     }
     const out = await applyClaim(huntRpc() as never, { ...decision.input, expectedProgressCount: snapshot.total })
-    if (out.result !== 'stale_progress' || attempt === 1) return { ok: true, ...out }
+    if (out.result !== 'stale_progress' || attempt === 1) {
+      // FH-050: the credit that meets the finish rule finishes the run. A miss here is caught by the Trail page.
+      if (out.result === 'credited') await finishRunIfDone(scope.runId).catch(() => null)
+      return { ok: true, ...out }
+    }
     const reread = await loadRunProgressSnapshot(scope.runId, actorId)
     if (!reread) return { ok: false, reason: 'eligibility_unavailable' }
     snapshot = reread

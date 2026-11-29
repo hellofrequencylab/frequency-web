@@ -1,19 +1,18 @@
 import { stageLabel } from './board'
 import { dayLabel } from './days'
 import { KINDS } from './kinds'
-import { SUITE_TAB_LABEL, SUITE_VIEWS, viewForTab, type SuiteTab, type SuiteView } from './suite-model'
+import { SUITE_TAB_LABEL, SUITE_VIEWS, type SuiteTab, type SuiteView } from './suite-model'
 import type { PlannerItem, PlannerKind, PlannerPlan } from './types'
 
 // THE COMMAND BAR'S ANSWER LIST (README 4). What a person typed becomes, in this order: a row that
 // adds what they described, the views that match, Today, then Plans and dates whose title holds the
 // words. At most nine rows. Pure: the bar draws these and runs the one that is highlighted.
 
-/** The key that opens each tab, as the bar and the keyboard help print it. Plans opens on the Board. */
+/** The key that opens each tab, as the bar and the keyboard help print it. */
 export const TAB_KEY: Record<SuiteTab, string> = {
   month: 'M',
   week: 'W',
   agenda: 'A',
-  plans: 'B',
 }
 
 export type CommandRow =
@@ -55,7 +54,7 @@ export function commandRows(opts: {
     if (!opts.views.includes(tab)) continue
     const label = SUITE_TAB_LABEL[tab].toLowerCase()
     if (!q || label.startsWith(q) || `go ${label}`.includes(q)) {
-      rows.push({ id: `view:${tab}`, type: 'view', view: viewForTab(tab, 'board'), label: `Open ${SUITE_TAB_LABEL[tab]} view`, meta: `Press ${TAB_KEY[tab]}` })
+      rows.push({ id: `view:${tab}`, type: 'view', view: tab, label: `Open ${SUITE_TAB_LABEL[tab]} view`, meta: `Press ${TAB_KEY[tab]}` })
     }
   }
   if (!q || 'today'.startsWith(q)) rows.push({ id: 'today', type: 'today', label: 'Jump to today', meta: 'Press T' })

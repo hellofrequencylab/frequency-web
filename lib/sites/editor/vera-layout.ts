@@ -27,7 +27,7 @@
 import type { Config, Data } from '@/lib/page-editor/types'
 import { addBlock, buildOutline, findBlockDeep, moveBlockTo } from '@/components/page-editor/mobile/data-ops'
 import { duplicateWebsiteSection } from './duplicate'
-import { patchSectionBase, sectionDisplay, sectionVisibility, setSectionVisibility, updateSectionDisplay, type Device, type SectionDisplay } from './state'
+import { SECTION_TONE_LABELS, patchSectionBase, sectionDisplay, sectionVisibility, setSectionVisibility, updateSectionDisplay, type Device, type SectionDisplay } from './state'
 
 /** The section tones and widths the renderer reads. Kept in lock-step with state.ts by test. */
 export const VERA_SECTION_TONES = ['white', 'sand', 'pastel', 'ink'] as const
@@ -333,7 +333,7 @@ export function describeWebsiteVeraChange(change: WebsiteVeraChange, doc: Data, 
     case 'move': return `Move ${name} to position ${change.toPosition}`
     case 'visibility': return `${change.visible ? 'Show' : 'Hide'} ${name} ${DEVICE_WORD[change.device]}`
     case 'duplicate': return `Duplicate ${name} (the copy keeps your words)`
-    case 'tone': return `Give ${name} the ${change.tone} background`
+    case 'tone': return `Give ${name} the ${SECTION_TONE_LABELS[change.tone].toLowerCase()} background`
     case 'width': return `Set ${name} to ${change.width} width`
     case 'design': {
       const choice = change.choice === 'theme' ? "your theme's own" : change.choice
