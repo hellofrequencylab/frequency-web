@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1398",
+  "title": "The Calendar tab switch says Team view and Public view, like the console",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar/audience.ts",
+    "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1992). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
+  },
+  "detail": "FOUND 2026-11-29: one switch has two names ('Admin view' on the Space tab, 'Team view' in the console), and the tab prints 'Nothing is scheduled at <Space> right now' above a full team calendar. Owner kept both views on the tab (card, 18:49Z) with the rename. Fix: labels read Team view / Public view; the empty line shows only on the public view. Lands after PR #5614; LIVE-2570 probe pins 'Admin view' and needs the owner's phrase to change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1398",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7"
+}
