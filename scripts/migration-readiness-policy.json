@@ -7003,6 +7003,175 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5582,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346590000_feature_drafts.sql",
+          "sha256": "d34239aef8914cec012c8601c6a0d7e33b1389b05c2e244bcbaef7f01a027c50"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/api/cron/create-space-draft-reminders/route.ts",
+          "status": "modified",
+          "sha256": "74ad03a80a2b10b5631b904d6560ed286a218e3310a6e96a9e02728b2e0c326f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/finish/[feature]/route.ts",
+          "status": "modified",
+          "sha256": "299f749511eb3ded5b932765f2b3b8f4e605b9f1a193038cc612690594d3e0d9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/unsubscribe/actions.ts",
+          "status": "modified",
+          "sha256": "7e3550378a7cc74fb7e39f942d3176afa07be8719b572b5ad39f612412051aeb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/unsubscribe/confirm-draft-unsubscribe.tsx",
+          "status": "modified",
+          "sha256": "b3837724bd7efa6c1c87b548c3d95898eeef9e3c91b3c2ff331a07c8e72335ae",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/unsubscribe/page.tsx",
+          "status": "modified",
+          "sha256": "2469909ced00ee4d4d906858993f11839e737cc6c208d888198b89210b3f4c32",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/feature-builder/feature-studio.tsx",
+          "status": "modified",
+          "sha256": "07d6a4db384e57f9fe9eb31d669bbc031c0e5c76b0681fe98f0edd28d6b4e1bc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "2858f8bedc1b120ee10e69c41e8453d07cb919c01f75a4005bfad7f07d55ce62",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SCAN-1368.json",
+          "status": "modified",
+          "sha256": "8ef052c968db99889148df375d87111b31310a603c3d8c99bfbc7ec86b918a37",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/analytics/events.ts",
+          "status": "modified",
+          "sha256": "f5ee77ec728544a859d5adf1cbbf319ce48ac1e6c03399b8705b71f8a612a185",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "507f6b0369b3b770b44868960407b50d1155453fd5bf49fbe9688267a7ad93cc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feature-builder/actions.ts",
+          "status": "modified",
+          "sha256": "bf717d1de466f0741a8459188ba4f46962d1149f030e41d18126390b14c2f9a6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feature-builder/draft-io.ts",
+          "status": "added",
+          "sha256": "6c9d926607194cd342438b2df077e6da634f1445d2847672cdd368e7c6edfc43",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feature-builder/draft-recovery-io.ts",
+          "status": "added",
+          "sha256": "565a07426440bb4d712c6815473e4d666429de788d5d6849e3d63063cfa195cf",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feature-builder/draft-reminder-email.test.ts",
+          "status": "added",
+          "sha256": "47352eb0000bb7f5f86ec9cc0bb822dde118880442fbaa5dac1c7dbcfbf2424c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feature-builder/draft-reminder-email.ts",
+          "status": "added",
+          "sha256": "f9743728dd493aa4c372f59df9c213925081945ef5f33b8c99638274e7a52ca3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/lifecycle/registry.ts",
+          "status": "modified",
+          "sha256": "d66e7f563027b860e55172b723291e6418144c613b814520e59084491a08598e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "40b0e0f4b0227c7dfb810f8415712b723ec9f8ab5142d7b994f8178e40b1278d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "540ea046a7a90feebe5039357ca501b214f9dc4bb1b5ac0f48f867a434f5d290",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "25c28a92f0e56f998b3646bad4fb4b53cc4716b1ab707a2f56562b08bd7d4c00",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346590000_feature_drafts.sql",
+          "status": "added",
+          "sha256": "d34239aef8914cec012c8601c6a0d7e33b1389b05c2e244bcbaef7f01a027c50",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/feature_drafts.test.sql",
+          "status": "added",
+          "sha256": "63196cdad733a6c5ad0043a6ac20192f7a81d50d07ec6cffd7e85b048b7cdbec",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
