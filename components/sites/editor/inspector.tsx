@@ -11,7 +11,7 @@ import { normalizeWebsiteFields } from '@/lib/sites/website-fields'
 import { useWebsiteFeatureSource } from './feature-source-context'
 import { FQ_EDITOR, k, on } from './skin'
 import { sectionDeviceLayout, sectionLayoutPreset, SECTION_SPACING_STEPS, snapSectionSpacing } from '@/lib/sites/editor/layout'
-import { cleanSectionAnchor, resolveWebsiteChrome, validWebsiteChrome, type WebsiteChrome, type Device, type SectionDisplay, type SectionTone, type SectionWidth } from '@/lib/sites/editor/state'
+import { SECTION_TONE_LABELS, cleanSectionAnchor, resolveWebsiteChrome, validWebsiteChrome, type WebsiteChrome, type Device, type SectionDisplay, type SectionTone, type SectionWidth } from '@/lib/sites/editor/state'
 import { slugify } from '@/lib/utils'
 import { bindSlots, keepSlotTokens, readSlots } from '@/lib/spaces/content-slots'
 import { inspectorTarget, type FieldFocus } from '@/lib/sites/editor/field-sync'
@@ -20,7 +20,8 @@ import { breakpointSourceLabel, resetSectionField, sectionFieldSource, type Brea
 // THE FREQUENCY DESIGN AND ADVANCED TABS (design_handoff/frequency/templates/admin/editor/editor.js renderInsp):
 // background tone, content width, align, spacing in four steps, columns; then reveal on scroll, show on each
 // device, the anchor and custom code. The controls write the same section layout the DAWN inspector writes.
-const TONES: { id: SectionTone; label: string }[] = [{ id: 'white', label: 'White' }, { id: 'sand', label: 'Sand' }, { id: 'pastel', label: 'Pastel' }, { id: 'ink', label: 'Ink' }]
+// The stored tone ids are the day theme's colour words; the names a person reads are roles, true on a night theme too.
+const TONES: { id: SectionTone; label: string }[] = (['white', 'sand', 'pastel', 'ink'] as const).map((id) => ({ id, label: SECTION_TONE_LABELS[id] }))
 const WIDTHS: { id: SectionWidth; label: string }[] = [{ id: 'narrow', label: 'Narrow' }, { id: 'default', label: 'Default' }, { id: 'wide', label: 'Wide' }, { id: 'full', label: 'Full' }]
 /** The design's four spacing steps (editor.js `PAD`): Tight 32, Snug 56, Default 88, Roomy 120 pixels. */
 export const DESIGN_PAD = [32, 56, 88, 120] as const
