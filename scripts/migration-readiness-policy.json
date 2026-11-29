@@ -7292,6 +7292,77 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5637,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346630000_booking_slot_rules.sql",
+          "sha256": "23f51ead6bdd5cbbc03947e94ab039decbb2db8fbbe8c0a8bfbb8f4cb466f6a4"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "components/spaces/booking-schedule-form.tsx",
+          "status": "modified",
+          "sha256": "d87301ae126bffbc3b455d99d9f30dcfece185b0114653da7ed3bbe928df798d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/booking-service-types-form.tsx",
+          "status": "modified",
+          "sha256": "8efbc5f239970493ab20e8003c810479a719a559926bc54549df4cdc5600c2c3",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/BOOK-016.json",
+          "status": "added",
+          "sha256": "49deaee66bd574ec995a977819ac44b448b875e51d01efce9f97f5875103254d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.test.ts",
+          "status": "modified",
+          "sha256": "54bd706bb255f12b828d6523bd6b5324178a790b3017913bf525bbe0248e6c30",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.ts",
+          "status": "modified",
+          "sha256": "3a9091d8ffc76eaa3aeff47958ce75e1a2a870f4f882544d20fe037e05deb9cf",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346630000_booking_slot_rules.sql",
+          "status": "added",
+          "sha256": "23f51ead6bdd5cbbc03947e94ab039decbb2db8fbbe8c0a8bfbb8f4cb466f6a4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/booking_slot_rules.test.sql",
+          "status": "added",
+          "sha256": "93ccb1940a5e427e62af0f670fb7e26a7d8037dfaf780c82003f18287131d1b3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
