@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-020",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-11-29: a booking_follow_up outbox job is queued at confirm time for two hours after the session ends (one per booking, dedupe key). runBookingFollowUp (lib/spaces/booking-notify.ts) re-reads the booking and sends one email: thanks, a Book again link that opens the same service (?service=), and a review ask, with the owner's own line when they wrote one. It sends nothing for a cancelled or rescheduled booking, a no-show mark, a session more than three days past, or a Space that switched it off. It is a registered lifecycle email (rank 2), reserved against the person's one a day and three a week, and a held one is dropped, not sent late. Consent: the contact lane for everyone (the email's own stop link), plus a member's lifecycle switch and Space mute; one-click unsubscribe headers on every copy. A member's follow-up is logged on their Space timeline. Owner settings (on or off, one line of their own) live under Availability, After a session, stored on spaces.preferences.bookingFollowUp. No migration."
+  }
+}
