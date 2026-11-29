@@ -52,7 +52,9 @@ export async function markAllRead() {
 
   // SCAN-686: the bell clears its own badge locally; only the full page needs a refetch. The
   // root-layout revalidation here refetched the whole RSC tree on every open that had unread rows.
+  // The full list lives at /inbox now (SCAN-1348); /notifications only redirects there.
   revalidatePath('/notifications')
+  revalidatePath('/inbox')
 }
 
 export async function getUnreadCount(): Promise<number> {

@@ -149,7 +149,7 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
         { key: 'support', label: 'Contact support', href: '/support' },
       ]}
       search={{ href: `/spaces/${space.slug}/manage?section=resonance`, label: 'Search people, events' }}
-      alerts={{ href: '/notifications', unread }}
+      alerts={{ href: '/inbox', unread }}
       me={{ name: me?.display_name ?? 'You', avatarUrl: me?.avatar_url ?? null, href: '/profile' }}
       // The same Finish setup pill the members header shows, from the same loader (LIVE-2320). It reads the
       // signed-in member's own launch, so a staff preview of someone else's Space sees their own or none.
