@@ -20795,6 +20795,7 @@ export type Database = {
           commons: number
           computed_at: string
           gatherings_held: number
+          programs: number
           rooms: number
           space_id: string
           standing_score: number
@@ -20807,6 +20808,7 @@ export type Database = {
           commons?: number
           computed_at?: string
           gatherings_held?: number
+          programs?: number
           rooms?: number
           space_id: string
           standing_score?: number
@@ -20819,6 +20821,7 @@ export type Database = {
           commons?: number
           computed_at?: string
           gatherings_held?: number
+          programs?: number
           rooms?: number
           space_id?: string
           standing_score?: number
