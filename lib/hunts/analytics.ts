@@ -1,5 +1,5 @@
 /**
- * The Hunt measurement model (FH-025): one registry of events, four closed dimensions, a strict
+ * The Hunt measurement model (FH-025): one registry of events, five closed dimensions, a strict
  * allowlist, and the forwarding rule.
  *
  * What may be measured is decided here and nowhere else. A property reaches the first-party ledger
@@ -20,7 +20,7 @@
 import { after } from 'next/server'
 import { envFlag } from '@/lib/env/string'
 import { log } from '@/lib/log'
-import { huntSwitchOn } from './flags'
+import { HUNT_EXPANSIONS, huntSwitchOn } from './flags'
 
 /** Blank = off. A signed-out scan is counted first-party only until the owner turns this on. */
 export const HUNT_GUEST_FORWARDING_KEY = 'HUNTS_GUEST_ANALYTICS_ENABLED'
@@ -35,7 +35,7 @@ export const HUNT_EVENTS = {
 } as const
 type HuntEvent = keyof typeof HUNT_EVENTS
 
-const REASON_CLASSES = ['opened', 'credited', 'replayed', 'held', 'not_eligible', 'closed', 'proof_failed', 'not_permitted', 'redeemed', 'voided', 'unavailable'] as const
+const REASON_CLASSES = ['opened', 'credited', 'replayed', 'held', 'not_eligible', 'closed', 'proof_failed', 'not_permitted', 'redeemed', 'voided', 'answer_wrong', 'answer_locked', 'unavailable'] as const
 type ReasonClass = (typeof REASON_CLASSES)[number]
 const MEDIA = ['qr', 'nfc', 'staff', 'event', 'typed'] as const
 const COHORTS = ['guest', 'member', 'staff'] as const
@@ -52,6 +52,9 @@ const ALLOWED: Readonly<Record<string, (v: unknown) => boolean>> = {
   medium: oneOf(MEDIA),
   cohort: oneOf(COHORTS),
   assurance: oneOf(ASSURANCES),
+  // FH-048T: which expansion an event belongs to, so each one's use and failures can be counted alone.
+  // Absent on a plain Trail event. A closed set, like every other dimension.
+  expansion: oneOf(HUNT_EXPANSIONS),
   replayed: (v) => typeof v === 'boolean',
 }
 export const HUNT_ALLOWED_KEYS: readonly string[] = Object.keys(ALLOWED)
@@ -111,6 +114,13 @@ const CLASS_OF: Readonly<Record<string, ReasonClass>> = {
   not_found: 'not_permitted',
   redeemed: 'redeemed',
   voided: 'voided',
+  // FH-048T: a Mystery guess that missed, and one out of tries, are counted as themselves.
+  answer_wrong: 'answer_wrong',
+  answer_locked: 'answer_locked',
+  answer_required: 'not_eligible',
+  // The team door's own refusals.
+  not_on_team: 'not_permitted',
+  roster_not_locked: 'not_eligible',
 }
 
 /** Fold an engine answer into its class. An answer this file does not know is `unavailable`, never passed through. */

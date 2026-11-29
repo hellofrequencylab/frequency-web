@@ -30,7 +30,8 @@ export default async function EditTrailPage({ params }: { params: Promise<{ id: 
     : null
   // FH-044S: a Trail with a live edition releases its open draft as the next edition, so the publish
   // step carries the printed codes forward and shows who is left on the old one before the tap.
-  const edition = state.releasesEdition ? { release: releaseEditionAction, preview: previewReleaseAction } : null
+  // FH-048T: with HUNTS_EDITIONS_ENABLED off the editor keeps its plain publish.
+  const edition = state.releasesEdition && huntSwitchOn('editions') ? { release: releaseEditionAction, preview: previewReleaseAction } : null
   // FH-031T: the Events this trail may end at, loaded after loadTrail authorised the caller.
   const finaleEvents = await loadFinaleEventOptions(state.huntId)
   return <TrailEditor initial={state} manage={manage} edition={edition} finaleEvents={finaleEvents} />
