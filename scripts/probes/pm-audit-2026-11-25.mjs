@@ -86,7 +86,13 @@ const PROBES = {
   // One Inbox: /notifications redirects, and the bell and Console alerts open /inbox.
   'SCAN-1348': () => {
     const f = []
-    if (!/redirect\(\s*'\/inbox'/.test(code('app/(main)/notifications/page.tsx'))) f.push('/notifications is still its own page beside /inbox')
+    // A redirect page or a next.config redirect both count (HYG-043 prefers next.config for a static
+    // one). Owner approved this probe update 2026-11-29 (decision card, project thread).
+    const page = 'app/(main)/notifications/page.tsx'
+    const redirected = has(page)
+      ? /redirect\(\s*'\/inbox'/.test(code(page))
+      : /source:\s*'\/notifications',\s*destination:\s*'\/inbox'/.test(code('next.config.ts'))
+    if (!redirected) f.push('/notifications is still its own page beside /inbox')
     for (const p of ['components/frequency/admin/space-console.tsx', 'components/frequency/admin/admin-console.tsx', 'components/frequency/members/shell/members-shell.tsx'])
       if (/['"]\/notifications['"]/.test(code(p))) f.push(`${p} still points at /notifications`)
     return f
