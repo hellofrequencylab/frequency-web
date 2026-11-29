@@ -35,7 +35,7 @@ export interface ClientPlanFramework {
 
 export interface ClientPlanState {
   plan: ClientPlanRef | null
-  framework: ClientPlanFramework | null
+  template: ClientPlanFramework | null
 }
 
 async function frameworkFor(dealId: string, caller: { id: string; name: string }): Promise<ClientPlanFramework | null> {
@@ -62,7 +62,7 @@ export async function loadClientPlan(dealId: string): Promise<ActionResult<Clien
   const caller = await requireCrm()
   const id = parseInput(uuid, dealId)
   const [plan, framework] = await Promise.all([getClientPlanForDeal(id), frameworkFor(id, caller)])
-  return ok({ plan, framework })
+  return ok({ plan, template: framework })
 }
 
 /** Open this deal's Client Plan, starting it from the framework when it has none. Pressing twice
@@ -84,7 +84,7 @@ export async function openClientPlan(
       kind: 'field',
       summary:
         plan.framework && plan.todosAdded > 0
-          ? `Started "${plan.title}" from its deal with the ${plan.framework} framework (${plan.todosAdded} to-dos).`
+          ? `Started "${plan.title}" from its deal with the ${plan.framework} template (${plan.todosAdded} to-dos).`
           : `Started "${plan.title}" from its deal on the Pipeline.`,
     })
     revalidatePath(`/admin/crm/pipeline/${id}`)
@@ -107,7 +107,7 @@ export async function saveClientPlanRoles(dealId: string, roleHolders: unknown):
   const spaceId = await dealSpaceId(id)
   if (!spaceId) return fail('That deal no longer exists.')
   const framework = await getWonFramework(spaceId, caller.id)
-  if (!framework) return fail('This Space has no framework yet.')
+  if (!framework) return fail('This Space has no template yet.')
   // Only someone the card offered can be given a seat: the Space team, or the person saving.
   const allowed = new Set([...(await listSpaceTeam(spaceId)).map((p) => p.profileId), caller.id])
   const clean: RoleHolders = {}
