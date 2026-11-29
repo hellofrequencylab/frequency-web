@@ -299,6 +299,17 @@ function Profile({ c }: { c: C }) {
   )
 }
 
+/** One door on its own, in the same root and sheet a layout wears (the staff Kit Overview matrix draws one per function).
+ *  `sheet={false}` when another door on the page already carries the sheet. */
+export function NewWorldKitDoor({ door, accent, register = 'night', sheet = true }: { door: D; accent: C['accent']; register?: 'night' | 'day'; sheet?: boolean }) {
+  return (
+    <div data-house-theme="new-world" data-th={register} data-accent={accent} className="nws" style={{ minHeight: 0, padding: 12, borderRadius: 'var(--nw-radius-md)' }}>
+      {sheet && <style dangerouslySetInnerHTML={{ __html: NEW_WORLD_TOKENS_CSS + NEW_WORLD_DAY_CSS + NEW_WORLD_ACCENT_CSS + NEW_WORLD_KIT_LAYOUTS_CSS }} />}
+      <Door d={door} />
+    </div>
+  )
+}
+
 /** The registry: a stored layout key to the component that draws it. */
 const LAYOUT_COMPONENT: Record<NewWorldLayoutKey, (p: { c: C }) => ReactNode> = {
   stack: Stack, 'card-wall': CardWall, story: Story, 'calendar-first': CalendarFirst, 'shop-front': ShopFront, profile: Profile,

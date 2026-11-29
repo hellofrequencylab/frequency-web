@@ -149,6 +149,9 @@ export default async function ThemeStudioPage() {
           <Link href="/admin/appearance/conformance" className={buttonClasses('secondary', 'md')}>
             New World checks
           </Link>
+          <Link href="/admin/appearance/kit-overview" className={buttonClasses('secondary', 'md')}>
+            New World kit overview
+          </Link>
           <NewThemeLink />
         </span>
       }
