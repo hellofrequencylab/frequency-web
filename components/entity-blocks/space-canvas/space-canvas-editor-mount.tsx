@@ -66,6 +66,7 @@ export function SpaceCanvasEditorMount({
   content = {},
   style = {},
   nodeLayout,
+  deviceSettings = false,
 }: {
   slug: string
   /** A manager (the publish action fails closed on the same gate). Shows the publish bar. */
@@ -83,6 +84,8 @@ export function SpaceCanvasEditorMount({
   /** The stored document as nodes, present only while render_path_space_profile is on (E0 task 12b): the
    *  editor then runs on its own node store and saves the node document. */
   nodeLayout?: NodeLayout
+  /** SPACE_PAGE_DEVICE_OVERRIDES is on: the node editor shows its device switcher and notes (PROG-E5D). */
+  deviceSettings?: boolean
 }) {
   const save = useCallback<SaveLayout>((payload: BuilderLayout) => saveSpaceGridLayout(slug, payload), [slug])
   const saveNodes = useCallback<SaveNodeLayout>(
@@ -93,7 +96,7 @@ export function SpaceCanvasEditorMount({
     return (
       <NodeLayoutProvider identity={`space:${slug}`} save={saveNodes}>
         <NodeSeeder layout={nodeLayout} />
-        <NodeSpaceCanvasEditor key={focusBlockId ?? ''} loomScope={slug} focusBlockId={focusBlockId} />
+        <NodeSpaceCanvasEditor key={focusBlockId ?? ''} loomScope={slug} focusBlockId={focusBlockId} deviceSettings={deviceSettings} />
         {canPublish && (
           <SpacePublishFab slug={slug} initialPublished={profilePublished} hasUnpublishedChanges={hasUnpublishedChanges} />
         )}

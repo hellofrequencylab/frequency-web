@@ -108,6 +108,9 @@ export interface BuilderRailData {
   nodeLayout?: NodeLayout
   /** The id the live-collaboration channel is named for; present only while EDITOR_COLLAB is on. */
   collabEntityId?: string
+  /** True only while SPACE_PAGE_DEVICE_OVERRIDES is on (and the node document is in use): the node page builder
+   *  then shows its device switcher, so an owner can set a tablet or phone version the public page will draw. */
+  deviceSettings?: boolean
   lockedIds?: string[]
   /** The edit-panel PICKER payload per function-backed block (ADR-573 item 5): the Space's live items + the
    *  create link. Absent on the member builder (no function-backed blocks). */
