@@ -5,6 +5,8 @@ const failures = new Set<string>()
 const counts = new Map<string, number>()
 const filters = vi.fn()
 const rpc = vi.fn()
+const finishRunIfDone = vi.hoisted(() => vi.fn(async () => ({ step: 'not_finished' })))
+vi.mock('./run-finish', () => ({ finishRunIfDone }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -92,6 +94,8 @@ describe('claim adapter', () => {
     const token = opened.ok ? opened.token : ''
     const out = await claimAsPlayer('me', { placementId: 'pl-1', missionKey: 'untrusted-override', token, idempotencyKey: 'test-key', nowEpoch: NOW + 1 })
     expect(out).toEqual({ ok: true, result: 'credited', claimId: 'c-1', replayed: false })
+    // FH-050: a credit asks whether the run is now finished.
+    expect(finishRunIfDone).toHaveBeenCalledWith('run-1')
     expect(rpc).toHaveBeenCalledWith('hunt_claim_apply', expect.objectContaining({ p_actor: 'me', p_run_id: 'run-1', p_placement_id: 'pl-1', p_mission_key: 'm1', p_assurance: 'signed_node' }))
     expect(filters).toHaveBeenCalledWith('hunt_placements', 'in', 'medium', ['qr', 'nfc'])
     expect(filters).toHaveBeenCalledWith('hunts', 'eq', 'status', 'live')

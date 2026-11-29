@@ -144,11 +144,16 @@ function scene(o) {
   const env = { width: o.width, pointer: o.pointer ?? 'coarse' }
   const live = RULES.filter((r) => r.media.every((q) => mediaMatches(q, env)))
   const matched = new Map()
+  // One query per rule per scene (owner approved, 2026-11-29). Asking every element about every rule re-parsed each
+  // selector once jsdom's parsed-selector cache (1 MB per document) was full, so one more rule in the sheets made
+  // this probe five times slower. The set of elements a rule matches is the same either way.
+  const hitSets = new Map()
+  const hits = (r) => { if (!hitSets.has(r)) { let found; try { found = new Set(doc.querySelectorAll(r.base)) } catch { found = new Set() } hitSets.set(r, found) } return hitSets.get(r) }
   const rulesFor = (el, pseudo = null) => {
     const key = pseudo ?? ''
     if (!matched.has(el)) matched.set(el, new Map())
     const mine = matched.get(el)
-    if (!mine.has(key)) mine.set(key, live.filter((r) => { if (r.pseudo !== pseudo) return false; try { return el.matches(r.base) } catch { return false } }))
+    if (!mine.has(key)) mine.set(key, live.filter((r) => r.pseudo === pseudo && hits(r).has(el)))
     return mine.get(key)
   }
   /** The winning declaration among `props`, or undefined. Unlayered beats layered, then specificity, then order. */

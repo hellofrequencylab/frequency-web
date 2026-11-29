@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2591",
+  "title": "People finishing a Space's free Journeys and Practices raise its standing, and paid programs never count",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/standing.ts",
+    "ref": "Owner ruling 2026-11-29 ~16:41Z, feature map item 3 (https://claude.ai/artifact/By4KjZKRUQNrMKsYMg4iPa); project thread: Make free programs pay creators back."
+  },
+  "detail": "FOUND 2026-11-29: Space standing scored seven signals and none of them saw a free Journey or Practice, so a creator whose free programs people finished got no exposure for it. Owner ruling 2026-11-29: completing a Space's free Practices and Journeys becomes an 8th earned signal; paid programs never count; the no-commercial-terms guard in standing.test.ts stays. DONE 2026-11-29: 'programs' joins the DOING half of lib/spaces/standing.ts (weight 0.3, scale 6; no earlier weight moved; the pure module still carries no commercial token). The nightly rollup counts distinct people per Space who finished a free Journey (completed_at in the window, no order on the enrolment, no product that is not archived, no membership gate) or completed one of its Practices (practice_logs.completed), and writes space_standing.programs (migration 20270346620000). Unmeasured when a read fails. The Reach receipt shows the new lever 'Free programs finished'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/free-programs-2026-11-29.mjs LIVE-2591",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}
