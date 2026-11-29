@@ -7,6 +7,7 @@ import { Check, Flag, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ImportTrailButton } from '@/components/hunts/import-trail-button'
 import { isError } from '@/lib/action-result'
 import { answerHuntInvite, createHunt, inviteHuntStop, setHuntStatus } from '@/lib/loyalty/hunt-actions'
 import { HUNT_COMPLETE_ZAPS, HUNT_LIMITS, huntLiveBlocker, huntWindow, type LoyaltyHunt } from '@/lib/loyalty/hunts'
@@ -26,7 +27,8 @@ function todayIso(offsetDays: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function HuntsPanel({ spaceId, hunts, canHost }: { spaceId: string; hunts: LoyaltyHunt[]; canHost: boolean }) {
+/** `trailImportOpen` (FH-044T): the host may start a Trail draft from one of its hunts. The server passes the authoring switch. */
+export function HuntsPanel({ spaceId, hunts, canHost, trailImportOpen = false }: { spaceId: string; hunts: LoyaltyHunt[]; canHost: boolean; trailImportOpen?: boolean }) {
   const [creating, setCreating] = useState(false)
   return (
     <div className="space-y-4">
@@ -40,7 +42,7 @@ export function HuntsPanel({ spaceId, hunts, canHost }: { spaceId: string; hunts
       ) : (
         <ul className="space-y-3">
           {hunts.map((h) => (
-            <HuntRow key={h.id} spaceId={spaceId} hunt={h} />
+            <HuntRow key={h.id} spaceId={spaceId} hunt={h} trailImportOpen={trailImportOpen} />
           ))}
         </ul>
       )}
@@ -54,7 +56,7 @@ export function HuntsPanel({ spaceId, hunts, canHost }: { spaceId: string; hunts
   )
 }
 
-function HuntRow({ spaceId, hunt }: { spaceId: string; hunt: LoyaltyHunt }) {
+function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: LoyaltyHunt; trailImportOpen: boolean }) {
   const router = useRouter()
   const [note, setNote] = useState<Note>(null)
   const [stopSlug, setStopSlug] = useState('')
@@ -160,6 +162,11 @@ function HuntRow({ spaceId, hunt }: { spaceId: string; hunt: LoyaltyHunt }) {
               </Button>
             )}
           </div>
+        </div>
+      )}
+      {host && trailImportOpen && (
+        <div className="mt-3 border-t border-border pt-3">
+          <ImportTrailButton source={{ kind: 'regulars', spaceId, legacyHuntId: hunt.id }} />
         </div>
       )}
       {note && (

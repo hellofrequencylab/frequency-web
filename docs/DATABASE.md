@@ -119,7 +119,11 @@ ADR-201)
 > `theme`, `starts_at`/`ends_at`, `status`; one `active` at a time). `reset_season()`
 > reads the active season for trophy numbering, then closes it and opens the next.
 > `lib/seasons.ts` (`getCurrentSeason`, `endSeasonNow`); admin control on
-> `/admin/gamification` (janitor-gated).
+> `/admin/gamification` (janitor-gated). The `season-go-live` cron runs the rollover itself
+> (SCAN-1392): when a `scheduled` season is due and the Live one has passed its `ends_at` and is
+> the previous number, it calls `reset_season()` (whose next-number insert then conflicts and does
+> nothing), promotes the scheduled row, archives the old season's Quest (its official Journeys keep
+> a 7-day completion grace) and opens the new season's `scheduled` Quest.
 
 > **`gem_config` / `zap_config`** are the tunable reward economy: `action_type` to
 > amount, read by `awardGems` / `awardZapsForAction` (gems also enforce `daily_cap`

@@ -447,6 +447,11 @@ function ContactRow({
               <span className="truncate">{row.email}</span>
             </a>
           )}
+          {row.contactId && (
+            <Link href={`/admin/crm/contacts/${row.contactId}?sends=1`} className="text-primary hover:underline">
+              Emails sent
+            </Link>
+          )}
           {row.activeThisWeek && (
             <span className="inline-flex items-center gap-1 font-medium text-success">
               <span className="h-1.5 w-1.5 rounded-pill bg-success" aria-hidden />

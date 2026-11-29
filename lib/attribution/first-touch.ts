@@ -18,7 +18,7 @@ export interface FirstTouch {
   ts: string
   /** Landing path (no query) — the entry route. */
   landing: string
-  /** Referrer URL, if any. */
+  /** The referring site's name only (EMAIL-087): never its path or query string. */
   ref?: string
   utm?: {
     source?: string
@@ -43,6 +43,21 @@ function clip(v: string | null, max = 200): string | undefined {
 }
 
 /**
+ * The referring site's name, lowercased, and nothing else (EMAIL-087). A referrer URL can carry a search
+ * phrase, a private path or a token in its query string, and this record lives in a cookie for 90 days.
+ * Attribution only ever needs to know which site sent the visitor.
+ */
+export function referrerSite(referrer: string | null): string | undefined {
+  if (!referrer) return undefined
+  try {
+    const { hostname } = new URL(referrer.trim())
+    return hostname ? hostname.toLowerCase().slice(0, 120) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Build the first-touch record from a request URL + referrer, or return null when
  * there's nothing worth a cookie write (cookie already exists is checked by the
  * caller). Always returns a record for a genuine first visit — even a "direct" one
@@ -54,9 +69,9 @@ export function buildFirstTouch(params: URLSearchParams, pathname: string, refer
     const v = clip(params.get(`utm_${k}`))
     if (v) utm[k] = v
   }
-  const touch: FirstTouch = { ts: new Date().toISOString(), landing: pathname.slice(0, 200) }
+  const touch: FirstTouch = { ts: new Date().toISOString(), landing: pathname.split(/[?#]/)[0].slice(0, 200) }
   if (Object.keys(utm).length) touch.utm = utm
-  const ref = clip(referrer, 300)
+  const ref = referrerSite(referrer)
   if (ref) touch.ref = ref
   const gclid = clip(params.get('gclid'), 200)
   if (gclid) touch.gclid = gclid

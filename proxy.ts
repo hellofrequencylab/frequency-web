@@ -364,7 +364,7 @@ export async function proxy(request: NextRequest) {
     if (trackingAllowed && !request.cookies.get(FIRST_TOUCH_COOKIE)) {
       const touch = buildFirstTouch(request.nextUrl.searchParams, pathname, request.headers.get('referer'))
       supabaseResponse.cookies.set(FIRST_TOUCH_COOKIE, encodeFirstTouch(touch), {
-        path: '/', maxAge: FIRST_TOUCH_MAX_AGE, sameSite: 'lax',
+        path: '/', maxAge: FIRST_TOUCH_MAX_AGE, sameSite: 'lax', secure: SECURE_COOKIE,
       })
     }
     // High-level channel hint for the person-driven entry routes (the QR resolver

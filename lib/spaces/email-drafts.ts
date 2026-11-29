@@ -76,7 +76,8 @@ import { NODE_LAYOUT_WRITE_ERROR } from '@/lib/entity-blocks/legacy-write-guard'
 import { prepareEmailLayoutWrite } from '@/lib/email-studio/layout-write'
 import type { EmailRenderLayout } from '@/lib/email-studio/render-layout'
 import { MERGE_TAG_VARIABLES, MERGE_TAG_DEFAULT_FALLBACKS } from '@/lib/email-studio/types'
-import { enqueueEmail } from '@/lib/email'
+import { enqueueEmail, listUnsubscribeHeaders } from '@/lib/email'
+import { isBulkSend } from '@/lib/spaces/bulk-send'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import type { Space } from '@/lib/spaces/types'
 import { campaignCarriesFrequencyFooter } from '@/lib/spaces/campaign-footer'
@@ -811,6 +812,7 @@ export async function sendSpaceEmailDraftAsConversations(
   let sent = 0
   let skipped = 0
   let threw = false
+  const bulk = isBulkSend(recipients.length)
   try {
     for (const rec of recipients) {
       const email = (rec.email ?? '').trim().toLowerCase()
@@ -820,7 +822,9 @@ export async function sendSpaceEmailDraftAsConversations(
         continue
       }
       // The 1:1 consent stack (ADR-821): contact lane transactional, per-space topic mute, member lifecycle.
-      const emailable = (await canEmailContact(email, 'transactional', spaceId)).allowed
+      // EMAIL-073: past a handful of people this is a campaign in a 1:1 lane, so the contact lane asks for
+      // the marketing yes instead (lib/spaces/bulk-send.ts). A contact who never opted in is skipped.
+      const emailable = (await canEmailContact(email, bulk ? 'marketing' : 'transactional', spaceId)).allowed
       const muted = emailable ? await isContactTopicMuted({ email, spaceId, topic: 'marketing' }) : false
       let memberBlocked = false
       if (emailable && !muted && counterpart.profileId) {
@@ -856,6 +860,8 @@ export async function sendSpaceEmailDraftAsConversations(
         body: baseText || subject,
         bodyHtml: html,
         metadata: { source: 'space_member_composer', campaign_id: id },
+        // EMAIL-073: a bulk send carries the one-click unsubscribe headers, the same per-Space link as its footer.
+        extraHeaders: bulk ? listUnsubscribeHeaders(unsubscribeUrl) : undefined,
       })
       if (started) sent++
       else skipped++

@@ -35,6 +35,7 @@ import { recordEngagementEvent } from '@/lib/engagement/events'
 import { pixelAllowsEvent, pixelSafeProps, sanitizeProps } from './sanitize'
 export { sanitizeProps } from './sanitize'
 import { isTrackedEvent } from './events'
+import { firstActionKey, isFirstActionEvent } from './funnel-steps'
 import { gaServerEnabled, sendGa4Event } from './ga-server'
 import { hasConsent } from '@/lib/consent/consent'
 
@@ -85,6 +86,18 @@ export async function track(
     context: clean,
   }).catch(() => null)
   const recorded = result?.recorded ?? false
+  // THE FIRST USEFUL ACTION (EMAIL-089). One seam for every door: a member's first Circle, RSVP, practice or
+  // finished quick build is the funnel's fourth step. The stable key makes the ledger keep the first and drop
+  // every later one, so this is one cheap write on a handful of rare events and never a second count.
+  if (isFirstActionEvent(event, actorProfileId)) {
+    await recordEngagementEvent({
+      idempotencyKey: firstActionKey(actorProfileId),
+      source: 'web',
+      eventType: 'funnel.first_action',
+      actorProfileId,
+      context: { kind: event },
+    }).catch(() => null)
+  }
   // Mirror to GA4 server-side (parity with the client gtag mirror). Fire-and-forget,
   // and gated on the actor's analytics consent (ADR-069): a member who opted out of
   // analytics doesn't have their account-tied usage sent to Google. Anonymous events

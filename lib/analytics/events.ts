@@ -91,6 +91,13 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   { name: 'createspace.photos', category: 'lifecycle', description: 'A visitor finished the photos step (props.uploaded, props.kept_theme).', clientEmittable: false },
   { name: 'createspace.resume', category: 'lifecycle', description: 'A visitor picked a draft back up (props.source: local or email).', clientEmittable: false },
   { name: 'createspace.dock_click', category: 'lifecycle', description: 'A visitor used the sticky dock to get back to the builder.', clientEmittable: false },
+  // ── The acquisition funnel (EMAIL-089, ./funnel-steps.ts). First-party only (all four sit in
+  // FIRST_PARTY_ONLY_EVENTS, ./sanitize.ts). The two anonymous steps come from the quick builders' sink with a closed
+  // body; the two member steps are recorded on the server, once per person. Never a path, a campaign or a contact.
+  { name: 'funnel.landing', category: 'lifecycle', description: 'A signed-out visitor arrived from outside the site (no props).', clientEmittable: false },
+  { name: 'funnel.cookie_choice', category: 'lifecycle', description: 'A visitor answered the cookie question (props.choice: granted or denied).', clientEmittable: false },
+  { name: 'funnel.first_action', category: 'lifecycle', description: 'A member did a first useful thing (props.kind, the event name).', clientEmittable: false },
+  { name: 'funnel.return', category: 'lifecycle', description: 'A member came back on a later day inside 30 days of sign-up.', clientEmittable: false },
   // ── Space activation past launch (LIVE-2335, lib/spaces/space-events.ts). Server-only and first-party only (all
   // three sit in FIRST_PARTY_ONLY_EVENTS, ./sanitize.ts). Ids and a count only: never a subject, a body or an audience.
   { name: 'space.spotlight_published', category: 'lifecycle', description: 'A Space published its Spotlight from the console (props.spaceId).', clientEmittable: false },
