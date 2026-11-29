@@ -99,6 +99,10 @@ export interface ServiceType {
   productId: string | null
   /** BOOK-010: where the service happens (an address, a phone number or a meeting link). Null = not set. */
   location: ServiceLocation | null
+  /** BOOK-016: this service's own minimum notice, in minutes. Null = the Space's scheduling rule. */
+  minNoticeMinutes: number | null
+  /** BOOK-016: how many days out this service can be booked. Null = the Space's scheduling rule. */
+  bookingWindowDays: number | null
 }
 
 /** BOOK-010: where a service happens. `value` is the address, the phone number or the meeting link. */
@@ -154,6 +158,48 @@ export interface SlotGenOptions {
   overrides?: readonly SlotOverride[]
   /** P2 timezone the override dates are local to (the schedule tz). Defaults to the first window's tz. */
   overrideTimezone?: string
+  /** BOOK-016 start-time step: a slot starts every this many minutes from the window start, whatever its
+   *  length (a 45 minute service can start at 9:00, 9:15, 9:30). Absent = one slot after another. Slots
+   *  that overlap a booking are dropped through `bookedRanges`, so the caller must pass them. */
+  startIncrementMinutes?: number | null
+  /** BOOK-016 daily cap: once this many bookings start on a local date, that date offers nothing more.
+   *  Counts `bookingStartsMs` by date in `overrideTimezone`. Absent = no cap. */
+  maxBookingsPerDay?: number | null
+  /** BOOK-016: the start instants of the bookings the daily cap counts (bookings only, never calendar blocks). */
+  bookingStartsMs?: readonly number[]
+}
+
+/** The start-time steps the Scheduling rules form offers (BOOK-016), in minutes. */
+const START_INCREMENTS: readonly number[] = [5, 10, 15, 20, 30, 60]
+
+/** The start-time step in force, or null for the default (one slot straight after another). */
+function startIncrement(opts?: SlotGenOptions): number | null {
+  const step = opts?.startIncrementMinutes
+  return typeof step === 'number' && START_INCREMENTS.includes(step) ? step : null
+}
+
+/** The local dates (in the schedule zone) that have reached the daily cap (BOOK-016). Empty with no cap. */
+function fullDates(opts: SlotGenOptions | undefined, fallbackZone: string): { full: Set<string>; zone: string } {
+  const zone = opts?.overrideTimezone ?? fallbackZone
+  const cap = opts?.maxBookingsPerDay
+  const full = new Set<string>()
+  if (typeof cap !== 'number' || !Number.isInteger(cap) || cap < 1) return { full, zone }
+  const counts = new Map<string, number>()
+  for (const ms of opts?.bookingStartsMs ?? []) {
+    const key = localDateKey(new Date(ms), zone)
+    if (!key) continue
+    const n = (counts.get(key) ?? 0) + 1
+    counts.set(key, n)
+    if (n >= cap) full.add(key)
+  }
+  return { full, zone }
+}
+
+/** Whether a slot starting at `ms` falls on a date that has reached the daily cap (BOOK-016). */
+function onFullDate(ms: number, capped: { full: Set<string>; zone: string }): boolean {
+  if (capped.full.size === 0) return false
+  const key = localDateKey(new Date(ms), capped.zone)
+  return key != null && capped.full.has(key)
 }
 
 /** One date-specific override on a schedule (P2). `date` is a local YYYY-MM-DD in the schedule tz.
@@ -372,7 +418,9 @@ function candidateSlots(
 
   // Normal weekly windows, skipping any date an override governs.
   for (const window of windows.slice(0, MAX_WINDOWS)) {
-    const step = effectiveSlotMinutes(window, opts)
+    const length = effectiveSlotMinutes(window, opts)
+    // BOOK-016: with a start-time step, a slot of the same length starts every `step` minutes.
+    const step = startIncrement(opts) ?? length
     for (let dayOffset = 0; dayOffset <= horizonDays; dayOffset++) {
       const anchor = new Date(now.getTime() + dayOffset * 86400000)
       const parts = wallPartsInZone(anchor, window.timezone)
@@ -383,8 +431,8 @@ function candidateSlots(
         const key = localDateKey(anchor, window.timezone)
         if (key && overrideDates.has(key)) continue // an override governs this date; skip the weekly hours
       }
-      for (let minute = window.startMinute; minute + step <= window.endMinute; minute += step) {
-        push(zonedTimeToUtc(parts.year, parts.month, parts.day, minute, window.timezone).getTime(), step)
+      for (let minute = window.startMinute; minute + length <= window.endMinute; minute += step) {
+        push(zonedTimeToUtc(parts.year, parts.month, parts.day, minute, window.timezone).getTime(), length)
         if (byInstant.size > MAX_SLOTS) return byInstant
       }
     }
@@ -392,7 +440,8 @@ function candidateSlots(
 
   // Override OPEN blocks: inject each non-blackout override's own [start, end) block on its date.
   if (byDate.size > 0) {
-    const step = opts?.durationMinutes && opts.durationMinutes >= 5 ? opts.durationMinutes : 30
+    const length = opts?.durationMinutes && opts.durationMinutes >= 5 ? opts.durationMinutes : 30
+    const step = startIncrement(opts) ?? length
     const horizonMs = now.getTime() + (horizonDays + 1) * 86400000
     for (const o of byDate.values()) {
       if (o.isBlackout) continue
@@ -404,10 +453,10 @@ function candidateSlots(
       const year = Number(m[1])
       const month = Number(m[2])
       const day = Number(m[3])
-      for (let minute = start; minute + step <= end; minute += step) {
+      for (let minute = start; minute + length <= end; minute += step) {
         const ms = zonedTimeToUtc(year, month, day, minute, overrideTz).getTime()
         if (ms > horizonMs) continue
-        push(ms, step)
+        push(ms, length)
         if (byInstant.size > MAX_SLOTS) return byInstant
       }
     }
@@ -454,11 +503,13 @@ export function generateOpenSlots(
   const noticeMs = Math.max(0, opts?.minNoticeMinutes ?? 0) * 60000
   const earliestMs = nowMs + noticeMs
   const byInstant = candidateSlots(windows, now, horizonDays, opts)
+  const capped = fullDates(opts, windows[0]?.timezone ?? 'UTC')
 
   const out: { startsAt: string; slotMinutes: number }[] = []
   for (const [ms, slotMinutes] of byInstant) {
     if (ms <= nowMs) continue // strictly future only: drop past + in-progress slots
     if (ms < earliestMs) continue // P2: inside minimum scheduling notice
+    if (onFullDate(ms, capped)) continue // BOOK-016: that day has reached its cap
     if (bookedStartsAtMs.has(ms)) continue // already taken (exact instant)
     if (bufferConflict(ms, ms + slotMinutes * 60000, opts)) continue // P2: too close to a booking
     out.push({ startsAt: new Date(ms).toISOString(), slotMinutes })
@@ -484,6 +535,7 @@ export function slotLengthAt(
   if (startsAtMs <= nowMs) return null // a past / in-progress boundary is not bookable
   const noticeMs = Math.max(0, opts?.minNoticeMinutes ?? 0) * 60000
   if (startsAtMs < nowMs + noticeMs) return null // inside minimum notice
+  if (onFullDate(startsAtMs, fullDates(opts, windows[0]?.timezone ?? 'UTC'))) return null // BOOK-016: day at its cap
   return len
 }
 
@@ -551,6 +603,8 @@ type ServiceTypeRow = {
   questions?: unknown
   location_kind?: string | null
   location_value?: string | null
+  min_notice_minutes?: number | null
+  booking_window_days?: number | null
 }
 type BookingRow = {
   id: string
@@ -632,6 +686,8 @@ type ScheduleRow = {
   min_notice_minutes: number
   booking_window_days: number
   active: boolean
+  start_increment_minutes?: number | null
+  max_bookings_per_day?: number | null
 }
 type OverrideRow = {
   id: string
@@ -682,6 +738,8 @@ const SERVICE_TYPE_COLS_P3 = `${SERVICE_TYPE_COLS}, questions`
 // BOOK-010: the location columns. Read first, with the P3 and base reads as fallbacks, so a database
 // without the 20270346270000 migration keeps reading exactly as before.
 const SERVICE_TYPE_COLS_LOC = `${SERVICE_TYPE_COLS_P3}, location_kind, location_value`
+// BOOK-016: a service's own notice and window. Read first; a database without the columns falls back.
+const SERVICE_TYPE_COLS_RULES = `${SERVICE_TYPE_COLS_LOC}, min_notice_minutes, booking_window_days`
 
 /** Map a raw availability row to a clean window (drops malformed rows, fail-closed). */
 function mapAvailabilityRow(r: AvailabilityRow): AvailabilityWindow | null {
@@ -772,6 +830,11 @@ export function parseQuestions(raw: unknown): BookingQuestion[] {
   return out
 }
 
+/** A whole number inside [min, max], or null for anything else (BOOK-016: null means "use the Space's rule"). */
+function optionalInt(v: unknown, min: number, max: number): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null
+}
+
 function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
   return {
     id: r.id,
@@ -787,6 +850,8 @@ function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
     questions: parseQuestions(r.questions),
     productId: typeof r.product_id === 'string' && r.product_id ? r.product_id : null,
     location: cleanServiceLocation(r.location_kind, r.location_value),
+    minNoticeMinutes: optionalInt(r.min_notice_minutes, 0, 43200),
+    bookingWindowDays: optionalInt(r.booking_window_days, 1, 365),
   }
 }
 
@@ -801,7 +866,7 @@ async function readServiceTypes(
     const mapped = data.map(mapServiceTypeRow)
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
-  for (const cols of [SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
+  for (const cols of [SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
     try {
       const ext = await serviceTypesTable()
         .select(cols)
@@ -822,18 +887,6 @@ async function readServiceTypes(
   } catch {
     return []
   }
-}
-
-/** Resolve the target slot duration for a booking flow: the chosen active service's duration, or
- *  null when no service was chosen / the id does not resolve (legacy flat booking on window slots).
- *  FAIL-SAFE to null so a bad id can never widen the surface. */
-async function resolveServiceDuration(
-  spaceId: string,
-  serviceTypeId: string | null | undefined,
-): Promise<number | null> {
-  if (!serviceTypeId) return null
-  const svc = await resolveService(spaceId, serviceTypeId)
-  return svc ? svc.durationMinutes : null
 }
 
 /** Resolve the full active service (name + duration + questions) for a chosen id, or null. FAIL-SAFE. */
@@ -857,6 +910,10 @@ export interface ScheduleSettings {
   bufferAfterMinutes: number
   minNoticeMinutes: number
   bookingWindowDays: number
+  /** BOOK-016: a slot starts every this many minutes. Null = one slot straight after another. */
+  startIncrementMinutes: number | null
+  /** BOOK-016: the most bookings one day takes. Null = no cap. */
+  maxBookingsPerDay: number | null
 }
 
 /** The neutral defaults used when a Space has no schedule row (or the P2 table is absent). */
@@ -867,6 +924,15 @@ const DEFAULT_SCHEDULE: ScheduleSettings = {
   bufferAfterMinutes: 0,
   minNoticeMinutes: 0,
   bookingWindowDays: HORIZON_DAYS,
+  startIncrementMinutes: null,
+  maxBookingsPerDay: null,
+}
+
+/** The most bookings a day the daily cap accepts (BOOK-016). */
+const MAX_DAILY_CAP = 50
+
+function cleanStartIncrement(v: unknown): number | null {
+  return typeof v === 'number' && START_INCREMENTS.includes(v) ? v : null
 }
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {
@@ -884,25 +950,32 @@ function mapScheduleRow(r: ScheduleRow): ScheduleSettings {
     bufferAfterMinutes: clampInt(r.buffer_after_minutes, 0, 480, 0),
     minNoticeMinutes: clampInt(r.min_notice_minutes, 0, 43200, 0),
     bookingWindowDays: clampInt(r.booking_window_days, 1, 365, HORIZON_DAYS),
+    startIncrementMinutes: cleanStartIncrement(r.start_increment_minutes),
+    maxBookingsPerDay: optionalInt(r.max_bookings_per_day, 1, MAX_DAILY_CAP),
   }
 }
 
 /** The Space's single active schedule (service-role; FAIL-SAFE to the neutral DEFAULT_SCHEDULE, so a
  *  missing table pre-migration or an unconfigured Space simply uses booking v1 behavior). */
 export async function readSchedule(spaceId: string): Promise<ScheduleSettings> {
-  try {
-    const { data, error } = await schedulesTable()
-      .select('id, space_id, timezone, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, booking_window_days, active')
-      .eq('space_id', spaceId)
-      .eq('active', true)
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    if (error || !data) return DEFAULT_SCHEDULE
-    return mapScheduleRow(data)
-  } catch {
-    return DEFAULT_SCHEDULE
+  const base = 'id, space_id, timezone, buffer_before_minutes, buffer_after_minutes, min_notice_minutes, booking_window_days, active'
+  // BOOK-016: the slot rule columns are read first; a database without them reads exactly as before.
+  for (const cols of [`${base}, start_increment_minutes, max_bookings_per_day`, base]) {
+    try {
+      const { data, error } = await schedulesTable()
+        .select(cols)
+        .eq('space_id', spaceId)
+        .eq('active', true)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+      if (error) continue
+      return data ? mapScheduleRow(data) : DEFAULT_SCHEDULE
+    } catch {
+      /* try the older read */
+    }
   }
+  return DEFAULT_SCHEDULE
 }
 
 /** A schedule's date overrides as generator input (service-role; FAIL-SAFE to []). */
@@ -1027,23 +1100,28 @@ function buildSlotContext(
   windows: AvailabilityWindow[],
   schedule: ScheduleSettings,
   overrides: SlotOverride[],
-  duration: number | null,
+  service: Pick<ServiceType, 'durationMinutes' | 'minNoticeMinutes' | 'bookingWindowDays'> | null,
   bookedRanges: ReadonlyArray<{ startMs: number; endMs: number }>,
+  bookingStartsMs: readonly number[],
 ): { windows: AvailabilityWindow[]; horizonDays: number; opts: SlotGenOptions; timezone: string } {
   const tz = schedule.timezone ?? windows[0]?.timezone ?? 'UTC'
   // When the schedule sets a timezone, it is authoritative (P2 moves tz off the window), so slice every
   // window in it. Otherwise keep each window's own tz (booking v1).
   const effWindows = schedule.timezone ? windows.map((w) => ({ ...w, timezone: tz })) : windows
   const opts: SlotGenOptions = {
-    ...(duration != null ? { durationMinutes: duration } : {}),
-    minNoticeMinutes: schedule.minNoticeMinutes,
+    ...(service ? { durationMinutes: service.durationMinutes } : {}),
+    // BOOK-016: a service's own notice and window win over the Space's.
+    minNoticeMinutes: service?.minNoticeMinutes ?? schedule.minNoticeMinutes,
     bufferBeforeMinutes: schedule.bufferBeforeMinutes,
     bufferAfterMinutes: schedule.bufferAfterMinutes,
     bookedRanges,
     overrides,
     overrideTimezone: tz,
+    startIncrementMinutes: schedule.startIncrementMinutes,
+    maxBookingsPerDay: schedule.maxBookingsPerDay,
+    bookingStartsMs,
   }
-  return { windows: effWindows, horizonDays: schedule.bookingWindowDays, opts, timezone: tz }
+  return { windows: effWindows, horizonDays: service?.bookingWindowDays ?? schedule.bookingWindowDays, opts, timezone: tz }
 }
 
 /** The confirmed bookings of a Space at/after `fromISO` (service-role; FAIL-SAFE to []). Tries the P3
@@ -1367,12 +1445,12 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
     // waterfalling one after the other. Both readers are fail-safe to [], so Promise.all never rejects.
     // The early-return short-circuit is preserved: with no published windows there are no slots, so we
     // return [] without running the (already-overlapped, cheap) generator.
-    const [windows, booked, duration, context, calendarBlocks] = await Promise.all([
+    const [windows, booked, service, context, calendarBlocks] = await Promise.all([
       readWindows(spaceId),
       // Exclude confirmed AND pending holds, so a held-but-unpaid slot is not offered (matches the index).
       readBlockingBookings(spaceId, now.toISOString()),
-      // P1: resolve the chosen service's duration (null = legacy flat booking on window slot_minutes).
-      resolveServiceDuration(spaceId, serviceTypeId),
+      // P1: resolve the chosen service (null = legacy flat booking on window slot_minutes).
+      resolveService(spaceId, serviceTypeId),
       // P2: schedule rules (buffers / notice / window / tz) + date overrides.
       readScheduleContext(spaceId),
       readCalendarBlocks(spaceId, now.toISOString()),
@@ -1380,7 +1458,7 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
     if (windows.length === 0) return []
     // A service was chosen but did not resolve (inactive / bad id): offer nothing rather than the
     // wrong grid. A null serviceTypeId (no service) keeps every window at its own slot length.
-    if (serviceTypeId && duration == null) return []
+    if (serviceTypeId && !service) return []
     const scoped = windowsForService(windows, serviceTypeId ?? null)
     if (scoped.length === 0) return []
     const bookedMs = new Set(booked.map((b) => new Date(b.starts_at).getTime()))
@@ -1391,7 +1469,7 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
       })),
       ...calendarBlocks,
     ]
-    const ctx = buildSlotContext(scoped, context.schedule, context.overrides, duration, bookedRanges)
+    const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, bookedRanges, [...bookedMs])
     return generateOpenSlots(ctx.windows, bookedMs, now, ctx.horizonDays, ctx.opts)
   } catch {
     return []
@@ -1479,6 +1557,10 @@ export interface ServiceTypeInput {
   questions?: BookingQuestion[]
   /** BOOK-010: where it happens. Null or omitted clears it. */
   location?: { kind: string; value: string } | null
+  /** BOOK-016: this service's own minimum notice (minutes). Null = the Space's rule; omitted = unchanged. */
+  minNoticeMinutes?: number | null
+  /** BOOK-016: how many days out it can be booked. Null = the Space's rule; omitted = unchanged. */
+  bookingWindowDays?: number | null
 }
 
 /** Coerce raw booking questions to a clean, stable list (each gets an id; blank labels dropped). */
@@ -1507,6 +1589,9 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   sort_order: number
   questions: BookingQuestion[]
   location: ServiceLocation | null
+  /** undefined = the caller did not say, so a saved value is kept. */
+  min_notice_minutes: number | null | undefined
+  booking_window_days: number | null | undefined
 } | null {
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : ''
   if (!name) return null
@@ -1531,6 +1616,8 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     sort_order: Number.isInteger(raw.sortOrder) ? (raw.sortOrder as number) : index,
     questions: cleanQuestions(raw.questions),
     location: raw.location ? cleanServiceLocation(raw.location.kind, raw.location.value) : null,
+    min_notice_minutes: raw.minNoticeMinutes === undefined ? undefined : optionalInt(raw.minNoticeMinutes, 0, 43200),
+    booking_window_days: raw.bookingWindowDays === undefined ? undefined : optionalInt(raw.bookingWindowDays, 1, 365),
   }
 }
 
@@ -1594,7 +1681,14 @@ export async function setSpaceServiceTypes(
         location_kind: row.location?.kind ?? null,
         location_value: row.location?.value ?? null,
       }
-      const shapes = [withLocation, withQuestions, base]
+      // BOOK-016: the service's own notice and window. A value the caller did not send keeps what is saved.
+      const before = row.id ? existing.find((s) => s.id === row.id) : undefined
+      const withRules = {
+        ...withLocation,
+        min_notice_minutes: row.min_notice_minutes === undefined ? (before?.minNoticeMinutes ?? null) : row.min_notice_minutes,
+        booking_window_days: row.booking_window_days === undefined ? (before?.bookingWindowDays ?? null) : row.booking_window_days,
+      }
+      const shapes = [withRules, withLocation, withQuestions, base]
       let saved = false
       if (row.id && existingIds.has(row.id)) {
         keptIds.add(row.id)
@@ -1662,6 +1756,10 @@ export interface ScheduleInput {
   minNoticeMinutes?: number
   bookingWindowDays?: number
   overrides?: SlotOverride[]
+  /** BOOK-016: start-time step in minutes. Null = one slot after another; omitted = unchanged. */
+  startIncrementMinutes?: number | null
+  /** BOOK-016: most bookings a day. Null = no cap; omitted = unchanged. */
+  maxBookingsPerDay?: number | null
 }
 
 /** Coerce raw overrides to clean rows (drop malformed; a non-blackout needs start < end). Fail-closed. */
@@ -1722,19 +1820,25 @@ export async function setSpaceSchedule(spaceId: string, input: ScheduleInput): P
   if (timezone && !isValidTimeZone(timezone))
     return fail('Pick your time zone from the list so members see the right times.')
   if (timezone) patch.timezone = timezone
+  // BOOK-016: the slot rules ride their own patch, so a caller that does not send them changes nothing
+  // and a database without the columns still saves the rest.
+  const rules: Record<string, unknown> = {}
+  if (input.startIncrementMinutes !== undefined) rules.start_increment_minutes = cleanStartIncrement(input.startIncrementMinutes)
+  if (input.maxBookingsPerDay !== undefined) rules.max_bookings_per_day = optionalInt(input.maxBookingsPerDay, 1, MAX_DAILY_CAP)
+  const hasRules = Object.keys(rules).length > 0
+  const failed = (r: unknown) => Boolean((r as { error?: unknown }).error)
 
   try {
     const existing = await readSchedule(spaceId)
     let scheduleId = existing.id
     if (scheduleId) {
-      const { error } = (await schedulesTable().update(patch).eq('id', scheduleId)) as unknown as {
-        error?: unknown
-      }
-      if (error) return fail('Could not save your scheduling rules. Try again.')
+      let res: unknown = await schedulesTable().update({ ...patch, ...rules }).eq('id', scheduleId)
+      if (failed(res) && hasRules) res = await schedulesTable().update(patch).eq('id', scheduleId)
+      if (failed(res)) return fail('Could not save your scheduling rules. Try again.')
     } else {
-      const ins = await schedulesTable().insert([{ space_id: spaceId, ...patch }])
-      if ((ins as unknown as { error?: unknown }).error)
-        return fail('Could not save your scheduling rules. Try again.')
+      let ins: unknown = await schedulesTable().insert([{ space_id: spaceId, ...patch, ...rules }])
+      if (failed(ins) && hasRules) ins = await schedulesTable().insert([{ space_id: spaceId, ...patch }])
+      if (failed(ins)) return fail('Could not save your scheduling rules. Try again.')
       scheduleId = (await readSchedule(spaceId)).id
     }
     if (!scheduleId) return fail('Could not save your scheduling rules. Try again.')
@@ -2140,7 +2244,6 @@ export async function validateAndPlaceBooking(params: {
   const service = await resolveService(spaceId, serviceTypeId)
   if (serviceTypeId && !service)
     return { ok: false, error: 'That service is no longer available. Pick another.' }
-  const duration = service ? service.durationMinutes : null
   const scoped = windowsForService(allWindows, serviceTypeId)
   if (scoped.length === 0) return { ok: false, error: 'That time is no longer available. Pick another.' }
 
@@ -2161,7 +2264,14 @@ export async function validateAndPlaceBooking(params: {
     })),
     ...calendarBlocks,
   ]
-  const ctx = buildSlotContext(scoped, context.schedule, context.overrides, duration, bookedRanges)
+  const ctx = buildSlotContext(
+    scoped,
+    context.schedule,
+    context.overrides,
+    service,
+    bookedRanges,
+    booked.map((b) => new Date(b.starts_at).getTime()),
+  )
 
   const slotMinutes = slotLengthAt(ctx.windows, startsAt.getTime(), now, ctx.horizonDays, ctx.opts)
   if (slotMinutes == null) return { ok: false, error: 'That time is no longer available. Pick another.' }
