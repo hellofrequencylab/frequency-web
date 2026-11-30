@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2607",
+  "title": "Space console: a Network owner reaches Client websites from Chapters",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/chapters/page.tsx",
+    "ref": "Space console feature check, 2026-11-30 (Daniel: make sure everything for a Space is displayed)."
+  },
+  "detail": "Client websites (/spaces/<slug>/settings/websites, ADR-1816) is a Network owner's console page, but its only door was a button on the public Network home. Nothing in the Space console linked to it, so an owner working in the console could not find it. The Chapters page, which the console's Chapters row opens and which is already Network gated, now carries a Client websites button for the owner. A central admin does not see it (the websites page is owner only), and the websites page still refuses anyone else. A new guard, lib/nav/space-console-doors.test.ts, lists every page under a Space's console and fails when one is opened by neither the Space menu catalog, the console sidebar, nor a named page that links to it (the linking file is read, so a removed door fails too).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"process.exit(require('fs').readFileSync('app/(main)/spaces/[slug]/settings/chapters/page.tsx','utf8').includes('/settings/websites') ? 0 : 1)\"",
+    "note": "Fails on main: the Chapters page has no link to Client websites. Passes once the console's Chapters page links it."
+  }
+}

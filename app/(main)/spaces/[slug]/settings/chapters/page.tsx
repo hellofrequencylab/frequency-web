@@ -36,7 +36,10 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   const area = await loadChaptersArea(access.parent)
   return (
     <ConsoleFocusTemplate title="Chapters" description="Your chapters and their leaders, the central admins who help run every chapter, and the chapter events waiting for a yes before they go network-wide."
-      back={{ href: `/spaces/${slug}/network`, label: 'Network home' }}>
+      back={{ href: `/spaces/${slug}/network`, label: 'Network home' }}
+      // LIVE-2607: Client websites (ADR-1816) had no door inside the console, only a button on the public
+      // Network home. The owner runs them from here too; the page itself still refuses anyone else.
+      actions={access.isOwner ? <Link href={`/spaces/${slug}/settings/websites`} className={buttonClasses('secondary', 'sm')}>Client websites</Link> : undefined}>
       <ChaptersEditor parentId={space.id} isOwner={access.isOwner} centralAdminLimit={NETWORK_PLAN.centralAdmins}
         area={{ ...area, pending: area.pending.map(row => ({ ...row, when: formatEventWhen(row.starts_at, row.time_zone) })) }} />
     </ConsoleFocusTemplate>
