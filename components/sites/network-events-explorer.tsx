@@ -22,7 +22,9 @@ export interface NetworkEventEntry {
 }
 
 /** The server keeps event cards and visibility decisions; this island filters only those public rows. */
-export function NetworkEventsExplorer({ items, chapters, today, initialNow, max, allLabel, empty, moreHref, moreLabel, upNextLabel = "I'm coming" }: {
+export function NetworkEventsExplorer({ items, chapters, today, initialNow, max, allLabel, empty, moreHref, moreLabel, upNextLabel = "I'm coming", el }: {
+  /** The explorer's element name in a page-editor block (ADR-1998). */
+  el?: string
   items: NetworkEventEntry[]
   chapters: { label: string; tone: string }[]
   today: string
@@ -59,7 +61,7 @@ export function NetworkEventsExplorer({ items, chapters, today, initialNow, max,
   const monthLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(networkDate(`${month}-01`))
   const selectedDay = day ?? today
   const dayEvents = byChapter.filter((item) => item.day === selectedDay).slice(0, 4)
-  return <div className="nw-events">
+  return <div className="nw-events" data-el={el}>
     <div className="nw-events-list">
       {chapters.length > 0 && <ul className="nw-chiprow" aria-label="Chapters">
         <li data-all={chapter === null ? '' : undefined}><button type="button" aria-pressed={chapter === null} onClick={() => setChapter(null)}>{allLabel}</button></li>

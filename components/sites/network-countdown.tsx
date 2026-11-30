@@ -12,7 +12,7 @@ import { countdownParts, wallClockInstant } from '@/lib/time/wall-clock'
 const pad = (n: number) => String(n).padStart(2, '0')
 const UNITS = ['days', 'hrs', 'min', 'sec'] as const
 
-export function NetworkCountdown({ startsAt, timeZone, initial, label }: { startsAt: string; timeZone: string; initial: [number, number, number, number]; label: string }) {
+export function NetworkCountdown({ startsAt, timeZone, initial, label, el }: { startsAt: string; timeZone: string; initial: [number, number, number, number]; label: string; el?: string }) {
   const [parts, setParts] = useState(initial)
   useEffect(() => {
     const target = wallClockInstant(startsAt, timeZone)
@@ -23,7 +23,7 @@ export function NetworkCountdown({ startsAt, timeZone, initial, label }: { start
     return () => window.clearInterval(id)
   }, [startsAt, timeZone])
   return (
-    <div className="nw-cd" role="timer" aria-label={label}>
+    <div className="nw-cd" role="timer" aria-label={label} data-el={el}>
       {parts.map((v, i) => (
         <div key={UNITS[i]}>
           <b>{pad(v)}</b>

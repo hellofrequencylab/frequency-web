@@ -41,6 +41,7 @@ const NAMED = {
   'site-story': 'siteStoryComponents',
   media: 'mediaComponents',
   design: 'designComponents',
+  network: 'networkComponents',
 }
 
 const root = process.cwd()
@@ -56,10 +57,10 @@ const standIn = (source) => {
   const names = new Set()
   const lists = new Set()
   for (const m of source.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1])
-  // A list the importer reads at load (a select's options) stands in as an empty list.
+  // A list the importer reads at load (a select's options) stands in as an empty list; a provider passes its children through.
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:\[|Object\.keys\()/gm)) lists.add(m[1])
   for (const m of source.matchAll(/^export\s*\{([^}]*)\}/gm)) for (const part of m[1].split(',')) { const name = part.trim().split(/\s+as\s+/).pop()?.trim(); if (name && !name.startsWith('type ')) names.add(name) }
-  return [...names].map((name) => `export const ${name} = ${lists.has(name) || /^[A-Z][A-Z0-9_]+$/.test(name) ? '[]' : '() => null'}`).join('\n') + (/^export\s+default\b/m.test(source) ? '\nexport default () => null' : '')
+  return [...names].map((name) => `export const ${name} = ${lists.has(name) || /^[A-Z][A-Z0-9_]+$/.test(name) ? '[]' : /Provider$/.test(name) ? '({ children }) => children ?? null' : '() => null'}`).join('\n') + (/^export\s+default\b/m.test(source) ? '\nexport default () => null' : '')
 }
 const NEXT_TAG = (tag) => `import { createElement } from 'react'
 export default function NextTag({ prefetch, scroll, replace, fill, priority, quality, sizes, placeholder, blurDataURL, unoptimized, loader, preload, overrideSrc, ...props }) { return createElement('${tag}', props) }
