@@ -28,6 +28,9 @@ import { chipClasses } from '@/components/ui/chip'
 
 type Tab = 'campaigns' | 'funnels'
 
+/** The platform's guided message wizard, the operator console's default new-message door. */
+const ADMIN_NEW_MESSAGE = '/admin/marketing/messaging/new'
+
 export function MessagingConsole({
   campaigns,
   funnels,
@@ -36,6 +39,7 @@ export function MessagingConsole({
   onOpenCampaign,
   onNewCampaign,
   renderExpansion,
+  newMessageHref = ADMIN_NEW_MESSAGE,
 }: {
   campaigns: MessagingCampaignItem[]
   funnels: MessagingFunnelItem[]
@@ -52,6 +56,9 @@ export function MessagingConsole({
    *  rendered by this callback (the Marketing tab passes per-campaign analytics + Vera). Omit to keep
    *  rows flat (the per-Space messaging surface). */
   renderExpansion?: (campaignId: string) => React.ReactNode
+  /** Where the empty states' "New message" goes. The platform's wizard by default; a Space passes null
+   *  (LIVE-2608): that wizard is the operator console, so a Space owner landed on a page they cannot open. */
+  newMessageHref?: string | null
 }) {
   const [tab, setTab] = useState<Tab>(campaigns.length === 0 && funnels.length > 0 ? 'funnels' : 'campaigns')
 
@@ -166,6 +173,7 @@ export function MessagingConsole({
           >
             <CampaignsPanel
               campaigns={campaigns}
+              newMessageHref={newMessageHref}
               onDeleteCampaign={onDeleteCampaign}
               deletingId={deletingId}
               onOpenCampaign={onOpenCampaign}
@@ -184,7 +192,7 @@ export function MessagingConsole({
             inert={onCampaigns || undefined}
             className="w-full shrink-0"
           >
-            <FunnelsPanel funnels={funnels} selectedId={null} />
+            <FunnelsPanel funnels={funnels} selectedId={null} newMessageHref={newMessageHref} />
           </section>
         </div>
       </div>
@@ -234,8 +242,10 @@ function CampaignsPanel({
   onOpenCampaign,
   onNewCampaign,
   renderExpansion,
+  newMessageHref,
 }: {
   campaigns: MessagingCampaignItem[]
+  newMessageHref: string | null
   onDeleteCampaign?: (id: string) => void
   deletingId?: string | null
   onOpenCampaign?: (id: string) => void
@@ -269,11 +279,11 @@ function CampaignsPanel({
             <button type="button" onClick={onNewCampaign} className={buttonClasses('primary', 'sm')}>
               New email
             </button>
-          ) : (
-            <Link href="/admin/marketing/messaging/new" className={buttonClasses('primary', 'sm')}>
+          ) : newMessageHref ? (
+            <Link href={newMessageHref} className={buttonClasses('primary', 'sm')}>
               New message
             </Link>
-          )
+          ) : undefined
         }
       />
     )
@@ -436,7 +446,7 @@ function FilterChip({
   )
 }
 
-function FunnelsPanel({ funnels, selectedId }: { funnels: MessagingFunnelItem[]; selectedId: string | null }) {
+function FunnelsPanel({ funnels, selectedId, newMessageHref }: { funnels: MessagingFunnelItem[]; selectedId: string | null; newMessageHref: string | null }) {
   const selectedRef = useRef<HTMLElement | null>(null)
 
   // When a funnel is deep-selected (via a rail click), bring it into view. Honor reduced motion.
@@ -452,11 +462,13 @@ function FunnelsPanel({ funnels, selectedId }: { funnels: MessagingFunnelItem[];
       <EmptyState
         variant="first-use"
         title="No funnels yet."
-        description="A funnel is a series of emails that fires from a trigger, like joining. Build one from a best-practice template in New."
+        description={newMessageHref ? 'A funnel is a series of emails that fires from a trigger, like joining. Build one from a best-practice template in New.' : 'A funnel is a series of emails that fires from a trigger, like joining. Your Space sends campaigns: start one from New email.'}
         action={
-          <Link href="/admin/marketing/messaging/new" className={buttonClasses('primary', 'sm')}>
-            New message
-          </Link>
+          newMessageHref ? (
+            <Link href={newMessageHref} className={buttonClasses('primary', 'sm')}>
+              New message
+            </Link>
+          ) : undefined
         }
       />
     )

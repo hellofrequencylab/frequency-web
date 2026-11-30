@@ -195,10 +195,11 @@ describe('every tool files under its box (the Automation class, by construction)
     const parented = SPACE_MODULES.filter((m) => m.parent)
     expect(parented.length).toBeGreaterThanOrEqual(18)
     const underExcludedBox = parented.filter((m) => spaceModuleById(m.parent!)!.hub === 'none')
-    // Gather (content) owns 8 tools (Leadership joined it, LIVE-862; Your reach left for Reach, ADR-1746);
+    // Gather (content) owns 9 tools (Leadership joined it, LIVE-862; Your reach left for Reach, ADR-1746;
+    // Community wall joined it, LIVE-2606, owner card 2026-11-30);
     // Money (offerings) owns 6 (Check-in & scanners joined it, LIVE-1125). Page is hub:none under Your page
     // (settings), so it is not in this set.
-    expect(underExcludedBox.length).toBe(14)
+    expect(underExcludedBox.length).toBe(15)
     for (const m of underExcludedBox) {
       expect(EXCLUDED_BOX_TAB[m.parent!], `${m.parent} must stand for a tab`).toBeTruthy()
     }

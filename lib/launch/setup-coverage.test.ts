@@ -31,6 +31,7 @@ const EXEMPT: Record<string, string> = {
   'space.scanners': 'check-in, used at an event',
   'space.airwaves': 'optional media',
   'space.loom': 'a library, filled by photo items',
+  'space.wall': 'the wall works on its defaults; its settings and moderation are for later',
   'space.reach': 'the Reach box itself; its tools have their own items',
   'space.reachreceipt': 'a report of what the network sent',
   'space.listings': 'answers an invitation from a Collective',

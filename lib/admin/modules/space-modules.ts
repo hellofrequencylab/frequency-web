@@ -259,6 +259,11 @@ export const SPACE_MODULES: readonly SpaceModule[] = [
   // existed to run a Journey, so a Space with Journeys switched off lost its Circles menu row
   // entirely. A Space that runs no program still gathers people: one switch each.
   { id: 'space.circles', label: 'Circles', desc: 'The circles your space runs, and who is in each one.', Icon: UsersRound, family: 'offerings', hub: 'programs', slot: 'engage', gate: { kind: 'feature', fn: 'circles' }, featureKey: 'circles', render: 'link', deepLink: (s) => `${base(s)}/manage/circles`, order: 57.5, tier: 'primary', priority: 33.7, access: 'included', parent: 'space.content' },
+  // COMMUNITY WALL (LIVE-2606): the wall's settings (who reads, who posts, followers) and its moderation
+  // (ADR-1938, LIVE-2077, LIVE-2095) had no console door: an owner reached it only from the public
+  // Community tab or a sentence on the Circles page. Beside Circles in Gather, because the wall is the
+  // Space's own gathering place. Always shown; the page gates on canEditProfile and moderation on its own.
+  { id: 'space.wall', label: 'Community wall', desc: 'Who can read and post on your wall, and the posts and reports to look after.', Icon: MessagesSquare, family: 'offerings', hub: 'programs', slot: 'engage', gate: { kind: 'always' }, featureKey: null, render: 'link', deepLink: (s) => `${base(s)}/manage/community`, order: 57.6, tier: 'primary', priority: 33.75, access: 'included', parent: 'space.content' },
   // Program (Programs on Channels): run the space's model as a Program — the flagship circle becomes the
   // Chapter blueprint (topical_channels.template_id) and members anywhere start Chapters from it. A TOOL
   // inside the Content box (parent keeps it off the top-level box count, ADR-846), ordered right after Circles:
