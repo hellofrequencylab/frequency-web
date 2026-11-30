@@ -42,6 +42,7 @@ const NAMED = {
   media: 'mediaComponents',
   design: 'designComponents',
   network: 'networkComponents',
+  'product-story': 'productStoryComponents',
 }
 
 const root = process.cwd()
