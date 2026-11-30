@@ -454,6 +454,6 @@
 @media (max-width:1100px){[data-design="frequency"] [data-kit="editor"] .top .float-bar{display:none}}
 /* LIVE-2617: where a phone or tablet value comes from reads as a quiet line under its control, not a callout box, and says
    nothing when the answer is the theme (the field's own label already says Theme). */
-[data-design="frequency"] [data-kit="editor"] .fld [data-breakpoint-source]{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0;background:none;border:0;font:400 12px/1.4 var(--fq-font-sans);color:var(--fq-text-faint)}
-[data-design="frequency"] [data-kit="editor"] .fld [data-breakpoint-source] .row{min-height:0;padding:0;background:none;font-size:12px;text-decoration:underline}
+[data-design="frequency"] [data-kit="editor"] .fld [data-breakpoint-source]{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0;background:none;border:0;font:400 var(--fq-text-meta)/1.4 var(--fq-font-sans);color:var(--fq-text-faint)}
+[data-design="frequency"] [data-kit="editor"] .fld [data-breakpoint-source] .row{min-height:0;padding:0;background:none;font-size:var(--fq-text-meta);text-decoration:underline}
 [data-design="frequency"] [data-kit="editor"] .fld [data-breakpoint-source="theme"]{display:none}
