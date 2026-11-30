@@ -97,6 +97,6 @@ describe('a pipeline follow-up (SCAN-1380)', () => {
     const byId = new Map(r.mine.map((t) => [t.id, t]))
     expect(byId.get('f1')?.href).toBe('/admin/crm/pipeline/d1')
     expect(byId.get('f1')?.isDealFollowUp).toBe(true)
-    expect(byId.get('f2')?.href).toBe('/spaces/sunset-yoga/crm?view=pipeline')
+    expect(byId.get('f2')?.href).toBe('/spaces/sunset-yoga/crm/deals/d2')
   })
 })
