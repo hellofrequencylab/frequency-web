@@ -32,10 +32,3 @@ export function refuseAdminActionWithoutAal2(input: {
   if (input.pathname !== '/admin' && !input.pathname.startsWith('/admin/')) return false
   return input.aal !== 'aal2'
 }
-
-/** A name nobody else's setup can share. Supabase refuses a second factor with the same friendly name
- *  (`mfa_factor_name_conflict`), and the old name was the time to the second, so two setups started in
- *  the same second (a prefetch and the visit, two tabs) collided and the loser was sent to /feed. */
-export function mfaFriendlyName(): string {
-  return `Frequency ${crypto.randomUUID().slice(0, 8)}`
-}
