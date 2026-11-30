@@ -8,7 +8,7 @@
 // loader the console uses; an Admin view / Public view switch flips between it and the guest calendar IN
 // PLACE (owner 2026-11-29: "should not change pages, just views on that page"); the tab and the console
 // both wrap that suite in the same Fullscreen, which covers the whole window and has a way out; and the
-// console keeps its full edit desk.
+// console keeps a door to every edit tool its old desk held (SCAN-1397 made the desk a line of doors).
 //
 // Usage: node scripts/probes/space-calendar-admin-view-2026-11-29.mjs LIVE-2570. Exit 0 pass, 1 fail.
 import { existsSync, readFileSync } from 'node:fs'
@@ -46,7 +46,10 @@ if (!/label: home === 'tab' \? 'Admin view' : 'Team view'/.test(audience) || !/c
   f.push('the console switch does not link to the tab views')
 if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
-if (!/<CalendarDeskPanels\b/.test(consolePage)) f.push('the console lost its edit desk (To-dos, Plans, Shared, Manage events)')
+// The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994): every job it
+// held is still one press away from the calendar.
+if (!/<CalendarDoors doors=\{doors\}/.test(consolePage) || !['todos', 'plans', 'shared', 'events'].every((k) => new RegExp(`key: '${k}'`).test(consolePage)))
+  f.push('the console lost a door to its edit tools (To-dos, Plans, Shared with you, Manage events)')
 if (!/fixed inset-0/.test(full) || !/aria-modal/.test(full) || !/Escape/.test(full))
   f.push('Fullscreen does not cover the window as a dialog that Escape closes')
 if (!/createPortal\(/.test(full) || !/document\.body/.test(full))

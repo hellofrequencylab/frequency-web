@@ -7,8 +7,6 @@ import {
   resolveSuiteView,
   suiteKeyAction,
   tabOf,
-  viewCookieValue,
-  viewForTab,
 } from './suite-model'
 import type { PlannerData } from './types'
 
@@ -42,33 +40,25 @@ const data: PlannerData = {
 }
 
 describe('tabs', () => {
-  it('offers four: Month, Week, Agenda and Plans', () => {
-    expect(SUITE_VIEWS).toEqual(['month', 'week', 'agenda', 'plans'])
+  it('offers three: Month, Week and Agenda (Plans are a place of their own, SCAN-1397)', () => {
+    expect(SUITE_VIEWS).toEqual(['month', 'week', 'agenda'])
   })
-  it('puts a day under its week and every Plan layout under Plans', () => {
+  it('puts a day under its week', () => {
     expect(tabOf('day')).toBe('week')
     expect(tabOf('month')).toBe('month')
-    expect(tabOf('list')).toBe('plans')
-    expect(tabOf('board')).toBe('plans')
-    expect(tabOf('timeline')).toBe('plans')
-  })
-  it('opens Plans on the layout used last', () => {
-    expect(viewForTab('plans', 'timeline')).toBe('timeline')
-    expect(viewForTab('agenda', 'timeline')).toBe('agenda')
+    expect(tabOf('agenda')).toBe('agenda')
   })
 })
 
 describe('views', () => {
-  it('remembers the Board as the word the Workflow tab used', () => {
-    expect(viewCookieValue('board')).toBe('workflow')
-    expect(viewCookieValue('week')).toBe('week')
-  })
-  it('reads old and new cookie words', () => {
+  it('reads old and new cookie words, and every old Plans word lands on Month', () => {
     expect(parseSuiteView('admin')).toBe('month')
-    expect(parseSuiteView('workflow')).toBe('board')
-    expect(parseSuiteView('plans')).toBe('board')
-    expect(parseSuiteView('list')).toBe('list')
-    expect(parseSuiteView('timeline')).toBe('timeline')
+    expect(parseSuiteView('workflow')).toBe('month')
+    expect(parseSuiteView('plans')).toBe('month')
+    expect(parseSuiteView('board')).toBe('month')
+    expect(parseSuiteView('list')).toBe('month')
+    expect(parseSuiteView('timeline')).toBe('month')
+    expect(resolveSuiteView('plans', 'week', true)).toBe('month')
     expect(parseSuiteView('guest')).toBeNull()
     expect(parseSuiteView(undefined)).toBeNull()
     expect(parseSuiteView(['week', 'day'])).toBe('week')
@@ -88,9 +78,9 @@ describe('keys', () => {
     expect(suiteKeyAction({ key: 'w' })).toEqual({ type: 'view', view: 'week' })
     expect(suiteKeyAction({ key: 'm' })).toEqual({ type: 'view', view: 'month' })
     expect(suiteKeyAction({ key: 'a' })).toEqual({ type: 'view', view: 'agenda' })
-    expect(suiteKeyAction({ key: 'i' })).toEqual({ type: 'view', view: 'list' })
-    expect(suiteKeyAction({ key: 'b' })).toEqual({ type: 'view', view: 'board' })
-    expect(suiteKeyAction({ key: 'l' })).toEqual({ type: 'view', view: 'timeline' })
+    expect(suiteKeyAction({ key: 'i' })).toBeNull()
+    expect(suiteKeyAction({ key: 'b' })).toBeNull()
+    expect(suiteKeyAction({ key: 'l' })).toBeNull()
     expect(suiteKeyAction({ key: 't' })).toEqual({ type: 'today' })
     expect(suiteKeyAction({ key: 'p' })).toEqual({ type: 'pencil' })
     expect(suiteKeyAction({ key: '/' })).toEqual({ type: 'ask' })

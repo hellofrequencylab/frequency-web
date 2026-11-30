@@ -10,7 +10,7 @@ import { useCohost } from './use-suite-cohost'
 import type { SuiteContext } from './suite-types'
 
 // THE CO-HOSTING PARTS (P7), each wired into the calendar by one line: the host, co-host and invited
-// block in a Plan's Details, the Accept and Not this time presses in Needs you, and the Shared with
+// block in a Plan's Details (where Co-host it and Not this time are answered), and the Shared with
 // Spaces roll-up under the Show tiles. Copy is the handoff's own (prototype-spec section 5): "{Space}
 // wants to co-host", Co-host it, Not this time, Spaces, Host, Co-host, Invited, Invite a Space to co-host.
 
@@ -114,18 +114,6 @@ export function CohostBlock({ plan, ctx }: { plan: PlannerPlan; ctx: SuiteContex
         )
       ) : null}
     </div>
-  )
-}
-
-/** The press on an invite chip in Needs you (the handoff's one action there is Accept). Saying no is in
- *  Details, beside the sentence that says what a yes does. */
-export function InviteAnswerButtons({ planId }: { planId: string }) {
-  const cohost = useCohost()
-  if (!cohost?.canEdit) return null
-  return (
-    <button type="button" className="cal-need-act" disabled={cohost.busy} onClick={() => cohost.answer(planId, 'accepted')}>
-      Accept
-    </button>
   )
 }
 
