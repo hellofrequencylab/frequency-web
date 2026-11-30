@@ -43,17 +43,17 @@ function StoryBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Band kind="inner-story" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split nki-story">
-          <div>
+        <div className="nk-split nki-story" data-el-group>
+          <div data-el-group>
             <Head p={p} metadata={metadata} button={null} kicker={false} />
             {src && (
-              <figure className="nki-arch">
+              <figure className="nki-arch" data-el="image">
                 <div className="nki-arch-frame nk-photo" data-grade="">{photo(src, str(p.alt))}</div>
                 {str(p.caption) && <figcaption className="nk-eyebrow">{str(p.caption)}</figcaption>}
               </figure>
             )}
           </div>
-          <div className="nki-prose">
+          <div className="nki-prose" data-el="body">
             {paras.map((t, i) => <p key={i} data-first={i === 0 ? '' : undefined}>{t}</p>)}
           </div>
         </div>
@@ -70,8 +70,8 @@ function TeamBlock({ p, pad, vis }: Common) {
   return (
     <Band kind="inner-team" p={p} pad={pad} vis={vis}>
       <Section className="nki-team">
-        <div className="nk-ornament nki-ornament" role="separator"><span /><i aria-hidden="true" />{str(p.label) && <em>{str(p.label)}</em>}<i aria-hidden="true" /><span /></div>
-        <ul className="nki-people">
+        <div className="nk-ornament nki-ornament" role="separator" data-el="label"><span /><i aria-hidden="true" />{str(p.label) && <em>{str(p.label)}</em>}<i aria-hidden="true" /><span /></div>
+        <ul className="nki-people" data-el="people">
           {people.map((x, i) => (
             <li key={i} className="nk-card nki-person">
               <span className="nk-avatar nki-face">{x.face ? photo(x.face, '') : initials(x.name)}</span>
@@ -93,13 +93,13 @@ function ServicesBlock({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.title))
   if (!rows.length) return null
   return (
-    <Band kind="inner-services" p={p} pad={pad} vis={vis}>
+    <Band kind="inner-services" p={p} pad={pad} vis={vis} root>
       {rows.map((r, i) => {
         const src = img(r.image)
         const to = str(r.ctaLabel) ? hrefOf(str(r.ctaHref), metadata) : null
         const points = lines(r.points)
         return (
-          <section key={i} className="nki-service" data-flip={i % 2 ? '' : undefined}>
+          <section key={i} className="nki-service" data-flip={i % 2 ? '' : undefined} data-el={`rows.${i}`}>
             <div className={cls('nki-service-media', !src && 'nki-bare')} data-grade="">{photo(src, str(r.alt))}</div>
             <div className="nki-service-copy">
               <NkSeal name={str(r.glyph) || 'circle'} size={64} />
@@ -159,7 +159,7 @@ function IndexBlock({ p, metadata, now = new Date(), pad, vis }: Common) {
   return (
     <Band kind="inner-index" p={p} variant={kind} pad={pad} vis={vis}>
       <Section className="nki-index">
-        <NetworkKitInnerIndexList cards={cards} tabs={lines(p.tabs)} allLabel={str(p.allLabel) || 'All'} countNoun={str(p.countNoun)} empty={str(p.empty)} />
+        <div data-el="items"><NetworkKitInnerIndexList cards={cards} tabs={lines(p.tabs)} allLabel={str(p.allLabel) || 'All'} countNoun={str(p.countNoun)} empty={str(p.empty)} /></div>
       </Section>
     </Band>
   )
@@ -181,15 +181,15 @@ function BookBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Band kind="inner-book" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split nki-book">
-          <div>
+        <div className="nk-split nki-book" data-el-group>
+          <div data-el-group>
             <Head p={p} metadata={metadata} button={null} kicker={false} />
-            {str(p.lead) && <p className="nk-lead nki-book-lead">{str(p.lead)}</p>}
-            <ol className="nki-stepper">
+            {str(p.lead) && <p className="nk-lead nki-book-lead" data-el="lead">{str(p.lead)}</p>}
+            <ol className="nki-stepper" data-el="steps">
               {steps.map((t, i) => <li key={i} className="nk-eyebrow nk-eyebrow--bare" data-first={i === 0 ? '' : undefined}><span>{i + 1}</span>{t}</li>)}
             </ol>
           </div>
-          <aside className="nk-card nki-aside">
+          <aside className="nk-card nki-aside" data-el="asideTitle">
             <div className="nki-aside-head">
               <NkSeal name={str(p.glyph) || 'circle'} size={48} />
               <div>

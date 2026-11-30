@@ -248,7 +248,7 @@ function Photo({ src, alt, label, className, children, el }: { src: string | nul
 }
 
 function Empty({ what }: { what: string }) {
-  return <div className="nw-empty">No {what} yet. Add the first one and it appears here.</div>;
+  return <div className="nw-empty" data-el="empty">No {what} yet. Add the first one and it appears here.</div>;
 }
 
 const two = (n: number) => String(n + 1).padStart(2, "0");

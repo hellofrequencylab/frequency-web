@@ -1,8 +1,9 @@
 // check:element-names (LIVE-2600, ADR-1998): every block in a named family draws exactly one layout root (data-el-root) and
-// names at least two elements (data-el), each once, so the website editor can move every element of it on the section grid.
-// Renders each block's real component with its defaults plus two sample rows; components the blocks only embed (forms, server
-// actions) load as empty stand-ins with the same export names. Families listed in NAMED are held; a new block in one of them
-// that draws no root, or names an element twice, fails. Add a family to NAMED in the change that names it.
+// names every element the grid would place (data-el), each once, so the website editor can move every element of it on the
+// section grid. A visible child of the root, or of an opened group (data-el-group), with no name fails. Renders each block's real
+// component in every look it offers (each select and radio option), with its text fields filled and two sample rows; components
+// the blocks only embed (forms, client boards) load as empty stand-ins with the same export names. Families listed in NAMED are
+// held. Add a family to NAMED in the change that names it.
 //
 //   node scripts/check-element-names.mjs            every family in NAMED
 //   node scripts/check-element-names.mjs new-world  one family, or several (a row's probe)
@@ -22,6 +23,9 @@ const NAMED = {
   'temple-kit-inner-b': 'templeKitInnerBComponents',
   'temple-kit-inner-c': 'templeKitInnerCComponents',
   'temple-kit-inner-d': 'templeKitInnerDComponents',
+  'network-kit': 'networkKitComponents',
+  'network-kit-more': 'networkKitMoreComponents',
+  'network-kit-inner': 'networkKitInnerComponents',
 }
 
 const root = process.cwd()
@@ -62,14 +66,27 @@ registerHooks({
 
 const { createElement } = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
-const row = (n) => ({ name: n, title: n, question: `${n}?`, answer: 'Yes', who: n, quote: 'Good', value: '9', label: n, text: n, day: 'Mon', image: 'https://example.com/a.jpg' })
-const sample = { rows: [row('A'), row('B')], items: [row('A'), row('B')], images: [{ image: 'https://example.com/a.jpg' }, { image: 'https://example.com/b.jpg' }], ways: [row('A'), row('B')], facts: [row('A'), row('B')], chips: [row('A')], offers: [row('A')], paragraphs: ['One', 'Two'], image: 'https://example.com/a.jpg', quote: 'Words', title: 'Title' }
+const row = (n) => ({ name: n, title: n, q: `${n}?`, a: 'Yes', question: `${n}?`, answer: 'Yes', who: n, quote: 'Good', value: '9', label: n, text: n, day: 'Mon', image: 'https://example.com/a.jpg' })
+const sample = { rows: [row('A'), row('B')], items: [row('A'), row('B')], images: [{ image: 'https://example.com/a.jpg' }, { image: 'https://example.com/b.jpg' }], ways: [row('A'), row('B')], facts: [row('A'), row('B')], chips: [row('A')], offers: [row('A')], stats: [row('A'), row('B')], people: [row('A'), row('B')], paragraphs: ['One', 'Two'], image: 'https://example.com/a.jpg', quote: 'Words', title: 'Title' }
 const { JSDOM } = await import('jsdom')
 /** The names the editor places: the same rule as namedLayoutElements, every [data-el] whose ancestors up to the root are groups. */
+const doc = new JSDOM('<body></body>').window.document
 const placed = (html) => {
-  const doc = new JSDOM(`<body>${html}</body>`).window.document
+  doc.body.innerHTML = html
   const roots = [...doc.querySelectorAll('[data-el-root]')]
-  return { roots: roots.length, names: roots.flatMap((layoutRoot) => [...layoutRoot.querySelectorAll('[data-el]')].filter((node) => {
+  // What the grid would place but no name holds: a visible child of the root, or of an opened group, that is neither.
+  const loose = roots.flatMap((layoutRoot) => {
+    const out = []
+    const walk = (node) => { for (const child of node.children) {
+      if (child.hasAttribute('data-el')) continue
+      if (child.hasAttribute('data-el-group')) { walk(child); continue }
+      if (child.getAttribute('aria-hidden') === 'true' || ['SCRIPT', 'STYLE', 'TEMPLATE'].includes(child.tagName)) continue
+      out.push(`<${child.tagName.toLowerCase()}${child.className ? ` class="${child.className}"` : ''}>`)
+    } }
+    walk(layoutRoot)
+    return out
+  })
+  return { loose, roots: roots.length, names: roots.flatMap((layoutRoot) => [...layoutRoot.querySelectorAll('[data-el]')].filter((node) => {
     let parent = node.parentElement
     while (parent && parent !== layoutRoot) { if (!parent.hasAttribute('data-el-group') || parent.hasAttribute('data-el')) return false; parent = parent.parentElement }
     return parent === layoutRoot
@@ -84,13 +101,21 @@ for (const [family, exported] of Object.entries(families)) {
     blocks++
     // Every text field filled, so an optional element (an eyebrow, a footnote) is drawn and held like the rest.
     const filled = Object.fromEntries(Object.entries(block.fields ?? {}).filter(([, f]) => f?.type === 'text' || f?.type === 'textarea').map(([k]) => [k, /href$/i.test(k) ? '/sample' : `Sample ${k}`]))
-    const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...filled, ...sample, id: 'x', metadata: {}, now: new Date('2026-12-01T12:00:00Z') }))
-    if (!html) continue // a block with nothing honest to draw draws nothing; there is nothing to place
-    const { roots, names: named } = placed(html)
-    if (roots !== 1) failures.push(`${type}: ${roots} layout roots; it needs exactly one`)
-    else if (named.length < 2) failures.push(`${type}: names ${named.length} element(s); it needs at least two`)
-    const twice = named.filter((n, i) => named.indexOf(n) !== i)
-    if (twice.length) failures.push(`${type}: names ${[...new Set(twice)].join(', ')} more than once, so a placement would land on both`)
+    // Each look a block offers (every option of a select or radio field) is drawn once, so a layout variant is held too.
+    const looks = [{}, ...Object.entries(block.fields ?? {}).flatMap(([k, f]) => ((f?.type === 'select' || f?.type === 'radio') && Array.isArray(f.options) ? f.options.map((o) => ({ [k]: o?.value ?? o })) : []))]
+    const seen = new Set()
+    for (const look of looks) {
+      const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...filled, ...sample, ...look, id: 'x', metadata: {}, now: new Date('2026-12-01T12:00:00Z') }))
+      if (!html || seen.has(html)) continue // a block with nothing honest to draw draws nothing; there is nothing to place
+      seen.add(html)
+      const label = Object.keys(look).length ? `${type} (${Object.entries(look).map(([k, v]) => `${k} ${v}`).join('')})` : type
+      const { roots, names: named, loose } = placed(html)
+      if (loose.length) failures.push(`${label}: ${loose.join(', ')} would move with no name; name it, or mark a pure wrapper data-el-group`)
+      if (roots !== 1) failures.push(`${label}: ${roots} layout roots; it needs exactly one`)
+      else if (named.length < 1) failures.push(`${label}: names no element; it needs at least one`)
+      const twice = named.filter((n, i) => named.indexOf(n) !== i)
+      if (twice.length) failures.push(`${label}: names ${[...new Set(twice)].join(', ')} more than once, so a placement would land on both`)
+    }
   }
 }
 if (failures.length) {
