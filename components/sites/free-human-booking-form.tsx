@@ -10,7 +10,7 @@ import { Select } from '@/components/ui/select'
 // server-side, a honeypot and a rate limit above the write); the kind is folded into the message so the owner reads it in one
 // place. A null slug is the editor's preview: the same markup, inert.
 
-export function FreeHumanBookingForm({ slug, kinds, submitLabel, note, successMessage }: { slug: string | null; kinds: string[]; submitLabel: string; note: string; successMessage: string }) {
+export function FreeHumanBookingForm({ slug, kinds, submitLabel, note, successMessage, el }: { slug: string | null; kinds: string[]; submitLabel: string; note: string; successMessage: string; el?: string }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [kind, setKind] = useState('')
@@ -40,10 +40,10 @@ export function FreeHumanBookingForm({ slug, kinds, submitLabel, note, successMe
     }
   }
 
-  if (status === 'done') return <p className="fh-booking-done" role="status">{successMessage}</p>
+  if (status === 'done') return <p className="fh-booking-done" role="status" data-el={el}>{successMessage}</p>
 
   return (
-    <form className="fh-booking" onSubmit={onSubmit}>
+    <form className="fh-booking" data-el={el} onSubmit={onSubmit}>
       <div className="fh-booking-grid">
         <label className="fh-field"><span className="fh-field-label">Your name</span><Input required autoComplete="name" placeholder="First name is fine" value={name} onChange={(e) => setName(e.target.value)} disabled={off} /></label>
         <label className="fh-field"><span className="fh-field-label">Email</span><Input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={off} /></label>

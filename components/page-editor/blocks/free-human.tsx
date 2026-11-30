@@ -82,12 +82,12 @@ const glyphField = { type: 'text', label: 'Mark', hint: 'A Free Human mark name,
 
 // ── Pieces ──────────────────────────────────────────────────────────────────────────────────
 
-function Btn({ label, href, kind = 'primary', metadata, arrow = false, resolved = false }: { label: string; href: string; kind?: 'primary' | 'gilt' | 'secondary' | 'ghost' | 'deep'; metadata?: Props; arrow?: boolean; resolved?: boolean }) {
+function Btn({ label, href, kind = 'primary', metadata, arrow = false, resolved = false, el }: { label: string; href: string; kind?: 'primary' | 'gilt' | 'secondary' | 'ghost' | 'deep'; metadata?: Props; arrow?: boolean; resolved?: boolean; el?: string }) {
   // `resolved`: the href is already a served path (a live event's own page), not a `~/` link to map.
   const to = label ? (resolved ? href || null : hrefOf(href, metadata)) : null
   if (!to) return null
   return (
-    <a className={cls('hs-btn', `hs-btn-${kind}`)} href={to} {...rel(to)}>
+    <a className={cls('hs-btn', `hs-btn-${kind}`)} data-el={el} href={to} {...rel(to)}>
       <span>{label}</span>
       {arrow && <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />}
     </a>
@@ -95,10 +95,10 @@ function Btn({ label, href, kind = 'primary', metadata, arrow = false, resolved 
 }
 
 /** A photo in a shape. The loading colour is the photo's own average when it is from the library. */
-function Frame({ src, alt = '', shape, pos, className, gilt = 'light', children }: { src: string | null; alt?: string; shape: string; pos?: string; className?: string; gilt?: 'light' | 'dark' | false; children?: ReactNode }) {
+function Frame({ src, alt = '', shape, pos, className, gilt = 'light', children, el }: { src: string | null; alt?: string; shape: string; pos?: string; className?: string; gilt?: 'light' | 'dark' | false; children?: ReactNode; el?: string }) {
   const avg = src ? freeHumanAvg(src) : null
   return (
-    <figure className={cls('fh-frame', gilt === 'light' && 'fh-gilt', gilt === 'dark' && 'fh-gilt-dark', className)} data-shape={shape} style={avg ? { background: avg } : undefined}>
+    <figure className={cls('fh-frame', gilt === 'light' && 'fh-gilt', gilt === 'dark' && 'fh-gilt-dark', className)} data-shape={shape} data-el={el} style={avg ? { background: avg } : undefined}>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
         <img src={src} alt={alt} loading="lazy" style={pos ? { objectPosition: pos } : undefined} />
@@ -115,13 +115,13 @@ function Mark({ name, size = 24 }: { name: string; size?: number }) {
 function Heading({ p, center, split, action }: { p: Props; center?: boolean; split?: boolean; action?: ReactNode }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.aside) && !str(p.lead)) return null
   return (
-    <div className={cls('fh-head', center && 'fh-head--center', split && 'fh-head--split')}>
-      <div className="fh-head-copy">
-        {str(p.eyebrow) && <span className="fh-eyebrow">{str(p.eyebrow)}</span>}
-        {str(p.title) && <h2 className="fh-sec-title"><InlineText text={str(p.title)} /></h2>}
-        {str(p.lead) && <p className="fh-lead">{str(p.lead)}</p>}
+    <div className={cls('fh-head', center && 'fh-head--center', split && 'fh-head--split')} data-el-group>
+      <div className="fh-head-copy" data-el-group>
+        {str(p.eyebrow) && <span className="fh-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+        {str(p.title) && <h2 className="fh-sec-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+        {str(p.lead) && <p className="fh-lead" data-el="lead">{str(p.lead)}</p>}
       </div>
-      {str(p.aside) && <p className="fh-aside">{str(p.aside)}</p>}
+      {str(p.aside) && <p className="fh-aside" data-el="aside">{str(p.aside)}</p>}
       {action}
     </div>
   )
@@ -134,17 +134,17 @@ function Hero({ p, metadata, pad, vis }: Common) {
   const style = str(p.primaryStyle) === 'gilt' ? 'gilt' : 'primary'
   return (
     <Ground p={p} name="hero" pad={pad} vis={vis}>
-      <div className="fh-row">
-        <div className="fh-hero-copy">
-          {str(p.badge) && <span className="fh-badge" data-tone="saffron"><span className="fh-badge-dot" aria-hidden="true" />{str(p.badge)}</span>}
-          <h1 className="fh-hero-title"><InlineText text={str(p.title)} /></h1>
-          {str(p.lead) && <p className="fh-hero-lead">{str(p.lead)}</p>}
-          <div className="fh-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind={style} metadata={metadata} arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} />
+      <div className="fh-row" data-el-root>
+        <div className="fh-hero-copy" data-el-group>
+          {str(p.badge) && <span className="fh-badge" data-tone="saffron" data-el="badge"><span className="fh-badge-dot" aria-hidden="true" />{str(p.badge)}</span>}
+          <h1 className="fh-hero-title" data-el="title"><InlineText text={str(p.title)} /></h1>
+          {str(p.lead) && <p className="fh-hero-lead" data-el="lead">{str(p.lead)}</p>}
+          <div className="fh-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind={style} metadata={metadata} arrow el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} el="secondaryLabel" />
           </div>
         </div>
-        <div className="fh-hero-art">
+        <div className="fh-hero-art" data-el="image">
           {p.rays !== false && <div className="fh-rays fh-turn" aria-hidden="true" />}
           <div className="fh-halo fh-breathe" aria-hidden="true" />
           <Frame src={main} alt={str(p.alt)} shape="arch" pos={str(p.pos)} className="fh-hero-main" />
@@ -164,14 +164,14 @@ function Seasons({ p, metadata, pad, vis }: Common) {
   const badges = Array.isArray(p.badges) ? (p.badges as unknown[]).map(str).filter(Boolean) : []
   return (
     <Ground p={p} name="seasons" pad={pad} vis={vis}>
-      <div className="fh-row">
+      <div className="fh-row" data-el-root>
         <Heading p={p} center />
-        <div className="fh-seasons-grid">
+        <div className="fh-seasons-grid" data-el-group>
           {items.map((s, i) => {
             const to = hrefOf(str(s.href), metadata)
             const Tag = to ? 'a' : 'div'
             return (
-              <Tag key={i} className="fh-season" data-season={str(s.season)} {...(to ? { href: to, ...rel(to) } : {})}>
+              <Tag key={i} className="fh-season" data-season={str(s.season)} data-el={`seasons.${i}`} {...(to ? { href: to, ...rel(to) } : {})}>
                 <Frame src={img(s.image)} alt={str(s.alt)} shape="arch" pos={str(s.pos)} />
                 <span className="fh-seal"><Mark name={str(s.glyph)} size={26} /></span>
                 <span className="fh-season-tag">{(str(s.season) === 'fall' ? 'autumn' : str(s.season)).toUpperCase()}</span>
@@ -181,9 +181,9 @@ function Seasons({ p, metadata, pad, vis }: Common) {
             )
           })}
         </div>
-        <div className="fh-seasons-foot">
-          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow />
-          {badges.map((b) => <span key={b} className="fh-badge" data-tone="sage">{b}</span>)}
+        <div className="fh-seasons-foot" data-el-group>
+          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow el="buttonLabel" />
+          {badges.map((b, i) => <span key={b} className="fh-badge" data-tone="sage" data-el={`badges.${i}`}>{b}</span>)}
         </div>
       </div>
     </Ground>
@@ -196,17 +196,17 @@ function Lyric({ p, pad, vis }: Common) {
   const feelings = arr(p.feelings)
   return (
     <Ground p={p} name="lyric-band" pad={pad} vis={vis}>
-      <div className="fh-row">
+      <div className="fh-row" data-el-root>
         <div className="fh-lyric-sun" aria-hidden="true"><div className="fh-rays fh-turn" /><div className="fh-halo fh-breathe" /></div>
-        <p className="fh-lyric-line"><InlineText text={str(p.line)} /></p>
+        <p className="fh-lyric-line" data-el="line"><InlineText text={str(p.line)} /></p>
         {feelings.length > 0 && (
-          <ul className="fh-feelings">
+          <ul className="fh-feelings" data-el="feelings">
             {feelings.map((f, i) => (
               <li key={i} className="fh-feeling"><span className="fh-feeling-seal"><Mark name={str(f.glyph)} size={24} /></span><span className="fh-feeling-label">{str(f.label)}</span></li>
             ))}
           </ul>
         )}
-        {str(p.note) && <p className="fh-lyric-note">{str(p.note)}</p>}
+        {str(p.note) && <p className="fh-lyric-note" data-el="note">{str(p.note)}</p>}
         <div className="fh-wave-band" aria-hidden="true" />
       </div>
     </Ground>
@@ -234,11 +234,11 @@ function Workshops({ p, metadata, now, pad, vis }: Common) {
     : rows.slice(0, count).map((r) => ({ when: [str(r.when), str(r.mode)].filter(Boolean).join(' · '), title: str(r.title), body: str(r.body), image: str(r.image), pos: str(r.pos), shape: str(r.shape) || 'arch', href: str(r.href), resolved: false }))
   return (
     <Ground p={p} name="workshops" pad={pad} vis={vis}>
-      <div className="fh-row">
+      <div className="fh-row" data-el-root>
         <Heading p={p} split />
-        <div className="fh-workshop-grid">
+        <div className="fh-workshop-grid" data-el-group>
           {cards.map((c, i) => (
-            <article key={i} className="fh-workshop">
+            <article key={i} className="fh-workshop" data-el={`rows.${i}`}>
               <Frame src={img(c.image)} alt="" shape={c.shape} pos={c.pos} />
               {c.when && <span className="fh-workshop-when">{c.when}</span>}
               <h3 className="fh-workshop-title"><InlineText text={c.title} /></h3>
@@ -265,17 +265,17 @@ function Events({ p, metadata, now, pad, vis }: Common) {
   const empty = !rows.length && Boolean(space)
   return (
     <Ground p={p} name="events" pad={pad} vis={vis}>
-      <div className="fh-row">
-        <div className="fh-events-art">
+      <div className="fh-row" data-el-root>
+        <div className="fh-events-art" data-el="image">
           <div className="fh-halo fh-breathe" aria-hidden="true" />
           <Frame src={img(p.image)} alt={str(p.alt)} shape="arch" pos={str(p.pos)} gilt="dark" className="fh-flicker" />
         </div>
-        <div className="fh-events-copy">
-          {str(p.eyebrow) && <span className="fh-eyebrow">{str(p.eyebrow)}</span>}
-          {str(p.title) && <h2 className="fh-sec-title"><InlineText text={str(p.title)} /></h2>}
-          {empty && <p className="fh-events-empty">{str(p.empty)}</p>}
+        <div className="fh-events-copy" data-el-group>
+          {str(p.eyebrow) && <span className="fh-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+          {str(p.title) && <h2 className="fh-sec-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+          {empty && <p className="fh-events-empty" data-el="empty">{str(p.empty)}</p>}
           {rows.map((r, i) => (
-            <div key={i} className="fh-event" data-featured={r.featured || undefined}>
+            <div key={i} className="fh-event" data-featured={r.featured || undefined} data-el={`rows.${i}`}>
               <div className="fh-event-stamp">
                 {r.stamp ? <><span className="fh-event-day">{r.stamp.day}</span><span className="fh-event-month">{r.stamp.month}</span></> : <span className="fh-event-mark"><Mark name={r.glyph} size={34} /></span>}
               </div>
@@ -287,7 +287,7 @@ function Events({ p, metadata, now, pad, vis }: Common) {
             </div>
           ))}
           {str(p.calendarLabel) && hrefOf(str(p.calendarHref), metadata) && (
-            <a className="fh-events-more" href={hrefOf(str(p.calendarHref), metadata)!}>{str(p.calendarLabel)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></a>
+            <a className="fh-events-more" data-el="calendarLabel" href={hrefOf(str(p.calendarHref), metadata)!}>{str(p.calendarLabel)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></a>
           )}
         </div>
       </div>
@@ -301,11 +301,11 @@ function Books({ p, metadata, pad, vis }: Common) {
   const books = arr(p.books)
   return (
     <Ground p={p} name="books" pad={pad} vis={vis}>
-      <div className="fh-row">
+      <div className="fh-row" data-el-root>
         <Heading p={p} center />
-        <div className="fh-book-grid">
+        <div className="fh-book-grid" data-el-group>
           {books.map((b, i) => (
-            <article key={i} className="fh-book">
+            <article key={i} className="fh-book" data-el={`books.${i}`}>
               <div className="fh-book-stage">
                 <div className="fh-cover" data-cover={str(b.cover) === 'oxblood' ? 'oxblood' : 'jade'}>
                   <span className="fh-cover-rule" aria-hidden="true" />
@@ -342,23 +342,23 @@ function Speaking({ p, metadata, pad, vis }: Common) {
   const kinds = Array.isArray(p.kinds) ? (p.kinds as unknown[]).map(str).filter(Boolean) : []
   return (
     <Ground p={p} name="speaking" pad={pad} vis={vis}>
-      <div className="fh-row">
-        <div className="fh-speak-art">
+      <div className="fh-row" data-el-root>
+        <div className="fh-speak-art" data-el="image">
           <div className="fh-halo fh-breathe" aria-hidden="true" />
           <Frame src={img(p.image)} alt={str(p.alt)} shape="arch" pos={str(p.pos)} />
           <Frame src={img(p.accentImage)} alt="" shape="circle" pos={str(p.accentPos)} gilt={false} className="fh-speak-round" />
         </div>
-        <div className="fh-speak-copy">
-          {str(p.eyebrow) && <span className="fh-eyebrow">{str(p.eyebrow)}</span>}
-          <h2 className="fh-speak-name"><InlineText text={str(p.title)} /></h2>
-          {str(p.body) && <p className="fh-speak-body">{str(p.body)}</p>}
+        <div className="fh-speak-copy" data-el-group>
+          {str(p.eyebrow) && <span className="fh-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+          <h2 className="fh-speak-name" data-el="title"><InlineText text={str(p.title)} /></h2>
+          {str(p.body) && <p className="fh-speak-body" data-el="body">{str(p.body)}</p>}
           {topics.length > 0 && (
-            <ul className="fh-topics">
+            <ul className="fh-topics" data-el="topics">
               {topics.map((t, i) => <li key={i} className="fh-topic"><Mark name={str(t.glyph)} size={16} />{str(t.label)}</li>)}
             </ul>
           )}
-          {str(p.formTitle) && <h3 className="fh-speak-form-title"><InlineText text={str(p.formTitle)} /></h3>}
-          <FreeHumanBookingForm slug={slug} kinds={kinds} submitLabel={str(p.buttonLabel) || 'Send'} note={str(p.note)} successMessage={str(p.successMessage) || 'Thank you. Your request is in.'} />
+          {str(p.formTitle) && <h3 className="fh-speak-form-title" data-el="formTitle"><InlineText text={str(p.formTitle)} /></h3>}
+          <FreeHumanBookingForm el="form" slug={slug} kinds={kinds} submitLabel={str(p.buttonLabel) || 'Send'} note={str(p.note)} successMessage={str(p.successMessage) || 'Thank you. Your request is in.'} />
         </div>
       </div>
     </Ground>
@@ -371,10 +371,10 @@ function Lineage({ p, pad, vis }: Common) {
   const photos = arr(p.photos)
   return (
     <Ground p={p} name="lineage" pad={pad} vis={vis}>
-      <div className="fh-row">
+      <div className="fh-row" data-el-root>
         <Heading p={p} split />
-        <div className="fh-lineage-grid">
-          {photos.map((ph, i) => <Frame key={i} src={img(ph.image)} alt={str(ph.alt)} shape="arch" pos={str(ph.pos)} />)}
+        <div className="fh-lineage-grid" data-el-group>
+          {photos.map((ph, i) => <Frame key={i} src={img(ph.image)} alt={str(ph.alt)} shape="arch" pos={str(ph.pos)} el={`photos.${i}`} />)}
         </div>
       </div>
     </Ground>

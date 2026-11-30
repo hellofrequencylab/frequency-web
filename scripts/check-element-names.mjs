@@ -32,6 +32,7 @@ const NAMED = {
   mindless: 'mindlessBlocks',
   midnight: 'midnightComponents',
   'midnight-practice': 'midnightPracticeComponents',
+  'free-human': 'freeHumanBlocks',
 }
 
 const root = process.cwd()
