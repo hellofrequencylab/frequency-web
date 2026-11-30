@@ -135,6 +135,7 @@ export const NEW_WORLD_KIT_LAYOUTS_CSS = `
 .nws-list b{display:block;font-weight:var(--nw-fw-bold);font-size:16px}
 .nws-list small{display:block;font-size:12px;color:var(--nw-text-muted)}
 .nws-sub{color:var(--nw-chrome-200)}
+.nws-empty{padding:18px;border:var(--nw-border-hairline) dashed var(--nw-border-default);border-radius:var(--nw-radius-lg);text-align:center;font-size:15px;line-height:1.5;color:var(--nw-text-secondary)}
 .nws-rating{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--nw-chrome-200)}
 .nws-rating > span{display:inline-flex;gap:2px;color:var(--nw-flare-300)}
 .nws-hero .nws-rating{margin-top:12px}

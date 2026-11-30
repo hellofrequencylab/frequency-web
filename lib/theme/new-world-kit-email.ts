@@ -193,6 +193,13 @@ function spec(type: NewWorldEmailType, b: NewWorldKitEmailBrand, f: NewWorldKitE
   }
 }
 
+/** The subject and the listed rows one email carries, without building its HTML (the Templates screen, BLD-214F). Only the
+ *  brand's name, owner and city reach the words, so the kit's own lines from newWorldKitEmailFrom are enough. */
+export function newWorldKitEmailRows(type: NewWorldEmailType, brand: Pick<NewWorldKitEmailBrand, 'name' | 'owner' | 'city'>, facts: NewWorldKitEmailFacts = {}): { subject: string; rows: NewWorldKitEmailRow[] } {
+  const sp = spec(type, brand as NewWorldKitEmailBrand, facts)
+  return { subject: sp.subject, rows: sp.rows }
+}
+
 /** Build one of the eleven New World emails. Pure: same input, same bytes. */
 export function newWorldKitEmail(type: NewWorldEmailType, brand: NewWorldKitEmailBrand, facts: NewWorldKitEmailFacts = {}): NewWorldKitEmail {
   const sp = spec(type, brand, facts)
