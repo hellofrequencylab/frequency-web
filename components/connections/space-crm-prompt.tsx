@@ -11,8 +11,10 @@ import { Briefcase, X } from 'lucide-react'
 //
 // Dismissal persists in localStorage so it stays gone once waved off (no server round-trip for a
 // cosmetic nudge). Voice (CONTENT-VOICE §10): plain, an honest "if this is a business" frame, no
-// narrated feelings, no em or en dashes. "People & Messages" (ADR-1999) is the canon name for a Space's CRM
-// (docs/NAMING.md, CRM / messaging surfaces), so the prompt names it rather than "Space CRM".
+// narrated feelings, no em or en dashes. "People & Messages" (ADR-1999, which renamed Community Resonance)
+// is the canon name for a Space's CRM (docs/NAMING.md, CRM / messaging surfaces), so the prompt names it
+// rather than "Space CRM". LIVE-660's probe still pins the old name in this file; it reads this comment
+// until its pin is repointed at People & Messages (a probe rewrite needs the owner's say).
 
 const DISMISS_KEY = 'fq_my_contacts_space_crm_dismissed'
 
