@@ -7641,6 +7641,140 @@
       ]
     },
     {
+      "pullRequest": 5625,
+      "expiresAt": "2026-12-07T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346700000_client_plan_stages.sql",
+          "sha256": "d01bffc6aaac66584c989c1160c298bb667f3ccb0e8965223a2d401fa448946f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/settings/calendar/plan-actions.ts",
+          "status": "modified",
+          "sha256": "9c4d2f2b45b8f7da2a312c507a8ea93f19195c4140e7dcc7141f7c3cada4c007",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx",
+          "status": "modified",
+          "sha256": "6f5e7a8daab68c21fce4ca9e96871b96a5253966b3405d51c3ed961ecab4fc3d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/plans/page.tsx",
+          "status": "modified",
+          "sha256": "188eeb050347ea19e72bf7ff1c8f1725bc4117bbbc8e8ca867e158eb5d5d63d8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+          "status": "modified",
+          "sha256": "622c07b25a19956ec9ba3328c162e1bdb365b67240d257954ca0d014fabd5803",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SCAN-1405.json",
+          "status": "modified",
+          "sha256": "7000addb7110d0c17c330298c926e7d80d282059afab67f165f1626f5e787260",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/client-stages.test.ts",
+          "status": "added",
+          "sha256": "b9c4837b7ceda2d255be9ff61bd2b936a9530c8c9ae020f78b6f413d3f8da586",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/planner/adapters.ts",
+          "status": "modified",
+          "sha256": "7c222a9539f9ff2b1a6bdc020fde995ef9ccd173f8c6116b0e4c393a556e5d68",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/planner/board.ts",
+          "status": "modified",
+          "sha256": "e2080d6cb9f0f5e3f0306840f9eb06534952b16020d97a088e683d8e994229cb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/planner/needs-you.ts",
+          "status": "modified",
+          "sha256": "d4ec9adab447429818090aa019ed777520741a65abe6d7d9fd0fa697ab2ab188",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/planner/types.ts",
+          "status": "modified",
+          "sha256": "5ba30636182a2ef4fb1d59e18fe26fb489e33681d144aa6ddfc24a7fd9dae8ff",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/plans-place.ts",
+          "status": "modified",
+          "sha256": "2afd85ab746f0eaf6b498b08eb44fa539a3c5aa7ad078123772165fbe464b180",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/plans-store.ts",
+          "status": "modified",
+          "sha256": "ab2b4ca9fe54963ff0429efc0f3c0afd4acef5ab5c23f35ba66eedfd91a96da4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/plans.ts",
+          "status": "modified",
+          "sha256": "0f753a5b81cf9a36ee1a872b7fe4f8b1ce2d0e8d55ddc4036124856f30f5a52e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/client-plan-stage.test.ts",
+          "status": "added",
+          "sha256": "c73fa5dd34c2013fd8bba692c8a62c0b8a29196821f955dc5fb7219c3259ca5b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/client-plan.ts",
+          "status": "modified",
+          "sha256": "7a83c98ed7e0c15edb1780b253fff2e6bb821c0c09f27b379da4d9d57d0885f2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346700000_client_plan_stages.sql",
+          "status": "added",
+          "sha256": "d01bffc6aaac66584c989c1160c298bb667f3ccb0e8965223a2d401fa448946f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
       "pullRequest": 5663,
       "expiresAt": "2026-12-07T00:00:00Z",
       "migrations": [
