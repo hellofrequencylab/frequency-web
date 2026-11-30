@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { Gauge, Lock } from 'lucide-react'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -7,6 +8,7 @@ import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { ensureSpaceStages } from '@/lib/crm/pipeline'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 import {
   SpacePipeline,
   CrmFunnelPanel,
@@ -14,7 +16,6 @@ import {
   CrmViewTabs,
   crmConversationsHref,
   type CrmView,
-  SpaceTasks,
   ImportContactsForm,
   SegmentFieldsManager,
 } from '@/modules/crm'
@@ -115,7 +116,7 @@ export async function CrmBody({
         </>
       )}
 
-      {/* ── PIPELINE: deals + stages + the reach funnel + the tasks you owe ───────────────────────── */}
+      {/* ── PIPELINE: deals + stages + the reach funnel ───────────────────────────────────────────── */}
       {activeView === 'pipeline' && (
         <>
           <Suspense fallback={<BoardSkeleton />}>
@@ -130,9 +131,14 @@ export async function CrmBody({
             <CrmFunnelPanel spaceId={space.id} slug={space.slug} />
           </Suspense>
 
-          <Suspense fallback={<ListSkeleton />}>
-            <SpaceTasks spaceId={space.id} slug={space.slug} />
-          </Suspense>
+          {/* A deal's to-dos live on Today and on the deal, not in a list of their own here (SCAN-1402,
+              the "four places" plan, ADR-1994). */}
+          <div className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-crm-todos-on-today>
+            <p className="text-body-sm text-muted">To-dos are on Today.</p>
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`/spaces/${space.slug}/settings/today?who=everyone`}>Open Today</Link>
+            </Button>
+          </div>
         </>
       )}
 

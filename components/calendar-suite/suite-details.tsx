@@ -32,7 +32,7 @@ import { planEntryDelete } from '@/lib/calendar/series-choice'
 import { productionDoorHref } from '@/lib/calendar/stage-timeline'
 import type { DetailsActions, RecordSubject } from './suite-details-actions'
 import { ChoiceField, DateField, Row, TextField, TimeField, TodoCheck, useRun } from './suite-details-fields'
-import { SuitePlanSummary } from './suite-plan-summary'
+import { CohostBlock } from './suite-cohost'
 import { SuiteRecord, useRecord } from './suite-record'
 import type { SuiteContext, SuiteSelection } from './suite-types'
 
@@ -94,10 +94,12 @@ interface PanelProps {
   onSelect: (sel: SuiteSelection) => void
   onClose: () => void
   say: (line: string, tone: 'success' | 'danger' | 'neutral') => void
+  /** Where the one Plan drawer opens a Plan (SCAN-1404). Absent, the card shows no Open Plan door. */
+  planHref?: (planId: string) => string
 }
 
 export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelection }) {
-  const { data, ctx, actions, onSelect, onClose } = panel
+  const { data, ctx, actions, onClose } = panel
   const canEdit = !!ctx.canEdit
   const item = sel?.kind === 'item' ? (ctx.itemById.get(sel.id) ?? null) : null
   const task = sel?.kind === 'todo' ? (ctx.taskById.get(sel.id) ?? null) : null
@@ -128,7 +130,7 @@ export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelecti
         {task ? <TodoBody task={task} {...panel} /> : null}
         {plan ? <PlanBody plan={plan} {...panel} /> : null}
 
-        {planFor ? <SuitePlanSummary plan={planFor} bare={!!plan} data={data} ctx={ctx} actions={actions} onSelect={onSelect} /> : null}
+        {planFor ? <PlanCard plan={planFor} bare={!!plan} data={data} ctx={ctx} planHref={panel.planHref} /> : null}
 
         {subject ? (
           <SuiteRecord
@@ -143,6 +145,53 @@ export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelecti
         {!item && !task && !plan ? <p className="cal-serif">Pick a date, a to-do or a Plan to see it here.</p> : null}
       </div>
     </div>
+  )
+}
+
+// ── THE PLAN A RECORD BELONGS TO (SCAN-1404) ────────────────────────────────────────────────────
+// One line for the Plan, and a door to the one Plan drawer. The Details pane used to draw a second Plan
+// of its own here (its Spaces, hold, held dates and to-dos), so a `?plan=` link opened two Plan UIs with
+// different contents. The drawer is where a Plan is worked now; this card only names it.
+
+function PlanCard({
+  plan,
+  bare,
+  data,
+  ctx,
+  planHref,
+}: {
+  plan: SuitePlan
+  /** True when the Plan itself is the selection: its title and stage are already the panel's heading. */
+  bare: boolean
+  data: PlannerData
+  ctx: SuiteContext
+  planHref?: (planId: string) => string
+}) {
+  const stats = planStats(plan, data, ctx.today)
+  const mine = hostSpaceId(plan) === ctx.ownSpaceId
+  const href = mine && planHref ? planHref(plan.id) : null
+  const invited = isInvitePending(plan, ctx.ownSpaceId)
+  const when = stats.next ? dayLabel(stats.next.date) + (stats.items.length > 1 ? ` · ${stats.items.length} dates` : '') : 'No date yet'
+  if (bare && !href && !invited) return null
+  return (
+    <section className="cal-pcard" aria-label="Plan">
+      {/* An invite to co-host is answered here: until it is, there is no Plan of this Space's to open. */}
+      {invited ? <CohostBlock plan={plan} ctx={ctx} /> : null}
+      {bare ? null : (
+        <div className="cal-prow">
+          <span className="cal-ttext">
+            <span className="cal-at">{plan.title}</span>
+            <span className="cal-as">{when}</span>
+          </span>
+          <KindPill kind={STAGE_KIND[plan.stage]}>{stageLabel(plan.stage)}</KindPill>
+        </div>
+      )}
+      {href ? (
+        <Link className={buttonClasses('secondary', 'sm')} href={href}>
+          Open Plan
+        </Link>
+      ) : null}
+    </section>
   )
 }
 

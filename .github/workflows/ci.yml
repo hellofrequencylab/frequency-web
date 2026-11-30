@@ -335,6 +335,17 @@ jobs:
         # remote's `git pack-objects` dying mid-fetch, which turned main red on a tree that was
         # sound (the next push passed untouched). The fetch is idempotent, so a transient remote
         # failure gets three tries with a short wait; a real failure still fails the step.
+        #
+        # FALLS BACK TO A SIDE REPOSITORY (HYG-255). On 2026-11-29 the step failed on four pushes
+        # to main in ninety minutes, every retry included. The log reads "pack-objects died of
+        # signal 6 / could not finish pack-objects to repack local links / index-pack failed":
+        # that is the RUNNER's own index-pack, not the remote. A commits-only (promisor) fetch
+        # into this checkout must repack the checkout's ordinary objects the new commits point at
+        # (the tip's tree is already on disk), and that local repack is what aborts, so retrying
+        # in place fails the same way. A fresh bare repository has no local objects to repack.
+        # When the in-place fetch fails three times, the same commits-only fetch runs there, and
+        # this checkout borrows its commits through objects/info/alternates and its shallow
+        # boundary. The guard then reads the same window, and the warning below says it fired.
         run: |
           fetch_history() {
             for attempt in 1 2 3; do
@@ -344,9 +355,48 @@ jobs:
             done
             return 1
           }
-          fetch_history origin "+refs/heads/${GITHUB_BASE_REF:-main}:refs/remotes/origin/${GITHUB_BASE_REF:-main}"
-          # A manual run judges HEAD; fetching main alone leaves a branch checkout shallow.
-          fetch_history origin "$GITHUB_SHA"
+          side="${RUNNER_TEMP:-/tmp}/shipped-ids-history.git"
+          fetch_aside() {
+            [ -d "$side" ] || git init -q --bare "$side"
+            auth=()
+            header="$(git config --get-all 'http.https://github.com/.extraheader' || true)"
+            if [ -n "$header" ]; then auth=(-c "http.https://github.com/.extraheader=${header}"); fi
+            url="$(git remote get-url origin)"
+            for attempt in 1 2 3; do
+              if git "${auth[@]}" -C "$side" fetch --no-tags --filter=tree:0 --shallow-since=2026-08-16 "$url" "$@"; then return 0; fi
+              echo "::warning::side-repository history fetch for check:shipped-ids failed (attempt ${attempt} of 3)"
+              sleep $((attempt * 5))
+            done
+            return 1
+          }
+          link_aside() {
+            base="${GITHUB_BASE_REF:-main}"
+            echo "${side}/objects" >> "$(git rev-parse --git-path objects/info/alternates)"
+            git update-ref "refs/remotes/origin/${base}" "$(git -C "$side" rev-parse "refs/remotes/origin/${base}")"
+            shallow="$(git rev-parse --git-path shallow)"
+            merged="$(mktemp)"
+            # A local boundary the side repository holds as a full commit is no longer a boundary.
+            if [ -f "$shallow" ]; then
+              while read -r c; do
+                if ! git -C "$side" cat-file -e "${c}^{commit}" 2>/dev/null; then echo "$c"; fi
+              done < "$shallow" > "$merged"
+            fi
+            if [ -f "${side}/shallow" ]; then cat "${side}/shallow" >> "$merged"; fi
+            sort -u "$merged" > "$shallow"
+            # Missing trees are fetched on demand, as after the in-place fetch.
+            git config remote.origin.promisor true
+            git config remote.origin.partialclonefilter tree:0
+          }
+          if fetch_history origin "+refs/heads/${GITHUB_BASE_REF:-main}:refs/remotes/origin/${GITHUB_BASE_REF:-main}" &&
+            # A manual run judges HEAD; fetching main alone leaves a branch checkout shallow.
+            fetch_history origin "$GITHUB_SHA"; then
+            exit 0
+          fi
+          echo "::warning title=check:shipped-ids history::the in-place fetch failed every try; fetching into a side repository instead (HYG-255)"
+          fetch_aside "+refs/heads/${GITHUB_BASE_REF:-main}:refs/remotes/origin/${GITHUB_BASE_REF:-main}"
+          fetch_aside "$GITHUB_SHA"
+          link_aside
+          echo "### ⚠️ check:shipped-ids history came from the side-repository fallback (HYG-255)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Contract guards (all run; every failure reported)
         if: ${{ !cancelled() }}

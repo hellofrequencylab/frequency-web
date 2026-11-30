@@ -5,7 +5,8 @@
 // Max viewing / edits"). ADR-1983.
 //
 // Passes while: an admin opens /spaces/<slug>/calendar on the team calendar suite read through the ONE
-// loader the console uses; an Admin view / Public view switch flips between it and the guest calendar IN
+// loader the console uses; a Team view / Public view switch (the console's words, SCAN-1398; the owner
+// first said Admin view) flips between it and the guest calendar IN
 // PLACE (owner 2026-11-29: "should not change pages, just views on that page"); the tab and the console
 // both wrap that suite in the same Fullscreen, which covers the whole window and has a way out; and the
 // console keeps a door to every edit tool its old desk held (SCAN-1397 made the desk a line of doors).
@@ -33,16 +34,16 @@ if (!/export async function loadTeamCalendarSuite\(/.test(loader) || !/loadAdmin
   f.push('there is no one team-calendar loader that reads every event, Pencil and private date')
 const views = code('components/calendar-suite/space-calendar-views.tsx')
 if (!/loadTeamCalendarSuite\(/.test(tab) || !/<SpaceCalendarViews\b[\s\S]*suite=\{loaded\.suite\}[\s\S]*publicView=\{publicCalendar\}/.test(tab))
-  f.push('an admin does not get both the Admin view (team calendar) and the Public view on the Space Calendar tab')
-if (!/initial=\{asksForPublicCalendar\(query\) \? 'public' : 'admin'\}/.test(tab))
-  f.push('the tab does not open on the Admin view (or on the Public view for ?as=public)')
-if (!/label: 'Admin view'/.test(views) || !/label: 'Public view'/.test(views) || !/<SegmentedControl\b/.test(views))
-  f.push('there is no in-place Admin view / Public view switch')
+  f.push('an admin does not get both the Team view (team calendar) and the Public view on the Space Calendar tab')
+if (!/initial=\{asksForPublicCalendar\(query\) \? 'public' : 'team'\}/.test(tab))
+  f.push('the tab does not open on the Team view (or on the Public view for ?as=public)')
+if (!/label: 'Team view'/.test(views) || !/label: 'Public view'/.test(views) || !/<SegmentedControl\b/.test(views))
+  f.push('there is no in-place Team view / Public view switch')
 if (!/useState<SpaceCalendarView>/.test(views) || !/history\.replaceState/.test(views) || /router\.push|<Link\b|SegmentedLinks/.test(views))
-  f.push('the Admin / Public switch changes pages instead of views on the page')
+  f.push('the Team / Public switch changes pages instead of views on the page')
 if (!/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.suite\} home="tab" \/>/.test(views))
-  f.push('the Admin view on the Space tab has no Fullscreen around the same calendar')
-if (!/label: home === 'tab' \? 'Admin view' : 'Team view'/.test(audience) || !/calendar\?as=public/.test(audience))
+  f.push('the Team view on the Space tab has no Fullscreen around the same calendar')
+if (!/label: 'Team view'/.test(audience) || /'Admin view'/.test(audience) || !/calendar\?as=public/.test(audience))
   f.push('the console switch does not link to the tab views')
 if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
@@ -61,4 +62,4 @@ if (f.length) {
   console.error(`LIVE-2570 FAIL\n - ${f.join('\n - ')}`)
   process.exit(1)
 }
-console.log('LIVE-2570 ok: admins flip Admin view / Public view in place, and Fullscreen lifts the one team calendar with a way out')
+console.log('LIVE-2570 ok: admins flip Team view / Public view in place, and Fullscreen lifts the one team calendar with a way out')

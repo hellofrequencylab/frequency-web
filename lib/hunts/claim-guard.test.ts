@@ -26,7 +26,12 @@ describe('authorizeClaim', () => {
   it('refuses a run that is missing, someone else\'s or not active', () => {
     expect(checkScope('me', { ...facts, run: null })).toEqual({ ok: false, reason: 'no_run' })
     expect(checkScope('me', { ...facts, run: { ...facts.run!, subjectProfileId: 'other' } })).toEqual({ ok: false, reason: 'no_run' })
-    expect(checkScope('me', { ...facts, run: { ...facts.run!, state: 'completed' } })).toEqual({ ok: false, reason: 'run_not_active' })
+    expect(checkScope('me', { ...facts, run: { ...facts.run!, state: 'withdrawn' } })).toEqual({ ok: false, reason: 'run_not_active' })
+    expect(checkScope('me', { ...facts, run: { ...facts.run!, state: 'expired' } })).toEqual({ ok: false, reason: 'run_not_active' })
+  })
+
+  it('lets a finished run keep collecting stops (FH-050S)', () => {
+    expect(checkScope('me', { ...facts, run: { ...facts.run!, state: 'completed' } })).toMatchObject({ ok: true })
   })
 
   it('refuses a placement from another Hunt', () => {

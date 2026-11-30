@@ -1,0 +1,21 @@
+{
+  "id": "BLD-214B",
+  "title": "New World theme page: the needs row, a kit picker with Night and Day, live previews and the four Looks",
+  "lane": "program",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-NEXT.md",
+    "ref": "Split from BLD-214 (2026-11-29): the owner's Claude Design handoff, Theme Feature Page, under the owner's ruling \"Keep the page, add the new parts\""
+  },
+  "detail": "Split from BLD-214 on 2026-11-29. The owner ruled the same day (decision card, 18:36Z): the live /themes/new-world page keeps every section and gains the handoff's parts. No migration, no menu item, no flag, no new token.\n\nPremise re-tested (ADR-1082) at 227c56dee: true. The page had no needs row, its Try it on section showed stored Night pictures per kit with no Night and Day switch and no Looks, and its copy offered an accent choice the theme does not have and called the events page \"Events\".\n\nBuilt: (1) a needs row of four cards (icon, title, one line) under the hero's split, inside the hero section, so the page's section order is unchanged. (2) Try it on gains a kit picker above its picture stage, which stays as it was: a radiogroup of the seven live kits (names and descriptions from the kit index, the description shown as a line under the picker), a Night or Day switch, the functions each kit turns on (from lib/sites/kits/new-world-variants.ts and the one function list), and four previews (Website, Spotlight, Space page, Email) that follow the kit and the switch. The previews are drawn live in the theme's own tokens, so Day is real and no Day picture was made. (3) A Looks row: the four Looks from the manifest's editor.looks as radio cards, each with a live preview; picking one sets Night or Day, corners and type voice on the previews, and picking it again returns to the theme's own. Copy fixed in the same change: the Pages card says \"What's Happening\"; the accent choice is gone from the set-up step, the heading and the control cards (accent is fixed for New World), replaced by what an owner can change: Night or Day, one of four Looks, corners and spacing.\n\nThe owner's approval covered one test file, test/theme-pages-share-one-layout.render.test.tsx: its class-for-class comparison now leaves out a named list of the New World page's own new classes and checks the new parts are there. Every class the page had before is still held to Network's count. The hero, the Surface switcher and their pinned tests and probes are untouched.\n\nNot matched, on purpose: the section now has two kit pickers, the new one and the picture stage's own; the handoff's hero headline and single main button (the hero is pinned); the Space page preview does not follow Night or Day (it is a Frequency frame and takes only the theme's face, accent and corners); a Look's motion, header, footer, spacing and image glow or grain are not drawn in the small previews; the handoff's spread and image slot tokens were not added; the Day muted contrast question in the handoff is still open. Measured in a render harness in Chromium at 1440 and 390, Night and Day; not opened on the live route.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214B.mjs",
+    "checked": "2026-11-29",
+    "evidence": "Fails on 227c56dee (no try-on data module). Passes after: the seven live kits are offered as a radiogroup with their live names and lines, the function chips come from the one list and differ by kit, the Night or Day switch changes the three themed previews, the four Looks are the manifest's and picking one sets Night or Day, corners and type voice, preview buttons are white on the accent with no literal colour and no swatches, the page mounts the picker with the theme's tokens and keeps the picture stage, the needs row has four cards under the hero, and the copy fixes are present."
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}

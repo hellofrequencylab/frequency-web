@@ -39,7 +39,9 @@ import {
   veraPlanProposal,
   listPlanComments,
   listPlanActivity,
+  setPlanHold,
 } from './plan-actions'
+import { pickPencilDate } from './entry-actions'
 import { actorWords, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
@@ -66,6 +68,7 @@ export function PlanDrawer({
   deepSettingsHref,
   readOnly = false,
   sharedFrom = null,
+  heldDates = [],
 }: {
   slug: string
   plan: SpacePlan | null
@@ -81,6 +84,9 @@ export function PlanDrawer({
   readOnly?: boolean
   /** The host Space's name, when the Plan is one shared with this Space. */
   sharedFrom?: string | null
+  /** The candidate dates of a Pencil, A, B, C (SCAN-1404): the host knows them from the calendar it
+   *  already read, so the drawer offers "Keep this date" without a read of its own. */
+  heldDates?: readonly PlanHeldDate[]
 }) {
   const [pending, start] = useTransition()
   // The manifest fields' values, keyed by manifest path, and the one repeat's rows. Both are built
@@ -127,8 +133,11 @@ export function PlanDrawer({
   const [tab, setTab] = useState<PlanTab>('overview')
   const [shareOpen, setShareOpen] = useState(false)
   const [syncedKey, setSyncedKey] = useState(planKey)
+  // THE PENCIL'S END DATE (SCAN-1404), as the field shows it: yyyy-mm-dd or ''.
+  const [pencilEnds, setPencilEnds] = useState(plan?.holdUntil ?? '')
   if (planKey !== syncedKey) {
     setSyncedKey(planKey)
+    setPencilEnds(plan?.holdUntil ?? '')
     setTab('overview')
     setShareOpen(false)
     setValues(planValues(plan))
@@ -510,6 +519,104 @@ export function PlanDrawer({
         />
 
         <div className="space-y-4" data-plan-tab="overview" hidden={tab !== 'overview'}>
+
+        {/* THE PENCIL AND THE SPACES (SCAN-1404). What the calendar's Details pane used to show beside
+            this drawer: when the Pencil ends, its candidate dates with "Pick this", and the Spaces on
+            the Plan. They live here now, so a Plan is worked in one place. */}
+        {(plan.stage === 'pencil' || heldDates.length > 1) && (
+          <section aria-label="Pencil dates" className="space-y-2" data-plan-pencil>
+            <p className={labelClasses}>Pencil dates</p>
+            {pencilEnds ? (
+              <p className="text-body-sm text-muted" data-plan-pencil-ends>{pencilEndsLine(pencilEnds, todayDayKey())}</p>
+            ) : null}
+            {plan.stage === 'pencil' && !readOnly && (
+              <div className="grid gap-1">
+                <label htmlFor="plan-pencil-ends" className={labelClasses}>
+                  Lapses on
+                </label>
+                <Input
+                  id="plan-pencil-ends"
+                  type="date"
+                  value={pencilEnds}
+                  disabled={pending}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault()
+                  }}
+                  onChange={(e) => {
+                    const day = e.target.value
+                    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return
+                    setPencilEnds(day)
+                    setError(null)
+                    start(async () => {
+                      const res = await setPlanHold(slug, plan.id, day || null)
+                      if (isError(res)) setError(res.error)
+                      else {
+                        setNotice(day ? `The Pencil now ends ${shortDateLabel(day)}.` : 'The Pencil has no end date now.')
+                        onSaved?.(plan.id, plan.stage)
+                      }
+                    })
+                  }}
+                />
+              </div>
+            )}
+            {heldDates.length > 1 && (
+              <ul className="space-y-1 text-body-sm text-text" aria-label="Held dates" data-plan-held-dates>
+                {heldDates.map((d) => (
+                  <li key={d.entryId} className="flex items-center justify-between gap-2 rounded-control border border-border px-3 py-2">
+                    <span>
+                      <span className="font-semibold">Option {d.option}</span>
+                      <span className="text-muted"> · {shortDateLabel(d.date)}</span>
+                    </span>
+                    {!readOnly && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={pending}
+                        onClick={() => {
+                          setError(null)
+                          start(async () => {
+                            const res = await pickPencilDate(slug, d.entryId)
+                            if (isError(res)) setError(res.error)
+                            else {
+                              setNotice(`Kept Option ${d.option}, ${shortDateLabel(d.date)}. The other dates are removed.`)
+                              onSaved?.(plan.id, plan.stage)
+                            }
+                          })
+                        }}
+                      >
+                        Keep this date
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        {(readOnly || shares.some((sh) => isActiveShare(sh.status))) && (
+          <section aria-label="Spaces" className="space-y-1" data-plan-spaces>
+            <p className={labelClasses}>Spaces</p>
+            <ul className="space-y-1 text-body-sm text-text">
+              {readOnly ? (
+                <>
+                  <li className="flex justify-between gap-2"><span>{sharedFrom ?? 'The host Space'}</span><span className="text-muted">Host</span></li>
+                  <li className="flex justify-between gap-2"><span>Your Space</span><span className="text-muted">Co-host</span></li>
+                </>
+              ) : (
+                <>
+                  <li className="flex justify-between gap-2"><span>Your Space</span><span className="text-muted">Host</span></li>
+                  {shares.filter((sh) => isActiveShare(sh.status)).map((sh) => (
+                    <li key={sh.id} className="flex justify-between gap-2" data-plan-space={sh.status}>
+                      <span>{sh.guestName ?? 'A Space you no longer collaborate with'}</span>
+                      <span className="text-muted">{sh.status === 'accepted' ? 'Co-host' : 'Invited'}</span>
+                    </li>
+                  ))}
+                </>
+              )}
+            </ul>
+          </section>
+        )}
 
         {/* THE MANIFEST FORM (PROG-CAL2). Field order, labels, kinds and option lists are
             SPACE_PLAN_MANIFEST's; the ids keep the `plan-` prefix the e2e spec and the workspace
@@ -944,6 +1051,22 @@ function planRepeatRows(plan: SpacePlan | null): Record<string, RepeatRow[]> {
 }
 
 /** "DT" for "Daniel Tyack (Frequency)": the name without its Space, first and last word. */
+/** One candidate date of a Pencil: its entry, its letter and its day (yyyy-mm-dd). */
+export interface PlanHeldDate {
+  entryId: string
+  option: string
+  date: string
+}
+
+/** "The Pencil ends Tue, Dec 8 · 9 days left", or that it ended. NAMING: a Pencil ends; it is never a hold. */
+export function pencilEndsLine(day: string, today: string): string {
+  const ms = Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)
+  const left = Math.round(ms / 86_400_000)
+  if (left < 0) return `The Pencil ended ${shortDateLabel(day)}. Pick a date or let it go.`
+  if (left === 0) return `The Pencil ends today, ${shortDateLabel(day)}.`
+  return `The Pencil ends ${shortDateLabel(day)} · ${left === 1 ? '1 day left' : `${left} days left`}`
+}
+
 function initialsOf(label: string): string {
   const words = label.replace(/\s*\(.*\)\s*$/, '').trim().split(/\s+/).filter(Boolean)
   if (words.length === 0) return '?'

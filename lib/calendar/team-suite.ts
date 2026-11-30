@@ -169,5 +169,5 @@ export async function loadTeamCalendarSuite(
     timeZone: space.timeZone || undefined,
   }
 
-  return { suite, ownedRows, plans, playbooks, pencilByPlan, incomingShares, sharedPlans, todos }
+  return { suite, ownedRows, plans, cancelledPlans, playbooks, pencilByPlan, incomingShares, sharedPlans, todos }
 }

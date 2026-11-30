@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-1706",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const need=['components/calendar-suite/suite-details-actions.ts','components/calendar-suite/suite-details-fields.tsx','app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx','components/calendar-suite/suite-record.tsx','lib/calendar/planner/details.ts','lib/calendar/planner/details.test.ts','components/calendar-suite/suite-details.render.test.tsx'];const miss=need.filter(f=>!fs.existsSync(f));if(miss.length){console.error('missing',miss);process.exit(1)}const d=fs.readFileSync('components/calendar-suite/suite-details.tsx','utf8');for(const w of ['Copy to next week','Notes for the team','Do today','Mark done']){if(!d.includes(w)){console.error('Details has no',w);process.exit(1)}}\"",
+      "note": "Fails on main (the Details panel is read only and has none of these files); passes here. The edit, series question, plan card and record tests run in CI."
+    }
+  },
+  "append": {
+    "detail": "2026-11-29 (SCAN-1404, ADR-1994 four places): the Plan summary card file components/calendar-suite/suite-plan-summary.tsx was removed; a Plan opens in one place, the Plan drawer, and the Details panel draws the co-host block itself. The probe now reads the files that ship this (owner approved the repoint by card, 2026-11-29 23:29Z)."
+  },
+  "wave": "W7"
+}

@@ -63,8 +63,20 @@ describe('theme pages share one layout', () => {
     expect(drop(tem.counts)).toEqual(drop(net.counts))
     // New World has seven kits (not thirteen), eleven emails and six pages, so only the cards and kit tiles and their parts count differently.
     const COUNTED = ['card', 'kit', 'jn', 'cn', 'cz-dev']
+    // New World's own parts (BLD-214B, owner ruling 2026-11-29: "Keep the page, add the new parts"). Its hero carries the needs row, and
+    // its "Try it on" section gains a kit picker with a Night and Day switch, function chips, four live previews and the Looks row.
+    // Those classes are new on New World and on no other theme page, so they are not held to Network's. Every other class still is.
+    const NEW_WORLD_PARTS = new Set([
+      ...['needs', 'needs-h', 'need', 'lucide', 'lucide-clock', 'lucide-calendar-days', 'lucide-credit-card', 'lucide-send'],
+      ...['tryon', 'trybar', 'kitpick', 'daynight', 'kitline', 'fns', 'cap', 'surf', 'tryhd'],
+      ...['sf', 'sfv', 'sfv--spot', 'sfv--space', 'sfv--mail', 'sfbar', 'sfbody', 'sfphoto', 'sfdoor', 'sfmark', 'sfname', 'sfline', 'sftabs', 'sfmail'],
+      ...['th', 'thx', 'spin', 'pvh', 'pvb', 'pvb--wide', 'lookhd', 'looks', 'look', 'lookpv', 'lookft'],
+    ])
     const sameButLists = (o: Record<string, number>) => Object.fromEntries(Object.entries(drop(o)).filter(([k]) => !COUNTED.includes(k)))
-    expect(sameButLists(nw.counts)).toEqual(sameButLists(net.counts))
+    const withoutOwnParts = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k]) => !NEW_WORLD_PARTS.has(k)))
+    expect(withoutOwnParts(sameButLists(nw.counts))).toEqual(sameButLists(net.counts))
+    // The new parts are there: one needs row of four, one kit picker, one register switch, four previews and four Looks.
+    expect(nw.counts).toMatchObject({ needs: 1, need: 4, kitpick: 1, daynight: 1, sf: 4, looks: 1, look: 4 })
   })
 
   it('lets you switch the hero preview between Website, Spotlight, Space and Email', () => {

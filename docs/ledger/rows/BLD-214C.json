@@ -1,0 +1,21 @@
+{
+  "id": "BLD-214C",
+  "title": "New World acceptance screen: Spotlight Layouts, the six link-page layouts in phone frames with a designed empty state",
+  "lane": "program",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-NEXT.md",
+    "ref": "Split from BLD-214 (2026-11-29): the owner's Claude Design handoff, screen 5 of 6, Spotlight Layouts"
+  },
+  "detail": "Split from BLD-214 on 2026-11-29, the day the owner delivered the six acceptance screens. No migration, no menu item, no flag.\n\nPremise re-tested (ADR-1082) at 227c56dee: true. No page drew the six New World Spotlight layouts side by side, and no layout had a state for a page with no links: the Profile link page ended under the name, and the others drew a main button with nothing behind it.\n\nBuilt: a staff page at /admin/appearance/spotlight-layouts on the Admin template, reached by a button on the New World checks page. It draws the six REAL layouts (components/spotlight/new-world-kit-layouts.tsx, the registry's order, names and blurbs) at 390 wide inside the Spotlight editor's device frame, in Night or Day (a link switch, no script), once with a main button and once with no links yet. The frames are Frequency chrome; the theme reaches only the screen inside each. Every layout now has the handoff's empty state: one line in a dashed box from the theme's own tokens where the doors and the main button would be, and no button. A page counts as empty only when it has no door, no offer, no open time and no main button (newWorldSpotlightIsEmpty), so no page that has a way in changes. A Space's own Profile link page with no links now says \"No links yet.\" and nothing about switching a function on, because visitors read it.\n\nNot matched, on purpose: the live layouts are the earlier, fuller design (a hero with a headline, sample offers, a letter form) and were not redrawn to the handoff's simpler drawings; the handoff's blurbs and its \"What's Happening\" capital are pinned by existing tests (components/spotlight/new-world-kit-layouts.test.tsx lines 15 and 50) and wait on the owner. Measured in a render harness in Chromium, Night and Day; not opened signed in.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214C.mjs",
+    "checked": "2026-11-29",
+    "evidence": "Fails on 227c56dee (no acceptance frames file). Passes after: the frames draw the six real layouts in Night and Day, each with a button, and each with one non-blank empty line and no button when there are no links; a Space Profile link page with no links says so; the staff page is gated, draws both states and is linked from the New World checks page."
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}

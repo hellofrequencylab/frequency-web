@@ -75,7 +75,8 @@ export async function loadStaffFacts(staffId: string, scope: Scope): Promise<(St
       .eq('id', scope.runId)
       .eq('hunt_id', scope.huntId)
       .eq('version_id', h.current_version_id)
-      .eq('state', 'active')
+      // FH-050S: staff may credit a stop on a run that has finished.
+      .in('state', ['active', 'completed'])
       .maybeSingle(),
     getSpaceById(scope.venueSpaceId),
   ])

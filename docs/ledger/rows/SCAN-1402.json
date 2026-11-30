@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "app/(main)/spaces/[slug]/crm/crm-body.tsx",
     "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
-  "detail": "FOUND 2026-11-29: Space CRM renders its own to-do list (SpaceTasks) beside Plan to-dos. Fix: remove the section, link 'To-dos on Today' instead; the count follows the shared model.",
+  "detail": "FOUND 2026-11-29: Space CRM renders its own to-do list (SpaceTasks) beside Plan to-dos. Fix: remove the section, link 'To-dos on Today' instead; the count follows the shared model.\n\nSpace CRM's Pipeline view no longer draws its own to-do list; it says To-dos are on Today and links there, where a deal's to-dos sit beside the Plans'.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1402",
     "note": "Passes once the consequence in the title holds."
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }
