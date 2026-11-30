@@ -52,7 +52,7 @@ const families = only.length ? Object.fromEntries(only.map((family) => [family, 
 for (const [family, exported] of Object.entries(families)) assert.ok(exported, `${family} is not a named block family; add it to NAMED in scripts/check-element-names.mjs`)
 // Block files share helpers with each other, so every block file loads for real, and so do the marketing kit atoms they draw
 // with (a Statement, a question list); other components load as stand-ins.
-const KEEP = (rel) => rel.startsWith('components/page-editor/blocks/') || ['components/sites/inline-text.tsx', 'components/marketing/marketing-ui.tsx', 'components/marketing/display-type.ts', 'components/marketing/motion.tsx'].includes(rel)
+const KEEP = (rel) => rel.startsWith('components/page-editor/blocks/') || ['components/sites/inline-text.tsx', 'components/marketing/marketing-ui.tsx', 'components/marketing/display-type.ts'].includes(rel)
 const standIn = (source) => {
   const names = new Set()
   const lists = new Set()
@@ -65,6 +65,22 @@ const standIn = (source) => {
 const NEXT_TAG = (tag) => `import { createElement } from 'react'
 export default function NextTag({ prefetch, scroll, replace, fill, priority, quality, sizes, placeholder, blurDataURL, unoptimized, loader, preload, overrideSrc, ...props }) { return createElement('${tag}', props) }
 export const getImageProps = ({ src, alt, width, height, sizes }) => ({ props: { src, alt, width, height, sizes } })`
+// TypeScript to JavaScript: Next's own SWC binding when it loads (a tenth of the CPU, and this script is a backlog probe held
+// to a CPU ceiling), else the TypeScript compiler.
+const swc = await (async () => {
+  try {
+    const { createRequire } = await import('node:module')
+    const binding = createRequire(import.meta.url)('next/dist/build/swc')
+    await binding.loadBindings?.()
+    const options = { jsc: { parser: { syntax: 'typescript', tsx: true }, transform: { react: { runtime: 'automatic' } }, target: 'es2022' }, module: { type: 'es6' } }
+    binding.transformSync('const a: number = 1', options)
+    return (source, file) => binding.transformSync(source, { ...options, filename: file }).code
+  } catch {
+    return null
+  }
+})()
+const ts = swc ? null : (await import('typescript')).default
+const transpile = swc ?? ((source, file) => ts.transpileModule(source, { fileName: file, compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)
 registerHooks({
   resolve(spec, context, next) {
     if (spec === 'server-only') return { url: 'data:text/javascript,', shortCircuit: true }
