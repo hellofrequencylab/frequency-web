@@ -14,7 +14,9 @@
 -- as one shared host. So every booking that exists today, and every booking without a host, is locked
 -- exactly as before; only two bookings given to two DIFFERENT hosts may overlap. A reschedule may still
 -- overlap its own chain. The new lock is added before the old one is dropped, in this one transaction,
--- so the table is never without a lock. Whether a hosted booking may sit beside a hostless one is an app
+-- so the table is never without a lock. The older same-start guard (space_bookings_one_active_per_slot,
+-- unique on space_id and starts_at) is rebuilt the same way: one live booking per start time PER HOST,
+-- "no host" again counting as one shared host, new index first, old one dropped after. Whether a hosted booking may sit beside a hostless one is an app
 -- rule (lib/spaces/booking.ts refuses it), the way buffers are.
 --
 -- Additive for data: no row changes. Code is FAIL-SOFT without it (a database without these reads as "no
@@ -90,3 +92,9 @@ begin
     alter table public.space_bookings drop constraint space_bookings_no_overlap;
   end if;
 end $$;
+
+create unique index if not exists space_bookings_one_active_per_slot_per_host
+  on public.space_bookings (space_id, (coalesce(host_profile_id, '00000000-0000-0000-0000-000000000000'::uuid)), starts_at)
+  where status in ('confirmed', 'pending');
+
+drop index if exists public.space_bookings_one_active_per_slot;

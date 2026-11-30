@@ -1,7 +1,7 @@
 -- BOOK-019: a service carries its hosts, a booking carries the host it was given to, and the
 -- double-booking lock refuses an overlap for one host (or for no host) while two hosts may overlap.
 begin;
-select plan(11);
+select plan(12);
 
 insert into public.entities (id, key, name, kind)
 select gen_random_uuid(), 'labs', 'Labs', 'for_profit'
@@ -81,6 +81,11 @@ select ok(
 select ok(
   exists (select 1 from pg_constraint where conname = 'space_bookings_no_overlap_per_host' and conrelid = 'public.space_bookings'::regclass),
   'the per-host lock is in place'
+);
+select ok(
+  to_regclass('public.space_bookings_one_active_per_slot') is null
+    and to_regclass('public.space_bookings_one_active_per_slot_per_host') is not null,
+  'the same-start guard is per host too'
 );
 
 select * from finish();
