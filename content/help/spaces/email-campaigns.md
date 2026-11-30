@@ -1,0 +1,57 @@
+---
+title: Send an email campaign
+description: Turn on email for your Space, write a campaign, choose who gets it, and send it now or schedule it for later.
+category: spaces
+order: 23
+group: Grow it
+published: 2026-11-30
+updated: 2026-11-30
+audience: host
+featureKeys: [space-email]
+keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
+status: published
+---
+
+Your people want to hear from you, but a group text isn't the place for a monthly update and a separate newsletter app is one more login. Email campaigns go out from your Space, to the people already in it.
+
+Where to find it: open your Space, then **Manage**, then **Marketing**, then **Email**.
+
+## Turn it on
+
+The first time, you'll see **Turn on email**. Read the Space email policy linked there. It covers who you can email, what you can send, and the daily limit. Tick the box to confirm you have permission to email these people, then select **Turn on email**.
+
+## Write and send a campaign
+
+1. Under **New campaign**, write a subject and your message. Leave a blank line between paragraphs. If you've saved a template, pick it to fill both in.
+2. Under **Send to**, choose who gets it: a tag, a group like your members, a Circle or the people going to an event, or a saved segment. The count shows how many people it reaches, and who is left out and why.
+3. Select **Send now**, or pick a time under **Schedule for** and select **Schedule**.
+
+We add an unsubscribe link to every email, and anyone who unsubscribed or whose address bounced is skipped for you.
+
+## Check how it went
+
+**Deliverability** shows how many were sent, delivered, bounced and marked as spam, plus your recent sends and the addresses that can't be emailed. **Campaigns** lists what you've sent and what's scheduled.
+
+## Make it look like you
+
+Set the brand colors your emails use under **Manage**, then **Marketing**, then **Email style**, and every campaign picks them up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
+
+## Common questions
+
+### How many emails can I send?
+
+Every plan includes a monthly send allowance, and paid plans lift it. You'll see a note on the Email page as you get close. See [Plans and pricing](/help/spaces/plans-and-pricing).
+
+### Why are some people left out of the count?
+
+People who unsubscribed, muted that kind of email, or whose address bounced are skipped. The count tells you how many were left out for each reason.
+
+### Who should I email?
+
+Only people who gave you permission, and only about what they signed up for. The Space email policy on the Email page spells it out.
+
+## Related
+
+- [Send Space email from your own domain](/help/spaces/email-domain)
+- [People & Messages](/help/spaces/community-resonance)
+- [Invite your team](/help/spaces/invite-your-team)

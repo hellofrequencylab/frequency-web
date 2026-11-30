@@ -2,7 +2,7 @@
 //
 // Four plan-axis meters were display-only: the ladder published a number for bookings a month,
 // membership tiers, hosted Collaborators and people per Journey, and nothing counted any of them, so
-// the 2026-12-01 switch (pricing_settings.beta_grace) would have enforced nothing. Each one now counts
+// the end of beta grace (pricing_settings.beta_grace, 2027-01-31 in production) would have enforced nothing. Each one now counts
 // where it is written and asks the ONE write seam (spaceAllowanceVerdict) before adding one.
 //
 // The rules are the seam's, restated so a reader does not have to open it:

@@ -1,0 +1,6 @@
+{
+  "id": "OWN-109",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. The hands-on check (two Spaces, /spaces/<slug>/settings/coach) is a short owner step and is worked now."
+  }
+}

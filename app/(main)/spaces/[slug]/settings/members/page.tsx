@@ -67,7 +67,7 @@ export default async function SpaceMembersPage({
       back={consoleBack(slug, 'settings')}
       eyebrow={brandName}
       title="Members"
-      description="Who is on your team, and the role each one holds. Invite a teammate by email below, then share their link until email delivery ships."
+      description="Who is on your team, and the role each one holds. Invite a teammate below. We email them a link, and you can copy it to send yourself."
       width="wide"
     >
       <MembersBody slug={slug} />

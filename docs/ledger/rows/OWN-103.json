@@ -1,0 +1,6 @@
+{
+  "id": "OWN-103",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. It now also carries OWN-105 (claim the free Yelp, Nextdoor, Eventbrite and Facebook Events listings with the same name, address and description), merged here as one off-site launch outreach step. Drafts: /mnt/project-files/walkthrough/OFFSITE-COPY-READY.md and CHATGPT-HANDOFF-BRAND-PAGES-AND-LISTINGS.md. Closes when Daniel has sent the note and claimed the listings."
+  }
+}

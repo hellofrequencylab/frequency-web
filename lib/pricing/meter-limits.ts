@@ -20,7 +20,7 @@ export const SIBLING_PLAN_TIERS: readonly string[] = ['nonprofit', 'independent'
 /** @placeholder THE single per-feature, per-tier allowance map — every metered quantity in the product
  *  lives HERE and nowhere else, so the go-live edit is ONE map (the quantities sibling of the
  *  PLACEHOLDER_*_PRICE_CENTS maps in feature-tiers.ts). Number = cap, null = unlimited; keys are tiers on
- *  the feature's axis. While pricing_settings.beta_grace holds (until 2026-12-01) meters inform and
+ *  the feature's axis. While pricing_settings.beta_grace holds (until 2027-01-31 in production, read from the row) meters inform and
  *  `withinAllowance` never hard-blocks (ADR-782 beta-soft); from that date every count here enforces
  *  with no deploy.
  *
