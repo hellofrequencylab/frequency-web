@@ -125,6 +125,10 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
     const activate = () => { for (const other of section.querySelectorAll<HTMLElement>('.we-layout-handles')) other.dataset.active = String(other === controls) }
     node.addEventListener('click', activate)
     cleanup.push(() => node.removeEventListener('click', activate))
+    // The handles sit beside the element, not inside it, so hovering the element reveals them by attribute.
+    const enter = () => { controls.dataset.hover = 'true' }, leave = () => { delete controls.dataset.hover }
+    node.addEventListener('pointerenter', enter); node.addEventListener('pointerleave', leave)
+    cleanup.push(() => { node.removeEventListener('pointerenter', enter); node.removeEventListener('pointerleave', leave) })
 
     for (const resize of [false, true]) {
       const button = doc.createElement('button')
@@ -153,9 +157,32 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
 
       const down = (event: PointerEvent) => {
         const target = event.target as HTMLElement
-        // The element's own body drags only for media; text keeps its click-to-edit and uses the move handle.
         if (event.button !== 0 || event.isPrimary === false) return
-        if (event.currentTarget === node && (resize || !target.closest('img,video,picture') || target.closest('[contenteditable=true]'))) return
+        if (event.currentTarget === node) {
+          // Text being typed in keeps the pointer for selecting words.
+          if (resize || target.closest('[contenteditable=true]')) return
+          // Text grabbed by its body (LIVE-2616): a press that stays put is still a click (select, double-click to edit),
+          // so the drag only starts once the pointer travels; media drags at once, as before.
+          if (!target.closest('img,video,picture')) {
+            const pending = (e: PointerEvent) => {
+              if (e.pointerId !== event.pointerId || Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 4) return
+              settle()
+              doc.getSelection()?.removeAllRanges()
+              // The click that follows the drop must not select the text the author just let go of.
+              const swallow = (c: MouseEvent) => { c.preventDefault(); c.stopPropagation() }
+              doc.addEventListener('click', swallow, { capture: true, once: true })
+              doc.addEventListener('pointerup', () => view.setTimeout(() => doc.removeEventListener('click', swallow, { capture: true }), 0), { once: true })
+              begin(event)
+            }
+            const settle = () => { doc.removeEventListener('pointermove', pending); doc.removeEventListener('pointerup', settle); doc.removeEventListener('pointercancel', settle) }
+            doc.addEventListener('pointermove', pending); doc.addEventListener('pointerup', settle); doc.addEventListener('pointercancel', settle)
+            cleanup.push(settle)
+            return
+          }
+        }
+        begin(event)
+      }
+      const begin = (event: PointerEvent) => {
         activate()
         event.preventDefault(); event.stopPropagation()
         button.focus({ preventScroll: true })
@@ -172,6 +199,7 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
           if (!changed && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 4) return
           changed = true
           section.dataset.manipulating = 'true'; layoutRoot.dataset.manipulating = 'true'
+          doc.getSelection()?.removeAllRanges()
           next = dragElementPlacement(initial, e.clientX - event.clientX, e.clientY - event.clientY, unit, step, resize, initial.height ?? initialHeight)
           resolved = placeElementWithoutOverlap(base, key, next)
           paint(resolved)

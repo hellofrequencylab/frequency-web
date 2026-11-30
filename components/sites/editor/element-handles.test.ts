@@ -69,4 +69,44 @@ describe('named element handles', () => {
     expect(placed.lead).toEqual({ column: 7, span: 6, row: 3 })
     expect(placed.offers.row + (placed.offers.rowSpan ?? 1) - 1 < 3 || placed.offers.row > 3).toBe(true)
   })
+
+  it('moves text grabbed by its body once the pointer travels, and leaves a still press as a click', () => {
+    const { section, root } = hero()
+    const onPlace = vi.fn()
+    attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const lead = document.querySelector<HTMLElement>('[data-el="lead"]')!
+    const pointer = (type: string, x: number, y: number) => { const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }); Object.defineProperty(event, 'pointerId', { value: 1 }); Object.defineProperty(event, 'isPrimary', { value: true }); return event }
+    // A press and release in place opens nothing and writes nothing: the canvas still gets its click.
+    const still = pointer('pointerdown', 10, 200)
+    lead.dispatchEvent(still)
+    expect(still.defaultPrevented).toBe(false)
+    document.dispatchEvent(pointer('pointerup', 10, 200))
+    expect(root.style.display).toBe('')
+    expect(onPlace).not.toHaveBeenCalled()
+    // A press that travels picks the text up and drops it on the grid.
+    lead.dispatchEvent(pointer('pointerdown', 10, 200))
+    document.dispatchEvent(pointer('pointermove', 30, 200))
+    expect(root.style.display).toBe('grid')
+    document.dispatchEvent(pointer('pointermove', 610, 200))
+    document.dispatchEvent(pointer('pointerup', 610, 200))
+    expect(onPlace.mock.lastCall![0].lead).toEqual({ column: 7, span: 6, row: 3 })
+    // Text being typed in keeps the pointer for selecting words.
+    onPlace.mockClear()
+    lead.contentEditable = 'true'
+    lead.dispatchEvent(pointer('pointerdown', 10, 200))
+    document.dispatchEvent(pointer('pointermove', 610, 200))
+    document.dispatchEvent(pointer('pointerup', 610, 200))
+    expect(onPlace).not.toHaveBeenCalled()
+  })
+
+  it('reveals the handles while the element itself is hovered', () => {
+    const { section, root } = hero()
+    attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace: vi.fn(), focusKey: { current: null }, sectionId: 'hero' })
+    const title = document.querySelector<HTMLElement>('[data-el="title"]')!
+    const controls = section.querySelector<HTMLElement>('.we-layout-handles[data-element="title"]')!
+    title.dispatchEvent(new Event('pointerenter'))
+    expect(controls.dataset.hover).toBe('true')
+    title.dispatchEvent(new Event('pointerleave'))
+    expect(controls.dataset.hover).toBeUndefined()
+  })
 })

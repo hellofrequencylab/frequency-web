@@ -84,7 +84,7 @@ export function needsYou(
   }
 
   for (const plan of data.plans) {
-    if (plan.stage !== 'pencil' || !plan.hold || isInvitePending(plan, ownSpaceId)) continue
+    if (plan.stage !== 'pencil' || !plan.hold || plan.targetKind === 'client' || isInvitePending(plan, ownSpaceId)) continue
     const n = data.items.filter((i) => i.plan === plan.id && i.option).length
     if (isHoldLapsed(plan.hold, today)) {
       out.push({
@@ -114,7 +114,8 @@ export function needsYou(
   }
 
   for (const plan of data.plans) {
-    if (plan.stage !== 'production') continue
+    // A client Plan has nothing to publish (SCAN-1405): it never gets "ready to go live".
+    if (plan.stage !== 'production' || plan.targetKind === 'client') continue
     out.push({
       id: `pub-${plan.id}`,
       kind: 'publish',
