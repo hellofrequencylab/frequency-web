@@ -155,6 +155,9 @@ export default async function ThemeStudioPage() {
           <Link href="/admin/appearance/templates" className={buttonClasses('secondary', 'md')}>
             New World templates
           </Link>
+          <Link href="/admin/appearance/web-theme" className={buttonClasses('secondary', 'md')}>
+            New World web theme
+          </Link>
           <NewThemeLink />
         </span>
       }
