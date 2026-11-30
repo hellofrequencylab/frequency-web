@@ -32,6 +32,14 @@ describe('projectForPlayer', () => {
     expect(p.nextKey).toBeNull()
     expect(p.canClaim).toBe(false)
   })
+  it('keeps naming a skipped stop after a Passport is finished (FH-050S)', () => {
+    // A 2 of 3 Passport: finished after two stops, with one stop the player has not visited.
+    const passport = { ...draft, finishCount: 2 }
+    const p = projectForPlayer({ ...base, graph: draftToGraph(passport), content: publishRows(passport).missions, credits: [{ mission_key: 'stop-1' }, { mission_key: 'stop-2' }] })
+    expect(p.progress).toEqual({ done: 2, total: 3, finished: true })
+    expect(p.nextKey).toBe('stop-3')
+    expect(p.canClaim).toBe(true)
+  })
   it('gives the same answer for the same input on any device and carries the revision', () => {
     const a = projectForPlayer({ ...base, credits: [{ mission_key: 'stop-1' }] })
     const b = projectForPlayer({ ...base, credits: [{ mission_key: 'stop-1' }] })

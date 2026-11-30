@@ -3,7 +3,7 @@ import { audienceHref, audienceLinks, type CalendarAudience, type CalendarHome }
 
 // TEAM VIEW / PUBLIC VIEW (owner ruling 2026-10-29). Real links, so the row is a server component and
 // the switch is a page load. Drawn for a Space's admins only; the callers decide that.
-// On the Space's Calendar tab (`home="tab"`) the team side reads "Admin view" and stays on the tab.
+// On the Space's Calendar tab (`home="tab"`) the team side stays on the tab; it reads "Team view" in both.
 export function CalendarAudienceToggle({
   slug,
   audience,

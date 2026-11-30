@@ -243,6 +243,9 @@ function newWorldKitFunctionIds(s: Pick<Spec, 'tools' | 'groups' | 'events' | 'p
   return newWorldFunctionsFor(s.tools, has).map((f) => f.id)
 }
 
+/** The functions a live kit turns on, by id, in the one list's order: the function chips on /themes/new-world (BLD-214B). */
+export const newWorldKitFunctions = (niche: NewWorldKitNiche): string[] => newWorldKitFunctionIds(SPECS[niche])
+
 /** Home keeps a function's section only when the kit turns that function on (the design's Home: `ALWAYS.includes(id) || has(id)`),
  *  then renumbers the numbered sections so the count reads 01, 02, 03 with no gaps. */
 function cutToFunctions(blocks: Block[], on: readonly string[]): Block[] {

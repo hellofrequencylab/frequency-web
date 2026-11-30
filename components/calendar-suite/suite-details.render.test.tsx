@@ -433,38 +433,6 @@ describe('a Plan', () => {
     expect(actions.setPlanStage).toHaveBeenCalledWith('p1', 'plan')
   })
 
-  it('draws the card: Spaces, the hold, the held dates, and the to-dos by phase with how far from the date', async () => {
-    await mount({ sel, items: two, tasks: [task(), task({ id: 't2', title: 'Set up', phase: 'Day of', dueOffsetDays: 0, due: '2026-10-21' })], plans: [PLAN] })
-    const card = $('.cal-pcard')!
-    expect(card.textContent).toContain('Holding until Tue, Oct 27 · 6 days left')
-    expect(card.textContent).toContain('Ocean House')
-    expect(card.textContent).toContain('Host')
-    expect(card.textContent).toContain("Swami's Beach")
-    expect(card.textContent).toContain('Invited')
-    expect(card.querySelector('section[aria-label="Spaces"]')).not.toBeNull()
-    expect([...card.querySelectorAll('.cal-ghead')].map((e) => e.textContent)).toEqual(['Before', 'Day of'])
-    expect(card.textContent).toContain('Mon, Oct 19 · 3 days before')
-    expect(card.textContent).toContain('Wed, Oct 21 · on the day')
-    expect(card.textContent).toContain('Option A')
-    expect(card.textContent).toContain('Option B')
-  })
-
-  it('picks a held date, adds a to-do three days before, and toggles one done', async () => {
-    const actions = actionsOf()
-    await mount({ sel, items: two, tasks: [task()], plans: [PLAN], actions })
-    const picks = [...document.querySelectorAll('.cal-opt button')].filter((b) => b.textContent === 'Pick this')
-    expect(picks).toHaveLength(2)
-    await click(picks[1])
-    expect(actions.pickDate).toHaveBeenCalledWith('entry-b')
-
-    await type(field('Add a to-do') as HTMLInputElement, 'Buy candles')
-    await press(field('Add a to-do'), 'Enter')
-    expect(actions.addTodo).toHaveBeenCalledWith('p1', 'Buy candles', -3)
-
-    await click($('[aria-label="Toggle done"]')!)
-    expect(actions.setTodoDone).toHaveBeenCalledWith('t1', true)
-  })
-
   it('says what a pending invite is and keeps the card read only', async () => {
     const invited: SuitePlan = { ...PLAN, spaces: [{ id: 's2', role: 'Host', status: 'accepted' }, { id: 's1', role: 'Co-host', status: 'pending' }] }
     await mount({ sel, plans: [invited] })

@@ -1,0 +1,20 @@
+{
+  "id": "HYG-255",
+  "title": "A runner-side crash in the commits-only history fetch still turned main red, because the retry repeats the same local repack",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/ci.yml",
+    "ref": "Sweep 2026-11-29 (thread 'Double check nothing is left'): ci runs 46304484233, 46305912252, 46308695563, 46309864135 on main"
+  },
+  "detail": "FOUND 2026-11-29: four pushes to main between 20:05Z and 21:02Z failed ci in 'Fetch base history for check:shipped-ids', all three HYG-248 retries included, and check:shipped-ids then read one commit and failed its floors. Lint, typecheck and tests passed on every one. The log reads 'error: pack-objects died of signal 6 / fatal: could not finish pack-objects to repack local links / fatal: index-pack failed'. That is the runner's own index-pack: a --filter=tree:0 (promisor) fetch into the depth-1 checkout has to repack the checkout's ordinary objects that the fetched commits point at, and that local repack aborts. HYG-248 read it as the remote and retried in place, which repeats the same repack. FIX: when the in-place fetch fails three times, the step runs the same commits-only fetch (same --shallow-since, same refspecs, same auth header) into a fresh bare repository under RUNNER_TEMP, which has no local objects to repack, then the checkout borrows those commits through objects/info/alternates, takes the base ref, merges the shallow boundary and keeps the promisor settings so missing trees still fetch on demand. The fallback prints a warning annotation and a step-summary line, and the step still fails when the fallback fails too. Checked locally on a depth-1 clone of main with every in-place fetch forced to fail: HEAD and origin/main reach 3240 commits and check:shipped-ids reads 3239 commits since the seed, green.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/HYG-255.mjs",
+    "note": "Runs the real ci.yml step against a local origin with every in-place git fetch forced to fail; fails unless the checkout then reaches all 24 fixture commits and the step summary says the fallback fired."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}
