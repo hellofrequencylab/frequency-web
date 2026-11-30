@@ -1,12 +1,12 @@
 import { Suspense } from 'react'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
-import { listSpaceAvailability, listSpaceServiceTypes, getSpaceSchedule, resolveBookingZone } from '@/lib/spaces/booking'
+import { listSpaceAvailability, listSpaceServiceTypes, getSpaceSchedule, getServiceHostsForEditor, resolveBookingZone } from '@/lib/spaces/booking'
 import { BookingAvailabilityForm } from '@/modules/booking'
 import { BookingAvailabilitySummary } from '@/modules/booking'
 import { BookingServiceTypesForm } from '@/modules/booking'
 import { BookingScheduleForm } from '@/modules/booking'
-import { BookingFollowUpForm } from '@/modules/booking'
+import { BookingFollowUpForm, BookingServiceHostsForm } from '@/modules/booking'
 import { readFollowUpSettings } from '@/lib/spaces/booking-follow-up'
 import { BookingOwnerList } from '@/modules/booking'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
@@ -56,10 +56,11 @@ export async function AvailabilitySection({
     )
   }
 
-  const [windows, services, schedule] = await Promise.all([
+  const [windows, services, schedule, hosts] = await Promise.all([
     listSpaceAvailability(space.id),
     listSpaceServiceTypes(space.id),
     getSpaceSchedule(space.id),
+    getServiceHostsForEditor(space.id),
   ])
   // Seed the timezone from the schedule (P2) or the saved windows, else a sensible default.
   // BOOK-001: never seed UTC or a value the runtime cannot read. The Space's own calendar zone is the
@@ -86,6 +87,26 @@ export async function AvailabilitySection({
           <BookingServiceTypesForm spaceId={space.id} slug={space.slug} initialServices={services} />
         </fieldset>
       </section>
+
+      {/* WHO TAKES EACH SERVICE (BOOK-019). Shown once there is a saved service and more than one person
+          on the team: with one person there is nobody to share a service with. */}
+      {services.length > 0 && hosts.team.length > 1 ? (
+        <section>
+          <SectionHeader title="Who takes each service" />
+          <p className="-mt-2 mb-4 text-body-sm text-muted">
+            Pick the teammates who can take a service. By turns, each booking goes to one of them and two
+            people can be booked at the same time. Together, everyone picked attends each booking.
+          </p>
+          <fieldset disabled={staffViewing} className="contents">
+            <BookingServiceHostsForm
+              spaceId={space.id}
+              services={services.map((s) => ({ id: s.id, name: s.name }))}
+              team={hosts.team}
+              initial={hosts.byService}
+            />
+          </fieldset>
+        </section>
+      ) : null}
 
       {/* A disabled fieldset renders the editor READ-ONLY for a staff preview (it natively disables
           every nested control in the form). `display: contents` keeps it out of the layout box. */}

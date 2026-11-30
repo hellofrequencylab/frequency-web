@@ -40,6 +40,7 @@ import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/co
 import { blockingRange, type EntryRow } from '@/lib/calendar/entries'
 import { expandPencilSeries, seriesRule } from '@/lib/calendar/pencil-series'
 import { eventInstant, isValidTimeZone, HOME_TZ } from '@/lib/time/zone'
+import { bookedByTurns, cleanHostIds, cleanHostMode, freeHosts, hostsByTurn, rangesForHost, type HostMode, type HostedRange, type ServiceHosts } from '@/lib/spaces/booking-hosts'
 
 /** SCAN-715: how long a hold-first Checkout stays open. Stripe's minimum (30 minutes), the same
  *  window the ticket rail holds a seat; an abandoned session frees its slot through the
@@ -167,6 +168,9 @@ export interface SlotGenOptions {
   maxBookingsPerDay?: number | null
   /** BOOK-016: the start instants of the bookings the daily cap counts (bookings only, never calendar blocks). */
   bookingStartsMs?: readonly number[]
+  /** BOOK-019: for a service booked by turns, what keeps each host busy (one list per host). A slot is
+   *  blocked only when EVERY host is busy for it. When set, `bookedRanges` is not read. */
+  hostRanges?: ReadonlyArray<ReadonlyArray<{ startMs: number; endMs: number }>>
 }
 
 /** The start-time steps the Scheduling rules form offers (BOOK-016), in minutes. */
@@ -246,6 +250,8 @@ export interface SpaceBooking {
   past: boolean
   /** BOOK-012: the owner marked this past booking as a no-show. */
   noShow: boolean
+  /** BOOK-019: the team member a by-turns booking was given to. Null when the booking has no host. */
+  hostName: string | null
 }
 
 /** BOOK-012: how far back the owner's list shows past sessions. */
@@ -468,16 +474,16 @@ function candidateSlots(
 /** Whether a candidate [startMs, endMs) is blocked by a buffered booking (P2). Reserves each booked
  *  interval widened by the buffers and blocks the candidate if it overlaps any. No-op with no ranges. */
 function bufferConflict(startMs: number, endMs: number, opts?: SlotGenOptions): boolean {
-  const ranges = opts?.bookedRanges
-  if (!ranges || ranges.length === 0) return false
   const before = Math.max(0, opts?.bufferBeforeMinutes ?? 0) * 60000
   const after = Math.max(0, opts?.bufferAfterMinutes ?? 0) * 60000
-  for (const r of ranges) {
-    const reservedStart = r.startMs - before
-    const reservedEnd = r.endMs + after
-    if (startMs < reservedEnd && endMs > reservedStart) return true
-  }
-  return false
+  const blockedBy = (ranges: ReadonlyArray<{ startMs: number; endMs: number }>) =>
+    ranges.some((r) => startMs < r.endMs + after && endMs > r.startMs - before)
+  // BOOK-019: booked by turns, a time is gone only when every host is busy for it.
+  const perHost = opts?.hostRanges
+  if (perHost && perHost.length > 0) return perHost.every(blockedBy)
+  const ranges = opts?.bookedRanges
+  if (!ranges || ranges.length === 0) return false
+  return blockedBy(ranges)
 }
 
 /**
@@ -624,6 +630,8 @@ type BookingRow = {
   guest_confirm_expires_at?: string | null
   guest_confirmed_at?: string | null
   guest_opt_in?: boolean | null
+  /** BOOK-019: the host a by-turns booking was given to. Absent before its migration is applied. */
+  host_profile_id?: string | null
 }
 
 type AvailabilityQuery = {
@@ -733,6 +741,8 @@ const BOOKING_COLS_GUEST = `${BOOKING_COLS_P3}, guest_name, guest_email`
 // SCAN-834: the guest hold columns. Read first where a hold matters, with the earlier reads as fallbacks,
 // so a database without the 20270346008300 migration keeps reading exactly as before.
 const BOOKING_COLS_HOLD = `${BOOKING_COLS_GUEST}, guest_confirm_token, guest_confirm_expires_at, guest_confirmed_at, guest_opt_in`
+// BOOK-019: the host column. Read first where it matters; a database without it reads exactly as before.
+const BOOKING_COLS_HOST = `${BOOKING_COLS_HOLD}, host_profile_id`
 const SERVICE_TYPE_COLS = 'id, space_id, name, description, duration_minutes, price_cents, active, sort_order, product_id'
 const SERVICE_TYPE_COLS_P3 = `${SERVICE_TYPE_COLS}, questions`
 // BOOK-010: the location columns. Read first, with the P3 and base reads as fallbacks, so a database
@@ -897,6 +907,69 @@ async function resolveService(
   if (!serviceTypeId) return null
   const services = await readServiceTypes(spaceId, { activeOnly: true })
   return services.find((s) => s.id === serviceTypeId) ?? null
+}
+
+// ── BOOK-019: service hosts ─────────────────────────────────────────────────────────────────────
+
+type HostRow = { service_type_id: string; profile_id: string; sort_order: number }
+type HostQuery = {
+  select: (cols: string) => HostQuery
+  eq: (col: string, val: string) => HostQuery
+  order: (col: string, opts: { ascending: boolean }) => HostQuery
+  delete: () => HostQuery
+  insert: (rows: Record<string, unknown>[]) => Promise<{ error: unknown }>
+  then: (resolve: (r: { data: HostRow[] | null; error: unknown }) => unknown) => Promise<unknown>
+}
+function hostsTable(): HostQuery {
+  const db = createAdminClient() as unknown as { from: (t: string) => HostQuery }
+  return db.from('space_service_type_hosts')
+}
+
+/** Every service's hosts and mode for a Space (service-role; FAIL-SAFE to an empty map, so a database
+ *  without the BOOK-019 migration reads as "no hosts" and booking runs exactly as before). A service
+ *  appears only when it has a mode AND at least one host. */
+async function readAllServiceHosts(spaceId: string): Promise<Map<string, ServiceHosts>> {
+  const out = new Map<string, ServiceHosts>()
+  try {
+    const [modes, hosts] = await Promise.all([
+      serviceTypesTable().select('id, host_mode').eq('space_id', spaceId) as unknown as Promise<{
+        data: { id: string; host_mode: unknown }[] | null
+        error: unknown
+      }>,
+      hostsTable().select('service_type_id, profile_id, sort_order').eq('space_id', spaceId).order('sort_order', { ascending: true }) as unknown as Promise<{
+        data: HostRow[] | null
+        error: unknown
+      }>,
+    ])
+    if (modes.error || hosts.error || !modes.data || !hosts.data) return out
+    for (const m of modes.data) {
+      const mode = cleanHostMode(m.host_mode)
+      if (!mode) continue
+      const hostIds = hosts.data.filter((h) => h.service_type_id === m.id).map((h) => h.profile_id)
+      if (hostIds.length > 0) out.set(m.id, { mode, hostIds })
+    }
+  } catch {
+    /* no hosts table yet: no hosts */
+  }
+  return out
+}
+
+/** One service's hosts, or null when it has none. */
+async function readServiceHosts(spaceId: string, serviceTypeId: string | null | undefined): Promise<ServiceHosts | null> {
+  if (!serviceTypeId) return null
+  return (await readAllServiceHosts(spaceId)).get(serviceTypeId) ?? null
+}
+
+/** Live bookings and calendar blocks as host-aware ranges (a calendar block has no host: it keeps everyone busy). */
+function hostedRanges(booked: BookingRow[], calendarBlocks: ReadonlyArray<{ startMs: number; endMs: number }>): HostedRange[] {
+  return [
+    ...booked.map((b) => ({
+      startMs: new Date(b.starts_at).getTime(),
+      endMs: new Date(b.ends_at).getTime(),
+      hostId: b.host_profile_id ?? null,
+    })),
+    ...calendarBlocks.map((c) => ({ ...c, hostId: null })),
+  ]
 }
 
 // ── P2: availability schedules (buffers / notice / window / overrides / timezone) ────────────────
@@ -1103,6 +1176,7 @@ function buildSlotContext(
   service: Pick<ServiceType, 'durationMinutes' | 'minNoticeMinutes' | 'bookingWindowDays'> | null,
   bookedRanges: ReadonlyArray<{ startMs: number; endMs: number }>,
   bookingStartsMs: readonly number[],
+  hostRanges?: ReadonlyArray<ReadonlyArray<{ startMs: number; endMs: number }>>,
 ): { windows: AvailabilityWindow[]; horizonDays: number; opts: SlotGenOptions; timezone: string } {
   const tz = schedule.timezone ?? windows[0]?.timezone ?? 'UTC'
   // When the schedule sets a timezone, it is authoritative (P2 moves tz off the window), so slice every
@@ -1120,6 +1194,7 @@ function buildSlotContext(
     startIncrementMinutes: schedule.startIncrementMinutes,
     maxBookingsPerDay: schedule.maxBookingsPerDay,
     bookingStartsMs,
+    ...(hostRanges ? { hostRanges } : {}),
   }
   return { windows: effWindows, horizonDays: service?.bookingWindowDays ?? schedule.bookingWindowDays, opts, timezone: tz }
 }
@@ -1127,7 +1202,7 @@ function buildSlotContext(
 /** The confirmed bookings of a Space at/after `fromISO` (service-role; FAIL-SAFE to []). Tries the P3
  *  read (with answers, for the owner calendar); falls back to base columns when that column is absent. */
 async function readConfirmedBookings(spaceId: string, fromISO: string): Promise<BookingRow[]> {
-  for (const cols of [BOOKING_COLS_GUEST, BOOKING_COLS_P3]) {
+  for (const cols of [`${BOOKING_COLS_GUEST}, host_profile_id`, BOOKING_COLS_GUEST, BOOKING_COLS_P3]) {
     try {
       const ext = await bookingsTable()
         .select(cols)
@@ -1172,7 +1247,7 @@ async function readBlockingBookings(spaceId: string, nowISO: string): Promise<Bo
   const fromISO = new Date((Number.isFinite(nowMs) ? nowMs : Date.now()) - MAX_BUFFER_MINUTES * 60000).toISOString()
   // SCAN-834: a website guest's hold blocks its slot only until it expires. Read the hold columns first
   // so an expired, not-yet-released hold drops out here; pre-migration the base read blocks as before.
-  for (const cols of [BOOKING_COLS_HOLD, BOOKING_COLS]) {
+  for (const cols of [BOOKING_COLS_HOST, BOOKING_COLS_HOLD, BOOKING_COLS]) {
     try {
       const { data, error } = await bookingsTable()
         .select(cols)
@@ -1469,8 +1544,14 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
       })),
       ...calendarBlocks,
     ]
-    const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, bookedRanges, [...bookedMs])
-    return generateOpenSlots(ctx.windows, bookedMs, now, ctx.horizonDays, ctx.opts)
+    // BOOK-019: booked by turns, a time stays open until every host is busy, so the per-host lists
+    // replace both the exact-start set and the one shared list.
+    const hosts = await readServiceHosts(spaceId, service?.id)
+    const perHost = bookedByTurns(hosts)
+      ? hosts.hostIds.map((hostId) => rangesForHost(hostedRanges(booked, calendarBlocks), hostId))
+      : undefined
+    const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, bookedRanges, [...bookedMs], perHost)
+    return generateOpenSlots(ctx.windows, perHost ? new Set<number>() : bookedMs, now, ctx.horizonDays, ctx.opts)
   } catch {
     return []
   }
@@ -1723,6 +1804,87 @@ export async function setSpaceServiceTypes(
     return fail('Could not save your services. Try again.')
   }
   // The website's Book page reads services and windows (LIVE-835): refresh the cached site.
+  await refreshSiteSoft(space.slug)
+  return ok()
+}
+
+// ── BOOK-019: who takes each service ────────────────────────────────────────────────────────────
+
+/** What the hosts editor reads: the team, and each service's hosts and mode. */
+interface ServiceHostsForEditor {
+  team: { id: string; name: string }[]
+  byService: Record<string, ServiceHosts>
+}
+
+/** The Space's team, as hosts are picked from it. Loaded on demand: the inbox module is heavy and only
+ *  the hosts editor needs it, never the slot reads. */
+async function readSpaceTeam(spaceId: string, ownerProfileId: string | null): Promise<{ id: string; name: string }[]> {
+  const { listSpaceAssignableAgents } = await import('@/lib/comms/workspace')
+  return listSpaceAssignableAgents(spaceId, ownerProfileId)
+}
+
+/** The team and every service's hosts, as the OWNER editor reads them (canEditProfile OR janitor preview).
+ *  FAIL-SAFE to an empty team, which hides the editor. The team is the owner plus the active editors,
+ *  moderators and admins: the same people a conversation can be assigned to. */
+export async function getServiceHostsForEditor(spaceId: string): Promise<ServiceHostsForEditor> {
+  const empty: ServiceHostsForEditor = { team: [], byService: {} }
+  const caller = await getCallerProfile()
+  const space = await getSpaceById(spaceId)
+  if (!space) return empty
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return empty
+  const [team, hosts] = await Promise.all([
+    readSpaceTeam(space.id, space.ownerProfileId ?? null),
+    readAllServiceHosts(space.id),
+  ])
+  return { team, byService: Object.fromEntries(hosts) }
+}
+
+/**
+ * Set who takes one service, and how (owner / admin / editor, gated on canEditProfile and the
+ * availability function, like every booking setting). Only people on the Space's team can be hosts.
+ * An empty list clears the hosts and the mode: the service is booked one at a time again. Bookings
+ * already given to a host keep that host. Returns ActionResult; fail-closed on permission.
+ */
+export async function setServiceHosts(
+  spaceId: string,
+  serviceTypeId: string,
+  input: { hostIds: string[]; mode: HostMode },
+): Promise<ActionResult> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to set who takes a service.')
+
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('Space not found.')
+
+  const caps = await getSpaceCapabilities(space, profileId)
+  if (!caps.canEditProfile) return fail('You do not have permission to set services for this space.')
+  if (!spaceFunctionAccess(space, 'availability', caps.role))
+    return fail('Availability is not turned on for this space, or your role cannot use it.')
+
+  // The service must be this Space's own: the write below is service-role.
+  const services = await readServiceTypes(spaceId, { activeOnly: false })
+  if (!services.some((s) => s.id === serviceTypeId)) return fail('That service no longer exists.')
+
+  const team = await readSpaceTeam(space.id, space.ownerProfileId ?? null)
+  const hostIds = cleanHostIds(input?.hostIds, new Set(team.map((t) => t.id)))
+  const mode = hostIds.length > 0 ? (cleanHostMode(input?.mode) ?? 'turns') : null
+  const failed = (r: unknown) => Boolean((r as { error?: unknown }).error)
+
+  try {
+    const cleared = await hostsTable().delete().eq('space_id', spaceId).eq('service_type_id', serviceTypeId)
+    if (failed(cleared)) return fail('Could not save who takes this service. Try again.')
+    if (hostIds.length > 0) {
+      const added = await hostsTable().insert(
+        hostIds.map((id, i) => ({ space_id: spaceId, service_type_id: serviceTypeId, profile_id: id, sort_order: i })),
+      )
+      if (failed(added)) return fail('Could not save who takes this service. Try again.')
+    }
+    const moded = await serviceTypesTable().update({ host_mode: mode }).eq('id', serviceTypeId).eq('space_id', spaceId)
+    if (failed(moded)) return fail('Could not save who takes this service. Try again.')
+  } catch {
+    return fail('Could not save who takes this service. Try again.')
+  }
   await refreshSiteSoft(space.slug)
   return ok()
 }
@@ -2189,6 +2351,8 @@ interface PlacedBooking {
   startsAt: string
   endsAt: string
   serviceName: string | null
+  /** BOOK-019: the host a by-turns booking was given to (told about it beside the owner). */
+  hostProfileId?: string | null
 }
 
 /** BOOK-009: the booker's browser zone, kept only when it is a real IANA zone (at most 64 characters),
@@ -2264,6 +2428,9 @@ export async function validateAndPlaceBooking(params: {
     })),
     ...calendarBlocks,
   ]
+  // BOOK-019: a service booked by turns is judged host by host; anything else is judged as one calendar.
+  const hosts = await readServiceHosts(spaceId, service?.id)
+  const hosted = hostedRanges(booked, calendarBlocks)
   const ctx = buildSlotContext(
     scoped,
     context.schedule,
@@ -2271,15 +2438,27 @@ export async function validateAndPlaceBooking(params: {
     service,
     bookedRanges,
     booked.map((b) => new Date(b.starts_at).getTime()),
+    bookedByTurns(hosts) ? hosts.hostIds.map((hostId) => rangesForHost(hosted, hostId)) : undefined,
   )
 
   const slotMinutes = slotLengthAt(ctx.windows, startsAt.getTime(), now, ctx.horizonDays, ctx.opts)
   if (slotMinutes == null) return { ok: false, error: 'That time is no longer available. Pick another.' }
 
-  if (booked.some((b) => new Date(b.starts_at).getTime() === startsAt.getTime()))
-    return { ok: false, error: 'That time was just taken. Pick another.' }
-  if (bufferConflict(startsAt.getTime(), startsAt.getTime() + slotMinutes * 60000, ctx.opts))
-    return { ok: false, error: 'That time is too close to another booking. Pick another.' }
+  // The hosts to try, in turn order. [null] is the one-calendar path: a booking with no host.
+  let hostOrder: (string | null)[] = [null]
+  if (bookedByTurns(hosts)) {
+    const free = freeHosts(hosts, startsAt.getTime(), startsAt.getTime() + slotMinutes * 60000, hosted, {
+      beforeMinutes: context.schedule.bufferBeforeMinutes,
+      afterMinutes: context.schedule.bufferAfterMinutes,
+    })
+    if (free.length === 0) return { ok: false, error: 'That time was just taken. Pick another.' }
+    hostOrder = hostsByTurn(free, hosts, hosted, now.getTime())
+  } else {
+    if (booked.some((b) => new Date(b.starts_at).getTime() === startsAt.getTime()))
+      return { ok: false, error: 'That time was just taken. Pick another.' }
+    if (bufferConflict(startsAt.getTime(), startsAt.getTime() + slotMinutes * 60000, ctx.opts))
+      return { ok: false, error: 'That time is too close to another booking. Pick another.' }
+  }
 
   // P3: validate answers against the service's questions (required ones must be filled).
   const cleanAnswers = cleanAnswers_(service?.questions ?? [], params.answers)
@@ -2330,28 +2509,34 @@ export async function validateAndPlaceBooking(params: {
   }
 
   try {
-    let res = await bookingsTable()
-      .insert([{ ...baseRow, ...optional, ...(zone ? { booker_time_zone: zone } : {}) }])
-      .select(BOOKING_COLS)
-      .maybeSingle()
-    if (res.error && zone) {
-      res = await bookingsTable().insert([{ ...baseRow, ...optional }]).select(BOOKING_COLS).maybeSingle()
+    // BOOK-019: by turns, each free host is tried in order. The database lock refuses a host who was
+    // booked in the same instant by someone else, and the next host is tried. A host's id rides the base
+    // row: a by-turns booking must fail on a database without the column, never land with no host.
+    for (const hostId of hostOrder) {
+      const row = hostId ? { ...baseRow, host_profile_id: hostId } : baseRow
+      let res = await bookingsTable()
+        .insert([{ ...row, ...optional, ...(zone ? { booker_time_zone: zone } : {}) }])
+        .select(BOOKING_COLS)
+        .maybeSingle()
+      if (res.error && zone) {
+        res = await bookingsTable().insert([{ ...row, ...optional }]).select(BOOKING_COLS).maybeSingle()
+      }
+      if (res.error && hasOptional) {
+        // Likely a missing P3 column (or a duplicate; a duplicate retry fails again -> friendly message).
+        res = await bookingsTable().insert([row]).select(BOOKING_COLS).maybeSingle()
+      }
+      if (res.error || !res.data) continue
+      return {
+        ok: true,
+        bookingId: res.data.id,
+        booker,
+        startsAt: res.data.starts_at,
+        endsAt: res.data.ends_at,
+        serviceName: service?.name ?? null,
+        hostProfileId: hostId,
+      }
     }
-    if (res.error && hasOptional) {
-      // Likely a missing P3 column (or a duplicate; a duplicate retry fails again -> friendly message).
-      res = await bookingsTable().insert([baseRow]).select(BOOKING_COLS).maybeSingle()
-    }
-    if (res.error || !res.data) {
-      return { ok: false, error: 'That time was just taken. Pick another.' }
-    }
-    return {
-      ok: true,
-      bookingId: res.data.id,
-      booker,
-      startsAt: res.data.starts_at,
-      endsAt: res.data.ends_at,
-      serviceName: service?.name ?? null,
-    }
+    return { ok: false, error: 'That time was just taken. Pick another.' }
   } catch {
     return { ok: false, error: 'Could not book that time. Try again.' }
   }
@@ -2428,6 +2613,7 @@ export async function afterBookingPlaced(
     startsAt: placed.startsAt,
     endsAt: placed.endsAt,
     serviceName: placed.serviceName,
+    hostProfileId: placed.hostProfileId ?? null,
   })
   await scheduleBookingReminder(placed.bookingId, placed.startsAt)
   // BOOK-020: thanks, a book-again link and a review ask, a couple of hours after the session ends.
@@ -3090,7 +3276,7 @@ export async function listSpaceBookings(spaceId: string): Promise<SpaceBooking[]
 
     // Batch-resolve member display names (one query for all member bookers). A guest booking from the
     // website (LIVE-835) has no profile: it shows the name and email the guest gave.
-    const ids = [...new Set(rows.flatMap((r) => (r.member_profile_id ? [r.member_profile_id] : [])))]
+    const ids = [...new Set(rows.flatMap((r) => [r.member_profile_id, r.host_profile_id].filter((id): id is string => !!id)))]
     const pastIds = rows.filter((r) => r.starts_at < nowISO).map((r) => r.id)
     const [names, services, noShows] = await Promise.all([
       readMemberNames(ids),
@@ -3115,6 +3301,7 @@ export async function listSpaceBookings(spaceId: string): Promise<SpaceBooking[]
       serviceName: r.service_type_id ? (serviceNames.get(r.service_type_id) ?? null) : null,
       past: r.starts_at < nowISO,
       noShow: noShows.has(r.id),
+      hostName: r.host_profile_id ? (names.get(r.host_profile_id) ?? 'A teammate') : null,
     }))
   } catch {
     return []

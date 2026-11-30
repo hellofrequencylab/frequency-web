@@ -64,6 +64,7 @@ export async function BookingOwnerList({ spaceId }: { spaceId: string }) {
         <p className="text-meta text-muted">
           {b.serviceName ? `${b.serviceName} · ` : ''}
           {whenFmt.format(new Date(b.startsAt))} ({tzLabel})
+          {b.hostName ? ` · with ${b.hostName}` : ''}
         </p>
         {b.note && <p className="mt-1 line-clamp-2 text-meta text-subtle">{b.note}</p>}
         {b.answers.length > 0 && (
