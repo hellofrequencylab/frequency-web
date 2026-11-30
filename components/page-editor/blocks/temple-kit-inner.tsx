@@ -58,10 +58,10 @@ function HeroBlock({ p, pad, vis }: { p: Props; pad?: string; vis?: string }) {
     <section data-tki="hero" className={cls('tki-hero', tall && 'tki-hero--tall', !src && 'tki-hero--bare', pad, vis)}>
       {src && <div className="tki-hero-media" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} role="img" aria-label={str(p.alt)} />}
       <div className="tki-hero-veil" aria-hidden="true" />
-      <div className="tki-hero-copy">
-        {str(p.eyebrow) && <div className="tki-eyebrow tki-eyebrow--on-media">{str(p.eyebrow)}</div>}
-        <h1 className="tki-hero-title"><InlineText text={str(p.title)} /></h1>
-        {str(p.lead) && <p className="tki-hero-lead">{str(p.lead)}</p>}
+      <div className="tki-hero-copy" data-el-root>
+        {str(p.eyebrow) && <div className="tki-eyebrow tki-eyebrow--on-media" data-el="eyebrow">{str(p.eyebrow)}</div>}
+        <h1 className="tki-hero-title" data-el="title"><InlineText text={str(p.title)} /></h1>
+        {str(p.lead) && <p className="tki-hero-lead" data-el="lead">{str(p.lead)}</p>}
       </div>
     </section>
   )
@@ -73,21 +73,21 @@ function StoryBlock({ p, pad, vis }: { p: Props; pad?: string; vis?: string }) {
   const src = img(p.image)
   const paras = lines(p.body)
   return (
-    <section data-tki="story" className={cls('tki-section tki-story', pad, vis)}>
-      <div className="tki-story-head">
-        <div className="tki-eyebrow">
+    <section data-tki="story" className={cls('tki-section tki-story', pad, vis)} data-el-root>
+      <div className="tki-story-head" data-el-group>
+        <div className="tki-eyebrow" data-el="eyebrow">
           {str(p.index) && <span className="tki-index">{str(p.index)}</span>}
           {str(p.eyebrow)}
         </div>
-        <h2 className="tki-title"><InlineText text={str(p.title)} /></h2>
+        <h2 className="tki-title" data-el="title"><InlineText text={str(p.title)} /></h2>
         {(src || str(p.caption)) && (
-          <figure className="tki-arch">
+          <figure className="tki-arch" data-el="image">
             <div className="tki-arch-frame">{src && <div className="tki-arch-img" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} role="img" aria-label={str(p.alt)} />}</div>
             {str(p.caption) && <figcaption>{str(p.caption)}</figcaption>}
           </figure>
         )}
       </div>
-      <div className="tki-prose">
+      <div className="tki-prose" data-el="body">
         {paras.map((t, i) => (
           <p key={i} className={i === 0 ? 'tki-prose-first' : undefined}>{t}</p>
         ))}
@@ -102,9 +102,9 @@ function TeamBlock({ p, pad, vis }: { p: Props; pad?: string; vis?: string }) {
   const people = arr(p.people).map((x) => ({ name: str(x.name), line: str(x.line), photo: img(x.photo) })).filter((x) => x.name)
   if (people.length === 0) return null
   return (
-    <section data-tki="team" className={cls('tki-section tki-team', pad, vis)}>
-      <div className="tki-ornament"><span>{str(p.label)}</span></div>
-      <ul className="tki-people">
+    <section data-tki="team" className={cls('tki-section tki-team', pad, vis)} data-el-root>
+      <div className="tki-ornament" data-el="label"><span>{str(p.label)}</span></div>
+      <ul className="tki-people" data-el="people">
         {people.map((x, i) => (
           <li key={i} className="tki-person">
             <span className="tki-avatar" aria-hidden="true">{x.photo ? <span style={{ backgroundImage: `url(${JSON.stringify(x.photo)})` }} /> : initials(x.name)}</span>
@@ -126,9 +126,9 @@ function StatsBlock({ p, pad, vis }: { p: Props; pad?: string; vis?: string }) {
   const stats = arr(p.stats).map((x) => ({ value: str(x.value), label: str(x.label) })).filter((x) => x.value)
   if (stats.length === 0) return null
   return (
-    <section data-tki="stats" className={cls('tki-stats', pad, vis)}>
-      <div className={cls('tki-stats-media', !src && 'tki-bare')} style={src ? { backgroundImage: `url(${JSON.stringify(src)})` } : undefined} role={src ? 'img' : undefined} aria-label={src ? str(p.alt) : undefined} />
-      <dl className="tki-stats-grid">
+    <section data-tki="stats" className={cls('tki-stats', pad, vis)} data-el-root>
+      <div data-el="image" className={cls('tki-stats-media', !src && 'tki-bare')} style={src ? { backgroundImage: `url(${JSON.stringify(src)})` } : undefined} role={src ? 'img' : undefined} aria-label={src ? str(p.alt) : undefined} />
+      <dl className="tki-stats-grid" data-el="stats">
         {stats.map((x, i) => (
           <div key={i}>
             <dt className="tki-stat-value">{x.value}</dt>
@@ -148,27 +148,27 @@ function ServiceBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props; p
   const to = str(p.ctaLabel) ? hrefOf(str(p.ctaHref), metadata) : null
   const points = lines(p.points)
   return (
-    <section data-tki="service" className={cls('tki-service', flip && 'tki-service--flip', pad, vis)}>
-      <div className={cls('tki-service-media', !src && 'tki-bare')} style={src ? { backgroundImage: `url(${JSON.stringify(src)})` } : undefined} role={src ? 'img' : undefined} aria-label={src ? str(p.alt) : undefined} />
-      <div className="tki-service-copy">
-        <span className="tki-sigil">{SIGILS[str(p.sigil)] ?? SIGILS.circle}</span>
-        <div className="tki-eyebrow">
+    <section data-tki="service" className={cls('tki-service', flip && 'tki-service--flip', pad, vis)} data-el-root>
+      <div data-el="image" className={cls('tki-service-media', !src && 'tki-bare')} style={src ? { backgroundImage: `url(${JSON.stringify(src)})` } : undefined} role={src ? 'img' : undefined} aria-label={src ? str(p.alt) : undefined} />
+      <div className="tki-service-copy" data-el-group>
+        <span className="tki-sigil" data-el="sigil">{SIGILS[str(p.sigil)] ?? SIGILS.circle}</span>
+        <div className="tki-eyebrow" data-el="eyebrow">
           {str(p.index) && <span className="tki-index">{str(p.index)}</span>}
           {str(p.eyebrow)}
         </div>
-        <h2 className="tki-service-title">{str(p.title)}</h2>
-        {str(p.lead) && <p className="tki-service-lead">{str(p.lead)}</p>}
+        <h2 className="tki-service-title" data-el="title">{str(p.title)}</h2>
+        {str(p.lead) && <p className="tki-service-lead" data-el="lead">{str(p.lead)}</p>}
         {points.length > 0 && (
-          <ul className="tki-points">
+          <ul className="tki-points" data-el="points">
             {points.map((t, i) => (
               <li key={i}><Mark d={MARKS.check} />{t}</li>
             ))}
           </ul>
         )}
         {(to || str(p.note)) && (
-          <div className="tki-service-foot">
-            {to && <a className="hs-btn hs-btn-primary" href={to}>{str(p.ctaLabel)}</a>}
-            {str(p.note) && <span className="tki-note">{str(p.note)}</span>}
+          <div className="tki-service-foot" data-el-group>
+            {to && <a className="hs-btn hs-btn-primary" href={to} data-el="ctaLabel">{str(p.ctaLabel)}</a>}
+            {str(p.note) && <span className="tki-note" data-el="note">{str(p.note)}</span>}
           </div>
         )}
       </div>
@@ -188,12 +188,12 @@ function ContactBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props; p
     <section data-tki="contact" className={cls('tki-contact', !src && 'tki-contact--bare', pad, vis)}>
       <div className="tki-contact-media" style={src ? { backgroundImage: `url(${JSON.stringify(src)})` } : undefined} role={src ? 'img' : undefined} aria-label={src ? str(p.alt) : undefined}>
         <div className="tki-hero-veil" aria-hidden="true" />
-        <div className="tki-contact-copy">
-          <h1 className="tki-hero-title"><InlineText text={str(p.title)} /></h1>
+        <div className="tki-contact-copy" data-el-root>
+          <h1 className="tki-hero-title" data-el="title"><InlineText text={str(p.title)} /></h1>
           {(email || place) && (
-            <ul className="tki-contact-lines">
-              {email && <li><Mark d={MARKS.mail} />{email}</li>}
-              {place && <li><Mark d={MARKS.pin} />{place}</li>}
+            <ul className="tki-contact-lines" data-el-group>
+              {email && <li data-el="email"><Mark d={MARKS.mail} />{email}</li>}
+              {place && <li data-el="place"><Mark d={MARKS.pin} />{place}</li>}
             </ul>
           )}
         </div>
@@ -213,9 +213,9 @@ function FaqBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props; pad?:
   const items = live.length ? live : arr(p.items).map((f) => ({ q: str(f.q), a: str(f.a) })).filter((f) => f.q && f.a)
   if (items.length === 0) return null
   return (
-    <section data-tki="faq" className={cls('tki-section tki-faq', pad, vis)}>
-      <h2 className="tki-title"><InlineText text={str(p.title)} /></h2>
-      <div className="tki-faq-list">
+    <section data-tki="faq" className={cls('tki-section tki-faq', pad, vis)} data-el-root>
+      <h2 className="tki-title" data-el="title"><InlineText text={str(p.title)} /></h2>
+      <div className="tki-faq-list" data-el="items">
         {items.map((f, i) => (
           <details key={i} open={i === 0}>
             <summary>{f.q}</summary>

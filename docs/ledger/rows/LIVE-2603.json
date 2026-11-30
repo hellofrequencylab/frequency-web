@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2603",
+  "title": "Website editor: every Temple theme element moves on the section grid, home and inner pages",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/page-editor/blocks/temple-kit.tsx",
+    "ref": "Child of LIVE-2600 (phase 1). The Temple theme kit draws the Temple of Aset site."
+  },
+  "detail": "All 13 Temple home blocks and the 12 inner-page blocks (story, team, stats, service rows, contact, questions, tiers, gatherings, programs, shop, library, hero) draw one layout root and name their elements after the field each shows. The section head, copy columns, action rows and contact lines open as groups. The interactive boards (tiers switch, shop and library shelves) and the contact form move as one element each; their wrappers are plain divs, so nothing draws differently.\n\nThe check now fills every text field of a block before it renders (links get a path), so an optional element such as an eyebrow, a footnote or a second button is held like the rest, and it takes several families at once. Families added to NAMED: temple-kit, temple-kit-inner, temple-kit-inner-b, temple-kit-inner-c, temple-kit-inner-d.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-element-names.mjs temple-kit temple-kit-inner temple-kit-inner-b temple-kit-inner-c temple-kit-inner-d",
+    "note": "Fails on main: none of the Temple families is a named family and no Temple block draws a layout root. Passes once every Temple block that draws anything draws exactly one layout root and names at least two elements, each once."
+  }
+}

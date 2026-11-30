@@ -72,7 +72,7 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
           <h3 className="cal-mname">
             {monthName(ym)} <span className="cal-myear">{year}</span>
           </h3>
-          <span className="cal-season">{info.season}</span>
+          <span className="cal-season">{info.seasonLabel}</span>
           <span className="cal-serif cal-mline">{info.line}</span>
         </div>
         {/* The sky is said once, on its day (the ingress and the moons mark their own cells), so the band

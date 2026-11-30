@@ -28,11 +28,11 @@ type Common = { p: Props; metadata?: Props; now?: Date; pad?: string; vis?: stri
 
 type BtnKind = 'primary' | 'secondary' | 'ghost' | 'glass' | 'ink'
 
-export function Btn({ label, href, kind = 'primary', size = 'md', metadata, arrow = false }: { label: string; href: string; kind?: BtnKind; size?: 'sm' | 'md' | 'lg'; metadata?: Props; arrow?: boolean }) {
+export function Btn({ label, href, kind = 'primary', size = 'md', metadata, arrow = false, el }: { label: string; href: string; kind?: BtnKind; size?: 'sm' | 'md' | 'lg'; metadata?: Props; arrow?: boolean; el?: string }) {
   const to = label ? hrefOf(href, metadata) : null
   if (!to) return null
   return (
-    <a className={cls('tk-btn', `tk-btn--${kind}`, `tk-btn--${size}`)} href={to} {...rel(to)}>
+    <a className={cls('tk-btn', `tk-btn--${kind}`, `tk-btn--${size}`)} data-el={el} href={to} {...rel(to)}>
       <span>{label}</span>
       {arrow && <ArrowRight size={size === 'sm' ? 14 : 16} strokeWidth={1.5} aria-hidden="true" />}
     </a>
@@ -40,9 +40,9 @@ export function Btn({ label, href, kind = 'primary', size = 'md', metadata, arro
 }
 
 /** A photo frame (design Pic): a radius, a ratio, the hairline frame inset 8px, a slow drift to 1.03 on hover. */
-export function Pic({ src, alt = '', shape = 'media', ratio, frame = true, pos, className, children }: { src: string | null; alt?: string; shape?: 'media' | 'arch' | 'soft' | 'tall' | 'xl' | 'md'; ratio?: string; frame?: boolean; pos?: string; className?: string; children?: ReactNode }) {
+export function Pic({ src, alt = '', shape = 'media', ratio, frame = true, pos, className, children, el }: { src: string | null; alt?: string; shape?: 'media' | 'arch' | 'soft' | 'tall' | 'xl' | 'md'; ratio?: string; frame?: boolean; pos?: string; className?: string; children?: ReactNode; el?: string }) {
   return (
-    <div className={cls('tk-pic', `tk-pic--${shape}`, ratio && `tk-ratio-${ratio}`, className)}>
+    <div className={cls('tk-pic', `tk-pic--${shape}`, ratio && `tk-ratio-${ratio}`, className)} data-el={el}>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
         <img src={src} alt={alt} loading="lazy" style={pos ? { objectPosition: pos } : undefined} />
@@ -56,23 +56,23 @@ export function Pic({ src, alt = '', shape = 'media', ratio, frame = true, pos, 
 /** The section head (design THead): numeral, star, eyebrow, the title with its accent phrase, an optional lead, and an action. */
 export function Head({ p, metadata, center = false, light = false, action, numbered = true }: { p: Props; metadata?: Props; center?: boolean; light?: boolean; action?: ReactNode; numbered?: boolean }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.lead)) return null
-  const button = action ?? (str(p.actionLabel) ? <Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} arrow /> : null)
+  const button = action ?? (str(p.actionLabel) ? <Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} arrow el="actionLabel" /> : null)
   return (
-    <div className={cls('tk-head', center && 'tk-head--center', light && 'tk-head--light')}>
-      <div className="tk-head-copy">
+    <div className={cls('tk-head', center && 'tk-head--center', light && 'tk-head--light')} data-el-group>
+      <div className="tk-head-copy" data-el-group>
         {(str(p.eyebrow) || numbered) && (
-          <div className="tk-eyebrow tk-head-eyebrow">
+          <div className="tk-eyebrow tk-head-eyebrow" data-el="eyebrow">
             {numbered && str(p.title) && <span className="tk-index" aria-hidden="true" />}
             {numbered && str(p.title) && str(p.eyebrow) && <span className="tk-star" aria-hidden="true">✦</span>}
             {str(p.eyebrow) && <span>{str(p.eyebrow)}</span>}
           </div>
         )}
         {str(p.title) && (
-          <h2 className="tk-display tk-h2">
+          <h2 className="tk-display tk-h2" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
         )}
-        {str(p.lead) && <p className="tk-kicker">{str(p.lead)}</p>}
+        {str(p.lead) && <p className="tk-kicker" data-el="lead">{str(p.lead)}</p>}
       </div>
       {button}
     </div>
@@ -195,21 +195,21 @@ function TempleKitHeroBlock({ p, metadata, now = new Date(), pad, vis }: Common)
       )}
       <div className="tk-hero-veil" aria-hidden="true" />
       <div className="tk-motif tk-motif--sun tk-motif--on-ink tk-hero-sun" aria-hidden="true" />
-      <div className="tk-hero-inner">
-        <div className="tk-hero-copy">
-          {str(p.eyebrow) && <div className="tk-eyebrow tk-eyebrow--light tk-hero-eyebrow">{str(p.eyebrow)}</div>}
-          <h1 className="tk-display-hero tk-hero-title">
+      <div className="tk-hero-inner" data-el-root>
+        <div className="tk-hero-copy" data-el-group>
+          {str(p.eyebrow) && <div className="tk-eyebrow tk-eyebrow--light tk-hero-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+          <h1 className="tk-display-hero tk-hero-title" data-el="title">
             <InlineText text={str(p.title)} />
           </h1>
-          {str(p.lead) && <p className="tk-hero-lead">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="tk-hero-lead" data-el="lead">{str(p.lead)}</p>}
           {(str(p.primaryLabel) || str(p.secondaryLabel)) && (
-            <div className="tk-actions">
-              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="lg" metadata={metadata} />
-              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="glass" size="lg" metadata={metadata} />
+            <div className="tk-actions" data-el-group>
+              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="lg" metadata={metadata} el="primaryLabel" />
+              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="glass" size="lg" metadata={metadata} el="secondaryLabel" />
             </div>
           )}
         </div>
-        {cardInner && (card.href ? <a className="tk-glass tk-hero-card" href={card.href} {...rel(card.href)}>{cardInner}</a> : <div className="tk-glass tk-hero-card">{cardInner}</div>)}
+        {cardInner && (card.href ? <a className="tk-glass tk-hero-card" data-el="cardTitle" href={card.href} {...rel(card.href)}>{cardInner}</a> : <div className="tk-glass tk-hero-card" data-el="cardTitle">{cardInner}</div>)}
       </div>
     </section>
   )
@@ -235,7 +235,7 @@ function TempleKitLiveBlock({ p, metadata, now = new Date(), pad, vis }: Common)
   return (
     <section data-tk="live" className={cls('tk-live', pad, vis)} aria-label="Right now">
       <div className="tk-live-band">
-        <div className="tk-live-inner" style={{ '--tk-live-cols': items.length } as React.CSSProperties}>
+        <div className="tk-live-inner" style={{ '--tk-live-cols': items.length } as React.CSSProperties} data-el-root>
           {items.map((it, i) => {
             const inner = (
               <>
@@ -246,7 +246,7 @@ function TempleKitLiveBlock({ p, metadata, now = new Date(), pad, vis }: Common)
                 </span>
               </>
             )
-            return it.href ? <a key={i} className="tk-live-item" href={it.href} {...rel(it.href)}>{inner}</a> : <div key={i} className="tk-live-item">{inner}</div>
+            return it.href ? <a key={i} className="tk-live-item" data-el={`items.${i}`} href={it.href} {...rel(it.href)}>{inner}</a> : <div key={i} className="tk-live-item" data-el={`items.${i}`}>{inner}</div>
           })}
         </div>
       </div>
@@ -274,10 +274,10 @@ function TempleKitGatheringsBlock({ p, metadata, now = new Date(), pad, vis }: C
   const [first, ...rest] = rows
   return (
     <section data-tk="gatherings" className={cls('tk-sec tk-gatherings tk-pattern tk-pattern--scallop tk-edge-top tk-motif tk-motif--olive', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} />
         {first ? (
-          <div className="tk-gather-grid">
+          <div className="tk-gather-grid" data-el-group>
             {(() => {
               const body = (
                 <>
@@ -292,9 +292,9 @@ function TempleKitGatheringsBlock({ p, metadata, now = new Date(), pad, vis }: C
                   {first.day && <span className="tk-seal"><span className="tk-display tk-seal-day">{first.day}</span><span className="tk-eyebrow tk-seal-month">{first.month}</span></span>}
                 </>
               )
-              return first.href ? <a className="tk-gather-feature" href={first.href} {...rel(first.href)}>{body}</a> : <div className="tk-gather-feature">{body}</div>
+              return first.href ? <a className="tk-gather-feature" data-el="rows.0" href={first.href} {...rel(first.href)}>{body}</a> : <div className="tk-gather-feature" data-el="rows.0">{body}</div>
             })()}
-            <div className="tk-gather-list">
+            <div className="tk-gather-list" data-el-group>
               {rest.map((r, i) => {
                 const inner = (
                   <>
@@ -310,13 +310,13 @@ function TempleKitGatheringsBlock({ p, metadata, now = new Date(), pad, vis }: C
                     </span>
                   </>
                 )
-                return r.href ? <a key={i} className="tk-gather-row" href={r.href} {...rel(r.href)}>{inner}</a> : <div key={i} className="tk-gather-row">{inner}</div>
+                return r.href ? <a key={i} className="tk-gather-row" data-el={`rows.${i + 1}`} href={r.href} {...rel(r.href)}>{inner}</a> : <div key={i} className="tk-gather-row" data-el={`rows.${i + 1}`}>{inner}</div>
               })}
-              {str(p.note) && <p className="tk-quote tk-gather-note">{str(p.note)}</p>}
+              {str(p.note) && <p className="tk-quote tk-gather-note" data-el="note">{str(p.note)}</p>}
             </div>
           </div>
         ) : (
-          str(p.empty) && <p className="tk-empty">{str(p.empty)}</p>
+          str(p.empty) && <p className="tk-empty" data-el="empty">{str(p.empty)}</p>
         )}
       </div>
     </section>
@@ -327,12 +327,12 @@ function TempleKitGatheringsBlock({ p, metadata, now = new Date(), pad, vis }: C
 
 function TempleKitRoomsBlock({ p, metadata, pad, vis }: Common) {
   const rooms = arr(p.rooms).filter((r) => str(r.name))
-  const action = str(p.actionLabel) ? <Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="ghost" metadata={metadata} /> : null
+  const action = str(p.actionLabel) ? <Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="ghost" metadata={metadata} el="actionLabel" /> : null
   return (
     <section data-tk="rooms" className={cls('tk-sec tk-pattern tk-pattern--archrow tk-edge-top', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} action={action} />
-        <div className="tk-rooms">
+        <div className="tk-rooms" data-el-group>
           {rooms.map((r, i) => {
             const to = hrefOf(str(r.href), metadata)
             const inner = (
@@ -342,7 +342,7 @@ function TempleKitRoomsBlock({ p, metadata, pad, vis }: Common) {
                 {str(r.capacity) && <span className="tk-room-capacity">{str(r.capacity)}</span>}
               </>
             )
-            return to ? <a key={i} className="tk-room" href={to} {...rel(to)}>{inner}</a> : <div key={i} className="tk-room">{inner}</div>
+            return to ? <a key={i} className="tk-room" data-el={`rooms.${i}`} href={to} {...rel(to)}>{inner}</a> : <div key={i} className="tk-room" data-el={`rooms.${i}`}>{inner}</div>
           })}
         </div>
       </div>
@@ -356,13 +356,13 @@ function TempleKitOfferingsBlock({ p, metadata, pad, vis }: Common) {
   const services = arr(p.services).filter((s) => str(s.title))
   return (
     <section data-tk="offerings" className={cls('tk-sec tk-wash tk-wash--stucco tk-offerings', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} center />
-        <div className="tk-services">
+        <div className="tk-services" data-el-group>
           {services.map((s, i) => {
             const to = hrefOf(str(s.href), metadata)
             return (
-              <div key={i} className={cls('tk-service', i % 2 === 1 && 'tk-service--flip')}>
+              <div key={i} className={cls('tk-service', i % 2 === 1 && 'tk-service--flip')} data-el={`services.${i}`}>
                 <Pic src={img(s.image)} shape="xl" ratio="4-3" className="tk-service-photo" />
                 <div className="tk-service-card">
                   <div className="tk-eyebrow tk-service-eyebrow">
@@ -397,9 +397,9 @@ function TempleKitStepsBlock({ p, metadata, pad, vis }: Common) {
   const steps = arr(p.steps).filter((s) => str(s.title)).slice(0, 4)
   return (
     <section data-tk="steps" className={cls('tk-sec tk-steps', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} center />
-        <ol className="tk-steps-grid">
+        <ol className="tk-steps-grid" data-el="steps">
           {steps.map((s, i) => (
             <li key={i} className="tk-step">
               <div className="tk-step-photo">
@@ -423,12 +423,12 @@ function TempleKitGalleryBlock({ p, pad, vis }: Common) {
   const shapes = ['tall', 'media', 'tall'] as const
   return (
     <section data-tk="gallery" className={cls('tk-sec tk-gallery', pad, vis)}>
-      <div className="tk-inner tk-gallery-grid">
+      <div className="tk-inner tk-gallery-grid" data-el-root>
         {photos.map((ph, i) => (
-          <Pic key={i} src={img(ph.image)} alt={str(ph.alt)} shape={shapes[i]} className={`tk-gallery-photo tk-gallery-photo--${i + 1}`} />
+          <Pic key={i} src={img(ph.image)} alt={str(ph.alt)} shape={shapes[i]} className={`tk-gallery-photo tk-gallery-photo--${i + 1}`} el={`photos.${i}`} />
         ))}
         {(str(p.title) || str(p.eyebrow)) && (
-          <div className="tk-gallery-note">
+          <div className="tk-gallery-note" data-el="title">
             {str(p.eyebrow) && <div className="tk-eyebrow">{str(p.eyebrow)}</div>}
             {str(p.title) && <p className="tk-quote tk-gallery-quote">{str(p.title)}</p>}
             {str(p.body) && <p className="tk-gallery-body">{str(p.body)}</p>}
@@ -447,9 +447,9 @@ function TempleKitJourneysBlock({ p, metadata, pad, vis }: Common) {
   const journeys = arr(p.journeys).filter((j) => str(j.title)).slice(0, 4)
   return (
     <section data-tk="journeys" className={cls('tk-sec tk-journeys tk-motif tk-motif--left tk-motif--agave', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} />
-        <div className="tk-journey-grid">
+        <div className="tk-journey-grid" data-el-group>
           {journeys.map((j, i) => {
             const to = hrefOf(str(j.href), metadata)
             const weeks = Number(str(j.weeks))
@@ -469,7 +469,7 @@ function TempleKitJourneysBlock({ p, metadata, pad, vis }: Common) {
                 </span>
               </>
             )
-            return to ? <a key={i} className="tk-journey" href={to} {...rel(to)}>{inner}</a> : <div key={i} className="tk-journey">{inner}</div>
+            return to ? <a key={i} className="tk-journey" data-el={`journeys.${i}`} href={to} {...rel(to)}>{inner}</a> : <div key={i} className="tk-journey" data-el={`journeys.${i}`}>{inner}</div>
           })}
         </div>
       </div>
@@ -496,21 +496,21 @@ function TempleKitProofBlock({ p, pad, vis }: Common) {
   const by = [str(p.who), str(p.role)].filter(Boolean).join(' · ')
   return (
     <section data-tk="proof" className={cls('tk-sec tk-proof tk-wash tk-wash--grit tk-wash--grit-ink tk-motif tk-motif--fan tk-motif--on-ink', pad, vis)}>
-      <div className="tk-inner tk-proof-grid">
-        <Pic src={img(p.image)} alt={str(p.alt)} shape="arch" ratio="4-5" className="tk-proof-photo" />
-        <div className="tk-proof-copy">
-          {str(p.eyebrow) && <div className="tk-eyebrow tk-eyebrow--light">{str(p.eyebrow)}</div>}
-          {str(p.quote) && <blockquote className="tk-quote tk-proof-quote">“{str(p.quote)}”</blockquote>}
+      <div className="tk-inner tk-proof-grid" data-el-root>
+        <Pic src={img(p.image)} alt={str(p.alt)} shape="arch" ratio="4-5" className="tk-proof-photo" el="image" />
+        <div className="tk-proof-copy" data-el-group>
+          {str(p.eyebrow) && <div className="tk-eyebrow tk-eyebrow--light" data-el="eyebrow">{str(p.eyebrow)}</div>}
+          {str(p.quote) && <blockquote className="tk-quote tk-proof-quote" data-el="quote">“{str(p.quote)}”</blockquote>}
           {(by || Number(p.stars) > 0) && (
-            <div className="tk-proof-by">
+            <div className="tk-proof-by" data-el="who">
               <Sparks n={Number(p.stars)} />
               {by && <span className="tk-eyebrow tk-proof-who">{by}</span>}
             </div>
           )}
           {more.length > 0 && (
-            <div className="tk-proof-more">
+            <div className="tk-proof-more" data-el-group>
               {more.map((m, i) => (
-                <figure key={i} className="tk-proof-small">
+                <figure key={i} className="tk-proof-small" data-el={`more.${i}`}>
                   <blockquote>“{str(m.text)}”</blockquote>
                   <figcaption className="tk-eyebrow tk-eyebrow--light tk-eyebrow--sm">{[str(m.who), str(m.on)].filter(Boolean).join(' · ')}</figcaption>
                 </figure>
@@ -529,14 +529,14 @@ function TempleKitMembershipBlock({ p, metadata, pad, vis }: Common) {
   const tiers = arr(p.tiers).filter((t) => str(t.name)).slice(0, 4)
   return (
     <section data-tk="membership" className={cls('tk-sec tk-pattern tk-pattern--star tk-membership', pad, vis)}>
-      <div className="tk-inner">
+      <div className="tk-inner" data-el-root>
         <Head p={p} metadata={metadata} center />
-        <div className="tk-tiers">
+        <div className="tk-tiers" data-el-group>
           {tiers.map((t, i) => {
             const featured = t.featured === true
             const to = hrefOf(str(t.href), metadata)
             return (
-              <div key={i} className={cls('tk-tier', featured && 'tk-tier--featured')}>
+              <div key={i} className={cls('tk-tier', featured && 'tk-tier--featured')} data-el={`tiers.${i}`}>
                 <span className="tk-tier-frame" aria-hidden="true" />
                 <div className="tk-tier-top">
                   <span className="tk-eyebrow tk-tier-eyebrow">{str(t.eyebrow)}</span>
@@ -568,12 +568,12 @@ function TempleKitFaqBlock({ p, metadata, pad, vis }: Common) {
   const items = arr(p.items).filter((x) => str(x.q) && str(x.a))
   return (
     <section data-tk="faq" className={cls('tk-sec tk-wash tk-wash--linen tk-faq', pad, vis)}>
-      <div className="tk-inner tk-faq-grid">
-        <div className="tk-faq-aside">
+      <div className="tk-inner tk-faq-grid" data-el-root>
+        <div className="tk-faq-aside" data-el-group>
           <Head p={{ ...p, lead: '' }} metadata={metadata} />
-          <Pic src={img(p.image)} alt={str(p.alt)} shape="arch" ratio="4-5" className="tk-faq-photo" />
+          <Pic src={img(p.image)} alt={str(p.alt)} shape="arch" ratio="4-5" className="tk-faq-photo" el="image" />
         </div>
-        <div className="tk-faq-card">
+        <div className="tk-faq-card" data-el="items">
           {items.map((x, i) => (
             // One open at a time: the browser closes a sibling that shares the name.
             <details key={i} className="tk-faq-item" open={i === 0} {...{ name: 'tk-faq' }}>
@@ -596,14 +596,14 @@ function TempleKitLetterBlock({ p, metadata, pad, vis }: Common) {
   const slug = (metadata?.links as SiteLinkMap | undefined)?.slug ?? null
   return (
     <section data-tk="letter" className={cls('tk-sec tk-letter-sec', pad, vis)}>
-      <div className="tk-inner tk-ltr-band tk-wash tk-wash--grit tk-motif tk-motif--rays tk-motif--on-ink">
-        <div className="tk-ltr-copy">
-          {str(p.eyebrow) && <div className="tk-eyebrow tk-ltr-eyebrow">{str(p.eyebrow)}</div>}
-          {str(p.title) && <h2 className="tk-display tk-h2 tk-ltr-title"><InlineText text={str(p.title)} /></h2>}
-          {str(p.body) && <p className="tk-ltr-body">{str(p.body)}</p>}
+      <div className="tk-inner tk-ltr-band tk-wash tk-wash--grit tk-motif tk-motif--rays tk-motif--on-ink" data-el-root>
+        <div className="tk-ltr-copy" data-el-group>
+          {str(p.eyebrow) && <div className="tk-eyebrow tk-ltr-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+          {str(p.title) && <h2 className="tk-display tk-h2 tk-ltr-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+          {str(p.body) && <p className="tk-ltr-body" data-el="body">{str(p.body)}</p>}
           <TempleKitLetterForm banner slug={slug} label="Your email" placeholder={str(p.placeholder) || 'you@email.com'} buttonLabel={str(p.buttonLabel) || 'Keep me posted'} successMessage={str(p.successMessage) || 'Thank you. You are on the list for the next letter.'} />
         </div>
-        <div className="tk-ltr-photo"><Pic src={img(p.image)} alt={str(p.alt)} shape="xl" /></div>
+        <div className="tk-ltr-photo" data-el="image"><Pic src={img(p.image)} alt={str(p.alt)} shape="xl" /></div>
       </div>
     </section>
   )
@@ -621,13 +621,13 @@ function TempleKitCtaBlock({ p, metadata, pad, vis }: Common) {
       )}
       <div className="tk-cta-veil" aria-hidden="true" />
       <div className="tk-cta-fade" aria-hidden="true" />
-      <div className="tk-cta-inner">
+      <div className="tk-cta-inner" data-el-root>
         <span className="tk-cta-star" aria-hidden="true">✦</span>
-        <h2 className="tk-display-hero tk-cta-title"><InlineText text={str(p.title)} /></h2>
+        <h2 className="tk-display-hero tk-cta-title" data-el="title"><InlineText text={str(p.title)} /></h2>
         {(str(p.primaryLabel) || str(p.secondaryLabel)) && (
-          <div className="tk-actions tk-cta-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="lg" metadata={metadata} />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="glass" size="lg" metadata={metadata} />
+          <div className="tk-actions tk-cta-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="lg" metadata={metadata} el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="glass" size="lg" metadata={metadata} el="secondaryLabel" />
           </div>
         )}
       </div>

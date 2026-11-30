@@ -15,7 +15,7 @@ const PROJECT_TYPES = ['Custom home', 'Remodel', 'Large renovation', 'Commercial
 const STAGES = ['Ideation', 'Plans in progress', 'Ready to break ground']
 const MEETINGS = ['Virtual meeting', 'In-person site walk']
 
-export function DesignerInquiryForm({ slug, variant, services, submitLabel, successTitle, successBody }: { slug: string | null; variant: 'project' | 'consult'; services: string[]; submitLabel: string; successTitle: string; successBody: string }) {
+export function DesignerInquiryForm({ slug, variant, services, submitLabel, successTitle, successBody, el }: { slug: string | null; variant: 'project' | 'consult'; services: string[]; submitLabel: string; successTitle: string; successBody: string; el?: string }) {
   const consult = variant === 'consult'
   const [first, setFirst] = useState('')
   const [last, setLast] = useState('')
@@ -57,7 +57,7 @@ export function DesignerInquiryForm({ slug, variant, services, submitLabel, succ
 
   if (status === 'done') {
     return (
-      <div className="dz-done" role="status">
+      <div className="dz-done" role="status" data-el={el}>
         <span className="dz-done-mark" aria-hidden="true">✓</span>
         <h3>{successTitle}</h3>
         <p className="dz-body">{successBody}</p>
@@ -69,7 +69,7 @@ export function DesignerInquiryForm({ slug, variant, services, submitLabel, succ
   const req = (label: string) => <>{label}<span className="dz-req" aria-hidden="true"> *</span></>
   const chip = (on: boolean) => <span className="dz-box" aria-hidden="true">{on ? '✓' : ''}</span>
   return (
-    <form className="dz-form" onSubmit={onSubmit}>
+    <form className="dz-form" onSubmit={onSubmit} data-el={el}>
       <Field label={req('First Name')}><Input className="dz-input" required autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} disabled={off} /></Field>
       <Field label={req('Last Name')}><Input className="dz-input" required autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} disabled={off} /></Field>
       <Field label={req('Email')}><Input className="dz-input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={off} /></Field>

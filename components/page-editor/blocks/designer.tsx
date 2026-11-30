@@ -47,19 +47,19 @@ const external = (href: string) => /^https?:\/\//.test(href)
 const rel = (href: string) => (external(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})
 
 type Kind = 'primary' | 'outline' | 'inverse' | 'light' | 'warm' | 'link'
-function Btn({ label, href, kind = 'primary', metadata, arrow = false, large = false }: { label: string; href: string; kind?: Kind; metadata?: Props; arrow?: boolean; large?: boolean }) {
+function Btn({ label, href, kind = 'primary', metadata, arrow = false, large = false, el }: { label: string; href: string; kind?: Kind; metadata?: Props; arrow?: boolean; large?: boolean; el?: string }) {
   const to = label ? hrefOf(href, metadata) : null
   if (!to) return null
   return (
-    <a className={cls('dz-btn', `dz-btn-${kind}`)} data-size={large ? 'lg' : undefined} href={to} {...rel(to)}>
+    <a className={cls('dz-btn', `dz-btn-${kind}`)} data-size={large ? 'lg' : undefined} data-el={el} href={to} {...rel(to)}>
       {label}
       {(arrow || kind === 'link') && <span className="dz-arrow" aria-hidden="true">→</span>}
     </a>
   )
 }
 
-function Eyebrow({ text, center = false }: { text: string; center?: boolean }) {
-  return text ? <div className={cls('dz-eyebrow', center && 'dz-eyebrow--center')} data-rule="">{text}</div> : null
+function Eyebrow({ text, center = false, el = 'eyebrow' }: { text: string; center?: boolean; el?: string }) {
+  return text ? <div className={cls('dz-eyebrow', center && 'dz-eyebrow--center')} data-rule="" data-el={el}>{text}</div> : null
 }
 
 function Photo({ src, alt }: { src: string | null; alt: string }) {
@@ -67,10 +67,10 @@ function Photo({ src, alt }: { src: string | null; alt: string }) {
   return src ? <img src={src} alt={alt} loading="lazy" /> : null
 }
 
-function Arch({ src, alt, ratio = 'tall' }: { src: string | null; alt: string; ratio?: 'tall' | 'portrait' }) {
+function Arch({ src, alt, ratio = 'tall', el }: { src: string | null; alt: string; ratio?: 'tall' | 'portrait'; el?: string }) {
   if (!src) return null
   return (
-    <figure className="dz-arch" data-ratio={ratio} data-frame="">
+    <figure className="dz-arch" data-ratio={ratio} data-frame="" data-el={el}>
       <div className="dz-arch-frame"><Photo src={src} alt={alt} /></div>
     </figure>
   )
@@ -98,14 +98,14 @@ function DesignerHeroBlock({ p, metadata, pad, vis }: Common) {
         <img className="dz-hero-photo" src={src} alt={str(p.alt)} />
       )}
       {src && <DesignerParallax />}
-      <div className="dz-wrap dz-hero-copy">
+      <div className="dz-wrap dz-hero-copy" data-el-root>
         <Eyebrow text={str(p.eyebrow)} />
-        <h1 className="dz-display"><InlineText text={str(p.title)} /></h1>
-        {str(p.lead) && <p className="dz-lead">{str(p.lead)}</p>}
+        <h1 className="dz-display" data-el="title"><InlineText text={str(p.title)} /></h1>
+        {str(p.lead) && <p className="dz-lead" data-el="lead">{str(p.lead)}</p>}
         {(str(p.primaryLabel) || str(p.secondaryLabel)) && (
-          <div className="dz-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="inverse" metadata={metadata} arrow large />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="light" metadata={metadata} large />
+          <div className="dz-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="inverse" metadata={metadata} arrow large el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="light" metadata={metadata} large el="secondaryLabel" />
           </div>
         )}
       </div>
@@ -139,15 +139,15 @@ function DesignerHeroBlock({ p, metadata, pad, vis }: Common) {
 function DesignerStatementBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Section kind="statement" pad={pad} vis={vis}>
-      <div className="dz-wrap dz-statement">
-        <div className="dz-statement-head">
+      <div className="dz-wrap dz-statement" data-el-root>
+        <div className="dz-statement-head" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
-          {str(p.title) && <h2 className="dz-title"><InlineText text={str(p.title)} /></h2>}
+          {str(p.title) && <h2 className="dz-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
         </div>
-        <div className="dz-statement-body">
-          {str(p.lead) && <p className="dz-statement-lead">{str(p.lead)}</p>}
-          {str(p.meta) && <p className="dz-meta">{str(p.meta)}</p>}
-          <div><Btn label={str(p.linkLabel)} href={str(p.linkHref)} kind="link" metadata={metadata} /></div>
+        <div className="dz-statement-body" data-el-group>
+          {str(p.lead) && <p className="dz-statement-lead" data-el="lead">{str(p.lead)}</p>}
+          {str(p.meta) && <p className="dz-meta" data-el="meta">{str(p.meta)}</p>}
+          <div data-el-group><Btn label={str(p.linkLabel)} href={str(p.linkHref)} kind="link" metadata={metadata} el="linkLabel" /></div>
         </div>
       </div>
     </Section>
@@ -156,7 +156,7 @@ function DesignerStatementBlock({ p, metadata, pad, vis }: Common) {
 
 // ── Portfolio ─────────────────────────────────────────────────────────────────────────────
 
-function ProjectCard({ x, metadata, size }: { x: Props; metadata?: Props; size?: 'lg' | 'wide' }) {
+function ProjectCard({ x, metadata, size, el }: { x: Props; metadata?: Props; size?: 'lg' | 'wide'; el?: string }) {
   const to = hrefOf(str(x.href), metadata)
   const src = img(x.image)
   const inner = (
@@ -171,7 +171,7 @@ function ProjectCard({ x, metadata, size }: { x: Props; metadata?: Props; size?:
       </span>
     </>
   )
-  return to ? <a className="dz-project" data-size={size} href={to} {...rel(to)}>{inner}</a> : <article className="dz-project" data-size={size}>{inner}</article>
+  return to ? <a className="dz-project" data-size={size} data-el={el} href={to} {...rel(to)}>{inner}</a> : <article className="dz-project" data-size={size} data-el={el}>{inner}</article>
 }
 
 /** The design's Portfolio page card: the photo, then its number, place and year, the name and the way in. */
@@ -186,7 +186,7 @@ function ProjectTile({ x, metadata, index }: { x: Props; metadata?: Props; index
       {to && <span className="dz-tile-go">Explore this project<b aria-hidden="true">→</b></span>}
     </>
   )
-  return to ? <a className="dz-tile" href={to} {...rel(to)}>{inner}</a> : <article className="dz-tile">{inner}</article>
+  return to ? <a className="dz-tile" data-el={`projects.${index}`} href={to} {...rel(to)}>{inner}</a> : <article className="dz-tile" data-el={`projects.${index}`}>{inner}</article>
 }
 
 function DesignerPortfolioBlock({ p, metadata, pad, vis }: Common) {
@@ -196,21 +196,21 @@ function DesignerPortfolioBlock({ p, metadata, pad, vis }: Common) {
   const hasHead = str(p.eyebrow) || str(p.title) || str(p.lead)
   return (
     <Section kind="portfolio" pad={pad} vis={vis}>
-      <div className="dz-wrap">
+      <div className="dz-wrap" data-el-root>
         {hasHead && (
-          <div className="dz-head">
-            <div>
+          <div className="dz-head" data-el-group>
+            <div data-el-group>
               <Eyebrow text={str(p.eyebrow)} />
-              {str(p.title) && <h2 className="dz-title dz-title--xl"><InlineText text={str(p.title)} /></h2>}
+              {str(p.title) && <h2 className="dz-title dz-title--xl" data-el="title"><InlineText text={str(p.title)} /></h2>}
             </div>
-            {str(p.lead) && <p className="dz-lead">{str(p.lead)}</p>}
+            {str(p.lead) && <p className="dz-lead" data-el="lead">{str(p.lead)}</p>}
           </div>
         )}
-        {a && cards && <div className="dz-tiles">{list.map((x, i) => <ProjectTile key={i} x={x} metadata={metadata} index={i} />)}</div>}
+        {a && cards && <div className="dz-tiles" data-el-group>{list.map((x, i) => <ProjectTile key={i} x={x} metadata={metadata} index={i} />)}</div>}
         {a && !cards && (
-          <div className="dz-mosaic">
-            <ProjectCard x={a} metadata={metadata} size="lg" />
-            {rest.length > 0 && <div className="dz-mosaic-stack">{rest.slice(0, 2).map((x, i) => <ProjectCard key={i} x={x} metadata={metadata} />)}</div>}
+          <div className="dz-mosaic" data-el-group>
+            <ProjectCard x={a} metadata={metadata} size="lg" el="projects.0" />
+            {rest.length > 0 && <div className="dz-mosaic-stack" data-el-group>{rest.slice(0, 2).map((x, i) => <ProjectCard key={i} x={x} metadata={metadata} el={`projects.${i + 1}`} />)}</div>}
           </div>
         )}
       </div>
@@ -225,12 +225,12 @@ function DesignerStepsBlock({ p, pad, vis }: Common) {
   const steps = arr(p.steps).filter((s) => str(s.title))
   return (
     <Section kind="steps" tone="linen" pad={pad} vis={vis}>
-      <div className={cls('dz-wrap dz-split', src ? 'dz-split--5-6' : 'dz-split--1-1')}>
-        {src && <Arch src={src} alt={str(p.alt)} />}
-        <div>
+      <div className={cls('dz-wrap dz-split', src ? 'dz-split--5-6' : 'dz-split--1-1')} data-el-root>
+        {src && <Arch src={src} alt={str(p.alt)} el="image" />}
+        <div data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
-          {str(p.title) && <h2 className="dz-title" style={{ margin: '20px 0 var(--dz-section-head)' }}><InlineText text={str(p.title)} /></h2>}
-          <div className="dz-panel">
+          {str(p.title) && <h2 className="dz-title" data-el="title" style={{ margin: '20px 0 var(--dz-section-head)' }}><InlineText text={str(p.title)} /></h2>}
+          <div className="dz-panel" data-el="steps">
             {steps.map((s, i) => (
               <div key={i} className="dz-step">
                 <Seal number={i + 1} className="dz-disc" />
@@ -256,24 +256,24 @@ function DesignerServicesBlock({ p, metadata, pad, vis }: Common) {
   const light = str(p.tone) === 'light'
   return (
     <Section kind="services" tone={light ? undefined : 'deep'} slab={!light} pad={pad} vis={vis}>
-      <div className="dz-wrap">
-        <div className="dz-bar" data-split={str(p.lead) ? '' : undefined}>
-          <div className="dz-bar-copy">
+      <div className="dz-wrap" data-el-root>
+        <div className="dz-bar" data-split={str(p.lead) ? '' : undefined} data-el-group>
+          <div className="dz-bar-copy" data-el-group>
             <Eyebrow text={str(p.eyebrow)} />
-            {str(p.title) && <h2 className="dz-title"><InlineText text={str(p.title)} /></h2>}
+            {str(p.title) && <h2 className="dz-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
           </div>
-          {str(p.lead) && <p className="dz-body dz-bar-lead">{str(p.lead)}</p>}
-          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind={light ? 'outline' : 'light'} metadata={metadata} arrow />
+          {str(p.lead) && <p className="dz-body dz-bar-lead" data-el="lead">{str(p.lead)}</p>}
+          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind={light ? 'outline' : 'light'} metadata={metadata} arrow el="buttonLabel" />
         </div>
-        <ul className={cls('dz-services', light && 'dz-services--light')} style={{ '--dz-cols-wide': cols } as React.CSSProperties}>
+        <ul data-el="services" className={cls('dz-services', light && 'dz-services--light')} style={{ '--dz-cols-wide': cols } as React.CSSProperties}>
           {items.map((s, i) => (
             <li key={i} className="dz-service"><b aria-hidden="true">{i + 1}</b>{str(s.name)}</li>
           ))}
         </ul>
         {str(p.closing) && (
-          <div className="dz-closing">
-            <p>{str(p.closing)}</p>
-            <Btn label={str(p.closingLabel)} href={str(p.closingHref)} kind="inverse" metadata={metadata} arrow large />
+          <div className="dz-closing" data-el-group>
+            <p data-el="closing">{str(p.closing)}</p>
+            <Btn label={str(p.closingLabel)} href={str(p.closingHref)} kind="inverse" metadata={metadata} arrow large el="closingLabel" />
           </div>
         )}
       </div>
@@ -301,9 +301,9 @@ function DesignerTestimonialsBlock({ p, pad, vis }: Common) {
   })
   return (
     <Section kind="testimonials" pad={pad} vis={vis}>
-      <div className="dz-wrap">
-        <div className="dz-orn-head"><Ornament width="200px" /></div>
-        <DesignerCarousel head={<Eyebrow text={str(p.eyebrow)} />} slides={slides} />
+      <div className="dz-wrap" data-el-root>
+        <div className="dz-orn-head" data-el="ornament"><Ornament width="200px" /></div>
+        <div data-el="items"><DesignerCarousel head={<Eyebrow text={str(p.eyebrow)} />} slides={slides} /></div>
       </div>
     </Section>
   )
@@ -316,19 +316,19 @@ function DesignerFounderBlock({ p, metadata, pad, vis }: Common) {
   const body = paras(p.paragraphs)
   return (
     <Section kind="founder" tone="warm" pad={pad} vis={vis}>
-      <div className={cls('dz-wrap dz-split', src ? 'dz-split--6-5' : 'dz-split--1-1')}>
-        <div className="dz-founder-copy">
+      <div className={cls('dz-wrap dz-split', src ? 'dz-split--6-5' : 'dz-split--1-1')} data-el-root>
+        <div className="dz-founder-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
-          {str(p.title) && <h2 className="dz-title dz-title--italic"><InlineText text={str(p.title)} /></h2>}
-          {str(p.lead) && <p className="dz-founder-lead"><InlineText text={str(p.lead)} /></p>}
-          {body.map((t, i) => <p key={i} className="dz-body">{t}</p>)}
-          <div><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="outline" metadata={metadata} arrow /></div>
+          {str(p.title) && <h2 className="dz-title dz-title--italic" data-el="title"><InlineText text={str(p.title)} /></h2>}
+          {str(p.lead) && <p className="dz-founder-lead" data-el="lead"><InlineText text={str(p.lead)} /></p>}
+          {body.map((t, i) => <p key={i} className="dz-body" data-el={`paragraphs.${i}`}>{t}</p>)}
+          <div data-el-group><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="outline" metadata={metadata} arrow el="buttonLabel" /></div>
         </div>
         {src && (
-          <div className="dz-founder-photo">
-            <Arch src={src} alt={str(p.alt)} ratio="portrait" />
+          <div className="dz-founder-photo" data-el-group>
+            <Arch src={src} alt={str(p.alt)} ratio="portrait" el="image" />
             {str(p.quote) && (
-              <div className="dz-float">
+              <div className="dz-float" data-el="quote">
                 <p>{str(p.quote)}</p>
                 {str(p.quoteBy) && <div className="dz-eyebrow" data-rule="">{str(p.quoteBy)}</div>}
               </div>
@@ -351,21 +351,21 @@ function DesignerBandBlock({ p, metadata, pad, vis }: Common) {
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
         <img className="dz-band-photo" src={src} alt={str(p.alt)} />
       )}
-      <div className="dz-wrap">
-        <div className="dz-band-head">
+      <div className="dz-wrap" data-el-root>
+        <div className="dz-band-head" data-el-group>
           <Eyebrow text={str(p.eyebrow)} center />
-          {str(p.title) && <h2 className="dz-title"><InlineText text={str(p.title)} /></h2>}
+          {str(p.title) && <h2 className="dz-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
         </div>
-        <div className="dz-cards">
+        <div className="dz-cards" data-el-group>
           {cards.map((c, i) => (
-            <div key={i} className="dz-glass">
+            <div key={i} className="dz-glass" data-el={`cards.${i}`}>
               <Seal number={i + 1} className="dz-disc" />
               <h3>{str(c.title)}</h3>
               {lines(c.lines).map((l, k) => <p key={k}>{l}</p>)}
             </div>
           ))}
         </div>
-        <div className="dz-band-cta"><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="inverse" metadata={metadata} arrow large /></div>
+        <div className="dz-band-cta" data-el-group><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="inverse" metadata={metadata} arrow large el="buttonLabel" /></div>
       </div>
     </section>
   )
@@ -384,11 +384,11 @@ function DesignerFAQBlock({ p, metadata, pad, vis }: Common) {
   const hasCard = phone || email || str(p.buttonLabel)
   return (
     <Section kind="faq" pad={pad} vis={vis}>
-      <div className="dz-wrap dz-faq-grid">
-        <div className="dz-faq-side">
-          {str(p.title) && <h2 className="dz-title">{str(p.title)}</h2>}
+      <div className="dz-wrap dz-faq-grid" data-el-root>
+        <div className="dz-faq-side" data-el-group>
+          {str(p.title) && <h2 className="dz-title" data-el="title">{str(p.title)}</h2>}
           {hasCard && (
-            <div className="dz-card">
+            <div className="dz-card" data-el="contactLabel">
               {str(p.contactLabel) && <div className="dz-eyebrow">{str(p.contactLabel)}</div>}
               {phone && <a className="dz-card-phone" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>}
               {email && <a className="dz-card-mail" href={`mailto:${email}`}>{email}</a>}
@@ -396,7 +396,7 @@ function DesignerFAQBlock({ p, metadata, pad, vis }: Common) {
             </div>
           )}
         </div>
-        <DesignerFaqList items={items.filter((f) => f.q)} />
+        <DesignerFaqList items={items.filter((f) => f.q)} el="items" />
       </div>
     </Section>
   )
@@ -408,13 +408,13 @@ function DesignerQuoteBlock({ p, pad, vis }: Common) {
   const src = img(p.image)
   return (
     <Section kind="quote" tone="linen" pad={pad} vis={vis}>
-      <div className={cls('dz-wrap dz-split', src ? 'dz-split--1-1' : undefined)}>
-        <div className="dz-big-quote">
+      <div className={cls('dz-wrap dz-split', src ? 'dz-split--1-1' : undefined)} data-el-root>
+        <div className="dz-big-quote" data-el="title">
           <span className="dz-quote-mark" aria-hidden="true">“</span>
           <h2 className="dz-title"><InlineText text={str(p.title)} /></h2>
           {str(p.body) && <p className="dz-body">{str(p.body)}</p>}
         </div>
-        {src && <Arch src={src} alt={str(p.alt)} />}
+        {src && <Arch src={src} alt={str(p.alt)} el="image" />}
       </div>
     </Section>
   )
@@ -427,9 +427,9 @@ function DesignerGalleryBlock({ p, pad, vis }: Common) {
   if (!shots.length) return null
   return (
     <section data-dz="gallery" className={cls('dz-sec', pad, vis)} style={{ paddingTop: 0 }}>
-      <div className="dz-wrap">
-        <div className="dz-gallery" data-count={shots.length}>
-          {shots.map((s, i) => <figure key={i} className="dz-shot"><Photo src={s.src} alt={s.alt} /></figure>)}
+      <div className="dz-wrap" data-el-root>
+        <div className="dz-gallery" data-count={shots.length} data-el-group>
+          {shots.map((s, i) => <figure key={i} className="dz-shot" data-el={`images.${i}`}><Photo src={s.src} alt={s.alt} /></figure>)}
         </div>
       </div>
     </section>
@@ -443,16 +443,16 @@ function DesignerClosingBlock({ p, metadata, pad, vis }: Common) {
   const hasNext = !!str(next.title)
   return (
     <Section kind="closing" tone="warm" slab pad={pad} vis={vis}>
-      <div className={cls('dz-wrap dz-split', hasNext ? 'dz-split--1-1' : undefined)}>
-        <div className="dz-next-copy">
-          {!hasNext && <Ornament width="200px" />}
-          <h2 className="dz-title dz-title--italic"><InlineText text={str(p.title)} /></h2>
-          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="primary" metadata={metadata} arrow large />
+      <div className={cls('dz-wrap dz-split', hasNext ? 'dz-split--1-1' : undefined)} data-el-root>
+        <div className="dz-next-copy" data-el-group>
+          {!hasNext && <div data-el="ornament"><Ornament width="200px" /></div>}
+          <h2 className="dz-title dz-title--italic" data-el="title"><InlineText text={str(p.title)} /></h2>
+          <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} kind="primary" metadata={metadata} arrow large el="buttonLabel" />
         </div>
         {hasNext && (
-          <div>
-            <Eyebrow text={str(p.nextEyebrow)} />
-            <div style={{ marginTop: 24 }}><ProjectCard x={next} metadata={metadata} size="wide" /></div>
+          <div data-el-group>
+            <Eyebrow text={str(p.nextEyebrow)} el="nextEyebrow" />
+            <div style={{ marginTop: 24 }} data-el="next"><ProjectCard x={next} metadata={metadata} size="wide" /></div>
           </div>
         )}
       </div>
@@ -467,12 +467,12 @@ function DesignerInquiryBlock({ p, metadata, pad, vis }: Common) {
   const src = img(p.image)
   return (
     <Section kind="inquiry" tone="linen" pad={pad} vis={vis}>
-      <div className="dz-wrap dz-inquiry">
-        <div className="dz-inquiry-copy">
+      <div className="dz-wrap dz-inquiry" data-el-root>
+        <div className="dz-inquiry-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
-          <h1 className="dz-title"><InlineText text={str(p.title)} /></h1>
-          {paras(p.paragraphs).map((t, i) => <p key={i} className="dz-body">{t}</p>)}
-          {src && <div className="dz-inquiry-photo"><Photo src={src} alt={str(p.alt)} /></div>}
+          <h1 className="dz-title" data-el="title"><InlineText text={str(p.title)} /></h1>
+          {paras(p.paragraphs).map((t, i) => <p key={i} className="dz-body" data-el={`paragraphs.${i}`}>{t}</p>)}
+          {src && <div className="dz-inquiry-photo" data-el="image"><Photo src={src} alt={str(p.alt)} /></div>}
         </div>
         <DesignerInquiryForm
           slug={links?.slug ?? null}
@@ -481,6 +481,7 @@ function DesignerInquiryBlock({ p, metadata, pad, vis }: Common) {
           submitLabel={str(p.submitLabel)}
           successTitle={str(p.successTitle)}
           successBody={str(p.successBody)}
+          el="form"
         />
       </div>
     </Section>

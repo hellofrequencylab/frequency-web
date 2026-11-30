@@ -44,23 +44,23 @@ function NetworkKitFeaturedBlock({ p, metadata, now = new Date(), pad, vis }: Co
   return (
     <Band kind="featured" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-featured nk-grain" data-flip={p.flip === true ? '' : undefined}>
-          <div className="nk-featured-copy">
-            {str(p.eyebrow) && <div className="nk-eyebrow">{str(p.eyebrow)}</div>}
-            <h2 className="nk-display nk-display--h2"><InlineText text={str(p.title)} /></h2>
-            {str(p.lead) && <p className="nk-featured-lead">{str(p.lead)}</p>}
+        <div className="nk-featured nk-grain" data-flip={p.flip === true ? '' : undefined} data-el-group>
+          <div className="nk-featured-copy" data-el-group>
+            {str(p.eyebrow) && <div className="nk-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+            <h2 className="nk-display nk-display--h2" data-el="title"><InlineText text={str(p.title)} /></h2>
+            {str(p.lead) && <p className="nk-featured-lead" data-el="lead">{str(p.lead)}</p>}
             {next && (
-              <Tap to={to} className="nk-featured-when">
+              <Tap to={to} className="nk-featured-when" el="when">
                 <DateTile month={at ? MONTHS[at.getUTCMonth()] : ''} day={at ? String(at.getUTCDate()) : ''} />
                 <span className="nk-featured-when-text">{eventLine(next)}</span>
               </Tap>
             )}
-            <div className="nk-actions">
-              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="dark" metadata={metadata} size="lg" arrow />
-              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} size="lg" />
+            <div className="nk-actions" data-el-group>
+              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="dark" metadata={metadata} size="lg" arrow el="primaryLabel" />
+              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} size="lg" el="secondaryLabel" />
             </div>
           </div>
-          {src && <div className="nk-featured-media nk-photo" data-grade="">{photo(src, str(p.alt))}</div>}
+          {src && <div className="nk-featured-media nk-photo" data-el="image" data-grade="">{photo(src, str(p.alt))}</div>}
         </div>
       </Section>
     </Band>
@@ -75,14 +75,14 @@ function NetworkKitVenueBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Band kind="venue" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split nk-split--stretch nk-venue" data-flip={p.flip === true ? '' : undefined}>
-          {src && <div className="nk-venue-media nk-photo" data-grade="">{photo(src, str(p.alt))}</div>}
-          <div className="nk-venue-copy">
+        <div className="nk-split nk-split--stretch nk-venue" data-flip={p.flip === true ? '' : undefined} data-el-group>
+          {src && <div className="nk-venue-media nk-photo" data-el="image" data-grade="">{photo(src, str(p.alt))}</div>}
+          <div className="nk-venue-copy" data-el-group>
             <Head p={p} metadata={metadata} button={null} />
             {facts.length > 0 && (
-              <div className="nk-facts">
+              <div className="nk-facts" data-el-group>
                 {facts.map((f, i) => (
-                  <div key={i} className="nk-fact nk-grain">
+                  <div key={i} className="nk-fact nk-grain" data-el={`facts.${i}`}>
                     <span className="nk-fact-label"><NkGlyph name={str(f.glyph) || 'pin'} size={16} />{str(f.label)}</span>
                     {str(f.value) && <b>{str(f.value)}</b>}
                     {str(f.note) && <span>{str(f.note)}</span>}
@@ -90,9 +90,9 @@ function NetworkKitVenueBlock({ p, metadata, pad, vis }: Common) {
                 ))}
               </div>
             )}
-            <div className="nk-actions">
-              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow />
-              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} />
+            <div className="nk-actions" data-el-group>
+              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow el="primaryLabel" />
+              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} el="secondaryLabel" />
             </div>
           </div>
         </div>
@@ -117,9 +117,9 @@ function NetworkKitCalendarBlock({ p, metadata, now = new Date(), pad, vis }: Co
     <Band kind="calendar" p={p} pad={pad} vis={vis}>
       <Section>
         <Head p={p} metadata={metadata} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {rows.map((r, i) => (
-            <Tap key={i} to={r.href || null} className="nk-card nk-card--lift nk-cal-card">
+            <Tap key={i} el={`rows.${i}`} to={r.href || null} className="nk-card nk-card--lift nk-cal-card">
               <span className="nk-between">
                 <span className="nk-date" data-tint=""><b>{r.month}</b><span>{r.day}</span></span>
                 {r.where && <span className="nk-badge">{r.where}</span>}
@@ -131,7 +131,7 @@ function NetworkKitCalendarBlock({ p, metadata, now = new Date(), pad, vis }: Co
             </Tap>
           ))}
         </div>
-        {!rows.length && str(p.empty) && <p className="nk-row-body nk-empty">{str(p.empty)}</p>}
+        {!rows.length && str(p.empty) && <p className="nk-row-body nk-empty" data-el="empty">{str(p.empty)}</p>}
       </Section>
     </Band>
   )
@@ -145,11 +145,11 @@ function NetworkKitChaptersBlock({ p, metadata, pad, vis }: Common) {
     <Band kind="chapters" p={p} pad={pad} vis={vis} className="nk-band--ink">
       <Section>
         <Head p={p} metadata={metadata} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {chapters.map((c, i) => {
             const src = img(c.image)
             return (
-              <Tap key={i} to={hrefOf(str(c.href), metadata)} className="nk-card nk-card--lift nk-chapter">
+              <Tap key={i} el={`chapters.${i}`} to={hrefOf(str(c.href), metadata)} className="nk-card nk-card--lift nk-chapter">
                 {src && <div className="nk-chapter-cover nk-photo" data-grade="">{photo(src, '')}</div>}
                 <div className="nk-chapter-body">
                   {str(c.when) && <span className="nk-chapter-when"><NkGlyph name="pin" size={14} />{str(c.when)}</span>}
@@ -173,9 +173,9 @@ function NetworkKitCirclesBlock({ p, metadata, pad, vis }: Common) {
     <Band kind="circles" p={p} pad={pad} vis={vis}>
       <Section>
         <Head p={p} metadata={metadata} button={null} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {circles.map((c, i) => (
-            <Tap key={i} to={hrefOf(str(c.href), metadata)} className="nk-card nk-card--lift nk-circle">
+            <Tap key={i} el={`circles.${i}`} to={hrefOf(str(c.href), metadata)} className="nk-card nk-card--lift nk-circle">
               <span className="nk-circle-mark"><NkGlyph name={str(c.glyph) || 'circle'} size={22} /></span>
               <b>{str(c.name)}</b>
               {str(c.blurb) && <span className="nk-circle-blurb">{str(c.blurb)}</span>}
@@ -201,9 +201,9 @@ function NetworkKitStatsBlock({ p, metadata, pad, vis }: Common) {
     return (
       <Band kind="stats" p={p} variant="photo" pad={pad} vis={vis}>
         <Section>
-          <div className="nk-split nki-figures" data-solo={src ? undefined : ''}>
-            {src && <div className="nki-figures-media nk-photo" data-grade="">{photo(src, str(p.alt))}</div>}
-            <dl className="nki-figure-grid">
+          <div className="nk-split nki-figures" data-solo={src ? undefined : ''} data-el-group>
+            {src && <div className="nki-figures-media nk-photo" data-el="image" data-grade="">{photo(src, str(p.alt))}</div>}
+            <dl className="nki-figure-grid" data-el="items">
               {items.map((s, i) => (
                 <div key={i}>
                   <dt className="nk-display nk-stat-value">{s.value}</dt>
@@ -218,10 +218,10 @@ function NetworkKitStatsBlock({ p, metadata, pad, vis }: Common) {
   }
   return (
     <Band kind="stats" p={p} pad={pad} vis={vis}>
-      <div className="nk-section nk-section--stats">
-        <div className="nk-grid-cards">
+      <div className="nk-section nk-section--stats" data-el-root>
+        <div className="nk-grid-cards" data-el-group>
           {items.map((s, i) => (
-            <div key={i} className="nk-card nk-stat-tile" data-i={i}>
+            <div key={i} className="nk-card nk-stat-tile" data-i={i} data-el={`items.${i}`}>
               <span className="nk-stat-mark"><NkGlyph name={s.glyph} size={20} /></span>
               <b className="nk-display nk-stat-big">{s.value}</b>
               <span className="nk-stat-caption">{s.label}</span>
@@ -241,14 +241,14 @@ function NetworkKitNoteBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Band kind="note" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split nk-note" data-flip={p.flip === true ? '' : undefined}>
-          {src && <div className="nk-note-media nk-photo" data-grade="">{photo(src, str(p.alt))}</div>}
-          <div>
-            {str(p.eyebrow) && <div className="nk-eyebrow">{str(p.eyebrow)}</div>}
-            <blockquote className="nk-display nk-note-quote">“<InlineText text={str(p.quote)} />”</blockquote>
-            {str(p.lead) && <p className="nk-lead nk-note-lead">{str(p.lead)}</p>}
+        <div className="nk-split nk-note" data-flip={p.flip === true ? '' : undefined} data-el-group>
+          {src && <div className="nk-note-media nk-photo" data-el="image" data-grade="">{photo(src, str(p.alt))}</div>}
+          <div data-el-group>
+            {str(p.eyebrow) && <div className="nk-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+            <blockquote className="nk-display nk-note-quote" data-el="quote">“<InlineText text={str(p.quote)} />”</blockquote>
+            {str(p.lead) && <p className="nk-lead nk-note-lead" data-el="lead">{str(p.lead)}</p>}
             {hosts.length > 0 && (
-              <div className="nk-hosts">
+              <div className="nk-hosts" data-el="hosts">
                 {hosts.map((h, i) => {
                   const face = img(h.image)
                   return (
@@ -260,7 +260,7 @@ function NetworkKitNoteBlock({ p, metadata, pad, vis }: Common) {
                 })}
               </div>
             )}
-            <div className="nk-after"><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow /></div>
+            <div className="nk-after" data-el-group><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow el="buttonLabel" /></div>
           </div>
         </div>
       </Section>
@@ -276,19 +276,19 @@ function NetworkKitPillarsBlock({ p, metadata, pad, vis }: Common) {
   return (
     <Band kind="pillars" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split">
-          {src && <div className="nk-pillars-media nk-photo" data-grade="">{photo(src, str(p.alt))}</div>}
+        <div className="nk-split" data-el-group>
+          {src && <div className="nk-pillars-media nk-photo" data-el="image" data-grade="">{photo(src, str(p.alt))}</div>}
           <Head p={p} metadata={metadata} button={null} />
         </div>
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {pillars.map((x, i) => (
-            <div key={i} className="nk-card nk-pillar">
+            <div key={i} className="nk-card nk-pillar" data-el={`pillars.${i}`}>
               <b className="nk-display">{str(x.title)}</b>
               {str(x.body) && <p>{str(x.body)}</p>}
             </div>
           ))}
         </div>
-        {str(p.closing) && <p className="nk-pillars-closing">“{str(p.closing)}”</p>}
+        {str(p.closing) && <p className="nk-pillars-closing" data-el="closing">“{str(p.closing)}”</p>}
       </Section>
     </Band>
   )
@@ -302,9 +302,9 @@ function NetworkKitRoomsBlock({ p, metadata, pad, vis }: Common) {
     <Band kind="rooms" p={p} pad={pad} vis={vis}>
       <Section>
         <Head p={p} metadata={metadata} button={null} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {rooms.map((r, i) => (
-            <div key={i} className="nk-card nk-room" data-ink={i === 1 ? '' : undefined}>
+            <div key={i} className="nk-card nk-room" data-ink={i === 1 ? '' : undefined} data-el={`rooms.${i}`}>
               <span className="nk-room-name">{str(r.name)}</span>
               {str(r.price) && <span><b className="nk-display nk-room-price">{str(r.price)}</b>{str(r.unit) && <span className="nk-room-unit"> / {str(r.unit)}</span>}</span>}
               {str(r.blurb) && <p>{str(r.blurb)}</p>}
@@ -325,11 +325,11 @@ function NetworkKitPodcastBlock({ p, metadata, pad, vis }: Common) {
     <Band kind="podcast" p={p} pad={pad} vis={vis} className="nk-band--ink">
       <Section>
         <Head p={p} metadata={metadata} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {episodes.map((e, i) => {
             const src = img(e.image)
             return (
-              <Tap key={i} to={hrefOf(str(e.href), metadata)} className="nk-episode nk-card--lift">
+              <Tap key={i} el={`episodes.${i}`} to={hrefOf(str(e.href), metadata)} className="nk-episode nk-card--lift">
                 <span className="nk-episode-cover nk-photo" data-grade="">
                   {photo(src, '')}
                   <span className="nk-play"><NkGlyph name="play" size={20} /></span>
@@ -348,13 +348,13 @@ function NetworkKitPodcastBlock({ p, metadata, pad, vis }: Common) {
 
 function NetworkKitSocialBlock({ p, metadata, pad, vis }: Common) {
   const photos = arr(p.photos).map((x) => ({ src: img(x.image), alt: str(x.alt) })).filter((x) => x.src).slice(0, 4)
-  const follow = str(p.handle) && str(p.url) ? <Btn label={str(p.handle)} href={str(p.url)} kind="secondary" metadata={metadata} arrow /> : null
+  const follow = str(p.handle) && str(p.url) ? <Btn label={str(p.handle)} href={str(p.url)} kind="secondary" metadata={metadata} arrow el="handle" /> : null
   return (
     <Band kind="social" p={p} pad={pad} vis={vis}>
       <Section>
         <Head p={p} metadata={metadata} button={follow} />
-        <div className="nk-grid-cards nk-grid-cards--after">
-          {photos.map((x, i) => <div key={i} className="nk-social-tile nk-photo" data-grade="">{photo(x.src, x.alt)}</div>)}
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
+          {photos.map((x, i) => <div key={i} className="nk-social-tile nk-photo" data-el={`photos.${i}`} data-grade="">{photo(x.src, x.alt)}</div>)}
         </div>
       </Section>
     </Band>
@@ -369,12 +369,12 @@ function NetworkKitMerchBlock({ p, metadata, pad, vis }: Common) {
     <Band kind="merch" p={p} pad={pad} vis={vis}>
       <Section>
         <Head p={p} metadata={metadata} kicker={false} />
-        <div className="nk-grid-cards nk-grid-cards--after">
+        <div className="nk-grid-cards nk-grid-cards--after" data-el-group>
           {products.map((x, i) => {
             const src = img(x.image)
             const to = hrefOf(str(x.href), metadata)
             return (
-              <div key={i} className="nk-card nk-merch">
+              <div key={i} className="nk-card nk-merch" data-el={`products.${i}`}>
                 <Tap to={to} className="nk-merch-cover nk-photo">
                   {src ? photo(src, '') : <span className="nk-tile-icon"><NkGlyph name={str(x.glyph) || 'shop'} size={40} /></span>}
                 </Tap>
@@ -401,25 +401,25 @@ function NetworkKitContactBlock({ p, metadata, pad, vis }: Common) {
   const email = str(p.email) || links?.email || ''
   const phone = str(p.phone)
   const insta = str(p.instagram)
-  const row = (glyph: string, node: ReactNode) => <div className="nk-contact-row"><span><NkGlyph name={glyph} size={16} /></span>{node}</div>
+  const row = (glyph: string, node: ReactNode, el: string) => <div className="nk-contact-row" data-el={el}><span><NkGlyph name={glyph} size={16} /></span>{node}</div>
   return (
     <Band kind="contact" p={p} pad={pad} vis={vis}>
       <Section>
-        <div className="nk-split nk-split--stretch nk-contact">
-          <div className="nk-contact-coffee">
-            {src && <div className="nk-contact-photo nk-photo" data-grade="">{photo(src, str(p.coffeeAlt))}</div>}
-            {str(p.coffeeHand) && <span className="nk-hand">{str(p.coffeeHand)}</span>}
-            <h3 className="nk-display nk-display--h3"><InlineText text={str(p.coffeeTitle)} /></h3>
-            {str(p.coffeeBody) && <p>{str(p.coffeeBody)}</p>}
-            <div><Btn label={str(p.coffeeLabel)} href={str(p.coffeeHref)} metadata={metadata} arrow /></div>
+        <div className="nk-split nk-split--stretch nk-contact" data-el-group>
+          <div className="nk-contact-coffee" data-el-group>
+            {src && <div className="nk-contact-photo nk-photo" data-el="coffeeImage" data-grade="">{photo(src, str(p.coffeeAlt))}</div>}
+            {str(p.coffeeHand) && <span className="nk-hand" data-el="coffeeHand">{str(p.coffeeHand)}</span>}
+            <h3 className="nk-display nk-display--h3" data-el="coffeeTitle"><InlineText text={str(p.coffeeTitle)} /></h3>
+            {str(p.coffeeBody) && <p data-el="coffeeBody">{str(p.coffeeBody)}</p>}
+            <div data-el-group><Btn label={str(p.coffeeLabel)} href={str(p.coffeeHref)} metadata={metadata} arrow el="coffeeLabel" /></div>
           </div>
-          <div className="nk-contact-card">
-            <h3 className="nk-display nk-display--h3">{str(p.title)}</h3>
-            {str(p.lead) && <p>{str(p.lead)}</p>}
-            {email && row('mail', <a href={`mailto:${email}`}>{email}</a>)}
-            {phone && row('phone', <a href={`tel:${phone.replace(/[^0-9+() -]/g, '')}`}>{phone}</a>)}
-            {insta && row('heart', <span>{insta}</span>)}
-            <NetworkKitContactForm slug={links?.slug ?? null} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />
+          <div className="nk-contact-card" data-el-group>
+            <h3 className="nk-display nk-display--h3" data-el="title">{str(p.title)}</h3>
+            {str(p.lead) && <p data-el="lead">{str(p.lead)}</p>}
+            {email && row('mail', <a href={`mailto:${email}`}>{email}</a>, 'email')}
+            {phone && row('phone', <a href={`tel:${phone.replace(/[^0-9+() -]/g, '')}`}>{phone}</a>, 'phone')}
+            {insta && row('heart', <span>{insta}</span>, 'instagram')}
+            <NetworkKitContactForm slug={links?.slug ?? null} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} el="form" />
           </div>
         </div>
       </Section>

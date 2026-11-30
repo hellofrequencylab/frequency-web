@@ -45,10 +45,15 @@ export function SuiteChip({
     const r = (on: boolean) => (on ? '10px' : '3px')
     style.borderRadius = `${r(model.startsHere)} ${r(model.endsHere)} ${r(model.endsHere)} ${r(model.startsHere)}`
     style.marginInline = `${model.startsHere ? 0 : -5}px ${model.endsHere ? 0 : -5}px`
+    // A run reads as one bar: no seam where one day's piece meets the next. With a border on every side
+    // each later day drew as an empty outlined box (fullscreen review 2026-11-30).
+    if (!model.startsHere) style.borderLeftWidth = 0
+    if (!model.endsHere) style.borderRightWidth = 0
   }
   // A to-do says nothing in its meta line: its colour already names the kind, and a "TO-DO" caption on
   // every chip only pushed the title into one cut-off line (owner 2026-11-30, readability pass).
-  const word = model.kind === 'todo' ? '' : model.word.toUpperCase()
+  // The caption spells the kind out ("Private", not "PRIV"): a clipped word read as a typo.
+  const word = model.kind === 'todo' || !model.word ? '' : look.word
   const meta = [model.option, word, model.time, ...model.flags].filter(Boolean).join(' · ')
   return (
     <button

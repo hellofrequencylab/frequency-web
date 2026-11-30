@@ -1,0 +1,6 @@
+{
+  "id": "SCAN-1243",
+  "append": {
+    "detail": "2026-11-30 gate step 2 started (Daniel chose \"Yes, check a preview first\", 17:08Z): production csp.violation logs for the last 24 hours (the plan's retention) show 2 policy=nonce reports, both the known eval in the shared editor chunk on /spaces/<slug>?edit=page that today's enforced policy also blocks. CSP_NONCE_ENFORCE=1 set on Vercel Preview only; production stays report-only until Daniel's go."
+  }
+}

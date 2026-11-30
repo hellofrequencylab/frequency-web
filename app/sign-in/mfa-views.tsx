@@ -70,6 +70,11 @@ export function MfaCodeView({ errorMessage, nextValue }: { errorMessage: string 
   )
 }
 
+/** The setup key in groups of four (ABCD EFGH ...), the way authenticator apps show and accept it. */
+export function groupKey(secret: string): string {
+  return secret.replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ')
+}
+
 /** The setup step: scan the QR (or type the key), then prove it with the first code. */
 export function MfaSetupView({
   errorMessage,
@@ -77,6 +82,7 @@ export function MfaSetupView({
   factorId,
   qrCode,
   secret,
+  uri,
 }: {
   errorMessage: string | null
   nextValue: string
@@ -84,12 +90,20 @@ export function MfaSetupView({
   /** Supabase's own SVG data URI, never a remote URL. */
   qrCode: string
   secret: string
+  /** The otpauth:// link: opens the authenticator app directly when this page is open on the phone. */
+  uri: string
 }) {
   return (
     <AuthFrame
       kicker="Required for staff"
       title="Set up a two-step code"
-      lead="Scan this with an authenticator app (Google Authenticator, 1Password, Authy or your phone's passwords app). Then enter the code it shows."
+      lead="Open an authenticator app (your iPhone's Passwords app, Google Authenticator, 1Password or Authy) and scan this from inside it. Then enter the six-digit code it shows."
+      after={
+        <p className="fqa-small">
+          Scanning with the Camera app only shows an otpauth:// link. Scan from inside the authenticator app
+          instead. Reloading this page makes a new code, so finish in one go.
+        </p>
+      }
     >
       <Alert message={errorMessage} />
       <div className="fqa-qr">
@@ -98,7 +112,14 @@ export function MfaSetupView({
       </div>
       <details className="fqa-note">
         <summary>Can&rsquo;t scan it? Type this key instead</summary>
-        <code className="fqa-key">{secret}</code>
+        <p className="fqa-small">
+          In your app, choose &ldquo;Enter a setup key&rdquo;, name it Frequency and type these letters. The spaces
+          don&rsquo;t matter.
+        </p>
+        <code className="fqa-key">{groupKey(secret)}</code>
+        <p className="fqa-small">
+          On the phone that has your app? <a href={uri}>Add it to your authenticator app</a>.
+        </p>
       </details>
       <form action={verifyMfaEnrollment} className="fqa-form">
         <input type="hidden" name="factorId" value={factorId} />

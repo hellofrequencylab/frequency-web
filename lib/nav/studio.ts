@@ -201,7 +201,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'today', href: '/admin/today', label: 'Today', desc: 'What needs you across Frequency and every Space you run.', icon: 'Sun', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   // CALENDAR AND PLANS (owner 2026-11-30: "The main Frequency console should have a full calendar + project
-  // management"): the Frequency root Space's own calendar and Plans, drawn inside the Admin console.
+  // management"): the Frequency root Space's own calendar and Plans, opened from the Admin console.
   { id: 'calendar', href: '/admin/calendar', label: 'Calendar', desc: "Frequency's own team calendar: events, Pencils, Plans and private dates, with Team and Public views.", icon: 'CalendarDays', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   { id: 'plans', href: '/admin/plans', label: 'Plans', desc: "Frequency's own Plans: every project by stage, with its dates and to-dos.", icon: 'ClipboardList', min: 'admin',

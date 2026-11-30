@@ -32,14 +32,16 @@ export interface ThemeControlsProps {
   /** A Look was picked: every dial it names changes in ONE step; the rest return to the theme's own. */
   onPreset: (look: LookPreset) => void
   onReset: () => void
-  /** `bar` is the compact flush bar floated over the preview; `panel` is the Theme tab. */
+  /** `bar` is the compact Night/Day switch in the top bar; `panel` is the Theme tab. */
   variant?: 'panel' | 'bar'
+  /** The bar's "Theme options" button: opens the Theme tab, where the full Advanced panel lives. The bar never draws it inline. */
+  onMore?: () => void
 }
 
 const GROUPS = ['Shape', 'Type', 'Motion', 'Layout', 'Order'] as const
 const HEX = /^#[0-9a-fA-F]{6}$/
 
-export function ThemeControls({ dials, values, own, looks, accents = [], accent, onChange, onAccent, onPreset, onReset, variant = 'panel' }: ThemeControlsProps) {
+export function ThemeControls({ dials, values, own, looks, accents = [], accent, onChange, onAccent, onPreset, onReset, variant = 'panel', onMore }: ThemeControlsProps) {
   const [open, setOpen] = useState(false)
   if (!hasNewDials(dials)) return null
   const has = (id: string) => dials.some((d) => d.id === id)
@@ -63,7 +65,7 @@ export function ThemeControls({ dials, values, own, looks, accents = [], accent,
   const register = dials.find((d) => d.id === 'register')
   return (
     <div className={k('we-theme-controls')} data-variant={variant}>
-      {has('accent') && accents.length > 0 && (
+      {!bar && has('accent') && accents.length > 0 && (
         <>
           {!bar && <div className={k('we-caption')}>Accent</div>}
           <div className={k('we-swatch-list')} role="radiogroup" aria-label="Accent">
@@ -88,7 +90,12 @@ export function ThemeControls({ dials, values, own, looks, accents = [], accent,
           </div>
         </>
       )}
-      {advanced.length > 0 && (
+      {bar && advanced.length > 0 && onMore && (
+        <button type="button" className={k('we-action secondary')} title="Corners, spacing, type and more, in the Theme tab" onClick={onMore}>
+          Theme options{changed ? <i aria-label="Changed from the theme" data-changed /> : null}
+        </button>
+      )}
+      {!bar && advanced.length > 0 && (
         <>
           <button type="button" className={k('we-action secondary')} aria-expanded={open} onClick={() => setOpen(!open)}>
             More{changed && !open ? <i aria-label="Changed from the theme" data-changed /> : null}
