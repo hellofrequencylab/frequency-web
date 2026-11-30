@@ -10,6 +10,7 @@ import {
 import { SERVICES_DAY_CSS, SERVICES_TOKENS_CSS } from '@/lib/theme/services'
 import { SERVICES_ACCENT_CSS, SERVICES_KIT_LAYOUTS_CSS } from './services-kit-layouts-css'
 import type { ServicesLayoutKey, ServicesSpotlightContent } from '@/lib/spotlight/services-kit-content'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE SERVICES KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of the design's Spotlight Layouts page (Stack,
 // Card wall, Story, Calendar first, Shop front, Profile). Server Component, no hooks. Reads ServicesSpotlightContent
@@ -147,7 +148,7 @@ function Story({ c }: { c: C }) {
       <div className="svs-story-body">
         <p>{c.hero.body}</p>
         <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>
-        <div className="svs-links">{c.offers.map((o) => <Link key={o.name} href="/services">{o.name}</Link>)}</div>
+        <div className="svs-links">{c.offers.map((o) => <Link key={o.name} href={spotlightPage(c, '/services')}>{o.name}</Link>)}</div>
       </div>
       <Quote c={c} />
       <Foot />
@@ -171,12 +172,12 @@ function CalendarFirst({ c }: { c: C }) {
       </div>
       <div className="svs-pad svs-stackbtns" style={{ paddingTop: 12 }}>
         <Btn href={c.featured.href}>{c.featured.cta}</Btn>
-        <Btn href="/book" tone="secondary">{c.secondaryCta}</Btn>
+        <Btn href={spotlightPage(c, '/book')} tone="secondary">{c.secondaryCta}</Btn>
       </div>
       {c.offers.length > 0 && (
         <div className="svs-pad" style={{ paddingTop: 22 }}>
           <Eyebrow>Services</Eyebrow>
-          <div className="svs-chips">{c.offers.map((o) => { const I = ICONS[o.icon]; return <Link key={o.name} href="/services" className="svs-chip"><I size={13} aria-hidden />{o.name}</Link> })}</div>
+          <div className="svs-chips">{c.offers.map((o) => { const I = ICONS[o.icon]; return <Link key={o.name} href={spotlightPage(c, '/services')} className="svs-chip"><I size={13} aria-hidden />{o.name}</Link> })}</div>
         </div>
       )}
       <Foot />

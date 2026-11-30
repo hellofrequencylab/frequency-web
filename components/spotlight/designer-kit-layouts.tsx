@@ -8,6 +8,7 @@ import { DESIGNER_TOKENS_CSS } from '@/lib/theme/designer'
 import { DESIGNER_KIT_LAYOUTS_CSS, designerKitAccentCss } from './designer-kit-layouts-css'
 import type { DesignerKitLayoutId } from '@/lib/spotlight/layouts'
 import type { DesignerKitSpotlightContent } from '@/lib/spotlight/designer-kit-content'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE DESIGNER THEME KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of the design's Spotlight Layouts page (Stack,
 // Card wall, Story, Calendar first, Shop front, Profile), selected by SpotlightTheme.layout through the registry in
@@ -206,7 +207,7 @@ function ShopFront({ c }: { c: C }) {
           </div>
         ))}
         {c.offerings.length > 0 && c.hasGift && (
-          <div className="dzs-gift"><div><Eyebrow>Gift card</Eyebrow><b>Give someone a session</b></div><Btn href="/shop" size="sm" tone="secondary">Choose</Btn></div>
+          <div className="dzs-gift"><div><Eyebrow>Gift card</Eyebrow><b>Give someone a session</b></div><Btn href={spotlightPage(c, '/shop')} size="sm" tone="secondary">Choose</Btn></div>
         )}
       </div>
       <Foot />

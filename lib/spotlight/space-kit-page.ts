@@ -14,6 +14,17 @@ const SPACE_PAGE: Record<string, string> = {
   '/shop': 'shop', '/groups': 'circles', '/plans': 'memberships', '/membership': 'memberships', '/contact': 'contact',
 }
 
+/** The fixed site paths some kit layouts link straight to (a Book button, a gift card). On a kit sample they stay the
+ *  kit's own site paths; on a Space's Spotlight overlaySpaceOnKit points each at the Space's page (2026-11-30 audit: on
+ *  frequencylocal.com/spaces/<slug>/spotlight a bare /book was the root site's 404). */
+export const SPOTLIGHT_FIXED_PATHS = ['/book', '/services', '/shop', '/membership'] as const
+export type SpotlightPages = Partial<Record<(typeof SPOTLIGHT_FIXED_PATHS)[number], string>>
+
+/** Where a layout's fixed path goes: the Space's page when the content carries one, else the kit's own path. */
+export function spotlightPage(content: { pages?: SpotlightPages }, path: (typeof SPOTLIGHT_FIXED_PATHS)[number]): string {
+  return content.pages?.[path] ?? path
+}
+
 export interface SpaceSpotlightFacts {
   slug: string
   name: string
@@ -55,6 +66,7 @@ interface KitContentShape {
   cta: { label: string; href: string }
   doors: KitDoor[]
   featured: { eyebrow: string; title: string; meta: string; cta: string; href: string }
+  pages?: SpotlightPages
 }
 
 /** Where a kit path lives on this Space, or null when the Space has no such page. */
@@ -102,5 +114,9 @@ export function overlaySpaceOnKit<C extends KitContentShape>(content: C, facts: 
     doors,
     // A featured card that has no page on this Space would lead nowhere: it points at the Space itself.
     featured: { ...content.featured, href: featuredHref ?? `${facts.appOrigin ?? ''}/spaces/${facts.slug}` },
+    // The layouts' fixed buttons, pointed at this Space (its page for that tool, else its home), never the root site.
+    pages: Object.fromEntries(
+      SPOTLIGHT_FIXED_PATHS.map((path) => [path, spacePage(facts, path) ?? `${facts.appOrigin ?? ''}/spaces/${facts.slug}`]),
+    ) as SpotlightPages,
   }
 }

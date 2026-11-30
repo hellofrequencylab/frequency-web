@@ -13,6 +13,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import kitData from '@/lib/themes/designer-kits.json' with { type: 'json' }
 import type { DesignerKitLayoutId } from '@/lib/spotlight/layouts'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 /** The design system's profile ids, in its order (the engine's stable keys). */
 export const DESIGNER_KIT_SPOTLIGHT_PROFILES = ['general', 'coaches', 'studios', 'hosts', 'venues', 'nonprofits', 'networks', 'creators', 'schools', 'clubs', 'faith', 'wellness', 'markets'] as const
@@ -26,6 +27,8 @@ interface Pair { title: string; em: string }
 interface Accent { base: string; hover: string; text: string; deep: string; soft: string; bg: string; on: string }
 
 export interface DesignerKitSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go (overlaySpaceOnKit). Unset on a kit sample. */
+  pages?: SpotlightPages
   profile: ProfileId
   /** The profile's accent ramp, as the design's tokens/kits.css names it. */
   accent: Accent

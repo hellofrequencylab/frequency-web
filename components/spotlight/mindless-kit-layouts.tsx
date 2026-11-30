@@ -9,6 +9,7 @@ import {
 import { MINDLESS_ACCENT_CSS, MINDLESS_DIALS_CSS, MINDLESS_TOKENS_CSS } from '@/lib/theme/mindless'
 import { MINDLESS_KIT_LAYOUTS_CSS } from './mindless-kit-layouts-css'
 import type { MindlessLayoutKey, MindlessSpotlightContent } from '@/lib/spotlight/mindless-kit-content'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE MINDLESS KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of a Spotlight (Stack, Card wall, Story, Calendar first, Shop front,
 // Profile). Server Component, no hooks. Reads MindlessSpotlightContent (lib/spotlight/mindless-kit-content.ts) and the theme's --ml-*
@@ -168,13 +169,13 @@ function ShopFront({ c }: { c: C }) {
       <Top c={c} />
       <div className="mls-grid mls-shop">
         {c.offers.map((s) => (
-          <Link key={s.name} href="/services" className="mls-prod">
+          <Link key={s.name} href={spotlightPage(c, '/services')} className="mls-prod">
             <span className="mls-taped"><Glyph icon={s.icon} size={28} /></span>
             <b>{s.name}</b>
             <span className="mls-price">{s.price} · {s.dur}</span>
           </Link>
         ))}
-        {c.offers.length === 0 && <div className="mls-span"><Btn href="/services" full>{c.secondaryCta}</Btn></div>}
+        {c.offers.length === 0 && <div className="mls-span"><Btn href={spotlightPage(c, '/services')} full>{c.secondaryCta}</Btn></div>}
       </div>
       <div className="mls-col"><Btn href={c.cta.href} full>{c.cta.label}</Btn></div>
       <Foot />

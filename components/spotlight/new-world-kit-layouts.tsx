@@ -9,6 +9,7 @@ import {
 import { NEW_WORLD_DAY_CSS, NEW_WORLD_TOKENS_CSS } from '@/lib/theme/new-world'
 import { NEW_WORLD_ACCENT_CSS, NEW_WORLD_KIT_LAYOUTS_CSS } from './new-world-kit-layouts-css'
 import { newWorldSpotlightIsEmpty, type NewWorldLayoutKey, type NewWorldSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE NEW WORLD KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of the design's Spotlight Layouts page (Stack,
 // Card wall, Story, Calendar first, Shop front, Profile). Server Component, no hooks. Reads NewWorldSpotlightContent
@@ -194,7 +195,7 @@ function Story({ c }: { c: C }) {
       <div className="nws-story-body">
         <p>{c.hero.body}</p>
         {c.cta.href && <div style={{ marginTop: 18 }}><Btn href={c.cta.href}>{c.cta.label}<ArrowRight size={14} aria-hidden /></Btn></div>}
-        <div className="nws-links">{c.offers.map((o) => <Link key={o.name} href="/services">{o.name}</Link>)}</div>
+        <div className="nws-links">{c.offers.map((o) => <Link key={o.name} href={spotlightPage(c, '/services')}>{o.name}</Link>)}</div>
       </div>
       {newWorldSpotlightIsEmpty(c) && <Empty c={c} layout="story" />}
       <Quote c={c} />
@@ -221,12 +222,12 @@ function CalendarFirst({ c }: { c: C }) {
       </div>
       <div className="nws-pad nws-stackbtns" style={{ paddingTop: 12 }}>
         <Btn href={c.featured.href}>{c.featured.cta}</Btn>
-        <Btn href="/book" tone="secondary">{c.secondaryCta}</Btn>
+        <Btn href={spotlightPage(c, '/book')} tone="secondary">{c.secondaryCta}</Btn>
       </div>
       {c.offers.length > 0 && (
         <div className="nws-pad" style={{ paddingTop: 22 }}>
           <Eyebrow>Services</Eyebrow>
-          <div className="nws-chips">{c.offers.map((o) => { const I = ICONS[o.icon]; return <Link key={o.name} href="/services" className="nws-chip"><I size={13} aria-hidden />{o.name}</Link> })}</div>
+          <div className="nws-chips">{c.offers.map((o) => { const I = ICONS[o.icon]; return <Link key={o.name} href={spotlightPage(c, '/services')} className="nws-chip"><I size={13} aria-hidden />{o.name}</Link> })}</div>
         </div>
       )}
       <Foot />

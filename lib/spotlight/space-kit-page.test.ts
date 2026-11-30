@@ -44,3 +44,16 @@ describe('overlaySpaceOnKit', () => {
     expect(c.featured.href).toMatch(/^\/spaces\/dan/)
   })
 })
+
+describe('a Space Spotlight never links to the root site (2026-11-30 audit)', () => {
+  it('points the layouts fixed buttons at the Space pages, and leaves a kit sample on its own paths', async () => {
+    const { spotlightPage } = await import('./space-kit-page')
+    const facts = spaceFactsFromGrid(base, {})
+    const c = overlaySpaceOnKit(servicesKitSpotlightContent('general', { name: 'Dan', sample: false }), facts)
+    expect(spotlightPage(c, '/book')).toBe('/spaces/dan/book')
+    expect(spotlightPage(c, '/services')).toBe('/spaces/dan/book')
+    expect(spotlightPage(c, '/shop')).toBe('/spaces/dan/shop')
+    expect(spotlightPage(c, '/membership')).toBe('/spaces/dan/memberships')
+    expect(spotlightPage(servicesKitSpotlightContent('general', { name: 'Dan', sample: true }), '/book')).toBe('/book')
+  })
+})

@@ -6,6 +6,7 @@ import { safeUrl } from '@/lib/entity-blocks/block-content'
 import { linkDoorStyle, markedMainLink } from '@/lib/spotlight/door-style'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { mindlessKitSpotlightContent, type MindlessSpotlightContent } from '@/lib/spotlight/mindless-kit-content'
+import { SPOTLIGHT_FIXED_PATHS, type SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 /** The kit's site paths, as this Space's own pages (app/(main)/spaces/[slug]/(profile)): a door never leads off the Space. */
 const MINDLESS_SPACE_PAGE: Record<string, string> = {
@@ -50,5 +51,7 @@ export function mindlessSpacePage(space: Pick<Space, 'slug' | 'name' | 'brandNam
     cta: button ?? (marked ? { label: marked.label, href: marked.url } : { label: c.cta.label, href: page(c.cta.href) }),
     featured: { ...c.featured, href: page(c.featured.href) },
     doors,
+    // The layout's fixed buttons, pointed at this Space, never the root site (2026-11-30 audit).
+    pages: Object.fromEntries(SPOTLIGHT_FIXED_PATHS.map((p) => [p, page(p)])) as SpotlightPages,
   }
 }
