@@ -1,18 +1,20 @@
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 
 /** The Frequency root Space's handle (`type = 'root'`), whose calendar and Plans the platform console
- *  draws. Cached for the process. Null when it cannot be read, so a page can say so instead of guessing. */
-let cache: string | null | undefined
+ *  draws. Read as the signed-in caller: the root Space is network-visible, so staff can always see it.
+ *  Cached for the process once found. Null when it cannot be read, so a page can say so instead of guessing. */
+let cache: string | undefined
 export async function getRootSpaceSlug(): Promise<string | null> {
-  if (cache !== undefined) return cache
+  if (cache) return cache
   try {
-    const { data } = (await createAdminClient().from('spaces').select('slug').eq('type', 'root').maybeSingle()) as {
+    const supabase = await createClient()
+    const { data } = (await supabase.from('spaces').select('slug').eq('type', 'root').maybeSingle()) as {
       data: { slug?: string } | null
     }
-    cache = data?.slug ?? null
+    if (data?.slug) cache = data.slug
+    return data?.slug ?? null
   } catch {
     return null
   }
-  return cache
 }
