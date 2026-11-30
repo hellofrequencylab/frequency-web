@@ -93,7 +93,10 @@ export default async function SpaceCalendarPage({
   const publicCalendar = <CalendarWorkspace {...workspace} showTeamLink={adminAllowed} />
 
   if (!adminAllowed) {
-    return publicCalendar
+    return (
+      // Everyone else gets the public calendar, and the team's records are never read for them.
+      <>{publicCalendar}</>
+    )
   }
 
   // ── TEAM VIEW AND PUBLIC VIEW, ON THIS PAGE (owner 2026-11-29: "Public / Admin View on space. Admin can
