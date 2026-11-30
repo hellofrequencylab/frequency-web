@@ -28,6 +28,7 @@ import type { PlannerData, PlannerLayer } from '@/lib/calendar/planner/types'
 import { SuiteAgenda } from './suite-agenda'
 import { CohostProvider, cohostActionsFor, useSuiteCohost, type CohostActions } from './use-suite-cohost'
 import { SuiteDetails } from './suite-details'
+import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
 import { SuiteHeader } from './suite-header'
 import { SuiteMonth, type MonthScrollRequest } from './suite-month'
@@ -542,6 +543,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
             say={moves.say}
             onSelect={select}
             onClose={() => setSel(null)}
+            planHref={(planId) => plansPlaceHref(props.slug, { plan: planId })}
           />
         ) : null}
       </aside>

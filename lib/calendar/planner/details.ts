@@ -58,9 +58,6 @@ export function holdSentence(hold: string | null | undefined, today: string): st
   return `Holding until ${dayLabel(hold)} · ${holdRemaining(hold, today)}`
 }
 
-/** The to-do an "Add a to-do" field makes: three days before the Plan's date. */
-export const NEW_TODO_OFFSET = -3
-
 /** The Plan card's stages as the Plan door spells them (`planning` is `plan` there). */
 export function planDoorStage(stage: Exclude<PlanStage, 'event'>): 'pencil' | 'plan' | 'production' | 'cancelled' {
   return stage === 'planning' ? 'plan' : stage
