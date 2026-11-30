@@ -28,7 +28,10 @@ const RETIRED = [
 // 2026-11-27): the box exists again, and the public tab must still not mount it.
 
 describe('Admin Calendar views (ADR-1464, ADR-1467, HYG-118)', () => {
-  const page = readFileSync('app/(main)/spaces/[slug]/(profile)/calendar/page.tsx', 'utf8')
+  // The tab page and the public loader it shares with the console's Public view (owner 2026-11-30 rework).
+  const page =
+    readFileSync('app/(main)/spaces/[slug]/(profile)/calendar/page.tsx', 'utf8') +
+    readFileSync('app/(main)/spaces/[slug]/(profile)/calendar/public-calendar.tsx', 'utf8')
   const toggle = readFileSync('components/spaces/calendar-mode-toggle.tsx', 'utf8')
   const shell = readFileSync('components/spaces/calendar-workspace.tsx', 'utf8')
   const views = readFileSync('lib/calendar/admin-views.ts', 'utf8')

@@ -21,6 +21,10 @@ import { listIncomingShareRequestsForSpace } from '@/lib/events/event-share'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
 import { CalendarSuite } from '@/components/calendar-suite/calendar-suite'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { SpaceCalendarViews } from '@/components/calendar-suite/space-calendar-views'
+import { CalendarWorkspace } from '@/components/spaces/calendar-workspace'
+import { asksForPublicCalendar } from '@/lib/calendar/audience'
+import { loadPublicCalendar } from '../../(profile)/calendar/public-calendar'
 
 // THE SPACE CALENDAR CONSOLE (Events EC2/EC3/EC5, upgraded 2026-07-25). The MANAGEMENT calendar for a
 // space's events: the month grid AND the chronological list (the calendar's own toggle), every item
@@ -44,7 +48,7 @@ export default async function SpaceCalendarConsolePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ plan?: string | string[]; view?: string | string[]; y?: string | string[]; m?: string | string[]; desk?: string | string[] }>
+  searchParams: Promise<{ plan?: string | string[]; view?: string | string[]; y?: string | string[]; m?: string | string[]; desk?: string | string[]; as?: string | string[] }>
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
   // An old desk link (`?desk=todos` and the rest) opens that door's drawer; a `?plan=` link opens Plans.
@@ -90,6 +94,10 @@ export default async function SpaceCalendarConsolePage({
         returnPath: `/spaces/${slug}/settings/calendar`,
         now,
       })
+  // Public view, read through the same loader the Space's Calendar tab uses (public-calendar.tsx).
+  const publicCalendar = featureLocked ? null : (
+    <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} showTeamLink={false} />
+  )
   const todos = loaded?.todos ?? []
   const coHostRequests = featureLocked ? [] : await listIncomingShareRequestsForSpace(space.id)
 
@@ -179,10 +187,21 @@ export default async function SpaceCalendarConsolePage({
         />
       ) : (
         <div className="space-y-4">
-          {loaded ? (
-            <SuiteFullscreen label={`${brandName} calendar`}>
-              <CalendarSuite {...loaded.suite} />
-            </SuiteFullscreen>
+          {loaded && publicCalendar ? (
+            // TEAM VIEW AND PUBLIC VIEW, BOTH HERE (owner 2026-11-30: "Public / Team views should always be on
+            // the same page with different views of the calendar. Make sure console links stay in the
+            // console."): the switch flips in place, so Public view never sends the team to the member side.
+            <SpaceCalendarViews
+              suite={loaded.suite}
+              team={
+                <SuiteFullscreen label={`${brandName} calendar`}>
+                  <CalendarSuite {...loaded.suite} />
+                </SuiteFullscreen>
+              }
+              publicView={publicCalendar}
+              initial={asksForPublicCalendar(query) ? 'public' : 'team'}
+              label={`${brandName} calendar`}
+            />
           ) : null}
 
           <CalendarDoors doors={doors} initial={initialDoor} />

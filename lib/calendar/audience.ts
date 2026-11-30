@@ -20,8 +20,11 @@ interface AudienceLink {
 }
 
 export function audienceHref(slug: string, audience: CalendarAudience, home: CalendarHome = 'console'): string {
-  if (audience === 'public') return `/spaces/${slug}/calendar?as=public`
-  return home === 'tab' ? `/spaces/${slug}/calendar` : `/spaces/${slug}/settings/calendar`
+  // Each home keeps both views on its own page (owner 2026-11-30: "Public / Team views should always be on
+  // the same page ... Make sure console links stay in the console"), so Public view from the console is the
+  // console's own address with `?as=public`, never the member-side tab.
+  const page = home === 'tab' ? `/spaces/${slug}/calendar` : `/spaces/${slug}/settings/calendar`
+  return audience === 'public' ? `${page}?as=public` : page
 }
 
 export function audienceLinks(slug: string, home: CalendarHome = 'console'): AudienceLink[] {

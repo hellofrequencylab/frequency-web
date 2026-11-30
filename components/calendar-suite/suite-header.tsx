@@ -5,6 +5,7 @@ import { FqIcon } from '@/components/frequency/icon'
 import { IconButton, IconLink } from '@/components/ui/icon-button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { CalendarAudienceToggle } from './audience-toggle'
+import { useCalendarAudienceSwitch } from './audience-switch'
 import { SuiteFullscreenToggle } from './suite-fullscreen'
 import type { CalendarHome } from '@/lib/calendar/audience'
 import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
@@ -198,15 +199,19 @@ export function SuiteHeader({
   /** Console or the Space's Calendar tab: which page the team side of the switch is. */
   home?: CalendarHome
 }) {
+  const audienceSwitch = useCalendarAudienceSwitch()
   return (
     <header className="cal-head">
       <IconButton label="Open the sidebar" variant="tinted" className="cal-rail-btn" onClick={onRail}>
         <FqIcon name="filter" size={16} />
       </IconButton>
       <div className="cal-titlebox">{title}</div>
-      {/* On the Space's own Calendar tab the Team / Public switch sits above the suite and flips in place
-          (components/calendar-suite/space-calendar-views.tsx), so the header draws no second one. */}
-      {home === 'tab' ? null : (
+      {/* Inside SpaceCalendarViews (the console and the Space's Calendar tab alike) the Team / Public switch
+          flips the view in place, so a console link never leaves the console (owner 2026-11-30: "Public / Team
+          views should always be on the same page"). Without it, the switch is a pair of links. */}
+      {audienceSwitch ? (
+        <div className="cal-audience">{audienceSwitch}</div>
+      ) : home === 'tab' ? null : (
         <div className="cal-audience">
           <CalendarAudienceToggle slug={slug} audience="team" home={home} />
         </div>
