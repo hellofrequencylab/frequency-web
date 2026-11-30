@@ -451,7 +451,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           cursor={cursor}
           sel={sel}
           feed={{ httpsUrl: props.httpsUrl, webcalUrl: props.webcalUrl }}
-          upcomingCount={props.upcomingCount ?? 0}
           dnd={dnd}
           onToggleLayer={toggleLayer}
           onPickDay={pickDay}
@@ -469,6 +468,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           maxYm={maxYm}
           sign={sign}
           zoneLabel={props.zoneLabel}
+          upcomingCount={props.upcomingCount ?? 0}
           counts={monthCounts}
           jumpOpen={jumpOpen}
           onJump={setJumpOpen}
