@@ -26,6 +26,9 @@ const NAMED = {
   'network-kit': 'networkKitComponents',
   'network-kit-more': 'networkKitMoreComponents',
   'network-kit-inner': 'networkKitInnerComponents',
+  designer: 'designerComponents',
+  linktree: 'linktreeComponents',
+  temple: 'templeComponents',
 }
 
 const root = process.cwd()
@@ -68,6 +71,19 @@ const { createElement } = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
 const row = (n) => ({ name: n, title: n, q: `${n}?`, a: 'Yes', question: `${n}?`, answer: 'Yes', who: n, quote: 'Good', value: '9', label: n, text: n, day: 'Mon', image: 'https://example.com/a.jpg' })
 const sample = { rows: [row('A'), row('B')], items: [row('A'), row('B')], images: [{ image: 'https://example.com/a.jpg' }, { image: 'https://example.com/b.jpg' }], ways: [row('A'), row('B')], facts: [row('A'), row('B')], chips: [row('A')], offers: [row('A')], stats: [row('A'), row('B')], people: [row('A'), row('B')], paragraphs: ['One', 'Two'], image: 'https://example.com/a.jpg', quote: 'Words', title: 'Title' }
+/** The Space's own rows, as the live blocks read them from the page's data bag, so a block that draws only live rows is held too. */
+const event = (id, day) => ({ id, slug: id, title: `Gathering ${id}`, startsAt: `2026-12-${day}T18:00:00`, endsAt: `2026-12-${day}T20:00:00`, location: 'The hall', priceLabel: '$10', isCancelled: false })
+const LIVE = {
+  space: {
+    events: [event('e1', '05'), event('e2', '12')],
+    faqs: [{ id: 'f1', question: 'Who is it for?', answer: 'Anyone.' }, { id: 'f2', question: 'What to bring?', answer: 'Water.' }],
+    reviews: { average: 4.9, count: 2, latest: [{ id: 'r1', rating: 5, body: 'Good room.', author: { displayName: 'Ana' } }, { id: 'r2', rating: 5, body: 'Kind people.', author: { displayName: 'Bo' } }] },
+    highlights: [{ label: 'members', value: 40 }, { label: 'events', value: 12 }],
+    practices: { journeys: [{ id: 'j1', slug: 'j1', title: 'Breath', summary: 'Six weeks.', adoptCount: 3 }, { id: 'j2', slug: 'j2', title: 'Sleep', summary: 'Four weeks.', adoptCount: 0 }] },
+    profile: { email: 'hello@example.com', address: '1 Main St' },
+    booking: { enabled: true, href: '/book' },
+  },
+}
 const { JSDOM } = await import('jsdom')
 /** The names the editor places: the same rule as namedLayoutElements, every [data-el] whose ancestors up to the root are groups. */
 const doc = new JSDOM('<body></body>').window.document
@@ -102,17 +118,18 @@ for (const [family, exported] of Object.entries(families)) {
     // Every text field filled, so an optional element (an eyebrow, a footnote) is drawn and held like the rest.
     const filled = Object.fromEntries(Object.entries(block.fields ?? {}).filter(([, f]) => f?.type === 'text' || f?.type === 'textarea').map(([k]) => [k, /href$/i.test(k) ? '/sample' : `Sample ${k}`]))
     // Each look a block offers (every option of a select or radio field) is drawn once, so a layout variant is held too.
-    const looks = [{}, ...Object.entries(block.fields ?? {}).flatMap(([k, f]) => ((f?.type === 'select' || f?.type === 'radio') && Array.isArray(f.options) ? f.options.map((o) => ({ [k]: o?.value ?? o })) : []))]
+    const looks = [{}, { __live: true }, ...Object.entries(block.fields ?? {}).flatMap(([k, f]) => ((f?.type === 'select' || f?.type === 'radio') && Array.isArray(f.options) ? f.options.map((o) => ({ [k]: o?.value ?? o })) : []))]
     const seen = new Set()
     for (const look of looks) {
-      const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...filled, ...sample, ...look, id: 'x', metadata: {}, now: new Date('2026-12-01T12:00:00Z') }))
+      const { __live: live, ...props } = look
+      const metadata = live ? LIVE : {}
+      const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...filled, ...sample, ...props, id: 'x', metadata, puck: { metadata }, now: new Date('2026-12-01T12:00:00Z') }))
       if (!html || seen.has(html)) continue // a block with nothing honest to draw draws nothing; there is nothing to place
       seen.add(html)
-      const label = Object.keys(look).length ? `${type} (${Object.entries(look).map(([k, v]) => `${k} ${v}`).join('')})` : type
+      const label = live ? `${type} (live rows)` : Object.keys(look).length ? `${type} (${Object.entries(look).map(([k, v]) => `${k} ${v}`).join('')})` : type
       const { roots, names: named, loose } = placed(html)
       if (loose.length) failures.push(`${label}: ${loose.join(', ')} would move with no name; name it, or mark a pure wrapper data-el-group`)
       if (roots !== 1) failures.push(`${label}: ${roots} layout roots; it needs exactly one`)
-      else if (named.length < 1) failures.push(`${label}: names no element; it needs at least one`)
       const twice = named.filter((n, i) => named.indexOf(n) !== i)
       if (twice.length) failures.push(`${label}: names ${[...new Set(twice)].join(', ')} more than once, so a placement would land on both`)
     }

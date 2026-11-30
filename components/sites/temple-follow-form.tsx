@@ -9,7 +9,7 @@ import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actio
 // Contact form (the Space resolved from the slug server-side, a honeypot and a rate limit above the write).
 // A null slug is the editor's preview: the same markup, inert.
 
-export function TempleFollowForm({ slug, placeholder, buttonLabel, successMessage }: { slug: string | null; placeholder: string; buttonLabel: string; successMessage: string }) {
+export function TempleFollowForm({ slug, placeholder, buttonLabel, successMessage, el }: { slug: string | null; placeholder: string; buttonLabel: string; successMessage: string; el?: string }) {
   const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
@@ -33,10 +33,10 @@ export function TempleFollowForm({ slug, placeholder, buttonLabel, successMessag
     }
   }
 
-  if (status === 'done') return <p className="tt-follow-done" role="status">{successMessage || 'You follow the house.'}</p>
+  if (status === 'done') return <p className="tt-follow-done" role="status" data-el={el}>{successMessage || 'You follow the house.'}</p>
 
   return (
-    <form className="tt-follow-form" onSubmit={onSubmit}>
+    <form className="tt-follow-form" onSubmit={onSubmit} data-el={el}>
       <Field label="Email" className="tt-follow-field" labelClassName="sr-only">
         <Input type="email" required autoComplete="email" placeholder={placeholder} value={email} onChange={(e) => setEmail(e.target.value)} disabled={slug === null} />
       </Field>
