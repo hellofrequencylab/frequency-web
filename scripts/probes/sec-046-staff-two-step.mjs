@@ -26,7 +26,10 @@ if (!/export async function verifyMfaCode[\s\S]*?challengeAndVerify\(/.test(acti
 if (!/export async function verifyMfaEnrollment[\s\S]*?status === 'unverified'[\s\S]*?challengeAndVerify\(/.test(actions)) bad.push('setup does not verify the caller\'s own new factor')
 if (!/rateLimitOk\('mfa:verify'/.test(actions)) bad.push('code tries are not limited')
 const page = read('app/sign-in/page.tsx')
-if (!page.includes("step === 'mfa'") || !page.includes("'mfa-setup'") || !/mfa\.enroll\(/.test(page)) bad.push('/sign-in has no code or setup step')
+// SEC-048 (owner card 2026-11-30, "Update the check"): setup enrolls on the owner's press in startMfaEnrollment,
+// never while the page renders, so the enroll call is read from the action, not the page.
+if (!page.includes("step === 'mfa'") || !page.includes("'mfa-setup'") || !/MfaSetupView/.test(page)) bad.push('/sign-in has no code or setup step')
+if (!/export async function startMfaEnrollment[\s\S]*?mfa\.enroll\(/.test(actions)) bad.push('setup has no enroll step')
 if (!/ADMIN_MFA_BYPASS=\s*$/m.test(read('.env.example'))) bad.push('break glass switch missing from .env.example')
 if (!read('docs/RUNBOOKS.md').includes('## Two-step codes for staff')) bad.push('no runbook for a lost authenticator')
 
