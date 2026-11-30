@@ -200,6 +200,12 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // console's Today reads. /admin/work sends here.
   { id: 'today', href: '/admin/today', label: 'Today', desc: 'What needs you across Frequency and every Space you run.', icon: 'Sun', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // CALENDAR AND PLANS (owner 2026-11-30: "The main Frequency console should have a full calendar + project
+  // management"): the Frequency root Space's own calendar and Plans, opened from the Admin console.
+  { id: 'calendar', href: '/admin/calendar', label: 'Calendar', desc: "Frequency's own team calendar: events, Pencils, Plans and private dates, with Team and Public views.", icon: 'CalendarDays', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
+  { id: 'plans', href: '/admin/plans', label: 'Plans', desc: "Frequency's own Plans: every project by stage, with its dates and to-dos.", icon: 'ClipboardList', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // DEALS (owner 2026-11-30: "Add deals links to console", the four places plan, ADR-1994): the platform's
   // own pipeline sits under Today, as each Space console's Deals row sits beside its Today.
   { id: 'crm-pipeline', href: '/admin/crm/pipeline', label: 'Deals', desc: 'Upsell members into Business Spaces and grow donations: every deal by stage, split by lane, with quick add and one-tap stage moves.', icon: 'Briefcase', min: 'admin',
@@ -582,7 +588,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
-      { heading: 'Today', leaves: [{ leaf: 'today' }] },
+      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
       { heading: 'Site', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'roles' }, { leaf: 'sms' }, { leaf: 'nonprofit-verifications' }] },
