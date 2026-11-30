@@ -2,7 +2,7 @@
 title: Your Today page
 description: One list of what needs you in your Space today, from decisions waiting on you to to-dos by when they're due, and how to add your own.
 category: spaces
-order: 9
+order: 21
 group: Run it day to day
 published: 2026-11-30
 updated: 2026-11-30

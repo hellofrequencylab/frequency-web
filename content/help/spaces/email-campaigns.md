@@ -2,7 +2,7 @@
 title: Send an email campaign
 description: Turn on email for your Space, write a campaign, choose who gets it, and send it now or schedule it for later.
 category: spaces
-order: 15
+order: 23
 group: Grow it
 published: 2026-11-30
 updated: 2026-11-30

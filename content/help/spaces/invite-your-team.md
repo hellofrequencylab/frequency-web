@@ -2,7 +2,7 @@
 title: Invite your team
 description: Bring a co-host, an assistant or a partner onto your Space, pick the role each one holds, and see who is waiting on an invite.
 category: spaces
-order: 14
+order: 22
 group: Run it day to day
 published: 2026-11-30
 updated: 2026-11-30
