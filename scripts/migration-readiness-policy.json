@@ -7773,6 +7773,140 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5663,
+      "expiresAt": "2026-12-07T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346670000_space_service_hosts.sql",
+          "sha256": "22691294f7fa537891a26f2f1913822ee14b6a5fa2570829e6efffce1d347546"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/settings/availability/section.tsx",
+          "status": "modified",
+          "sha256": "0996ad112a2a67faadb8d07e0f005adfb2f491a886ce4525ef776d14f6b973c4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/booking-owner-list.tsx",
+          "status": "modified",
+          "sha256": "5d525ba6d9e5e44304de2f8f33a59bb3d776a82347f066eb37fb94356b12aaae",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/booking-service-hosts-form.tsx",
+          "status": "added",
+          "sha256": "8ee9ea9a11dfb94170c55d3559a6868276aba3c8592e80475aa35ed91a7f5895",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/BOOK-019.json",
+          "status": "added",
+          "sha256": "72ef9112793495622d8727f879d0dea32807770c813ca609aca50cdd5b6b4b83",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-actions.ts",
+          "status": "modified",
+          "sha256": "b76355031206e279e7c1987ce9867a4cb76fe2665083f9fee41cda0b8349e5f2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-hosts.test.ts",
+          "status": "added",
+          "sha256": "213d2695eb71b272a3bc890898947218cdc666ef6642da98ac63a45c8d57301e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-hosts.ts",
+          "status": "added",
+          "sha256": "46d56f2065372f6cff00090527c1e11b5ffd17e34481714cc5dc05dd1ddf255e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-notify.ts",
+          "status": "modified",
+          "sha256": "53ac4bd49d43c7a6721caae86692b7f6510d85ae0cf4feec92914267bfac9f46",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.test.ts",
+          "status": "modified",
+          "sha256": "89e11626c6e2edfca2928d40befc384d5da3306c1540442d8b1a8631dfc63fad",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.ts",
+          "status": "modified",
+          "sha256": "803675b1b8f0d1713cdac1d6948fe299b24190d2028afdcceffb3324a0ccde85",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "modules/booking/index.ts",
+          "status": "modified",
+          "sha256": "dd3a8b030ff22b59521db9c9096a6b0927ed5679d6efe70dd4883a64650291cd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "54833ff16c93f20543ff2769791167b3ac397a45b0384614eddf5c032e6c829b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "6ad09413fc436a3f262afb137707f631c3ce05e14090d7cb7753975324d1d8c0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "3f10744a82ee1263c14209f3155ed7711acabf6feca37bb374c0a391bbff0498",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346670000_space_service_hosts.sql",
+          "status": "added",
+          "sha256": "22691294f7fa537891a26f2f1913822ee14b6a5fa2570829e6efffce1d347546",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/space_service_hosts.test.sql",
+          "status": "added",
+          "sha256": "36b5935a4c93139b389d29579fd9235c537d3dd9d2408dbd37d59d167aa1c2e4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
