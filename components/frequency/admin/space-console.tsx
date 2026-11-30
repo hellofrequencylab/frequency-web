@@ -74,7 +74,8 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
     match: [
       ...SPACE_MODULES.flatMap((module) => {
         // Check in and Calendar have their own rows below, so their tabs do not also claim their pages.
-        if (module.id === 'space.scanners' || module.id === 'space.calendar' || sectionForModule(module) !== section.key || !module.deepLink) return []
+        // Deals (the CRM board) has its own row too, since owner 2026-11-30 ("Add deals links to console").
+        if (module.id === 'space.scanners' || module.id === 'space.calendar' || module.id === 'space.crm' || sectionForModule(module) !== section.key || !module.deepLink) return []
         const path = module.deepLink(slug).split('#')[0]
         return path === `${base}/manage` ? [] : [path]
       }),
@@ -96,6 +97,10 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // menu above Home and first in the phone bar. Its page reads lib/work/needs-you.ts and gates itself like the
   // calendar does.
   const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun', phone: { label: 'Today', slot: 0 } }
+  // DEALS (owner 2026-11-30: "Add deals links to console. Make sure we have the primary version attached as
+  // well as versions for spaces."; the four places plan, ADR-1994): the Space's own pipeline (the space.crm
+  // catalog row's page) right under Calendar. The platform's own Deals sits under Today in the Admin menu.
+  const deals: AdminNavItem = { key: 'deals', label: 'Deals', href: `${base}/crm`, icon: 'goal' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
@@ -103,6 +108,7 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
     today,
     tab.get('dashboard')!,
     calendar,
+    deals,
     ...editorDoor,
     spotlight,
     row('resonance', NAV_GROUP.run),
