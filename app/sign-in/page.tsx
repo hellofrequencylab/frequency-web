@@ -90,6 +90,8 @@ export default async function SignInPage({
     }
     const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
       factorType: 'totp',
+      // The name the authenticator app shows beside the code. Unset, Supabase uses the site host.
+      issuer: 'Frequency',
       friendlyName: `Frequency ${new Date().toISOString().slice(0, 19)}`,
     })
     if (enrollError || !enrolled) {
@@ -103,6 +105,7 @@ export default async function SignInPage({
         factorId={enrolled.id}
         qrCode={enrolled.totp.qr_code}
         secret={enrolled.totp.secret}
+        uri={enrolled.totp.uri}
       />
     )
   }
