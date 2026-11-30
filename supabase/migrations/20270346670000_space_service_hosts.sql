@@ -68,6 +68,15 @@ comment on column public.space_bookings.host_profile_id is
 create index if not exists space_bookings_host_idx
   on public.space_bookings (host_profile_id) where host_profile_id is not null;
 
+-- The same-start index is built BEFORE the per-host lock so Postgres checks it first, as it did before:
+-- two bookings at the exact same start still fail as a duplicate (23505), the error the existing
+-- guest-confirm test pins.
+create unique index if not exists space_bookings_one_active_per_slot_per_host
+  on public.space_bookings (space_id, (coalesce(host_profile_id, '00000000-0000-0000-0000-000000000000'::uuid)), starts_at)
+  where status in ('confirmed', 'pending');
+
+drop index if exists public.space_bookings_one_active_per_slot;
+
 do $$
 begin
   if not exists (
@@ -92,9 +101,3 @@ begin
     alter table public.space_bookings drop constraint space_bookings_no_overlap;
   end if;
 end $$;
-
-create unique index if not exists space_bookings_one_active_per_slot_per_host
-  on public.space_bookings (space_id, (coalesce(host_profile_id, '00000000-0000-0000-0000-000000000000'::uuid)), starts_at)
-  where status in ('confirmed', 'pending');
-
-drop index if exists public.space_bookings_one_active_per_slot;
