@@ -44,6 +44,7 @@ const NAMED = {
   network: 'networkComponents',
   'product-story': 'productStoryComponents',
   collections: 'collectionsComponents',
+  article: 'articleComponents',
 }
 
 const root = process.cwd()
