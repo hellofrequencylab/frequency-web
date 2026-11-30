@@ -39,7 +39,7 @@ interface WorkPlan {
   href: string
 }
 
-export interface WorkRollup {
+interface WorkRollup {
   /** Open to-dos handed to the viewer, overdue first, then by due date, undated last. */
   mine: WorkTodo[]
   /** Open to-dos nobody has picked up yet. */

@@ -66,6 +66,7 @@ import {
   Sprout,
   MessageSquare,
   LayoutGrid,
+  Sun,
   Images,
   ClipboardPaste,
   Send,
@@ -94,7 +95,7 @@ const ICONS: Record<string, LucideIcon> = {
   LifeBuoy, ShoppingBag, Map, CreditCard, Gamepad2, SlidersHorizontal, TrendingUp, Rocket,
   Layers, Contact, Briefcase, Menu, GraduationCap, ToggleRight, Share2, Palette,
   LayoutPanelLeft, Workflow, Sprout, Images, ClipboardPaste, Send, Inbox, MessagesSquare, ListTodo, Star,
-  MessageSquare, LayoutGrid,
+  MessageSquare, LayoutGrid, Sun,
 }
 function icon(name: string): LucideIcon {
   return ICONS[name] ?? LayoutDashboard

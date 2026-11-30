@@ -588,7 +588,7 @@ export const MANAGED_ROUTES: readonly ManagedRoute[] = [
   // catalog entry makes the cockpit an explicitly managed operator surface; the rail decision
   // stays the admin default, exactly like Phase 1's /admin/crm/today.
   { route: '/admin/crm', label: 'Resonance cockpit', area: 'Operator' },
-  // CRM Tasks (ADR-628) folded into /admin/work (SCAN-1346); next.config redirects the old path.
+  // CRM Tasks (ADR-628) folded into /admin/work (SCAN-1346), now /admin/today (SCAN-1400); next.config redirects the old path.
   // The flat CRM Inbox (ADR-629) is retired (ADR-820): /admin/crm/inbox redirects to Conversations.
   // The practice library curation workspace (Phase 1 "Scale it", ADR-438). Lives under /admin/*,
   // so railFor already returns 'none' (the admin workspace mounts its own info rail); the in-page
