@@ -15,6 +15,8 @@ import { networkKitScheme } from '@/lib/theme/network-kit'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { fieldTextTargets, type FieldFocus } from '@/lib/sites/editor/field-sync'
 import { findInlineTextMatch, inlineTextValue, inlineFieldValue, replaceInlineField, replaceInlineTextSegment, type InlineTextMatch } from '@/lib/sites/editor/inline-edit'
+import { attachElementHandles } from './element-handles'
+import { isElementName } from '@/lib/sites/element-layout'
 import { EDITABLE_GRIDS, dragElementPlacement, placeElementWithoutOverlap, sectionDeviceLayout, snapSectionSpacing, SECTION_SPACING_STEPS } from '@/lib/sites/editor/layout'
 import type { WebsiteTheme, Device, SiteComment, SectionDisplay, WebsitePresence, WebsiteSnapshot } from '@/lib/sites/editor/state'
 import { resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
@@ -171,7 +173,19 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
       button.addEventListener('pointerdown', start); button.addEventListener('keydown', keyboard); section!.appendChild(button)
       cleanup.push(() => { button.removeEventListener('pointerdown', start); button.removeEventListener('keydown', keyboard); button.remove() })
     }
+    // Named elements (data-el): every element a block names moves on its layout root's 12-column grid.
+    const block = doc.content.find((item) => item.props.id === selectedId)
+    const fields = (block ? config.components[block.type]?.fields : undefined) as Record<string, { label?: string }> | undefined
+    const elementLabel = (name: string) => {
+      const [field, index] = name.split('.')
+      const base = fields?.[field]?.label ?? field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
+      return index === undefined ? base : `${base} ${Number(index) + 1}`
+    }
+    for (const layoutRoot of root.querySelectorAll<HTMLElement>('[data-el-root]')) {
+      cleanup.push(attachElementHandles({ section: section!, layoutRoot, placements: Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => isElementName(key))), label: elementLabel, focusKey: layoutFocus, sectionId: selectedId, onPlace: (placements) => onDisplay(selectedId, { ...display, placements: { ...Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => !isElementName(key))), ...placements } }) }))
+    }
     for (const grid of root.querySelectorAll<HTMLElement>(EDITABLE_GRIDS)) {
+      if (grid.closest('[data-el-root]')) continue
       const children = Array.from(grid.children).filter((node): node is HTMLElement => node.nodeType === 1 && node.namespaceURI === 'http://www.w3.org/1999/xhtml' && !node.classList.contains('we-layout-handles') && !['STYLE', 'SCRIPT', 'LINK'].includes(node.tagName))
       if (children.length < 1) continue
       const originalGridStyle = grid.style.gridTemplateColumns
@@ -312,7 +326,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
       }
     }
     return () => cleanup.forEach((fn) => fn())
-  }, [mount, selectedId, preview, textTarget, doc, device, onDisplay])
+  }, [mount, selectedId, preview, textTarget, doc, device, onDisplay, config])
   // Frequency: picking a section in Layers brings it into view on the canvas (editor.js select(id, scroll)).
   useEffect(() => {
     if (!FQ_EDITOR || !mount || !selectedId) return

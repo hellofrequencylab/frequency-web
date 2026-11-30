@@ -258,3 +258,6 @@ tz_zone_lookup
 
 # EMAIL-085: public.contact_consents, one permission record per marketing yes; service role only (lib/email-studio/consent.ts), no policies.
 contact_consents
+
+# BOOK-019: public.space_service_type_hosts, who takes each bookable service; service role only (lib/spaces/booking-hosts.ts, setServiceHosts), no policies.
+space_service_type_hosts

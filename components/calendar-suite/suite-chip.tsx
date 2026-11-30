@@ -22,9 +22,12 @@ export function SuiteChip({
   partner,
   onSelect,
   dragProps,
+  overdue = false,
 }: {
   model: ChipModel
   selected: boolean
+  /** An open to-do whose day has passed: it keeps full strength and a warning dot on a faded day. */
+  overdue?: boolean
   /** The name of the other Space on the Plan, when there is one. */
   partner?: string | null
   onSelect: (ref: ChipModel['ref']) => void
@@ -43,7 +46,10 @@ export function SuiteChip({
     style.borderRadius = `${r(model.startsHere)} ${r(model.endsHere)} ${r(model.endsHere)} ${r(model.startsHere)}`
     style.marginInline = `${model.startsHere ? 0 : -5}px ${model.endsHere ? 0 : -5}px`
   }
-  const meta = [model.option, model.word.toUpperCase(), model.time, ...model.flags].filter(Boolean).join(' · ')
+  // A to-do says nothing in its meta line: its colour already names the kind, and a "TO-DO" caption on
+  // every chip only pushed the title into one cut-off line (owner 2026-11-30, readability pass).
+  const word = model.kind === 'todo' ? '' : model.word.toUpperCase()
+  const meta = [model.option, word, model.time, ...model.flags].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -53,12 +59,14 @@ export function SuiteChip({
       data-band={model.band || undefined}
       data-selected={selected || undefined}
       data-struck={model.struck || undefined}
+      data-overdue={overdue || undefined}
       aria-pressed={selected}
       title={model.label}
-      aria-label={model.label}
+      aria-label={overdue ? `${model.label} · overdue` : model.label}
       onClick={() => onSelect(model.ref)}
       {...dragProps}
     >
+      {overdue ? <span className="cal-chip-due" aria-hidden /> : null}
       <span className="cal-chip-text">
         <span className="cal-chip-t">{model.title || ' '}</span>
         <span className="cal-chip-m">{meta || ' '}</span>

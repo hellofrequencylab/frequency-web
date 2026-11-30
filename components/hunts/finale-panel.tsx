@@ -26,7 +26,7 @@ function seatLine(p: Extract<FinaleProjection, { kind: 'finale' }>): string {
 const when = (iso: string | null): string | null => (iso && !Number.isNaN(Date.parse(iso)) ? formatEventDateTime(iso) : null)
 
 /** The finale panel, or nothing when the Trail has no finale. */
-export function FinalePanel({ finale }: { finale: FinaleProjection | null }) {
+export function FinalePanel({ finale, checkedIn = false }: { finale: FinaleProjection | null; checkedIn?: boolean }) {
   if (!finale || finale.kind === 'none') return null
   if (finale.kind === 'unavailable') {
     return (
@@ -49,6 +49,8 @@ export function FinalePanel({ finale }: { finale: FinaleProjection | null }) {
       </h2>
       {starts || places ? <p className="text-body-sm text-muted">{[starts, places].filter(Boolean).join('. ')}</p> : null}
       <p className="text-body-sm text-text">{seatLine(finale)}</p>
+      {/* FH-031V: the host's door mark credited the finale on this run. */}
+      {checkedIn ? <p className="text-body-sm font-semibold text-text">Checked in at the finale. It counts on your trail.</p> : null}
       <Link href={`/events/${encodeURIComponent(finale.event.slug)}`} prefetch={false} className={buttonClasses('secondary', 'md')}>
         Open the event page
       </Link>

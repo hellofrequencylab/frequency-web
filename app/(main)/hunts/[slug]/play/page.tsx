@@ -20,6 +20,7 @@ import { findEarlierRunId, loadRunRecord, readOldGrants } from '@/lib/hunts/edit
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { projectForPlayer, visitedPins } from '@/lib/hunts/player'
 import { loadRallyFinale } from '@/lib/hunts/rally-finale-store'
+import { creditFinaleAtDoor } from '@/lib/hunts/finale-credit'
 import { loadRunRewards } from '@/lib/hunts/reward-list'
 import { finishRunIfDone } from '@/lib/hunts/run-finish'
 import { loadLockedMysteries, loadPlayerRun, loadPublishedTrail, loadRunCredits, loadVisitedStopPoints, startOrResumeRun } from '@/lib/hunts/run-store'
@@ -89,6 +90,8 @@ export default async function PlayPage({ params, searchParams }: {
   const canConfirm = huntSwitchOn('claims') && view.canClaim && runOpen && !team
   // A failed finale read shows no panel rather than a wrong seat; the Event page stays the authority.
   const finale = run ? await loadRallyFinale(run.runId, profileId, new Date().toISOString()).catch(() => null) : null
+  // FH-031V: the host marked this player present at the finale, so the finale is credited (once).
+  const finaleCredit = run && finale ? await creditFinaleAtDoor({ runId: run.runId, profileId }, finale).catch(() => null) : null
   // FH-031U: the run's rewards and a Claim button for each one that is ready. Null while rewards are off
   // or when a read failed, and then no panel shows.
   const rewards = run ? await loadRunRewards(run.runId, profileId).catch(() => null) : null
@@ -149,7 +152,7 @@ export default async function PlayPage({ params, searchParams }: {
             </li>
           ))}
         </ol>
-        <FinalePanel finale={finale} />
+        <FinalePanel finale={finale} checkedIn={finaleCredit?.step === 'credited' || finaleCredit?.step === 'already'} />
         {run && rewards ? <RewardPanel runId={run.runId} rewards={rewards} /> : null}
         <VisitedStops stops={view.stops} />
         <TrailStoreLinks links={await loadTrailStoreLinks(trail.huntId)} />

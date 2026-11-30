@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { attachElementHandles, namedLayoutElements } from './element-handles'
+
+/** A Services-style hero: a copy column (group) of eyebrow, title and lead beside a booking card, 1200px wide. */
+function hero() {
+  document.body.innerHTML = `<section class="we-section"><div class="site-doc-section"><div class="sv-hero-in" data-el-root>
+    <div class="sv-hero-copy" data-el-group><span data-el="eyebrow">Locally owned</span><h1 data-el="title">Done right</h1><p data-el="lead">Pick a time.</p></div>
+    <div class="sv-panel" data-el="offers"><div class="row" data-el="rows.0">Nested, not placed here</div></div>
+  </div></div></section>`
+  const rect = (left: number, top: number, width: number, height: number) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+  const root = document.querySelector<HTMLElement>('[data-el-root]')!
+  root.getBoundingClientRect = rect(0, 0, 1200, 300)
+  const set = (name: string, r: ReturnType<typeof rect>) => { document.querySelector<HTMLElement>(`[data-el="${name}"]`)!.getBoundingClientRect = r }
+  set('eyebrow', rect(0, 0, 590, 20)); set('title', rect(0, 40, 590, 120)); set('lead', rect(0, 180, 590, 60)); set('offers', rect(610, 0, 590, 230))
+  return { section: document.querySelector<HTMLElement>('.we-section')!, root }
+}
+
+describe('named element handles', () => {
+  it('finds every named element of a root through its groups, and none inside another element', () => {
+    const { root } = hero()
+    expect(namedLayoutElements(root).map((node) => node.dataset.el)).toEqual(['eyebrow', 'title', 'lead', 'offers'])
+  })
+
+  it('labels each handle from the block fields and moves an element by a column with the arrow keys', () => {
+    const { section, root } = hero()
+    const onPlace = vi.fn()
+    const cleanup = attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => (name === 'title' ? 'Heading' : name), onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const move = section.querySelector<HTMLButtonElement>('[aria-label="Move Heading"]')!
+    expect(section.querySelector('[aria-label="Resize Heading"]')).not.toBeNull()
+    move.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+    const placed = onPlace.mock.lastCall![0]
+    expect(placed.title).toEqual({ column: 2, span: 6, row: 2 })
+    // The heading now reaches column 7, so the booking card beside it flows below instead of overlapping.
+    expect(placed.offers).toEqual({ column: 7, span: 6, row: 3, rowSpan: 3 })
+    expect(placed.lead).toEqual({ column: 1, span: 6, row: 3 })
+    cleanup()
+    expect(section.querySelector('.we-layout-handles')).toBeNull()
+  })
+
+  it('previews a drag with the grid open and restores the page when Escape cancels it', () => {
+    const { section, root } = hero()
+    const onPlace = vi.fn()
+    attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const handle = section.querySelector<HTMLButtonElement>('[aria-label="Move lead"]')!
+    const pointer = (type: string, x: number, y: number) => { const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }); Object.defineProperty(event, 'pointerId', { value: 1 }); Object.defineProperty(event, 'isPrimary', { value: true }); return event }
+    handle.dispatchEvent(pointer('pointerdown', 10, 200))
+    expect(root.style.display).toBe('grid')
+    expect(section.querySelector<HTMLElement>('[data-el-group]')!.style.display).toBe('contents')
+    document.dispatchEvent(pointer('pointermove', 710, 200))
+    expect(document.querySelector<HTMLElement>('[data-el="lead"]')!.style.gridColumn).toBe('7 / span 6')
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+    expect(root.style.display).toBe('')
+    expect(section.querySelector<HTMLElement>('[data-el-group]')!.style.display).toBe('')
+    document.dispatchEvent(pointer('pointerup', 710, 200))
+    expect(onPlace).not.toHaveBeenCalled()
+  })
+
+  it('writes the drop, pushing an overlapped sibling down instead of stacking on it', () => {
+    const { section, root } = hero()
+    const onPlace = vi.fn()
+    attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const handle = section.querySelector<HTMLButtonElement>('[aria-label="Move lead"]')!
+    const pointer = (type: string, x: number, y: number) => { const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }); Object.defineProperty(event, 'pointerId', { value: 1 }); Object.defineProperty(event, 'isPrimary', { value: true }); return event }
+    handle.dispatchEvent(pointer('pointerdown', 10, 200))
+    document.dispatchEvent(pointer('pointermove', 610, 200))
+    document.dispatchEvent(pointer('pointerup', 610, 200))
+    const placed = onPlace.mock.lastCall![0]
+    expect(placed.lead).toEqual({ column: 7, span: 6, row: 3 })
+    expect(placed.offers.row + (placed.offers.rowSpan ?? 1) - 1 < 3 || placed.offers.row > 3).toBe(true)
+  })
+})

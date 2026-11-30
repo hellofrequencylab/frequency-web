@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1408",
+  "title": "Space pages under the chrome showed two page titles and two themed Spotlights showed none",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/new-world.tsx",
+    "ref": "SCAN-1032 public production pass 2026-11-29 (thread 'Double check nothing is left')"
+  },
+  "detail": "FOUND 2026-11-29 on production: /spaces/hq/about, /spaces/hq/programs, /spaces/hq/help and /spaces/hq/creator-lab each had two h1s, the Space chrome's name ('Frequency') and the New World block headline. /spaces/mindless/spotlight (Mindless Stack) and /spaces/danieltyack/spotlight (New World Profile) had none. FIX: SpaceLanding tells the blocks the chrome owns the title when it is not drawing a stand-alone website (metadata.titleOwned); the four New World headlines (Hero, Page head, About hero, Book) then render h2[data-page-title], and a base-layer rule beside the theme's h1 rule keeps the h1 size, so the page looks the same (checked in the browser on all four hq pages at 1280 and 375: identical computed font size, line height, tracking and box height). On a website the headline stays the h1. Spotlights: the Mindless wordmark (Stack, Card wall, Calendar first, Shop front) and the Profile name are the h1; on New World the name in Card wall, Calendar first and Shop front and the Profile owner name are the h1; the Story and Hero layouts keep their own. The CSS resets (inherit colour, tracking, wrap) keep each name looking as the span did. LEFT: the other block families' h1s (21 across 15 files in components/page-editor/blocks) are not yet routed through the same flag, and the other Spotlight kits were not checked layout by layout; no production page was seen with either.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1408.mjs",
+    "note": "Static read of the layouts, the New World blocks, SpaceLanding and the size rule; the render proof is components/spotlight/page-title-one-h1.test.tsx (every Mindless and New World Spotlight layout draws exactly one h1; each New World headline is an h1 on a website and h2[data-page-title] under the chrome)."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}

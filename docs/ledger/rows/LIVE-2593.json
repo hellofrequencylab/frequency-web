@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-2593",
+  "title": "Nocturne event rows on a Space website show a ticket button for each live event",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/midnight.tsx",
+    "ref": "Nocturne kit and House of Fates audit 2026-11-30 (project thread: Verify Nocturne kit on House of Fates)"
+  },
+  "detail": "FOUND 2026-11-30 on prod: house-of-fates.frequencylocal.com/hypnotic-sound lists three $44 Hypnotic Sound nights with no link or button, so a visitor cannot get a ticket from Toni's Events page. Cause: MidnightEventRows builds each live row's link as <origin>/events/<slug>, then passes it through hrefOf, which tested the public-path pattern against the whole absolute URL and returned null for every absolute URL on the app's own origin. Fix: hrefOf reads an absolute app-origin URL by its path, so it passes the same /events, /spaces, /circles, /market, /sign-in test a root-relative link does; other app paths still refuse and other sites are untouched. Also fixes owner-typed absolute frequencylocal.com links in every Nocturne block.",
+  "verify": {
+    "kind": "cmd",
+    "checked": "2026-11-30",
+    "cmd": "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"components/page-editor/blocks/midnight.tsx\",\"utf8\");const f=s.slice(s.indexOf(\"export function hrefOf\"),s.indexOf(\"const external\"));process.exit(/own\\.startsWith\\(`\\$\\{links\\.origin\\}\\/`\\)/.test(f)&&/\\.test\\(path\\)/.test(f)&&fs.existsSync(\"components/page-editor/blocks/midnight-event-rows.test.tsx\")?0:1)'",
+    "evidence": "hrefOf reads an app-origin absolute URL by its path before the public-path test; components/page-editor/blocks/midnight-event-rows.test.tsx renders a live row with its <origin>/events/<slug> button (3 of 3 pass; 2 fail on main).",
+    "note": "Fails on main: hrefOf tested the whole absolute URL, so every live Nocturne event row lost its button on a website host."
+  },
+  "closed": "2026-11-30",
+  "wave": "W7"
+}

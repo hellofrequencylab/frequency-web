@@ -2,6 +2,7 @@ import type { Data } from '@/lib/page-editor/types'
 import { isDialAccent, isSiteDialValue, SITE_DIAL_KEYS, type SiteDialKey } from '@/lib/theme/dials'
 import { isSiteLookValue, SITE_LOOK_OPTIONS, siteTheme, type SiteLookKey, type SiteThemeId } from '@/lib/theme/site-style'
 import { stylePickerAccent } from '@/lib/themes/style-picker-accents'
+import { cleanElementPlacement, isElementName, type ElementPlacement } from '@/lib/sites/element-layout'
 
 // Website-only documents. Never written to pageDocs/profileLayout; public readers
 // consume only published. Bounded snapshots until E0's shared document store lands.
@@ -272,7 +273,7 @@ export function cleanSectionAnchor(value: unknown): string | undefined {
   const slug = value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
   return slug ? slug : undefined
 }
-export interface SectionDisplay { tone?: SectionTone; width?: SectionWidth; anchor?: string; padding?: number; hidden?: boolean; gap?: number; columns?: number; textSize?: number; bodySize?: number; bodyFont?: 'display' | 'body' | 'mono'; textFont?: 'display' | 'body' | 'mono'; align?: 'left' | 'center' | 'right'; animation?: 'none' | 'fade' | 'rise'; className?: string; attributes?: string; placements?: Record<string, { column: number; span: number; row: number; height?: number }> }
+export interface SectionDisplay { tone?: SectionTone; width?: SectionWidth; anchor?: string; padding?: number; hidden?: boolean; gap?: number; columns?: number; textSize?: number; bodySize?: number; bodyFont?: 'display' | 'body' | 'mono'; textFont?: 'display' | 'body' | 'mono'; align?: 'left' | 'center' | 'right'; animation?: 'none' | 'fade' | 'rise'; className?: string; attributes?: string; placements?: Record<string, ElementPlacement> }
 export function sectionDisplay(doc: Data, id: string, device: Device): SectionDisplay {
   const layout = doc.root.props?.websiteLayout ?? {}
   const entry = layout[id] ?? {}
@@ -292,7 +293,7 @@ export function sectionDisplay(doc: Data, id: string, device: Device): SectionDi
     ...(['none', 'fade', 'rise'].includes(x.animation ?? '') ? { animation: x.animation } : {}),
     ...(typeof x.className === 'string' ? { className: x.className.slice(0, 200) } : {}),
     ...(typeof x.attributes === 'string' ? { attributes: x.attributes.slice(0, 1000) } : {}),
-    ...(record(x.placements) ? { placements: Object.fromEntries(Object.entries(x.placements).slice(0, 100).filter(([key, p]) => /^\d+(?:\.\d+){0,10}$/.test(key) && record(p) && (['column', 'span', 'row'] as const).every((k) => typeof p[k] === 'number' && Number.isFinite(p[k]))).map(([key, p]) => [key, { column: Math.min(12, Math.max(1, Math.round(p.column))), span: Math.min(12, Math.max(1, Math.round(p.span))), row: Math.min(100, Math.max(1, Math.round(p.row))), ...(typeof p.height === 'number' && Number.isFinite(p.height) ? { height: Math.min(1600, Math.max(40, Math.round(p.height))) } : {}) }])) } : {}),
+    ...(record(x.placements) ? { placements: Object.fromEntries(Object.entries(x.placements).slice(0, 100).filter(([key, p]) => /^\d+(?:\.\d+){0,10}$/.test(key) && record(p) && (['column', 'span', 'row'] as const).every((k) => typeof p[k] === 'number' && Number.isFinite(p[k]))).map(([key, p]) => [key, { column: Math.min(12, Math.max(1, Math.round(p.column))), span: Math.min(12, Math.max(1, Math.round(p.span))), row: Math.min(100, Math.max(1, Math.round(p.row))), ...(typeof p.height === 'number' && Number.isFinite(p.height) ? { height: Math.min(1600, Math.max(40, Math.round(p.height))) } : {}) }]).concat(Object.entries(x.placements).slice(0, 100).filter(([key]) => isElementName(key)).flatMap(([key, p]) => { const placement = cleanElementPlacement(p); return placement ? [[key, placement] as [string, ElementPlacement]] : [] }))) } : {}),
   })
   return clean({ ...entry.desktop, ...(device !== 'desktop' ? entry[device] : {}) })
 }

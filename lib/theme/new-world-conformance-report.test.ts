@@ -14,12 +14,11 @@ describe('New World conformance report, the acceptance screen', () => {
     }
   })
 
-  it('fails Day contrast on the contract pair that is under 4.5:1 and draws it', () => {
+  it('passes Day contrast now the owner darkened Day --th-muted (2026-11-30), and draws no failing pair', () => {
     const c = day.checks[0]!
-    expect(c.result).toBe('fail')
-    expect(c.specimen).toMatchObject({ fgToken: '--th-muted', bgToken: '--th-bg', fg: '#7C766F', bg: '#F7F6F3' })
-    expect(day.headline).toEqual(['One check', 'fails.'])
-    expect(day.tone).toBe('danger')
+    expect(c.result).toBe('pass')
+    expect(c.specimen).toBeFalsy()
+    expect(c.measured).toBe('Lowest text pair 4.80:1')
   })
 
   it('holds Night contrast and says the browser checks are not checked, never passed', () => {

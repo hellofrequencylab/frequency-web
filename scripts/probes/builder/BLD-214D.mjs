@@ -81,7 +81,7 @@ for (const [report, tokens] of [[night, contract], [day, { ...contract, ...contr
     assert.equal(c.specimen.also.length, under.length - 1, `${report.register}: the other pairs under 4.5:1 are not named`)
   } else assert.ok(!c.specimen, `${report.register}: a passing Contrast draws a failing pair`)
 }
-assert.equal(day.checks[0].result, 'fail', 'the Day contract holds --th-muted under 4.5:1 and Contrast must say so')
+assert.equal(day.checks[0].result, 'pass', 'every Day text pair holds 4.5:1 since the owner darkened Day --th-muted to #726C66 (2026-11-30)')
 assert.equal(night.checks[0].result, 'pass', 'every Night text pair holds 4.5:1')
 
 // 3. Not checked, summary, exception.
@@ -95,7 +95,7 @@ for (const report of [night, day]) {
   assert.ok(report.status.includes(`${n('pass')} passing`) && (!n('fail') || report.status.includes(`${n('fail')} failing`)) && report.status.includes(`${n('skip')} not checked`), `${report.register}: status "${report.status}"`)
   assert.match(report.exception ?? '', /^White button labels on Night Tide measure \d\.\d\d:1/, `${report.register}: the owner's exception is not named with its ratio`)
 }
-assert.deepEqual(day.headline, ['One check', 'fails.'], 'Day headline')
+assert.deepEqual(day.headline, ['Six pass,', 'four not checked.'], 'Day headline')
 assert.deepEqual(night.headline, ['Six pass,', 'four not checked.'], 'Night headline')
 
 // 4. The rendered body.
@@ -110,10 +110,10 @@ for (const report of [night, day]) {
   assert.ok(html.includes(`${report.registerLabel} register`), 'the register under test is not named')
   assert.ok(html.includes(report.headline[1]) && html.includes(report.status), 'the summary is not drawn')
   assert.doesNotMatch(html, /—|Midnight/, 'an em dash or the word Midnight')
-  if (report.register === 'day') {
+  if (report.checks[0].specimen) {
     const s = report.checks[0].specimen
     assert.ok(html.includes(`data-specimen="${s.pair}"`) && html.includes(`${s.fgToken}:${s.fg}`) && html.includes(`${s.bgToken}:${s.bg}`) && html.includes(`color:var(${s.fgToken})`), 'the failing pair swatch does not wear the contract tokens')
-  } else assert.doesNotMatch(html, /data-specimen=/, 'Night draws a failing pair')
+  } else assert.doesNotMatch(html, /data-specimen=/, `${report.registerLabel} draws a failing pair while Contrast passes`)
 }
 
 // 5. The page.

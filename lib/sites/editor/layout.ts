@@ -1,5 +1,6 @@
 import type { Device, SectionDisplay } from './state'
 import type { Data } from '@/lib/page-editor/types'
+import { isElementName, isElementPath } from '@/lib/sites/element-layout'
 
 export const EDITABLE_GRIDS = '.mw-story,.mw-hero-inner,.mw-head,.mw-grid,.mw-photos,.mw-lists,.mw-closing,.hs-split,.hs-hero-grid,.hs-steps,.hs-facts,.hs-stats-grid,.hs-cards,.hs-band-grid,.grid'
 
@@ -36,9 +37,12 @@ export function dragElementPlacement(initial: ElementPlacement, deltaX: number, 
 /** A drop keeps sibling dimensions; occupied tracks flow into the next available row. */
 export function placeElementWithoutOverlap(placements: Record<string, ElementPlacement>, key: string, next: ElementPlacement): Record<string, ElementPlacement> {
   const result = { ...placements, [key]: { ...next } }
+  // Named elements share one layout root per section, so every name is a sibling. A DOM path's siblings share its parent path.
+  const named = isElementName(key)
   const parent = key.slice(0, key.lastIndexOf('.'))
-  const siblings = Object.keys(result).filter((id) => id !== key && id.slice(0, id.lastIndexOf('.')) === parent)
-  const overlaps = (a: ElementPlacement, b: ElementPlacement) => a.row === b.row && a.column < b.column + b.span && b.column < a.column + a.span
+  const siblings = Object.keys(result).filter((id) => id !== key && (named ? isElementName(id) : !isElementName(id) && id.slice(0, id.lastIndexOf('.')) === parent))
+  const rowEnd = (p: ElementPlacement) => p.row + Math.max(1, p.rowSpan ?? 1)
+  const overlaps = (a: ElementPlacement, b: ElementPlacement) => a.row < rowEnd(b) && b.row < rowEnd(a) && a.column < b.column + b.span && b.column < a.column + a.span
   for (const id of siblings) {
     if (!overlaps(result[id], result[key])) continue
     const original = result[id]
@@ -50,17 +54,38 @@ export function placeElementWithoutOverlap(placements: Record<string, ElementPla
   return result
 }
 
-/** DOM placement paths belong to a rendered theme; other authored settings survive. */
+/**
+ * Reads a starting placement for every named element from where it is drawn now, so the first drag never jumps. Rows are the
+ * distinct top edges (within `tolerance` pixels); an element spans every row that starts before its bottom edge, so a tall
+ * booking card beside a stack of copy keeps its height. `left` and `top` are relative to the grid's content box.
+ */
+export function measureElementPlacements(items: { key: string; left: number; top: number; width: number; height: number }[], unit: number, gap: number, tolerance = 8): Record<string, ElementPlacement> {
+  const starts: number[] = []
+  for (const top of items.map((item) => item.top).sort((a, b) => a - b)) if (!starts.length || top - starts[starts.length - 1] > tolerance) starts.push(top)
+  const step = Math.max(1, unit)
+  const result: Record<string, ElementPlacement> = {}
+  for (const item of items) {
+    const rowIndex = Math.max(0, starts.findIndex((start) => Math.abs(start - item.top) <= tolerance))
+    const bottom = item.top + item.height
+    const rowSpan = Math.max(1, starts.filter((start, index) => index >= rowIndex && start < bottom - tolerance).length)
+    const column = Math.min(12, Math.max(1, Math.round(item.left / step) + 1))
+    const span = Math.min(13 - column, Math.max(1, Math.round((item.width + gap) / step)))
+    result[item.key] = { column, span, row: Math.min(100, rowIndex + 1), ...(rowSpan > 1 ? { rowSpan: Math.min(100, rowSpan) } : {}) }
+  }
+  return result
+}
+
+/** DOM placement paths belong to a rendered theme; named placements travel with the content, and other authored settings survive. */
 export function resetDocumentPlacements(doc: Data): Data {
   const layout = doc.root.props?.websiteLayout
   if (!layout) return doc
   let changed = false
   const next = Object.fromEntries(Object.entries(layout as Record<string, Partial<Record<Device, SectionDisplay>>>).map(([id, entry]) => [id, !entry || typeof entry !== 'object' ? entry : Object.fromEntries(Object.entries(entry).map(([device, display]) => {
-    if (!display || !display.placements || Object.keys(display.placements).length === 0) return [device, display]
+    if (!display || !display.placements || !Object.keys(display.placements).some(isElementPath)) return [device, display]
     changed = true
-    const { placements: _placements, ...retained } = display
-    void _placements
-    return [device, retained]
+    const { placements, ...retained } = display
+    const kept = Object.fromEntries(Object.entries(placements).filter(([key]) => !isElementPath(key)))
+    return [device, Object.keys(kept).length ? { ...retained, placements: kept } : retained]
   }))]))
   return changed ? { ...doc, root: { ...doc.root, props: { ...doc.root.props, websiteLayout: next } } } : doc
 }

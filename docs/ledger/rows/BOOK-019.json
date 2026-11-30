@@ -1,0 +1,10 @@
+{
+  "id": "BOOK-019",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-29"
+  },
+  "append": {
+    "detail": "\n\nBooking settings gain Who takes each service: tick the teammates who take a service and pick By turns (each booking goes to one free teammate, the one with the fewest upcoming bookings first) or Together (every one of them must be free). The owner's bookings list names the host, and the host gets the new-booking notice with the owner. The double-booking lock is now per host. Migration 20270346670000_space_service_hosts.sql (new table space_service_type_hosts, space_service_types.host_mode, space_bookings.host_profile_id). Not built: hosts share the Space's hours (no hours per host), and cancel or move notices still go to the owner only."
+  }
+}

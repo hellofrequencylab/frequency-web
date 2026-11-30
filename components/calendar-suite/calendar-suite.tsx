@@ -15,7 +15,7 @@ import { parseCommand } from '@/lib/calendar/planner/command-parse'
 import { findClashes } from '@/lib/calendar/planner/clash'
 import { addDays } from '@/lib/calendar/planner/days'
 import { needsYou, needsYouSummary } from '@/lib/calendar/planner/needs-you'
-import { shiftMonth, sunSignOn } from '@/lib/calendar/planner/month'
+import { shiftMonth } from '@/lib/calendar/planner/month'
 import { nowMinutes } from '@/lib/calendar/planner/now'
 import {
   countByMonth,
@@ -30,7 +30,7 @@ import { CohostProvider, cohostActionsFor, useSuiteCohost, type CohostActions } 
 import { SuiteDetails } from './suite-details'
 import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
-import { SuiteHeader } from './suite-header'
+import { SuiteHeader, SuiteTitle, titleMeta } from './suite-header'
 import { SuiteMonth, type MonthScrollRequest } from './suite-month'
 import { SuiteNeedsYou } from './suite-needs-you'
 import { SuiteRail } from './suite-rail'
@@ -237,7 +237,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     [data, todayKey, spaceId],
   )
   const monthCounts = useMemo(() => countByMonth({ items: data.items, tasks: data.tasks, plans: data.plans }), [data])
-  const sign = useMemo(() => sunSignOn(cursor, sky), [cursor, sky])
 
   const chooseView = useCallback(
     (next: SuiteView) => {
@@ -432,6 +431,27 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     [chooseView],
   )
 
+  // One title, drawn at the head of the sidebar on a wide calendar and in the header row when the
+  // sidebar folds away; CSS shows exactly one.
+  const titleNode = (
+    <SuiteTitle
+      view={view}
+      cursor={cursor}
+      todayYm={todayYm}
+      minYm={minYm}
+      maxYm={maxYm}
+      meta={titleMeta(props.zoneLabel, props.upcomingCount ?? 0)}
+      counts={monthCounts}
+      jumpOpen={jumpOpen}
+      onJump={setJumpOpen}
+      onPickMonth={(ym) => {
+        if (view === 'month') goToMonth(ym)
+        else setCursor(ym === todayYm ? todayKey : `${ym}-01`)
+      }}
+      needs={<SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />}
+    />
+  )
+
   return (
     <CohostProvider api={cohost.api}>
     <div className="cal-box" ref={box}>
@@ -456,29 +476,17 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           onPickDay={pickDay}
           onSelect={select}
           onPencil={() => openPencil()}
+          title={titleNode}
         />
       </aside>
 
       <div className="cal-main">
         <SuiteHeader
+          title={titleNode}
           view={view}
-          cursor={cursor}
-          todayYm={todayYm}
-          minYm={minYm}
-          maxYm={maxYm}
-          sign={sign}
-          zoneLabel={props.zoneLabel}
-          upcomingCount={props.upcomingCount ?? 0}
-          counts={monthCounts}
-          jumpOpen={jumpOpen}
-          onJump={setJumpOpen}
           onView={chooseView}
           onPage={page}
           onToday={goToday}
-          onPickMonth={(ym) => {
-            if (view === 'month') goToMonth(ym)
-            else setCursor(ym === todayYm ? todayKey : `${ym}-01`)
-          }}
           onRail={() => setRailOpen(true)}
           onAsk={openCommand}
           onSettings={openSettings}
@@ -486,7 +494,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           teamRoomHref={props.teamRoomHref ?? null}
           home={props.home}
         />
-        <SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />
         <div className="cal-view">
           {view === 'month' ? (
             <SuiteMonth
