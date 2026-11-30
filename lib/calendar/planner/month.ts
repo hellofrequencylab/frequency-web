@@ -110,7 +110,9 @@ export function seasonOn(day: string, markers: readonly AstroMarker[]): Season {
 
 interface MonthSky {
   season: Season
-  /** "Autumn begins Sep 22 · Autumn equinox", or the season's own soft line. */
+  /** What the band calls the season: "Autumn", or "Autumn into Winter" in a month where one turns. */
+  seasonLabel: string
+  /** "Winter begins Dec 21", or the season's own soft line. The day's cell names the solstice itself. */
   line: string
   /** "Sun into Scorpio on the 23rd", or empty. */
   ingress: string
@@ -127,17 +129,20 @@ export function monthSky(ym: string, markers: readonly AstroMarker[]): MonthSky 
   const inMonth = markers.filter((m) => m.day.slice(0, 7) === ym)
 
   const point = inMonth.find((m) => m.solarPoint)
+  // A month a season turns in reads "Autumn into Winter", not "Autumn" (December said AUTUMN beside
+  // "Winter begins Dec 21", fullscreen review 2026-11-30). The line drops "· Winter solstice": the
+  // solstice's own cell already says it.
   let line = SEASON_LINE[season]
+  let seasonLabel: string = season
+  const turn = (next: Season, dd: number) => {
+    line = `${next} begins ${MONTH_SHORT[Number(ym.slice(5, 7)) - 1]} ${dd}`
+    if (next !== season) seasonLabel = `${season} into ${next}`
+  }
   if (point?.solarPoint) {
-    const def = SOLAR_POINT[point.solarPoint]
-    line = `${def.season} begins ${MONTH_SHORT[Number(ym.slice(5, 7)) - 1]} ${Number(point.day.slice(8, 10))} · ${def.name}`
+    turn(SOLAR_POINT[point.solarPoint].season, Number(point.day.slice(8, 10)))
   } else if (!markers.length) {
-    const year = ym.slice(0, 4)
     const hit = FALLBACK_POINTS.find((p) => p.md.slice(0, 2) === ym.slice(5, 7))
-    if (hit) {
-      const names = { Spring: 'Spring equinox', Summer: 'Summer solstice', Autumn: 'Autumn equinox', Winter: 'Winter solstice' }
-      line = `${hit.season} begins ${MONTH_SHORT[Number(ym.slice(5, 7)) - 1]} ${Number(`${year}-${hit.md}`.slice(8, 10))} · ${names[hit.season]}`
-    }
+    if (hit) turn(hit.season, Number(hit.md.slice(3, 5)))
   }
 
   const ingress = inMonth.find((m) => m.kind === 'sign-ingress' && m.sign)
@@ -148,6 +153,7 @@ export function monthSky(ym: string, markers: readonly AstroMarker[]): MonthSky 
 
   return {
     season,
+    seasonLabel,
     line,
     ingress: ingress?.sign ? `Sun into ${capital(ingress.sign)} on the ${ordinal(Number(ingress.day.slice(8, 10)))}` : '',
     ingressHouse: ingress?.sign ? houseOf(ingress.sign) : 0,

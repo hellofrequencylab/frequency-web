@@ -24,13 +24,14 @@ describe('itemChip', () => {
   it('flags a clash and an invite', () => {
     expect(itemChip(timed, '2026-11-09', { clash: true, invite: true }).flags).toEqual(['Clash', 'Invite'])
   })
-  it('draws a run of days as one band, titled where it starts and on Mondays', () => {
+  it('draws a run of days as one band, titled where it starts and where each grid row starts', () => {
     const start = itemChip(band, '2026-12-05')
     expect(start).toMatchObject({ band: true, startsHere: true, endsHere: false, title: 'Winter market', time: '' })
+    // The grid's rows start on Sunday (lib/calendar/week-start.ts), so the wrapped bar is titled there.
     const sunday = itemChip(band, '2026-12-06')
-    expect(sunday).toMatchObject({ title: '', word: '', startsHere: false, endsHere: false })
+    expect(sunday).toMatchObject({ title: 'Winter market', startsHere: false, endsHere: false })
     const monday = itemChip(band, '2026-12-07')
-    expect(monday.title).toBe('Winter market')
+    expect(monday).toMatchObject({ title: '', word: '' })
     const last = itemChip(band, '2026-12-08')
     expect(last).toMatchObject({ endsHere: true, title: '' })
   })
