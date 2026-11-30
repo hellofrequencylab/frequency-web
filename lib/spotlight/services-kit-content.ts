@@ -8,6 +8,7 @@
 
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { SERVICES_ACCENTS, type ServicesAccentId } from '@/lib/theme/services'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
 type Has = 'events' | 'products' | 'plans' | 'posts' | 'team'
@@ -20,6 +21,8 @@ interface ServicesOpening { mon: string; day: string; title: string; time: strin
 interface ServicesReview { q: string; who: string; what: string }
 
 export interface ServicesSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go (overlaySpaceOnKit). Unset on a kit sample. */
+  pages?: SpotlightPages
   kit: string
   accent: ServicesAccentId
   name: string

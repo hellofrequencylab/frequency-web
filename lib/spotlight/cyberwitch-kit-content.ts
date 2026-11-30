@@ -9,6 +9,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { CYBERWITCH_ACCENTS, type CyberWitchAccentId } from '@/lib/theme/cyberwitch'
 import { CYBERWITCH_KIT_SPECS } from '@/lib/sites/kits/cyberwitch-variants'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
 type Has = 'events' | 'products' | 'plans' | 'posts' | 'team' | 'groups'
@@ -21,6 +22,8 @@ interface CyberWitchOpening { mon: string; day: string; title: string; time: str
 interface CyberWitchReview { q: string; who: string; what: string }
 
 export interface CyberWitchSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go. Unset on a kit sample. */
+  pages?: SpotlightPages
   kit: string
   accent: CyberWitchAccentId
   /** The owner's own neon when it is none of the five (a hex from their Space or Spotlight); null wears `accent`. */

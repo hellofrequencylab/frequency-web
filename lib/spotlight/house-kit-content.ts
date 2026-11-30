@@ -6,6 +6,7 @@
 // live page passes `sample: false` and gets none of it, so no invented price, time or testimonial ships.
 
 import type { DoorStyle } from '@/lib/spotlight/door-style'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack'
 export type HouseKitLayoutKey = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'
@@ -27,6 +28,8 @@ interface HouseKitOffer { name: string; price: string; dur: string }
 interface HouseKitOpening { mon: string; day: string; title: string; time: string; left: number }
 
 export interface HouseKitSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go. Unset on a kit sample. */
+  pages?: SpotlightPages
   theme: HouseKitTheme
   /** The owner's own accent (a hex from their Space or Spotlight); null wears the theme's. */
   accentHex: string | null

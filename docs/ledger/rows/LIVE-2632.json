@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2632",
+  "title": "A Space's themed Spotlight never sends a visitor to a page that is not there: Book, Services, Shop and Membership buttons lead to the Space's own pages",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/new-world-kit-layouts.tsx",
+    "ref": "Pre-onboarding audit 2026-11-30 (project thread Audit everything before Space onboarding)"
+  },
+  "detail": "FOUND 2026-11-30 in the pre-onboarding audit. Seven Theme Kit Spotlight layouts drew fixed buttons as bare site paths: /book (New World and Services Calendar-first look), /services (CyberWitch and Mindless when the Space lists no services, plus the service chips of New World, Services and House), /shop (Designer gift card) and /membership (Network gift card). On a Space's own domain those paths route to the Space, but on frequencylocal.com/spaces/<slug>/spotlight they are the root site's paths; /book answered 404 on production. The audit's other worry, sample services on live Spotlights, did not hold: a Space overlay builds the kit content with sample:false, so the offer lists are empty.\n\nFIX. lib/spotlight/space-kit-page.ts adds SPOTLIGHT_FIXED_PATHS, the SpotlightPages type and spotlightPage(content, path). overlaySpaceOnKit, cyberwitchSpacePage and mindlessSpacePage fill content.pages with this Space's page for each path (its home when it has no such page), and every kit layout reads spotlightPage(c, path), so a kit sample (no pages) keeps its own site paths. Test in lib/spotlight/space-kit-page.test.ts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2632-spotlight-fixed-links.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-11-30"
+}

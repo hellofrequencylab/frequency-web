@@ -10,6 +10,7 @@
 import { NEW_WORLD_ACCENTS, type NewWorldAccentId } from '@/lib/theme/new-world'
 import { linkDoorStyle, type DoorStyle } from '@/lib/spotlight/door-style'
 import { newWorldFunctionsFor, type NewWorldHas, type NewWorldTool } from '@/lib/sites/new-world-functions'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 type Tool = NewWorldTool
 type Has = NewWorldHas
@@ -24,6 +25,8 @@ interface NewWorldOpening { mon: string; day: string; title: string; time: strin
 interface NewWorldReview { q: string; who: string; what: string }
 
 export interface NewWorldSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go (overlaySpaceOnKit). Unset on a kit sample. */
+  pages?: SpotlightPages
   kit: string
   accent: NewWorldAccentId
   name: string

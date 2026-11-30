@@ -11,6 +11,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { NETWORK_KIT_PROFILES, networkKitProfileScheme } from '@/lib/theme/network-kit'
 import type { NetworkKitLayoutId } from '@/lib/spotlight/layouts'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 type ProfileId = (typeof NETWORK_KIT_PROFILES)[number]
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
@@ -23,6 +24,8 @@ interface Offering { name: string; minutes: number; price: number; photo: string
 interface Pair { title: string; em: string }
 
 export interface NetworkKitSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go (overlaySpaceOnKit). Unset on a kit sample. */
+  pages?: SpotlightPages
   profile: ProfileId
   scheme: ReturnType<typeof networkKitProfileScheme>
   name: string

@@ -9,6 +9,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { MINDLESS_ACCENTS, type MindlessAccentId } from '@/lib/theme/mindless'
 import { MINDLESS_KIT_SPECS } from '@/lib/sites/kits/mindless-variants'
+import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
 type Has = 'events' | 'products' | 'plans' | 'posts' | 'team' | 'groups'
@@ -21,6 +22,8 @@ interface MindlessOpening { mon: string; day: string; title: string; time: strin
 interface MindlessReview { q: string; who: string; what: string }
 
 export interface MindlessSpotlightContent {
+  /** A Space's own Spotlight: where the layout's fixed buttons go. Unset on a kit sample. */
+  pages?: SpotlightPages
   kit: string
   accent: MindlessAccentId
   /** The owner's own paint when it is none of the three (a hex from their Space or Spotlight); null wears `accent`. */

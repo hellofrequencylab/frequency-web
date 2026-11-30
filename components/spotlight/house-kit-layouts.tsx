@@ -7,6 +7,7 @@ import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
 import { contrastRatio } from '@/lib/spaces/accent'
 import { HOUSE_KIT_PREFIX, type HouseKitLayoutKey, type HouseKitSpotlightContent, type HouseKitTheme } from '@/lib/spotlight/house-kit-content'
 import { HOUSE_KIT_LAYOUTS_CSS } from './house-kit-layouts-css'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE HOUSE KIT SPOTLIGHT LAYOUTS (LIVE-2357): the six whole-page layouts (Stack, Card wall, Story, Calendar first, Shop front,
 // Profile) shared by Bold, Wildheart and Nocturne. Server Component, no hooks. One markup; each theme is a presentation: its
@@ -145,7 +146,7 @@ function ShopFront({ c }: { c: C }) {
       <Top c={c} />
       <div className="hks-grid">
         {c.offers.map((o) => (
-          <Link key={o.name} href="/services" className="hks-card hks-prod">
+          <Link key={o.name} href={spotlightPage(c, '/services')} className="hks-card hks-prod">
             <Glyph icon="tag" size={24} />
             <b>{o.name}</b>
             <small>{o.price} · {o.dur}</small>

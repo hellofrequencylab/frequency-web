@@ -9,6 +9,7 @@ import {
 import { CYBERWITCH_ACCENT_CSS, CYBERWITCH_DIALS_CSS, CYBERWITCH_TOKENS_CSS } from '@/lib/theme/cyberwitch'
 import { CYBERWITCH_KIT_LAYOUTS_CSS } from './cyberwitch-kit-layouts-css'
 import type { CyberWitchLayoutKey, CyberWitchSpotlightContent } from '@/lib/spotlight/cyberwitch-kit-content'
+import { spotlightPage } from '@/lib/spotlight/space-kit-page'
 
 // THE CYBERWITCH KIT SPOTLIGHT LAYOUTS: the six whole-page layouts of a Spotlight (Stack, Card wall, Story, Calendar first, Shop front,
 // Profile). Server Component, no hooks. Reads CyberWitchSpotlightContent (lib/spotlight/cyberwitch-kit-content.ts) and the theme's
@@ -166,13 +167,13 @@ function ShopFront({ c }: { c: C }) {
       <Top c={c} />
       <div className="cws-grid cws-shop">
         {c.offers.map((s) => (
-          <Link key={s.name} href="/services" className="cws-prod">
+          <Link key={s.name} href={spotlightPage(c, '/services')} className="cws-prod">
             <span className="cws-taped"><Glyph icon={s.icon} size={28} /></span>
             <b>{s.name}</b>
             <span className="cws-price">{s.price} · {s.dur}</span>
           </Link>
         ))}
-        {c.offers.length === 0 && <div className="cws-span"><Btn href="/services" full>{c.secondaryCta}</Btn></div>}
+        {c.offers.length === 0 && <div className="cws-span"><Btn href={spotlightPage(c, '/services')} full>{c.secondaryCta}</Btn></div>}
       </div>
       <div className="cws-col"><Btn href={c.cta.href} full>{c.cta.label}</Btn></div>
       <Foot />
