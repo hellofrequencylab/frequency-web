@@ -48,10 +48,10 @@ function TiersBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props; pad
     .filter((t) => t.name)
   if (tiers.length === 0) return null
   return (
-    <section data-tki="tiers" className={cls('tki-section tki-tiers-section', pad, vis)}>
-      {str(p.caption) && <div className="tki-eyebrow tki-tiers-caption">{str(p.caption)}</div>}
-      <TempleKitTiersBoard tiers={tiers} monthlyLabel={str(p.monthlyLabel) || 'Monthly'} yearlyLabel={str(p.yearlyLabel) || 'Yearly'} yearlyNote={str(p.yearlyNote)} />
-      {str(p.footnote) && <p className="tki-footnote">{str(p.footnote)}</p>}
+    <section data-tki="tiers" className={cls('tki-section tki-tiers-section', pad, vis)} data-el-root>
+      {str(p.caption) && <div className="tki-eyebrow tki-tiers-caption" data-el="caption">{str(p.caption)}</div>}
+      <div data-el="tiers"><TempleKitTiersBoard tiers={tiers} monthlyLabel={str(p.monthlyLabel) || 'Monthly'} yearlyLabel={str(p.yearlyLabel) || 'Yearly'} yearlyNote={str(p.yearlyNote)} /></div>
+      {str(p.footnote) && <p className="tki-footnote" data-el="footnote">{str(p.footnote)}</p>}
     </section>
   )
 }
@@ -83,9 +83,9 @@ function GatheringsBlock({ p, metadata, now = new Date(), pad, vis }: { p: Props
   const cards = (live.length ? live : typed).filter((c) => c.title)
   if (cards.length === 0) return null
   return (
-    <section data-tki="gatherings" className={cls('tki-section tki-gatherings', pad, vis)}>
-      <div className="tki-eyebrow tki-gatherings-count">{cards.length} {str(p.countLabel) || 'upcoming'}</div>
-      <ul className="tki-cards">
+    <section data-tki="gatherings" className={cls('tki-section tki-gatherings', pad, vis)} data-el-root>
+      <div className="tki-eyebrow tki-gatherings-count" data-el="countLabel">{cards.length} {str(p.countLabel) || 'upcoming'}</div>
+      <ul className="tki-cards" data-el="cards">
         {cards.map((c) => (
           <li key={c.key} className="tki-card">
             <div className={cls('tki-card-media', !c.cover && 'tki-card-media--bare')} style={c.cover ? { backgroundImage: `url(${JSON.stringify(c.cover)})` } : undefined} aria-hidden="true" />

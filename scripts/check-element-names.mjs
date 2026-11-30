@@ -5,7 +5,7 @@
 // that draws no root, or names an element twice, fails. Add a family to NAMED in the change that names it.
 //
 //   node scripts/check-element-names.mjs            every family in NAMED
-//   node scripts/check-element-names.mjs new-world  one family (a row's probe)
+//   node scripts/check-element-names.mjs new-world  one family, or several (a row's probe)
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -17,14 +17,19 @@ import ts from 'typescript'
 const NAMED = {
   services: 'servicesBlocks',
   'new-world': 'newWorldBlocks',
+  'temple-kit': 'templeKitComponents',
+  'temple-kit-inner': 'templeKitInnerComponents',
+  'temple-kit-inner-b': 'templeKitInnerBComponents',
+  'temple-kit-inner-c': 'templeKitInnerCComponents',
+  'temple-kit-inner-d': 'templeKitInnerDComponents',
 }
 
 const root = process.cwd()
 const exists = (file) => fs.existsSync(file) && fs.statSync(file).isFile()
 const sourceFile = (base) => [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')].find(exists)
-const only = process.argv[2]
-const families = only ? { [only]: NAMED[only] } : NAMED
-assert.ok(Object.values(families).every(Boolean), `${only} is not a named block family; add it to NAMED in scripts/check-element-names.mjs`)
+const only = process.argv.slice(2)
+const families = only.length ? Object.fromEntries(only.map((family) => [family, NAMED[family]])) : NAMED
+for (const [family, exported] of Object.entries(families)) assert.ok(exported, `${family} is not a named block family; add it to NAMED in scripts/check-element-names.mjs`)
 // Block files share helpers with each other, so every block file loads for real; other components load as stand-ins.
 const KEEP = (rel) => rel.startsWith('components/page-editor/blocks/') || rel === 'components/sites/inline-text.tsx'
 const standIn = (source) => {
@@ -77,7 +82,9 @@ for (const [family, exported] of Object.entries(families)) {
   assert.ok(registry && typeof registry === 'object', `components/page-editor/blocks/${family}.tsx has no ${exported}`)
   for (const [type, block] of Object.entries(registry)) {
     blocks++
-    const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...sample, id: 'x', metadata: {}, now: new Date('2026-12-01T12:00:00Z') }))
+    // Every text field filled, so an optional element (an eyebrow, a footnote) is drawn and held like the rest.
+    const filled = Object.fromEntries(Object.entries(block.fields ?? {}).filter(([, f]) => f?.type === 'text' || f?.type === 'textarea').map(([k]) => [k, /href$/i.test(k) ? '/sample' : `Sample ${k}`]))
+    const html = renderToStaticMarkup(createElement(block.render, { ...block.defaultProps, ...filled, ...sample, id: 'x', metadata: {}, now: new Date('2026-12-01T12:00:00Z') }))
     if (!html) continue // a block with nothing honest to draw draws nothing; there is nothing to place
     const { roots, names: named } = placed(html)
     if (roots !== 1) failures.push(`${type}: ${roots} layout roots; it needs exactly one`)
