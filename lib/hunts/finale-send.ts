@@ -21,7 +21,7 @@ import { FINALE_NOTICE_CONSUMERS, type FinaleNoticeConsumer } from './finale-not
 
 type Admin = ReturnType<typeof createAdminClient>
 
-export type OutboxRow = {
+type OutboxRow = {
   id: string
   consumer: string
   semantic_key: string
@@ -29,7 +29,7 @@ export type OutboxRow = {
   payload: { run_id?: unknown; version_id?: unknown; event_id?: unknown; profile_id?: unknown } | null
 }
 
-export type SendOutcome = { sent: number; quiet: number; failed: number; skipped: number }
+type SendOutcome = { sent: number; quiet: number; failed: number; skipped: number }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 

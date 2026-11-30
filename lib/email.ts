@@ -1750,7 +1750,7 @@ Unsubscribe from mention emails: ${unsubscribeUrl}
 // on the same day (decision card "Approve as written"). Built, not sent: the Hunt outbox worker hands
 // it to the notification router on the `lifecycle` category, so the member's own switch decides.
 
-export interface HuntFinishedEmailParams {
+interface HuntFinishedEmailParams {
   to: string
   recipientProfileId: string
   trailTitle: string
