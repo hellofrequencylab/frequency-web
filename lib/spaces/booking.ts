@@ -37,6 +37,8 @@ import { rateLimitOk } from '@/lib/rate-limit'
 import { recordSpaceMemberActivity } from '@/lib/crm/interactions'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
+import { chargeablePrice, syncServiceProducts } from '@/lib/spaces/service-product-sync'
+import { sellingPriceError } from '@/lib/billing/paid-price-floor'
 import { blockingRange, type EntryRow } from '@/lib/calendar/entries'
 import { expandPencilSeries, seriesRule } from '@/lib/calendar/pencil-series'
 import { eventInstant, isValidTimeZone, HOME_TZ } from '@/lib/time/zone'
@@ -1652,6 +1654,10 @@ export async function setSpaceServiceTypes(
       return c ? [c] : []
     })
 
+  // LIVE-2594: a price now takes payment at booking, so it must clear the paid floor ($3), or be free.
+  const underFloor = clean.find((c) => c.price_cents !== null && c.price_cents > 0 && !chargeablePrice(c.price_cents))
+  if (underFloor) return fail(`${underFloor.name}: ${sellingPriceError(underFloor.price_cents, 'item')} Leave it blank to keep it free.`)
+
   // Bookable services (space_services, LIVE-750). Only a set that grows asks.
   const servicesMeter = await checkSpaceServicesMeter(spaceId, clean.length)
   if (!servicesMeter.ok) return fail(servicesMeter.error)
@@ -1721,6 +1727,13 @@ export async function setSpaceServiceTypes(
     }
   } catch {
     return fail('Could not save your services. Try again.')
+  }
+  // LIVE-2594: a priced service takes payment at booking. Keep each service's product link in step with its price
+  // (lib/spaces/service-product-sync.ts). Fail-soft: the services are already saved.
+  try {
+    await syncServiceProducts(spaceId, await readServiceTypes(spaceId, { activeOnly: false }))
+  } catch {
+    /* the next save retries */
   }
   // The website's Book page reads services and windows (LIVE-835): refresh the cached site.
   await refreshSiteSoft(space.slug)

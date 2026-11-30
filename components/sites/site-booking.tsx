@@ -36,11 +36,17 @@ export function SiteBooking({
   slug,
   services,
   timezone,
+  origin = null,
+  depositsLive = false,
 }: {
   spaceId: string
   slug: string
   services: ServiceType[]
   timezone: string
+  /** LIVE-2594: the app origin, so a paid service sends the visitor to sign in and pay on the Space's Book page. */
+  origin?: string | null
+  /** LIVE-2594: whether this Space's bookings take payment (bookingDepositsLive), read on the server. */
+  depositsLive?: boolean
 }) {
   const serviceId = useServiceParam()
   if (services.length > 0) {
@@ -51,6 +57,8 @@ export function SiteBooking({
         timezone={timezone}
         guest={{ slug }}
         initialServiceId={serviceId}
+        depositsLive={depositsLive}
+        payOnFrequency={origin ? { origin, slug } : null}
       />
     )
   }

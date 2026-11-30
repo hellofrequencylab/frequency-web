@@ -7,6 +7,7 @@ import type { OpenSlot, ServiceType } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
 import { BookingPicker } from '@/components/spaces/booking-picker'
 import { EmptyState } from '@/components/ui/empty-state'
+import { formatPriceCents } from '@/lib/commerce/types'
 import { CalendarDays } from 'lucide-react'
 
 // MEMBER SERVICE-FIRST BOOKING (client, P1, ADR-605). When a Space publishes service types, the member
@@ -34,6 +35,7 @@ export function BookingServiceMember({
   guest = null,
   initialServiceId = null,
   initialStartsAt = null,
+  payOnFrequency = null,
 }: {
   spaceId: string
   services: ServiceType[]
@@ -47,6 +49,9 @@ export function BookingServiceMember({
   initialServiceId?: string | null
   /** BOOK-022: a time a link offered, preselected on the linked service while it is still open. */
   initialStartsAt?: string | null
+  /** LIVE-2594: on the website, a paid service is booked and paid on the Space's Book page on Frequency (a deposit
+   *  needs a buyer account, and the guest door refuses it). The app origin and the Space slug build that link. */
+  payOnFrequency?: { origin: string; slug: string } | null
 }) {
   // Undefined until the visitor picks or goes back, so a link's service (which can arrive after
   // hydration on the website) still applies; null is the list.
@@ -85,6 +90,9 @@ export function BookingServiceMember({
     setLoaded(null)
   }
 
+  // LIVE-2594: a paid service picked on the website. The guest door cannot take a deposit, so send the visitor to
+  // sign in and book it on the Space's Book page, which opens deposit checkout.
+  const paidOnSite = !!(selected && guest && payOnFrequency && depositsLive && selected.productId)
   // Step 2: a service is chosen. Show its times (or a calm empty state), plus a way back.
   if (selected) {
     return (
@@ -112,7 +120,20 @@ export function BookingServiceMember({
           ) : null}
         </div>
 
-        {slots === null ? (
+        {paidOnSite && selected && payOnFrequency ? (
+          <div className="rounded-card border border-border bg-surface p-4">
+            <p className="text-body-sm text-text">
+              {typeof selected.priceCents === 'number' ? `${formatPriceCents(selected.priceCents)}, paid when you book. ` : ''}
+              Sign in to pick a time and pay.
+            </p>
+            <a
+              className="mt-3 inline-flex rounded-control bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
+              href={`${payOnFrequency.origin}/sign-in?next=${encodeURIComponent(`/spaces/${payOnFrequency.slug}/book?service=${selected.id}`)}`}
+            >
+              Sign in to book
+            </a>
+          </div>
+        ) : slots === null ? (
           <div className="flex items-center gap-2 px-1 text-body-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading times
           </div>
@@ -155,6 +176,9 @@ export function BookingServiceMember({
             className="flex flex-col items-start gap-1 rounded-card border border-border bg-surface p-4 text-left lift-1 transition-colors hover:border-border-strong hover:bg-surface-elevated"
           >
             <span className="text-body-sm font-bold text-text">{service.name}</span>
+            {typeof service.priceCents === 'number' && service.priceCents > 0 && (
+              <span className="text-meta font-semibold text-text">{formatPriceCents(service.priceCents)}</span>
+            )}
             <span className="flex items-center gap-1.5 text-meta font-semibold text-muted">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {durationLabel(service.durationMinutes)}
