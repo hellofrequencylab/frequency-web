@@ -35,17 +35,17 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
       </ConsoleFocusTemplate>
     )
   }
-  if (!access) {
-    // LIVE-2609: the console shows the Chapters row to the whole team, so a teammate or a staff previewer of a
-    // Space they cannot run chapters for is told who does, not handed a not-found. Anyone else still gets the 404.
-    const { canManage, staffViewing } = caller ? await resolveSpaceManageAccess(space, caller.id, caller.webRole) : { canManage: false, staffViewing: false }
-    if (!canManage && !staffViewing) notFound()
+  // LIVE-2609: the console shows the Chapters row to the whole team, so a teammate or a staff previewer of a
+  // Space they cannot run chapters for is told who does, not handed a not-found. Anyone else still gets the 404.
+  const teammate = !access && !!caller && (await resolveSpaceManageAccess(space, caller.id, caller.webRole).then((a) => a.canManage || a.staffViewing))
+  if (teammate) {
     return (
       <ConsoleFocusTemplate title="Chapters" back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
         <EmptyState variant="permission" title="Chapters are run by the owner" description={isNetworkPlan(space.plan) ? 'The owner of this Network and the central admins they name run its chapters. Ask the owner if you need to help.' : 'Chapters come with the Network plan, and the owner of this Space decides on the plan. Ask them if you want chapters.'} />
       </ConsoleFocusTemplate>
     )
   }
+  if (!access) notFound()
   const area = await loadChaptersArea(access.parent)
   return (
     <ConsoleFocusTemplate title="Chapters" description="Your chapters and their leaders, the central admins who help run every chapter, and the chapter events waiting for a yes before they go network-wide."
