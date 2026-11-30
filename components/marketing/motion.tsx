@@ -23,12 +23,18 @@ export function Reveal({
   as: Tag = 'div',
   className = '',
   delay = 0,
+  el,
+  group,
 }: {
   children: ReactNode
   as?: ElementType
   className?: string
   /** Stagger in ms — applied via the CSS custom property the `.reveal` rule reads. */
   delay?: number
+  /** In a page-editor block: this element's name on the section grid (ADR-1998). */
+  el?: string
+  /** In a page-editor block: a pure wrapper whose children carry the names (ADR-1998). */
+  group?: boolean
 }) {
   const ref = useRef<HTMLElement | null>(null)
   const [revealed, setRevealed] = useState(false)
@@ -60,6 +66,8 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
+      data-el={el}
+      data-el-group={group || undefined}
       className={`reveal ${revealed ? 'is-revealed' : ''} ${className}`}
       style={delay ? ({ '--reveal-delay': `${delay}ms` } as React.CSSProperties) : undefined}
     >

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2615",
+  "title": "Website editor: every element moves in the DAWN photo, story, value, timeline, card, plan, story nav and how-to blocks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/page-editor/blocks/dawn.tsx",
+    "ref": "Child of LIVE-2600 (phase 1)."
+  },
+  "detail": "The nine DAWN blocks draw one layout root and name every element the grid would place, in every tone, focal point, shape, texture and flow. Headings split into eyebrow, title and kicker; intros, footnotes, steps and the story nav parts move on their own; every card, figure, beat and plan moves as one piece. Shared atoms gained opt-in names (Section root, SectionHeading, PhotoBeat, PhotoTrio and PillarNav named, Reveal el and group, Lead and Body el), and the check now renders Reveal for real instead of a blank stand-in. Family added to NAMED: dawn.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-element-names.mjs dawn",
+    "note": "Fails on main: dawn is not a named family and none of its blocks draws a layout root. Passes once every look of every block draws exactly one layout root and names every element the grid would place, each once."
+  }
+}

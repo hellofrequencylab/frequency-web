@@ -168,6 +168,7 @@ export function PhotoBeatBlock({
         line={accentize(line, lineAccent, true)}
         note={note || undefined}
         focal={focalClass(focal)}
+        named
       />
     </div>
   )
@@ -224,9 +225,10 @@ export function PhotoTrioBlock({
   )
   return (
     <Section tone={t} width="wide" className={chrome} pad={pad} vis={vis}>
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {(eyebrow || title || kicker) && (
           <SectionHeading
+            named
             tone={ink ? 'ink' : 'light'}
             align="center"
             eyebrow={eyebrow || undefined}
@@ -236,6 +238,7 @@ export function PhotoTrioBlock({
         )}
         {intro && (
           <div
+            data-el="intro"
             className={`mx-auto max-w-2xl text-center text-body-lg leading-relaxed [&>p+p]:mt-4 ${
               ink ? 'text-on-ink-muted' : 'text-muted'
             }`}
@@ -243,9 +246,9 @@ export function PhotoTrioBlock({
             {richParagraphs(intro)}
           </div>
         )}
-        {figures.length > 0 && <PhotoTrio items={figures} />}
+        {figures.length > 0 && <PhotoTrio items={figures} named />}
         {footnote && (
-          <Reveal>
+          <Reveal el="footnote">
             <div
               className={`mx-auto mt-9 max-w-2xl text-center text-body leading-relaxed [&_a]:font-semibold [&_a]:no-underline hover:[&_a]:underline ${
                 ink ? 'text-on-ink-muted' : 'text-muted'
@@ -289,9 +292,9 @@ export function StoryBeatsBlock({
   const t = sectionTone(tone)
   const beats = (items ?? []).filter((b) => b.title || b.body)
   return (
-    <Section tone={t} role={flow === 'cont' ? 'cont' : 'beat'} pad={pad} vis={vis}>
+    <Section tone={t} role={flow === 'cont' ? 'cont' : 'beat'} pad={pad} vis={vis} root>
       {beats.map((beat, i) => (
-        <Reveal key={i}>
+        <Reveal key={i} el={`items.${i}`}>
           {/* .rule-amber is unlayered CSS carrying margin: 0, so it would beat a my-*
               utility; the rhythm lives on this wrapper instead. */}
           {i > 0 && (
@@ -345,9 +348,10 @@ export function ValueBandBlock({
   const cols = columns === '3' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'
   return (
     <Section tone="ink" width="wide" className="spot relative overflow-hidden" pad={pad} vis={vis}>
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {(eyebrow || title || kicker) && (
           <SectionHeading
+            named
             tone="ink"
             align="center"
             eyebrow={eyebrow || undefined}
@@ -355,13 +359,14 @@ export function ValueBandBlock({
             kicker={kicker || undefined}
           />
         )}
-        <div className={`stagger mt-10 grid gap-4 ${cols}`}>
+        <div className={`stagger mt-10 grid gap-4 ${cols}`} data-el-group>
           {(items ?? []).map((item, i) => {
             const Icon = VALUE_ICONS[item.icon ?? ''] ?? Compass
             return (
               <Reveal
                 as="article"
                 key={i}
+                el={`items.${i}`}
                 className="sheen rounded-card border border-on-ink/10 bg-on-ink/5 p-6"
               >
                 <div className="flex items-center gap-3">
@@ -444,9 +449,10 @@ export function BuildTimelineBlock({
       role={flow === 'soft' ? 'cont-soft' : undefined}
       vis={vis}
     >
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {(eyebrow || title || kicker) && (
           <SectionHeading
+            named
             // This heading alone never received a tone, unlike the four identical
             // SectionHeadings elsewhere in this file, so an operator who set the
             // band to ink got warm text on slat. It follows the band now.
@@ -458,15 +464,15 @@ export function BuildTimelineBlock({
           />
         )}
         {intro && (
-          <div className="mx-auto max-w-2xl text-center text-body-lg leading-relaxed text-muted [&>p+p]:mt-4">
+          <div data-el="intro" className="mx-auto max-w-2xl text-center text-body-lg leading-relaxed text-muted [&>p+p]:mt-4">
             {richParagraphs(intro)}
           </div>
         )}
-        <div className={`stagger mt-10 grid gap-5 ${cols}`}>
+        <div className={`stagger mt-10 grid gap-5 ${cols}`} data-el-group>
           {shown.map((item, i) => {
             const chosen = item.highlight === 'chosen'
             return (
-              <Reveal key={i}>
+              <Reveal key={i} el={`items.${i}`}>
                 <Card tone={chosen ? 'highlight' : 'feature'} className="lift-2 h-full">
                   <span
                     className={`font-display text-display-h2 leading-none ${
@@ -494,7 +500,7 @@ export function BuildTimelineBlock({
           })}
         </div>
         {footnote && (
-          <div className="mx-auto mt-10 max-w-2xl">
+          <div data-el="footnote" className="mx-auto mt-10 max-w-2xl">
             <hr className="rule-amber" />
             <p className="mt-6 text-center text-body-sm leading-relaxed text-subtle">{footnote}</p>
           </div>
@@ -545,9 +551,10 @@ export function PhotoCardRowBlock({
       pad={pad}
       vis={vis}
     >
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {(eyebrow || title || kicker) && (
           <SectionHeading
+            named
             tone={ink ? 'ink' : 'light'}
             align="center"
             eyebrow={eyebrow || undefined}
@@ -555,11 +562,12 @@ export function PhotoCardRowBlock({
             kicker={kicker || undefined}
           />
         )}
-        <div className={`stagger grid gap-5 ${cols}`}>
+        <div className={`stagger grid gap-5 ${cols}`} data-el-group>
           {shown.map((card, i) => (
             <Reveal
               as="article"
               key={i}
+              el={`items.${i}`}
               className={`lift-2 h-full overflow-hidden rounded-card border ${
                 ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface'
               }`}
@@ -764,9 +772,9 @@ function PlanCta({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
 
 /** One plan card. `featured` is the row's floating middle card (lift-2, primary
  *  border, the badge, taller via the negative block margin). */
-function PlanCard({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
+function PlanCard({ plan, ink, el }: { plan: ResolvedPlan; ink: boolean; el?: string }) {
   return (
-    <Reveal as="article" className={planCardClasses({ featured: plan.featured, ink })}>
+    <Reveal as="article" el={el} className={planCardClasses({ featured: plan.featured, ink })}>
       {plan.featured && <PlanRibbon>Most chosen</PlanRibbon>}
       <h3
         className={`font-display uppercase ${plan.featured ? 'text-3xl' : 'text-page-title'} ${
@@ -801,10 +809,11 @@ function PlanCard({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
 }
 
 /** The quiet full-width strip under a row (the reference hands Independent one line). */
-function PlanStrip({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
+function PlanStrip({ plan, ink, el }: { plan: ResolvedPlan; ink: boolean; el?: string }) {
   return (
     <Reveal
       as="article"
+      el={el}
       className={`lift-1 mt-8 flex flex-col gap-5 rounded-card border p-6 sm:flex-row sm:items-center sm:justify-between ${
         ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface'
       }`}
@@ -928,10 +937,11 @@ export function PlanBandBlock({
       pad={pad}
       vis={vis}
     >
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {schema.length > 0 && <JsonLd data={schema} />}
         {(eyebrow || title || kicker) && (
           <SectionHeading
+            named
             tone={ink ? 'ink' : 'light'}
             align="center"
             eyebrow={eyebrow || undefined}
@@ -940,17 +950,18 @@ export function PlanBandBlock({
           />
         )}
         {row.length > 0 && (
-          <div className={`stagger grid items-center gap-5 ${grid}`}>
+          <div className={`stagger grid items-center gap-5 ${grid}`} data-el-group>
             {row.map((plan, i) => (
-              <PlanCard key={i} plan={plan} ink={ink} />
+              <PlanCard key={i} plan={plan} ink={ink} el={`plans.${i}`} />
             ))}
           </div>
         )}
         {strips.map((plan, i) => (
-          <PlanStrip key={i} plan={plan} ink={ink} />
+          <PlanStrip key={i} plan={plan} ink={ink} el={`strip.${i}`} />
         ))}
         {footnote && (
           <p
+            data-el="footnote"
             className={`mx-auto mt-10 max-w-2xl text-center text-body leading-relaxed ${
               ink ? 'text-on-ink-muted' : 'text-muted'
             }`}
@@ -1067,9 +1078,10 @@ export function DawnHowToStepsBlock({
       {/* Placed first, exactly like the Accordion's FAQPage node, so the structured
           data travels with the block whichever surface renders the document. */}
       {schema && <JsonLd data={schema} />}
-      <div className="relative z-10">
+      <div className="relative z-10" data-el-root>
         {(eyebrow || name || kicker) && (
           <SectionHeading
+            named
             tone={ink ? 'ink' : 'light'}
             eyebrow={eyebrow || undefined}
             title={accentize(name, nameAccent, ink)}
@@ -1078,6 +1090,7 @@ export function DawnHowToStepsBlock({
         )}
         {intro && (
           <div
+            data-el="intro"
             className={`text-body-lg leading-relaxed [&>p+p]:mt-4 ${ink ? 'text-on-ink-muted' : 'text-muted'}`}
           >
             {richParagraphs(intro)}
@@ -1085,6 +1098,7 @@ export function DawnHowToStepsBlock({
         )}
         {totalTimeLabel && (
           <p
+            data-el="totalTimeLabel"
             className={`mt-5 text-3xs font-bold uppercase tracking-widest ${
               ink ? 'text-on-ink-subtle' : 'text-subtle'
             }`}
@@ -1092,7 +1106,7 @@ export function DawnHowToStepsBlock({
             {totalTimeLabel}
           </p>
         )}
-        <ol className="stagger mt-9 space-y-5">
+        <ol data-el="steps" className="stagger mt-9 space-y-5">
           {shown.map((step, i) => (
             <Reveal
               as="li"
@@ -1740,6 +1754,7 @@ export const dawnComponents: Record<string, ComponentConfig> = {
         <PillarNav
           current={current as '/the-lab' | '/the-community' | '/the-quest'}
           tone={isInk(tone as string) ? 'ink' : tone === 'canvas' ? 'canvas' : 'surface'}
+          named
         />
       </div>
     ),
