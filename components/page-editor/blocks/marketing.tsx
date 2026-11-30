@@ -116,20 +116,20 @@ export function RolePickerBlock({
   const bodyColor = ink ? 'text-on-ink-muted' : 'text-muted'
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title) && (
-        <div className="mb-10 text-center">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10 text-center" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
         </div>
       )}
-      <div className={`grid grid-cols-1 ${cols} ${gap}`}>
+      <div className={`grid grid-cols-1 ${cols} ${gap}`} data-el-group>
         {shown.map((card, i) => (
-          <article key={i} className={cardBase}>
+          <article key={i} className={cardBase} data-el={`cards.${i}`}>
             <div className="h-28 mb-5 flex items-center justify-center">
               <Illustration name={asIllustration(card.illustration)} className="h-full" />
             </div>
@@ -191,9 +191,10 @@ export function IllustratedFeatureBlock({
         className={`max-w-5xl mx-auto grid md:grid-cols-2 gap-10 lg:gap-16 items-center ${
           reverse ? 'md:[&>*:first-child]:order-2' : ''
         }`}
+        data-el-root
       >
         {/* Art column */}
-        <div className="flex justify-center">
+        <div className="flex justify-center" data-el="illustration">
           <div
             className={`w-full max-w-sm rounded-3xl p-8 ${
               ink ? 'bg-on-ink/5' : 'bg-marketing-canvas'
@@ -203,21 +204,21 @@ export function IllustratedFeatureBlock({
           </div>
         </div>
         {/* Text column */}
-        <div>
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
           {body && (
-            <div className={`mt-5 text-body-lg leading-relaxed space-y-4 ${bodyColor}`}>
+            <div className={`mt-5 text-body-lg leading-relaxed space-y-4 ${bodyColor}`} data-el="body">
               {richParagraphs(body)}
             </div>
           )}
           {ctaLabel && ctaHref && (
-            <div className="mt-8">
-              <CtaButton href={ctaHref} label={ctaLabel} variant="primary" onInk={ink} />
+            <div className="mt-8" data-el-group>
+              <CtaButton href={ctaHref} label={ctaLabel} variant="primary" onInk={ink} el="ctaLabel" />
             </div>
           )}
         </div>
@@ -250,8 +251,8 @@ export function ManifestoBlock({
   // (via accentize) still carries the brand primary on top of this base.
   const textColor = accentClass || (ink ? 'text-on-ink' : 'text-text')
   return (
-    <section className={`px-6 ${padClass(layout) ?? 'py-28 sm:py-36'} ${toneBg(tone)} ${visClass(layout)}`}>
-      <p className={`max-w-4xl mx-auto font-display uppercase text-balance ${scale} ${textColor}`}>
+    <section className={`px-6 ${padClass(layout) ?? 'py-28 sm:py-36'} ${toneBg(tone)} ${visClass(layout)}`} data-el-root>
+      <p className={`max-w-4xl mx-auto font-display uppercase text-balance ${scale} ${textColor}`} data-el="text">
         {accentize(text, accent, ink)}
       </p>
     </section>
@@ -304,20 +305,20 @@ export function LeadFunnelBlock({
   const { scale, accent } = emphasisClasses(emphasis)
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title) && (
-        <div className="mb-10 text-center">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10 text-center" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
         </div>
       )}
-      <LeadFunnelFlow steps={list} orientation={orientation} showNumbers={showNumbers} />
+      <div data-el="steps"><LeadFunnelFlow steps={list} orientation={orientation} showNumbers={showNumbers} /></div>
       {footnote && (
-        <p className={`mx-auto mt-8 max-w-2xl text-center text-body-sm ${ink ? 'text-on-ink-muted' : 'text-subtle'}`}>
+        <p data-el="footnote" className={`mx-auto mt-8 max-w-2xl text-center text-body-sm ${ink ? 'text-on-ink-muted' : 'text-subtle'}`}>
           {footnote}
         </p>
       )}

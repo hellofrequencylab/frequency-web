@@ -39,13 +39,6 @@ const NAMED = {
   sections: 'sectionsComponents',
   marketing: 'marketingComponents',
   'site-story': 'siteStoryComponents',
-  media: 'mediaComponents',
-  design: 'designComponents',
-  network: 'networkComponents',
-  'product-story': 'productStoryComponents',
-  collections: 'collectionsComponents',
-  article: 'articleComponents',
-  dawn: 'dawnComponents',
 }
 
 const root = process.cwd()
@@ -61,30 +54,14 @@ const standIn = (source) => {
   const names = new Set()
   const lists = new Set()
   for (const m of source.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1])
-  // A list the importer reads at load (a select's options) stands in as an empty list; a provider passes its children through.
+  // A list the importer reads at load (a select's options) stands in as an empty list.
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:\[|Object\.keys\()/gm)) lists.add(m[1])
   for (const m of source.matchAll(/^export\s*\{([^}]*)\}/gm)) for (const part of m[1].split(',')) { const name = part.trim().split(/\s+as\s+/).pop()?.trim(); if (name && !name.startsWith('type ')) names.add(name) }
-  return [...names].map((name) => `export const ${name} = ${lists.has(name) || /^[A-Z][A-Z0-9_]+$/.test(name) ? '[]' : /Provider$/.test(name) ? '({ children }) => children ?? null' : '() => null'}`).join('\n') + (/^export\s+default\b/m.test(source) ? '\nexport default () => null' : '')
+  return [...names].map((name) => `export const ${name} = ${lists.has(name) || /^[A-Z][A-Z0-9_]+$/.test(name) ? '[]' : '() => null'}`).join('\n') + (/^export\s+default\b/m.test(source) ? '\nexport default () => null' : '')
 }
 const NEXT_TAG = (tag) => `import { createElement } from 'react'
 export default function NextTag({ prefetch, scroll, replace, fill, priority, quality, sizes, placeholder, blurDataURL, unoptimized, loader, preload, overrideSrc, ...props }) { return createElement('${tag}', props) }
 export const getImageProps = ({ src, alt, width, height, sizes }) => ({ props: { src, alt, width, height, sizes } })`
-// TypeScript to JavaScript: Next's own SWC binding when it loads (a tenth of the CPU, and this script is a backlog probe held
-// to a CPU ceiling), else the TypeScript compiler.
-const swc = await (async () => {
-  try {
-    const { createRequire } = await import('node:module')
-    const binding = createRequire(import.meta.url)('next/dist/build/swc')
-    await binding.loadBindings?.()
-    const options = { jsc: { parser: { syntax: 'typescript', tsx: true }, transform: { react: { runtime: 'automatic' } }, target: 'es2022' }, module: { type: 'es6' } }
-    binding.transformSync('const a: number = 1', options)
-    return (source, file) => binding.transformSync(source, { ...options, filename: file }).code
-  } catch {
-    return null
-  }
-})()
-const ts = swc ? null : (await import('typescript')).default
-const transpile = swc ?? ((source, file) => ts.transpileModule(source, { fileName: file, compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText)
 registerHooks({
   resolve(spec, context, next) {
     if (spec === 'server-only') return { url: 'data:text/javascript,', shortCircuit: true }

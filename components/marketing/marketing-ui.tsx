@@ -55,6 +55,7 @@ export function PhotoHero({
   focal = 'object-center',
   minHeight,
   facts,
+  named = false,
 }: {
   image: string
   alt?: string
@@ -73,8 +74,11 @@ export function PhotoHero({
    *  next section clears the overhang automatically (globals.css adjacency rule) — no page
    *  has to remember the clearance. */
   facts?: readonly (readonly [string, string])[]
+  /** In a page-editor block: the copy column is the layout root and its parts carry their field names (ADR-1998). */
+  named?: boolean
 }) {
   const isScreen = minHeight === 'screen'
+  const el = (name: string) => (named ? name : undefined)
   // The dock overhangs the section's bottom edge by 2rem, so a hero carrying one must not
   // clip its own children; nothing else in the hero can overflow (every layer is inset-0).
   // `.mk-hero` on BOTH arms, not just the dock arm. It is the tag the globals.css adjacency
@@ -118,9 +122,11 @@ export function PhotoHero({
         className={`relative z-10 mx-auto px-6 text-center ${
           isScreen ? 'max-w-5xl' : 'max-w-4xl'
         } ${padY}`}
+        data-el-root={named || undefined}
       >
         {eyebrow && (
           <p
+            data-el={el('eyebrow')}
             className={`font-bold uppercase tracking-eyebrow text-primary ${
               isScreen ? 'text-body-sm sm:text-body mb-4' : 'text-body-sm mb-5'
             }`}
@@ -129,6 +135,7 @@ export function PhotoHero({
           </p>
         )}
         <h1
+          data-el={el('title')}
           className={`font-display uppercase text-on-ink text-balance leading-display ${
             isScreen ? DISPLAY_TYPE.splash : DISPLAY_TYPE.masthead
           }`}
@@ -137,6 +144,7 @@ export function PhotoHero({
         </h1>
         {subtitle && (
           <p
+            data-el={el('subtitle')}
             className={`text-on-ink-muted leading-relaxed mx-auto max-w-2xl ${
               isScreen ? 'mt-5 text-body-lg sm:text-lead' : 'mt-6 text-body sm:text-body-lg'
             }`}
@@ -144,7 +152,7 @@ export function PhotoHero({
             {subtitle}
           </p>
         )}
-        {children && <div className={isScreen ? 'mt-7' : 'mt-9'}>{children}</div>}
+        {children && <div className={isScreen ? 'mt-7' : 'mt-9'} data-el-group={named || undefined}>{children}</div>}
         {footer}
       </div>
       {/* ── THE FACT DOCK, and what it does on a phone (DAWN 2026-08-11, Q5) ──────────────
