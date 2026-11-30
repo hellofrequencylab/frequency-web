@@ -22,7 +22,6 @@ const CONSOLE_DIRS = ['manage', 'crm', 'settings', 'practices', 'journeys', 'loo
  *  link, and a string that file must contain. */
 const INNER_DOORS: Record<string, { file: string; needle: string; why: string }> = {
   'crm/deals/[id]': { file: 'lib/crm/deal-href.ts', needle: '/crm/deals/', why: 'a deal opens from the CRM pipeline' },
-  'manage/community': { file: 'app/(main)/spaces/[slug]/manage/circles/page.tsx', needle: '/manage/community', why: 'the wall settings, linked from Circles and the Community tab' },
   'manage/mode': { file: 'app/(main)/spaces/[slug]/manage/console.tsx', needle: '/manage/mode', why: 'a Profile & Settings control' },
   'manage/modules': { file: 'app/(main)/spaces/[slug]/manage/console.tsx', needle: '/manage/modules', why: 'a Profile & Settings control' },
   'manage/offer': { file: 'lib/launch/step-screens.ts', needle: '/manage/offer', why: 'a Setup step starts it' },

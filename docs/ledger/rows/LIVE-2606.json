@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2606",
+  "title": "Space console: Community wall settings get a card under Content & Programs",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "lib/admin/modules/space-modules.ts",
+    "ref": "Space console feature check, 2026-11-30. Owner card 2026-11-30: 'Yes, add it and update the tests'."
+  },
+  "detail": "The Community wall console (/spaces/<slug>/manage/community: who reads, who posts, whether followers join in, and moderation of posts, bans and reports; ADR-1938, LIVE-2077, LIVE-2095) had no door in the Space console. An owner reached it only from the public Community tab or a sentence on the Circles page. It is now a catalog row, space.wall ('Community wall'), in the Gather box beside Circles on the Content & Programs tab, always shown to a manager; the page keeps its own canEditProfile gate and moderation keeps canModerateWall. Three catalog inventory tests take the new row (owner approved on the card): the Gather child list, the count of tools under an excluded box (14 to 15), and the Setup coverage exemption.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"process.exit(/id: 'space.wall'[^\\n]*\\/manage\\/community/.test(require('fs').readFileSync('lib/admin/modules/space-modules.ts','utf8')) ? 0 : 1)\"",
+    "note": "Fails on main: no Space menu row opens /manage/community. Passes once the catalog has the Community wall row pointing at it."
+  }
+}
