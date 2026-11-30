@@ -851,6 +851,7 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-head .cal-acts > :is(a, button):not(.cal-ask) { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
   .cal-head .mu-seg { height: 36px; padding: 3px; }
   .cal-head .mu-seg > :is(a, button) { height: 30px; min-height: 30px; padding: 0 12px; }
+  .cal-head .cal-paging > :is(a, button):not(.cal-today) { width: 32px; height: 36px; min-width: 32px; min-height: 36px; }
 }
 /* Narrower main column: Ask keeps only its icon, then the controls may wrap. */
 @container calmain (max-width: 960px) {
@@ -873,7 +874,8 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 
 /* When the sidebar is a sheet or folded, the title comes back to the header row. */
 @container cal (max-width: 1023px) {
-  .cal-suite .cal-head .cal-titlebox { display: block; }
+  /* The title takes the first line beside the sidebar button; the controls stay together on the next. */
+  .cal-suite .cal-head .cal-titlebox { display: block; flex: 1 1 calc(100% - 52px); min-width: 0; }
   .cal-suite .cal-head { flex-wrap: wrap; }
   .cal-suite .cal-head .cal-titlebox .cal-title h2 { font-size: 22px; }
   .cal-suite .cal-head .cal-titlebox .cal-needs { padding: 2px 0 0; }
