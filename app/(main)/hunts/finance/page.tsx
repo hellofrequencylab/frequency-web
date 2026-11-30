@@ -6,6 +6,8 @@ import { reconciliationReader } from '@/lib/hunts/finance-store'
 import { HuntReconciliationPage } from '@/components/hunts/reconciliation-page'
 import { HuntGiftAsksPanel } from '@/components/hunts/gift-asks-panel'
 import { listGiftAsks } from '@/lib/hunts/gift-admin'
+import { HuntSponsorAgreementsPanel } from '@/components/hunts/sponsor-agreements-panel'
+import { listSponsorAgreements } from '@/lib/hunts/sponsor-admin'
 import { HuntSalesSwitch } from '@/components/hunts/sales-switch'
 import { HuntUnitRefundForm } from '@/components/hunts/unit-refund-form'
 import { commerceSalesOpen } from '@/lib/hunts/pass-gate'
@@ -17,19 +19,22 @@ import { commerceSalesOpen } from '@/lib/hunts/pass-gate'
 export const metadata: Metadata = { title: 'Hunt reconciliation', robots: { index: false } }
 export const dynamic = 'force-dynamic'
 
-export default async function HuntFinancePage({ searchParams }: { searchParams: Promise<{ gift?: string | string[] }> }) {
+export default async function HuntFinancePage({ searchParams }: { searchParams: Promise<{ gift?: string | string[]; sponsor?: string | string[] }> }) {
   if (!huntSwitchOn('commerce')) notFound()
   await requireAdmin('admin')
   const open = await commerceSalesOpen().catch(() => true)
   // FH-046T: the gift asks panel is its own expansion; off, the page is as it was.
   const giftAsks = huntSwitchOn('gifts') ? await listGiftAsks().catch(() => null) : null
-  const { gift } = await searchParams
+  // FH-047T: the sponsor panel is its own expansion, dark until the legal and finance sign-off (FH-045S).
+  const sponsors = huntSwitchOn('sponsors') ? await listSponsorAgreements().catch(() => null) : null
+  const { gift, sponsor } = await searchParams
   return (
     <>
       <HuntReconciliationPage scope={{ role: 'platform-admin' }} reader={reconciliationReader} />
       <HuntSalesSwitch open={open} />
       <HuntUnitRefundForm />
       {giftAsks && <HuntGiftAsksPanel asks={giftAsks} said={typeof gift === 'string' ? gift : null} />}
+      {sponsors && <HuntSponsorAgreementsPanel agreements={sponsors} said={typeof sponsor === 'string' ? sponsor : null} />}
     </>
   )
 }
