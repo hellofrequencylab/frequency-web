@@ -34,7 +34,7 @@ export interface LinkedProduct {
   status: string
 }
 
-export type ServiceProductStep =
+type ServiceProductStep =
   | { kind: 'none' }
   | { kind: 'create' }
   | { kind: 'update'; productId: string; priceCents: number; title: string; activate: boolean }
