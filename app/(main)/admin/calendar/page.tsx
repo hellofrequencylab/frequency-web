@@ -1,25 +1,20 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { getRootSpaceSlug } from '@/lib/spaces/root-slug'
-import SpaceCalendarConsolePage from '../../spaces/[slug]/settings/calendar/page'
 
-// /admin/calendar: THE PLATFORM'S CALENDAR IN THE CONSOLE (owner 2026-11-30: "The main Frequency console
-// should have a full calendar + project management"; the four places plan, ADR-1994). Frequency's own team
-// calendar is its root Space's, so this draws that Space's calendar page, the very one a Space console
-// draws (team suite, Team / Public views, the doors under it), inside the Admin console. Its own gates
-// still run: a viewer who is not on the root Space's team gets the read-only staff preview.
+// /admin/calendar: THE PLATFORM'S CALENDAR (owner 2026-11-30: "The main Frequency console should have a full
+// calendar + project management"; the four places plan, ADR-1994). Frequency's own calendar are its root
+// Space's, so the Admin nav's Calendar row opens that Space's console Calendar: the one page a Space console
+// draws, with its own gates, not a second copy of it. The link carries its query (?plan=, ?y=, ?m=).
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'Calendar' }
-
-export default async function AdminCalendarPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ plan?: string | string[]; view?: string | string[]; y?: string | string[]; m?: string | string[]; desk?: string | string[] }>
-}) {
+export default async function AdminCalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin('admin')
   const slug = await getRootSpaceSlug()
   if (!slug) notFound()
-  return <SpaceCalendarConsolePage params={Promise.resolve({ slug })} searchParams={searchParams} />
+  const query = new URLSearchParams()
+  for (const [k, v] of Object.entries(await searchParams)) for (const one of [v].flat()) if (one != null) query.append(k, one)
+  const qs = query.toString()
+  redirect(`/spaces/${encodeURIComponent(slug)}/settings/calendar${qs ? `?${qs}` : ''}`)
 }
