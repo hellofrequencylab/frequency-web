@@ -844,10 +844,16 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-head .cal-today { height: 36px; }
 .cal-head .cal-views { flex: none; }
 .cal-head .cal-acts { margin-left: auto; gap: 6px; flex: none; }
-.cal-head .cal-acts > :is(a, button):not(.cal-ask) { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 .cal-head .cal-ask { height: 36px; min-width: 0; width: 220px; padding: 0 10px 0 12px; gap: 8px; }
+.cal-head .mu-seg { flex-wrap: nowrap; }
+/* With a mouse, the 44px touch targets come down to one 36px row. Touch keeps them. */
+@media (pointer: fine) {
+  .cal-head .cal-acts > :is(a, button):not(.cal-ask) { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+  .cal-head .mu-seg { height: 36px; padding: 3px; }
+  .cal-head .mu-seg > :is(a, button) { height: 30px; min-height: 30px; padding: 0 12px; }
+}
 /* Narrower main column: Ask keeps only its icon, then the controls may wrap. */
-@container calmain (max-width: 1040px) {
+@container calmain (max-width: 960px) {
   .cal-head .cal-ask { width: 36px; padding: 0; justify-content: center; }
   .cal-head .cal-ask-t, .cal-head .cal-ask .cal-kbd { display: none; }
 }
