@@ -24,10 +24,10 @@ describe('hrefScore', () => {
 describe('the Space console sidebar', () => {
   const items = spaceNavItems('royal-temple', true)
   // Calendar right under Home: owner 2026-11-29, "let's drop it right under Home on the left menu."
-  // Deals under Calendar: owner 2026-11-30, "Add deals links to console."
-  it('is Today, Home, Calendar, Deals, the two public pages, then the hub tabs in four groups', () => {
-    expect(items.map((i) => i.key)).toEqual(['today', 'dashboard', 'calendar', 'deals', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
-    expect(items.map((i) => i.group)).toEqual([undefined, undefined, undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+  // Plans and Deals under Calendar: owner 2026-11-30, "Add deals links to console", the four places in order.
+  it('is Today, Home, Calendar, Plans, Deals, the two public pages, then the hub tabs in four groups', () => {
+    expect(items.map((i) => i.key)).toEqual(['today', 'dashboard', 'calendar', 'plans', 'deals', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
+    expect(items.map((i) => i.group)).toEqual([undefined, undefined, undefined, undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
   })
   // Owner 2026-11-29, decision card "Yes, Today replaces one slot": Today joins the phone bar and Programs moves to More.
   it('puts Today, Home, Community and Money in the phone bar, and Programs in More', () => {
@@ -45,7 +45,10 @@ describe('the Space console sidebar', () => {
     expect(activeNav(items, '/spaces/royal-temple/settings/calendar', q()).item?.key).toBe('calendar')
     expect(spaceNavItems('royal-temple', false).some((i) => i.key === 'calendar')).toBe(true)
   })
-  it('gives Deals its own row under Calendar, lit on the pipeline', () => {
+  it('gives Plans its own row, lit on the Plans place', () => {
+    expect(activeNav(items, '/spaces/royal-temple/settings/plans', q()).item?.key).toBe('plans')
+  })
+  it('gives Deals its own row under Plans, lit on the pipeline', () => {
     expect(items.find((i) => i.key === 'deals')).toMatchObject({ href: '/spaces/royal-temple/crm' })
     expect(activeNav(items, '/spaces/royal-temple/crm', q()).item?.key).toBe('deals')
   })

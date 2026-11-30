@@ -99,7 +99,9 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun', phone: { label: 'Today', slot: 0 } }
   // DEALS (owner 2026-11-30: "Add deals links to console. Make sure we have the primary version attached as
   // well as versions for spaces."; the four places plan, ADR-1994): the Space's own pipeline (the space.crm
-  // catalog row's page) right under Calendar. The platform's own Deals sits under Today in the Admin menu.
+  // catalog row's page) under Plans. The platform's own Deals sits under Today in the Admin menu.
+  // PLANS (SCAN-1403, the four places plan, ADR-1994): every Plan the Space is running, under Calendar.
+  const plans: AdminNavItem = { key: 'plans', label: 'Plans', href: `${base}/settings/plans`, icon: 'layers' }
   const deals: AdminNavItem = { key: 'deals', label: 'Deals', href: `${base}/crm`, icon: 'goal' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
@@ -108,6 +110,7 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
     today,
     tab.get('dashboard')!,
     calendar,
+    plans,
     deals,
     ...editorDoor,
     spotlight,
