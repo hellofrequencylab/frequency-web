@@ -43,8 +43,10 @@ if (!/useState<SpaceCalendarView>/.test(views) || !/history\.replaceState/.test(
   f.push('the Team / Public switch changes pages instead of views on the page')
 if (!/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.suite\} home="tab" \/>/.test(views))
   f.push('the Team view on the Space tab has no Fullscreen around the same calendar')
-if (!/label: 'Team view'/.test(audience) || /'Admin view'/.test(audience) || !/calendar\?as=public/.test(audience))
-  f.push('the console switch does not link to the tab views')
+// Each home keeps both views on its own page (owner 2026-11-30: "Make sure console links stay in the
+// console"): Public view is the page's own address with ?as=public, and the console's is the console.
+if (!/label: 'Team view'/.test(audience) || /'Admin view'/.test(audience) || !/\?as=public/.test(audience) || !/settings\/calendar/.test(audience))
+  f.push('the Team view / Public view links do not keep each view on its own page')
 if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
 // The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994): every job it
