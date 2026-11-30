@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { PLAN_TARGETS } from './plans'
+import { buildBoard } from './planner/board'
+import type { PlannerData, PlannerPlan } from './planner/types'
+import {
+  PLAN_KIND_FILTERS,
+  filterColumns,
+  foldPastPencils,
+  matchesPlanKind,
+  planKindFilter,
+  planKindLabel,
+  plansPlaceHref,
+  plansView,
+} from './plans-place'
+
+describe('the kind chips', () => {
+  it('read All, Events, Programs, Clients, Upkeep', () => {
+    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'Events', 'Programs', 'Clients', 'Upkeep'])
+  })
+
+  it('put every stored target kind under exactly one chip besides All', () => {
+    for (const kind of PLAN_TARGETS) {
+      const under = PLAN_KIND_FILTERS.filter((f) => f.key !== 'all' && matchesPlanKind(kind, f.key))
+      expect(under, kind).toHaveLength(1)
+    }
+  })
+
+  it('map the real target_kind values', () => {
+    expect(matchesPlanKind('event', 'events')).toBe(true)
+    expect(matchesPlanKind('program', 'programs')).toBe(true)
+    expect(matchesPlanKind('journey', 'programs')).toBe(true)
+    expect(matchesPlanKind('client', 'clients')).toBe(true)
+    expect(matchesPlanKind('maintenance', 'upkeep')).toBe(true)
+    expect(matchesPlanKind('maintenance', 'events')).toBe(false)
+    expect(matchesPlanKind('anything', 'all')).toBe(true)
+    expect(planKindLabel('maintenance')).toBe('Upkeep')
+    expect(planKindLabel('journey')).toBe('Programs')
+  })
+
+  it('fall back to All and the Board for anything a link made up', () => {
+    expect(planKindFilter('nope')).toBe('all')
+    expect(planKindFilter('clients')).toBe('clients')
+    expect(plansView('nope')).toBe('board')
+    expect(plansView('templates')).toBe('templates')
+  })
+})
+
+describe('the board columns', () => {
+  const today = '2026-11-29'
+  const plan = (o: Partial<PlannerPlan> & { id: string }): PlannerPlan => ({
+    title: o.id, stage: 'pencil', target: 'Event', team: [], spaces: [{ id: 's', role: 'Host', status: 'accepted' }], ...o,
+  })
+  const data: PlannerData = {
+    plans: [plan({ id: 'old' }), plan({ id: 'live' }), plan({ id: 'fix', target: 'Maintenance', stage: 'planning' })],
+    items: [
+      { id: 'a', title: 'a', kind: 'pencil', date: '2026-10-01', startMin: null, durMin: 60, plan: 'old' },
+      { id: 'b', title: 'b', kind: 'pencil', date: '2026-12-10', startMin: null, durMin: 60, plan: 'live' },
+      { id: 'c', title: 'c', kind: 'planning', date: '2026-12-11', startMin: null, durMin: 60, plan: 'fix' },
+    ],
+    tasks: [],
+  }
+  const columns = buildBoard(data, today, 's')
+
+  it('fold a Pencil whose dates all passed away from the live ones', () => {
+    const pencil = columns.find((c) => c.key === 'pencil')!
+    const { live, passed } = foldPastPencils(pencil.cards)
+    expect(live.map((c) => c.id)).toEqual(['live'])
+    expect(passed.map((c) => c.id)).toEqual(['old'])
+  })
+
+  it('keep only the Plans the chip names', () => {
+    const kinds = { old: 'event', live: 'event', fix: 'maintenance' }
+    const upkeep = filterColumns(columns, kinds, 'upkeep')
+    expect(upkeep.flatMap((c) => c.cards.map((x) => x.id))).toEqual(['fix'])
+    expect(filterColumns(columns, kinds, 'all').flatMap((c) => c.cards).length).toBe(3)
+  })
+})
+
+describe('the address', () => {
+  it('leaves the defaults out and carries an open Plan', () => {
+    expect(plansPlaceHref('meld')).toBe('/spaces/meld/settings/plans')
+    expect(plansPlaceHref('meld', { view: 'board', kind: 'all' })).toBe('/spaces/meld/settings/plans')
+    expect(plansPlaceHref('meld', { view: 'list', kind: 'clients', plan: 'p1' })).toBe('/spaces/meld/settings/plans?view=list&kind=clients&plan=p1')
+  })
+})
