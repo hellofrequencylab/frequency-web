@@ -79,9 +79,9 @@ function Links({ items }: { items?: LinkItem[] }) {
   const shown = (items ?? []).filter((l) => l.label && l.href)
   if (shown.length === 0) return null
   return (
-    <div className="art-links mt-8 flex flex-wrap gap-3">
+    <div className="art-links mt-8 flex flex-wrap gap-3" data-el-group>
       {shown.map((l, i) => (
-        <CtaButton key={i} href={l.href} label={l.label} variant={l.variant ?? 'secondary'} />
+        <CtaButton key={i} el={`links.${i}`} href={l.href} label={l.label} variant={l.variant ?? 'secondary'} />
       ))}
     </div>
   )
@@ -95,6 +95,7 @@ function Photo({
   focal,
   className = '',
   grain = true,
+  el,
 }: {
   src: string
   alt: string
@@ -102,9 +103,10 @@ function Photo({
   focal?: string
   className?: string
   grain?: boolean
+  el?: string
 }) {
   return (
-    <div className={`art-photo overflow-hidden ${/(^|\s)absolute(\s|$)/.test(className) ? '' : 'relative'} ${className}`}>
+    <div data-el={el} className={`art-photo overflow-hidden ${/(^|\s)absolute(\s|$)/.test(className) ? '' : 'relative'} ${className}`}>
       <Image src={src} alt={alt} fill sizes={sizes} className={`object-cover ${focalClass(focal)}`} />
       {grain && <span className="fq-grain art-grain" aria-hidden="true" />}
     </div>
@@ -143,32 +145,34 @@ export function ArticleQuestionBlock({
   layout?: LayoutValue
 }) {
   const lede = !question
-  const heading = question ? (
-    <h2 className="art-question font-display text-text text-balance text-[clamp(28px,4vw,52px)] leading-[1.04]">
+  const ask = (el?: string) => question ? (
+    <h2 data-el={el} className="art-question font-display text-text text-balance text-[clamp(28px,4vw,52px)] leading-[1.04]">
       {question}
     </h2>
   ) : null
-  const answerEl = answer ? (
-    <div className={`art-answer text-lead text-text/85 leading-relaxed space-y-4 ${lede ? 'art-lede' : ''}`}>
+  const heading = ask('question')
+  const reply = (el?: string) => answer ? (
+    <div data-el={el} className={`art-answer text-lead text-text/85 leading-relaxed space-y-4 ${lede ? 'art-lede' : ''}`}>
       {richParagraphs(answer)}
     </div>
   ) : null
+  const answerEl = reply('answer')
   const bodyEl = body ? (
-    <div className="art-body mt-6 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(body)}</div>
+    <div data-el="body" className="art-body mt-6 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(body)}</div>
   ) : null
   const noteEl = note ? (
-    <div className="art-note mt-6 text-body text-muted leading-relaxed space-y-3">{richParagraphs(note)}</div>
+    <div data-el="note" className="art-note mt-6 text-body text-muted leading-relaxed space-y-3">{richParagraphs(note)}</div>
   ) : null
   const cls = sectionClass('art-q', variant, tone, layout, lede ? 'py-14 sm:py-20' : undefined)
 
   if (variant === 'talk') {
     return (
       <section className={cls} data-art="question">
-        <div className="mx-auto max-w-5xl">
-          {heading && <div className="art-ask relative max-w-2xl">{heading}</div>}
-          {answerEl && <div className={`art-reply relative ${heading ? 'mt-6 sm:ml-auto' : ''} max-w-2xl`}>{answerEl}</div>}
+        <div className="mx-auto max-w-5xl" data-el-root>
+          {heading && <div data-el="question" className="art-ask relative max-w-2xl">{ask()}</div>}
+          {answerEl && <div data-el="answer" className={`art-reply relative ${heading ? 'mt-6 sm:ml-auto' : ''} max-w-2xl`}>{reply()}</div>}
           {(bodyEl || links?.length || noteEl) && (
-            <div className="art-talk-body mx-auto max-w-3xl">
+            <div data-el="details" className="art-talk-body mx-auto max-w-3xl">
               {bodyEl}
               <Links items={links} />
               {noteEl}
@@ -182,13 +186,13 @@ export function ArticleQuestionBlock({
   if (variant === 'path') {
     return (
       <section className={cls} data-art="question">
-        <div className="mx-auto grid max-w-5xl grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-10">
+        <div className="mx-auto grid max-w-5xl grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-10" data-el-root>
           <div className="art-rail relative flex justify-center" aria-hidden="true">
             <span className="art-node font-display">{number || ''}</span>
           </div>
-          <div className="min-w-0 pb-2">
+          <div className="min-w-0 pb-2" data-el-group>
             {heading}
-            {answerEl && <div className={heading ? 'mt-5' : ''}>{answerEl}</div>}
+            {answerEl && <div data-el="answer" className={heading ? 'mt-5' : ''}>{reply()}</div>}
             {bodyEl}
             <Links items={links} />
             {noteEl}
@@ -202,7 +206,7 @@ export function ArticleQuestionBlock({
     if (lede) {
       return (
         <section className={cls} data-art="question">
-          <div className="art-panel mx-auto max-w-4xl rounded-card border border-border bg-surface p-6 sm:p-10">
+          <div data-el-root className="art-panel mx-auto max-w-4xl rounded-card border border-border bg-surface p-6 sm:p-10">
             {answerEl}
             {bodyEl}
           </div>
@@ -211,12 +215,12 @@ export function ArticleQuestionBlock({
     }
     return (
       <section className={cls} data-art="question">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-          <div className="art-side lg:sticky lg:top-28 lg:self-start">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14" data-el-root>
+          <div className="art-side lg:sticky lg:top-28 lg:self-start" data-el-group>
             {number && <p className="art-num font-display" aria-hidden="true">{number}</p>}
             {heading}
           </div>
-          <div className="art-panel relative rounded-card border border-border bg-surface p-6 sm:p-10">
+          <div data-el="panel" className="art-panel relative rounded-card border border-border bg-surface p-6 sm:p-10">
             <span className="art-check" aria-hidden="true">
               <Check className="h-5 w-5" />
             </span>
@@ -233,10 +237,10 @@ export function ArticleQuestionBlock({
   // quiet
   return (
     <section className={cls} data-art="question">
-      <div className={`mx-auto ${lede ? 'max-w-3xl' : 'max-w-2xl'}`}>
+      <div className={`mx-auto ${lede ? 'max-w-3xl' : 'max-w-2xl'}`} data-el-root>
         {heading && <span className="art-signal" aria-hidden="true" />}
         {heading}
-        {answerEl && <div className={heading ? 'mt-6' : ''}>{answerEl}</div>}
+        {answerEl && <div data-el="answer" className={heading ? 'mt-6' : ''}>{reply()}</div>}
         {bodyEl}
         <Links items={links} />
         {noteEl}
@@ -274,10 +278,10 @@ export function ArticleLineBlock({
   if (variant === 'photo' && image) {
     return (
       <section className={`${sectionClass('art-line', 'photo', 'none', layout, 'py-0')} !px-0`} data-art="line">
-        <div className="art-line-frame relative grid min-h-[min(78vh,45rem)] place-items-center overflow-hidden px-4 py-24 sm:px-6">
-          <Photo src={image} alt={alt ?? ''} sizes="100vw" focal={focal} className="art-line-photo absolute inset-0" />
+        <div data-el-root className="art-line-frame relative grid min-h-[min(78vh,45rem)] place-items-center overflow-hidden px-4 py-24 sm:px-6">
+          <Photo src={image} alt={alt ?? ''} sizes="100vw" focal={focal} className="art-line-photo absolute inset-0" el="image" />
           <span className="art-scrim" aria-hidden="true" />
-          <p className="art-line-text relative z-10 mx-auto max-w-4xl text-center font-display text-on-ink text-balance text-[clamp(30px,4.6vw,64px)] leading-[1.04]">
+          <p data-el="text" className="art-line-text relative z-10 mx-auto max-w-4xl text-center font-display text-on-ink text-balance text-[clamp(30px,4.6vw,64px)] leading-[1.04]">
             {line}
           </p>
         </div>
@@ -287,8 +291,8 @@ export function ArticleLineBlock({
   if (variant === 'bubble') {
     return (
       <section className={sectionClass('art-line', 'bubble', tone, layout, 'py-14 sm:py-20')} data-art="line">
-        <div className="mx-auto max-w-4xl">
-          <p className="art-bubble relative font-display text-text text-balance text-[clamp(26px,3.4vw,46px)] leading-[1.08]">
+        <div className="mx-auto max-w-4xl" data-el-root>
+          <p data-el="text" className="art-bubble relative font-display text-text text-balance text-[clamp(26px,3.4vw,46px)] leading-[1.08]">
             {line}
           </p>
         </div>
@@ -298,19 +302,19 @@ export function ArticleLineBlock({
   if (variant === 'signpost') {
     return (
       <section className={sectionClass('art-line', 'signpost', tone, layout, 'py-10 sm:py-14')} data-art="line">
-        <div className="mx-auto grid max-w-5xl grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-10">
+        <div className="mx-auto grid max-w-5xl grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-10" data-el-root>
           <div className="art-rail relative flex justify-center" aria-hidden="true">
             <span className="art-pin" />
           </div>
-          <p className="art-sign font-display text-text text-balance text-[clamp(24px,3vw,40px)] leading-[1.08]">{line}</p>
+          <p data-el="text" className="art-sign font-display text-text text-balance text-[clamp(24px,3vw,40px)] leading-[1.08]">{line}</p>
         </div>
       </section>
     )
   }
   return (
-    <section className={sectionClass('art-line', 'quiet', tone, layout, 'py-24 sm:py-36')} data-art="line">
+    <section className={sectionClass('art-line', 'quiet', tone, layout, 'py-24 sm:py-36')} data-art="line" data-el-root>
       <span className="art-orb fq-breathe" aria-hidden="true" />
-      <p className="art-quiet-text relative z-10 mx-auto max-w-3xl text-center font-display text-text text-balance text-[clamp(30px,4.4vw,60px)] leading-[1.06]">
+      <p data-el="text" className="art-quiet-text relative z-10 mx-auto max-w-3xl text-center font-display text-text text-balance text-[clamp(30px,4.4vw,60px)] leading-[1.06]">
         {line}
       </p>
     </section>
@@ -363,24 +367,24 @@ export function ArticleStoryBlock({
   const src = image || '/images/site/community-1.jpg'
   const head = (
     <>
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
       {title && (
-        <h2 className="art-story-title font-display text-text text-balance text-[clamp(28px,3.8vw,52px)] leading-[1.04]">
+        <h2 data-el="title" className="art-story-title font-display text-text text-balance text-[clamp(28px,3.8vw,52px)] leading-[1.04]">
           {accentize(title, titleAccent)}
         </h2>
       )}
-      {kicker && <p className="mt-4 text-lead italic text-muted">{kicker}</p>}
+      {kicker && <p data-el="kicker" className="mt-4 text-lead italic text-muted">{kicker}</p>}
     </>
   )
-  const cta = ctaLabel && ctaHref ? <CtaButton href={ctaHref} label={ctaLabel} variant="secondary" /> : null
+  const cta = ctaLabel && ctaHref ? <CtaButton el="cta" href={ctaHref} label={ctaLabel} variant="secondary" /> : null
   const actions =
     cta || (links ?? []).length > 0 ? (
-      <div className="art-links mt-8 flex flex-wrap gap-3">
+      <div className="art-links mt-8 flex flex-wrap gap-3" data-el-group>
         {cta}
         {(links ?? [])
           .filter((l) => l.label && l.href)
           .map((l, i) => (
-            <CtaButton key={i} href={l.href} label={l.label} variant={l.variant ?? 'secondary'} />
+            <CtaButton key={i} el={`links.${i}`} href={l.href} label={l.label} variant={l.variant ?? 'secondary'} />
           ))}
       </div>
     ) : null
@@ -393,8 +397,8 @@ export function ArticleStoryBlock({
   if (variant === 'overlap') {
     return (
       <section className={sectionClass('art-story', 'overlap', tone, layout)} data-art="story">
-        <div className={`mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-0`}>
-          <div className={`art-stack relative pb-10 sm:pb-16 ${rev ? 'lg:order-2' : ''}`}>
+        <div className={`mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-0`} data-el-root>
+          <div data-el="image" className={`art-stack relative pb-10 sm:pb-16 ${rev ? 'lg:order-2' : ''}`}>
             <Photo
               src={src}
               alt={alt ?? ''}
@@ -412,13 +416,14 @@ export function ArticleStoryBlock({
             )}
           </div>
           <div
+            data-el="card"
             className={`art-overlap-text relative z-10 rounded-card border border-border bg-surface p-6 sm:p-10 ${
               rev ? 'lg:order-1 lg:-mr-16' : 'lg:-ml-16'
             }`}
           >
             {head}
             {paras.length > 0 && (
-              <div className="mt-6 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(body)}</div>
+              <div data-el="body" className="mt-6 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(body)}</div>
             )}
             {actions}
           </div>
@@ -430,18 +435,20 @@ export function ArticleStoryBlock({
   if (variant === 'bento') {
     return (
       <section className={sectionClass('art-story', 'bento', tone, layout)} data-art="story">
-        <div className="art-bento mx-auto grid max-w-6xl gap-3 sm:gap-4 md:grid-cols-6">
-          <div className="art-tile art-tile-head relative overflow-hidden rounded-card p-6 sm:p-8 md:col-span-3">{head}</div>
+        <div data-el-root className="art-bento mx-auto grid max-w-6xl gap-3 sm:gap-4 md:grid-cols-6">
+          <div data-el="head" className="art-tile art-tile-head relative overflow-hidden rounded-card p-6 sm:p-8 md:col-span-3">{head}</div>
           <Photo
             src={src}
             alt={alt ?? ''}
             focal={focal}
             sizes="(min-width: 768px) 50vw, 92vw"
+            el="image"
             className={`art-tile art-tile-photo min-h-60 rounded-card md:col-span-3 ${image2 ? 'md:row-span-1' : 'md:row-span-2'}`}
           />
           {paras.map((p, i) => (
             <div
               key={i}
+              data-el={`body.${i}`}
               className={`art-tile art-tile-tip rounded-card border border-border bg-surface p-6 sm:p-8 text-body-lg text-muted leading-relaxed ${
                 paras.length === 1 ? 'md:col-span-3' : i === 0 ? 'md:col-span-3' : image2 ? 'md:col-span-4' : 'md:col-span-3'
               }`}
@@ -457,10 +464,11 @@ export function ArticleStoryBlock({
               src={image2}
               alt={alt2 ?? ''}
               sizes="(min-width: 768px) 33vw, 92vw"
+              el="image2"
               className="art-tile art-tile-photo min-h-52 rounded-card md:col-span-2"
             />
           )}
-          {actions && <div className="art-tile md:col-span-6">{actions}</div>}
+          {actions && <div data-el="actions" className="art-tile md:col-span-6">{actions}</div>}
         </div>
       </section>
     )
@@ -469,8 +477,8 @@ export function ArticleStoryBlock({
   if (variant === 'pinned') {
     return (
       <section className={sectionClass('art-story', 'pinned', tone, layout)} data-art="story">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:gap-14">
-          <div className={`lg:sticky lg:top-28 lg:self-start ${rev ? 'lg:order-2' : ''}`}>
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:gap-14" data-el-root>
+          <div data-el="image" className={`lg:sticky lg:top-28 lg:self-start ${rev ? 'lg:order-2' : ''}`}>
             <Photo
               src={src}
               alt={alt ?? ''}
@@ -479,9 +487,9 @@ export function ArticleStoryBlock({
               className="art-pinned-photo fq-iri-rim aspect-[4/5] w-full rounded-card"
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0" data-el-group>
             {head}
-            <ul className="mt-8 space-y-4">
+            <ul data-el="body" className="mt-8 space-y-4">
               {paras.map((p, i) => (
                 <li key={i} className="art-panel relative rounded-card border border-border bg-surface p-6 pl-16 sm:p-8 sm:pl-20">
                   <span className="art-check" aria-hidden="true">
@@ -500,8 +508,8 @@ export function ArticleStoryBlock({
 
   // chapter: the photo IS the section; the heading sits on glass over it, the body below in a calm column.
   return (
-    <section className={sectionClass('art-story', 'chapter', 'none', layout, 'pb-16 sm:pb-24')} data-art="story">
-      <div className="art-chapter-frame relative -mx-4 sm:-mx-6">
+    <section className={sectionClass('art-story', 'chapter', 'none', layout, 'pb-16 sm:pb-24')} data-art="story" data-el-root>
+      <div data-el="image" className="art-chapter-frame relative -mx-4 sm:-mx-6">
         <Photo src={src} alt={alt ?? ''} focal={focal} sizes="100vw" className="art-chapter-photo h-[min(82vh,47.5rem)] min-h-[26rem] w-full" />
         <span className="art-scrim" aria-hidden="true" />
         <div className={`absolute inset-x-0 bottom-0 z-10 px-4 pb-8 sm:px-6 sm:pb-12`}>
@@ -511,8 +519,8 @@ export function ArticleStoryBlock({
         </div>
       </div>
       {(paras.length > 0 || actions) && (
-        <div className="mx-auto mt-12 max-w-2xl sm:mt-16">
-          <div className="text-body-lg text-muted leading-relaxed space-y-5">{richParagraphs(body)}</div>
+        <div className="mx-auto mt-12 max-w-2xl sm:mt-16" data-el-group>
+          <div data-el="body" className="text-body-lg text-muted leading-relaxed space-y-5">{richParagraphs(body)}</div>
           {actions}
         </div>
       )}
@@ -557,18 +565,18 @@ export function ArticleStepsBlock({
     <section className={sectionClass('art-steps', variant, tone, layout)} data-art="steps">
       {node && <JsonLd data={node} />}
       <span className="fq-aura art-steps-aura" aria-hidden="true" />
-      <div className={`relative z-10 mx-auto ${variant === 'path' || variant === 'timeline' ? 'max-w-6xl' : 'max-w-4xl'}`}>
+      <div className={`relative z-10 mx-auto ${variant === 'path' || variant === 'timeline' ? 'max-w-6xl' : 'max-w-4xl'}`} data-el-root>
         {(eyebrow || name) && (
-          <div className="mb-10 max-w-2xl sm:mb-14">
-            {eyebrow && name && <Eyebrow>{eyebrow}</Eyebrow>}
+          <div className="mb-10 max-w-2xl sm:mb-14" data-el-group>
+            {eyebrow && name && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
             {name && (
-              <h2 className="font-display text-text text-balance text-[clamp(28px,4vw,52px)] leading-[1.04]">{name}</h2>
+              <h2 data-el="name" className="font-display text-text text-balance text-[clamp(28px,4vw,52px)] leading-[1.04]">{name}</h2>
             )}
-            {intro && <div className="mt-5 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(intro)}</div>}
-            {totalTimeLabel && <p className="eyebrow mt-5 text-muted">{totalTimeLabel}</p>}
+            {intro && <div data-el="intro" className="mt-5 text-body-lg text-muted leading-relaxed space-y-4">{richParagraphs(intro)}</div>}
+            {totalTimeLabel && <p data-el="totalTimeLabel" className="eyebrow mt-5 text-muted">{totalTimeLabel}</p>}
           </div>
         )}
-        <ol className={`art-steps-list art-steps-list-${variant}`} style={{ ['--art-n' as string]: shown.length }}>
+        <ol data-el="steps" className={`art-steps-list art-steps-list-${variant}`} style={{ ['--art-n' as string]: shown.length }}>
           {shown.map((s, i) => (
             <li key={i} className="art-step relative">
               <span className="art-step-num font-display" aria-hidden="true">

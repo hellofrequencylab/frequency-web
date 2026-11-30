@@ -56,12 +56,13 @@ import { BETA_CTA_LABEL, BETA_CTA_HREF } from '@/lib/site'
 
 // A soft "card on a canvas" frame so every mockup reads as a rendered surface,
 // not a screenshot. Adapts to ink backgrounds.
-function MockFrame({ ink, children, className = '' }: { ink?: boolean; children: React.ReactNode; className?: string }) {
+function MockFrame({ ink, children, className = '', el }: { ink?: boolean; children: React.ReactNode; className?: string; el?: string }) {
   return (
     <div
       className={`rounded-3xl p-6 sm:p-8 ${
         ink ? 'bg-on-ink/5 border border-on-ink/10' : 'bg-marketing-canvas border border-border'
       } ${className}`}
+      data-el={el}
     >
       {children}
     </div>
@@ -129,20 +130,20 @@ export function SeasonTimelineBlock({
   const legCard = cardStyleClass(cardStyle, ink)
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title || kicker) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
-          {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+          {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         </div>
       )}
 
-      <MockFrame ink={ink}>
+      <MockFrame ink={ink} el="legs">
         {/* The track: three Journey legs in sequence, each ending in a capstone
             node, rendered as a vector rail (token colors only). */}
         <ol className={`grid sm:grid-cols-3 ${gap}`}>
@@ -232,23 +233,23 @@ export function CircleFirstNightBlock({
   const { gap, pad } = densityClasses(density)
 
   return (
-    <div className="grid md:grid-cols-2 gap-10 lg:gap-16 items-center">
+    <div className="grid md:grid-cols-2 gap-10 lg:gap-16 items-center" data-el-root>
       {/* Text column */}
-      <div>
-        {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+      <div data-el-group>
+        {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
         {title && (
-          <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`}>
+          <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`} data-el="title">
             {accentize(title, titleAccent, ink)}
           </h2>
         )}
-        {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+        {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         {footnote && (
-          <p className={`mt-6 text-body leading-relaxed ${bodyColor}`}>{footnote}</p>
+          <p className={`mt-6 text-body leading-relaxed ${bodyColor}`} data-el="footnote">{footnote}</p>
         )}
       </div>
 
       {/* Run-sheet mockup column */}
-      <MockFrame ink={ink}>
+      <MockFrame ink={ink} el="rows">
         <div className="flex items-center justify-between mb-5">
           <div>
             {cardLabel && (
@@ -338,26 +339,27 @@ export function RolesPathBlock({
   const rungCard = cardStyleClass(cardStyle, ink)
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title || kicker) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
-          {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+          {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         </div>
       )}
 
       {/* The ladder: connected rungs, each a step up, with a forward arrow rail. */}
-      <ol className={`grid sm:grid-cols-3 lg:grid-cols-5 ${gap}`}>
+      <ol className={`grid sm:grid-cols-3 lg:grid-cols-5 ${gap}`} data-el-group>
         {shown.map((rung, i) => {
           const last = i === shown.length - 1
           return (
             <li
               key={i}
+              data-el={`rungs.${i}`}
               className={`relative flex flex-col ${pad} ${rungCard}`}
             >
               <div className="flex items-center gap-2 mb-2">
@@ -388,6 +390,7 @@ export function RolesPathBlock({
       {/* The safety-net beat: you are never out front alone. */}
       {safetyNet && (
         <div
+          data-el="safetyNet"
           className={`mt-8 rounded-card p-6 ${
             ink ? 'bg-primary/10 border border-primary/30' : 'bg-primary-bg/50 border border-primary/30'
           }`}
@@ -439,22 +442,22 @@ export function QuestLoopBlock({
   const stageCard = cardStyleClass(cardStyle, ink)
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title || kicker) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || headingColor}`} data-el="title">
               {accentize(title, titleAccent, ink)}
             </h2>
           )}
-          {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+          {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         </div>
       )}
 
       {/* The loop: stages chained left to right with arrows, then a closing note
           carrying the 5:1 rule. */}
-      <div className={`flex flex-col sm:flex-row sm:items-stretch ${gap}`}>
+      <div className={`flex flex-col sm:flex-row sm:items-stretch ${gap}`} data-el="stages">
         {shown.map((stage, i) => {
           const last = i === shown.length - 1
           return (
@@ -482,7 +485,7 @@ export function QuestLoopBlock({
       </div>
 
       {ratioNote && (
-        <p className={`mt-6 text-body-sm leading-relaxed ${bodyColor}`}>{ratioNote}</p>
+        <p className={`mt-6 text-body-sm leading-relaxed ${bodyColor}`} data-el="ratioNote">{ratioNote}</p>
       )}
     </div>
   )
@@ -535,26 +538,26 @@ export function BackTheBuildBlock({
     >
       <div className="light-strip absolute inset-x-0 top-0" />
       <div className="amber-glow absolute inset-0 pointer-events-none" />
-      <div className="relative max-w-5xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto">
-          {eyebrow && <Eyebrow ink>{eyebrow}</Eyebrow>}
+      <div className="relative max-w-5xl mx-auto" data-el-root>
+        <div className="text-center max-w-2xl mx-auto" data-el-group>
+          {eyebrow && <Eyebrow ink el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || 'text-on-ink'}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || 'text-on-ink'}`} data-el="title">
               {/* Always ink: this block hardcodes bg-slat, it has no tone control. */}
               {accentize(title, titleAccent, true)}
             </h2>
           )}
           {body && (
-            <div className="mt-6 text-body-lg leading-relaxed space-y-4 text-on-ink-muted">
+            <div className="mt-6 text-body-lg leading-relaxed space-y-4 text-on-ink-muted" data-el="body">
               {richParagraphs(body)}
             </div>
           )}
         </div>
 
         {shown.length > 0 && (
-          <ul className="mt-12 grid gap-5 sm:grid-cols-3">
+          <ul className="mt-12 grid gap-5 sm:grid-cols-3" data-el-group>
             {shown.map((tier, i) => (
-              <li key={i} className={`flex flex-col p-7 ${tierCard}`}>
+              <li key={i} className={`flex flex-col p-7 ${tierCard}`} data-el={`tiers.${i}`}>
                 {tier.amount && (
                   <span className="font-display uppercase text-primary text-3xl leading-none mb-2">{tier.amount}</span>
                 )}
@@ -568,9 +571,9 @@ export function BackTheBuildBlock({
         )}
 
         {ctaLabel && ctaHref && (
-          <div className="mt-12 flex flex-col items-center gap-4">
-            <CtaButton href={ctaHref} label={ctaLabel} variant="primary" onInk />
-            {secondaryNote && <p className="text-body-sm text-on-ink-subtle">{secondaryNote}</p>}
+          <div className="mt-12 flex flex-col items-center gap-4" data-el-group>
+            <CtaButton href={ctaHref} label={ctaLabel} variant="primary" onInk el="ctaLabel" />
+            {secondaryNote && <p className="text-body-sm text-on-ink-subtle" data-el="secondaryNote">{secondaryNote}</p>}
           </div>
         )}
       </div>

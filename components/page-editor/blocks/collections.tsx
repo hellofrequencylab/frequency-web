@@ -122,24 +122,24 @@ export function FeatureGridBlock({
   const bodyColor = ink ? 'text-on-ink-muted' : 'text-muted'
 
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {title}
             </h2>
           )}
         </div>
       )}
-      <div className={`grid grid-cols-1 ${cols} ${gap}`}>
+      <div className={`grid grid-cols-1 ${cols} ${gap}`} data-el-group>
         {(items || []).map((item, i) => {
           const IconComp = item.icon ? ICON_MAP[item.icon] : null
 
           if (style === 'image') {
             return (
-              <article key={i} className={cardBase}>
+              <article key={i} className={cardBase} data-el={`items.${i}`}>
                 {item.image && (
                   <SiteImage
                     src={item.image}
@@ -164,7 +164,7 @@ export function FeatureGridBlock({
           if (style === 'number') {
             const num = String(i + 1).padStart(2, '0')
             return (
-              <article key={i} className={`${cardBase} ${pad}`}>
+              <article key={i} className={`${cardBase} ${pad}`} data-el={`items.${i}`}>
                 <p
                   aria-hidden="true"
                   className={`font-display text-5xl mb-5 ${ink ? 'text-on-ink-subtle' : 'text-muted'}`}
@@ -184,7 +184,7 @@ export function FeatureGridBlock({
 
           // Default: icon style
           return (
-            <article key={i} className={`${cardBase} ${pad}`}>
+            <article key={i} className={`${cardBase} ${pad}`} data-el={`items.${i}`}>
               {IconComp && (
                 <div className="w-11 h-11 rounded-2xl bg-primary-bg text-primary-strong flex items-center justify-center mb-5">
                   <IconComp className="w-5 h-5" aria-hidden />
@@ -232,20 +232,20 @@ export function StatRowBlock({
   const { scale, accent } = emphasisClasses(emphasis)
   const { gap } = densityClasses(density)
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {title}
             </h2>
           )}
         </div>
       )}
-      <div className={`grid grid-cols-1 ${cols} ${gap}`}>
+      <div className={`grid grid-cols-1 ${cols} ${gap}`} data-el-group>
         {(items || []).map((item, i) => (
-          <Stat key={i} value={item.value ?? ''} label={item.label ?? ''} tone={ink ? 'ink' : 'light'} />
+          <div key={i} data-el={`items.${i}`}><Stat value={item.value ?? ''} label={item.label ?? ''} tone={ink ? 'ink' : 'light'} /></div>
         ))}
       </div>
     </div>
@@ -287,19 +287,19 @@ export function AccordionBlock({
     .filter((qa) => qa.q && qa.a)
 
   return (
-    <div>
+    <div data-el-root>
       {schemaQas.length > 0 && <JsonLd data={faqSchema(schemaQas)} />}
       {(eyebrow || title) && (
-        <div className="mb-10">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="mb-10" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {title}
             </h2>
           )}
         </div>
       )}
-      <FaqList items={faqItems} />
+      <FaqList items={faqItems} el="items" />
     </div>
   )
 }
@@ -331,17 +331,17 @@ export function ChecklistBlock({
   const { gap } = densityClasses(density)
 
   return (
-    <div>
+    <div data-el-root>
       {title && (
-        <div className="mb-8">
-          <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+        <div className="mb-8" data-el-group>
+          <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
             {title}
           </h2>
         </div>
       )}
-      <ul className={`grid grid-cols-1 ${cols} ${gap}`}>
+      <ul className={`grid grid-cols-1 ${cols} ${gap}`} data-el-group>
         {(items || []).map((item, i) => (
-          <li key={i} className="flex items-start gap-3">
+          <li key={i} className="flex items-start gap-3" data-el={`items.${i}`}>
             <span className="mt-0.5 shrink-0 w-6 h-6 rounded-control bg-primary-bg text-primary-strong flex items-center justify-center">
               <Check className="w-3.5 h-3.5" aria-hidden />
             </span>
@@ -380,12 +380,13 @@ export function ShowcaseBlock({
     <section className="relative bg-slat">
       <div className="light-strip absolute inset-x-0 top-0 z-10" />
       {marqueeTxts.length > 0 && <Marquee items={marqueeTxts} />}
-      <div className="max-w-5xl mx-auto px-6 py-24 sm:py-28 space-y-24 sm:space-y-28">
+      <div className="max-w-5xl mx-auto px-6 py-24 sm:py-28 space-y-24 sm:space-y-28" data-el-root>
         {(items || []).map((p, i) => {
           const reverse = p.side === 'right'
           return (
             <div
               key={i}
+              data-el={`items.${i}`}
               className={`flex flex-col items-center sm:items-stretch sm:flex-row ${reverse ? 'sm:flex-row-reverse' : ''}`}
             >
               <div className="relative w-80 h-80 sm:w-[32rem] sm:h-[32rem] rounded-pill overflow-hidden border-4 border-on-ink/10 shrink-0">
@@ -494,19 +495,19 @@ export function TiersBlock({
   // surface stays light even on a dark band to preserve contrast.
   const baseCard = cardStyleClass(cardStyle, false)
   return (
-    <div>
+    <div data-el-root>
       {(eyebrow || title || kicker) && (
-        <div className="text-center mb-12">
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <div className="text-center mb-12" data-el-group>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           {title && (
-            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+            <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="title">
               {title}
             </h2>
           )}
-          {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+          {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         </div>
       )}
-      <div className={`grid lg:grid-cols-3 items-start ${gap}`}>
+      <div className={`grid lg:grid-cols-3 items-start ${gap}`} data-el-group>
         {(items || []).map((raw, i) => {
           // A bound card takes its figures from live config; an unbound one keeps the janitor's text.
           // Fail-safe in the editorial direction: if the key does not resolve (a renamed offering, a
@@ -520,7 +521,7 @@ export function TiersBlock({
             ? 'rounded-card bg-surface-elevated border-2 border-primary ring-4 ring-primary-bg lg:-translate-y-3 lg:scale-[1.02] shadow-pop'
             : baseCard
           return (
-            <article key={i} className={`relative flex flex-col h-full ${pad} ${cardTone}`}>
+            <article key={i} className={`relative flex flex-col h-full ${pad} ${cardTone}`} data-el={`items.${i}`}>
               {featured && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-pill bg-primary text-on-primary px-4 py-1 text-meta font-black uppercase tracking-widest shadow-md">
                   <Star className="w-3.5 h-3.5 fill-current" aria-hidden /> Most popular
@@ -604,7 +605,7 @@ export function TiersBlock({
         })}
       </div>
       {footnote && (
-        <p className={`mt-8 text-center text-body-sm leading-relaxed max-w-xl mx-auto ${ink ? 'text-on-ink-muted' : 'text-subtle'}`}>
+        <p data-el="footnote" className={`mt-8 text-center text-body-sm leading-relaxed max-w-xl mx-auto ${ink ? 'text-on-ink-muted' : 'text-subtle'}`}>
           {footnote}
         </p>
       )}

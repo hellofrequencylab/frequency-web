@@ -249,12 +249,15 @@ export function Section({
   vis = '',
   width = 'prose',
   role,
+  root,
 }: {
   children: React.ReactNode
   tone?: 'surface' | 'canvas' | 'ink'
   className?: string
   pad?: string
   vis?: string
+  /** In a page-editor block: the measure is the block's layout root (ADR-1998). */
+  root?: boolean
   /** `'prose'` (default) is the reading measure. `'wide'` is for a section whose content is a
    *  comparison table or a multi-column grid that a 3xl measure squeezes into a sideways scroll. */
   width?: 'prose' | 'wide'
@@ -299,7 +302,7 @@ export function Section({
   const toneClass = tone === 'ink' ? 'mk-ink' : 'mk-cream'
   return (
     <section className={`px-6 ${toneClass} ${pad ?? roleClass} ${bg} ${vis} ${className}`}>
-      <div className={`${width === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto`}>{children}</div>
+      <div className={`${width === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto`} data-el-root={root || undefined}>{children}</div>
     </section>
   )
 }
@@ -310,10 +313,13 @@ export function SectionHeading({
   kicker,
   tone = 'light',
   align = 'left',
+  named = false,
 }: {
   eyebrow?: string
   title: React.ReactNode
   kicker?: string
+  /** In a page-editor block: eyebrow, title and kicker each move on the section grid (ADR-1998). */
+  named?: boolean
   /** `'ink'` for a heading sitting on a dark band (bg-slat / PhotoBeat). */
   tone?: 'light' | 'ink'
   /** DAWN centers a heading that opens a full-width band; the default stays left. */
@@ -325,9 +331,10 @@ export function SectionHeading({
     // `mk-section-heading` is a HOOK, not a style: it carries no rules of its own. globals.css
     // uses it to restore this block's closing gap when a page adds its own <p> straight after
     // the heading — see the adjacency rule there. Removing the class silently re-opens that bug.
-    <div className={`mk-section-heading mb-9 ${centered ? 'text-center' : ''}`}>
+    <div className={`mk-section-heading mb-9 ${centered ? 'text-center' : ''}`} data-el-group={named || undefined}>
       {eyebrow && (
         <p
+          data-el={named ? 'eyebrow' : undefined}
           className={`eyebrow mb-4 ${
             isInk ? 'text-primary' : 'text-primary-strong'
           }`}
@@ -336,6 +343,7 @@ export function SectionHeading({
         </p>
       )}
       <h2
+        data-el={named ? 'title' : undefined}
         className={`font-display uppercase ${DISPLAY_TYPE.section} ${
           isInk ? 'text-on-ink' : 'text-text'
         }`}
@@ -344,6 +352,7 @@ export function SectionHeading({
       </h2>
       {kicker && (
         <p
+          data-el={named ? 'kicker' : undefined}
           className={`mt-4 text-body-lg sm:text-lead italic ${isInk ? 'text-on-ink-muted' : 'text-muted'} ${
             centered ? 'mx-auto max-w-2xl' : ''
           }`}
@@ -738,8 +747,8 @@ export function PlanRibbon({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function Lead({ children }: { children: React.ReactNode }) {
-  return <p className="text-lead text-text/85 leading-relaxed mb-6">{children}</p>
+export function Lead({ children, el }: { children: React.ReactNode; el?: string }) {
+  return <p data-el={el} className="text-lead text-text/85 leading-relaxed mb-6">{children}</p>
 }
 
 // `Steps` — numbered how-it-works steps, big display numerals — was RETIRED with the coded home
@@ -750,8 +759,8 @@ export function Lead({ children }: { children: React.ReactNode }) {
 // ordered-step structure THERE, not back here.
 
 
-export function Body({ children }: { children: React.ReactNode }) {
-  return <p className="text-body-lg text-muted leading-relaxed mb-6">{children}</p>
+export function Body({ children, el }: { children: React.ReactNode; el?: string }) {
+  return <p data-el={el} className="text-body-lg text-muted leading-relaxed mb-6">{children}</p>
 }
 
 // Big full-width typographic interstitial. Wrap accent words in a <span> inside children.
@@ -808,6 +817,7 @@ export function PhotoBeat({
   line,
   note,
   focal = 'object-center',
+  named = false,
 }: {
   image: string
   alt?: string
@@ -815,30 +825,34 @@ export function PhotoBeat({
   line: React.ReactNode
   note?: React.ReactNode
   focal?: string
+  /** In a page-editor block: the band is the layout root and the photo and each line move on its grid (ADR-1998). */
+  named?: boolean
 }) {
+  const el = (name: string) => (named ? name : undefined)
   return (
-    <section className="mk-band relative grid min-h-[58vh] place-items-center overflow-hidden">
-      <Image src={image} alt={alt} fill sizes="100vw" className={`object-cover ${focal}`} />
+    <section className="mk-band relative grid min-h-[58vh] place-items-center overflow-hidden" data-el-root={named || undefined}>
+      <Image src={image} alt={alt} fill sizes="100vw" className={`object-cover ${focal}`} data-el={el('image')} />
       <div
+        aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
             'linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 82%, transparent), color-mix(in srgb, var(--color-ink) 58%, transparent) 45%, color-mix(in srgb, var(--color-ink) 86%, transparent))',
         }}
       />
-      <div className="relative z-10 mx-auto max-w-4xl text-center">
+      <div className="relative z-10 mx-auto max-w-4xl text-center" data-el-group={named || undefined}>
         {eyebrow && (
-          <p className="eyebrow text-primary">{eyebrow}</p>
+          <p data-el={el('eyebrow')} className="eyebrow text-primary">{eyebrow}</p>
         )}
-        <p className={`mt-4 font-display uppercase text-on-ink text-balance ${DISPLAY_TYPE.beat}`}>
+        <p data-el={el('line')} className={`mt-4 font-display uppercase text-on-ink text-balance ${DISPLAY_TYPE.beat}`}>
           {line}
         </p>
         {note && (
-          <p className="mx-auto mt-5 max-w-2xl text-body-lg leading-relaxed text-on-ink-muted">{note}</p>
+          <p data-el={el('note')} className="mx-auto mt-5 max-w-2xl text-body-lg leading-relaxed text-on-ink-muted">{note}</p>
         )}
       </div>
-      <div className="light-strip absolute inset-x-0 top-0 z-10" />
-      <div className="light-strip absolute inset-x-0 bottom-0 z-10" />
+      <div aria-hidden="true" className="light-strip absolute inset-x-0 top-0 z-10" />
+      <div aria-hidden="true" className="light-strip absolute inset-x-0 bottom-0 z-10" />
     </section>
   )
 }
@@ -848,15 +862,19 @@ export function PhotoBeat({
 // off it; children reveal in sequence via the positional `.stagger` delays.
 export function PhotoTrio({
   items,
+  named = false,
 }: {
   items: readonly { img: string; alt?: string; title: string; caption: string }[]
+  /** In a page-editor block: each figure moves on the section grid as items.N (ADR-1998). */
+  named?: boolean
 }) {
   return (
-    <div className="stagger mt-10 grid gap-5 sm:grid-cols-3">
-      {items.map((item) => (
+    <div className="stagger mt-10 grid gap-5 sm:grid-cols-3" data-el-group={named || undefined}>
+      {items.map((item, i) => (
         <Reveal
           as="figure"
           key={item.title}
+          el={named ? `items.${i}` : undefined}
           className={cardClasses({ tone: 'feature', pad: '', className: 'overflow-hidden' })}
         >
           <SiteImage
@@ -1032,24 +1050,28 @@ const STORY_PAGES = [
 export function PillarNav({
   current,
   tone = 'canvas',
+  named = false,
 }: {
   current: '/the-lab' | '/the-community' | '/the-quest'
   tone?: 'surface' | 'canvas' | 'ink'
+  /** In a page-editor block: the label, the page cards and the Quest line each move on the section grid (ADR-1998). */
+  named?: boolean
 }) {
   const isInk = tone === 'ink'
   const bg = tone === 'canvas' ? 'bg-marketing-canvas' : isInk ? 'bg-slat' : 'bg-surface'
   const questHere = current === '/the-quest'
   return (
     <section className={`${bg} px-6 py-16 sm:py-20`}>
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto" data-el-root={named || undefined}>
         <p
+          data-el={named ? 'eyebrow' : undefined}
           className={`text-center eyebrow mb-8 ${
             isInk ? 'text-primary' : 'text-primary-strong'
           }`}
         >
           Keep reading
         </p>
-        <ol className="grid gap-4 sm:grid-cols-2">
+        <ol className="grid gap-4 sm:grid-cols-2" data-el={named ? 'pages' : undefined}>
           {STORY_PAGES.map((p) => {
             const active = p.key === current
             return (
@@ -1082,6 +1104,7 @@ export function PillarNav({
           })}
         </ol>
         <p
+          data-el={named ? 'note' : undefined}
           className={`mt-8 text-center text-meta ${
             isInk ? 'text-on-ink-subtle' : 'text-subtle'
           }`}

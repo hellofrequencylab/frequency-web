@@ -42,6 +42,10 @@ const NAMED = {
   media: 'mediaComponents',
   design: 'designComponents',
   network: 'networkComponents',
+  'product-story': 'productStoryComponents',
+  collections: 'collectionsComponents',
+  article: 'articleComponents',
+  dawn: 'dawnComponents',
 }
 
 const root = process.cwd()
@@ -52,7 +56,7 @@ const families = only.length ? Object.fromEntries(only.map((family) => [family, 
 for (const [family, exported] of Object.entries(families)) assert.ok(exported, `${family} is not a named block family; add it to NAMED in scripts/check-element-names.mjs`)
 // Block files share helpers with each other, so every block file loads for real, and so do the marketing kit atoms they draw
 // with (a Statement, a question list); other components load as stand-ins.
-const KEEP = (rel) => rel.startsWith('components/page-editor/blocks/') || ['components/sites/inline-text.tsx', 'components/marketing/marketing-ui.tsx', 'components/marketing/display-type.ts'].includes(rel)
+const KEEP = (rel) => rel.startsWith('components/page-editor/blocks/') || ['components/sites/inline-text.tsx', 'components/marketing/marketing-ui.tsx', 'components/marketing/display-type.ts', 'components/marketing/motion.tsx'].includes(rel)
 const standIn = (source) => {
   const names = new Set()
   const lists = new Set()
