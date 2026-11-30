@@ -16,9 +16,9 @@ function shelf(p: Props, metadata: Props | undefined, mode: 'shop' | 'library', 
     .filter((i) => i.title)
   if (items.length === 0) return null
   return (
-    <section data-tki={mode} className={cls('tki-section', mode === 'shop' ? 'tki-shop' : 'tki-library', pad, vis)}>
-      <TempleKitShelfBoard items={items} mode={mode} allLabel={str(p.allLabel) || 'All'} freeLabel={str(p.freeLabel) || 'Free'} countLabel={str(p.countLabel) || (mode === 'shop' ? 'items' : 'on the shelves')} />
-      {str(p.footnote) && <p className="tki-footnote">{str(p.footnote)}</p>}
+    <section data-tki={mode} className={cls('tki-section', mode === 'shop' ? 'tki-shop' : 'tki-library', pad, vis)} data-el-root>
+      <div data-el="items"><TempleKitShelfBoard items={items} mode={mode} allLabel={str(p.allLabel) || 'All'} freeLabel={str(p.freeLabel) || 'Free'} countLabel={str(p.countLabel) || (mode === 'shop' ? 'items' : 'on the shelves')} /></div>
+      {str(p.footnote) && <p className="tki-footnote" data-el="footnote">{str(p.footnote)}</p>}
     </section>
   )
 }

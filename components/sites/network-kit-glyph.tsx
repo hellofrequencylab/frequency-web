@@ -34,9 +34,9 @@ export function NkChevron() {
 }
 
 /** Seal (design: elements/Seal.jsx): a mark held in a soft tile. Subtle is the white tile; accent is the one solid hero tile. */
-export function NkSeal({ name, size = 56, tone = 'subtle' }: { name: string; size?: number; tone?: 'subtle' | 'accent' }) {
+export function NkSeal({ name, size = 56, tone = 'subtle', el }: { name: string; size?: number; tone?: 'subtle' | 'accent'; el?: string }) {
   return (
-    <span className="nk-seal" data-tone={tone} style={{ '--nk-seal': `${size}px` } as React.CSSProperties}>
+    <span className="nk-seal" data-el={el} data-tone={tone} style={{ '--nk-seal': `${size}px` } as React.CSSProperties}>
       <NkGlyph name={name} size={Math.round(size * 0.4)} />
     </span>
   )

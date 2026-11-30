@@ -1,0 +1,6 @@
+{
+  "id": "SEC-046",
+  "append": {
+    "detail": "\n\nUPDATE 2026-11-30 (setup screen): the owner could not finish staff two-step setup. Auth logs showed three enrollments and no challenge or verify call: the QR had been read by the phone's Camera, which only offers the otpauth:// link, so no code was ever produced. The setup step now says to scan from inside an authenticator app, warns that a reload makes a new code, shows the typed key in groups of four with an 'Enter a setup key' hint, offers the otpauth:// link as a tap target for someone on the phone itself, and enrolls with issuer 'Frequency' so the app labels the code by name instead of the site host. Still true and not changed here: every render of the setup step replaces any unverified factor with a new one, because Supabase never returns an existing factor's secret."
+  }
+}

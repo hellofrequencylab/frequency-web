@@ -1,3 +1,4 @@
+import { daysIntoWeek } from '../week-start'
 import { dayOfWeek, lastDay } from './days'
 import { KINDS } from './kinds'
 import type { PlannerItem, PlannerTask } from './types'
@@ -38,7 +39,8 @@ export interface ChipModel {
   label: string
 }
 
-/** The chip for an item on `day`. A band prints its title on the day it starts and on each Monday. */
+/** The chip for an item on `day`. A band prints its title on the day it starts and again at the start
+ *  of each grid row (the first day of the week), so a run that wraps never shows an untitled bar. */
 export function itemChip(
   item: PlannerItem,
   day: string,
@@ -48,7 +50,7 @@ export function itemChip(
   const band = item.startMin == null || !!item.end
   const startsHere = item.date === day
   const endsHere = lastDay(item) === day
-  const showTitle = band ? startsHere || dayOfWeek(day) === 1 : true
+  const showTitle = band ? startsHere || daysIntoWeek(dayOfWeek(day)) === 0 : true
   const time = band ? '' : shortClock(item.startMin)
   const out: string[] = []
   if (flags.clash) out.push('Clash')

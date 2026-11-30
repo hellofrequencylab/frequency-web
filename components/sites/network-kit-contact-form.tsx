@@ -9,7 +9,7 @@ import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actio
 // same anonymous lead door as the letter form and the Contact page (the Space resolved from the slug server-side, a
 // honeypot and a rate limit above the write). A null slug is the editor's preview: the same markup, inert.
 
-export function NetworkKitContactForm({ slug, buttonLabel, successMessage }: { slug: string | null; buttonLabel: string; successMessage: string }) {
+export function NetworkKitContactForm({ slug, buttonLabel, successMessage, el }: { slug: string | null; buttonLabel: string; successMessage: string; el?: string }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -36,10 +36,10 @@ export function NetworkKitContactForm({ slug, buttonLabel, successMessage }: { s
     }
   }
 
-  if (status === 'done') return <p className="nk-letter-done" role="status">{successMessage || 'Thanks. We will be in touch.'}</p>
+  if (status === 'done') return <p className="nk-letter-done" role="status" data-el={el}>{successMessage || 'Thanks. We will be in touch.'}</p>
 
   return (
-    <form className="nk-contact-form" onSubmit={onSubmit}>
+    <form className="nk-contact-form" onSubmit={onSubmit} data-el={el}>
       <label className="nk-field"><span>Your name</span><Input className="nk-input" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={slug === null} /></label>
       <label className="nk-field"><span>Email</span><Input className="nk-input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={slug === null} /></label>
       <label className="nk-field"><span>Your message</span><Textarea className="nk-input nk-textarea" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} disabled={slug === null} /></label>

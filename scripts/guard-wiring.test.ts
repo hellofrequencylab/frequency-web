@@ -123,6 +123,9 @@ const UNWIRED: Record<string, string> = {
  *  still pass. Naming the file here is a deliberate, reviewable act; the test below then checks the
  *  named file EXISTS and actually imports the script, so the claim cannot rot into a lie. */
 const VITEST_ENFORCED: Record<string, string> = {
+  // Added 2026-11-30 (LIVE-2600, ADR-1998). Every block in a named family draws one layout root and names its elements once
+  // each. It renders the real block components, so its sibling test runs it against the real tree on every pull request.
+  'check:element-names': 'scripts/check-element-names.test.ts',
   // Added 2026-10-20 (PROG-E1). Holds every ADOPTED block definition (lib/entity-blocks/contract) to the block
   // contract. The adopted set is TypeScript with Zod schemas, so the enforcing arm runs under vitest where it is
   // importable; its sibling test drives each arm against a broken copy of a real definition.
