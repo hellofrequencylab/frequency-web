@@ -200,6 +200,11 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // console's Today reads. /admin/work sends here.
   { id: 'today', href: '/admin/today', label: 'Today', desc: 'What needs you across Frequency and every Space you run.', icon: 'Sun', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // DEALS (owner 2026-11-30: "Add deals links to console", the four places plan, ADR-1994): the platform's
+  // own pipeline sits under Today, as each Space console's Deals row sits beside its Today.
+  { id: 'crm-pipeline', href: '/admin/crm/pipeline', label: 'Deals', desc: 'Upsell members into Business Spaces and grow donations: every deal by stage, split by lane, with quick add and one-tap stage moves.', icon: 'Briefcase', min: 'admin',
+    world: 'growth', worldLabel: 'CRM: Pipeline', worldOrder: 9,
+    adminNav: { section: 'operations', heading: 'Platform' } },
   { id: 'sms', href: '/admin/sms', label: 'Text messages', desc: 'SMS provisioning status and the operator on/off switch.', icon: 'MessageSquare', min: 'janitor', staffDomain: 'platform',
     adminNav: { section: 'operations', heading: 'Platform' } },
   { id: 'nonprofit-verifications', href: '/admin/nonprofit-verifications', label: 'Non Profit verification', desc: 'Review and approve 501(c)(3) verification requests.', icon: 'BadgeCheck', min: 'janitor',
@@ -318,9 +323,6 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
     adminNav: { section: 'crm', heading: 'Engine' } },
   { id: 'crm-intelligence', href: '/admin/crm/intelligence', label: 'Intelligence', desc: "Vera's daily queue, the saved plays, and the resonance graph in one view.", icon: 'ClipboardList', min: 'janitor',
     world: 'overview', worldLabel: 'Intelligence', worldOrder: 1,
-    adminNav: { section: 'crm', heading: 'Engine' } },
-  { id: 'crm-pipeline', href: '/admin/crm/pipeline', label: 'Pipeline', desc: 'Upsell members into Business Spaces and grow donations: every deal by stage, split by lane, with quick add and one-tap stage moves.', icon: 'Briefcase', min: 'admin',
-    world: 'growth', worldLabel: 'CRM: Pipeline', worldOrder: 9,
     adminNav: { section: 'crm', heading: 'Engine' } },
   // RETIRED from the menu (2026-07) and now RETIRED OUTRIGHT (LIVE-239, 2026-09-15): the admin "Contacts"
   // tab was the original pre-Resonance CRM, fully replaced by the Resonance CRM (Roster + Intelligence +
