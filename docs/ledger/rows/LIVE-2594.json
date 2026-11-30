@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-2594",
+  "title": "A price on a bookable service takes payment when someone books it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/service-product-sync.ts",
+    "ref": "Nocturne kit and House of Fates audit 2026-11-30 (project thread: Verify Nocturne kit on House of Fates). Owner 2026-11-30 15:22Z: \"Make sure all her site / contact / booking stuff works.\""
+  },
+  "detail": "FOUND 2026-11-30: paid booking (startServiceDeposit, ADR-605) runs only for a service linked to a commerce product (space_service_types.product_id), and no owner screen ever set that link, so a price typed on Availability never charged; every House of Fates service books as a free request. Fix: setSpaceServiceTypes keeps each service's product in step with its price (lib/spaces/service-product-sync.ts): a price of $3 or more creates and links the Space's own active service product (not on the Market), a changed price or name updates it, a cleared price unlinks it, and a product another owner holds is never touched. A price under $3 is refused with the paid-floor sentence. On the website Book page a guest cannot pay a deposit (guest checkout is Journey-only, LIVE-396), so a paid service shows its price and a Sign in to book link to /spaces/<slug>/book?service=<id>, where the member flow opens deposit checkout. Service cards show the price.",
+  "verify": {
+    "kind": "cmd",
+    "checked": "2026-11-30",
+    "cmd": "node -e 'const fs=require(\"node:fs\");const b=fs.readFileSync(\"lib/spaces/booking.ts\",\"utf8\");const f=b.slice(b.indexOf(\"export async function setSpaceServiceTypes\"),b.indexOf(\"// \u2500\u2500 P2: schedule settings\"));const s=fs.readFileSync(\"components/sites/site-booking.tsx\",\"utf8\");process.exit(fs.existsSync(\"lib/spaces/service-product-sync.ts\")&&/syncServiceProducts\\(spaceId/.test(f)&&/payOnFrequency=/.test(s)?0:1)'",
+    "evidence": "setSpaceServiceTypes calls syncServiceProducts after the save; the website Book page passes payOnFrequency so a paid service links to sign in and pay; lib/spaces/service-product-sync.test.ts 6 of 6.",
+    "note": "Fails on main: no module links a service's price to a product, so no Space service can take payment at booking."
+  },
+  "closed": "2026-11-30",
+  "wave": "W7"
+}

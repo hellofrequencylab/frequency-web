@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-2595",
+  "title": "A guest who buys a ticket is added to the selling Space's contacts",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/tickets.ts",
+    "ref": "Nocturne kit and House of Fates audit 2026-11-30 (project thread: Verify Nocturne kit on House of Fates). Owner 2026-11-30 15:22Z: \"Make sure all her site / contact / booking stuff works.\""
+  },
+  "detail": "FOUND 2026-11-30: House of Fates' only paying ticket buyer (a guest, Nov 26) was not in Toni's contacts. recordBuyerAsContact returned early for a guest because a member contact is keyed on profile_id, so a guest who paid landed only in signup_leads, and the contact's Purchases (LIVE-2549) could not show them. Fix: a guest buyer is filed on the selling Space by address (case-insensitive match, the same key imports, contact forms and website bookings use), with the Checkout name, consent 'unknown' and source 'event_ticket'. An existing contact with that address is left exactly as it is, so a consent given or withdrawn is never touched. The signup_leads funnel row is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "checked": "2026-11-30",
+    "cmd": "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"lib/billing/tickets.ts\",\"utf8\");const f=s.slice(s.indexOf(\"async function recordGuestBuyerContact\"));process.exit(s.includes(\"async function recordGuestBuyerContact\")&&/recordGuestBuyerContact\\(spaceId, guestEmail/.test(s)&&/consent_state: .unknown./.test(f.slice(0,1500))&&fs.existsSync(\"lib/billing/guest-ticket-contact.test.ts\")?0:1)'",
+    "evidence": "recordBuyerAsContact files a guest buyer on the Space by address with consent unknown; lib/billing/guest-ticket-contact.test.ts 2 of 2 (1 fails on main); the five existing ticket settle suites still pass (61).",
+    "note": "Fails on main: a guest ticket buyer is never written to contacts."
+  },
+  "closed": "2026-11-30",
+  "wave": "W7"
+}

@@ -12,6 +12,7 @@ import { readProfileData } from '@/lib/spaces/profile-data'
 import { isEmptyServicesPage } from '@/lib/sites/empty-services'
 import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
+import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
 import { getSiteSpace } from '@/lib/sites/site-cache'
@@ -547,6 +548,8 @@ export async function SitePage({
                 slug={space.slug}
                 services={booking.services}
                 timezone={booking.timezone}
+                origin={origin}
+                depositsLive={booking.services.some((s) => s.productId) && (await bookingDepositsLive(space.id))}
               />
             </div>
           </div>
