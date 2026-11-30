@@ -1,0 +1,13 @@
+{
+  "id": "SCAN-1351",
+  "patch": {
+    "source": {
+      "file": "next.config.ts",
+      "ref": "Plans and calendar clarity audit 2026-11-25 (project thread: Audit the project and calendar system; doc https://claude.ai/artifact/GUTHmChGkqaEmPSRUdzJHz)"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 (SCAN-1400): /admin/work is now a next.config redirect to Console Today, so its page file is gone. Today uses the canon stage words through the shared needs-you model."
+  },
+  "wave": "W7"
+}
