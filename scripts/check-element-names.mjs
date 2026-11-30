@@ -39,6 +39,8 @@ const NAMED = {
   sections: 'sectionsComponents',
   marketing: 'marketingComponents',
   'site-story': 'siteStoryComponents',
+  media: 'mediaComponents',
+  design: 'designComponents',
 }
 
 const root = process.cwd()
