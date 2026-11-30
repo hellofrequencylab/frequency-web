@@ -184,7 +184,7 @@ export function SuiteHeader({
           ) : null}
         </div>
       </div>
-      {/* On the Space's own Calendar tab the Admin / Public switch sits above the suite and flips in place
+      {/* On the Space's own Calendar tab the Team / Public switch sits above the suite and flips in place
           (components/calendar-suite/space-calendar-views.tsx), so the header draws no second one. */}
       {home === 'tab' ? null : (
         <div className="cal-audience">
