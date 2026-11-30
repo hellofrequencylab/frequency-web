@@ -21,7 +21,7 @@ export function SuiteFullscreenToggle() {
     <IconButton
       ref={attachButton}
       label={full ? 'Exit fullscreen' : 'Fullscreen'}
-      variant={full ? 'filled' : 'tinted'}
+      variant="tinted"
       onClick={toggle}
       aria-pressed={full}
       data-suite-fullscreen-toggle
@@ -49,6 +49,26 @@ export function SuiteFullscreenToggle() {
 // `.cal-suite`), so the month grid measures its real height and opens on the month it was asked to,
 // never on the first month of the scroll window. A clear "Exit fullscreen" button and Escape bring it
 // back, unless something inside the suite (a sheet, the command bar) already took that Escape.
+
+/** Where a month block's top sits inside a scroller, in the scroller's own scroll coordinates. */
+function blockTop(scroller: HTMLElement, block: HTMLElement): number {
+  return block.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+}
+
+/** The month block the reader is on (the one the title follows: its top is less than 60px below the
+ *  scroller's top) and how far into it they are, as a share of its height. A sliver of the month before
+ *  it counts as being at the block's top. */
+function blockAnchor(scroller: HTMLElement): { ym: string; into: number } | null {
+  const blocks = Array.from(scroller.querySelectorAll<HTMLElement>('.cal-mblock[data-ym]'))
+  for (const block of blocks) {
+    const top = blockTop(scroller, block)
+    const h = block.offsetHeight
+    if (h > 0 && top + h > scroller.scrollTop + 60) {
+      return { ym: block.dataset.ym ?? '', into: Math.max(0, (scroller.scrollTop - top) / h) }
+    }
+  }
+  return null
+}
 
 const LAYER = 'fixed inset-0 z-[75] flex flex-col gap-3 overflow-auto bg-canvas p-3 sm:p-4'
 
@@ -107,11 +127,17 @@ export function SuiteFullscreen({
     const target = full ? document.body : slot.current
     if (host.parentElement === target) return
     const scrollers = Array.from(host.querySelectorAll<HTMLElement>('.cal-scroll, [data-suite-scroll]'))
-    const kept = scrollers.map((el) => [el.scrollTop, el.scrollLeft] as const)
+    // A raw pixel offset lands somewhere else once the layer is wider or narrower, because every month
+    // block changes height. So each scroller is kept as "this month block, this far into it", scaled to
+    // the block's new height. Without that the month opened in fullscreen with a slice of the month
+    // before it showing above the band (owner screenshot 2026-11-30).
+    const kept = scrollers.map((el) => ({ top: el.scrollTop, left: el.scrollLeft, anchor: blockAnchor(el) }))
     target.appendChild(host)
     scrollers.forEach((el, i) => {
-      el.scrollTop = kept[i][0]
-      el.scrollLeft = kept[i][1]
+      const k = kept[i]
+      const block = k.anchor ? el.querySelector<HTMLElement>(`.cal-mblock[data-ym="${k.anchor.ym}"]`) : null
+      el.scrollTop = block && k.anchor ? Math.round(blockTop(el, block) + k.anchor.into * block.offsetHeight) : k.top
+      el.scrollLeft = k.left
     })
   }, [full, host])
 

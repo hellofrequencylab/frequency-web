@@ -71,8 +71,11 @@ describe('the sky of a month', () => {
     expect(sky.ingressHouse).toBe(8)
   })
   it('says when a season begins inside the month', () => {
-    expect(monthSky('2026-12', OCT).line).toBe('Winter begins Dec 21 · Winter solstice')
-    expect(monthSky('2026-12', []).line).toBe('Winter begins Dec 21 · Winter solstice')
+    expect(monthSky('2026-12', OCT).line).toBe('Winter begins Dec 21')
+    expect(monthSky('2026-12', []).line).toBe('Winter begins Dec 21')
+    expect(monthSky('2026-12', OCT).seasonLabel).toBe('Autumn into Winter')
+    expect(monthSky('2026-12', []).seasonLabel).toBe('Autumn into Winter')
+    expect(monthSky('2026-11', OCT).seasonLabel).toBe('Autumn')
   })
   it('puts the ordinals right', () => {
     const one = [mk('2026-11-01', 'sign-ingress', { sign: 'scorpio' }), mk('2026-12-02', 'sign-ingress', { sign: 'sagittarius' }), mk('2027-01-03', 'sign-ingress', { sign: 'capricorn' }), mk('2027-02-11', 'sign-ingress', { sign: 'aquarius' })]
