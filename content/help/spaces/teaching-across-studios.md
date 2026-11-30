@@ -26,7 +26,7 @@ Yes, once your Space is on Business. Put a workshop on your Space as an Event an
 
 ### Do I get a student list?
 
-Yes. Your Space has a contact list: the people you track, with private notes on each. Add the students you meet, and the list stays with your Space, not with a studio. Open **Manage**, then **Community Resonance**, then **CRM**. See [Community Resonance](/help/spaces/community-resonance).
+Yes. Your Space has a contact list: the people you track, with private notes on each. Add the students you meet, and the list stays with your Space, not with a studio. Open **Manage**, then **People & Messages**, then **CRM**. See [People & Messages](/help/spaces/community-resonance).
 
 ### Does this compete with the studios?
 
@@ -38,6 +38,6 @@ Opening a Space is free. You pay when you start charging and want more room to g
 
 ## Related
 
-- [Community Resonance](/help/spaces/community-resonance)
+- [People & Messages](/help/spaces/community-resonance)
 - [Get paid](/help/spaces/get-paid)
 - [Plans and pricing](/help/spaces/plans-and-pricing)

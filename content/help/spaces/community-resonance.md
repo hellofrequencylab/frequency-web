@@ -1,6 +1,6 @@
 ---
-title: Community Resonance
-description: Community Resonance is your Space's CRM. Track the people you work with, and bring them over from My Contacts.
+title: People & Messages
+description: People & Messages is your Space's CRM. Track the people you work with, and bring them over from My Contacts.
 category: spaces
 order: 12
 group: Run it day to day
@@ -12,12 +12,12 @@ keywords: [crm, contacts, pipeline, deals, stages, import contacts, leads, custo
 status: published
 ---
 
-Keeping track of people in your head, or in three different apps, stops working fast. Community Resonance is your Space's CRM: a contact list, a pipeline of stages, and private notes on each person, all kept inside your Space. It builds on My Contacts, the private address book every member already has.
+Keeping track of people in your head, or in three different apps, stops working fast. People & Messages is your Space's CRM: a contact list, a pipeline of stages, and private notes on each person, all kept inside your Space. It builds on My Contacts, the private address book every member already has.
 
 ## Find it
 
 1. Go to your Space and open **Manage**.
-2. Pick the **Community Resonance** tab.
+2. Pick the **People & Messages** tab.
 3. Open the **CRM** card.
 
 Every Space has it, with an allowance that grows with your plan. Owners and admins can open it. If you are on the team but not an admin, you see a short note instead, so ask an owner or admin to bring you in.
@@ -58,7 +58,7 @@ Open **Pipeline** and select **Edit stages** to add, rename or reorder them. You
 
 ## Questions
 
-### Who can see my Community Resonance?
+### Who can see my People & Messages?
 
 By default, the owners and admins of your Space. The stages, the contacts, and the notes are scoped to your Space and never shared with another Space.
 

@@ -90,7 +90,7 @@ describe('the box shape', () => {
   })
 
   it('resolves a row by key, and nothing by an unknown key', () => {
-    expect(adminRailEntry('admin-crm')?.label).toBe('Resonance CRM')
+    expect(adminRailEntry('admin-crm')?.label).toBe('People & Messages')
     expect(adminRailEntry('not-a-key')).toBeUndefined()
   })
 })

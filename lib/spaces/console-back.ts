@@ -10,7 +10,7 @@ import { isConsoleSpaceType, spaceManageHref, type SpaceType } from '@/lib/space
 // back link do not each pull the whole module catalog and its icons into their bundle.
 const TAB_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
-  resonance: 'Community Resonance',
+  resonance: 'People & Messages',
   marketing: 'Marketing',
   offerings: 'Offerings & Money',
   programs: 'Content & Programs',

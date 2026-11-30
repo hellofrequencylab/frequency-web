@@ -23,7 +23,7 @@ import { EmailBody } from '@/app/(main)/spaces/[slug]/settings/email/email-body'
 
 // THE SPACE MARKETING TAB (owner directive): the space Marketing hub reads as the SAME page as the admin CRM
 // Marketing page, scoped to the space. It leads with the SAME header grammar (PageHeading: eyebrow
-// "Community Resonance" + the Send-iconed "Marketing" H1 + description + the pipeline quick stats on the
+// "People & Messages" + the Send-iconed "Marketing" H1 + description + the pipeline quick stats on the
 // right), then the Marketing DASHBOARD as the main body (the SAME three-section body as the admin Marketing
 // page: Email performance + Everything you send + Best practices, reusing the admin components unchanged).
 // The OTHER marketing tools are link-box CARDS at the bottom, mirroring how the Community/Resonance tab
@@ -152,7 +152,7 @@ export async function SpaceMarketing({
   // same eyebrow, title, description and quick stats as the design's head, around the same body.
   const frame = (body: React.ReactNode) =>
     SITE_DESIGN === 'frequency' ? (
-      <AdminPageFrame kicker="Community Resonance" title="Marketing" meta={description} actions={quickStats}>
+      <AdminPageFrame kicker="People & Messages" title="Marketing" meta={description} actions={quickStats}>
         {body}
       </AdminPageFrame>
     ) : (
@@ -163,7 +163,7 @@ export async function SpaceMarketing({
     )
   const header = (
     <PageHeading
-      eyebrow="Community Resonance"
+      eyebrow="People & Messages"
       title={
         <span className="inline-flex items-center gap-2">
           <Send className="h-5 w-5 shrink-0 text-primary-strong" aria-hidden />

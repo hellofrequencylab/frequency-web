@@ -373,7 +373,7 @@ export const HUB_LINKS: Readonly<Record<string, readonly FqHubLink[]>> = {
     { label: 'Community', href: '/admin/community', navKey: 'admin-community' },
     { label: 'Programs', href: '/admin/programs', navKey: 'admin-programs' },
     { label: 'Growth', href: '/admin/growth', navKey: 'admin-growth' },
-    { label: 'Resonance CRM', href: '/admin/crm', navKey: 'admin-crm' },
+    { label: 'People & Messages', href: '/admin/crm', navKey: 'admin-crm' },
     { label: 'Vera AI', href: '/admin/vera-ai', navKey: 'admin-vera-ai' },
     { label: 'Operations', href: '/admin/operations', navKey: 'admin-operations' },
     { label: 'QR Studio', href: '/admin/qr', navKey: 'admin-qr' },

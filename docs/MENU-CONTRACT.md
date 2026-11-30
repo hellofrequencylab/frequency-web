@@ -96,7 +96,7 @@ link). The member shell carries one door into each console; the console carries 
 | Community | Spaces & groups · People · Activity · Trust & safety |
 | Content | Library · Rewards · Assets (Loom Studio, Elements) |
 | Growth | Acquisition (incl. QR Studio) · Onboarding (Funnels holds the Default Funnel as a tab) · Marketing |
-| Resonance CRM | Engine · Audiences |
+| People & Messages | Engine · Audiences |
 | Vera AI | Assistant · Intelligence |
 | Platform | Site · Commerce (incl. Market) · Accounts · Tools |
 
@@ -108,15 +108,15 @@ and that every `STUDIO_LEAVES` row is reachable.
 
 **One IA, three surfaces (ADR‑1746).** The `/admin` dashboard's sections (`ADMIN_GROUP_SPECS`) are
 DERIVED from `ADMIN_NAV_SPECS`: the same seven, same order, same labels, each card bucketed under its
-console group heading (Resonance CRM also lists the Roster, which the console reaches by its landing).
+console group heading (People & Messages also lists the Roster, which the console reaches by its landing).
 The member rail's Admin rows (`NAV_AREAS` in `lib/nav-areas.ts`) carry the same names: Overview,
-Community, Content, Growth, Resonance CRM, Vera AI, Platform, with Market's row named Commerce (its
+Community, Content, Growth, People & Messages, Vera AI, Platform, with Market's row named Commerce (its
 console group) under Platform. Keys are unchanged (`area_permissions` is keyed by them). The Default
 Funnel is a tab of Funnels (`/pages/sequences?tab=default`); `/pages/splash` 301s there and has no
 catalog row.
 
 **Space console** (`SPACE_HUB_SECTIONS` in `lib/admin/modules/space-hub.ts` over `SPACE_MODULES`):
-Home · Community Resonance · Marketing · Offerings & Money · Content & Programs · Profile & Settings,
+Home · People & Messages · Marketing · Offerings & Money · Content & Programs · Profile & Settings,
 plus the website editor door. A row declares its tab in `SpaceModule.hub`; the tab's cards are its links.
 Content & Programs holds six cards by default and eight once an owner switches on Airwaves and Loom
 Studio (ADR‑796 advanced tools). "Your reach" sits on Marketing beside Reach, nested under the Reach box

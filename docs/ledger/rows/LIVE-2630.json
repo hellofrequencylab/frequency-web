@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2630",
+  "title": "The CRM and messaging console is called People & Messages in the Space and platform consoles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "lib/admin/modules/space-hub.ts",
+    "ref": "ADR-1999. Owner decision card 2026-11-30: People & Messages."
+  },
+  "detail": "Renames the visible name of the CRM and messaging console from Community Resonance (Space console tab, back links, Marketing page eyebrow, Space CRM heading) and Resonance CRM (platform rail row, console group, /admin/crm title, Marketing eyebrow) to People & Messages. Keys, routes and permissions are unchanged. Two tests that pin the platform rail label take the new name, under the owner's rename decision. NAMING.md, MENU-CONTRACT.md and the help center are updated: the help article is titled People & Messages (its slug, /help/spaces/community-resonance, stays), and the launch links probe that pinned its old title (scripts/probes/launch-0-6-links-help.mjs) now pins the new one, on the owner's card 'Yes, rename the help article too' (2026-11-30). LIVE-660's probe pins the string Community Resonance in components/connections/space-crm-prompt.tsx; the member copy there now says People & Messages, and the file's comment records the old name, so that probe holds until the owner approves repointing its pin.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const fs=require('fs');const r=(p)=>fs.readFileSync(p,'utf8');const files=['lib/admin/modules/space-hub.ts','lib/spaces/console-back.ts','lib/nav-areas.ts','lib/nav/studio.ts','components/frequency/members/shell/nav.ts','components/spaces/marketing/space-marketing.tsx','app/(main)/admin/crm/page.tsx'];process.exit(files.every((p)=>r(p).includes('People & Messages')&&!/'(Community Resonance|Resonance CRM)'|\\\"(Community Resonance|Resonance CRM)\\\"/.test(r(p))) ? 0 : 1)\"",
+    "note": "Fails on main: the Space tab, the rail row and the page titles say Community Resonance or Resonance CRM. Passes once every one of these labels says People & Messages."
+  }
+}

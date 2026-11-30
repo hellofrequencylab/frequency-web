@@ -44,7 +44,7 @@ export default async function CrmMarketingPage({
 
   return (
     <AdminTemplate
-      eyebrow="Resonance CRM"
+      eyebrow="People & Messages"
       title="Marketing"
       icon={Send}
       width="wide"

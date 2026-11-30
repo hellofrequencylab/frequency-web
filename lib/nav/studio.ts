@@ -58,7 +58,7 @@ export const STUDIO_WORLDS: readonly StudioWorld[] = [
   {
     key: 'growth',
     label: 'Growth',
-    blurb: 'Grow it. Entry points, applications, campaigns, funnels, and the Resonance CRM.',
+    blurb: 'Grow it. Entry points, applications, campaigns, funnels, and People & Messages.',
     href: '/admin/growth',
     icon: 'TrendingUp',
     min: 'host',
@@ -324,8 +324,8 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   //    Resonance home (a searchable scored roster + the full member profile, contact info,
   //    network, and message tools in one view) absorbed the old Cockpit, Contacts, All
   //    Contacts, and Member Intelligence tabs; Deals became the rescoped Pipeline. ──
-  { id: 'crm', href: '/admin/crm', label: 'Roster', desc: 'Resonance CRM home. The searchable scored roster: pick a member to see their full profile, contact info, network, notes, and message tools in one view. Marketing, Intelligence, and Pipeline live here.', icon: 'Users', min: 'janitor', exact: true,
-    world: 'growth', worldLabel: 'Resonance CRM', worldOrder: 8,
+  { id: 'crm', href: '/admin/crm', label: 'Roster', desc: 'People & Messages home. The searchable scored roster: pick a member to see their full profile, contact info, network, notes, and message tools in one view. Marketing, Intelligence, and Pipeline live here.', icon: 'Users', min: 'janitor', exact: true,
+    world: 'growth', worldLabel: 'People & Messages', worldOrder: 8,
     adminNav: { section: 'crm', heading: 'Engine' } },
   { id: 'crm-intelligence', href: '/admin/crm/intelligence', label: 'Intelligence', desc: "Vera's daily queue, the saved plays, and the resonance graph in one view.", icon: 'ClipboardList', min: 'janitor',
     world: 'overview', worldLabel: 'Intelligence', worldOrder: 1,
@@ -568,10 +568,10 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   },
   {
     // Resonance CRM — janitor (per-member predictions are sensitive).
-    href: '/admin/crm', label: 'Resonance CRM', min: 'janitor',
+    href: '/admin/crm', label: 'People & Messages', min: 'janitor',
     groups: [
       // NOTE: the `crm` (Roster) leaf is deliberately NOT listed here. The section's own landing link
-      // ("Resonance CRM" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
+      // ("People & Messages" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
       // Order (owner directive): the landing | Marketing | Conversations | Tasks | Contacts | Intelligence |
       // Pipeline, then the two audience tools.
       { heading: 'Engine', leaves: [{ leaf: 'crm-marketing' }, { leaf: 'crm-conversations' }, { leaf: 'crm-contacts' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
