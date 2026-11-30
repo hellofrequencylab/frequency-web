@@ -39,7 +39,10 @@ export function hrefOf(raw: string, metadata: Props | undefined): string | null 
   if (!links) return raw.startsWith('~/') ? `/spaces/space/${raw.slice(2)}` : safeUrl(raw) || (raw.startsWith('/') ? raw : null)
   const own = raw.startsWith('~/') ? `/spaces/${links.slug}/${raw.slice(2)}` : raw
   if (links.contactHref && /^mailto:/i.test(own)) return links.contactHref
-  return siteLocalHref(own, links)?.href ?? (/^\/(?:spaces|circles|events|market)(?:\/|[?#]|$)|^\/sign-in(?:[?#]|$)/.test(own) ? `${links.origin}${own}` : null)
+  // An absolute URL on the app's own origin (a live event row's <origin>/events/<slug>, or one the owner pasted) is read
+  // by its path, so it passes the same public-path test a root-relative link does (LIVE-2593).
+  const path = own.startsWith(`${links.origin}/`) ? own.slice(links.origin.length) : own
+  return siteLocalHref(own, links)?.href ?? (/^\/(?:spaces|circles|events|market)(?:\/|[?#]|$)|^\/sign-in(?:[?#]|$)/.test(path) ? `${links.origin}${path}` : null)
 }
 const external = (href: string) => /^https?:\/\//.test(href)
 export const rel = (href: string) => (external(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})
