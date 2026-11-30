@@ -53,6 +53,7 @@
 // they sold something, with a bell and an email, beside the buyer's receipts. Until it landed there
 // was no ticket-sold notification of any kind anywhere in the product.
 
+import { escapeLike } from '@/lib/search-sanitize'
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 import { beginPassCheckout, storePassPurchase } from '@/lib/hunts/pass-checkout'
 import type Stripe from 'stripe'
@@ -1385,10 +1386,10 @@ function flippedRows(
  *  `buyer_profile_id`, so the settled row has a null buyer. Everything below that does per-BUYER
  *  work was walked one at a time and given an explicit answer rather than a null:
  *    • the tier bump + the flip  — identity-blind, keyed on the ticket. Unchanged.
- *    • recordBuyerAsContact      — SKIPPED. `contacts` is keyed on `profile_id`, so there is no
- *                                  contact to write for someone who has no profile. The guest
- *                                  equivalent is the `signup_leads` row below, which is the table
- *                                  that exists precisely for an address that is not yet a member.
+ *    • recordBuyerAsContact      — RUN BY ADDRESS (LIVE-2595). The Space's CRM keys an account-less
+ *                                  contact on (space_id, email), so the guest is filed there once,
+ *                                  consent 'unknown'. The `signup_leads` row below stays: it is the
+ *                                  platform's funnel record for an address that is not yet a member.
  *    • recordFinancialTransaction— RUN, with `profileId: null`. financial_transactions.profile_id
  *                                  is nullable by design and the ENTITY is what partitions the
  *                                  ledger. Dropping the row to avoid a null would lose real
@@ -1531,10 +1532,9 @@ export async function recordTicketFromSession(session: Stripe.Checkout.Session):
     // the network rate forever. It also closes a real CRM gap: people who paid a Space were not in
     // its CRM.
     //
-    // A GUEST reaches its `if (!buyerProfileId) return` guard and writes nothing, which is correct:
-    // a contact row is keyed on a profile id that does not exist yet. The lead row below is the
-    // guest's half of the same job.
-    await recordBuyerAsContact(row.event_id, row.buyer_profile_id).catch(() => {})
+    // A GUEST is filed by address instead (LIVE-2595): the Space's CRM keys an account-less contact on
+    // (space_id, email). The lead row below is the platform funnel's half of the same job.
+    await recordBuyerAsContact(row.event_id, row.buyer_profile_id, guestEmail, session.customer_details?.name ?? null).catch(() => {})
     // Record the ENTITY's revenue on the partitioned ledger (ADR-246). A ticket is a
     // Connect destination charge: the gross goes to the host's account; the platform's
     // (entity's) revenue is the application fee. Idempotent per ticket; best-effort so a
@@ -1914,8 +1914,13 @@ async function recordGuestBuyerAsLead(guestEmail: string, eventId: string): Prom
  * the audience check only asks whether ANY row exists. Every failure is swallowed by the caller: a
  * ticket must never fail to settle because the CRM write did.
  */
-async function recordBuyerAsContact(eventId: string, buyerProfileId: string | null): Promise<void> {
-  if (!buyerProfileId) return
+async function recordBuyerAsContact(
+  eventId: string,
+  buyerProfileId: string | null,
+  guestEmail: string | null = null,
+  guestName: string | null = null,
+): Promise<void> {
+  if (!buyerProfileId && !guestEmail) return
   const { data: ev } = await db()
     .from('events')
     .select('host_space_id, space_id')
@@ -1928,6 +1933,14 @@ async function recordBuyerAsContact(eventId: string, buyerProfileId: string | nu
   // record and this returns.
   const spaceId = await resolveHostingSpaceIdFromRow(row)
   if (!spaceId) return
+
+  // LIVE-2595: a GUEST buyer has no profile, but the Space's CRM is keyed on (space_id, email) for every
+  // account-less contact (imports, contact forms, website bookings), so the person who paid lands in it too.
+  // Consent stays 'unknown': buying a ticket is not asking for marketing mail.
+  if (!buyerProfileId) {
+    await recordGuestBuyerContact(spaceId, guestEmail as string, guestName)
+    return
+  }
 
   const { data: existing } = await db()
     .from('contacts')
@@ -1956,6 +1969,29 @@ async function recordBuyerAsContact(eventId: string, buyerProfileId: string | nu
     profile_id: buyerProfileId,
     display_name: p?.display_name ?? null,
     // `source` is the introduction ledger the pricing model reads back.
+    source: 'event_ticket',
+  })
+}
+
+/** LIVE-2595: file a guest ticket buyer as a contact of the selling Space, once per address (case-insensitive, the
+ *  same match lib/crm/lead-capture.ts findContactByEmail uses). An existing contact is left exactly as it is, so a
+ *  consent the person already gave or took back is never touched. Best-effort; the caller swallows a failure. */
+async function recordGuestBuyerContact(spaceId: string, guestEmail: string, guestName: string | null): Promise<void> {
+  const email = guestEmail.trim().toLowerCase()
+  if (!email) return
+  const { data: existing } = await db()
+    .from('contacts')
+    .select('id')
+    .eq('space_id', spaceId)
+    .ilike('email', escapeLike(email))
+    .limit(1)
+  if (((existing as unknown[] | null) ?? []).length > 0) return
+  await db().from('contacts').insert({
+    space_id: spaceId,
+    email,
+    display_name: guestName?.trim().slice(0, 120) || null,
+    consent_state: 'unknown',
+    // The same introduction source a member buyer's row carries.
     source: 'event_ticket',
   })
 }
