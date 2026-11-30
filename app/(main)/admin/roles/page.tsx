@@ -12,6 +12,8 @@ import { RoleManager, type RoleMember } from './role-manager'
 import { PermissionGrid } from './permission-grid'
 import { CapabilityGrid } from './capability-grid'
 import { StaffRoleManager, type StaffMemberRow } from './staff-role-manager'
+import { StaffMfaToggle } from './staff-mfa-toggle'
+import { staffMfaRequiredFlag } from '@/lib/platform-flags'
 import {
   isStaffRole,
   STAFF_ROLES,
@@ -38,6 +40,7 @@ export default async function AdminRolesPage() {
 
   const permissions = await getAreaPermissions()
   const capabilityOverrides = await getCapabilityOverrides()
+  const staffMfaRequired = await staffMfaRequiredFlag()
 
   // The ADR-127 CAPS matrix as a dense role → domain → access map (the grid's defaults).
   const capabilityDefaults = STAFF_ROLES.reduce((acc, role) => {
@@ -91,6 +94,13 @@ export default async function AdminRolesPage() {
       description="Assign roles, spot members ready to advance, and see what each role unlocks."
       width="default"
     >
+      <FormSection
+        title="Two-step codes for staff"
+        description="When on, staff must enter a code from an authenticator app before opening admin. Off by default."
+      >
+        <StaffMfaToggle required={staffMfaRequired} />
+      </FormSection>
+
       <FormSection
         title="The ladder"
         description="The community trust roles and how many members hold each. Roles unlock as members earn their way up the ladder."

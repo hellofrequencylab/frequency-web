@@ -139,6 +139,25 @@ export const referralsEnabled = cache(async (): Promise<boolean> => {
   }
 })
 
+// Staff two-step codes switch (platform_flags.staff_mfa_required, SEC-046). When ON, staff must pass an
+// authenticator code before /admin (lib/auth/mfa.ts, proxy.ts). Default OFF on a missing row (owner
+// ruling 2026-11-30), but a READ ERROR fails to ON, so a DB hiccup never silently drops the requirement
+// while an operator has it switched on. Toggled from /admin/roles.
+export const staffMfaRequiredFlag = cache(async (): Promise<boolean> => {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin
+      .from('platform_flags')
+      .select('value')
+      .eq('key', 'staff_mfa_required')
+      .maybeSingle()
+    if (error) return true
+    return data?.value ?? false
+  } catch {
+    return true
+  }
+})
+
 // Open-feed switch (platform_flags.feed_open) — when ON, the main feed (feed_for_viewer)
 // lifts its reach gate so every member sees every member's posts; when OFF, the normal
 // "your circles + nearby" reach model applies. The LIVE gate is enforced DB-side inside
