@@ -1,0 +1,19 @@
+{
+  "id": "SEC-048",
+  "title": "Staff two-step setup creates the authenticator from a button press, so two page loads in one second no longer clash and bounce staff to the feed",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/sign-in/page.tsx",
+    "ref": "Pre-onboarding audit 2026-11-30 (project thread Audit everything before Space onboarding); production runtime error [sign-in] two-step enroll failed: mfa_factor_name_conflict"
+  },
+  "detail": "FOUND 2026-11-30 in the pre-onboarding audit. Production logged '[sign-in] two-step enroll failed: mfa_factor_name_conflict' 13 times for 3 people between 17:20 and 18:23 UTC, plus 2 'Unexpected failure'; the project had 1 verified authenticator. Cause: app/sign-in/page.tsx enrolled a TOTP factor while the setup step RENDERED, named 'Frequency <time to the second>'. Two renders in the same second (a prefetch, the staff guard's redirect, a reload) asked Supabase for the same friendly name, the second was refused, and the page sent the person to /feed, so staff could not reach /admin.\n\nFIX. The setup step renders a button and creates nothing. startMfaEnrollment (app/sign-in/mfa-actions.ts) runs on the press: signed-in staff only, throttled per account (mfa:enroll, 10 per 10 minutes), sends someone who already has an authenticator to the code step, clears a half-done one, and enrolls with mfaFriendlyName() (lib/auth/mfa-policy.ts, 'Frequency' plus 8 random hex characters). A failure shows a sentence on the same screen instead of a redirect. The QR, typed key and code form are drawn by app/sign-in/mfa-setup.tsx from the action's answer.\n\nThe done probe of SEC-046 required mfa.enroll( in page.tsx; its update to look in the action is held for the owner's go (decision card in the thread).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sec-048-mfa-setup-on-press.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-11-30"
+}

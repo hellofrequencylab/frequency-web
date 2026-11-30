@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { safeNextPath } from '@/lib/auth/safe-next'
+import { isStaffAccount } from '@/lib/auth/staff-account'
+import { mfaFriendlyName } from '@/lib/auth/mfa-policy'
 import type { SignInErrorCode } from './errors'
 
 // TWO-STEP CODES (SEC-046): the code step and the setup step of /sign-in, plus turning a code off from
@@ -74,6 +76,46 @@ export async function verifyMfaEnrollment(formData: FormData) {
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: mine.id, code })
   if (error) back('mfa-setup', error.status === 429 ? 'rate' : 'code', next)
   redirect(next || '/settings/account')
+}
+
+/** What the setup button gets back: the new authenticator to scan, or why there is none. */
+export type MfaEnrollState =
+  | { ok: true; factorId: string; qrCode: string; secret: string; uri: string }
+  | { ok: false; error: SignInErrorCode }
+  | null
+
+const ENROLL_LIMIT = 10
+
+// authz-ok: creates an authenticator on the SIGNED-IN caller's own account only, and only for a staff
+// account (the people the code is required of). Throttled per account.
+// SEC-046 follow-up (2026-11-30): this used to run while /sign-in?step=mfa-setup RENDERED, so every
+// render (a prefetch, a reload, the redirect the staff guard makes) created a factor; two in one second
+// clashed on the name and bounced the person to /feed (13 times for 3 staff in one hour). Setup now
+// starts only from the person's own button press, one request, one factor.
+export async function startMfaEnrollment(_prev: MfaEnrollState, formData: FormData): Promise<MfaEnrollState> {
+  const next = safeNextPath(field(formData, 'next'))
+  const { supabase, user } = await signedInOrBounce(next)
+  if (!(await isStaffAccount())) redirect('/feed')
+  if (!(await rateLimitOk('mfa:enroll', user.id, ENROLL_LIMIT, WINDOW, OPEN_WHEN_UNSET))) return { ok: false, error: 'rate' }
+
+  const { data: factors } = await supabase.auth.mfa.listFactors()
+  // One authenticator per account. Someone who already has one proves it instead.
+  if ((factors?.totp ?? []).length > 0) redirect(`/sign-in?step=mfa${next ? `&next=${encodeURIComponent(next)}` : ''}`)
+  // A setup left half-done (a closed tab) is an unverified factor; clear it so the new QR is the only one.
+  for (const f of factors?.all ?? []) {
+    if (f.factor_type === 'totp' && f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id })
+  }
+  const { data: enrolled, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    // The name the authenticator app shows beside the code. Unset, Supabase uses the site host.
+    issuer: 'Frequency',
+    friendlyName: mfaFriendlyName(),
+  })
+  if (error || !enrolled) {
+    console.error('[sign-in] two-step enroll failed:', error?.code ?? error?.message)
+    return { ok: false, error: error?.status === 429 ? 'rate' : 'mfa' }
+  }
+  return { ok: true, factorId: enrolled.id, qrCode: enrolled.totp.qr_code, secret: enrolled.totp.secret, uri: enrolled.totp.uri }
 }
 
 // authz-ok: removes the caller's OWN factor, and only from a session that already proved a code (aal2), so a stolen password alone cannot switch it off.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { adminMfaBypassed, refuseAdminActionWithoutAal2, stepUpPath } from './mfa-policy'
+import { adminMfaBypassed, mfaFriendlyName, refuseAdminActionWithoutAal2, stepUpPath } from './mfa-policy'
 
 // SEC-046: the pure half of the staff two-step rule.
 
@@ -38,5 +38,13 @@ describe('refuseAdminActionWithoutAal2', () => {
     vi.stubEnv('ADMIN_MFA_BYPASS', '1')
     expect(adminMfaBypassed()).toBe(true)
     expect(refuseAdminActionWithoutAal2({ ...action, aal: 'aal1' })).toBe(false)
+  })
+})
+
+describe('mfaFriendlyName', () => {
+  it('never repeats, so two setups started in the same second cannot clash on the name', () => {
+    const names = new Set(Array.from({ length: 50 }, () => mfaFriendlyName()))
+    expect(names.size).toBe(50)
+    for (const n of names) expect(n).toMatch(/^Frequency [0-9a-f]{8}$/)
   })
 })
