@@ -48,12 +48,14 @@ function Btn({ href, children, tone = 'accent', full }: { href: string; children
   return <Link href={href} className={`mls-sticker${full ? ' mls-full' : ''}`}><span>{children}</span></Link>
 }
 /** The wordmark (design Logo): the name in the drip display, the descriptor in tracked caps under it. */
-function Logo({ c, width = 220, descriptor = true }: { c: C; width?: number; descriptor?: boolean }) {
+function Logo({ c, width = 220, descriptor = true, title = false }: { c: C; width?: number; descriptor?: boolean; title?: boolean }) {
   // The design's sizing: the face shrinks as the name grows, so a long name still fits the phone.
   const size = Math.round(width / Math.max(3.2, c.name.length * 0.5))
+  // The wordmark is the page's one h1 wherever the layout has no headline of its own (SCAN-1032).
+  const El = title ? 'h1' : 'span'
   return (
     <span className="mls-logo">
-      <span className="mls-logo-name" style={{ fontSize: size }}>{c.name}</span>
+      <El className="mls-logo-name" style={{ fontSize: size }}>{c.name}</El>
       {descriptor && c.descriptor && <span className="mls-logo-desc"><i />{c.descriptor}<i /></span>}
     </span>
   )
@@ -67,7 +69,7 @@ function Top({ c, big }: { c: C; big?: boolean }) {
   return (
     <div className={`mls-top${big ? ' mls-top--big' : ''}`}>
       <Arch src={c.portrait} width={big ? 132 : 92} />
-      <Logo c={c} width={big ? 220 : 180} />
+      <Logo c={c} width={big ? 220 : 180} title />
       <p className="mls-pain">{c.pain}</p>
     </div>
   )
@@ -187,7 +189,7 @@ function Profile({ c }: { c: C }) {
       <div className="mls-profile">
         <div className="mls-profile-head">
           <Arch src={c.portrait} width={78} />
-          <span><span className="mls-profile-name">{c.owner}</span><span className="mls-profile-role">{c.role} · {c.name}</span></span>
+          <span><h1 className="mls-profile-name">{c.owner}</h1><span className="mls-profile-role">{c.role} · {c.name}</span></span>
         </div>
         {c.quote ? <blockquote className="mls-quote">“{c.quote.text}”</blockquote> : <p className="mls-body">{c.story}</p>}
         <Scrawl>{c.tag}</Scrawl>
