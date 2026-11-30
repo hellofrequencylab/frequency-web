@@ -852,6 +852,7 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-head .mu-seg { height: 36px; padding: 3px; }
   .cal-head .mu-seg > :is(a, button) { height: 30px; min-height: 30px; padding: 0 12px; }
   .cal-head .cal-paging > :is(a, button):not(.cal-today) { width: 32px; height: 36px; min-width: 32px; min-height: 36px; }
+  .cal-head .cal-rail-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 }
 /* Narrower main column: Ask keeps only its icon, then the controls may wrap. */
 @container calmain (max-width: 960px) {
