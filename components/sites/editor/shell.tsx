@@ -808,7 +808,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const themeControls = <ThemeControls {...themeControlProps} variant="panel" />
   const tokenRequest = onTokenRequest ? <TokenRequestPanel onSend={onTokenRequest} /> : null
   // LIVE-2031: the same controls as a compact bar floated over the preview, calling the same handlers (null for a theme with only the legacy dials).
-  const themeBar = hasNewDials(themeUi.dials) && !preview ? <div className={k('we-float-bar')} role="region" aria-label="Quick style"><ThemeControls {...themeControlProps} variant="bar" /></div> : null
+  // LIVE-2616: it sits in the top bar now (Night/Day plus a door to the Theme tab); floated over the canvas it covered the page, and its inline More panel clipped inside the pill.
+  const themeBar = hasNewDials(themeUi.dials) && !preview ? <div className={k('we-float-bar')} role="region" aria-label="Quick style"><ThemeControls {...themeControlProps} variant="bar" onMore={() => { setTab('Theme'); openLeft() }} /></div> : null
   const themeFonts = String(canvasVars['--th-display' as keyof React.CSSProperties] ?? '').split(',')[0].replaceAll("'", '')
   const bodyFont = String(canvasVars['--th-body' as keyof React.CSSProperties] ?? '').split(',')[0].replaceAll("'", '')
   const spaceAccent = brandAccent && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(brandAccent) ? brandAccent : null
@@ -818,6 +819,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     onAdd={(theme, label, from) => changeDrafts(addThemeDraft(draft, theme, label, from), 'New theme draft', 'Theme draft added')}
     onRename={(id, label) => changeDrafts(renameThemeDraft(draft, id, label), 'Theme draft name', 'Draft renamed')}
     onRemove={(id) => changeDrafts(removeThemeDraft(draft, id, liveDraftId), 'Removed theme draft', 'Draft removed')} />
+  const legacyLookKeys = (Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).filter((key) => !(hasNewDials(themeUi.dials) && themeUi.dials.some((d) => d.id === key)))
   const fqThemeTab = <>
     {draftsPanel}
     <div className="cap">Theme</div>
@@ -834,7 +836,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     </div>
     <div className="cap">Type</div>
     <div className="row on" role="note"><span className="ic type-aa" aria-hidden>Aa</span><span className="t">{themeFonts}{bodyFont && bodyFont !== themeFonts ? ` + ${bodyFont}` : ''}<small>Comes with the {WEBSITE_THEME_LABEL[draft.theme]} theme</small></span></div>
-    <div className="cap">Style</div>{(Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).map((key) => <div key={key} className="fld"><span className="l">{LOOK_LABEL[key]}</span><div className="seg wrap" role="group" aria-label={LOOK_LABEL[key]}>{SITE_LOOK_OPTIONS[key].map((o) => <button type="button" key={o.id} className={on(siteLook(lookStyle)[key] === o.id).trim() || undefined} aria-pressed={siteLook(lookStyle)[key] === o.id} onClick={() => { const stored = o.id === THEME_LOOK[lookStyle.theme][key] ? null : o.id; setLook(key, stored) }}>{o.label}</button>)}</div></div>)}
+    {/* LIVE-2616: a theme with dials draws corners, spacing, header and footer in Advanced below (the same look keys), so an
+        older Style row only shows for a key the theme's dials leave out; two sets of the same buttons read as two different settings. */}
+    {legacyLookKeys.length > 0 && <><div className="cap">Style</div>{legacyLookKeys.map((key) => <div key={key} className="fld"><span className="l">{LOOK_LABEL[key]}</span><div className="seg wrap" role="group" aria-label={LOOK_LABEL[key]}>{SITE_LOOK_OPTIONS[key].map((o) => <button type="button" key={o.id} className={on(siteLook(lookStyle)[key] === o.id).trim() || undefined} aria-pressed={siteLook(lookStyle)[key] === o.id} onClick={() => { const stored = o.id === THEME_LOOK[lookStyle.theme][key] ? null : o.id; setLook(key, stored) }}>{o.label}</button>)}</div></div>)}</>}
     {styleError && <p role="alert" className="note err">{styleError}</p>}
     {themeControls}
     {tokenRequest}
@@ -974,6 +978,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
           <button type="button" className={`save${status === 'saved' ? '' : ' dirty'}`} onClick={() => void save()} title="Save draft ⌘S" aria-label="Save draft" aria-describedby={`${uid}-save`}><i aria-hidden /><span id={`${uid}-save`} role="status">{fqSaveLabel}</span></button>
           <span className="sp" />
           {!!error && <button type="button" className="save-alert" role="alert" onClick={() => setRight(true)}>{error}</button>}
+          {themeBar}
           <Icon label={left ? 'Fold left rail' : 'Open left rail'} aria-pressed={!left} onClick={() => (left ? setLeft(false) : openLeft())}><FqIcon name="fold-left" /></Icon>
           <div className="seg dev" role="group" aria-label="Device">{DEVICES.map(({ id, label }) => <button type="button" key={id} className={on(device === id).trim() || undefined} aria-label={label} title={label} aria-pressed={device === id} onClick={() => setDevice(id)}><FqIcon name={id} /></button>)}</div>
           <Icon label={right ? 'Fold inspector' : 'Open inspector'} aria-pressed={!right} onClick={() => (right ? setRight(false) : openRight())}><FqIcon name="fold-right" /></Icon>
@@ -991,7 +996,6 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
           <div className="foot"><span className="lbl">Changes save as a draft</span><a className="btn sm txt" href={`https://${host}/`} target="_blank" rel="noreferrer">Live site</a></div>
         </aside>
         <main className="stage" data-device={device} aria-label="Website editor canvas" style={{ ['--pe-zoom' as string]: preview ? 1 : zoom / 100 }}>
-          {themeBar}
           {ghostBanner}
           <div className="scroller"><WebsiteCanvas key={page.slug} pageSlug={page.slug} people={people} onCursor={(value) => { cursor.current = value }} doc={ghost?.doc ?? page.doc} theme={canvasTheme} trySkin={trySheet} register={siteDials(pageLookStyle).register === 'day' ? 'day' : 'night'} dials={servicesDials(siteDials(pageLookStyle, themeEditor(pageLookStyle.theme).own))} device={device} config={config} metadata={metadata} live={live} nav={draft.pages} links={{ ...links, pages: draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={activeLogo} brandAccent={activeAccent} themeVars={canvasVars} spaceTheme={render.fonts} selectedId={selectedId} preview={preview || !!ghost} comments={page.comments} onSelect={select} onTextSelect={(selection) => { setTextSelection(selection); setFieldFocus(null) }} focusField={fieldFocus} onChromeSelect={openChrome} chrome={draft.chrome} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={action} onCommentPin={(id, position) => { setSelectedId(id); setPinPosition({ blockId: id, ...position }); setPanel('comments'); openRight() }} onReorder={reorderSections} onInsert={insert} onDisplay={updateDisplay} onVisibility={(id, visible) => setVisible(id, device, visible)} look={siteLookOverrides(pageLookStyle)} fullFooter={siteLook(pageLookStyle).footer === 'full'} /></div>
           {!preview && <div className="zoom" role="group" aria-label="Zoom"><Icon label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom((z) => Math.max(50, z - 10))}><FqIcon name="minus" /></Icon><span aria-live="polite">{zoom}%</span><Icon label="Zoom in" disabled={zoom >= 100} onClick={() => setZoom((z) => Math.min(100, z + 10))}><FqIcon name="plus" /></Icon></div>}

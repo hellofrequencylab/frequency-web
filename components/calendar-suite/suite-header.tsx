@@ -161,7 +161,10 @@ export function SuiteTitle({
 /** The quiet line under the title. The Sun sign is not here: the month band and the day cells say it
  *  on its day (owner 2026-11-30: "Remove the sun in sag line from the head"). */
 export function titleMeta(zoneLabel: string, upcomingCount: number): string {
-  return upcomingCount > 0 ? `${zoneLabel} · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : zoneLabel
+  // "Pacific Standard Time" wrapped the line onto two; the season half is noise in a title (fullscreen
+  // review 2026-11-30), so it reads "Pacific Time".
+  const zone = zoneLabel.replace(/ (Standard|Daylight) Time$/, ' Time')
+  return upcomingCount > 0 ? `${zone} · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : zone
 }
 
 /**

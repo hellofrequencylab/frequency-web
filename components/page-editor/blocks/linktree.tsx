@@ -80,7 +80,7 @@ function toTint(v: unknown): BlockTint | undefined {
 // The link-tree body sits in a centred, narrow column exactly like the public page. Each
 // block renders inside this wrapper so the editor preview matches the live render.
 function Row({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-xl px-1">{children}</div>
+  return <div className="mx-auto w-full max-w-xl px-1" data-el-root>{children}</div>
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -90,9 +90,9 @@ function Row({ children }: { children: React.ReactNode }) {
 function HeadingView({ text, level, tint }: { text: string; level: 2 | 3; tint?: BlockTint }) {
   if (!text) return null
   return level === 3 ? (
-    <h3 className="mt-2 text-body font-bold text-text" style={tintStyle(tint)}>{text}</h3>
+    <h3 className="mt-2 text-body font-bold text-text" data-el="text" style={tintStyle(tint)}>{text}</h3>
   ) : (
-    <h2 className="mt-2 text-body-lg font-bold text-text" style={tintStyle(tint)}>{text}</h2>
+    <h2 className="mt-2 text-body-lg font-bold text-text" data-el="text" style={tintStyle(tint)}>{text}</h2>
   )
 }
 
@@ -103,7 +103,7 @@ function HeadingView({ text, level, tint }: { text: string; level: 2 | 3; tint?:
 function TextView({ text, tint }: { text: string; tint?: BlockTint }) {
   if (!text) return null
   return (
-    <p className="whitespace-pre-wrap text-pretty text-body-sm leading-relaxed text-text" style={tintStyle(tint)}>
+    <p className="whitespace-pre-wrap text-pretty text-body-sm leading-relaxed text-text" data-el="text" style={tintStyle(tint)}>
       {text}
     </p>
   )
@@ -119,10 +119,11 @@ function LinkTreeView({ items, tint }: { items: LinkRow[]; tint?: BlockTint }) {
   const safe = items.filter((i) => i?.url).slice(0, MAX_LINKS_PER_BLOCK)
   if (safe.length === 0) return null
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-el-group>
       {safe.map((item, i) => (
         <a
           key={i}
+          data-el={`items.${i}`}
           href={item.url}
           target="_blank"
           rel="noopener noreferrer nofollow"
@@ -147,13 +148,13 @@ function ImageView({
 }) {
   if (!assetPath) {
     return (
-      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle">
+      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle" data-el="assetPath">
         Upload an image
       </div>
     )
   }
   return (
-    <div className="overflow-hidden rounded-card border border-border">
+    <div className="overflow-hidden rounded-card border border-border" data-el="assetPath">
       <Image
         src={`${publicBase}${assetPath}`}
         alt={alt}
@@ -179,15 +180,15 @@ function GalleryView({ items, publicBase }: { items: GalleryRow[]; publicBase: s
   const safe = items.filter((i) => i?.assetPath).slice(0, MAX_GALLERY_IMAGES)
   if (safe.length === 0) {
     return (
-      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle">
+      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle" data-el="items">
         Add gallery images
       </div>
     )
   }
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2" data-el-group>
       {safe.map((it, i) => (
-        <div key={i} className="relative aspect-square overflow-hidden rounded-card border border-border">
+        <div key={i} className="relative aspect-square overflow-hidden rounded-card border border-border" data-el={`items.${i}`}>
           <Image
             src={`${publicBase}${it.assetPath}`}
             alt={it.alt ?? ''}
@@ -214,6 +215,7 @@ function QuoteView({ text, cite, tint }: { text: string; cite?: string; tint?: B
   return (
     <blockquote
       className="border-l-4 border-primary-strong bg-surface/60 py-2 pl-4 pr-3"
+      data-el="text"
       style={tint?.bg ? { backgroundColor: tint.bg } : undefined}
     >
       <p className="text-pretty text-body-sm italic leading-relaxed text-text" style={{ color: tint?.text }}>
@@ -258,7 +260,7 @@ function StatsView({ show, meta }: { show: SpotlightStatKey[]; meta: SpotlightRe
   if (pills.length === 0) {
     if (show.length === 0) return null
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" data-el="show">
         {show.map((key) => (
           <div key={key} className="flex items-center gap-2 rounded-card border border-dashed border-border px-3 py-2 text-meta text-subtle">
             {STAT_LABEL[key]}
@@ -267,7 +269,7 @@ function StatsView({ show, meta }: { show: SpotlightStatKey[]; meta: SpotlightRe
       </div>
     )
   }
-  return <div className="flex flex-wrap gap-2">{pills}</div>
+  return <div className="flex flex-wrap gap-2" data-el="show">{pills}</div>
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -278,13 +280,13 @@ function StatsView({ show, meta }: { show: SpotlightStatKey[]; meta: SpotlightRe
 function EmbedView({ provider, embedRef }: { provider: EmbedProvider; embedRef: string }) {
   if (!embedRef) {
     return (
-      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle">
+      <div className="flex aspect-video items-center justify-center rounded-card border border-dashed border-border text-meta text-subtle" data-el="ref">
         Add a {provider} link
       </div>
     )
   }
   return (
-    <div className="overflow-hidden rounded-card border border-border">
+    <div className="overflow-hidden rounded-card border border-border" data-el="ref">
       <iframe
         src={buildEmbedSrc(provider, embedRef)}
         title={`${provider} embed`}
@@ -485,7 +487,7 @@ export const linktreeComponents: Record<string, ComponentConfig> = {
       const t = toTint(tint)
       return (
         <Row>
-          <hr className="my-2 border-border" style={t?.text ? { borderColor: t.text } : undefined} />
+          <hr className="my-2 border-border" data-el="divider" style={t?.text ? { borderColor: t.text } : undefined} />
         </Row>
       )
     },

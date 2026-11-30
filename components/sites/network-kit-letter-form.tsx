@@ -9,7 +9,7 @@ import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actio
 // resolved from the slug server-side, a honeypot and a rate limit above the write). A null slug is the editor's
 // preview: the same markup, inert. The thank-you line is the owner's own words and promises no day or rhythm.
 
-export function NetworkKitLetterForm({ slug, placeholder, buttonLabel, successMessage }: { slug: string | null; placeholder: string; buttonLabel: string; successMessage: string }) {
+export function NetworkKitLetterForm({ slug, placeholder, buttonLabel, successMessage, el }: { slug: string | null; placeholder: string; buttonLabel: string; successMessage: string; el?: string }) {
   const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
@@ -33,10 +33,10 @@ export function NetworkKitLetterForm({ slug, placeholder, buttonLabel, successMe
     }
   }
 
-  if (status === 'done') return <p className="nk-letter-done" role="status">{successMessage || 'Thanks. You are on the list.'}</p>
+  if (status === 'done') return <p className="nk-letter-done" role="status" data-el={el}>{successMessage || 'Thanks. You are on the list.'}</p>
 
   return (
-    <form className="nk-letter-form" onSubmit={onSubmit}>
+    <form className="nk-letter-form" onSubmit={onSubmit} data-el={el}>
       <Input className="nk-input" type="email" aria-label="Email" required autoComplete="email" placeholder={placeholder} value={email} onChange={(e) => setEmail(e.target.value)} disabled={slug === null} />
       <Input className="nk-hp" type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" value={company} onChange={(e) => setCompany(e.target.value)} />
       <button type="submit" className="nk-btn nk-btn--lg" disabled={slug === null || status === 'loading'}>{status === 'loading' ? 'Subscribing' : buttonLabel || 'Subscribe'}</button>
