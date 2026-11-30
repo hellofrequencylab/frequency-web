@@ -56,7 +56,7 @@ Yes. Importing adds contacts to your own account, so you need to be signed in fi
 
 ### Can I import for my business instead?
 
-Bringing a list into your [Space's Community Resonance](/help/spaces/community-resonance) works the same way, and that list stays sealed to your Space.
+Bringing a list into your [Space's People & Messages](/help/spaces/community-resonance) works the same way, and that list stays sealed to your Space.
 
 ## Related
 

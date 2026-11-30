@@ -339,8 +339,7 @@
 
 One CRM engine, four scoped surfaces; each has ONE operator-facing name and a locked audience:
 
-- **Resonance CRM** = the platform CRM (`/admin/crm`): everyone in the network.
-- **Community Resonance** = a Space's CRM tab: the Space's members + followers.
+- **People & Messages** (owner card 2026-11-30, was Resonance CRM and Community Resonance) = the CRM and messaging console, in both places: the platform's (`/admin/crm`, everyone in the network) and a Space's tab (the Space's members + followers). Code keys (`resonance`, `admin-crm`) and URLs are unchanged.
 - **Message Attendees** = an event's CRM/messaging surface: everyone RSVP'd **going or
   maybe** (not waitlist, not declined, not invited-only guests).
 - **Message Circle** = a Circle's CRM/messaging surface: the Circle's active members.

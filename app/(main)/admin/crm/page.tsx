@@ -35,7 +35,7 @@ export default async function PlatformCrmPage({
 
   return (
     <AdminTemplate
-      title="Resonance CRM"
+      title="People & Messages"
       eyebrow="CRM"
       icon={Sparkles}
       description={

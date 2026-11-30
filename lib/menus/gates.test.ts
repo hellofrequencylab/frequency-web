@@ -209,7 +209,7 @@ describe('admin_header is seven job sections, each item gated by its own page (A
   const find = (href: string) => items.find((i) => i.href === href)!
 
   it('has seven sections, in the consolidated order', () => {
-    expect(menu.categories.map((c) => c.label)).toEqual(['Overview', 'Community', 'Content', 'Growth', 'Resonance CRM', 'Vera AI', 'Platform'])
+    expect(menu.categories.map((c) => c.label)).toEqual(['Overview', 'Community', 'Content', 'Growth', 'People & Messages', 'Vera AI', 'Platform'])
   })
 
   it('lists every destination once (one canonical place per function)', () => {
@@ -249,7 +249,7 @@ describe('one IA across the console, the /admin dashboard and the member rail (A
     const labels = NAV_AREAS.filter((a) => a.section === 'Admin').map((a) => a.label)
     for (const retired of ['Dashboard', 'Programs', 'Operations', 'Market admin']) expect(labels).not.toContain(retired)
     expect(labels).toEqual(
-      expect.arrayContaining(['Overview', 'Community', 'Content', 'Growth', 'Resonance CRM', 'Vera AI', 'Platform']),
+      expect.arrayContaining(['Overview', 'Community', 'Content', 'Growth', 'People & Messages', 'Vera AI', 'Platform']),
     )
   })
 

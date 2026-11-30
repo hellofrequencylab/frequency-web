@@ -35,11 +35,11 @@ export type { SpaceHubSection }
  *  a real tab now (ADR-788), NOT a header button, so Plan & Billing + Team + Reviews are one tap away. */
 export const SPACE_HUB_SECTIONS: readonly { key: SpaceHubSection; label: string; blurb: string }[] = [
   { key: 'dashboard', label: 'Home', blurb: 'Your command center: revenue, members, what needs attention, and the latest activity.' },
-  // The CRM tab's name is NAMING.md's "Community Resonance" (ADR-827: a Space's CRM tab), never the bare
+  // The CRM tab's name is NAMING.md's "People & Messages" (ADR-1999, was Community Resonance under ADR-827), never the bare
   // "Resonance", which is also the feed sort and the match header inside the tab (ADR-1745).
   // Each blurb names what the tab's catalog rows actually hold (ADR-1745 audit): lead capture and
   // automation sit on this tab, not Marketing, and no Space tool sells tickets (events do).
-  { key: 'resonance', label: 'Community Resonance', blurb: 'Your people and every conversation: pipeline, contacts, the inbox, lead capture, and automation.' },
+  { key: 'resonance', label: 'People & Messages', blurb: 'Your people and every conversation: pipeline, contacts, the inbox, lead capture, and automation.' },
   { key: 'marketing', label: 'Marketing', blurb: 'Reach and grow: email, its design and style, QR codes, and your reach across the network.' },
   { key: 'offerings', label: 'Offerings & Money', blurb: 'Getting paid, and everything your space sells: bookings, memberships, donations, and the shop.' },
   { key: 'programs', label: 'Content & Programs', blurb: 'What your space teaches and hosts: the calendar, practices, journeys, circles, recordings, and images.' },
@@ -83,7 +83,7 @@ export function isSettingsModule(module: SpaceModule): boolean {
 /** The display name for each section (including the header-level Profile & Settings surface). */
 export const SPACE_HUB_SECTION_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
-  resonance: 'Community Resonance',
+  resonance: 'People & Messages',
   marketing: 'Marketing',
   offerings: 'Offerings & Money',
   programs: 'Content & Programs',

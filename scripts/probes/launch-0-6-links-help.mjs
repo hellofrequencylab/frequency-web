@@ -44,7 +44,8 @@ for (const f of ['content/help/spaces/get-paid.md', 'content/help/spaces/billing
 
 // 3. Community Resonance slug
 const art = 'content/help/spaces/community-resonance.md'
-if (!/^title: Community Resonance$/m.test(read(art))) fail(`${art} is not titled Community Resonance`)
+// Renamed People & Messages (ADR-1999, owner card 2026-11-30); the slug stays community-resonance.
+if (!/^title: People & Messages$/m.test(read(art))) fail(`${art} is not titled People & Messages`)
 if (existsSync('content/help/spaces/space-crm.md')) fail('content/help/spaces/space-crm.md still exists')
 if (!/source: '\/help\/spaces\/space-crm',\s*destination: '\/help\/spaces\/community-resonance',\s*permanent: true/.test(read('next.config.ts')))
   fail('next.config.ts does not 308 /help/spaces/space-crm to /help/spaces/community-resonance')
@@ -72,4 +73,4 @@ if (fails.length) {
   for (const m of fails) console.error(`LIVE-915: ${m}`)
   process.exit(1)
 }
-console.log(`ok: both Open Mindless doors land on /mindless; get-paid and billing write FAQs as ### Question?; Community Resonance is the article, the old slug 308s, and none of ${scanned} files links it`)
+console.log(`ok: both Open Mindless doors land on /mindless; get-paid and billing write FAQs as ### Question?; People & Messages is the article, the old slug 308s, and none of ${scanned} files links it`)
