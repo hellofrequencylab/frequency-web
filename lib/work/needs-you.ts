@@ -1,14 +1,14 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { log } from '@/lib/log'
-import { listOperatedSpaces } from '@/lib/spaces/operated'
-import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { listIncomingPlanShareRows, listPlanPencilDays, listSpacePlans, planHasPublishedEntry } from '@/lib/calendar/plans-store'
 import { resolveShareSubjects } from '@/lib/calendar/plan-share-subjects'
 import { incomingFromRow } from '@/lib/calendar/plan-shares'
 import { listTasksWithShared } from '@/lib/calendar/shared-tasks'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
+import { consoleSpaces } from './rollup'
 import { buildNeedsYou, type NeedsYouInput, type NeedsYouModel, type NeedsYouPerson, type NeedsYouSpace, type NeedsYouSpaceInput, type NeedsYouWho } from './needs-you-core'
 
 // WHAT NEEDS YOU, the read half (SCAN-1399). One loader for every Today: one Space (the Space console)
@@ -21,13 +21,11 @@ import { buildNeedsYou, type NeedsYouInput, type NeedsYouModel, type NeedsYouPer
 // line (the stores log; this file logs the two reads it makes itself).
 //
 // authz-delegated: the caller proves the viewer may manage every Space it passes (the Space page runs
-// resolveSpaceManageAccess first; the `all` scope reads only the Spaces listOperatedSpaces returns for
-// the signed-in viewer's own profile id, plus the root Space behind the Console's staff gate).
+// resolveSpaceManageAccess first; the `all` scope reads only the Spaces lib/work/rollup.ts returns: the
+// ones listOperatedSpaces gives for the signed-in viewer's own profile id, plus the root Space behind the
+// Console's staff gate).
 
 export * from './needs-you-core'
-
-/** More than this and Today would be a report, not a to-do list. */
-const MAX_SPACES = 25
 
 type ScopedSpace = NeedsYouSpace & { timeZone?: string | null }
 
@@ -86,19 +84,6 @@ async function readSpace(space: ScopedSpace, now: Date): Promise<{ input: NeedsY
   }
 }
 
-/** The Spaces the `all` scope covers: the Frequency root Space (only when asked, behind the Console's
- *  staff gate), then every Space the viewer owns or is an admin of. */
-async function scopeSpaces(viewerId: string, includeRoot: boolean): Promise<{ spaces: ScopedSpace[]; rootId: string | null }> {
-  const [operated, rootId] = await Promise.all([listOperatedSpaces(viewerId), includeRoot ? loadRootSpaceId() : Promise.resolve(null)])
-  const spaces: ScopedSpace[] = []
-  if (rootId) {
-    const root = await getSpaceById(rootId)
-    if (root) spaces.push({ id: root.id, slug: root.slug, name: root.brandName ?? root.name, timeZone: root.timeZone })
-  }
-  for (const s of operated) if (!spaces.some((x) => x.id === s.id)) spaces.push({ id: s.id, slug: s.slug, name: s.name })
-  return { spaces: spaces.slice(0, MAX_SPACES), rootId }
-}
-
 /**
  * Load and build what needs the viewer. `who` is Mine (the viewer's to-dos) or Everyone (every to-do
  * someone has); the decisions and the to-dos nobody has show either way.
@@ -112,7 +97,7 @@ export async function loadNeedsYou(opts: {
 }): Promise<NeedsYouModel & { spaces: NeedsYouSpace[] }> {
   const now = opts.now ?? new Date()
   const { spaces, rootId } =
-    'space' in opts.scope ? { spaces: [opts.scope.space], rootId: await loadRootSpaceId() } : await scopeSpaces(opts.viewerId, opts.scope.includeRoot ?? false)
+    'space' in opts.scope ? { spaces: [opts.scope.space], rootId: await loadRootSpaceId() } : await consoleSpaces(opts.viewerId, opts.scope.includeRoot ?? false)
   const read = await Promise.all(spaces.map((s) => readSpace(s, now)))
   const people: Record<string, NeedsYouPerson> = {}
   for (const r of read) for (const p of r.team) people[p.id] ??= p

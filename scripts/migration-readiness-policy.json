@@ -7455,6 +7455,190 @@
         "Real local service, anon and authenticated Launch API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5649,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346650000_hunt_finished_keeps_collecting.sql",
+          "sha256": "a9008b183ebc9618132e434e3d0703b16d989b8c161ebcfbd2ae13ea47b94eaf"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/hunts/[slug]/play/page.test.tsx",
+          "status": "modified",
+          "sha256": "2aeb9b6f3984ecd9225b07df0fe7c2f955dd9ce7670b603b375b7b3d3bd7b87c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/hunts/[slug]/play/page.tsx",
+          "status": "modified",
+          "sha256": "d53f8403ab84597078eaf417e66d69cfa2af6914cbecc5661ac40a1abffe52ff",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/hunts/staff/verify/route.test.ts",
+          "status": "modified",
+          "sha256": "4b129acff8ac7f8c6110a3afc7dcbd13e950f99380d8b251c141f0fb36f4b625",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/FH-050S.json",
+          "status": "modified",
+          "sha256": "52c03d0b49100866439c108f9f892f9feb961d770ac30862aca126021d8cca14",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/claim-guard.test.ts",
+          "status": "modified",
+          "sha256": "96c260369f309d83a09881fa11a1c408d8d0c544c8d8eb8cc3bba7597a481086",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/claim-guard.ts",
+          "status": "modified",
+          "sha256": "d613595a3152281fe07860d735593dfbe3e3a2e4292b601afb11d1e1d88b457c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/player.test.ts",
+          "status": "modified",
+          "sha256": "16b7447a04a927ee454b4e4722283e01ba28c94517f0d1a835f2df8dbf867a5b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/player.ts",
+          "status": "modified",
+          "sha256": "45a6a2cda5a93f58bcd352d8119c9e53b28c69f49ab12eded944ff8ca8929ccd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/staff-store.ts",
+          "status": "modified",
+          "sha256": "3a0eebf38faf00781c5e3d6324f972486d55e958fda68c6dcf08dfa348c00d16",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346650000_hunt_finished_keeps_collecting.sql",
+          "status": "added",
+          "sha256": "a9008b183ebc9618132e434e3d0703b16d989b8c161ebcfbd2ae13ea47b94eaf",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/hunt_finished_keeps_collecting.test.sql",
+          "status": "added",
+          "sha256": "fbab51b342ffaffbb02a76c03e47ee8780b27cdbbc9915c30df02b52db0f02e3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 5616,
+      "expiresAt": "2026-12-06T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346660000_hunt_reward_finale_seat.sql",
+          "sha256": "e23353df227740459a42ea810b2fd198951fcbf4a80d170ed3d5bb84200df21c"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/hunts/[slug]/play/page.test.tsx",
+          "status": "modified",
+          "sha256": "5467773ea40a589da8622fa4422ef3c5c86103d9c120b3059417e31f8cb5bf1f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/hunts/[slug]/play/page.tsx",
+          "status": "modified",
+          "sha256": "f0346c5d4e2c2c3908e45dd7887795432d8dd107c8864aae828d031382218175",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/hunts/reward-panel.tsx",
+          "status": "added",
+          "sha256": "273aeffd2e71c9315b2d15ac9919da32b25ec64fd1f3ededed6777971bb583d6",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/FH-031U.json",
+          "status": "added",
+          "sha256": "49df7b03e3c630d20728408cee2d0671d8ccc598dc12ac42671f654af001ce15",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/FH-031V.json",
+          "status": "added",
+          "sha256": "327825140844c1f1c46018519d2b4219471912a9d53c7cf8cac1fa5516914381",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/reward-list.test.ts",
+          "status": "added",
+          "sha256": "ae0ca4199c310ebfe6dcfd8fe18a0c000f7f2b1e9963b89ba0dc4f23dab9cce5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/hunts/reward-list.ts",
+          "status": "added",
+          "sha256": "a02a0864f2a9ab121a0840b87200adb22e4f42f33437eda41973b8a1bbd07a8b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346660000_hunt_reward_finale_seat.sql",
+          "status": "added",
+          "sha256": "e23353df227740459a42ea810b2fd198951fcbf4a80d170ed3d5bb84200df21c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/hunt_reward_finale_seat.test.sql",
+          "status": "added",
+          "sha256": "dba01311e9885d9ff73229b1b2a60f5b94a61493f37d3f2139576ccb8829cd4a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated Launch API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

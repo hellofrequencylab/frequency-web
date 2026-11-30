@@ -367,14 +367,10 @@
 /* The rail */
 .cal-rail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
 .cal-rail-in { display: flex; flex-direction: column; gap: 22px; padding: 18px 14px 16px; overflow-y: auto; min-height: 0; }
-.cal-chipspace { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cal-chipspace-text { display: flex; flex-direction: column; min-width: 0; }
-.cal-spacename { font: 600 var(--fq-text-body-s)/1.25 var(--fq-font-display); color: var(--fq-text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-orb { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fq-pa-orb); box-shadow: var(--fq-ig-glow); font: 600 var(--fq-text-body-s)/1 var(--fq-font-display); color: var(--fq-text-strong); }
-.cal-suite .cal-pencil { width: 100%; min-height: 52px; height: 52px; justify-content: flex-start; gap: 10px; padding: 0 14px 0 7px; font: 600 15px/1 var(--fq-font-sans); color: var(--fq-text-strong); box-shadow: inset 0 1px 0 var(--fq-border-hair), inset 0 0 0 1px var(--fq-border-hair), 0 10px 24px -18px color-mix(in oklab, var(--color-cal-works) 40%, transparent); transition: transform var(--fq-dur-fast) var(--fq-ease-out); }
-.cal-suite .cal-pencil:hover { transform: translateY(-2px); }
-.cal-suite .cal-pencil:active { transform: translateY(1px) scale(0.98); }
-.cal-pencil-disc { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fq-surface-card); flex: none; }
+/* Pencil it in: a quiet outlined row, not a hero button (owner 2026-11-30). P still opens it anywhere. */
+.cal-suite .cal-pencil { width: 100%; height: 40px; min-height: 40px; justify-content: flex-start; gap: 8px; padding: 0 12px; font: 500 var(--fq-text-body-s)/1 var(--fq-font-sans); color: var(--fq-text-body); background: none; box-shadow: inset 0 0 0 1px var(--fq-border-hair); }
+.cal-suite .cal-pencil:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+.cal-pencil-ic { color: var(--fq-text-muted); flex: none; }
 .cal-pencil-label { flex: 1; text-align: left; }
 .cal-rail-h { margin-bottom: 10px; }
 

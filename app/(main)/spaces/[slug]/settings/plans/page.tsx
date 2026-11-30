@@ -12,6 +12,7 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { PlansPlace, StartPlanButton } from './plans-place'
+import type { PlanHeldDate } from '../calendar/plan-drawer'
 
 // PLANS, ITS OWN PLACE (SCAN-1403, four places plan, ADR-1994). One of the four places a Space team works
 // in (Today, Calendar, Plans, Deals): every Plan the Space is working, on a Board by stage or a compact
@@ -67,6 +68,13 @@ export default async function SpacePlansPage({
   // Client Plans in their own stages, Setup to Done (SCAN-1405), for the Clients chip.
   const clientColumns = loaded && ownData ? buildClientBoard(ownData, loaded.suite.todayKey, space.id) : []
   const kindById = Object.fromEntries(ownPlans.map((p) => [p.id, p.targetKind]))
+  // Each Pencil's candidate dates (Option A, B...), so the drawer can keep one (SCAN-1404).
+  const heldByPlan: Record<string, PlanHeldDate[]> = {}
+  for (const i of loaded?.suite.data.items ?? []) {
+    if (!i.plan || !i.option || !i.entryId || !ownIds.has(i.plan)) continue
+    ;(heldByPlan[i.plan] ??= []).push({ entryId: i.entryId, option: i.option, date: i.date })
+  }
+  for (const list of Object.values(heldByPlan)) list.sort((a, b) => a.option.localeCompare(b.option))
 
   return (
     <ConsoleFocusTemplate
@@ -103,6 +111,7 @@ export default async function SpacePlansPage({
           pencilByPlan={loaded.pencilByPlan}
           playbooks={loaded.playbooks}
           team={loaded.suite.team}
+          heldByPlan={heldByPlan}
         />
       )}
     </ConsoleFocusTemplate>

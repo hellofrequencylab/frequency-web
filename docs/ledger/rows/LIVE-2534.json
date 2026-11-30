@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-2534",
+  "patch": {
+    "source": {
+      "file": "app/(main)/admin/today/page.tsx",
+      "ref": "Owner ruling 2026-11-24 22:48Z on the hub thread: 'Frequency Space + Console rollup'"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-29 (SCAN-1400): the Work page retired into Console Today at /admin/today, read through the shared needs-you model. /admin/work now sends there from next.config.ts, and the page file is gone."
+  },
+  "wave": "W7"
+}

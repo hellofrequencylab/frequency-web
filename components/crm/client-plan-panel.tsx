@@ -6,13 +6,10 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, ClipboardList, Loader2 } from 'lucide-react'
 import { Button, buttonClasses } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { isError } from '@/lib/action-result'
-import {
-  loadClientPlan,
-  openClientPlan,
-  saveClientPlanRoles,
-  type ClientPlanState,
-} from '@/app/(main)/admin/crm/client-plan-actions'
+import { isError, type ActionResult } from '@/lib/action-result'
+import { loadClientPlan, openClientPlan, saveClientPlanRoles } from '@/app/(main)/admin/crm/client-plan-actions'
+import type { ClientPlanState } from '@/lib/crm/client-plan-template'
+import type { ClientPlanRef } from '@/lib/crm/client-plan'
 import { FRAMEWORK_ROLES, FRAMEWORK_ROLE_META, type FrameworkRole, type RoleHolders } from '@/lib/calendar/playbooks'
 
 // THE CLIENT PLAN CARD on a pipeline deal (SCAN-1388, SCAN-1389). One card, two states: the deal
@@ -27,9 +24,19 @@ import { FRAMEWORK_ROLES, FRAMEWORK_ROLE_META, type FrameworkRole, type RoleHold
 
 type State = { status: 'loading' } | ({ status: 'ready' } & ClientPlanState)
 
+/** The card's three doors, each taking the deal id. The Console's staff actions by default; a Space
+ *  deal page hands in its own, bound to the Space slug and gated on managing it (SCAN-1407). */
+export type ClientPlanActions = {
+  load: (dealId: string) => Promise<ActionResult<ClientPlanState>>
+  open: (dealId: string) => Promise<ActionResult<ClientPlanRef>>
+  saveRoles: (dealId: string, roleHolders: unknown) => Promise<ActionResult<RoleHolders>>
+}
+
+const CONSOLE_ACTIONS: ClientPlanActions = { load: loadClientPlan, open: openClientPlan, saveRoles: saveClientPlanRoles }
+
 const UNSET = ''
 
-export function ClientPlanCard({ dealId }: { dealId: string }) {
+export function ClientPlanCard({ dealId, actions = CONSOLE_ACTIONS }: { dealId: string; actions?: ClientPlanActions }) {
   const router = useRouter()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [holders, setHolders] = useState<RoleHolders>({})
@@ -39,7 +46,8 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
 
   useEffect(() => {
     let live = true
-    loadClientPlan(dealId)
+    actions
+      .load(dealId)
       .then((res) => {
         if (!live) return
         const next: ClientPlanState = isError(res) ? { plan: null, template: null } : res.data
@@ -52,7 +60,7 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
     return () => {
       live = false
     }
-  }, [dealId])
+  }, [dealId, actions])
 
   const ready = state.status === 'ready' ? state : null
   const plan = ready?.plan ?? null
@@ -61,7 +69,7 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
   function startPlan() {
     setError(null)
     start(async () => {
-      const res = await openClientPlan(dealId)
+      const res = await actions.open(dealId)
       if (isError(res)) {
         setError(res.error)
         return
@@ -78,7 +86,7 @@ export function ClientPlanCard({ dealId }: { dealId: string }) {
     setHolders(next)
     setError(null)
     startRoles(async () => {
-      const res = await saveClientPlanRoles(dealId, next)
+      const res = await actions.saveRoles(dealId, next)
       if (isError(res)) {
         setError(res.error)
         return

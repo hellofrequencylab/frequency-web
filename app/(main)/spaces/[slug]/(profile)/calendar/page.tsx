@@ -181,15 +181,17 @@ export default async function SpaceCalendarPage({
     )
   }
 
-  // ── ADMIN VIEW AND PUBLIC VIEW, ON THIS PAGE (owner 2026-11-29: "Public / Admin View on space. Admin can
+  // ── TEAM VIEW AND PUBLIC VIEW, ON THIS PAGE (owner 2026-11-29: "Public / Admin View on space. Admin can
   // view all events / hide them to see what it looks like to the public", "The Admin / Public view should
-  // not change pages, just views on that page") ────────────────────────────────────────────────────────
+  // not change pages, just views on that page"; the switch reads Team view since SCAN-1398) ─────────────
   //
   // A viewer who may run this Space's events gets both calendars, loaded here, and one switch that flips
-  // between them in place. Admin view is the team calendar itself: the same suite the console draws, read
+  // between them in place. Team view is the team calendar itself: the same suite the console draws, read
   // through the same loader (lib/calendar/team-suite.ts), so every event, Pencil, Plan and private date is
   // on it and editable where the console would let them edit, with Fullscreen lifting that same calendar
-  // over the whole window. Public view is exactly what a visitor sees. `?as=public` opens on Public view.
+  // over the whole window. Public view is exactly what a visitor sees, with the summary line above it, and
+  // only there: "Nothing is scheduled" over a full team calendar read as a contradiction (SCAN-1398).
+  // `?as=public` opens on Public view.
   const jar = await cookies()
   const loaded = await loadTeamCalendarSuite(space, {
     canManage,
@@ -201,19 +203,19 @@ export default async function SpaceCalendarPage({
   })
   return (
     <>
-      <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
       <ConsoleSheet />
       <SpaceCalendarViews
         suite={loaded.suite}
         publicView={publicCalendar}
-        initial={asksForPublicCalendar(query) ? 'public' : 'admin'}
+        publicSummary={<CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />}
+        initial={asksForPublicCalendar(query) ? 'public' : 'team'}
         label={`${brandName} calendar`}
       />
     </>
   )
 }
 
-// The suite's console stylesheet, loaded only when the Admin view renders (LIVE-2570).
+// The suite's console stylesheet, loaded only when the Team view renders (LIVE-2570).
 const ConsoleSheet = dynamic(() => import('@/components/calendar-suite/console-sheet'))
 
 const PUBLIC_VIEW = 'guest'

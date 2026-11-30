@@ -32,7 +32,7 @@ import {
   type PlansColumn,
   type PlansView,
 } from '@/lib/calendar/plans-place'
-import { PlanDrawer } from '../calendar/plan-drawer'
+import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { saveSpacePlan } from '../calendar/plan-actions'
 
@@ -160,8 +160,11 @@ export function PlansPlace({
   pencilByPlan,
   playbooks,
   team,
+  heldByPlan = {},
 }: {
   slug: string
+  /** Each Pencil's candidate dates, for the drawer's Keep this date (SCAN-1404). */
+  heldByPlan?: Record<string, PlanHeldDate[]>
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
   columns: PlansColumn[]
   /** The client Plans in their own stages, Setup to Done (`buildClientBoard`, SCAN-1405). Drawn under
@@ -276,6 +279,7 @@ export function PlansPlace({
         slug={slug}
         plan={openPlan}
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
+        heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
         open={openPlan !== null}
         onClose={closePlan}
         onSaved={() => router.refresh()}

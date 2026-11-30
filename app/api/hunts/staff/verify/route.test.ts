@@ -70,6 +70,10 @@ beforeEach(() => {
         rows = rows.filter((row) => row[column] === value)
         return query
       },
+      in(column: string, values: unknown[]) {
+        rows = rows.filter((row) => values.includes(row[column]))
+        return query
+      },
       limit(n: number) {
         rows = rows.slice(0, n)
         return query
@@ -99,6 +103,14 @@ describe('Hunt staff door', () => {
     }))
   })
 
+  it('credits a stop on a run that has finished (FH-050S)', async () => {
+    tables.hunt_runs = [{ ...run, state: 'completed' }]
+    const response = await post({ token: code() })
+
+    expect(response.status).toBe(200)
+    expect(rpc).toHaveBeenNthCalledWith(2, 'hunt_claim_apply', expect.objectContaining({ p_actor: 'player-1', p_assurance: 'staff' }))
+  })
+
   it('still accepts matching explicit scope and mission fields', async () => {
     const response = await post({ token: code(), ...scope, missionKey: binding.mission_key })
     expect(response.status).toBe(200)
@@ -110,6 +122,7 @@ describe('Hunt staff door', () => {
     ['wrong binding version', [{ ...binding, version_id: 'old-version' }], [run]],
     ['wrong venue', [{ ...binding, venue_space_id: 'other-space' }], [run]],
     ['stale run version', [binding], [{ ...run, version_id: 'old-version' }]],
+    ['withdrawn run', [binding], [{ ...run, state: 'withdrawn' }]],
   ] as const)('refuses a %s without spending a nonce', async (_reason, bindings, runs) => {
     tables.hunt_mission_placements = [...bindings]
     tables.hunt_runs = [...runs]

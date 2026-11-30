@@ -42,7 +42,7 @@ type Projection = {
   revision: number
   stops: PlayerStop[]
   progress: { done: number; total: number; finished: boolean }
-  /** The one stop to play next, or null when finished or nothing is playable. */
+  /** The one stop to play next, or null when nothing is playable. A finished Trail still names a skipped stop. */
   nextKey: string | null
   banner: 'none' | 'paused' | 'closed'
   canClaim: boolean
@@ -64,7 +64,8 @@ export function projectForPlayer(input: {
   const view = playerView(input.huntState)
   const locked = new Set(input.lockedMysteries ?? [])
   const closedPlaces = new Set(input.graph.missions.filter(placementsAllClosed).map((m) => m.mission_key))
-  const nextKey = view.canClaim && !ev.finished
+  // FH-050S: a finished player is still pointed at a stop they skipped (owner ruling 2026-11-29).
+  const nextKey = view.canClaim
     ? input.content.find((c) => ev.status[c.mission_key] === 'eligible' && !locked.has(c.mission_key))?.mission_key ?? null
     : null
   const stops: PlayerStop[] = input.content.map((c, i) => {

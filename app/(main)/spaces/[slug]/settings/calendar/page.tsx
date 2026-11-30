@@ -156,8 +156,11 @@ export default async function SpaceCalendarConsolePage({
   ]
 
   return (
+    // No back link and no bar over the calendar (owner 2026-11-30: "Remove breadcrumb / fullscreen button
+    // head area ... fill that space with Calendar"): the console sidebar already says where you are, and
+    // Fullscreen sits in the calendar's own header. A locked page keeps its back link.
     <ConsoleFocusTemplate
-      back={consoleBack(slug, 'programs')}
+      back={featureLocked ? consoleBack(slug, 'programs') : undefined}
       eyebrow={brandName}
       title="Calendar"
       description="Run your space's calendar. Your public events, plus private entries and unavailable time only your team can see."

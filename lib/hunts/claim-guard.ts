@@ -30,7 +30,8 @@ export function checkScope(actorId: string, facts: ScopeFacts): { ok: true; runI
   if (!placement) return { ok: false, reason: 'placement_not_found' }
   if (placement.revokedAt) return { ok: false, reason: 'placement_revoked' }
   if (!run || run.subjectProfileId !== actorId) return { ok: false, reason: 'no_run' }
-  if (run.state !== 'active') return { ok: false, reason: 'run_not_active' }
+  // FH-050S: a finished run keeps collecting stops (owner ruling 2026-11-29). Withdrawn and expired do not.
+  if (run.state !== 'active' && run.state !== 'completed') return { ok: false, reason: 'run_not_active' }
   if (run.huntId !== placement.huntId) return { ok: false, reason: 'wrong_hunt' }
   return { ok: true, runId: run.id, placementId: placement.id }
 }
