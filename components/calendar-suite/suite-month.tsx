@@ -75,17 +75,8 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
           <span className="cal-season">{info.season}</span>
           <span className="cal-serif cal-mline">{info.line}</span>
         </div>
-        {info.ingress || info.moons ? (
-          <div className="cal-mhead-sky">
-            {info.ingress ? (
-              <span className="cal-mingress">
-                {info.ingressHouse ? <FqIcon name={`house-${String(info.ingressHouse).padStart(2, '0')}` as FqIconName} size={14} /> : null}
-                {info.ingress}
-              </span>
-            ) : null}
-            {info.moons ? <span className="cal-serif">{info.moons}</span> : null}
-          </div>
-        ) : null}
+        {/* The sky is said once, on its day (the ingress and the moons mark their own cells), so the band
+            carries the month, its season and its line (owner 2026-11-30, readability pass). */}
       </header>
       {weeks.map((week) => (
         <div className="cal-week" key={week[0].date}>
@@ -135,6 +126,7 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
                     selected={selectedKey === `${model.ref.kind}:${model.ref.id}`}
                     onSelect={onSelect}
                     dragProps={dnd.dragProps(model.ref.kind, model.ref.id)}
+                    overdue={model.kind === 'todo' && !model.struck && day < ctx.today}
                   />
                 ))}
                 {more > 0 ? (

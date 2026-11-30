@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { IconButton, IconLink } from '@/components/ui/icon-button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -114,6 +114,7 @@ export function SuiteHeader({
   slug,
   teamRoomHref,
   home = 'console',
+  needs = null,
 }: {
   view: SuiteView
   cursor: string
@@ -143,6 +144,8 @@ export function SuiteHeader({
   teamRoomHref: string | null
   /** Console or the Space's Calendar tab: which page the team side of the switch is. */
   home?: CalendarHome
+  /** The Needs-you line. It sits under the title, so it takes no row of its own above the month. */
+  needs?: ReactNode
 }) {
   const ym = cursor.slice(0, 7)
   return (
@@ -174,6 +177,7 @@ export function SuiteHeader({
             )}
             {upcomingCount > 0 ? ` · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : null}
           </p>
+          {needs}
           {jumpOpen ? (
             <JumpPanel
               ym={ym}
