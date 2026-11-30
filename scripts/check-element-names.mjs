@@ -28,6 +28,10 @@ const NAMED = {
   designer: 'designerComponents',
   linktree: 'linktreeComponents',
   temple: 'templeComponents',
+  wildheart: 'wildheartComponents',
+  mindless: 'mindlessBlocks',
+  midnight: 'midnightComponents',
+  'midnight-practice': 'midnightPracticeComponents',
 }
 
 const root = process.cwd()

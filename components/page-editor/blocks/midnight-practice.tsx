@@ -45,12 +45,12 @@ function MidnightPageHeroBlock({ p, pad, vis }: Common) {
       <div className="mn-protect" aria-hidden="true" />
       <div className="mn-mist mn-mist--low" aria-hidden="true" />
       <div className="mn-smoke" aria-hidden="true" />
-      <div className="mn-pagehero-copy">
-        {str(p.eyebrow) && <div className="mn-eyebrow">{str(p.eyebrow)}</div>}
-        <h1 className="mn-display mn-display--h1">
+      <div className="mn-pagehero-copy" data-el-root>
+        {str(p.eyebrow) && <div className="mn-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+        <h1 className="mn-display mn-display--h1" data-el="title">
           <InlineText text={str(p.title)} />
         </h1>
-        {str(p.lead) && <p className="mn-lead mn-pagehero-lead">{str(p.lead)}</p>}
+        {str(p.lead) && <p className="mn-lead mn-pagehero-lead" data-el="lead">{str(p.lead)}</p>}
       </div>
     </section>
   )
@@ -61,11 +61,11 @@ function MidnightPageHeroBlock({ p, pad, vis }: Common) {
 function MidnightJumpBlock({ p, metadata, pad, vis }: Common) {
   const items = arr(p.items).filter((i) => str(i.label))
   return (
-    <nav data-mn="jump" aria-label="On this page" className={cls('mn-jump', pad, vis)}>
+    <nav data-mn="jump" aria-label="On this page" className={cls('mn-jump', pad, vis)} data-el-root>
       {items.map((it, i) => {
         const to = hrefOf(str(it.href), metadata)
         return to ? (
-          <a key={i} className="mn-jump-item" href={to}>
+          <a key={i} className="mn-jump-item" data-el={`items.${i}`} href={to}>
             {str(it.label)}
             <span className="mn-accent-ink"><MidnightGlyph name="arrow-down" size={14} /></span>
           </a>
@@ -81,23 +81,23 @@ function MidnightWelcomeBlock({ p, metadata, pad, vis }: Common) {
   const logo = img(p.logo)
   const photo = img(p.image)
   return (
-    <section data-mn="welcome" className={cls('mn-section', pad, vis)}>
-      <div className="mn-welcome-head">
+    <section data-mn="welcome" className={cls('mn-section', pad, vis)} data-el-root>
+      <div className="mn-welcome-head" data-el-group>
         {logo && (
           // eslint-disable-next-line @next/next/no-img-element -- owner logo on an arbitrary host
-          <img className="mn-welcome-logo" src={logo} alt={str(p.logoAlt)} />
+          <img className="mn-welcome-logo" data-el="logo" src={logo} alt={str(p.logoAlt)} />
         )}
-        {str(p.eyebrow) && <div className="mn-eyebrow">{str(p.eyebrow)}</div>}
-        <h2 className="mn-display mn-display--h2"><InlineText text={str(p.title)} /></h2>
-        {str(p.lead) && <p className="mn-prose mn-prose--lead">{str(p.lead)}</p>}
+        {str(p.eyebrow) && <div className="mn-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+        <h2 className="mn-display mn-display--h2" data-el="title"><InlineText text={str(p.title)} /></h2>
+        {str(p.lead) && <p className="mn-prose mn-prose--lead" data-el="lead">{str(p.lead)}</p>}
       </div>
-      <div className="mn-ornament mn-ornament--wide" role="separator"><span /><i aria-hidden="true">✦</i><span /></div>
-      <div className="mn-pair">
-        <Arch src={photo} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} />
-        <div className="mn-pair-copy">
-          <h3 className="mn-display mn-display--h3"><InlineText text={str(p.heading)} /></h3>
-          {paras(p.body).map((t, i) => <p key={i} className="mn-prose">{t}</p>)}
-          <div><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} size="lg" /></div>
+      <div className="mn-ornament mn-ornament--wide" role="separator" data-el="ornament"><span /><i aria-hidden="true">✦</i><span /></div>
+      <div className="mn-pair" data-el-group>
+        <Arch src={photo} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} el="image" />
+        <div className="mn-pair-copy" data-el-group>
+          <h3 className="mn-display mn-display--h3" data-el="heading"><InlineText text={str(p.heading)} /></h3>
+          {paras(p.body).map((t, i) => <p key={i} className="mn-prose" data-el={`body.${i}`}>{t}</p>)}
+          <div data-el-group><Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} size="lg" el="buttonLabel" /></div>
         </div>
       </div>
     </section>
@@ -109,17 +109,17 @@ function MidnightWelcomeBlock({ p, metadata, pad, vis }: Common) {
 function MidnightHostBlock({ p, metadata, pad, vis }: Common) {
   const paragraphs = paras(p.body)
   return (
-    <section data-mn="host" className={cls('mn-section mn-pair mn-host', pad, vis)}>
-      <div className="mn-pair-copy">
-        {str(p.eyebrow) && <div className="mn-eyebrow">{str(p.eyebrow)}</div>}
-        <h2 className="mn-display mn-display--h2"><InlineText text={str(p.title)} /></h2>
-        {paragraphs.map((t, i) => <p key={i} className={cls('mn-prose', i === 0 && 'mn-prose--strong')}>{t}</p>)}
-        <div className="mn-actions mn-actions--tight">
-          <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} />
-          <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} />
+    <section data-mn="host" className={cls('mn-section mn-pair mn-host', pad, vis)} data-el-root>
+      <div className="mn-pair-copy" data-el-group>
+        {str(p.eyebrow) && <div className="mn-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+        <h2 className="mn-display mn-display--h2" data-el="title"><InlineText text={str(p.title)} /></h2>
+        {paragraphs.map((t, i) => <p key={i} className={cls('mn-prose', i === 0 && 'mn-prose--strong')} data-el={`body.${i}`}>{t}</p>)}
+        <div className="mn-actions mn-actions--tight" data-el-group>
+          <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} el="primaryLabel" />
+          <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} el="secondaryLabel" />
         </div>
       </div>
-      <Arch src={img(p.image)} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} caption={str(p.caption)} />
+      <Arch src={img(p.image)} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} caption={str(p.caption)} el="image" />
     </section>
   )
 }
@@ -131,11 +131,11 @@ function MidnightPillarsBlock({ p, metadata, pad, vis }: Common) {
   return (
     <section data-mn="pillars" className={cls('mn-section mn-pillars mn-grain', pad, vis)}>
       <div className="mn-mist mn-mist--veil" aria-hidden="true" />
-      <div className="mn-pillars-inner">
+      <div className="mn-pillars-inner" data-el-root>
         <Head p={p} metadata={metadata} />
-        <div className="mn-pillars-grid">
+        <div className="mn-pillars-grid" data-el-group>
           {pillars.map((x, i) => (
-            <div key={i} className="mn-pillar">
+            <div key={i} className="mn-pillar" data-el={`pillars.${i}`}>
               <MidnightGlyphSeal name={str(x.sigil) || 'star'} size={56} tone="accent" />
               <div className="mn-display mn-display--sm">{str(x.title)}</div>
               <p className="mn-muted mn-body-sm">{str(x.body)}</p>
@@ -154,28 +154,28 @@ function MidnightServiceBlock({ p, metadata, pad, vis }: Common) {
   const flip = str(p.side) === 'right'
   const panel = !!str(p.panelTitle)
   return (
-    <section id={anchor(p.anchor)} data-mn="service" data-tone={soft(p.tone) ? 'soft' : undefined} className={cls('mn-service', flip && 'mn-service--flip', pad, vis)}>
-      <div className="mn-service-photo">
+    <section id={anchor(p.anchor)} data-mn="service" data-tone={soft(p.tone) ? 'soft' : undefined} className={cls('mn-service', flip && 'mn-service--flip', pad, vis)} data-el-root>
+      <div className="mn-service-photo" data-el="image">
         {img(p.image) && (
           // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
           <img src={img(p.image) ?? ''} alt={str(p.alt)} loading="lazy" />
         )}
         <div className="mn-vignette" aria-hidden="true" />
       </div>
-      <div className="mn-service-copy">
-        <MidnightGlyphSeal name={str(p.sigil) || 'moon-full'} size={64} />
-        <div className="mn-eyebrow">
+      <div className="mn-service-copy" data-el-group>
+        <MidnightGlyphSeal name={str(p.sigil) || 'moon-full'} size={64} el="sigil" />
+        <div className="mn-eyebrow" data-el="label">
           {str(p.numeral) && <span className="mn-numeral">{str(p.numeral)}</span>}
           {str(p.label)}
         </div>
-        <h2 className="mn-display mn-display--h2">{str(p.title)}</h2>
-        <p className="mn-prose">{str(p.body)}</p>
-        {str(p.pull) && <p className="mn-display mn-pull"><em>{str(p.pull)}</em></p>}
-        {str(p.note) && <div><span className="mn-badge mn-badge--accent">{str(p.note)}</span></div>}
+        <h2 className="mn-display mn-display--h2" data-el="title">{str(p.title)}</h2>
+        <p className="mn-prose" data-el="body">{str(p.body)}</p>
+        {str(p.pull) && <p className="mn-display mn-pull" data-el="pull"><em>{str(p.pull)}</em></p>}
+        {str(p.note) && <div data-el="note"><span className="mn-badge mn-badge--accent">{str(p.note)}</span></div>}
         {options.length > 0 && (
-          <div className="mn-options">
+          <div className="mn-options" data-el-group>
             {options.map((o, i) => (
-              <div key={i} className="mn-option">
+              <div key={i} className="mn-option" data-el={`options.${i}`}>
                 <div>
                   <div className="mn-option-line">
                     <span className="mn-display mn-display--sm">{str(o.name)}</span>
@@ -192,7 +192,7 @@ function MidnightServiceBlock({ p, metadata, pad, vis }: Common) {
           </div>
         )}
         {panel && (
-          <div className="mn-panel-slot">
+          <div className="mn-panel-slot" data-el="panel">
             <RecordingPanel p={{ sigil: p.panelSigil, meta: p.panelMeta, title: p.panelTitle, body: p.panelBody, buttonLabel: p.panelButtonLabel, buttonHref: p.panelButtonHref, price: p.panelPrice }} metadata={metadata} />
           </div>
         )}
@@ -225,8 +225,8 @@ function RecordingPanel({ p, metadata }: { p: Props; metadata?: Props }) {
 
 function MidnightCustomRecordingBlock({ p, metadata, pad, vis }: Common) {
   return (
-    <section data-mn="recording" className={cls('mn-section mn-section--tight', pad, vis)}>
-      <RecordingPanel p={p} metadata={metadata} />
+    <section data-mn="recording" className={cls('mn-section mn-section--tight', pad, vis)} data-el-root>
+      <div data-el="panel"><RecordingPanel p={p} metadata={metadata} /></div>
     </section>
   )
 }
@@ -237,11 +237,11 @@ function MidnightRecordingsBlock({ p, metadata, pad, vis }: Common) {
   const count = Math.max(1, Math.min(24, Number(p.count) || 24))
   const items = arr(p.items).filter((r) => str(r.title)).slice(0, count)
   return (
-    <section id={anchor(p.anchor)} data-mn="recordings" className={cls('mn-section', pad, vis)}>
+    <section id={anchor(p.anchor)} data-mn="recordings" className={cls('mn-section', pad, vis)} data-el-root>
       <Head p={p} metadata={metadata} />
-      <div className="mn-recs">
+      <div className="mn-recs" data-el-group>
         {items.map((r, i) => (
-          <article key={i} className="mn-rec">
+          <article key={i} className="mn-rec" data-el={`items.${i}`}>
             <div className="mn-rec-top">
               <MidnightGlyphSeal name={str(r.sigil) || 'moon-quarter'} size={52} />
               <span className="mn-display mn-price mn-price--lg">{str(r.price)}</span>
@@ -269,23 +269,23 @@ function MidnightRecordingsBlock({ p, metadata, pad, vis }: Common) {
 function MidnightProgramBlock({ p, metadata, pad, vis }: Common) {
   const includes = arr(p.includes).filter((x) => str(x.title))
   return (
-    <section id={anchor(p.anchor)} data-mn="program" className={cls('mn-section mn-program', pad, vis)}>
-      <div className="mn-program-head">
-        <div className="mn-pair-copy">
-          <div className="mn-eyebrow">{str(p.tagA)} {str(p.tagB) && <span className="mn-accent-ink mn-tag-b">{str(p.tagB)}</span>}</div>
-          <h2 className="mn-display mn-display--h2">{str(p.title)}</h2>
-          <div className="mn-badges">
+    <section id={anchor(p.anchor)} data-mn="program" className={cls('mn-section mn-program', pad, vis)} data-el-root>
+      <div className="mn-program-head" data-el-group>
+        <div className="mn-pair-copy" data-el-group>
+          <div className="mn-eyebrow" data-el="tagA">{str(p.tagA)} {str(p.tagB) && <span className="mn-accent-ink mn-tag-b">{str(p.tagB)}</span>}</div>
+          <h2 className="mn-display mn-display--h2" data-el="title">{str(p.title)}</h2>
+          <div className="mn-badges" data-el="badges">
             {lines(p.badges).map((b) => <span key={b} className="mn-badge">{b}</span>)}
             {str(p.flag) && <span className="mn-badge mn-badge--accent">{str(p.flag)}</span>}
           </div>
-          {paras(p.body).map((t, i) => <p key={i} className="mn-prose">{t}</p>)}
+          {paras(p.body).map((t, i) => <p key={i} className="mn-prose" data-el={`body.${i}`}>{t}</p>)}
         </div>
-        <Arch src={img(p.image)} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} />
+        <Arch src={img(p.image)} alt={str(p.alt)} ratio="portrait" soft={soft(p.tone)} el="image" />
       </div>
       {includes.length > 0 && (
-        <div className="mn-includes">
+        <div className="mn-includes" data-el-group>
           {includes.map((x, i) => (
-            <div key={i} className="mn-include">
+            <div key={i} className="mn-include" data-el={`includes.${i}`}>
               <span className="mn-accent-ink"><MidnightGlyph name={str(x.sigil) || 'star'} size={22} /></span>
               <div className="mn-display mn-display--xs">{str(x.title)}</div>
               <p className="mn-muted mn-small">{str(x.body)}</p>
@@ -294,7 +294,7 @@ function MidnightProgramBlock({ p, metadata, pad, vis }: Common) {
         </div>
       )}
       {str(p.addonBody) && (
-        <div className="mn-addon">
+        <div className="mn-addon" data-el="addonBody">
           <MidnightGlyphSeal name="saturn" size={48} tone="accent" />
           <div>
             <div className="mn-eyebrow">{str(p.addonLabel)}</div>
@@ -302,10 +302,10 @@ function MidnightProgramBlock({ p, metadata, pad, vis }: Common) {
           </div>
         </div>
       )}
-      <div className="mn-program-actions">
-        <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" />
-        <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} size="lg" />
-        {str(p.note) && <span className="mn-subtle mn-small">{str(p.note)}</span>}
+      <div className="mn-program-actions" data-el-group>
+        <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" el="primaryLabel" />
+        <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="secondary" metadata={metadata} size="lg" el="secondaryLabel" />
+        {str(p.note) && <span className="mn-subtle mn-small" data-el="note">{str(p.note)}</span>}
       </div>
     </section>
   )
@@ -315,14 +315,14 @@ function MidnightProgramBlock({ p, metadata, pad, vis }: Common) {
 
 function MidnightStatementBlock({ p, pad, vis }: Common) {
   return (
-    <section data-mn="statement" className={cls('mn-section mn-statement', pad, vis)}>
-      <div className="mn-ornament mn-ornament--wide" role="separator">
+    <section data-mn="statement" className={cls('mn-section mn-statement', pad, vis)} data-el-root>
+      <div className="mn-ornament mn-ornament--wide" role="separator" data-el="label">
         <span />
         <i aria-hidden="true">✦</i>
         {str(p.label) && <b className="mn-eyebrow">{str(p.label)}</b>}
         <span />
       </div>
-      <p className="mn-prose mn-prose--statement">{str(p.body)}</p>
+      <p className="mn-prose mn-prose--statement" data-el="body">{str(p.body)}</p>
     </section>
   )
 }
@@ -360,15 +360,15 @@ function MidnightEventRowsBlock({ p, metadata, now = new Date(), pad, vis }: Com
       })
     : arr(p.rows).slice(0, count).map((r) => ({ month: str(r.month), day: str(r.day), badge: str(r.badge), left: str(r.left), title: str(r.title), summary: str(r.summary), when: str(r.when), format: str(r.format), price: str(r.price), href: str(r.href) }))
   return (
-    <section data-mn="eventrows" className={cls('mn-section', pad, vis)}>
+    <section data-mn="eventrows" className={cls('mn-section', pad, vis)} data-el-root>
       {rows.length === 0 ? (
-        <p className="mn-muted mn-prose">{str(p.empty)}</p>
+        <p className="mn-muted mn-prose" data-el="empty">{str(p.empty)}</p>
       ) : (
-        <div className="mn-erows">
+        <div className="mn-erows" data-el-group>
           {rows.filter((r) => r.title).map((r, i) => {
             const to = r.href ? hrefOf(r.href, metadata) : null
             return (
-              <div key={i} className="mn-erow">
+              <div key={i} className="mn-erow" data-el={`rows.${i}`}>
                 <div className="mn-stamp mn-stamp--lg"><b>{r.month}</b><span>{r.day}</span></div>
                 <div className="mn-erow-main">
                   {(r.badge || r.left) && (
@@ -403,9 +403,9 @@ function MidnightEventRowsBlock({ p, metadata, now = new Date(), pad, vis }: Com
 
 function MidnightBandBlock({ p, metadata, pad, vis }: Common) {
   return (
-    <section data-mn="band" className={cls('mn-band', pad, vis)}>
-      <h2 className="mn-display mn-display--h2"><InlineText text={str(p.title)} /></h2>
-      <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} size="lg" />
+    <section data-mn="band" className={cls('mn-band', pad, vis)} data-el-root>
+      <h2 className="mn-display mn-display--h2" data-el="title"><InlineText text={str(p.title)} /></h2>
+      <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} size="lg" el="buttonLabel" />
     </section>
   )
 }
@@ -415,12 +415,12 @@ function MidnightBandBlock({ p, metadata, pad, vis }: Common) {
 function MidnightSignupBlock({ p, metadata, pad, vis }: Common) {
   const links = metadata?.links as SiteLinkMap | undefined
   return (
-    <section data-mn="signup" className={cls('mn-section mn-letter mn-letter--band', pad, vis)}>
-      <div className="mn-letter-copy">
-        <MidnightGlyphSeal name="mail" size={64} tone="accent" />
-        <div className="mn-display mn-display--h3"><InlineText text={str(p.title)} /></div>
+    <section data-mn="signup" className={cls('mn-section mn-letter mn-letter--band', pad, vis)} data-el-root>
+      <div className="mn-letter-copy" data-el-group>
+        <MidnightGlyphSeal name="mail" size={64} tone="accent" el="seal" />
+        <div className="mn-display mn-display--h3" data-el="title"><InlineText text={str(p.title)} /></div>
       </div>
-      <MidnightLetterForm slug={links?.slug ?? null} askName placeholder="" buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />
+      <div data-el="form"><MidnightLetterForm slug={links?.slug ?? null} askName placeholder="" buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} /></div>
     </section>
   )
 }
@@ -429,13 +429,13 @@ function MidnightArchiveBlock({ p, metadata, pad, vis }: Common) {
   const links = metadata?.links as SiteLinkMap | undefined
   const letters = arr(p.letters).filter((l) => str(l.title)).map((l) => ({ no: str(l.no), title: str(l.title), date: str(l.date), read: str(l.read), paragraphs: paras(l.body) }))
   return (
-    <div data-mn="archive" className={cls(pad, vis)}>
-      <MidnightArchive
+    <div data-mn="archive" className={cls(pad, vis)} data-el-root>
+      <div data-el="letters"><MidnightArchive
         eyebrow={str(p.eyebrow)}
         letters={letters}
         signupTitle={str(p.signupTitle)}
         signup={<MidnightLetterForm slug={links?.slug ?? null} askName placeholder="" buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />}
-      />
+      /></div>
     </div>
   )
 }
@@ -446,8 +446,8 @@ function MidnightContactBlock({ p, metadata, pad, vis }: Common) {
   const links = metadata?.links as SiteLinkMap | undefined
   const src = img(p.image)
   return (
-    <section data-mn="contact" data-tone={soft(p.tone) ? 'soft' : undefined} className={cls('mn-contact', pad, vis)}>
-      <div className="mn-contact-photo mn-grain">
+    <section data-mn="contact" data-tone={soft(p.tone) ? 'soft' : undefined} className={cls('mn-contact', pad, vis)} data-el-root>
+      <div className="mn-contact-photo mn-grain" data-el="image">
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
           <img src={src} alt={str(p.alt)} />
@@ -458,11 +458,11 @@ function MidnightContactBlock({ p, metadata, pad, vis }: Common) {
         <div className="mn-stardust" aria-hidden="true" />
         <h1 className="mn-display mn-display--h1 mn-contact-title">{str(p.title)}</h1>
       </div>
-      <div className="mn-contact-side">
-        <div className="mn-contact-copy">
-          {str(p.lead) && <p className="mn-contact-lead">{str(p.lead)}</p>}
-          {str(p.body) && <p className="mn-muted mn-prose">{str(p.body)}</p>}
-          <MidnightContactForm slug={links?.slug ?? null} buttonLabel={str(p.buttonLabel)} successTitle={str(p.successTitle)} successBody={str(p.successBody)} />
+      <div className="mn-contact-side" data-el-group>
+        <div className="mn-contact-copy" data-el-group>
+          {str(p.lead) && <p className="mn-contact-lead" data-el="lead">{str(p.lead)}</p>}
+          {str(p.body) && <p className="mn-muted mn-prose" data-el="body">{str(p.body)}</p>}
+          <div data-el="form"><MidnightContactForm slug={links?.slug ?? null} buttonLabel={str(p.buttonLabel)} successTitle={str(p.successTitle)} successBody={str(p.successBody)} /></div>
         </div>
       </div>
     </section>

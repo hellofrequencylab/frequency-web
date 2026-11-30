@@ -115,10 +115,10 @@ function model(year: number, metadata: Record<string, unknown> | undefined): Whe
 function Head({ heading, lead, label, centred }: { heading?: string; lead?: string; label?: string; centred?: boolean }) {
   if (!heading && !lead && !label) return null
   return (
-    <div className={cls('wh-block-head', centred ? 'wh-block-head-centred' : undefined)}>
-      {label && <span className="wh-label wh-label-ink">{label}</span>}
-      {heading && <h2><InlineText text={heading} accentStars /></h2>}
-      {lead && <p>{lead}</p>}
+    <div className={cls('wh-block-head', centred ? 'wh-block-head-centred' : undefined)} data-el-group>
+      {label && <span className="wh-label wh-label-ink" data-el="label">{label}</span>}
+      {heading && <h2 data-el="heading"><InlineText text={heading} accentStars /></h2>}
+      {lead && <p data-el="lead">{lead}</p>}
     </div>
   )
 }
@@ -261,9 +261,9 @@ export function WildheartYearJourneyBlock({ year, label, heading, lead, programS
   // The journey opens in January (owner 2026-10-13: the first events of the year, not today's season), so
   // the section wears the window's first season, the one the first stop reads.
   return (
-    <section className={cls('wh-block wh-block-journey', pad, vis)} data-season={data.table[0]?.season ?? sky(now).season}>
+    <section className={cls('wh-block wh-block-journey', pad, vis)} data-season={data.table[0]?.season ?? sky(now).season} data-el-root>
       <Head label={label} heading={heading} lead={lead} centred />
-      <WildheartYearJourney data={data} startIso={startIso} />
+      <div data-el="journey"><WildheartYearJourney data={data} startIso={startIso} /></div>
     </section>
   )
 }
@@ -318,9 +318,9 @@ export function WildheartSkyMapBlock({ year, label, heading, lead, layout = 'cen
   }
   const s = sky(parseDay(todayIso) ?? now)
   return (
-    <section className={cls('wh-block wh-block-skymap', compact ? 'wh-block-skymap-compact' : undefined, pad, vis)} data-season={s.season}>
+    <section className={cls('wh-block wh-block-skymap', compact ? 'wh-block-skymap-compact' : undefined, pad, vis)} data-season={s.season} data-el-root>
       <Head label={label} heading={heading} lead={lead} centred={compact} />
-      <WildheartSkyMap data={data} layout={compact ? 'compact' : 'centered'} wheelSize={compact ? 340 : 440} />
+      <div data-el="map"><WildheartSkyMap data={data} layout={compact ? 'compact' : 'centered'} wheelSize={compact ? 340 : 440} /></div>
     </section>
   )
 }
@@ -331,8 +331,8 @@ export function WildheartSkyMapBlock({ year, label, heading, lead, layout = 'cen
 
 export function WildheartNowLineBlock({ now = new Date(), pad, vis }: { now?: Date; pad?: string; vis?: string }) {
   return (
-    <section className={`wh-block wh-block-nowline ${pad ?? ''} ${vis ?? ''}`.trim()} data-season={sky(now).season}>
-      <WildheartNowLine date={now} />
+    <section className={`wh-block wh-block-nowline ${pad ?? ''} ${vis ?? ''}`.trim()} data-season={sky(now).season} data-el-root>
+      <div data-el="now"><WildheartNowLine date={now} /></div>
     </section>
   )
 }
@@ -342,23 +342,23 @@ export function WildheartNowLineBlock({ now = new Date(), pad, vis }: { now?: Da
 //    one section, theme-blind outside a Wildheart site. Every default is the THEME's.
 // ─────────────────────────────────────────────────────────────────────────────
 
-function Title({ text, accent, as: El = 'h2', className }: { text: string; accent?: string; as?: 'h1' | 'h2' | 'h3'; className?: string }) {
+function Title({ text, accent, as: El = 'h2', className, el = 'heading' }: { text: string; accent?: string; as?: 'h1' | 'h2' | 'h3'; className?: string; el?: string | null }) {
   if (!text) return null
   return (
-    <El className={cls('wh-title', className)}>
+    <El className={cls('wh-title', className)} data-el={el ?? undefined}>
       <InlineText text={text} accentStars accentWord={accent ?? ''} />
     </El>
   )
 }
 
-function Buttons({ primary, primaryHref, secondary, secondaryHref, secondaryKind = 'soft', metadata }: { primary?: string; primaryHref?: string; secondary?: string; secondaryHref?: string; secondaryKind?: 'soft' | 'ghost' | 'secondary'; metadata?: Record<string, unknown> }) {
+function Buttons({ primary, primaryHref, secondary, secondaryHref, secondaryKind = 'soft', metadata, primaryEl = 'primaryLabel', secondaryEl = 'secondaryLabel' }: { primary?: string; primaryHref?: string; secondary?: string; secondaryHref?: string; secondaryKind?: 'soft' | 'ghost' | 'secondary'; metadata?: Record<string, unknown>; primaryEl?: string; secondaryEl?: string }) {
   const a = primary && hrefOf(primaryHref ?? '', metadata)
   const b = secondary && hrefOf(secondaryHref ?? '', metadata)
   if (!a && !b) return null
   return (
-    <div className="wh-actions">
-      {a && <a className="hs-btn hs-btn-primary" href={a}>{primary}</a>}
-      {b && <a className={`hs-btn hs-btn-${secondaryKind}`} href={b}>{secondary}</a>}
+    <div className="wh-actions" data-el-group>
+      {a && <a className="hs-btn hs-btn-primary" href={a} data-el={primaryEl}>{primary}</a>}
+      {b && <a className={`hs-btn hs-btn-${secondaryKind}`} href={b} data-el={secondaryEl}>{secondary}</a>}
     </div>
   )
 }
@@ -370,8 +370,8 @@ const glyphField = { type: 'select', label: 'Glyph', options: GLYPH_OPTIONS } as
 export function WildheartOrnamentBlock({ variant = 'moons', label, pad, vis }: { variant?: string; label?: string; pad?: string; vis?: string }) {
   const v = (['moons', 'star', 'phases', 'bridge'] as const).find((x) => x === variant) ?? 'moons'
   return (
-    <div className={cls('wh-block wh-block-ornament', v === 'bridge' ? 'wh-block-bridge' : undefined, pad, vis)}>
-      <WhOrnament variant={v} label={label} />
+    <div className={cls('wh-block wh-block-ornament', v === 'bridge' ? 'wh-block-bridge' : undefined, pad, vis)} data-el-root>
+      <div data-el="ornament"><WhOrnament variant={v} label={label} /></div>
     </div>
   )
 }
@@ -384,8 +384,8 @@ export function WildheartPhotoBlock({ image, alt, shape = 'arch', grade = 'warm'
   const src = img(image)
   if (!src) return null
   return (
-    <div className={cls('wh-block wh-block-photo', pad, vis)} style={{ position: 'relative', overflow: 'hidden' }}>
-      <figure className="wh-frame" data-shape={shape} data-grade={grade} style={{ height: Math.max(160, Math.min(720, height)) }}>
+    <div className={cls('wh-block wh-block-photo', pad, vis)} style={{ position: 'relative', overflow: 'hidden' }} data-el-root>
+      <figure className="wh-frame" data-el="image" data-shape={shape} data-grade={grade} style={{ height: Math.max(160, Math.min(720, height)) }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
         <img src={src} alt={alt ?? ''} loading="lazy" />
         <span className="wh-frame-grade" aria-hidden="true" />
@@ -408,17 +408,17 @@ export function WildheartMoonPathBlock({ label, heading, accentWord, note, steps
   const items = steps.map((s) => ({ title: str(s.title), body: str(s.body), href: hrefOf(str(s.href), metadata) })).filter((s) => s.title || s.body)
   if (items.length === 0) return null
   return (
-    <section className={cls('wh-block wh-block-path', pad, vis)}>
+    <section className={cls('wh-block wh-block-path', pad, vis)} data-el-root>
       {(label || heading || note) && (
-        <div className="wh-block-head wh-block-head-row">
-          <div>
-            {label && <span className="wh-label wh-label-ink">{label}</span>}
+        <div className="wh-block-head wh-block-head-row" data-el-group>
+          <div data-el-group>
+            {label && <span className="wh-label wh-label-ink" data-el="label">{label}</span>}
             <Title text={heading ?? ''} accent={accentWord} />
           </div>
-          {note && <span className="wh-label">{note}</span>}
+          {note && <span className="wh-label" data-el="note">{note}</span>}
         </div>
       )}
-      <ol className="wh-path" style={{ ['--wh-path-n' as string]: items.length }}>
+      <ol data-el="steps" className="wh-path" style={{ ['--wh-path-n' as string]: items.length }}>
         {items.map((s, i) => {
           const inner = (
             <>
@@ -442,10 +442,10 @@ export function WildheartSealCardsBlock({ label, heading, accentWord, lead, card
   const items = cards.map((c) => ({ glyph: str(c.glyph) || 'spark', title: str(c.title), body: str(c.body), note: str(c.note) })).filter((c) => c.title || c.body)
   if (items.length === 0) return null
   return (
-    <section className={cls('wh-block wh-block-seals', pad, vis)}>
+    <section className={cls('wh-block wh-block-seals', pad, vis)} data-el-root>
       <Head label={label} heading={undefined} lead={lead} />
       {heading && <Title text={heading} accent={accentWord} className="wh-block-title" />}
-      <ul className="wh-seals" data-cols={Math.max(1, Math.min(4, Math.round(columns)))}>
+      <ul data-el="cards" className="wh-seals" data-cols={Math.max(1, Math.min(4, Math.round(columns)))}>
         {items.map((c, i) => (
           <li key={i}>
             <WhSeal name={c.glyph} size={52} />
@@ -537,17 +537,17 @@ export function WildheartSeasonBandBlock({ label, heading, accentWord, image, al
   fest.add('lammas')
   const nextSign = ZODIAC[(ZODIAC.findIndex((z) => z.id === s.sign) + 1) % 12]
   return (
-    <section className={cls('wh-block wh-block-season', pad, vis)} data-season={s.season}>
-      <div className="wh-block-head wh-block-head-row">
-        <div>
-          <WildheartNowLine date={now} show={['season', 'sign']} />
+    <section className={cls('wh-block wh-block-season', pad, vis)} data-season={s.season} data-el-root>
+      <div className="wh-block-head wh-block-head-row" data-el-group>
+        <div data-el-group>
+          <div data-el="now"><WildheartNowLine date={now} show={['season', 'sign']} /></div>
           <Title text={heading ?? ''} accent={accentWord} />
-          {label && <span className="wh-label">{label}</span>}
+          {label && <span className="wh-label" data-el="label">{label}</span>}
         </div>
-        {year && yearLabel && <a className="wh-textlink" href={year}>{yearLabel}</a>}
+        {year && yearLabel && <a className="wh-textlink" href={year} data-el="yearLabel">{yearLabel}</a>}
       </div>
-      <div className="wh-season-grid">
-        <article className="wh-card wh-card-now">
+      <div className="wh-season-grid" data-el-group>
+        <article className="wh-card wh-card-now" data-el="nowNote">
           {img(image) && (
             <figure className="wh-frame wh-card-photo" data-shape="rect" data-grade="warm">
               {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
@@ -563,7 +563,7 @@ export function WildheartSeasonBandBlock({ label, heading, accentWord, image, al
           {(mod?.theme || nowNote) && <p>{[mod?.theme ? `${mod.theme}.` : '', nowNote].filter(Boolean).join(' ')}</p>}
           <span className="sr-only">{nextSign.name}</span>
         </article>
-        <article className="wh-card wh-card-next">
+        <article className="wh-card wh-card-next" data-el="gatheringLabel">
           <span className="wh-label wh-label-ink">{gathering && gatheringLabel ? `Next ${gatheringLabel}` : gathering ? `Next · ${gathering.title}` : 'Next'}</span>
           {when ? <span className="wh-card-date">{when.day.replace(/^\w+ /, '')}</span> : <span className="wh-card-date">Soon</span>}
           {gathering && (when?.time || gatheringNote) && <p>{[weekday, timeRange(gathering.startsAt, gathering.endsAt), gatheringNote].filter(Boolean).join(' · ')}</p>}
@@ -576,7 +576,7 @@ export function WildheartSeasonBandBlock({ label, heading, accentWord, image, al
           )}
           {cta && ctaLabel && <a className="hs-btn hs-btn-secondary wh-btn-sm" href={cta}>{ctaLabel}</a>}
         </article>
-        <article className="wh-card wh-card-sky">
+        <article className="wh-card wh-card-sky" data-el="ritualsLabel">
           <span className="wh-label wh-label-ink">{ritualsLabel || 'Next rituals'}</span>
           {rituals.length > 0 ? (
             <ol className="wh-rows">
@@ -606,9 +606,9 @@ export function WildheartRetreatBandBlock({ label, heading, accentWord, lead, da
     <section className={cls('wh-block wh-block-retreat', pad, vis)}>
       <div className="wh-retreat" style={{ position: 'relative', overflow: 'hidden' }}>
         {seal && <span className="wh-retreat-watermark" aria-hidden="true"><WhGlyph name={seal} size={460} watermark /></span>}
-        <div className="wh-retreat-in">
+        <div className="wh-retreat-in" data-el-root>
           {src && (
-            <div className="wh-retreat-photo">
+            <div className="wh-retreat-photo" data-el="image">
               <figure className="wh-frame" data-shape="arch" data-grade="dusk">
                 {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
                 <img src={src} alt={alt ?? ''} loading="lazy" />
@@ -617,12 +617,12 @@ export function WildheartRetreatBandBlock({ label, heading, accentWord, lead, da
               {seal && <span className="wh-retreat-seal"><WhSeal name={seal} size={84} /></span>}
             </div>
           )}
-          <div className="wh-retreat-copy">
-            {label && <span className="wh-label wh-label-ink wh-label-moon"><WhMoon phase={0} size={14} />{label}</span>}
+          <div className="wh-retreat-copy" data-el-group>
+            {label && <span className="wh-label wh-label-ink wh-label-moon" data-el="label"><WhMoon phase={0} size={14} />{label}</span>}
             <Title text={heading ?? ''} accent={accentWord} className="wh-title-l wh-title-madder" />
-            {lead && <p className="wh-lead">{lead}</p>}
+            {lead && <p className="wh-lead" data-el="lead">{lead}</p>}
             {tiles.length > 0 && (
-              <ol className="wh-days">
+              <ol className="wh-days" data-el="days">
                 {tiles.map((d, i) => (
                   <li key={i} data-accent={d.accent ? '' : undefined}>
                     <span className="wh-label">{d.label}</span>
@@ -632,8 +632,8 @@ export function WildheartRetreatBandBlock({ label, heading, accentWord, lead, da
                 ))}
               </ol>
             )}
-            <Buttons primary={ctaLabel} primaryHref={ctaHref} secondary={secondaryLabel} secondaryHref={secondaryHref} secondaryKind="ghost" metadata={metadata} />
-            {note && <span className="wh-label">{note}</span>}
+            <Buttons primary={ctaLabel} primaryHref={ctaHref} secondary={secondaryLabel} secondaryHref={secondaryHref} secondaryKind="ghost" metadata={metadata} primaryEl="ctaLabel" />
+            {note && <span className="wh-label" data-el="note">{note}</span>}
           </div>
         </div>
       </div>
@@ -652,17 +652,17 @@ export function WildheartMarkSplitBlock({ label, heading, accentWord, lead, body
   const name = str(space?.identity?.name) || str(space?.name)
   return (
     <section className={cls('wh-block wh-block-mark', pad, vis)}>
-      <div className="wh-mark-split">
-        <div className="wh-mark-card">
+      <div className="wh-mark-split" data-el-root>
+        <div className="wh-mark-card" data-el="mark">
           {name ? <WhLogoMark name={name} size={360} tone="twilight" className="wh-mark-logo" /> : <span className="wh-mark-name" />}
         </div>
-        <div className="wh-mark-copy">
-          {label && <span className="wh-label wh-label-ink">{label}</span>}
+        <div className="wh-mark-copy" data-el-group>
+          {label && <span className="wh-label wh-label-ink" data-el="label">{label}</span>}
           <Title text={heading ?? ''} accent={accentWord} as="h1" className="wh-title-l" />
-          {lead && <p className="wh-lead">{lead}</p>}
-          <WhOrnament />
-          {body && <p className="wh-body">{body}</p>}
-          {note && <p className="wh-note">{note}</p>}
+          {lead && <p className="wh-lead" data-el="lead">{lead}</p>}
+          <div data-el="ornament"><WhOrnament /></div>
+          {body && <p className="wh-body" data-el="body">{body}</p>}
+          {note && <p className="wh-note" data-el="note">{note}</p>}
         </div>
       </div>
     </section>
@@ -672,9 +672,9 @@ export function WildheartMarkSplitBlock({ label, heading, accentWord, lead, body
 // 4h. The moon strip: a heading with a row of moons counting the weeks or seats of something beside it.
 export function WildheartMoonStripBlock({ heading, label, total = 8, done = 0, pad, vis }: { heading?: string; label?: string; total?: number; done?: number; pad?: string; vis?: string }) {
   return (
-    <div className={cls('wh-block wh-block-moonstrip', pad, vis)}>
-      <div className="wh-block-head wh-block-head-row wh-moonstrip-head">
-        <div>{heading && <Title text={heading} className="wh-title-s" />}</div>
+    <div className={cls('wh-block wh-block-moonstrip', pad, vis)} data-el-root>
+      <div className="wh-block-head wh-block-head-row wh-moonstrip-head" data-el="heading">
+        <div>{heading && <Title text={heading} className="wh-title-s" el={null} />}</div>
         <WhMoonPhases total={num(total, 8)} done={num(done, 0)} size={14} label={label || undefined} />
       </div>
     </div>
@@ -687,9 +687,9 @@ export function WildheartModulesBlock({ heading, modules, pad, vis }: { heading?
   const items = modules.map((m) => ({ sign: str(m.sign).toLowerCase(), title: str(m.title), theme: str(m.theme) })).filter((m) => ZODIAC.some((z) => z.id === m.sign) && m.title)
   if (items.length === 0) return null
   return (
-    <section className={cls('wh-block wh-block-modules', pad, vis)}>
+    <section className={cls('wh-block wh-block-modules', pad, vis)} data-el-root>
       {heading && <Title text={heading} className="wh-title-s wh-block-title" />}
-      <ul className="wh-modules">
+      <ul className="wh-modules" data-el="modules">
         {items.map((m) => {
           const z = ZODIAC.find((x) => x.id === m.sign)!
           const season = ({ capricorn: 'winter', aquarius: 'winter', pisces: 'winter', aries: 'spring', taurus: 'spring', gemini: 'spring', cancer: 'summer', leo: 'summer', virgo: 'summer', libra: 'fall', scorpio: 'fall', sagittarius: 'fall' } as Record<string, string>)[m.sign]
@@ -721,11 +721,11 @@ export function WildheartFirstNightBlock({ label, gatheringLabel, heading, quest
   const short = when?.time ? when.time.replace(/:00 /, ' ') : ''
   return (
     <section className={cls('wh-block wh-block-firstnight', pad, vis)}>
-      <div className="wh-fn">
-        <span className="wh-label wh-label-ink">{[label, when ? `${when.day}${short ? ` · ${short}` : ''}` : ''].filter(Boolean).join(' · ')}</span>
-        {heading && <span className="wh-fn-title">{heading}</span>}
-        {question && <span className="wh-fn-question">{question}</span>}
-        <WildheartFirstNight options={opts} chosen={chosenLabel || 'Chosen'} cta={ctaLabel || 'Save my place'} href={hrefOf(str(ctaHref), metadata)} />
+      <div className="wh-fn" data-el-root>
+        <span className="wh-label wh-label-ink" data-el="label">{[label, when ? `${when.day}${short ? ` · ${short}` : ''}` : ''].filter(Boolean).join(' · ')}</span>
+        {heading && <span className="wh-fn-title" data-el="heading">{heading}</span>}
+        {question && <span className="wh-fn-question" data-el="question">{question}</span>}
+        <div data-el="options"><WildheartFirstNight options={opts} chosen={chosenLabel || 'Chosen'} cta={ctaLabel || 'Save my place'} href={hrefOf(str(ctaHref), metadata)} /></div>
       </div>
     </section>
   )
