@@ -1119,6 +1119,7 @@ lib/how/private-readers.ts
 lib/hunts/claim-store.ts
 lib/hunts/commerce-store.ts
 lib/hunts/edition-store.ts
+lib/hunts/finale-send.ts
 lib/hunts/moderation-store.ts
 lib/hunts/redemption-store.ts
 lib/hunts/run-store.ts
