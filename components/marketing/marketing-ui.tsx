@@ -453,9 +453,9 @@ export function Faq({ q, children }: { q: string; children: React.ReactNode }) {
 }
 
 // Stacked FAQ list from a {q, a} array, at the shared vertical rhythm.
-export function FaqList({ items }: { items: readonly { q: string; a: React.ReactNode }[] }) {
+export function FaqList({ items, el }: { items: readonly { q: string; a: React.ReactNode }[]; el?: string }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-el={el}>
       {/* Index in the key: an operator's live FAQ can repeat a question word for word, and a
           question-only key then collided (React's duplicate-key warning on the Space page). */}
       {items.map((f, i) => (
@@ -757,11 +757,14 @@ export function Statement({
   tone = 'canvas',
   pad,
   vis = '',
+  el,
 }: {
   children: React.ReactNode
   tone?: 'surface' | 'canvas' | 'ink'
   pad?: string
   vis?: string
+  /** In a page-editor block: the statement's element name, and the section becomes the block's layout root (ADR-1998). */
+  el?: string
 }) {
   const isInk = tone === 'ink'
   const bg = tone === 'canvas' ? 'bg-marketing-canvas' : isInk ? 'bg-slat' : 'bg-surface'
@@ -771,8 +774,9 @@ export function Statement({
   // instead of fluid, and invisible to the double-count correction that discounts a section
   // followed by another. The tone tag comes with it for the same reason it does on `Section`.
   return (
-    <section className={`${bg} ${isInk ? 'mk-ink' : 'mk-cream'} px-6 ${pad ?? 'mk-tight'} ${vis}`}>
+    <section className={`${bg} ${isInk ? 'mk-ink' : 'mk-cream'} px-6 ${pad ?? 'mk-tight'} ${vis}`} data-el-root={el ? true : undefined}>
       <p
+        data-el={el}
         className={`font-display uppercase max-w-3xl mx-auto text-center ${
           isInk ? 'text-on-ink' : 'text-text'
         } ${DISPLAY_TYPE.statement}`}
