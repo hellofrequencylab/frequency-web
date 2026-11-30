@@ -1,9 +1,35 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Maximize2, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+
+// THE TOGGLE LIVES IN THE CALENDAR'S OWN HEADER (owner 2026-11-30: "Remove breadcrumb / fullscreen button
+// head area. Make sure the controls are displayed but fill that space with Calendar"). The wrapper no
+// longer draws a bar of its own above the suite; it hands the toggle to the suite header through this
+// context, so the button sits beside Settings and the calendar takes the strip it used to fill.
+type FullscreenCtx = { full: boolean; toggle: () => void; attachButton: (node: HTMLButtonElement | null) => void }
+const SuiteFullscreenContext = createContext<FullscreenCtx | null>(null)
+
+/** The Fullscreen / Exit fullscreen button, drawn by the suite header when a SuiteFullscreen wraps it. */
+export function SuiteFullscreenToggle() {
+  const ctx = useContext(SuiteFullscreenContext)
+  if (!ctx) return null
+  const { full, toggle, attachButton } = ctx
+  return (
+    <IconButton
+      ref={attachButton}
+      label={full ? 'Exit fullscreen' : 'Fullscreen'}
+      variant={full ? 'filled' : 'tinted'}
+      onClick={toggle}
+      aria-pressed={full}
+      data-suite-fullscreen-toggle
+    >
+      {full ? <X className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+    </IconButton>
+  )
+}
 
 // FULLSCREEN (owner 2026-11-29: "Fullscreen Popup (admin view on space page) - Display the same view as
 // the fullscreen", "Console Calendar view - Max viewing / edits", "Make sure there is a way to exit
@@ -115,6 +141,12 @@ export function SuiteFullscreen({
     buttonRef.current?.focus({ preventScroll: true })
   }, [full])
 
+  const toggle = useCallback(() => setFull((f) => !f), [])
+  const attachButton = useCallback((node: HTMLButtonElement | null) => {
+    buttonRef.current = node
+  }, [])
+  const ctxValue = useMemo(() => ({ full, toggle, attachButton }), [full, toggle, attachButton])
+
   const layer = (
     <div
       data-suite-fullscreen={full ? 'on' : 'off'}
@@ -123,22 +155,14 @@ export function SuiteFullscreen({
       aria-label={full ? label : undefined}
       className={full ? LAYER : 'space-y-3'}
     >
-      <div data-suite-fullscreen-bar className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">{toolbar}</div>
-        <Button
-          ref={buttonRef}
-          type="button"
-          size="sm"
-          variant={full ? 'primary' : 'secondary'}
-          onClick={() => setFull((f) => !f)}
-          aria-pressed={full}
-          data-suite-fullscreen-toggle
-        >
-          {full ? <X className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
-          {full ? 'Exit fullscreen' : 'Fullscreen'}
-        </Button>
-      </div>
-      <div className="min-w-0 flex-1">{children}</div>
+      {toolbar ? (
+        <div data-suite-fullscreen-bar className="flex min-w-0 flex-wrap items-center gap-2">
+          {toolbar}
+        </div>
+      ) : null}
+      <SuiteFullscreenContext.Provider value={ctxValue}>
+        <div className="min-w-0 flex-1">{children}</div>
+      </SuiteFullscreenContext.Provider>
     </div>
   )
 

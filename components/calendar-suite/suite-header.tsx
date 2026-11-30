@@ -5,6 +5,7 @@ import { FqIcon } from '@/components/frequency/icon'
 import { IconButton, IconLink } from '@/components/ui/icon-button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { CalendarAudienceToggle } from './audience-toggle'
+import { SuiteFullscreenToggle } from './suite-fullscreen'
 import type { CalendarHome } from '@/lib/calendar/audience'
 import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
 import { monthName } from '@/lib/calendar/planner/month'
@@ -99,6 +100,7 @@ export function SuiteHeader({
   maxYm,
   sign,
   zoneLabel,
+  upcomingCount = 0,
   counts,
   jumpOpen,
   onJump,
@@ -121,6 +123,9 @@ export function SuiteHeader({
   /** The Sun sign line's pieces, or null when the sky is off or does not reach. */
   sign: { sign: string; house: number } | null
   zoneLabel: string
+  /** Upcoming gatherings (a series counts once). It moved here from the rail's Space card, which only
+   *  repeated the Space name the console sidebar already shows (owner 2026-11-30). */
+  upcomingCount?: number
   counts: ReadonlyMap<string, number>
   jumpOpen: boolean
   onJump: (open: boolean) => void
@@ -167,6 +172,7 @@ export function SuiteHeader({
             ) : (
               zoneLabel
             )}
+            {upcomingCount > 0 ? ` · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : null}
           </p>
           {jumpOpen ? (
             <JumpPanel
@@ -220,6 +226,7 @@ export function SuiteHeader({
         <IconButton label="Calendar settings" variant="tinted" onClick={onSettings}>
           <FqIcon name="settings" size={16} />
         </IconButton>
+        <SuiteFullscreenToggle />
         <button type="button" className="btn cal-ask" onClick={onAsk}>
           <FqIcon name="vera" size={16} />
           <span className="cal-ask-t">Ask Vera or search</span>
