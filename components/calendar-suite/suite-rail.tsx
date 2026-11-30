@@ -168,7 +168,8 @@ export function SuiteRail({
                     </span>
                   </span>
                   <span className="cal-layer-label">{layer.label}</span>
-                  <span className="cal-count">{counts[layer.key]}</span>
+                  {/* A zero says nothing; only a layer that holds something shows its count. */}
+                  {counts[layer.key] > 0 ? <span className="cal-count">{counts[layer.key]}</span> : null}
                 </button>
                 {layer.key === 'shared' ? <SharedRollup data={data} ctx={ctx} ym={activeYm} hidden={off} /> : null}
               </li>

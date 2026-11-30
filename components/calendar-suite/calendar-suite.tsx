@@ -485,8 +485,8 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           slug={slug}
           teamRoomHref={props.teamRoomHref ?? null}
           home={props.home}
+          needs={<SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />}
         />
-        <SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />
         <div className="cal-view">
           {view === 'month' ? (
             <SuiteMonth
