@@ -107,10 +107,13 @@ function Sec({
   glow = "tl",
   pad,
   vis,
+  root = false,
   children,
 }: {
   id?: string;
   p: Props;
+  /** The section itself is the layout root (a block whose rows each draw their own wrap). */
+  root?: boolean;
   auto?: Reg;
   className?: string;
   glow?: "tl" | "tr" | "bl" | "br" | "top" | "none";
@@ -123,6 +126,7 @@ function Sec({
       id={id}
       data-th={regOf(p.register, auto)}
       className={cls("nw-sec", glow !== "none" && `nw-sec--${glow}`, className, pad, vis)}
+      data-el-root={root || undefined}
     >
       {children}
     </section>
@@ -137,6 +141,7 @@ function Btn({
   size,
   arrow = false,
   full = false,
+  el,
 }: {
   label: string;
   href: string;
@@ -145,12 +150,15 @@ function Btn({
   size?: "sm" | "lg";
   arrow?: boolean;
   full?: boolean;
+  /** The element name the editor places it by (data-el), usually its label field. */
+  el?: string;
 }) {
   const to = label ? hrefOf(href, metadata) : null;
   if (!to) return null;
   return (
     <a
       className={cls("nw-btn", `nw-btn--${kind}`, size && `nw-btn--${size}`, full && "nw-btn--full")}
+      data-el={el}
       href={to}
       {...rel(to)}
     >
@@ -183,10 +191,10 @@ function Faces({ n = 5 }: { n?: number }) {
   );
 }
 
-function Eyebrow({ index, label }: { index?: string; label: string }) {
+function Eyebrow({ index, label, el = "eyebrow" }: { index?: string; label: string; el?: string }) {
   if (!label) return null;
   return (
-    <span className="nw-eyebrow">
+    <span className="nw-eyebrow" data-el={el}>
       {index && (
         <>
           <b>{index}</b>
@@ -202,24 +210,24 @@ function Eyebrow({ index, label }: { index?: string; label: string }) {
 function Head({ p, action, size }: { p: Props; action?: ReactNode; size?: "md" }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.lede)) return null;
   return (
-    <div className={cls("nw-head", size && `nw-head--${size}`)}>
-      <div className="nw-head-copy">
+    <div className={cls("nw-head", size && `nw-head--${size}`)} data-el-group>
+      <div className="nw-head-copy" data-el-group>
         <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
         {str(p.title) && (
-          <h2 className="nw-display">
+          <h2 className="nw-display" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
         )}
-        {str(p.lede) && <p className="nw-lede">{str(p.lede)}</p>}
+        {str(p.lede) && <p className="nw-lede" data-el="lede">{str(p.lede)}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-function Photo({ src, alt, label, className, children }: { src: string | null; alt: string; label?: string; className?: string; children?: ReactNode }) {
+function Photo({ src, alt, label, className, children, el }: { src: string | null; alt: string; label?: string; className?: string; children?: ReactNode; el?: string }) {
   return (
-    <figure className={cls("nw-photo", className)}>
+    <figure className={cls("nw-photo", className)} data-el={el}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
         <img src={src} alt={alt} loading="lazy" />
@@ -289,13 +297,13 @@ function liveList(metadata: Props | undefined, fn: "plans" | "shop" | "posts") {
 }
 const lines = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(str).filter(Boolean) : []);
 
-function Tap({ to, className, children, label }: { to: string | null; className: string; children: ReactNode; label?: string }) {
+function Tap({ to, className, children, label, el }: { to: string | null; className: string; children: ReactNode; label?: string; el?: string }) {
   return to ? (
-    <a className={className} href={to} {...rel(to)} aria-label={label}>
+    <a className={className} href={to} {...rel(to)} aria-label={label} data-el={el}>
       {children}
     </a>
   ) : (
-    <div className={className}>{children}</div>
+    <div className={className} data-el={el}>{children}</div>
   );
 }
 
@@ -352,8 +360,8 @@ function dated(p: Props, metadata: Props | undefined, now: Date, count: number):
 /** The block's headline. Inside the Space chrome the chrome already holds the page's one h1 (the Space's name), so
  *  the headline steps down to an h2 that keeps the h1 size (`data-page-title`, app/themes/frequency/space-page.css).
  *  On a stand-alone website (no chrome) it stays the h1. SpaceLanding sets `titleOwned` (SCAN-1032). */
-function PageTitle({ metadata, className, children }: { metadata?: Props; className: string; children: ReactNode }) {
-  return metadata?.titleOwned === true ? <h2 data-page-title="" className={className}>{children}</h2> : <h1 className={className}>{children}</h1>;
+function PageTitle({ metadata, className, children, el }: { metadata?: Props; className: string; children: ReactNode; el?: string }) {
+  return metadata?.titleOwned === true ? <h2 data-page-title="" className={className} data-el={el}>{children}</h2> : <h1 className={className} data-el={el}>{children}</h1>;
 }
 
 function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
@@ -364,19 +372,19 @@ function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
     <section data-th={regOf(p.register, undefined)} className={cls("nw-hero", pad, vis)}>
       <div className="nw-hero-sky" aria-hidden="true" />
       <i className="nw-orb nw-orb--a" aria-hidden="true" />
-      <div className="nw-hero-in">
-        <div className="nw-hero-copy">
+      <div className="nw-hero-in" data-el-root>
+        <div className="nw-hero-copy" data-el-group>
           <Eyebrow label={str(p.eyebrow)} />
-          <PageTitle metadata={metadata} className="nw-display nw-lit">
+          <PageTitle metadata={metadata} className="nw-display nw-lit" el="title">
             <InlineText text={str(p.title)} />
           </PageTitle>
-          {str(p.lead) && <p className="nw-hero-lead">{str(p.lead)}</p>}
-          <div className="nw-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" size="lg" />
+          {str(p.lead) && <p className="nw-hero-lead" data-el="lead">{str(p.lead)}</p>}
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" size="lg" el="secondaryLabel" />
           </div>
           {(str(p.proof) || str(p.aside)) && (
-            <div className="nw-proof">
+            <div className="nw-proof" data-el="proof">
               <Faces />
               <span>
                 {str(p.proof)}
@@ -386,8 +394,8 @@ function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
             </div>
           )}
         </div>
-        <div className="nw-hero-art">
-          <Photo src={src} alt={str(p.alt)} label="Your photo · a real night, real people" className="nw-photo--hero">
+        <div className="nw-hero-art" data-el-group>
+          <Photo src={src} alt={str(p.alt)} label="Your photo · a real night, real people" className="nw-photo--hero" el="image">
             {str(p.badge) && (
               <span className="nw-chip">
                 <i className="nw-pulse" aria-hidden="true" />
@@ -396,7 +404,7 @@ function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
             )}
           </Photo>
           {next.length > 0 && (
-            <div className="nw-hero-card">
+            <div className="nw-hero-card" data-el="rows">
               {next.map((n, i) => (
                 <Tap key={i} to={n.href} className={cls("nw-hero-row", i === 0 && "is-first")}>
                   <span className="nw-date">
@@ -432,9 +440,9 @@ function Stats({ p, pad, vis }: Common) {
   if (items.length === 0) return null;
   return (
     <section data-th={regOf(p.register, undefined)} className={cls("nw-stats", pad, vis)}>
-      <div className="nw-stats-in">
+      <div className="nw-stats-in" data-el-root>
         {items.map((t, i) => (
-          <div key={i} className="nw-stat">
+          <div key={i} className="nw-stat" data-el={`items.${i}`}>
             <span className="nw-stat-icon">
               <Icon name={str(t.icon)} size={18} />
             </span>
@@ -453,14 +461,14 @@ function Story({ p, metadata, pad, vis }: Common) {
   const paras = lines(p.paragraphs);
   return (
     <Sec id="story" p={p} glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--7-5">
-        <div className="nw-stack nw-stack--lg">
+      <div className="nw-wrap nw-cols nw-cols--7-5" data-el-root>
+        <div className="nw-stack nw-stack--lg" data-el-group>
           <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
-          <h2 className="nw-display nw-display--xl nw-break">
+          <h2 className="nw-display nw-display--xl nw-break" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
           {paras.length > 0 && (
-            <ol className="nw-numbered">
+            <ol className="nw-numbered" data-el="paragraphs">
               {paras.map((t, i) => (
                 <li key={i}>
                   <span className="nw-display nw-outline">{two(i)}</span>
@@ -469,15 +477,15 @@ function Story({ p, metadata, pad, vis }: Common) {
               ))}
             </ol>
           )}
-          <div className="nw-actions">
-            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow el="buttonLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" el="secondaryLabel" />
           </div>
         </div>
-        <div className="nw-stack nw-sticky">
-          <Photo src={img(p.image)} alt={str(p.alt)} label="Photo · your room, your people" className="nw-photo--tall" />
+        <div className="nw-stack nw-sticky" data-el-group>
+          <Photo src={img(p.image)} alt={str(p.alt)} label="Photo · your room, your people" className="nw-photo--tall" el="image" />
           {str(p.quote) && (
-            <blockquote className="nw-quote">
+            <blockquote className="nw-quote" data-el="quote">
               <em>“{str(p.quote)}”</em>
               {str(p.quoteBy) && <span>{str(p.quoteBy)}</span>}
             </blockquote>
@@ -494,22 +502,22 @@ function Groups({ p, metadata, pad, vis }: Common) {
   const rows = live.length ? live : own;
   return (
     <Sec id="circles" p={p} glow="tr" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7">
-        <div className="nw-stack nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--5-7" data-el-root>
+        <div className="nw-stack nw-sticky" data-el-group>
           <Head p={p} size="md" />
           {(str(p.featureName) || img(p.image)) && (
-            <Photo src={img(p.image)} alt={str(p.alt)} className="nw-photo--feature">
+            <Photo src={img(p.image)} alt={str(p.alt)} className="nw-photo--feature" el="image">
               <span className="nw-feature">
                 <span>
                   {str(p.featureLabel) && <small>{str(p.featureLabel)}</small>}
                   <b className="nw-display">{str(p.featureName)}</b>
                 </span>
-                <Btn label={str(p.featureButtonLabel)} href={str(p.featureButtonHref)} metadata={metadata} size="sm" />
+                <Btn label={str(p.featureButtonLabel)} href={str(p.featureButtonHref)} metadata={metadata} size="sm" el="featureButtonLabel" />
               </span>
             </Photo>
           )}
         </div>
-        <ol className="nw-rule-list">
+        <ol className="nw-rule-list" data-el="rows">
           {rows.length === 0 && (
             <li>
               <Empty what="group" />
@@ -561,10 +569,10 @@ function CalendarBlock({ p, metadata, now = new Date(), pad, vis }: Common) {
   const perDay = WEEK.map((d) => rows.filter((r) => r.dow.slice(0, 3).toLowerCase() === d.toLowerCase()).length);
   return (
     <Sec id="events" p={p} glow="bl" pad={pad} vis={vis}>
-      <div className="nw-wrap">
-        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow />} />
+      <div className="nw-wrap" data-el-root>
+        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow el="buttonLabel" />} />
         {perDay.some(Boolean) && (
-          <div className="nw-week" aria-hidden="true">
+          <div className="nw-week" aria-hidden="true" data-el="week">
             {WEEK.map((d, i) => (
               <span key={d} className={cls(perDay[i] > 0 && "is-on")}>
                 <small>{d}</small>
@@ -577,7 +585,7 @@ function CalendarBlock({ p, metadata, now = new Date(), pad, vis }: Common) {
             ))}
           </div>
         )}
-        <ol className="nw-dates">
+        <ol className="nw-dates" data-el="rows">
           {rows.length === 0 && (
             <li>
               <Empty what="event" />
@@ -618,12 +626,12 @@ function FirstVisit({ p, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.title) || str(r.body));
   return (
     <Sec id="firstnight" p={p} glow="br" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7 nw-cols--center">
-        <div className="nw-stack">
+      <div className="nw-wrap nw-cols nw-cols--5-7 nw-cols--center" data-el-root>
+        <div className="nw-stack" data-el-group>
           <Head p={p} size="md" />
-          {str(p.note) && <p className="nw-note">{str(p.note)}</p>}
+          {str(p.note) && <p className="nw-note" data-el="note">{str(p.note)}</p>}
         </div>
-        <ol className="nw-stepper">
+        <ol className="nw-stepper" data-el="rows">
           {rows.map((r, i) => (
             <li key={i} className={cls(i === 0 && "is-first")}>
               <span className="nw-display nw-step-dot">{two(i)}</span>
@@ -646,22 +654,22 @@ function Reviews({ p, metadata, pad, vis }: Common) {
     : arr(p.rows).map((r) => ({ quote: str(r.quote), who: str(r.who), what: str(r.what) })).filter((r) => r.quote);
   return (
     <Sec id="reviews" p={p} auto="day" glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap">
+      <div className="nw-wrap" data-el-root>
         <Head
           p={p}
           action={
             str(p.proof) ? (
-              <span className="nw-head-proof">
+              <span className="nw-head-proof" data-el="proof">
                 <Stars />
                 {str(p.proof)}
               </span>
             ) : undefined
           }
         />
-        <div className="nw-reviews">
+        <div className="nw-reviews" data-el-group>
           {rows.length === 0 && <Empty what="review" />}
           {rows.map((r, i) => (
-            <figure key={i} className={cls("nw-review", i === 0 && "is-first")}>
+            <figure key={i} className={cls("nw-review", i === 0 && "is-first")} data-el={`rows.${i}`}>
               <Stars />
               <blockquote className={cls(i === 0 && "nw-display")}>“{r.quote}”</blockquote>
               <figcaption>
@@ -695,11 +703,11 @@ function Wall({ p, metadata, pad, vis }: Common) {
   const href = wall ? wall.href : "~/community";
   return (
     <Sec id="wall" p={p} glow="br" pad={pad} vis={vis}>
-      <div className="nw-wrap">
-        <Head p={p} action={href && str(p.buttonLabel) ? <Btn label={str(p.buttonLabel)} href={href} kind="ghost" metadata={metadata} /> : undefined} />
-        <div className="nw-reviews nw-wall">
+      <div className="nw-wrap" data-el-root>
+        <Head p={p} action={href && str(p.buttonLabel) ? <Btn label={str(p.buttonLabel)} href={href} kind="ghost" metadata={metadata} el="buttonLabel" /> : undefined} />
+        <div className="nw-reviews nw-wall" data-el-group>
           {rows.map((r, i) => (
-            <article key={r.id} className={cls("nw-review", "nw-wall-post", i === 0 && "is-first")}>
+            <article key={r.id} className={cls("nw-review", "nw-wall-post", i === 0 && "is-first")} data-el={`rows.${i}`}>
               <header className="nw-wall-who">
                 <span className="nw-wall-face" aria-hidden="true">
                   {r.name.trim().charAt(0).toUpperCase() || "·"}
@@ -729,15 +737,15 @@ function Team({ p, metadata, pad, vis }: Common) {
   const rows = live.length ? live : own;
   return (
     <Sec id="team" p={p} glow="br" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--4-8">
-        <div className="nw-stack nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--4-8" data-el-root>
+        <div className="nw-stack nw-sticky" data-el-group>
           <Head p={p} size="md" />
-          {str(p.note) && <p className="nw-note nw-note--sm">{str(p.note)}</p>}
+          {str(p.note) && <p className="nw-note nw-note--sm" data-el="note">{str(p.note)}</p>}
         </div>
-        <div className="nw-team">
+        <div className="nw-team" data-el-group>
           {rows.length === 0 && <Empty what="person" />}
           {rows.map((t, i) => (
-            <figure key={i} className="nw-person">
+            <figure key={i} className="nw-person" data-el={`rows.${i}`}>
               <Photo src={img(t.image)} alt={str(t.alt)} className="nw-photo--person" />
               <figcaption>
                 {str(t.href) ? (
@@ -762,12 +770,12 @@ function Offers({ p, metadata, pad, vis, id = "services", live }: Common & { id?
   const rows = live && live.length ? live : own;
   return (
     <Sec id={id} p={p} glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap">
-        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow />} />
-        <div className="nw-grid">
+      <div className="nw-wrap" data-el-root>
+        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow el="buttonLabel" />} />
+        <div className="nw-grid" data-el-group>
           {rows.length === 0 && <Empty what="way in" />}
           {rows.map((s, i) => (
-            <Tap key={i} to={hrefOf(str(s.href), metadata)} className="nw-card nw-offer">
+            <Tap key={i} to={hrefOf(str(s.href), metadata)} className="nw-card nw-offer" el={`rows.${i}`}>
               {img(s.image) ? <Photo src={img(s.image)} alt={str(s.alt)} className="nw-photo--offer" /> : <Icon name={str(s.icon) || "users"} tile />}
               <span className="nw-offer-top">
                 <small>{str(s.meta)}</small>
@@ -803,12 +811,12 @@ function Plans({ p, metadata, pad, vis }: Common) {
   const rows = live && live.rows.length ? liveRows(live.rows) : own;
   return (
     <Sec id="plans" p={p} glow="tr" pad={pad} vis={vis}>
-      <div className="nw-wrap">
-        <Head p={p} action={str(p.aside) ? <span className="nw-head-aside">{str(p.aside)}</span> : undefined} />
-        <div className="nw-plans">
+      <div className="nw-wrap" data-el-root>
+        <Head p={p} action={str(p.aside) ? <span className="nw-head-aside" data-el="aside">{str(p.aside)}</span> : undefined} />
+        <div className="nw-plans" data-el-group>
           {rows.length === 0 && <Empty what="plan" />}
           {rows.map((r, i) => (
-            <article key={i} className={cls("nw-card nw-plan", r.featured === true && "is-featured")}>
+            <article key={i} className={cls("nw-card nw-plan", r.featured === true && "is-featured")} data-el={`rows.${i}`}>
               {r.featured === true && (
                 <span className="nw-badge">
                   <i aria-hidden="true" />
@@ -828,7 +836,7 @@ function Plans({ p, metadata, pad, vis }: Common) {
             </article>
           ))}
         </div>
-        {str(p.note) && <p className="nw-fine">{str(p.note)}</p>}
+        {str(p.note) && <p className="nw-fine" data-el="note">{str(p.note)}</p>}
       </div>
     </Sec>
   );
@@ -838,14 +846,14 @@ function Openings({ p, metadata, now = new Date(), pad, vis }: Common) {
   const rows = dated(p, metadata, now, 4);
   return (
     <Sec id="booking" p={p} glow="bl" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--center">
-        <div className="nw-stack">
+      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--center" data-el-root>
+        <div className="nw-stack" data-el-group>
           <Head p={p} size="md" />
-          <div className="nw-actions">
-            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow el="buttonLabel" />
           </div>
         </div>
-        <div className="nw-card nw-slots">
+        <div className="nw-card nw-slots" data-el="rows">
           {rows.length === 0 && <Empty what="open time" />}
           {rows.map((o, i) => (
             <Tap key={i} to={o.href} className={cls("nw-slot", i === 0 && "is-first")}>
@@ -870,12 +878,12 @@ function Gallery({ p, pad, vis }: Common) {
   const pics = arr(p.images).map((g) => ({ src: img(g.image), alt: str(g.alt) })).filter((g) => g.src);
   return (
     <Sec id="gallery" p={p} glow="br" pad={pad} vis={vis}>
-      <div className="nw-wrap">
+      <div className="nw-wrap" data-el-root>
         <Head p={p} />
-        <div className="nw-gallery">
+        <div className="nw-gallery" data-el-group>
           {pics.length === 0 && <Empty what="photo" />}
           {pics.map((g, i) => (
-            <Photo key={i} src={g.src} alt={g.alt} className={cls("nw-photo--tile", i === 0 && "is-first")} />
+            <Photo key={i} src={g.src} alt={g.alt} className={cls("nw-photo--tile", i === 0 && "is-first")} el={`images.${i}`} />
           ))}
         </div>
       </div>
@@ -890,12 +898,12 @@ function Posts({ p, metadata, pad, vis }: Common) {
   const rows = live && live.rows.length ? liveRows(live.rows) : own;
   return (
     <Sec id="posts" p={p} glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap">
-        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow />} />
-        <div className="nw-posts">
+      <div className="nw-wrap" data-el-root>
+        <Head p={p} action={<Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} kind="secondary" arrow el="buttonLabel" />} />
+        <div className="nw-posts" data-el-group>
           {rows.length === 0 && <Empty what="post" />}
           {rows.map((r, i) => (
-            <Tap key={i} to={hrefOf(str(r.href), metadata)} className="nw-post">
+            <Tap key={i} to={hrefOf(str(r.href), metadata)} className="nw-post" el={`rows.${i}`}>
               <small>{str(r.kind)}</small>
               <h3>{str(r.title)}</h3>
               {str(r.meta) && <span>{str(r.meta)}</span>}
@@ -912,12 +920,12 @@ function Process({ p, pad, vis }: Common) {
   return (
     <Sec id="process" p={p} glow="none" className="nw-sec--stripes" pad={pad} vis={vis}>
       <i className="nw-orb nw-orb--b" aria-hidden="true" />
-      <div className="nw-wrap">
+      <div className="nw-wrap" data-el-root>
         <Head p={p} />
         <div className="nw-track" aria-hidden="true">
           <i />
         </div>
-        <ol className="nw-process">
+        <ol className="nw-process" data-el="rows">
           {rows.map((r, i) => (
             <li key={i} className={cls(i === 0 && "is-first")}>
               <i className="nw-process-dot" aria-hidden="true" />
@@ -947,11 +955,11 @@ function Where({ p, metadata, pad, vis }: Common) {
   ].filter(([, t]) => t);
   return (
     <Sec id="locations" p={p} glow="bl" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--center">
-        <div className="nw-stack">
+      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--center" data-el-root>
+        <div className="nw-stack" data-el-group>
           <Head p={p} size="md" />
           {facts.length > 0 && (
-            <div className="nw-facts">
+            <div className="nw-facts" data-el="address">
               {facts.map(([ic, t]) => (
                 <span key={ic}>
                   <Icon name={ic} size={18} />
@@ -961,7 +969,7 @@ function Where({ p, metadata, pad, vis }: Common) {
             </div>
           )}
           {hours.length > 0 && (
-            <dl className="nw-hours">
+            <dl className="nw-hours" data-el="hours">
               {hours.map((h, i) => (
                 <div key={i}>
                   <dt>{str(h.day)}</dt>
@@ -971,14 +979,14 @@ function Where({ p, metadata, pad, vis }: Common) {
             </dl>
           )}
           {hoods.length > 0 && (
-            <div className="nw-pills">
+            <div className="nw-pills" data-el="areas">
               {hoods.map((n) => (
                 <span key={n}>{n}</span>
               ))}
             </div>
           )}
         </div>
-        <Photo src={img(p.image)} alt={str(p.alt)} label={str(p.mapLabel) || "Map · where we meet"} className="nw-photo--map">
+        <Photo src={img(p.image)} alt={str(p.alt)} label={str(p.mapLabel) || "Map · where we meet"} className="nw-photo--map" el="image">
           {!img(p.image) && (
             <>
               <i className="nw-mapgrid" aria-hidden="true" />
@@ -995,9 +1003,9 @@ function Ask({ p, metadata, pad, vis }: Common) {
   const slug = (metadata?.links as SiteLinkMap | undefined)?.slug ?? null;
   return (
     <Sec id="forms" p={p} glow="tr" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--end">
+      <div className="nw-wrap nw-cols nw-cols--6-6 nw-cols--end" data-el-root>
         <Head p={p} size="md" />
-        <div className="nw-card nw-form-card">
+        <div className="nw-card nw-form-card" data-el="form">
           <NewWorldContactForm slug={slug} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />
         </div>
       </div>
@@ -1009,14 +1017,14 @@ function Letter({ p, metadata, pad, vis }: Common) {
   const slug = (metadata?.links as SiteLinkMap | undefined)?.slug ?? null;
   return (
     <Sec id="letter" p={p} glow="bl" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-center">
+      <div className="nw-wrap nw-center" data-el-root>
         <Eyebrow label={str(p.eyebrow)} />
         {str(p.title) && (
-          <h2 className="nw-display nw-display--md">
+          <h2 className="nw-display nw-display--md" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
         )}
-        {str(p.lede) && <p className="nw-lede">{str(p.lede)}</p>}
+        {str(p.lede) && <p className="nw-lede" data-el="lede">{str(p.lede)}</p>}
         <NewWorldLetterForm slug={slug} placeholder={str(p.placeholder)} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />
       </div>
     </Sec>
@@ -1036,11 +1044,11 @@ function Faq({ p, pad, vis, metadata }: Common) {
   const hoods = lines(p.areas);
   return (
     <Sec id="faq" p={p} auto="day" glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--6-6">
-        <div className="nw-stack nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--6-6" data-el-root>
+        <div className="nw-stack nw-sticky" data-el-group>
           <Head p={p} size="md" />
           {facts.length > 0 && (
-            <div className="nw-facts">
+            <div className="nw-facts" data-el="phone">
               {facts.map(([ic, t]) => (
                 <span key={ic}>
                   <Icon name={ic} size={18} />
@@ -1050,7 +1058,7 @@ function Faq({ p, pad, vis, metadata }: Common) {
             </div>
           )}
           {hoods.length > 0 && (
-            <div className="nw-stack nw-stack--sm nw-ruled">
+            <div className="nw-stack nw-stack--sm nw-ruled" data-el="areas">
               {str(p.areasLabel) && <small className="nw-mono">{str(p.areasLabel)}</small>}
               <div className="nw-pills">
                 {hoods.map((n) => (
@@ -1060,10 +1068,10 @@ function Faq({ p, pad, vis, metadata }: Common) {
             </div>
           )}
         </div>
-        <div className="nw-faq">
+        <div className="nw-faq" data-el-group>
           {rows.length === 0 && <Empty what="question" />}
           {rows.map((r, i) => (
-            <details key={i} className="nw-faq-item" open={i === 0}>
+            <details key={i} className="nw-faq-item" open={i === 0} data-el={`rows.${i}`}>
               <summary>
                 <span>{r.q}</span>
                 <i aria-hidden="true" />
@@ -1081,16 +1089,16 @@ function Tools({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.title));
   return (
     <Sec id="business" p={p} glow="bl" className="nw-sec--wash" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7">
-        <div className="nw-stack nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--5-7" data-el-root>
+        <div className="nw-stack nw-sticky" data-el-group>
           <Head p={p} size="md" />
-          <div className="nw-actions">
-            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow el="buttonLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" el="secondaryLabel" />
           </div>
-          {str(p.note) && <p className="nw-note nw-note--sm">{str(p.note)}</p>}
+          {str(p.note) && <p className="nw-note nw-note--sm" data-el="note">{str(p.note)}</p>}
         </div>
-        <ol className="nw-rule-list">
+        <ol className="nw-rule-list" data-el="rows">
           {rows.map((r, i) => (
             <li key={i} className="nw-tool">
               <Icon name={str(r.icon) || "check"} tile size={15} />
@@ -1112,16 +1120,16 @@ function Closer({ p, metadata, pad, vis }: Common) {
     <section data-th={regOf(p.register, "night")} className={cls("nw-closer", pad, vis)}>
       <i className="nw-orb nw-orb--a" aria-hidden="true" />
       <i className="nw-orb nw-orb--c" aria-hidden="true" />
-      <div className="nw-wrap nw-center">
-        {str(p.aside) && <p className="nw-display nw-closer-aside"><em>{str(p.aside)}</em></p>}
-        <h2 className="nw-display nw-lit nw-break">
+      <div className="nw-wrap nw-center" data-el-root>
+        {str(p.aside) && <p className="nw-display nw-closer-aside" data-el="aside"><em>{str(p.aside)}</em></p>}
+        <h2 className="nw-display nw-lit nw-break" data-el="title">
           <InlineText text={str(p.title)} />
         </h2>
-        <div className="nw-actions nw-actions--center">
-          <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow />
-          <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="secondary" size="lg" />
+        <div className="nw-actions nw-actions--center" data-el-group>
+          <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow el="primaryLabel" />
+          <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="secondary" size="lg" el="secondaryLabel" />
         </div>
-        {str(p.note) && <Eyebrow label={str(p.note)} />}
+        {str(p.note) && <Eyebrow label={str(p.note)} el="note" />}
       </div>
     </section>
   );
@@ -1134,12 +1142,12 @@ function PageHead({ p, metadata, pad, vis }: Common) {
   return (
     <section data-th={regOf(p.register, undefined)} className={cls("nw-pagehead", pad, vis)}>
       <i className="nw-orb nw-orb--a" aria-hidden="true" />
-      <div className="nw-wrap nw-stack nw-stack--lg">
+      <div className="nw-wrap nw-stack nw-stack--lg" data-el-root>
         <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
-        <PageTitle metadata={metadata} className="nw-display nw-display--page nw-lit">
+        <PageTitle metadata={metadata} className="nw-display nw-display--page nw-lit" el="title">
           <InlineText text={str(p.title)} />
         </PageTitle>
-        {str(p.lede) && <p className="nw-hero-lead">{str(p.lede)}</p>}
+        {str(p.lede) && <p className="nw-hero-lead" data-el="lede">{str(p.lede)}</p>}
       </div>
     </section>
   );
@@ -1149,17 +1157,17 @@ function PageHead({ p, metadata, pad, vis }: Common) {
 function WayRows({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.name));
   return (
-    <Sec id="ways-in" p={p} glow="none" className="nw-ways" pad={pad} vis={vis}>
+    <Sec id="ways-in" p={p} glow="none" className="nw-ways" pad={pad} vis={vis} root>
       {rows.length === 0 && (
         <div className="nw-wrap">
           <Empty what="way in" />
         </div>
       )}
       {rows.map((r, i) => (
-        <div key={i} className={cls("nw-way", i % 2 === 1 && "is-flipped")}>
+        <div key={i} className={cls("nw-way", i % 2 === 1 && "is-flipped")} data-el={`rows.${i}`}>
           <div className="nw-wrap nw-way-in">
             <Photo src={img(r.image)} alt={str(r.alt)} label={`Photo · ${str(r.name)} · a real night`} className="nw-way-photo" />
-            <div className="nw-stack nw-way-copy">
+            <div className="nw-stack nw-way-copy" data-el-group>
               <div className="nw-way-top">
                 <Icon name={str(r.icon) || ICON_NAMES[i % 4]!} tile />
                 <Eyebrow index={two(i)} label={str(r.tags)} />
@@ -1178,9 +1186,9 @@ function WayRows({ p, metadata, pad, vis }: Common) {
                   </div>
                 </dl>
               )}
-              <div className="nw-actions">
-                <Btn label={str(r.buttonLabel) || str(p.buttonLabel)} href={str(r.href) || str(p.buttonHref)} metadata={metadata} arrow />
-                <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" />
+              <div className="nw-actions" data-el-group>
+                <Btn el="buttonLabel" label={str(r.buttonLabel) || str(p.buttonLabel)} href={str(r.href) || str(p.buttonHref)} metadata={metadata} arrow />
+                <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="ghost" el="secondaryLabel" />
               </div>
             </div>
           </div>
@@ -1195,11 +1203,11 @@ function Always({ p, pad, vis }: Common) {
   const items = lines(p.items);
   return (
     <Sec id="always" p={p} glow="top" className="nw-always" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7">
-        <div className="nw-stack">
+      <div className="nw-wrap nw-cols nw-cols--5-7" data-el-root>
+        <div className="nw-stack" data-el-group>
           <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
           {str(p.title) && (
-            <h2 className="nw-display nw-display--md">
+            <h2 className="nw-display nw-display--md" data-el="title">
               <InlineText text={str(p.title)} />
             </h2>
           )}
@@ -1207,7 +1215,7 @@ function Always({ p, pad, vis }: Common) {
         {items.length === 0 ? (
           <Empty what="promise" />
         ) : (
-          <ul className="nw-ticks">
+          <ul className="nw-ticks" data-el="items">
             {items.map((t, i) => (
               <li key={i}>
                 <Check size={18} strokeWidth={2} aria-hidden="true" />
@@ -1228,15 +1236,15 @@ function AboutHero({ p, metadata, pad, vis }: Common) {
     <section data-th={regOf(p.register, undefined)} className={cls("nw-hero nw-about-hero", pad, vis)}>
       <div className="nw-hero-sky" aria-hidden="true" />
       <i className="nw-orb nw-orb--a" aria-hidden="true" />
-      <div className="nw-hero-in">
-        <div className="nw-hero-copy">
+      <div className="nw-hero-in" data-el-root>
+        <div className="nw-hero-copy" data-el-group>
           <Eyebrow label={str(p.eyebrow)} />
-          <PageTitle metadata={metadata} className="nw-display nw-lit nw-break">
+          <PageTitle metadata={metadata} className="nw-display nw-lit nw-break" el="title">
             <InlineText text={str(p.title)} />
           </PageTitle>
-          {str(p.lead) && <p className="nw-hero-lead">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="nw-hero-lead" data-el="lead">{str(p.lead)}</p>}
           {chips.length > 0 && (
-            <div className="nw-chips">
+            <div className="nw-chips" data-el="chips">
               {chips.map((c, i) => (
                 <span key={i}>
                   <Icon name={str(c.icon) || "check"} size={14} />
@@ -1245,14 +1253,14 @@ function AboutHero({ p, metadata, pad, vis }: Common) {
               ))}
             </div>
           )}
-          <div className="nw-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="secondary" size="lg" />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} size="lg" arrow el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} metadata={metadata} kind="secondary" size="lg" el="secondaryLabel" />
           </div>
         </div>
-        <div className="nw-hero-art">
-          <div className="nw-frame-glow">
-            <Photo src={img(p.image)} alt={str(p.alt)} label={`Portrait · ${str(p.name) || "you"}`} className="nw-photo--portrait">
+        <div className="nw-hero-art" data-el-group>
+          <div className="nw-frame-glow" data-el-group>
+            <Photo src={img(p.image)} alt={str(p.alt)} label={`Portrait · ${str(p.name) || "you"}`} className="nw-photo--portrait" el="image">
               {str(p.name) && (
                 <figcaption className="nw-glass nw-namecard">
                   <span>
@@ -1275,19 +1283,19 @@ function LongStory({ p, pad, vis }: Common) {
   const paras = lines(p.paragraphs);
   return (
     <Sec id="story" p={p} glow="br" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7">
-        <div className="nw-stack nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--5-7" data-el-root>
+        <div className="nw-stack nw-sticky" data-el-group>
           <Eyebrow index={str(p.index)} label={str(p.eyebrow)} />
           {str(p.title) && (
-            <h2 className="nw-display nw-display--md nw-break">
+            <h2 className="nw-display nw-display--md nw-break" data-el="title">
               <InlineText text={str(p.title)} />
             </h2>
           )}
         </div>
-        <div className="nw-prose">
+        <div className="nw-prose" data-el-group>
           {paras.length === 0 && <Empty what="story" />}
           {paras.map((t, i) => (
-            <p key={i}>{t}</p>
+            <p key={i} data-el={`paragraphs.${i}`}>{t}</p>
           ))}
         </div>
       </div>
@@ -1300,18 +1308,18 @@ function QuoteBand({ p, pad, vis }: Common) {
   if (!str(p.quote)) return null;
   return (
     <Sec id="words" p={p} glow="top" className="nw-quoteband" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-center">
+      <div className="nw-wrap nw-center" data-el-root>
         {str(p.label) && (
-          <span className="nw-rule-label">
+          <span className="nw-rule-label" data-el="label">
             <i aria-hidden="true" />
             {str(p.label)}
             <i aria-hidden="true" />
           </span>
         )}
-        <blockquote className="nw-display nw-lit">
+        <blockquote className="nw-display nw-lit" data-el="quote">
           <InlineText text={str(p.quote)} />
         </blockquote>
-        {str(p.by) && <span className="nw-mono">{str(p.by)}</span>}
+        {str(p.by) && <span className="nw-mono" data-el="by">{str(p.by)}</span>}
       </div>
     </Sec>
   );
@@ -1322,12 +1330,12 @@ function Promises({ p, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.title));
   return (
     <Sec id="promises" p={p} glow="tl" pad={pad} vis={vis}>
-      <div className="nw-wrap">
+      <div className="nw-wrap" data-el-root>
         <Head p={p} />
-        <div className="nw-promises">
+        <div className="nw-promises" data-el-group>
           {rows.length === 0 && <Empty what="promise" />}
           {rows.map((r, i) => (
-            <article key={i}>
+            <article key={i} data-el={`rows.${i}`}>
               <span className="nw-promise-top">
                 <Icon name={str(r.icon) || "check"} tile />
                 <small>{two(i)}</small>
@@ -1352,15 +1360,15 @@ function Book({ p, metadata, now = new Date(), pad, vis }: Common) {
   if (bagOf(metadata)?.booking?.enabled === false && ways.length === 0 && next.length === 0) return null;
   return (
     <Sec id="book" p={p} glow="tr" className="nw-book" pad={pad} vis={vis}>
-      <div className="nw-wrap nw-cols nw-cols--5-7">
-        <div className="nw-stack nw-stack--lg nw-sticky">
+      <div className="nw-wrap nw-cols nw-cols--5-7" data-el-root>
+        <div className="nw-stack nw-stack--lg nw-sticky" data-el-group>
           <Eyebrow label={str(p.eyebrow)} />
-          <PageTitle metadata={metadata} className="nw-display nw-display--lg nw-lit nw-break">
+          <PageTitle metadata={metadata} className="nw-display nw-display--lg nw-lit nw-break" el="title">
             <InlineText text={str(p.title)} />
           </PageTitle>
-          {str(p.lede) && <p className="nw-lede">{str(p.lede)}</p>}
+          {str(p.lede) && <p className="nw-lede" data-el="lede">{str(p.lede)}</p>}
           {facts.length > 0 && (
-            <div className="nw-card nw-summary">
+            <div className="nw-card nw-summary" data-el="facts">
               {str(p.summaryLabel) && <small className="nw-mono">{str(p.summaryLabel)}</small>}
               <dl>
                 {facts.map((f, i) => (
@@ -1373,8 +1381,8 @@ function Book({ p, metadata, now = new Date(), pad, vis }: Common) {
             </div>
           )}
         </div>
-        <div className="nw-card nw-book-card">
-          <div className="nw-stack">
+        <div className="nw-card nw-book-card" data-el="ways">
+          <div className="nw-stack" data-el-group>
             {str(p.waysLabel) && <small className="nw-mono">{str(p.waysLabel)}</small>}
             {ways.length === 0 && <Empty what="way in" />}
             <div className="nw-choices">
@@ -1393,7 +1401,7 @@ function Book({ p, metadata, now = new Date(), pad, vis }: Common) {
             </div>
           </div>
           {str(p.timesLabel) && (
-            <div className="nw-stack">
+            <div className="nw-stack" data-el-group>
               <small className="nw-mono">{str(p.timesLabel)}</small>
               {next.length === 0 && <Empty what="open time" />}
               <div className="nw-slots nw-slots--flat">
@@ -1415,7 +1423,7 @@ function Book({ p, metadata, now = new Date(), pad, vis }: Common) {
           )}
           <div className="nw-book-foot">
             {str(p.note) && <span className="nw-form-note">{str(p.note)}</span>}
-            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow />
+            <Btn label={str(p.buttonLabel)} href={str(p.buttonHref)} metadata={metadata} arrow el="buttonLabel" />
           </div>
         </div>
       </div>

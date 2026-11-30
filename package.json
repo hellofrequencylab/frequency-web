@@ -112,6 +112,7 @@
     "ledger:compact": "node scripts/ledger.mjs compact",
     "check:backlog": "node scripts/check-backlog.mjs",
     "check:one-list": "node scripts/check-one-list.mjs",
+    "check:element-names": "node scripts/check-element-names.mjs",
     "check:adr": "node scripts/check-adr.mjs",
     "check:id-collisions": "node scripts/check-id-collisions.mjs",
     "check:shipped-ids": "node scripts/check-shipped-ids.mjs",
