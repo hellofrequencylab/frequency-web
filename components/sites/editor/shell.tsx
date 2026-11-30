@@ -819,6 +819,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     onAdd={(theme, label, from) => changeDrafts(addThemeDraft(draft, theme, label, from), 'New theme draft', 'Theme draft added')}
     onRename={(id, label) => changeDrafts(renameThemeDraft(draft, id, label), 'Theme draft name', 'Draft renamed')}
     onRemove={(id) => changeDrafts(removeThemeDraft(draft, id, liveDraftId), 'Removed theme draft', 'Draft removed')} />
+  const legacyLookKeys = (Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).filter((key) => !(hasNewDials(themeUi.dials) && themeUi.dials.some((d) => d.id === key)))
   const fqThemeTab = <>
     {draftsPanel}
     <div className="cap">Theme</div>
@@ -835,7 +836,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     </div>
     <div className="cap">Type</div>
     <div className="row on" role="note"><span className="ic type-aa" aria-hidden>Aa</span><span className="t">{themeFonts}{bodyFont && bodyFont !== themeFonts ? ` + ${bodyFont}` : ''}<small>Comes with the {WEBSITE_THEME_LABEL[draft.theme]} theme</small></span></div>
-    <div className="cap">Style</div>{(Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).map((key) => <div key={key} className="fld"><span className="l">{LOOK_LABEL[key]}</span><div className="seg wrap" role="group" aria-label={LOOK_LABEL[key]}>{SITE_LOOK_OPTIONS[key].map((o) => <button type="button" key={o.id} className={on(siteLook(lookStyle)[key] === o.id).trim() || undefined} aria-pressed={siteLook(lookStyle)[key] === o.id} onClick={() => { const stored = o.id === THEME_LOOK[lookStyle.theme][key] ? null : o.id; setLook(key, stored) }}>{o.label}</button>)}</div></div>)}
+    {/* LIVE-2616: a theme with dials draws corners, spacing, header and footer in Advanced below (the same look keys), so an
+        older Style row only shows for a key the theme's dials leave out; two sets of the same buttons read as two different settings. */}
+    {legacyLookKeys.length > 0 && <><div className="cap">Style</div>{legacyLookKeys.map((key) => <div key={key} className="fld"><span className="l">{LOOK_LABEL[key]}</span><div className="seg wrap" role="group" aria-label={LOOK_LABEL[key]}>{SITE_LOOK_OPTIONS[key].map((o) => <button type="button" key={o.id} className={on(siteLook(lookStyle)[key] === o.id).trim() || undefined} aria-pressed={siteLook(lookStyle)[key] === o.id} onClick={() => { const stored = o.id === THEME_LOOK[lookStyle.theme][key] ? null : o.id; setLook(key, stored) }}>{o.label}</button>)}</div></div>)}</>}
     {styleError && <p role="alert" className="note err">{styleError}</p>}
     {themeControls}
     {tokenRequest}

@@ -226,7 +226,7 @@ function FieldControl({
                       },
                     })
                   }
-                  className="flex min-h-[44px] flex-1 items-center justify-between rounded-control border border-border bg-surface px-3 text-left text-body-sm text-text hover:bg-surface-elevated"
+                  className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between rounded-control border border-border bg-surface px-3 text-left text-body-sm text-text hover:bg-surface-elevated"
                 >
                   <span className="truncate">{summarize(item, i)}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
