@@ -7,9 +7,10 @@
 export type CalendarAudience = 'team' | 'public'
 
 /**
- * Where the team calendar is being drawn (owner 2026-11-29, "Public / Admin View on space"). On the
- * console the team side of the switch is the console itself, "Team view". On the Space's own Calendar
- * tab an admin gets the same team calendar right there, "Admin view", and the switch never leaves the tab.
+ * Where the team calendar is being drawn (owner 2026-11-29, "Public / Admin View on space"). The team
+ * side of the switch reads "Team view" in both places (SCAN-1398): on the console it is the console
+ * itself; on the Space's own Calendar tab it is the same team calendar right there, and the switch
+ * never leaves the tab.
  */
 export type CalendarHome = 'console' | 'tab'
 
@@ -25,7 +26,7 @@ export function audienceHref(slug: string, audience: CalendarAudience, home: Cal
 
 export function audienceLinks(slug: string, home: CalendarHome = 'console'): AudienceLink[] {
   return [
-    { href: audienceHref(slug, 'team', home), label: home === 'tab' ? 'Admin view' : 'Team view' },
+    { href: audienceHref(slug, 'team', home), label: 'Team view' },
     { href: audienceHref(slug, 'public', home), label: 'Public view' },
   ]
 }

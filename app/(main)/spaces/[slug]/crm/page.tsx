@@ -328,7 +328,7 @@ async function CrmStats({ spaceId }: { spaceId: string }) {
       <StatCard size="sm" label="Open deals" value={metrics.openCount} icon={Briefcase} />
       <StatCard size="sm" label="Open value" value={formatMoney(metrics.openValue)} icon={CircleDollarSign} />
       <StatCard size="sm" label="Won value" value={formatMoney(metrics.wonValue)} icon={Trophy} />
-      <StatCard size="sm" label="Tasks due" value={metrics.tasksDue} icon={ListChecks} />
+      <StatCard size="sm" label="To-dos due" value={metrics.tasksDue} icon={ListChecks} />
     </>
   )
 }

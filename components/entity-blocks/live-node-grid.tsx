@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { isFeatureDataSource } from '@/lib/entity-blocks/block-content'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
 import { resolveNodeRows, setNodeContent } from '@/lib/entity-blocks/node-ops'
+import { nodeContentFor, setNodeDeviceField } from '@/lib/builder/node-device-edit'
+import { BUILDER_DEVICE_WIDTH } from '@/lib/builder/state'
 import type { BlockNode, NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { EntityGrid } from './entity-grid'
 import { BlockStyleFrame, ContentBlockView, hasContent } from './content-block-view'
@@ -13,6 +15,7 @@ import { useSpaceEditMode } from './space-edit-mode'
 import { SpaceCanvasBlock } from './space-canvas/space-canvas-block'
 import { SpaceEditNotice } from './space-edit-notice'
 import { SpacePublishFab } from './space-publish-fab'
+import { renderDeviceVariants } from './device-variants'
 
 // THE LIVE NODE GRID (E0 task 12b, ADR-1838). `LiveProfileGrid` for a node document: same props, same
 // markup, same edit-mode behaviour, but every placement is a NODE read from the node store (ADR-1835), so
@@ -22,6 +25,13 @@ import { SpacePublishFab } from './space-publish-fab'
 //
 // The Space spotlight page and the member's own profile preview pick it behind `render_path_space_profile`;
 // with the switch off `LiveProfileGrid` stays the only grid.
+//
+// PER-DEVICE SETTINGS (PROG-E5D). The builder's device switcher (shown only while SPACE_PAGE_DEVICE_OVERRIDES
+// is on) sets the store's `device`. On tablet or phone every block draws its content for that device
+// (lib/builder/node-device-edit.ts), the page is held to that device's width, and an in-place edit writes that
+// device's setting only. On desktop nothing here changes. An owner who is only LOOKING at their page (not
+// editing, device on desktop) gets what a visitor gets when `deviceSettings` is passed: one copy per device,
+// picked by the screen (components/entity-blocks/device-variants.tsx).
 
 export function LiveNodeGrid({
   nodes,
@@ -30,6 +40,7 @@ export function LiveNodeGrid({
   profilePublished = true,
   hasUnpublishedChanges = false,
   kind = 'space',
+  deviceSettings = false,
 }: {
   /** Every candidate block, pre-rendered server-side (UNSTYLED) and keyed by block TYPE. */
   nodes: Record<string, ReactNode>
@@ -40,6 +51,9 @@ export function LiveNodeGrid({
   hasUnpublishedChanges?: boolean
   /** Whose grid this is: sets the column cap. A member's grid has no Space slug, so it is never edited in place. */
   kind?: 'space' | 'member'
+  /** SPACE_PAGE_DEVICE_OVERRIDES is on (read by the server): an owner looking at the page sees the tablet and
+   *  phone settings the way a visitor does. Off (the default), nothing reads them outside the builder's preview. */
+  deviceSettings?: boolean
 }) {
   const store = useNodeLayout()
   const editMode = useSpaceEditMode()
@@ -58,6 +72,7 @@ export function LiveNodeGrid({
 
   const editable = editMode && !!spaceSlug && !!store?.seeded
   const selectedNid = store?.selectedNid ?? null
+  const device = (store?.seeded && store.device) || 'desktop'
   useEffect(() => {
     if (!editable || !selectedNid || selectedNid === lastScrolledNid.current) return
     lastScrolledNid.current = selectedNid
@@ -68,6 +83,8 @@ export function LiveNodeGrid({
   // two writes in one tick both land: the photo popup commits `image` then `alt`. An empty value clears the key.
   const setField = (nid: string, key: string, value: unknown) => {
     store?.edit((current) => {
+      // Tablet and phone write the device's own settings; desktop writes the node's bag as it always has.
+      if (device !== 'desktop') return setNodeDeviceField(current, nid, device, key, value)
       const bag = { ...(findContent(current, nid) ?? {}) }
       const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
       if (empty) delete bag[key]
@@ -76,7 +93,15 @@ export function LiveNodeGrid({
     })
   }
 
-  const renderBlock = (node: BlockNode): ReactNode => {
+  const renderBlock = (stored: BlockNode): ReactNode => {
+    // What this block draws on the chosen device. On desktop it is the stored node itself.
+    const shown = nodeContentFor(stored, device)
+    const node: BlockNode = shown === (stored.content ?? shown) ? stored : { ...stored, content: shown }
+    if (editable || device !== 'desktop' || !deviceSettings) return drawBlock(node)
+    return renderDeviceVariants(stored, drawBlock)
+  }
+
+  const drawBlock = (node: BlockNode): ReactNode => {
     const { nid, type } = node
     const props = node.content ?? {}
     if (editable) {
@@ -127,7 +152,15 @@ export function LiveNodeGrid({
   return (
     <>
       {editable && <SpaceEditNotice />}
-      <EntityGrid<BlockNode> rows={rows} renderBlock={renderBlock} />
+      {device === 'desktop' ? (
+        <EntityGrid<BlockNode> rows={rows} renderBlock={renderBlock} />
+      ) : (
+        // Keyed by device (and by a Reset to desktop): the in-place editors seed their words once, so the
+        // frame remounts when the words under them change from outside.
+        <div key={`${device}-${store?.previewEpoch ?? 0}`} className="mx-auto w-full" style={{ maxWidth: BUILDER_DEVICE_WIDTH[device] }} data-device-preview={device}>
+          <EntityGrid<BlockNode> rows={rows} renderBlock={renderBlock} />
+        </div>
+      )}
       {(editable || hasUnpublishedChanges) && spaceSlug && (
         <SpacePublishFab
           slug={spaceSlug}

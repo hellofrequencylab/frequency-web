@@ -2,17 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { SpacePlan } from '../plans'
 import { adaptCalendar } from './adapters'
 import { planStats } from './board'
-import { PLAN_LAYOUTS, isPlanView } from './suite-model'
 import type { PlannerPlan } from './types'
 
-// The Plans tab's three layouts (Board, List, Timeline) and the Cancelled column's data.
-
-describe('isPlanView', () => {
-  it('is the layouts that hold every Plan instead of a stretch of time', () => {
-    expect(PLAN_LAYOUTS.every(isPlanView)).toBe(true)
-    expect((['day', 'week', 'month', 'agenda'] as const).some(isPlanView)).toBe(false)
-  })
-})
+// The data the Plans views (now at the Plans place, SCAN-1403) read: the Cancelled column's data.
 
 const stored = (over: Partial<SpacePlan>): SpacePlan => ({
   id: 'p1',

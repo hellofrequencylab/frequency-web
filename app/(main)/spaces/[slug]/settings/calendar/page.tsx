@@ -11,9 +11,13 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { formatEventWhen } from '@/lib/time/zone'
-import type { ManagedEvent } from './space-events-manager'
-import { CalendarDeskPanels, resolveCalendarDesk } from './calendar-desk'
+import { SpaceEventsManager, type ManagedEvent } from './space-events-manager'
+import { SharedPlansPanel } from './shared-plans-panel'
+import { CalendarDoors, type CalendarDoor, type CalendarDoorKey } from './calendar-doors'
 import { SpaceTodosPanel } from './space-todos-panel'
+import { CalendarPlansPanel } from './calendar-plans-panel'
+import { EventShareApprovals } from '@/components/events/event-share-approvals'
+import { listIncomingShareRequestsForSpace } from '@/lib/events/event-share'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
 import { CalendarSuite } from '@/components/calendar-suite/calendar-suite'
 import { consoleBack } from '@/lib/spaces/console-back'
@@ -24,6 +28,12 @@ import { consoleBack } from '@/lib/spaces/console-back'
 // pending co-host requests inline. Gated on the `events` function (universal, editor+). The public
 // Calendar tab stays the view-only surface; THIS one is where a Collective or studio actually runs its
 // calendar. Mirrors the offerings/collaborators pattern: a no-rail Focus surface, gated server-side.
+//
+// ONLY A CALENDAR (SCAN-1397, ADR-1994 "four places"). The four-tab desk under it left: To-dos are on
+// Today and Plans at the Plans place once those land (SCAN-1399, SCAN-1403); until then, and for
+// Shared with you and Manage events for good, each is one door on the line under the calendar that
+// opens its panel in a side drawer (calendar-doors.tsx). A `?plan=` link opens the Plans drawer on
+// that Plan, as the desk's Plans tab did.
 
 export const metadata = { title: 'Calendar' }
 
@@ -37,7 +47,14 @@ export default async function SpaceCalendarConsolePage({
   searchParams: Promise<{ plan?: string | string[]; view?: string | string[]; y?: string | string[]; m?: string | string[]; desk?: string | string[] }>
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
-  const desk = resolveCalendarDesk(firstOf(query.desk), Boolean(firstOf(query.plan)))
+  // An old desk link (`?desk=todos` and the rest) opens that door's drawer; a `?plan=` link opens Plans.
+  const askedDesk = firstOf(query.desk)
+  const initialDoor: CalendarDoorKey | null =
+    askedDesk === 'todos' || askedDesk === 'plans' || askedDesk === 'shared' || askedDesk === 'events'
+      ? askedDesk
+      : firstOf(query.plan)
+        ? 'plans'
+        : null
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -74,6 +91,7 @@ export default async function SpaceCalendarConsolePage({
         now,
       })
   const todos = loaded?.todos ?? []
+  const coHostRequests = featureLocked ? [] : await listIncomingShareRequestsForSpace(space.id)
 
   // The deep-management table below the calendar: duplicate / cancel / delete per event.
   const managedEvents: ManagedEvent[] = (loaded?.ownedRows ?? []).map((ev) => ({
@@ -84,6 +102,58 @@ export default async function SpaceCalendarConsolePage({
     isPast: ev.starts_at < nowIso,
     isCancelled: !!ev.is_cancelled,
   }))
+
+  // One door per job the desk used to hold. Staff looking in without manage rights get the two that
+  // need no team tools: the co-host requests and the events list.
+  const incomingShares = loaded?.incomingShares ?? []
+  const sharedPlans = loaded?.sharedPlans ?? []
+  const sharedCount = coHostRequests.length + (canManage ? incomingShares.length + sharedPlans.length : 0)
+  const plans = loaded?.plans ?? []
+  const doors: CalendarDoor[] = [
+    ...(canManage
+      ? [
+          {
+            key: 'todos' as const,
+            label: 'To-dos',
+            count: todos.filter((t) => t.status === 'open').length,
+            body: <SpaceTodosPanel slug={space.slug} tasks={todos} viewerId={viewerProfileId} />,
+          },
+          {
+            key: 'plans' as const,
+            label: 'Plans',
+            count: plans.length,
+            body: (
+              <CalendarPlansPanel
+                slug={space.slug}
+                spaceId={space.id}
+                plans={plans}
+                playbooks={loaded?.playbooks ?? []}
+                pencilByPlan={loaded?.pencilByPlan ?? {}}
+                initialPlanId={firstOf(query.plan)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(sharedCount || initialDoor === 'shared'
+      ? [
+          {
+            key: 'shared' as const,
+            label: 'Shared with you',
+            count: sharedCount,
+            body: (
+              <>
+                <EventShareApprovals spaceId={space.id} requests={coHostRequests} />
+                {canManage ? <SharedPlansPanel slug={space.slug} incoming={incomingShares} sharedPlans={sharedPlans} /> : null}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(managedEvents.length || initialDoor === 'events'
+      ? [{ key: 'events' as const, label: 'Manage events', count: managedEvents.length, body: <SpaceEventsManager events={managedEvents} /> }]
+      : []),
+  ]
 
   return (
     <ConsoleFocusTemplate
@@ -112,30 +182,7 @@ export default async function SpaceCalendarConsolePage({
             </SuiteFullscreen>
           ) : null}
 
-          <CalendarDeskPanels
-            teamTools={canManage}
-            desk={desk}
-            slug={space.slug}
-            spaceId={space.id}
-            query={Object.fromEntries(
-              (['y', 'm', 'view'] as const).flatMap((k) => {
-                const v = firstOf(query[k])
-                return v ? [[k, v]] : []
-              }),
-            )}
-            todosPanel={desk === 'todos' ? <SpaceTodosPanel slug={space.slug} tasks={todos} viewerId={viewerProfileId} /> : null}
-            openTodos={todos.filter((t) => t.status === 'open').length}
-            shared={{ slug: space.slug, incoming: loaded?.incomingShares ?? [], sharedPlans: loaded?.sharedPlans ?? [] }}
-            plans={{
-              slug: space.slug,
-              spaceId: space.id,
-              plans: loaded?.plans ?? [],
-              playbooks: loaded?.playbooks ?? [],
-              pencilByPlan: loaded?.pencilByPlan ?? {},
-              initialPlanId: firstOf(query.plan),
-            }}
-            events={managedEvents}
-          />
+          <CalendarDoors doors={doors} initial={initialDoor} />
         </div>
       )}
     </ConsoleFocusTemplate>

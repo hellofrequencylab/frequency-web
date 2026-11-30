@@ -35,7 +35,10 @@ import { FeaturesMotion } from './features-motion'
 const scriptJson = (v: unknown) =>
   JSON.stringify(v).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
 
-const JOB_PHOTO_SIZES = '(max-width: 900px) 100vw, 33vw'
+// A phone above 2.5x density asks for two thirds of the viewport, which still lands near 2x (390px at 3x picks
+// the 828w file, not 1200w). Past 2x a photo looks the same on a phone and costs about 40 percent more bytes,
+// and on the slow-phone measure the linked photo is bandwidth-bound, so those bytes are the LCP (SCAN-1265).
+const JOB_PHOTO_SIZES = '(max-width: 900px) and (min-resolution: 2.5dppx) 67vw, (max-width: 900px) 100vw, 33vw'
 function linkedPhotoPreloadScript(): string {
   // One srcset template plus each photo's encoded path, so the script stays near 1 KB instead of nine full
   // srcsets (~1 KB each). The template is checked against every real srcset on the server; if the image

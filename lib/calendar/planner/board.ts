@@ -103,6 +103,8 @@ interface BoardCard {
   /** "3 of 5 to-dos", or "No to-dos yet". */
   tasks: string
   todoCount: number
+  /** To-dos done, of `todoCount`. */
+  todoDone: number
   pct: number
   health: Health
   hold: string
@@ -137,6 +139,7 @@ export function buildBoard(data: PlannerData, today: string, ownSpaceId: string)
           dateCount: s.items.length,
           tasks: s.todos.length ? `${s.done} of ${s.todos.length} to-dos` : 'No to-dos yet',
           todoCount: s.todos.length,
+          todoDone: s.done,
           pct: s.pct,
           health: s.health,
           hold: s.hold,

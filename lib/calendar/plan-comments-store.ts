@@ -1,6 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { log } from '@/lib/log'
+import { mainProfileNames, type ProfileNameRow } from './main-profile-name'
 import type { PlanCommentRow } from './plan-comments'
 import { subjectColumns, type PlanSubject } from './plan-subject'
 
@@ -165,11 +166,18 @@ export async function resolveCommentAuthors(profileIds: readonly string[]): Prom
   const out = new Map<string, string>()
   if (ids.length === 0) return out
   try {
-    const { data } = await (await db()).from('profiles').select('id, display_name').in('id', ids)
-    for (const r of (data ?? []) as { id: string; display_name: string | null }[]) {
-      if (r.display_name) out.set(r.id, r.display_name)
+    // A second profile on the same sign-in prints the person's main name (lib/calendar/main-profile-name.ts).
+    const client = await db()
+    const COLS = 'id, display_name, auth_user_id, created_at'
+    const { data } = await client.from('profiles').select(COLS).in('id', ids)
+    const rows = (data ?? []) as ProfileNameRow[]
+    const auths = [...new Set(rows.map((r) => r.auth_user_id).filter((a): a is string => !!a))]
+    if (auths.length) {
+      const { data: siblings } = await client.from('profiles').select(COLS).in('auth_user_id', auths)
+      const have = new Set(rows.map((r) => r.id))
+      for (const r of (siblings ?? []) as ProfileNameRow[]) if (!have.has(r.id)) rows.push(r)
     }
-    return out
+    return mainProfileNames(ids, rows)
   } catch (err) {
     commentIoFailed('authors', err)
     return out

@@ -6,6 +6,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { ClaimStopForm } from '@/components/hunts/claim-stop-form'
 import { EarlierEdition } from '@/components/hunts/earlier-edition'
 import { FinalePanel } from '@/components/hunts/finale-panel'
+import { RewardPanel } from '@/components/hunts/reward-panel'
 import { HuntFundraising } from '@/components/hunts/hunt-fundraising'
 import { HuntPlayerSafety } from '@/components/hunts/moderation-screens'
 import { TeamPanel } from '@/components/hunts/team-panel'
@@ -19,6 +20,7 @@ import { findEarlierRunId, loadRunRecord, readOldGrants } from '@/lib/hunts/edit
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { projectForPlayer, visitedPins } from '@/lib/hunts/player'
 import { loadRallyFinale } from '@/lib/hunts/rally-finale-store'
+import { loadRunRewards } from '@/lib/hunts/reward-list'
 import { finishRunIfDone } from '@/lib/hunts/run-finish'
 import { loadLockedMysteries, loadPlayerRun, loadPublishedTrail, loadRunCredits, loadVisitedStopPoints, startOrResumeRun } from '@/lib/hunts/run-store'
 import { myTeamPanel } from '@/lib/hunts/team-store'
@@ -58,6 +60,8 @@ export default async function PlayPage({ params, searchParams }: {
   const { hint, team: joinParam } = await searchParams
   const run = hint === undefined ? await startOrResumeRun(trail, profileId) : await loadPlayerRun(trail, profileId)
   const credits = run ? await loadRunCredits(run.runId, profileId) : []
+  // FH-050S: a finished run keeps collecting stops, so it is open for hints and confirming too.
+  const runOpen = run?.state === 'active' || run?.state === 'completed'
   // FH-042S: a Mystery is kind `answer`. Only the kind is read here; the answer never is.
   const mysteryKeys = new Set(trail.graph.missions.filter((m) => m.kind === 'answer').map((m) => m.mission_key))
   const lockedMysteries = run && mysteryKeys.size > 0 ? await loadLockedMysteries(run.runId, profileId, [...mysteryKeys]) : []
@@ -70,7 +74,7 @@ export default async function PlayPage({ params, searchParams }: {
     huntState: trail.huntState,
     revision: trail.revision,
     hints: {
-      enabled: huntSwitchOn('claims') && run?.state === 'active',
+      enabled: huntSwitchOn('claims') && runOpen,
       requestedKey: typeof hint === 'string' ? hint : undefined,
     },
   })
@@ -82,9 +86,12 @@ export default async function PlayPage({ params, searchParams }: {
   // A failed team read leaves the panel on its start door; every team action checks again on the server.
   const team = teamsOpen ? await myTeamPanel(profileId, slug).catch(() => null) : null
   const joinTeamId = typeof joinParam === 'string' && UUID.test(joinParam) ? joinParam : null
-  const canConfirm = huntSwitchOn('claims') && view.canClaim && run?.state === 'active' && !team
+  const canConfirm = huntSwitchOn('claims') && view.canClaim && runOpen && !team
   // A failed finale read shows no panel rather than a wrong seat; the Event page stays the authority.
   const finale = run ? await loadRallyFinale(run.runId, profileId, new Date().toISOString()).catch(() => null) : null
+  // FH-031U: the run's rewards and a Claim button for each one that is ready. Null while rewards are off
+  // or when a read failed, and then no panel shows.
+  const rewards = run ? await loadRunRewards(run.runId, profileId).catch(() => null) : null
   const [earlierRecord, oldGrants] = await Promise.all([
     findEarlierRunId(profileId, trail.huntId, trail.versionId).then((id) => (id ? loadRunRecord(profileId, id) : null)).catch(() => null),
     readOldGrants(profileId, trail.huntId).catch(() => []),
@@ -143,6 +150,7 @@ export default async function PlayPage({ params, searchParams }: {
           ))}
         </ol>
         <FinalePanel finale={finale} />
+        {run && rewards ? <RewardPanel runId={run.runId} rewards={rewards} /> : null}
         <VisitedStops stops={view.stops} />
         <TrailStoreLinks links={await loadTrailStoreLinks(trail.huntId)} />
         <VisitedStopsMap pins={pins} />

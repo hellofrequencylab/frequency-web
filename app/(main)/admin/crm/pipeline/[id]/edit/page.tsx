@@ -17,7 +17,7 @@ export default async function EditPipelineCardPage({ params }: { params: Promise
   const [stages, deal] = await Promise.all([getStages(rootId), getDeal(id, rootId)])
   if (!deal) notFound()
   return (
-    <ConsoleFocusTemplate title="Edit card" description="Update this card or move its stage.">
+    <ConsoleFocusTemplate title="Edit deal" description="Update this deal or move its stage.">
       <DealForm stages={stages} deal={deal} />
     </ConsoleFocusTemplate>
   )

@@ -1,0 +1,18 @@
+{
+  "id": "FH-042U",
+  "title": "Hunts FH-042U: Publish a fork and a Mystery from a phone, and decide the staff-review path for a second branch",
+  "lane": "program",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "supabase/migrations/20270346640000_hunt_claim_choice_group.sql",
+    "ref": "Split from FH-042T (2026-11-29): the claim command refuses a second branch; what needs a person remains."
+  },
+  "detail": "Owed after FH-042T, by Game systems with the database owner. (1) Operator: a creator publishes a fork and a Mystery from a phone and a player answers it on a phone. (2) Database owner, on a database with the Hunts switches on: two sessions claim the two branches of one fork at once; confirm one credit and one refusal (stale_progress or choice_taken). FH-042T's pgTAP test runs the same order in one session. (3) Owner decision: hunt_claim_review still writes a credit when staff accept a held claim on a second branch (the evaluator ignores it), and fallback groups are exclusive only in the evaluator. Decide whether either should be refused in the database too. Record (1) and (2) in docs/hunts/FORK-CHECK.md with who ran each, the date and the release SHA. Done when: that record exists and names the ruling on (3). No agent writes the record without the checks having been run. Hunts switches stay OFF in production.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'process.exit(require(\"fs\").existsSync(\"docs/hunts/FORK-CHECK.md\")?0:1)'"
+  },
+  "wave": "W7"
+}

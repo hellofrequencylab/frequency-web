@@ -4,11 +4,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { AdaptedCalendar, SuitePlan } from '@/lib/calendar/planner/adapters'
 import type { PlannerData } from '@/lib/calendar/planner/types'
-import { CohostBlock, InviteAnswerButtons, SharedRollup } from './suite-cohost'
+import { CohostBlock, SharedRollup } from './suite-cohost'
 import type { SuiteContext } from './suite-types'
 import { CohostProvider, useSuiteCohost, type CohostActions } from './use-suite-cohost'
 
-// CO-HOSTING, PRESSED. The real block, the real Needs you buttons and the real hook, with the three
+// CO-HOSTING, PRESSED. The real block and the real hook, with the three
 // server doors replaced by recorders. An invite answered yes shows as co-hosting at once; answered no,
 // only that Space's view of the Plan goes and the only write is the one answer (the Plan is never
 // deleted); a refused write puts the calendar back and says why; a person who can only read has no
@@ -86,7 +86,6 @@ function Host({ actions, canEdit = true, select }: { actions: CohostActions; can
     <CohostProvider api={cohost.api}>
       <p data-plans>{cohost.data.plans.map((p) => p.id).join(',')}</p>
       {plan ? <CohostBlock plan={plan} ctx={ctx} /> : null}
-      <InviteAnswerButtons planId="p1" />
       <SharedRollup data={data} ctx={ctx} ym="2026-10" hidden={false} />
       {cohost.layer}
     </CohostProvider>
@@ -151,13 +150,6 @@ describe('an invite waiting on this Space', () => {
     expect(el.querySelector('[data-plans]')?.textContent).toBe('p1,p2')
     expect(el.textContent).toContain('wants to co-host')
     expect(el.textContent).toContain('Nothing changed. That offer is not waiting on you.')
-  })
-
-  it('answers from Needs you with the same write', async () => {
-    const { calls, actions } = recorder()
-    const el = await mount(<Host actions={actions} select="p2" />)
-    await press(el, 'Accept')
-    expect(calls).toEqual([['respond', 'share-1', 'accepted']])
   })
 
   it('has no buttons for someone who can only read', async () => {
