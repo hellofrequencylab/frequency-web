@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "L",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar/planner/suite-model.ts",
     "ref": "Four places clarity plan 2026-11-29 (project thread: Simplify the project management design; page https://claude.ai/artifact/D3MGmSK9gNyZWDFTUUYztY; ADR-1994). Owner rulings 2026-11-29 18:49Z (decision cards): Four places; Today page, Inbox is news only; keep Admin and Public views on the tab."
   },
-  "detail": "FOUND 2026-11-29: a Plan is drawn seven ways (suite Board, List, Timeline, rail list, desk board, drawer, Details pane) and 'Plans' is a view tab, a rail heading, a desk tab and a desk section. Fix: /spaces/<slug>/settings/plans with Board (by stage) and List, filters by kind (Events, Programs, Clients, Upkeep), Templates, and Start a plan; every click opens the one Plan drawer. Timeline is cut (Calendar shows time).",
+  "detail": "FOUND 2026-11-29: a Plan is drawn seven ways (suite Board, List, Timeline, rail list, desk board, drawer, Details pane) and 'Plans' is a view tab, a rail heading, a desk tab and a desk section. Fix: /spaces/<slug>/settings/plans with Board (by stage) and List, filters by kind (Events, Programs, Clients, Upkeep), Templates, and Start a plan; every click opens the one Plan drawer. Timeline is cut (Calendar shows time).\n\nPlans has its own page with a Board by stage, a compact List, Templates, kind chips and Start a plan, and every Plan opens in the one Plan drawer.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/four-places-2026-11-29.mjs SCAN-1403",
     "note": "Passes once the consequence in the title holds."
   },
+  "closed": "2026-11-29",
   "wave": "W7"
 }

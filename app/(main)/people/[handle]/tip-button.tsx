@@ -79,7 +79,8 @@ export function TipButton({ toProfileId, recipientName }: { toProfileId: string;
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-control border border-primary-bg bg-primary-bg px-3 py-1.5 text-body-sm font-medium text-primary-strong transition-colors hover:bg-primary-bg/70"
+        type="button"
+        className={buttonClasses('primarySoft', 'sm', 'gap-1.5')}
       >
         <Heart className="h-3.5 w-3.5" />
         Tip
