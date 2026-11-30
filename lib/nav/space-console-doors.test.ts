@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -34,10 +34,9 @@ const INNER_DOORS: Record<string, { file: string; needle: string; why: string }>
 
 function pages(dir: string): string[] {
   const out: string[] = []
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) out.push(...pages(p))
-    else if (name === 'page.tsx') out.push(dir)
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) out.push(...pages(join(dir, entry.name)))
+    else if (entry.name === 'page.tsx') out.push(dir)
   }
   return out
 }
