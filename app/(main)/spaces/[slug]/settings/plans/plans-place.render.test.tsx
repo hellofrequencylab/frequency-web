@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { buildBoard } from '@/lib/calendar/planner/board'
+import type { PlannerData } from '@/lib/calendar/planner/types'
+import type { SpacePlan } from '@/lib/calendar/plans'
+
+// SCAN-1403: the Plans page draws the one board model as a Board and a List, keeps the kind the chip
+// names, folds a Pencil whose dates all passed, and opens every Plan in the one Plan drawer by `?plan=`.
+
+const nav = vi.hoisted(() => ({ search: '', push: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  useSearchParams: () => new URLSearchParams(nav.search),
+}))
+vi.mock('../calendar/plan-actions', () => ({
+  saveSpacePlan: vi.fn(async () => ({ data: { id: 'new' } })),
+  savePlaybook: vi.fn(async () => ({ data: undefined })),
+  startPlanFromPlaybook: vi.fn(async () => ({ data: { id: 'from-book' } })),
+}))
+vi.mock('../calendar/plan-drawer', () => ({
+  PlanDrawer: ({ plan, open }: { plan: SpacePlan | null; open: boolean }) =>
+    open && plan ? <div data-testid="drawer">{plan.title}</div> : null,
+}))
+
+import { PlansPlace } from './plans-place'
+
+const today = '2026-11-29'
+const own = { id: 's', role: 'Host' as const, status: 'accepted' as const }
+const data: PlannerData = {
+  plans: [
+    { id: 'retreat', title: 'Spring retreat', stage: 'planning', target: 'Event', team: ['ana'], spaces: [own] },
+    { id: 'old', title: 'Autumn maybe', stage: 'pencil', target: 'Event', team: [], spaces: [own] },
+    { id: 'roof', title: 'Fix the roof', stage: 'pencil', target: 'Maintenance', team: [], spaces: [own] },
+  ],
+  items: [
+    { id: 'a', title: 'a', kind: 'planning', date: '2026-12-12', startMin: null, durMin: 60, plan: 'retreat' },
+    { id: 'b', title: 'b', kind: 'pencil', date: '2026-10-01', startMin: null, durMin: 60, plan: 'old' },
+    { id: 'c', title: 'c', kind: 'pencil', date: '2026-12-20', startMin: null, durMin: 60, plan: 'roof' },
+  ],
+  tasks: [
+    { id: 't1', title: 'Book the hall', due: null, done: true, plan: 'retreat' },
+    { id: 't2', title: 'Send invites', due: null, done: false, plan: 'retreat' },
+  ],
+}
+const spacePlan = (id: string, title: string, targetKind: SpacePlan['targetKind']): SpacePlan => ({
+  id, spaceId: 's', title, stage: 'plan', notes: null, links: [], files: [], targetKind, playbookId: null,
+  ownerProfileId: null, createdBy: null, archivedAt: null, createdAt: '', updatedAt: '',
+})
+const plans = [spacePlan('retreat', 'Spring retreat', 'event'), spacePlan('old', 'Autumn maybe', 'event'), spacePlan('roof', 'Fix the roof', 'maintenance')]
+const kindById = { retreat: 'event', old: 'event', roof: 'maintenance' }
+
+let host: HTMLDivElement
+let root: Root
+beforeEach(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  nav.search = ''
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+function draw() {
+  act(() =>
+    root.render(
+      <PlansPlace
+        slug="meld"
+        columns={buildBoard(data, today, 's')}
+        kindById={kindById}
+        plans={plans}
+        pencilByPlan={{}}
+        playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}
+        team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
+      />,
+    ),
+  )
+}
+
+describe('the Plans page', () => {
+  it('draws the Board by stage and folds a Pencil whose dates all passed', () => {
+    draw()
+    const board = host.querySelector('[aria-label="Plans by stage"]')!
+    expect(board.querySelectorAll('section').length).toBe(5)
+    const pencil = board.querySelector('section[aria-label^="Pencil"]')!
+    expect(pencil.querySelector('details')!.textContent).toContain('1 Pencil whose dates passed')
+    expect(pencil.querySelector('details')!.textContent).toContain('Autumn maybe')
+    expect(host.textContent).toContain('1 of 2 to-dos')
+  })
+
+  it('keeps only the kind the chip names', () => {
+    nav.search = 'kind=upkeep'
+    draw()
+    expect(host.textContent).toContain('Fix the roof')
+    expect(host.textContent).not.toContain('Spring retreat')
+  })
+
+  it('lists compact rows with kind, stage, next date and to-dos done', () => {
+    nav.search = 'view=list'
+    draw()
+    const list = host.querySelector('ul[aria-label="Plans"]')!
+    expect(list.textContent).toContain('Spring retreat')
+    expect(list.textContent).toContain('Planning')
+    expect(list.textContent).toContain('1/2')
+  })
+
+  it('shows the Templates with Start from template and Save as template', () => {
+    nav.search = 'view=templates'
+    draw()
+    expect(host.textContent).toContain('Open house')
+    expect(host.textContent).toContain('Start from template')
+    expect(host.textContent).toContain('Save as template')
+  })
+
+  it('opens a Plan in the one Plan drawer by ?plan=', () => {
+    const pushState = vi.spyOn(window.history, 'pushState')
+    draw()
+    const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
+    act(() => card.click())
+    expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?plan=retreat')
+    nav.search = 'plan=retreat'
+    draw()
+    expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
+  })
+})

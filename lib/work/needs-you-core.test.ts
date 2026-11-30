@@ -134,7 +134,7 @@ describe('buildNeedsYou', () => {
     const model = buildNeedsYou(data, 'me', 'mine')
     const all = model.sections.flatMap((s) => s.rows)
     expect(all.find((r) => r.id === 'late')).toMatchObject({ overdue: true, parent: { kind: 'plan', title: 'Solstice gathering', href: '/spaces/royal-temple/settings/calendar?plan=p1' } })
-    expect(all.find((r) => r.id === 'soon')).toMatchObject({ parent: { kind: 'deal', title: 'Acme retreat', href: '/spaces/royal-temple/crm?view=pipeline' } })
+    expect(all.find((r) => r.id === 'soon')).toMatchObject({ parent: { kind: 'deal', title: 'Acme retreat', href: '/spaces/royal-temple/crm/deals/d1' } })
     expect(all.find((r) => r.id === 'free')).toMatchObject({ claimable: true })
     expect(all.find((r) => r.id === 'free-deal')).toMatchObject({ claimable: false })
   })

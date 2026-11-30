@@ -14,7 +14,7 @@ import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { StatusChip, Banner, type StatusTone } from '@/components/admin/status'
 import { DangerModal } from '@/components/admin/danger-modal'
-import { ClientPlanCard } from '@/components/crm/client-plan-panel'
+import { ClientPlanCard, type ClientPlanActions } from '@/components/crm/client-plan-panel'
 import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch } from '../../actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { formatMoney, type CrmStage, type CrmDeal, type CrmActivity } from '@/lib/crm/pipeline-core'
@@ -31,6 +31,30 @@ const ACTIVITY_META: Record<CrmActivity['kind'], { Icon: typeof StickyNote; labe
   task: { Icon: CheckSquare, label: 'To-do' },
 }
 
+/** The writes a deal page uses. The Console's staff actions by default; a Space deal page hands in its
+ *  own (app/(main)/spaces/[slug]/crm/deal-actions.ts), bound to the Space slug (SCAN-1407). */
+export type DealActions = {
+  updateDeal: (
+    dealId: string,
+    patch: { title?: string; contactName?: string | null; value?: number; expectedCloseDate?: string | null; source?: string | null; ownerId?: string | null },
+  ) => Promise<ActionResult>
+  moveDeal: (dealId: string, stageId: string) => Promise<ActionResult>
+  deleteDeal: (dealId: string) => Promise<ActionResult>
+  addActivity: (input: {
+    dealId: string
+    kind: CrmActivity['kind']
+    body: string
+    dueAt?: string | null
+    assigneeProfileId?: string | null
+  }) => Promise<ActionResult>
+  toggleTask: (activityId: string, dealId: string, done: boolean) => Promise<ActionResult>
+  deleteActivity: (activityId: string, dealId: string) => Promise<ActionResult>
+  /** Vera's draft of the next touch (SCAN-1391). The Console only. */
+  draftNextTouch?: (dealId: string) => Promise<ActionResult<{ draft: string }>>
+}
+
+const CONSOLE_DEAL_ACTIONS: DealActions = { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch }
+
 export function DealDetail({
   deal,
   stages,
@@ -39,6 +63,11 @@ export function DealDetail({
   team = [],
   timeline = [],
   vera = null,
+  actions = CONSOLE_DEAL_ACTIONS,
+  clientPlanActions,
+  board = { href: '/admin/crm/pipeline', label: 'Pipeline' },
+  lanes = true,
+  readOnly = false,
 }: {
   deal: CrmDeal
   stages: CrmStage[]
@@ -57,6 +86,16 @@ export function DealDetail({
     coverSize?: PageHeroSize
     coverOverlayStyle?: HeroOverlayStyle
   }
+  /** The deal's writes (default: the Console's). */
+  actions?: DealActions
+  /** The client Plan card's doors (default: the Console's). */
+  clientPlanActions?: ClientPlanActions
+  /** The board this deal sits on: the back link, and where a deleted deal lands. */
+  board?: { href: string; label: string }
+  /** The Console's platform lanes (Business upsell, Donations). A Space's deals have none. */
+  lanes?: boolean
+  /** Show the deal without any way to change it (a viewer who may read the CRM but not edit it). */
+  readOnly?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -114,12 +153,13 @@ export function DealDetail({
     <div className="mx-auto w-full max-w-3xl">
       <DetailTemplate
         {...hero}
-        back={{ href: '/admin/crm/pipeline', label: 'Pipeline' }}
+        back={board}
         title={
           <Input
             variant="seamless"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            readOnly={readOnly}
             className="w-full min-w-0 text-lead font-bold text-text sm:text-page-title"
             aria-label="Deal title"
           />
@@ -130,14 +170,14 @@ export function DealDetail({
           </StatusChip>
         }
         actions={
-          <>
+          readOnly ? undefined : <>
             <div className="flex items-center gap-2">
               <label className="text-meta text-muted" htmlFor="deal-stage">Stage</label>
               <Select
                 id="deal-stage"
                 value={deal.stage_id ?? ''}
                 disabled={pending}
-                onChange={(e) => run(() => moveDeal(deal.id, e.target.value))}
+                onChange={(e) => run(() => actions.moveDeal(deal.id, e.target.value))}
                 wrapperClassName="inline-block w-max max-w-full"
               >
                 {stages.map((s) => (
@@ -151,7 +191,7 @@ export function DealDetail({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => run(() => moveDeal(deal.id, wonStage.id))}
+                onClick={() => run(() => actions.moveDeal(deal.id, wonStage.id))}
                 className="inline-flex items-center gap-1.5 rounded-control border border-success px-3 py-1.5 text-body-sm font-semibold text-success transition-colors hover:bg-success-bg/40 disabled:opacity-50"
               >
                 <Check className="h-4 w-4" /> Won
@@ -161,7 +201,7 @@ export function DealDetail({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => run(() => moveDeal(deal.id, lostStage.id))}
+                onClick={() => run(() => actions.moveDeal(deal.id, lostStage.id))}
                 className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-muted transition-colors hover:text-text disabled:opacity-50"
               >
                 Lost
@@ -173,12 +213,12 @@ export function DealDetail({
               disabled={pending || !dirty}
               onClick={() =>
                 run(() =>
-                  updateDeal(deal.id, {
+                  actions.updateDeal(deal.id, {
                     title,
                     contactName: contact,
                     value: Number(value) || 0,
                     expectedCloseDate: close || null,
-                    source: source || null,
+                    ...(lanes ? { source: source || null } : {}),
                     ...(owner !== (deal.owner_id ?? '') ? { ownerId: owner || null } : {}),
                   }),
                 )
@@ -194,6 +234,8 @@ export function DealDetail({
 
       {/* Editable fields */}
       <div className="rounded-card border border-border bg-surface p-5 lift-1">
+        {/* A read-only viewer sees the same fields, switched off in one place. */}
+        <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-meta text-muted">
             Contact
@@ -212,6 +254,7 @@ export function DealDetail({
             Expected close
             <Input type="date" value={close} onChange={(e) => setClose(e.target.value)} className={field} />
           </label>
+          {lanes && (
           <label className="flex flex-col gap-1 text-meta text-muted">
             Lane
             <Select value={source} onChange={(e) => setSource(e.target.value as PipelineLane)}>
@@ -222,6 +265,7 @@ export function DealDetail({
               ))}
             </Select>
           </label>
+          )}
           {team.length > 0 && (
             <label className="flex flex-col gap-1 text-meta text-muted">
               Who holds it
@@ -241,6 +285,7 @@ export function DealDetail({
             </label>
           )}
         </div>
+        </fieldset>
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <div className="flex items-center gap-3 text-meta text-muted">
@@ -262,7 +307,7 @@ export function DealDetail({
       </div>
 
       {/* Vera has this deal (SCAN-1391): she drafts the next touch, a person approves it. */}
-      {deal.veraHolds && (
+      {deal.veraHolds && actions.draftNextTouch && !readOnly && (
         <div className="rounded-card border border-border bg-surface p-5 lift-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -278,7 +323,7 @@ export function DealDetail({
               onClick={() => {
                 setError(null)
                 start(async () => {
-                  const res = await draftNextTouch(deal.id)
+                  const res = await actions.draftNextTouch!(deal.id)
                   if (isError(res)) {
                     setError(res.error)
                     return
@@ -331,6 +376,7 @@ export function DealDetail({
         <p className="text-body-sm font-bold text-text">Activity &amp; to-dos</p>
 
         {/* Add */}
+        {!readOnly && (
         <div className="mt-3 space-y-2 rounded-card border border-border bg-surface-elevated/40 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -390,7 +436,7 @@ export function DealDetail({
               disabled={pending || (!actBody.trim() && actKind !== 'task')}
               onClick={() =>
                 run(
-                  () => addActivity({
+                  () => actions.addActivity({
                     dealId: deal.id,
                     kind: actKind,
                     body: actBody,
@@ -409,6 +455,8 @@ export function DealDetail({
           </div>
         </div>
 
+        )}
+
         {/* Timeline */}
         <ul className="mt-4 space-y-2">
           {activities.length === 0 && <li className="py-4 text-center text-body-sm text-subtle">No activity yet.</li>}
@@ -426,8 +474,8 @@ export function DealDetail({
                 {isTask ? (
                   <button
                     type="button"
-                    disabled={pending}
-                    onClick={() => run(() => toggleTask(a.id, deal.id, !done))}
+                    disabled={pending || readOnly}
+                    onClick={() => run(() => actions.toggleTask(a.id, deal.id, !done))}
                     aria-label={done ? 'Mark to-do not done' : 'Mark to-do done'}
                     className="tap-target group/check mt-0.5 inline-flex shrink-0 items-start"
                   >
@@ -463,27 +511,32 @@ export function DealDetail({
                     {relativeTime(a.created_at)}
                   </p>
                 </div>
+                {!readOnly && (
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => run(() => deleteActivity(a.id, deal.id))}
+                  onClick={() => run(() => actions.deleteActivity(a.id, deal.id))}
                   aria-label="Delete"
                   className="shrink-0 rounded-md p-1 text-subtle transition-colors hover:text-danger"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
+                )}
               </li>
             )
           })}
         </ul>
       </div>
 
-      {/* Client Plan (SCAN-1388) */}
+      {/* Client Plan (SCAN-1388). Its doors need edit access, so a read-only viewer does not get it. */}
+      {!readOnly && (
       <section aria-label="Client Plan">
-        <ClientPlanCard dealId={deal.id} />
+        <ClientPlanCard dealId={deal.id} actions={clientPlanActions} />
       </section>
+      )}
 
       {/* Danger */}
+      {!readOnly && (
       <div className="flex justify-end">
         <button
           type="button"
@@ -494,6 +547,7 @@ export function DealDetail({
           <Trash2 className="h-4 w-4" /> Delete deal
         </button>
       </div>
+      )}
       </div>
       </DetailTemplate>
 
@@ -503,7 +557,7 @@ export function DealDetail({
         title="Delete deal"
         body="This removes the deal and its activity timeline. This cannot be undone."
         confirmLabel="Delete deal"
-        onConfirm={() => run(() => deleteDeal(deal.id), () => router.push('/admin/crm/pipeline'))}
+        onConfirm={() => run(() => actions.deleteDeal(deal.id), () => router.push(board.href))}
       />
     </div>
   )
