@@ -1,0 +1,7 @@
+{
+  "id": "FH-047T",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (Daniel, decision card) on (1), D8: Frequency bills the sponsor through a Stripe invoice and pays the verified beneficiary after the invoice settles. Legal and finance sign-off (FH-045S) is still owed before any money moves. (3) shipped with FH-050 (lib/hunts/run-finish.ts sets completed and calls settleSponsorMilestone). (2) built dark the same day: /hunts/finance has a Trail sponsors panel (components/hunts/sponsor-agreements-panel.tsx, lib/hunts/sponsor-admin.ts) behind HUNTS_SPONSORS_ENABLED that proposes a draft agreement, records the signed-in staff approver, voids one before its invoice, and sends one Stripe invoice per settlement with metadata hunt_sponsor_settlement_id, keeping the invoice id as invoice_ref so huntsAfterInvoicePaid matches it. Still owed: paying the cause after settlement (needs the verified beneficiary from FH-045S) and (4), the test-mode acceptance run by a person."
+  },
+  "wave": "W7"
+}
