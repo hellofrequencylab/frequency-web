@@ -409,7 +409,7 @@
 .cal-logo { width: 96px; }
 
 /* The main column: the header, the Needs-you row, the view */
-.cal-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cal-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; container: calmain / inline-size; }
 .cal-head { position: relative; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 14px 10px; }
 .cal-titlebox { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
 .cal-titlewrap { position: relative; min-width: 0; }
@@ -793,14 +793,86 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-suite .cal-week { min-height: 96px; }
   .cal-tg { border-radius: 20px; }
 }
-/* Mid widths (a laptop with the console sidebar open): the rail folds behind the sidebar button and
-   opens over the left edge, so the month gets the full width. */
-@container cal (min-width: 820px) and (max-width: 1239px) {
+/* Mid widths (a small laptop with the console sidebar open): the rail folds behind the sidebar button
+   and opens over the left edge, so the month gets the full width. From 1024px the rail stays, since it
+   now carries the calendar's title. */
+@container cal (min-width: 820px) and (max-width: 1023px) {
   .cal-suite, .cal-suite[data-details="open"] { grid-template-columns: minmax(0, 1fr); }
   .cal-suite .cal-rail-btn { display: inline-grid; }
   .cal-suite .cal-rail { display: none; }
   .cal-suite[data-rail="open"] .cal-rail { display: flex; position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; border-radius: var(--fq-radius-l); background: var(--fq-surface-card); box-shadow: var(--fq-glass-panel-shadow); animation: cal-rise var(--fq-dur-base) var(--fq-ease-out); }
   .cal-suite[data-rail="open"] .cal-scrim { display: block; position: absolute; inset: 0; z-index: 15; background: color-mix(in oklab, var(--fq-text-strong) 30%, transparent); }
+}
+
+/* ── POLISH, ROUND TWO (owner 2026-11-30: "get very detailed about every size and spacing. Maximize
+   visual space and feature efficiency"). One 36px control height in the header, one 8px rhythm, and
+   the title at the head of the sidebar. Later rules here win over the first pass above. */
+
+/* The sidebar: title, small month, Pencil it in, Show, then the feed. */
+.cal-rail-in { gap: 16px; padding: 14px 12px 12px; }
+.cal-rail-title { display: block; }
+.cal-rail-title .cal-titlewrap { display: flex; flex-direction: column; gap: 2px; }
+.cal-rail-title .cal-title { width: 100%; justify-content: space-between; padding: 2px 4px; border-radius: 10px; }
+.cal-rail-title .cal-title:hover { background: var(--fq-track); }
+.cal-rail-title .cal-title h2 { font-size: 22px; letter-spacing: -0.03em; }
+.cal-rail-title .cal-jump { position: static; width: auto; margin: 6px 0 2px; padding: 8px; box-shadow: inset 0 0 0 1px var(--fq-border-hair); }
+.cal-rail-title .cal-jump-cell { height: 44px; }
+.cal-suite .cal-meta { margin: 0; padding: 0 4px; font: 500 var(--fq-text-meta)/1.35 var(--fq-font-sans); color: var(--fq-text-muted); }
+.cal-rail-title .cal-needs { padding: 6px 4px 0; font-size: var(--fq-text-meta); gap: 2px 8px; }
+.cal-suite .cal-mini-grid { grid-template-columns: repeat(7, 28px); gap: 2px 0; }
+.cal-suite .cal-mini-day { width: 28px; height: 28px; }
+.cal-suite .cal-mini-wd { line-height: 20px; }
+/* Pencil it in under the small month, in the blue of the sky accent: findable, not loud. */
+.cal-suite .cal-pencil { height: 36px; min-height: 36px; margin-top: -4px; padding: 0 10px; border-radius: 10px; color: var(--fq-text-strong); background: color-mix(in oklab, var(--fq-x-sky-neon) 26%, var(--fq-surface-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fq-x-sky-neon) 70%, var(--fq-surface-card)); }
+.cal-suite .cal-pencil:hover { background: color-mix(in oklab, var(--fq-x-sky-neon) 42%, var(--fq-surface-card)); color: var(--fq-text-strong); }
+.cal-suite .cal-pencil .cal-pencil-ic { color: var(--fq-info); }
+.cal-suite .cal-pencil .cal-kbd { color: var(--fq-info); }
+.cal-rail-h { margin-bottom: 6px; padding: 0 4px; }
+.cal-layers { gap: 0; }
+.cal-layer { gap: 8px; min-height: 32px; padding: 3px 4px; border-radius: 10px; }
+.cal-tile { width: 24px; height: 24px; border-radius: 8px; }
+.cal-rail-foot { padding-top: 0; margin-top: auto; }
+.cal-rail-foot > * { width: 100%; }
+.cal-rail-foot .btn { width: 100%; justify-content: center; }
+
+/* The header: one row of controls, all 36px tall. The title lives in the sidebar, so it is hidden here
+   until the sidebar folds away. */
+.cal-head { flex-wrap: nowrap; gap: 8px; padding: 10px 12px 8px; }
+.cal-head .cal-titlebox { display: none; flex: 0 1 auto; }
+.cal-head .cal-audience { margin-left: 0; flex: none; }
+.cal-head .cal-paging { height: 36px; flex: none; }
+.cal-head .cal-today { height: 36px; }
+.cal-head .cal-views { flex: none; }
+.cal-head .cal-acts { margin-left: auto; gap: 6px; flex: none; }
+.cal-head .cal-acts > :is(a, button):not(.cal-ask) { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+.cal-head .cal-ask { height: 36px; min-width: 0; width: 220px; padding: 0 10px 0 12px; gap: 8px; }
+/* Narrower main column: Ask keeps only its icon, then the controls may wrap. */
+@container calmain (max-width: 1040px) {
+  .cal-head .cal-ask { width: 36px; padding: 0; justify-content: center; }
+  .cal-head .cal-ask-t, .cal-head .cal-ask .cal-kbd { display: none; }
+}
+@container calmain (max-width: 720px) {
+  .cal-head { flex-wrap: wrap; }
+}
+
+/* The month: tighter bands so more of the grid shows. */
+.cal-weekdays { padding: 8px 0 6px; }
+.cal-mhead { padding: 8px 12px; gap: 2px 12px; }
+.cal-mname { font-size: 16px; }
+.cal-week { min-height: 112px; }
+.cal-day { gap: 2px; padding: 4px 4px 6px; }
+.cal-day-top { min-height: 22px; }
+.cal-num { width: 22px; height: 22px; border-radius: 7px; }
+.cal-chip { min-height: 22px; padding: 3px 6px; }
+
+/* When the sidebar is a sheet or folded, the title comes back to the header row. */
+@container cal (max-width: 1023px) {
+  .cal-suite .cal-head .cal-titlebox { display: block; }
+  .cal-suite .cal-head { flex-wrap: wrap; }
+  .cal-suite .cal-head .cal-titlebox .cal-title h2 { font-size: 22px; }
+  .cal-suite .cal-head .cal-titlebox .cal-needs { padding: 2px 0 0; }
+  .cal-suite .cal-rail-title { display: none; }
+  .cal-suite .cal-head .cal-acts { margin-left: auto; }
 }
 @keyframes cal-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

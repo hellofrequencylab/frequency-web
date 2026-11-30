@@ -11,9 +11,7 @@ import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/
 import { monthName } from '@/lib/calendar/planner/month'
 import { SUITE_TAB_LABEL, SUITE_VIEWS, tabOf, type SuiteView } from '@/lib/calendar/planner/suite-model'
 
-// THE HEADER (README 1.2, layout 1a): the month as a title that opens the jump panel, the sign line
-// under it, the paging pill, the Month / Week / Agenda control, and the two buttons on the right. On a
-// narrow console the title row carries the button that opens the sidebar.
+// THE HEADER (README 1.2, layout 1a): the controls on one row, and the title that heads the sidebar.
 
 const MONTH_CELLS = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -51,7 +49,8 @@ function JumpPanel({
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const away = (e: PointerEvent) => {
-      if (box.current && !box.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('[data-jump-trigger]')) onClose()
+      const t = e.target as HTMLElement
+      if (box.current && !box.current.contains(t) && !t.closest('[data-jump-trigger]') && !t.closest('.cal-jump')) onClose()
     }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
@@ -92,28 +91,23 @@ function JumpPanel({
   )
 }
 
-export function SuiteHeader({
+/**
+ * The calendar's title: the month (or week, or day) as a button that opens the jump panel, one quiet
+ * line under it, and the Needs-you line. On a wide calendar it heads the sidebar, above the small
+ * month; when the sidebar folds away it heads the header row instead (owner 2026-11-30 polish:
+ * "Move November 2026 left, above the thumbnail calendar").
+ */
+export function SuiteTitle({
   view,
   cursor,
   todayYm,
   minYm,
   maxYm,
-  sign,
-  zoneLabel,
-  upcomingCount = 0,
+  meta,
   counts,
   jumpOpen,
   onJump,
-  onView,
-  onPage,
-  onToday,
   onPickMonth,
-  onRail,
-  onAsk,
-  onSettings,
-  slug,
-  teamRoomHref,
-  home = 'console',
   needs = null,
 }: {
   view: SuiteView
@@ -121,19 +115,78 @@ export function SuiteHeader({
   todayYm: string
   minYm: string
   maxYm: string
-  /** The Sun sign line's pieces, or null when the sky is off or does not reach. */
-  sign: { sign: string; house: number } | null
-  zoneLabel: string
-  /** Upcoming gatherings (a series counts once). It moved here from the rail's Space card, which only
-   *  repeated the Space name the console sidebar already shows (owner 2026-11-30). */
-  upcomingCount?: number
+  /** The quiet line under the title: the time zone and how many gatherings are coming. */
+  meta: string
   counts: ReadonlyMap<string, number>
   jumpOpen: boolean
   onJump: (open: boolean) => void
+  onPickMonth: (ym: string) => void
+  needs?: ReactNode
+}) {
+  const ym = cursor.slice(0, 7)
+  return (
+    <div className="cal-titlewrap">
+      <button
+        type="button"
+        className="cal-title"
+        data-jump-trigger
+        aria-expanded={jumpOpen}
+        aria-haspopup="dialog"
+        onClick={() => onJump(!jumpOpen)}
+      >
+        <h2>{titleFor(view, cursor)}</h2>
+        <FqIcon name="chevron" size={16} className="cal-down" />
+      </button>
+      {jumpOpen ? (
+        <JumpPanel
+          ym={ym}
+          todayYm={todayYm}
+          minYm={minYm}
+          maxYm={maxYm}
+          counts={counts}
+          onPick={(next) => {
+            onJump(false)
+            onPickMonth(next)
+          }}
+          onClose={() => onJump(false)}
+        />
+      ) : null}
+      <p className="cal-meta">{meta}</p>
+      {needs}
+    </div>
+  )
+}
+
+/** The quiet line under the title. The Sun sign is not here: the month band and the day cells say it
+ *  on its day (owner 2026-11-30: "Remove the sun in sag line from the head"). */
+export function titleMeta(zoneLabel: string, upcomingCount: number): string {
+  return upcomingCount > 0 ? `${zoneLabel} · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : zoneLabel
+}
+
+/**
+ * THE HEADER ROW: every control on one line (owner 2026-11-30 polish: "Arrange head section so all
+ * controls and buttons are on one line"). Team / Public, paging, the view switch, then the room,
+ * settings, fullscreen and Ask buttons. The title joins this row only when the sidebar is folded.
+ */
+export function SuiteHeader({
+  title,
+  view,
+  onView,
+  onPage,
+  onToday,
+  onRail,
+  onAsk,
+  onSettings,
+  slug,
+  teamRoomHref,
+  home = 'console',
+}: {
+  /** The SuiteTitle, drawn here only while the sidebar is folded away. */
+  title: ReactNode
+  view: SuiteView
   onView: (view: SuiteView) => void
   onPage: (delta: -1 | 1) => void
   onToday: () => void
-  onPickMonth: (ym: string) => void
   onRail: () => void
   onAsk: () => void
   /** Opens the settings sheet. */
@@ -144,56 +197,13 @@ export function SuiteHeader({
   teamRoomHref: string | null
   /** Console or the Space's Calendar tab: which page the team side of the switch is. */
   home?: CalendarHome
-  /** The Needs-you line. It sits under the title, so it takes no row of its own above the month. */
-  needs?: ReactNode
 }) {
-  const ym = cursor.slice(0, 7)
   return (
     <header className="cal-head">
-      <div className="cal-titlebox">
-        <IconButton label="Open the sidebar" variant="tinted" className="cal-rail-btn" onClick={onRail}>
-          <FqIcon name="filter" size={16} />
-        </IconButton>
-        <div className="cal-titlewrap">
-          <button
-            type="button"
-            className="cal-title"
-            data-jump-trigger
-            aria-expanded={jumpOpen}
-            aria-haspopup="dialog"
-            onClick={() => onJump(!jumpOpen)}
-          >
-            <h2>{titleFor(view, cursor)}</h2>
-            <FqIcon name="chevron" size={16} className="cal-down" />
-          </button>
-          <p className="cal-serif cal-sign">
-            {sign ? (
-              <>
-                <FqIcon name={`house-${String(sign.house).padStart(2, '0')}` as 'house-01'} size={14} />
-                Sun in {sign.sign} · {zoneLabel}
-              </>
-            ) : (
-              zoneLabel
-            )}
-            {upcomingCount > 0 ? ` · ${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : null}
-          </p>
-          {needs}
-          {jumpOpen ? (
-            <JumpPanel
-              ym={ym}
-              todayYm={todayYm}
-              minYm={minYm}
-              maxYm={maxYm}
-              counts={counts}
-              onPick={(next) => {
-                onJump(false)
-                onPickMonth(next)
-              }}
-              onClose={() => onJump(false)}
-            />
-          ) : null}
-        </div>
-      </div>
+      <IconButton label="Open the sidebar" variant="tinted" className="cal-rail-btn" onClick={onRail}>
+        <FqIcon name="filter" size={16} />
+      </IconButton>
+      <div className="cal-titlebox">{title}</div>
       {/* On the Space's own Calendar tab the Team / Public switch sits above the suite and flips in place
           (components/calendar-suite/space-calendar-views.tsx), so the header draws no second one. */}
       {home === 'tab' ? null : (
@@ -240,4 +250,3 @@ export function SuiteHeader({
     </header>
   )
 }
-
