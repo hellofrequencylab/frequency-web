@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2631",
+  "title": "A new Space owner finds help for the first things they do: invite a team, read Today, send an email campaign, work deals and the shared inbox",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "content/help/spaces/_category.json",
+    "ref": "Pre-onboarding audit 2026-11-30 (project thread Audit everything before Space onboarding)"
+  },
+  "detail": "FOUND 2026-11-30 in the pre-onboarding audit: Running a Space had no article on inviting a team, on the Today page (SCAN-1399), or on writing an email campaign, and People & Messages did not mention the new Deals menu row, Conversations, Lead capture or Capture links. The Members page still told owners to share invite links by hand \"until email delivery ships\", though createInvite sends the email.\n\nFIX. content/help/spaces/invite-your-team.md, today.md and email-campaigns.md (host audience, published), a Work your deals / Answer messages / Catch new people block in community-resonance.md, and the Members page description now says we email the link. Probe scripts/probes/live-2631-space-onboarding-help.mjs.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2631-space-onboarding-help.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-11-30"
+}

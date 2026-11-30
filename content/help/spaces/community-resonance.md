@@ -5,7 +5,7 @@ category: spaces
 order: 12
 group: Run it day to day
 published: 2026-06-22
-updated: 2026-11-18
+updated: 2026-11-30
 audience: member
 featureKeys: [crm]
 keywords: [crm, contacts, pipeline, deals, stages, import contacts, leads, customer list]
@@ -52,6 +52,22 @@ Bringing contacts in copies them. It does not move them, and it does not change 
 
 The people are linked, so bringing the same person in twice will not make a duplicate. Your personal list, your notes, and your follow-ups are all still yours.
 
+## Work your deals
+
+**Deals** sits near the top of your Space's menu and opens your CRM. Pick **Pipeline** to see your deals by stage. Select **Add a deal** to start one, then drag it between stages, or use the arrows on a phone or keyboard. Open a deal to see its person, its to-dos and a thread to talk it over with your team. To-dos on a deal also show on your [Today page](/help/spaces/today).
+
+## Answer messages in one place
+
+**Conversations** is your Space's shared inbox. Assign a thread to someone on your team, reply as your Space, and their reply comes back to the same thread.
+
+## Catch new people
+
+- **Lead capture** lists everyone who came in from a QR scan, an event or a referral, and how each one arrived.
+- **Capture links** make a link for a warm intro, an event, a free download or a card swap. Whoever fills it in lands in your contacts.
+- **Shared with team** holds the contact cards your members passed to the team.
+
+All three sit under **People & Messages** in **Manage**.
+
 ## Change your stages
 
 Open **Pipeline** and select **Edit stages** to add, rename or reorder them. You need to be able to edit the Space to see it.
@@ -76,6 +92,8 @@ No. A deal is a card you move through your stages to track where a person is. Yo
 
 ## Related
 
+- [Your Today page](/help/spaces/today)
+- [Invite your team](/help/spaces/invite-your-team)
 - [Teaching across several studios](/help/spaces/teaching-across-studios)
 - [Plans and pricing](/help/spaces/plans-and-pricing)
 - [Get paid](/help/spaces/get-paid)
