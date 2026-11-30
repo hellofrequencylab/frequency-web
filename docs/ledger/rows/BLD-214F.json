@@ -1,0 +1,20 @@
+{
+  "id": "BLD-214F",
+  "title": "Staff can see New World's Templates screen: one kit's rows on the Spotlight, Space page, website and email, from live code",
+  "lane": "program",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/appearance/templates/page.tsx",
+    "ref": "BLD-214 acceptance handoff /mnt/project-files/builder-new-world/acceptance-screens/ (Templates.dc.html, screen 6 of 6)"
+  },
+  "detail": "The New World Templates acceptance screen (the BLD-214 handoff's Templates.dc.html, screen 6 of 6) as a staff page at /admin/appearance/templates, linked from Theme Studio with a button beside New World checks (no new menu row). Premise re-tested 2026-11-29: no live route drew the Templates screen; the public /themes/new-world preview shows pictures of the four surfaces, not their rows.\n\nDONE 2026-11-29: lib/theme/new-world-templates.ts builds, for any of the seven live kits, the rows each surface really draws for Services, What's Happening and Shop, each from the code that feeds that surface: the Spotlight's offer doors and open times (lib/spotlight/new-world-kit-content.ts), the website Home's sections with slot tokens resolved (lib/sites/kits/new-world-variants.ts), the Space page tab each function opens (lib/sites/new-world-functions.ts; the rows there are the Space's own records, so a kit adds none), and the email each function sends with its real subject and rows (newWorldKitEmailRows, a new read-only export of lib/theme/new-world-kit-email.ts). Never the handoff's Tidewater Club sample. The page draws the four specimens in the handoff's 300 / 320 / fluid / 300 grid (one or two columns in a narrower container), wears New World's tokens only inside the specimen panels, switches kit, one function off (gone from all four, no gap) and Night or Day by link (server rendered, no client script), tints the same row on every surface on hover with CSS only, and lists under 'Where the four agree' which rows match by title (the Conformance check 9 rule). White labels on accent buttons, no colour literal.\n\nFINDINGS the screen makes visible (not fixed here): the kit records do not yet feed one set of rows. The website leaves service and shop prices for the owner while the Spotlight carries sample prices; the Spotlight lists open times as dated sessions while the website lists weekly times plus three one-offs; Hosts, Venues, Non-profits and Networks draw offer doors on the Spotlight with no Services section on the website; the Spotlight carries no shop rows; the event email gets no rows from the kit; and the order email falls back to a service row (Still House's order email lists 'Drop in').",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214F.mjs",
+    "note": "Runs the builder on all seven kits and renders the page; passes while the screen draws each surface's live rows."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}
