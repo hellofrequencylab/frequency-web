@@ -160,6 +160,10 @@
       "schedule": "20 5 * * *"
     },
     {
+      "path": "/api/cron/hunt-outbox",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/space-inbox-verify",
       "schedule": "*/15 * * * *"
     },
