@@ -6,8 +6,6 @@ import { memberLayerChoices, type UpcomingFeedRow } from '@/lib/calendar/member-
 import { SpaceUpcomingFeed } from '@/components/spaces/space-upcoming-feed'
 import { openingMonth } from '@/lib/calendar/open-month'
 import { dayInZone, formatEventWhen } from '@/lib/time/zone'
-import { astroMarkersInRange, widenDayRange } from '@/lib/calendar/astro-markers'
-import { readSkyMarkersEnabled } from '@/lib/spaces/sky-markers'
 import { monthGridWindow } from '@/lib/calendar/month-window'
 import { CalendarSubscribeMenu } from '@/components/events/calendar-subscribe-menu'
 import type { CalendarWorkspaceProps } from '@/components/spaces/calendar-workspace'
@@ -29,7 +27,12 @@ export async function loadPublicCalendar(
   space: VisibleSpace,
   query: { y?: string | string[]; m?: string | string[] },
   now: Date,
-): Promise<{ workspace: Omit<CalendarWorkspaceProps, 'showTeamLink'>; upcomingRows: UpcomingFeedRow[] }> {
+): Promise<{
+  workspace: Omit<CalendarWorkspaceProps, 'showTeamLink'>
+  upcomingRows: UpcomingFeedRow[]
+  /** The days the opening grid spans, for a caller that draws the sky over it. */
+  grid: { fromDay: string; toDay: string }
+}> {
   const slug = space.slug
   const brandName = space.brandName ?? space.name
   // The month in the link, else the CURRENT month in the Space's own day (lib/calendar/open-month.ts).
@@ -45,10 +48,8 @@ export async function loadPublicCalendar(
     loadSpaceUpcomingFeed(space.id, spaceDay),
   ])
 
-  // THE SKY (LIVE-526): computed here over a window wider than the month, so the grid can page a year
-  // either way without astronomy-engine reaching a phone. Opt-in per Space.
-  const skyWindow = widenDayRange(grid.fromDay, grid.toDay, 13)
-  const skyMarkers = readSkyMarkersEnabled(space.preferences) ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
+  // THE SKY (LIVE-526) is not read here: astronomy-engine stays inside the few server route files the
+  // ephemeris test names (owner 2026-11-30, "No, leave the test"). Each caller hands its own markers in.
 
   // What the empty-month line points at: the first gathering ahead, with the month it falls in. `starts_at`
   // holds the wall clock as UTC parts, so its own year and month are the Space's.
@@ -64,6 +65,7 @@ export async function loadPublicCalendar(
 
   return {
     upcomingRows,
+    grid: { fromDay: grid.fromDay, toDay: grid.toDay },
     workspace: {
       slug,
       brandName,
@@ -84,7 +86,7 @@ export async function loadPublicCalendar(
       summary: <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />,
       nextUp,
       memberLayers: memberLayerChoices(guestEvents),
-      skyMarkers,
+      skyMarkers: [],
       loadGuestMonth: loadSpaceCalendarMonth.bind(null, slug),
     },
   }

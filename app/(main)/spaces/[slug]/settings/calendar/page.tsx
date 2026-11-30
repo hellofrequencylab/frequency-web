@@ -95,8 +95,10 @@ export default async function SpaceCalendarConsolePage({
         now,
       })
   // Public view, read through the same loader the Space's Calendar tab uses (public-calendar.tsx).
-  const publicCalendar = featureLocked ? null : (
-    <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} showTeamLink={false} />
+  // Its sky is the team calendar's own (lib/calendar/team-suite.ts computes it on the server over the
+  // months the console can reach), so astronomy-engine stays inside the files the ephemeris test names.
+  const publicCalendar = featureLocked || !loaded ? null : (
+    <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} skyMarkers={loaded.suite.sky} showTeamLink={false} />
   )
   const todos = loaded?.todos ?? []
   const coHostRequests = featureLocked ? [] : await listIncomingShareRequestsForSpace(space.id)

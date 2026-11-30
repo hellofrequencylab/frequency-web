@@ -4,6 +4,8 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
 import { loadPublicCalendar } from './public-calendar'
+import { astroMarkersInRange, widenDayRange } from '@/lib/calendar/astro-markers'
+import { readSkyMarkersEnabled } from '@/lib/spaces/sky-markers'
 import { SITE_URL } from '@/lib/site'
 import { spaceProfileMetadata } from '@/lib/spaces/profile-metadata'
 import { getSpaceCapabilities, resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
@@ -88,9 +90,14 @@ export default async function SpaceCalendarPage({
 
   // THE PUBLIC CALENDAR (public-calendar.tsx): the month, the Up next list, the sky and the crawler's
   // summary, read once through the gated readers the console's Public view reads too.
-  const { workspace } = await loadPublicCalendar(space, query, now)
+  const { workspace, grid } = await loadPublicCalendar(space, query, now)
   const { initialYear, initialMonth1 } = workspace
-  const publicCalendar = <CalendarWorkspace {...workspace} showTeamLink={adminAllowed} />
+
+  // THE SKY (LIVE-526): computed here on the server, over a window wider than the month, so the grid can
+  // page a year either way without astronomy-engine reaching a phone. Opt-in per Space.
+  const skyWindow = widenDayRange(grid.fromDay, grid.toDay, 13)
+  const skyMarkers = readSkyMarkersEnabled(space.preferences) ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
+  const publicCalendar = <CalendarWorkspace {...workspace} skyMarkers={skyMarkers} showTeamLink={adminAllowed} />
 
   if (!adminAllowed) {
     return (
