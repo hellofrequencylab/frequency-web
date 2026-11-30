@@ -1,1 +1,6 @@
-{"id":"LIVE-1862","append":{"detail":"TIMING 2026-11-29 (sweep thread, coordinator agreed): not launch work. Closing it needs paired built-preview measurements (scripts/site-theme-css-measurement.mjs) for a small first-paint gain on Site pages, so it waits until after the January 1 2027 launch, like HYG-144. Not parked (ADR-1982 parks only the iOS build and Twilio); it stays OPEN/P3."},"wave":"W7"}
+{
+  "id": "LIVE-1862",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. Code work: paired built-preview measurements with scripts/site-theme-css-measurement.mjs, then the static file if the gain holds."
+  }
+}

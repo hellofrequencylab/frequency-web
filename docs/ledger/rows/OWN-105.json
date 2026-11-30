@@ -1,0 +1,15 @@
+{
+  "id": "OWN-105",
+  "patch": {
+    "status": "done",
+    "closed": "2026-11-30",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-11-30",
+      "evidence": "Merged into OWN-103, which carries the listings step and stays open until they are claimed."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-30: merged into OWN-103 (ADR-2000), which now tracks the listings with the rest of the off-site launch outreach. Closed here so the step has one record."
+  }
+}

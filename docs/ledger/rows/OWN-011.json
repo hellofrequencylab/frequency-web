@@ -1,0 +1,6 @@
+{
+  "id": "OWN-011",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. Recording the demo video and submitting Google verification is the owner step; LIVE-1335 waits on it and on one Bing acceptance."
+  }
+}

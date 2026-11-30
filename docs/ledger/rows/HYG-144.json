@@ -1,0 +1,6 @@
+{
+  "id": "HYG-144",
+  "append": {
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. The copy job is built (app/api/cron/storage-backup) and inert because production has no R2_* env. The owner step is a Cloudflare R2 bucket and its keys on Vercel; then one nightly run and a one-file restore close it."
+  }
+}
