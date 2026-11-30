@@ -24,7 +24,9 @@ function FrequencyRowCard({
     <>
       {anchor && <div className="shrink-0">{anchor}</div>}
       <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div className="row wrap" style={{ gap: 8 }}>
+        {/* flex-wrap inline, not the kit's `.wrap` class: on a signed-out page the site kit's `.wrap` is the
+            page container and padded the title 40px off its date (Up next on the public calendar). */}
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {managed && href ? (
             <Link href={href} className="t1">
               {title}
