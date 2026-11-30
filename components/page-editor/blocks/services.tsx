@@ -83,6 +83,7 @@ function Btn({
   metadata,
   lg = false,
   arrow = false,
+  el,
 }: {
   label: string;
   href: string;
@@ -90,12 +91,15 @@ function Btn({
   metadata?: Props;
   lg?: boolean;
   arrow?: boolean;
+  /** The element name the editor places it by (data-el), usually its label field. */
+  el?: string;
 }) {
   const to = label ? hrefOf(href, metadata) : null;
   if (!to) return null;
   return (
     <a
       className={cls("sv-btn", `sv-btn--${kind}`, lg && "sv-btn--lg")}
+      data-el={el}
       href={to}
       {...rel(to)}
     >
@@ -135,20 +139,20 @@ function Head({
 }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.lede)) return null;
   return (
-    <div className="sv-head">
-      <div className="sv-head-copy">
+    <div className="sv-head" data-el-group>
+      <div className="sv-head-copy" data-el-group>
         {str(p.eyebrow) && (
-          <span className="sv-eyebrow">
+          <span className="sv-eyebrow" data-el="eyebrow">
             {index && <b>{index}</b>}
             {str(p.eyebrow)}
           </span>
         )}
         {str(p.title) && (
-          <h2 className="sv-display">
+          <h2 className="sv-display" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
         )}
-        {str(p.lede) && <p className="sv-lede">{str(p.lede)}</p>}
+        {str(p.lede) && <p className="sv-lede" data-el="lede">{str(p.lede)}</p>}
       </div>
       {action}
     </div>
@@ -160,14 +164,16 @@ function Photo({
   alt,
   shape,
   caption,
+  el,
 }: {
   src: string | null;
   alt: string;
   shape?: "wide" | "sq";
   caption?: string;
+  el?: string;
 }) {
   return (
-    <figure className={cls("sv-photo", shape && `sv-photo--${shape}`)}>
+    <figure className={cls("sv-photo", shape && `sv-photo--${shape}`)} data-el={el}>
       <div className="sv-dotgrid" aria-hidden="true" />
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
@@ -200,19 +206,20 @@ function Hero({ p, metadata, pad, vis }: Common) {
     : [];
   const src = img(p.image);
   const copy = (
-    <div className="sv-hero-copy">
-      {str(p.eyebrow) && <span className="sv-eyebrow">{str(p.eyebrow)}</span>}
-      <h1 className="sv-display">
+    <div className="sv-hero-copy" data-el-group>
+      {str(p.eyebrow) && <span className="sv-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+      <h1 className="sv-display" data-el="title">
         <InlineText text={str(p.title)} />
       </h1>
-      {str(p.lead) && <p className="sv-hero-lead">{str(p.lead)}</p>}
-      <div className="sv-actions">
+      {str(p.lead) && <p className="sv-hero-lead" data-el="lead">{str(p.lead)}</p>}
+      <div className="sv-actions" data-el-group>
         <Btn
           label={str(p.primaryLabel)}
           href={str(p.primaryHref)}
           metadata={metadata}
           lg
           arrow
+          el="primaryLabel"
         />
         <Btn
           label={str(p.secondaryLabel)}
@@ -220,10 +227,11 @@ function Hero({ p, metadata, pad, vis }: Common) {
           metadata={metadata}
           kind="secondary"
           lg
+          el="secondaryLabel"
         />
       </div>
       {str(p.proof) && (
-        <div className="sv-proof">
+        <div className="sv-proof" data-el="proof">
           <Stars />
           <span>{str(p.proof)}</span>
         </div>
@@ -231,7 +239,7 @@ function Hero({ p, metadata, pad, vis }: Common) {
     </div>
   );
   const panel = offers.length > 0 && (
-    <div className="sv-panel">
+    <div className="sv-panel" data-el="offers">
       <div className="sv-panel-top">
         <span>{str(p.panelTitle) || "Book online"}</span>
         <span>
@@ -277,10 +285,10 @@ function Hero({ p, metadata, pad, vis }: Common) {
         aria-hidden="true"
       />
       {look !== "minimal" && <Orb at="a" />}
-      <div className="sv-hero-in">
+      <div className="sv-hero-in" data-el-root>
         {copy}
         {look === "split" ? (
-          <Photo src={src} alt={str(p.alt)} caption="Your work in action" />
+          <Photo src={src} alt={str(p.alt)} caption="Your work in action" el="image" />
         ) : (
           look !== "minimal" && panel
         )}
@@ -316,9 +324,9 @@ function Trust({ p, pad, vis }: Common) {
   if (items.length === 0) return null;
   return (
     <section className={cls("sv-sec sv-sec--depth", pad, vis)}>
-      <div className="sv-trust">
+      <div className="sv-trust" data-el-root>
         {items.map((t, i) => (
-          <div key={i} className="sv-trust-item">
+          <div key={i} className="sv-trust-item" data-el={`items.${i}`}>
             <i className="sv-tile" aria-hidden="true">
               {mono(i)}
             </i>
@@ -339,19 +347,19 @@ function Story({ p, metadata, pad, vis }: Common) {
     : [];
   return (
     <Section look="aurora" orb="b" id="about" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-split">
-        <div className="sv-story-copy">
+      <div className="sv-wrap sv-split" data-el-root>
+        <div className="sv-story-copy" data-el-group>
           {str(p.eyebrow) && (
-            <span className="sv-eyebrow">
+            <span className="sv-eyebrow" data-el="eyebrow">
               <b>01</b>
               {str(p.eyebrow)}
             </span>
           )}
-          <h2 className="sv-display">
+          <h2 className="sv-display" data-el="title">
             <InlineText text={str(p.title)} />
           </h2>
           {paras.map((t, i) => (
-            <p key={i}>{t}</p>
+            <p key={i} data-el={`paragraphs.${i}`}>{t}</p>
           ))}
           <Btn
             label={str(p.buttonLabel)}
@@ -359,9 +367,10 @@ function Story({ p, metadata, pad, vis }: Common) {
             metadata={metadata}
             kind="secondary"
             arrow
+            el="buttonLabel"
           />
         </div>
-        <Photo src={img(p.image)} alt={str(p.alt)} caption="The team at work" />
+        <Photo src={img(p.image)} alt={str(p.alt)} caption="The team at work" el="image" />
       </div>
     </Section>
   );
@@ -371,7 +380,7 @@ function Services({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows);
   return (
     <Section look="sky" orb="a" id="services" pad={pad} vis={vis}>
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head
           p={p}
           index="02"
@@ -382,10 +391,11 @@ function Services({ p, metadata, pad, vis }: Common) {
               metadata={metadata}
               kind="secondary"
               arrow
+              el="buttonLabel"
             />
           }
         />
-        <div className="sv-grid">
+        <div className="sv-grid" data-el-group>
           {rows.length === 0 && <Empty what="services" />}
           {rows.map((r, i) => {
             const to = hrefOf(str(r.href), metadata);
@@ -403,11 +413,11 @@ function Services({ p, metadata, pad, vis }: Common) {
               </>
             );
             return to ? (
-              <a key={i} className="sv-card" href={to} {...rel(to)}>
+              <a key={i} className="sv-card" data-el={`rows.${i}`} href={to} {...rel(to)}>
                 {inner}
               </a>
             ) : (
-              <div key={i} className="sv-card">
+              <div key={i} className="sv-card" data-el={`rows.${i}`}>
                 {inner}
               </div>
             );
@@ -423,14 +433,14 @@ function Steps({ p, pad, vis }: Common) {
   return (
     <Section look="depth" orb="c" id="process" pad={pad} vis={vis}>
       <div className="sv-pinstripe" aria-hidden="true" />
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head p={p} index="03" />
         {rows.length === 0 ? (
           <Empty what="steps" />
         ) : (
-          <div className="sv-steps">
+          <div className="sv-steps" data-el-group>
             {rows.map((r, i) => (
-              <div key={i} className="sv-step">
+              <div key={i} className="sv-step" data-el={`rows.${i}`}>
                 <span className="sv-step-num">{mono(i)}</span>
                 <h3>{str(r.title)}</h3>
                 <p>{str(r.body)}</p>
@@ -447,23 +457,23 @@ function Reviews({ p, pad, vis }: Common) {
   const rows = arr(p.rows);
   return (
     <Section look="ink" orb="b" id="reviews" pad={pad} vis={vis}>
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head
           p={p}
           index="04"
           action={
             str(p.proof) ? (
-              <span className="sv-proof">
+              <span className="sv-proof" data-el="proof">
                 <Stars />
                 <span className="sv-mono">{str(p.proof)}</span>
               </span>
             ) : undefined
           }
         />
-        <div className="sv-grid">
+        <div className="sv-grid" data-el-group>
           {rows.length === 0 && <Empty what="reviews" />}
           {rows.map((r, i) => (
-            <figure key={i} className="sv-quote">
+            <figure key={i} className="sv-quote" data-el={`rows.${i}`}>
               <Stars />
               <blockquote>“{str(r.quote)}”</blockquote>
               <figcaption>
@@ -486,28 +496,28 @@ function Faq({ p, pad, vis }: Common) {
     : [];
   return (
     <Section look="aurora" orb="a" id="faq" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-split">
-        <div className="sv-story-copy">
+      <div className="sv-wrap sv-split" data-el-root>
+        <div className="sv-story-copy" data-el-group>
           <Head p={p} index="05" />
           {facts.length > 0 && (
-            <div className="sv-facts">
+            <div className="sv-facts" data-el="facts">
               {facts.map((f, i) => (
                 <span key={i}>{str(f.label)}</span>
               ))}
             </div>
           )}
           {hoods.length > 0 && (
-            <div className="sv-chips">
+            <div className="sv-chips" data-el="areas">
               {hoods.map((h, i) => (
                 <span key={i}>{h}</span>
               ))}
             </div>
           )}
         </div>
-        <div className="sv-faq">
+        <div className="sv-faq" data-el-group>
           {rows.length === 0 && <Empty what="questions" />}
           {rows.map((r, i) => (
-            <details key={i}>
+            <details key={i} data-el={`rows.${i}`}>
               <summary>{str(r.question)}</summary>
               <p>{str(r.answer)}</p>
             </details>
@@ -522,18 +532,19 @@ function Band({ p, metadata, pad, vis }: Common) {
   return (
     <Section look="ink" orb="c" pad={pad} vis={vis} className="sv-band">
       <div className="sv-pinstripe" aria-hidden="true" />
-      <div className="sv-wrap">
-        {str(p.eyebrow) && <span className="sv-eyebrow">{str(p.eyebrow)}</span>}
-        <h2 className="sv-display">
+      <div className="sv-wrap" data-el-root>
+        {str(p.eyebrow) && <span className="sv-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+        <h2 className="sv-display" data-el="title">
           <InlineText text={str(p.title)} />
         </h2>
-        <div className="sv-actions">
+        <div className="sv-actions" data-el-group>
           <Btn
             label={str(p.primaryLabel)}
             href={str(p.primaryHref)}
             metadata={metadata}
             lg
             arrow
+            el="primaryLabel"
           />
           <Btn
             label={str(p.secondaryLabel)}
@@ -541,6 +552,7 @@ function Band({ p, metadata, pad, vis }: Common) {
             metadata={metadata}
             kind="secondary"
             lg
+            el="secondaryLabel"
           />
         </div>
       </div>
@@ -554,17 +566,18 @@ function Booking({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows);
   return (
     <Section look="depth" orb="b" id="booking" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-split">
-        <div className="sv-story-copy">
+      <div className="sv-wrap sv-split" data-el-root>
+        <div className="sv-story-copy" data-el-group>
           <Head p={p} />
           <Btn
             label={str(p.buttonLabel)}
             href={str(p.buttonHref)}
             metadata={metadata}
             arrow
+            el="buttonLabel"
           />
         </div>
-        <div className="sv-list">
+        <div className="sv-list" data-el-group>
           {rows.length === 0 && <Empty what="openings" />}
           {rows.map((r, i) => {
             const to = hrefOf(str(r.href) || str(p.buttonHref), metadata);
@@ -579,11 +592,11 @@ function Booking({ p, metadata, pad, vis }: Common) {
               </>
             );
             return to ? (
-              <a key={i} className="sv-row" href={to} {...rel(to)}>
+              <a key={i} className="sv-row" data-el={`rows.${i}`} href={to} {...rel(to)}>
                 {inner}
               </a>
             ) : (
-              <div key={i} className="sv-row">
+              <div key={i} className="sv-row" data-el={`rows.${i}`}>
                 {inner}
               </div>
             );
@@ -617,7 +630,7 @@ function Cards({
   const rows = arr(p.rows);
   return (
     <Section look={look} id={id} pad={pad} vis={vis}>
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head
           p={p}
           index={index}
@@ -628,10 +641,11 @@ function Cards({
               metadata={metadata}
               kind="secondary"
               arrow
+              el="buttonLabel"
             />
           }
         />
-        <div className="sv-grid" style={{ ["--sv-min" as string]: `${min}px` }}>
+        <div className="sv-grid" data-el-group style={{ ["--sv-min" as string]: `${min}px` }}>
           {rows.length === 0 && <Empty what={what} />}
           {rows.map((r, i) => {
             const to = hrefOf(str(r.href), metadata);
@@ -651,6 +665,7 @@ function Cards({
             return to ? (
               <a
                 key={i}
+                data-el={`rows.${i}`}
                 className={cls(
                   "sv-card",
                   r.featured === true && "sv-card--lit",
@@ -663,6 +678,7 @@ function Cards({
             ) : (
               <div
                 key={i}
+                data-el={`rows.${i}`}
                 className={cls(
                   "sv-card",
                   r.featured === true && "sv-card--lit",
@@ -682,18 +698,19 @@ function Gallery({ p, pad, vis }: Common) {
   const rows = arr(p.rows);
   return (
     <Section look="ink" id="gallery" pad={pad} vis={vis}>
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head p={p} index="09" />
         {rows.length === 0 ? (
           <Empty what="photos" />
         ) : (
-          <div className="sv-mosaic">
+          <div className="sv-mosaic" data-el-group>
             {rows.map((r, i) => (
               <Photo
                 key={i}
                 src={img(r.image)}
                 alt={str(r.alt)}
                 caption={str(r.alt)}
+                el={`rows.${i}`}
               />
             ))}
           </div>
@@ -707,12 +724,12 @@ function Team({ p, pad, vis }: Common) {
   const rows = arr(p.rows);
   return (
     <Section look="depth" id="team" pad={pad} vis={vis}>
-      <div className="sv-wrap">
+      <div className="sv-wrap" data-el-root>
         <Head p={p} index="10" />
-        <div className="sv-grid" style={{ ["--sv-min" as string]: "200px" }}>
+        <div className="sv-grid" data-el-group style={{ ["--sv-min" as string]: "200px" }}>
           {rows.length === 0 && <Empty what="team members" />}
           {rows.map((r, i) => (
-            <figure key={i} className="sv-people">
+            <figure key={i} className="sv-people" data-el={`rows.${i}`}>
               <Photo
                 src={img(r.image)}
                 alt={str(r.alt) || str(r.name)}
@@ -738,18 +755,18 @@ function Locations({ p, pad, vis }: Common) {
   const facts = [str(p.address), str(p.phone), str(p.email)].filter(Boolean);
   return (
     <Section look="aurora" id="locations" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-split">
-        <div className="sv-story-copy">
+      <div className="sv-wrap sv-split" data-el-root>
+        <div className="sv-story-copy" data-el-group>
           <Head p={p} index="11" />
           {facts.length > 0 && (
-            <div className="sv-facts">
+            <div className="sv-facts" data-el="facts">
               {facts.map((f) => (
                 <span key={f}>{f}</span>
               ))}
             </div>
           )}
           {hours.length > 0 && (
-            <dl className="sv-hours">
+            <dl className="sv-hours" data-el="hours">
               {hours.map((h, i) => (
                 <div key={i} style={{ display: "contents" }}>
                   <dt>{str(h.day)}</dt>
@@ -759,7 +776,7 @@ function Locations({ p, pad, vis }: Common) {
             </dl>
           )}
           {areas.length > 0 && (
-            <div className="sv-chips">
+            <div className="sv-chips" data-el="areas">
               {areas.map((a) => (
                 <span key={a}>{a}</span>
               ))}
@@ -771,6 +788,7 @@ function Locations({ p, pad, vis }: Common) {
           alt={str(p.alt)}
           shape="wide"
           caption="Map · service area"
+          el="image"
         />
       </div>
     </Section>
@@ -780,22 +798,24 @@ function Locations({ p, pad, vis }: Common) {
 function Contact({ p, metadata, pad, vis }: Common) {
   return (
     <Section look="ink" orb="b" id="forms" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-split">
+      <div className="sv-wrap sv-split" data-el-root>
         <Head p={p} index="12" />
-        <div className="sv-card">
+        <div className="sv-card" data-el="body">
           {str(p.body) && <p>{str(p.body)}</p>}
-          <div className="sv-actions">
+          <div className="sv-actions" data-el-group>
             <Btn
               label={str(p.buttonLabel)}
               href={str(p.buttonHref)}
               metadata={metadata}
               arrow
+              el="buttonLabel"
             />
             <Btn
               label={str(p.secondaryLabel)}
               href={str(p.secondaryHref)}
               metadata={metadata}
               kind="secondary"
+              el="secondaryLabel"
             />
           </div>
         </div>
@@ -807,17 +827,18 @@ function Contact({ p, metadata, pad, vis }: Common) {
 function Letter({ p, metadata, pad, vis }: Common) {
   return (
     <Section look="depth" id="letter" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-center">
-        {str(p.eyebrow) && <span className="sv-eyebrow">{str(p.eyebrow)}</span>}
-        <h2 className="sv-display">
+      <div className="sv-wrap sv-center" data-el-root>
+        {str(p.eyebrow) && <span className="sv-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+        <h2 className="sv-display" data-el="title">
           <InlineText text={str(p.title)} />
         </h2>
-        {str(p.lede) && <p className="sv-lede">{str(p.lede)}</p>}
+        {str(p.lede) && <p className="sv-lede" data-el="lede">{str(p.lede)}</p>}
         <Btn
           label={str(p.buttonLabel)}
           href={str(p.buttonHref)}
           metadata={metadata}
           arrow
+          el="buttonLabel"
         />
       </div>
     </Section>
@@ -829,10 +850,10 @@ function Quote({ p, metadata, pad, vis }: Common) {
   const lines = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(str).filter(Boolean) : []);
   return (
     <Section look="aurora" orb="a" id="quote" pad={pad} vis={vis}>
-      <div className="sv-wrap sv-qf">
-        <div className="sv-qf-copy">
+      <div className="sv-wrap sv-qf" data-el-root>
+        <div className="sv-qf-copy" data-el-group>
           <Head p={p} />
-          {img(p.image) && <Photo src={img(p.image)} alt={str(p.alt)} shape="wide" />}
+          {img(p.image) && <Photo src={img(p.image)} alt={str(p.alt)} shape="wide" el="image" />}
         </div>
         <ServicesQuoteForm
           slug={slug}

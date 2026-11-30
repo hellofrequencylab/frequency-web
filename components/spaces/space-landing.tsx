@@ -149,7 +149,7 @@ export async function SpaceLanding({
   spaceContent.teamPicks = teamPicks
   spaceContent.series = series
 
-  const body = <BlockRender config={config} data={data} metadata={{ space: spaceContent, ...(siteLinks ? { links: siteLinks } : {}) }} />
+  const body = <BlockRender config={config} data={data} metadata={{ space: spaceContent, ...(siteLinks ? { links: siteLinks } : {}), ...(site ? {} : { titleOwned: true }) }} />
   // LIVE-906: Network sections on the Frequency page wear their website's look (or, on a Space whose website
   // wears another theme, their own sheet in its palette), never the bare markup.
   if (site || !docHasNetworkBlocks(data)) return body

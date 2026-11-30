@@ -1,0 +1,207 @@
+// Move and resize handles for named elements (data-el) inside a selected section of the website editor canvas.
+//
+// Every element a block names becomes a grid item of its layout root (data-el-root) once the author moves one: the root
+// opens into the same 12-column grid the public sheet draws (lib/sites/element-layout.ts), groups between the root and the
+// element open with display: contents, and each element takes a column, span, row and row span. A drag previews with inline
+// styles and only writes on drop; Escape or a lost pointer restores the page untouched. Arrow keys on a handle move by one
+// column or row, and resize by one column or eight pixels. Editor only: never imported by a public route.
+
+import { dragElementPlacement, measureElementPlacements, placeElementWithoutOverlap } from '@/lib/sites/editor/layout'
+import { ELEMENT_GRID_COLUMN_GAP, ELEMENT_GRID_ROW_GAP, isElementName, type ElementPlacement } from '@/lib/sites/element-layout'
+
+type Placements = Record<string, ElementPlacement>
+
+/** The named elements a layout root places: every [data-el] whose ancestors up to the root are only groups. */
+export function namedLayoutElements(layoutRoot: HTMLElement): HTMLElement[] {
+  return Array.from(layoutRoot.querySelectorAll<HTMLElement>('[data-el]')).filter((node) => {
+    if (!isElementName(node.dataset.el ?? '')) return false
+    let parent = node.parentElement
+    while (parent && parent !== layoutRoot) {
+      if (!parent.hasAttribute('data-el-group') || parent.hasAttribute('data-el')) return false
+      parent = parent.parentElement
+    }
+    return parent === layoutRoot
+  })
+}
+
+/** The groups between a root and its named elements, which open while the grid is live. */
+function openGroups(layoutRoot: HTMLElement): HTMLElement[] {
+  return Array.from(layoutRoot.querySelectorAll<HTMLElement>('[data-el-group]')).filter((node) => {
+    const owner = node.parentElement?.closest('[data-el]')
+    return !owner || !layoutRoot.contains(owner)
+  })
+}
+
+export interface ElementHandleOptions {
+  section: HTMLElement
+  layoutRoot: HTMLElement
+  placements: Placements
+  /** A readable name for an element, from the block's field labels. */
+  label: (name: string) => string
+  /** Writes the section's placements for the current device. */
+  onPlace: (placements: Placements) => void
+  /** Focus survives the re-render a write causes: the key of the handle to refocus, read and cleared by the caller. */
+  focusKey: { current: string | null }
+  sectionId: string
+}
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Attaches handles to every named element of one layout root. Returns the cleanup. */
+export function attachElementHandles({ section, layoutRoot, placements, label, onPlace, focusKey, sectionId }: ElementHandleOptions): () => void {
+  const doc = layoutRoot.ownerDocument
+  const view = doc.defaultView
+  const elements = namedLayoutElements(layoutRoot)
+  if (!view || elements.length === 0) return () => {}
+  const cleanup: (() => void)[] = []
+  const originalPosition = layoutRoot.style.position
+  if (view.getComputedStyle(layoutRoot).position === 'static') layoutRoot.style.position = 'relative'
+  cleanup.push(() => { layoutRoot.style.position = originalPosition })
+  const groups = openGroups(layoutRoot)
+  const rootStyle = { display: layoutRoot.style.display, columns: layoutRoot.style.gridTemplateColumns, columnGap: layoutRoot.style.columnGap, rowGap: layoutRoot.style.rowGap, alignItems: layoutRoot.style.alignItems }
+  const groupStyles = groups.map((node) => ({ node, display: node.style.display }))
+  const itemStyles = elements.map((node) => ({ node, column: node.style.gridColumn, row: node.style.gridRow }))
+  const allControls: HTMLElement[] = []
+
+  /** Opens the grid with inline styles so a drag previews exactly what the public sheet will draw. */
+  const openGrid = () => {
+    layoutRoot.style.display = 'grid'; layoutRoot.style.gridTemplateColumns = 'repeat(12,minmax(0,1fr))'
+    layoutRoot.style.columnGap = ELEMENT_GRID_COLUMN_GAP; layoutRoot.style.rowGap = ELEMENT_GRID_ROW_GAP; layoutRoot.style.alignItems = 'start'
+    for (const node of groups) node.style.display = 'contents'
+  }
+  const restore = () => {
+    layoutRoot.style.display = rootStyle.display; layoutRoot.style.gridTemplateColumns = rootStyle.columns; layoutRoot.style.columnGap = rootStyle.columnGap; layoutRoot.style.rowGap = rootStyle.rowGap; layoutRoot.style.alignItems = rootStyle.alignItems
+    for (const { node, display } of groupStyles) node.style.display = display
+    for (const { node, column, row } of itemStyles) { node.style.gridColumn = column; node.style.gridRow = row }
+  }
+  const grid = () => {
+    const rect = layoutRoot.getBoundingClientRect()
+    const style = view.getComputedStyle(layoutRoot)
+    const padLeft = parseFloat(style.paddingLeft) || 0, padRight = parseFloat(style.paddingRight) || 0, padTop = parseFloat(style.paddingTop) || 0
+    const gap = parseFloat(style.columnGap) || 0
+    const width = Math.max(1, rect.width - padLeft - padRight)
+    return { left: rect.left + padLeft, top: rect.top + padTop, gap, unit: Math.max(1, (width + gap) / 12) }
+  }
+  /** Every element's placement: what is stored, else where it is drawn now. */
+  const baseline = (): Placements => {
+    const { left, top, gap, unit } = grid()
+    const measured = measureElementPlacements(elements.map((node) => { const r = node.getBoundingClientRect(); return { key: node.dataset.el!, left: r.left - left, top: r.top - top, width: r.width, height: r.height } }), unit, gap)
+    const result: Placements = {}
+    for (const node of elements) { const key = node.dataset.el!; result[key] = placements[key] ?? measured[key] }
+    return result
+  }
+  const paint = (resolved: Placements) => {
+    for (const node of elements) {
+      const p = resolved[node.dataset.el!]
+      if (!p) continue
+      node.style.gridColumn = `${p.column} / span ${p.span}`
+      node.style.gridRow = p.rowSpan && p.rowSpan > 1 ? `${p.row} / span ${p.rowSpan}` : String(p.row)
+    }
+  }
+  const frame = (controls: HTMLElement, node: HTMLElement) => {
+    const r = node.getBoundingClientRect(), root = layoutRoot.getBoundingClientRect()
+    controls.style.left = `${r.left - root.left - layoutRoot.clientLeft}px`; controls.style.top = `${r.top - root.top - layoutRoot.clientTop}px`
+    controls.style.width = `${r.width}px`; controls.style.height = `${r.height}px`
+  }
+  const rowStep = (resolved: Placements) => {
+    const rows = Math.max(1, ...Object.values(resolved).map((p) => p.row + (p.rowSpan ?? 1) - 1))
+    return Math.max(32, layoutRoot.getBoundingClientRect().height / rows)
+  }
+
+  for (const node of elements) {
+    const key = node.dataset.el!
+    const name = label(key)
+    const controls = doc.createElement('div')
+    controls.className = 'we-layout-handles'
+    controls.dataset.active = 'false'
+    controls.dataset.element = key
+    controls.style.inset = 'auto'
+    frame(controls, node)
+    layoutRoot.appendChild(controls)
+    allControls.push(controls)
+    cleanup.push(() => controls.remove())
+    node.dataset.layoutElement = 'true'
+    cleanup.push(() => { delete node.dataset.layoutElement })
+    const activate = () => { for (const other of section.querySelectorAll<HTMLElement>('.we-layout-handles')) other.dataset.active = String(other === controls) }
+    node.addEventListener('click', activate)
+    cleanup.push(() => node.removeEventListener('click', activate))
+
+    for (const resize of [false, true]) {
+      const button = doc.createElement('button')
+      button.type = 'button'
+      button.className = resize ? 'we-resize-handle' : 'we-move-handle'
+      button.setAttribute('aria-label', resize ? `Resize ${name}` : `Move ${name}`)
+      button.title = resize ? 'Resize: arrow keys change width or height' : 'Move: arrow keys move by a column or a row'
+      button.textContent = resize ? '↘' : '⠿'
+      const focusId = `${sectionId}:@${key}:${resize}`
+      cleanup.push(() => { if (doc.activeElement === button) focusKey.current = focusId })
+
+      const keyboard = (event: KeyboardEvent) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+        event.preventDefault(); event.stopPropagation(); activate()
+        const base = baseline()
+        const initial = base[key]
+        const { unit } = grid()
+        const step = rowStep(base)
+        const dx = event.key === 'ArrowLeft' ? -unit : event.key === 'ArrowRight' ? unit : 0
+        const dy = (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0) * (resize ? 8 : step)
+        const next = dragElementPlacement(initial, dx, dy, unit, step, resize, initial.height ?? node.getBoundingClientRect().height)
+        if (!sameJson(next, initial)) onPlace(placeElementWithoutOverlap(base, key, next))
+      }
+      button.addEventListener('keydown', keyboard)
+      cleanup.push(() => button.removeEventListener('keydown', keyboard))
+
+      const down = (event: PointerEvent) => {
+        const target = event.target as HTMLElement
+        // The element's own body drags only for media; text keeps its click-to-edit and uses the move handle.
+        if (event.button !== 0 || event.isPrimary === false) return
+        if (event.currentTarget === node && (resize || !target.closest('img,video,picture') || target.closest('[contenteditable=true]'))) return
+        activate()
+        event.preventDefault(); event.stopPropagation()
+        button.focus({ preventScroll: true })
+        try { button.setPointerCapture(event.pointerId) } catch { /* a synthetic pointer has no capture */ }
+        const base = baseline()
+        openGrid(); paint(base)
+        const { unit } = grid()
+        const step = rowStep(base)
+        const initial = base[key]
+        const initialHeight = node.getBoundingClientRect().height
+        let next = initial, resolved = base, changed = false
+        const move = (e: PointerEvent) => {
+          if (e.pointerId !== event.pointerId) return
+          if (!changed && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 4) return
+          changed = true
+          section.dataset.manipulating = 'true'; layoutRoot.dataset.manipulating = 'true'
+          next = dragElementPlacement(initial, e.clientX - event.clientX, e.clientY - event.clientY, unit, step, resize, initial.height ?? initialHeight)
+          resolved = placeElementWithoutOverlap(base, key, next)
+          paint(resolved)
+          if (typeof resolved[key].height === 'number') node.style.minHeight = `${resolved[key].height}px`
+          for (const c of allControls) { const owner = elements.find((el) => el.dataset.el === c.dataset.element); if (owner) frame(c, owner) }
+        }
+        const minHeight = node.style.minHeight
+        const stop = () => {
+          doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', end); doc.removeEventListener('pointercancel', cancel); doc.removeEventListener('keydown', escape, true)
+          button.removeEventListener('lostpointercapture', cancel)
+          try { if (button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId) } catch { /* already released */ }
+        }
+        const cancel = (e?: PointerEvent) => {
+          if (e && e.pointerId !== event.pointerId) return
+          stop(); delete section.dataset.manipulating; delete layoutRoot.dataset.manipulating
+          restore(); node.style.minHeight = minHeight
+          for (const c of allControls) { const owner = elements.find((el) => el.dataset.el === c.dataset.element); if (owner) frame(c, owner) }
+        }
+        const end = (e: PointerEvent) => { if (e.pointerId !== event.pointerId) return; cancel(); if (changed && !sameJson(next, initial)) onPlace(resolved) }
+        const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel() } }
+        doc.addEventListener('keydown', escape, true); button.addEventListener('lostpointercapture', cancel)
+        doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', end); doc.addEventListener('pointercancel', cancel)
+        cleanup.push(cancel)
+      }
+      button.addEventListener('pointerdown', down)
+      if (!resize) node.addEventListener('pointerdown', down)
+      cleanup.push(() => { button.removeEventListener('pointerdown', down); if (!resize) node.removeEventListener('pointerdown', down) })
+      controls.appendChild(button)
+      if (focusKey.current === focusId) { queueMicrotask(() => { if (button.isConnected) button.focus({ preventScroll: true }) }); focusKey.current = null }
+    }
+  }
+  return () => { for (const fn of cleanup.reverse()) fn(); restore() }
+}
