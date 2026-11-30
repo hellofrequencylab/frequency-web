@@ -212,7 +212,7 @@ export async function loadRunRecord(profileId: string, runId: string, now: numbe
     client.from('hunts').select('slug, current_version_id').eq('id', run.hunt_id).maybeSingle(),
     client.from('hunt_versions').select('id, version_no, status, published_at').eq('hunt_id', run.hunt_id).in('status', ['published', 'superseded']).limit(100),
     client.from('hunt_versions').select('id, version_no, status, policy').eq('id', run.version_id).eq('hunt_id', run.hunt_id).in('status', ['published', 'superseded']).maybeSingle(),
-    client.from('hunt_missions').select('mission_key, title, visible_body, locked_teaser, opens_at, closes_at', { count: 'exact' }).eq('version_id', run.version_id),
+    client.from('hunt_missions').select('mission_key, title, visible_body, locked_teaser, opens_at, closes_at, kind', { count: 'exact' }).eq('version_id', run.version_id),
     client.from('hunt_rule_groups').select('id, target_mission_key, target_finish, logic, min_count, group_key', { count: 'exact' }).eq('version_id', run.version_id),
     client.from('hunt_rule_group_members').select('group_id, member_mission_key', { count: 'exact' }).eq('version_id', run.version_id),
     client.from('hunt_progress').select('mission_key, disposition', { count: 'exact' }).eq('run_id', run.id),

@@ -26,6 +26,14 @@ function builder(table: string) {
       ;(tables[table] ??= []).push(row)
       return { error: null }
     },
+    upsert: async (input: Row | Row[]) => {
+      if (failing === table) return { error: { message: 'down' } }
+      const list = (tables[table] ??= [])
+      for (const row of Array.isArray(input) ? input : [input]) {
+        if (!list.some((r) => r.consumer === row.consumer && r.event_id === row.event_id)) list.push(row)
+      }
+      return { error: null }
+    },
     maybeSingle: async () => { const out = run(); return { data: out.data?.[0] ?? null, error: out.error } },
     then: (res: (v: unknown) => unknown) => res(run()),
   })
@@ -120,5 +128,51 @@ describe('finishRunIfDone', () => {
     expect(await finishRunIfDone('r1', NOW)).toEqual({ step: 'disabled' })
     expect(tables.hunt_runs[0].state).toBe('active')
     expect(mocks.trail).not.toHaveBeenCalled()
+  })
+})
+
+// FH-031V (owner ruling 2026-11-30): finishers of a Trail that ends at an Event are told once, in app and
+// by email, through the Hunt outbox.
+describe('finishRunIfDone queues the finale notice', () => {
+  const EVENT = '11111111-2222-4333-8444-555555555555'
+  beforeEach(() => {
+    tables.hunt_runs[0].subject_profile_id = 'p1'
+    tables.hunt_versions = [{ id: 'v1', hunt_id: 'h1', policy: { finale: { event_id: EVENT } } }]
+    tables.hunt_outbox = []
+  })
+
+  it('queues one in-app and one email row under the finale aggregate, with ids only', async () => {
+    const { finishRunIfDone } = await lib()
+    expect(await finishRunIfDone('r1', NOW)).toEqual({ step: 'finished' })
+    expect(tables.hunt_outbox.map((r) => r.consumer).sort()).toEqual(['finale_email', 'finale_inapp'])
+    for (const row of tables.hunt_outbox) {
+      expect(row).toMatchObject({ hunt_id: 'h1', event_id: 'finale-finished:r1', aggregate_kind: 'finale', aggregate_id: EVENT, event_type: 'hunt.finale.finished' })
+      expect(row.payload).toEqual({ run_id: 'r1', version_id: 'v1', event_id: EVENT, profile_id: 'p1' })
+    }
+  })
+
+  it('tells a finisher once: a second finish call queues nothing more', async () => {
+    const { finishRunIfDone } = await lib()
+    await finishRunIfDone('r1', NOW)
+    tables.hunt_runs[0].state = 'active'
+    await finishRunIfDone('r1', NOW)
+    expect(tables.hunt_outbox).toHaveLength(2)
+  })
+
+  it('queues nothing for a Trail with no finale', async () => {
+    const { finishRunIfDone } = await lib()
+    tables.hunt_versions = [{ id: 'v1', hunt_id: 'h1', policy: {} }]
+    expect(await finishRunIfDone('r1', NOW)).toEqual({ step: 'finished' })
+    expect(tables.hunt_outbox).toHaveLength(0)
+  })
+
+  it('keeps the finish when the notice cannot be queued', async () => {
+    const { finishRunIfDone } = await lib()
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    failing = 'hunt_outbox'
+    expect(await finishRunIfDone('r1', NOW)).toEqual({ step: 'finished' })
+    expect(tables.hunt_runs[0].state).toBe('completed')
+    expect(errors).toHaveBeenCalledWith('[hunts] run finished, finale notice not queued', expect.anything())
+    errors.mockRestore()
   })
 })

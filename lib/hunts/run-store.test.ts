@@ -38,6 +38,14 @@ describe('assembleTrail', () => {
     expect(p.nextKey).toBe('stop-2')
     expect(JSON.stringify(p)).not.toContain('C3')
   })
+  it('leaves the finale mission out of the stops and the graph (FH-031V)', () => {
+    const { missions, groups, members } = rows()
+    const finale = { mission_key: 'finale', title: 'The finale', visible_body: 'door', locked_teaser: null, opens_at: null, closes_at: null, kind: 'event' }
+    const { graph, content } = assembleTrail([...missions, finale], groups, members)
+    expect(content.map((c) => c.mission_key)).not.toContain('finale')
+    expect(graph.missions.map((m) => m.mission_key)).not.toContain('finale')
+    expect(graph.missions).toHaveLength(10)
+  })
 })
 
 describe('playerHuntState', () => {
@@ -55,7 +63,8 @@ function mockSummaryQueries(visibility: string, status: string, versionStatus: s
   const tables: Record<string, Record<string, unknown>[]> = {
     hunts: [{ id: 'h1', slug: 'north-county', visibility, status, current_version_id: 'v1', revision: 1 }],
     hunt_versions: [{ id: 'v1', hunt_id: 'h1', status: versionStatus, trail_title: ' North County Trail ', trail_hook: ' A day outdoors ' }],
-    hunt_missions: [{ hunt_id: 'h1', version_id: 'v1', mission_key: 'stop-1', visible_body: 'private clue' }],
+    // FH-031V: the finale mission is not a stop, so the count leaves it out.
+    hunt_missions: [{ hunt_id: 'h1', version_id: 'v1', mission_key: 'stop-1', kind: 'visit', visible_body: 'private clue' }, { hunt_id: 'h1', version_id: 'v1', mission_key: 'finale', kind: 'event', visible_body: 'door' }],
   }
   const select = vi.fn()
   from.mockImplementation((table: string) => {
@@ -64,6 +73,7 @@ function mockSummaryQueries(visibility: string, status: string, versionStatus: s
       select: (...args: unknown[]) => { select(table, ...args); return query },
       eq: (column: string, value: unknown) => { matches = matches.filter((row) => row[column] === value); return query },
       in: (column: string, values: unknown[]) => { matches = matches.filter((row) => values.includes(row[column])); return query },
+      neq: (column: string, value: unknown) => { matches = matches.filter((row) => row[column] !== value); return query },
       maybeSingle: async () => ({ data: matches[0] ?? null, error: null }),
       then: (resolve: (response: { data: null; count: number; error: null }) => unknown) => resolve({ data: null, count: matches.length, error: null }),
     }

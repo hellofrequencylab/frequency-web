@@ -19,6 +19,7 @@ import type { PartnerRow } from './authz'
 import { closedPlacements, closedVenues } from './closures'
 import type { Chapter, Credit, HuntGraph } from './graph'
 import { MAX_ANSWER_ATTEMPTS } from './mystery'
+import { isFinaleMission } from './finale-draft'
 
 // eslint-disable-next-line no-restricted-syntax -- the FH-005 hunt tables are not in the generated types yet (ADR-246 exception)
 const db = () => createAdminClient() as unknown as SupabaseClient
@@ -57,7 +58,8 @@ export function playerHuntState(status: string): 'published' | 'paused' | 'close
  */
 export function assembleTrail(missions: readonly MissionRow[], groups: readonly GroupRow[], members: readonly MemberRow[], rules: CountRuleRows = {}) {
   const num = (k: string) => Number(k.match(/(\d+)$/)?.[1] ?? 0)
-  const ordered = [...missions].sort((a, b) => num(a.mission_key) - num(b.mission_key) || (a.mission_key < b.mission_key ? -1 : 1))
+  // FH-031V: the finale mission is credited at the host Event's door; it is not a stop and is never in the graph.
+  const ordered = missions.filter((m) => !isFinaleMission(m)).sort((a, b) => num(a.mission_key) - num(b.mission_key) || (a.mission_key < b.mission_key ? -1 : 1))
   const membersOf = (groupId: string) => members.filter((m) => m.group_id === groupId).map((m) => m.member_mission_key).sort()
   const toGroup = (g: GroupRow) => ({
     ...(g.group_key ? { group_key: g.group_key } : {}),
@@ -161,6 +163,7 @@ export async function loadPublicTrailSummary(slug: string): Promise<{ slug: stri
     .select('mission_key', { count: 'exact', head: true })
     .eq('version_id', version.versionId)
     .eq('hunt_id', version.huntId)
+    .neq('kind', 'event')
   if (error || count === null) return null
   return { slug: version.slug, title: version.title, description: version.description, stopCount: count }
 }
