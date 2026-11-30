@@ -1,0 +1,19 @@
+{
+  "id": "BLD-214E",
+  "title": "Builder and New World: the Web Theme acceptance screen (staff)",
+  "lane": "program",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-NEXT.md",
+    "ref": "Split from BLD-214 (2026-11-29): acceptance screen 1 of 6, Web Theme, from the owner's New World acceptance screens handoff."
+  },
+  "detail": "DONE 2026-11-29: a staff page at /admin/appearance/web-theme (requireAdmin janitor, AdminTemplate, linked from Theme Studio as a button beside New World checks; no menu row) shows the whole website a Space starts with in New World, page by page. The site is drawn in a same-origin frame at /themes/new-world/web-theme/<state>[/<page>] (staff only, noindex) by the live renderer: SiteChrome with the New World skin and Look, WebsiteDocument with the shipped New World blocks, and the page drafts the seven live kits write (newWorldKit, cut to each kit's functions, so Hosts has no Openings or Offers on Home). Controls follow the handoff: page tabs from the kit's own pages, Desktop or Phone 390 (the frame is a real 390 viewport, so the theme's media queries fire), and a sticky theme bar with the kit, Night or Day, and More (the five manifest Looks and every dial the manifest offers, Edited, Reset to theme). State lives in the URL segment (kit-x.look-y.dial-value, or own), planned by lib/sites/new-world-web-theme.ts. Frequency chrome never wears the theme; only the framed site does. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214E.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}

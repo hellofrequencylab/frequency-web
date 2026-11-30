@@ -72,6 +72,8 @@ export async function SpacePipeline({
       <DealsBoard
         stages={stages}
         deals={deals}
+        // Each deal opens its own page (SCAN-1407), which runs the same CRM gate as this board.
+        dealHrefBase={slug ? `/spaces/${slug}/crm/deals` : null}
         {...(showEditor
           ? { moveDeal: moveSpaceDeal.bind(null, slug!), addDeal: createSpaceDeal.bind(null, slug!) }
           : {})}
