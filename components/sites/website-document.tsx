@@ -10,6 +10,7 @@ import { safeDataAttributes } from '@/lib/sites/editor/layout'
 import { cleanSectionAnchor } from '@/lib/sites/editor/state'
 import { bindSlots, readSlots } from '@/lib/spaces/content-slots'
 import { docHasRoleBlocks, roleBlocksCss } from '@/components/sites/role-blocks-css'
+import { sectionNamedPlacementCss } from '@/lib/sites/element-layout'
 
 /** Each tone as the site theme's own colours (DAWN aliases the website theme maps onto, WEBSITE_TOKEN_CSS),
  *  never a literal. The keys are the stored ids; the editor names them by role (SECTION_TONE_LABELS): white is
@@ -104,6 +105,8 @@ export function WebsiteDocument({ doc, theme, config, metadata, live, links, ori
       const rules = `.${sectionClass}.${sectionClass} :is(.mw-story,.mw-hero-inner,.mw-head,.mw-grid,.mw-photos,.mw-lists,.hs-split,.hs-hero-grid,.hs-steps,.hs-facts,.hs-stats-grid,.hs-cards,.hs-band-grid,.grid){${grid}}${heading}${textFont}${bodyRules}${align}${stacking}${placements}${motion}`
       customRules += d === 'desktop' ? rules : `@media(max-width:${d === 'tablet' ? 1024 : 600}px){${rules}}`
     }
+    // Named element placements (data-el): the section's layout root opens into a 12-column grid on the devices that set one.
+    customRules += sectionNamedPlacementCss(`.${sectionClass}.${sectionClass}`, layout)
     // TONE, WIDTH AND ANCHOR (the Frequency page editor's Design / Advanced tabs). Each is optional and adds
     // nothing when absent, so a section without them renders byte for byte as before. A tone re-points the
     // site theme's own colour aliases inside the section, so the section's text and cards follow it.

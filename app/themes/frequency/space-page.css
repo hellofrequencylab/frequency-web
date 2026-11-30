@@ -153,6 +153,18 @@
   font-weight: 500;
   letter-spacing: var(--space-display-track, var(--fq-track-h3));
 }
+/* ONE H1 (SCAN-1032): under the Space chrome the Space name is the page's h1, so a block headline drawn
+   below it is an h2 carrying `data-page-title` (components/page-editor/blocks/new-world.tsx PageTitle). It
+   keeps the size the theme's base h1 rule gave it. The blocks render beside `[data-space-page]`, not inside
+   it, so the rule keys on the attribute alone. LAYERED in base on purpose, beside that h1 rule, so every
+   unlayered block or Space rule still wins exactly as it did over the h1. */
+@layer base {
+  [data-design="frequency"] h2[data-page-title] {
+    font-size: var(--fq-text-h1);
+    line-height: var(--fq-lh-h1);
+    letter-spacing: var(--fq-track-h1);
+  }
+}
 /* The scale (app.css .h1/.h2/.h3): a page title, a section title, a card title. */
 [data-design="frequency"] [data-space-page] h1:is(.font-display, .font-section),
 [data-design="frequency"] [data-space-page] .font-display.leading-display {

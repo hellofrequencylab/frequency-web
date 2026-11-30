@@ -973,3 +973,14 @@ website snapshot explicitly supplies them, preserving each theme's default contr
 Changing a FeatureGrid live source resolves current rows through an own-host
 authorized server action and updates render metadata only. Source-aware metadata
 keys prevent rows from the previously selected source appearing during loading.
+
+## Element placement (ADR-1998)
+
+Every element an author may place is named after the content field it shows (`data-el="title"`, `data-el="rows.2"`),
+inside one layout root per block (`data-el-root`), with pure wrappers between them marked `data-el-group`. Placements
+are stored by name in `websiteLayout[section][device].placements` and drawn by `lib/sites/element-layout.ts`: the root
+opens into a 12-column grid with content-sized rows from 601px up, tablet inherits, and phone keeps the block's own
+layout until a phone placement is set. The editor's handles live in `components/sites/editor/element-handles.ts`.
+The older DOM index path keys (`0.1.2`) on the fifteen `EDITABLE_GRIDS` classes still render until they are migrated.
+A new block draws a layout root and names its elements; coverage and the remaining phases are tracked in the
+ledger (LIVE-2600).

@@ -51,8 +51,10 @@ function Btn({ href, children, tone = 'accent', size = 'lg' }: { href: string; c
   const t = tone === 'primary' ? '' : ` nws-btn--${tone}`
   return <Link href={href} className={`nws-btn${t} nws-btn--${size}`}>{children}</Link>
 }
-function Name({ c, size = 24 }: { c: C; size?: number }) {
-  return <div className="nws-name"><span className="nws-mark" style={{ width: 40, height: 40 }} aria-hidden>{c.name.charAt(0)}</span><span style={{ fontSize: size }}>{c.name}</span></div>
+function Name({ c, size = 24, title = false }: { c: C; size?: number; title?: boolean }) {
+  // The name is the page's one h1 wherever the layout has no headline of its own (SCAN-1032).
+  const El = title ? 'h1' : 'span'
+  return <div className="nws-name"><span className="nws-mark" style={{ width: 40, height: 40 }} aria-hidden>{c.name.charAt(0)}</span><El style={{ fontSize: size }}>{c.name}</El></div>
 }
 function Socials({ size }: { size: number }) {
   return <div className="nws-socials">{[Phone, MessageCircle, Mail].map((I, i) => <span key={i} className="nws-iconbtn" style={{ width: size * 2.6, height: size * 2.6 }}><I size={size} aria-hidden /></span>)}</div>
@@ -160,7 +162,7 @@ function Stack({ c }: { c: C }) {
 
 function CardWall({ c }: { c: C }) {
   const f = c.featured
-  const head = <div className="nws-wall-head"><Name c={c} size={22} /><Display title={c.hero.title} em={c.hero.em} size={34} className="big" /><Rating c={c} /></div>
+  const head = <div className="nws-wall-head"><Name c={c} size={22} title /><Display title={c.hero.title} em={c.hero.em} size={34} className="big" /><Rating c={c} /></div>
   if (newWorldSpotlightIsEmpty(c)) return <>{head}<Empty c={c} layout="card-wall" /><Foot /></>
   return (
     <>
@@ -203,10 +205,10 @@ function Story({ c }: { c: C }) {
 
 function CalendarFirst({ c }: { c: C }) {
   const head = <div className="nws-lead"><Eyebrow>Book online</Eyebrow><Display title={c.headings.openings.title} em={c.headings.openings.em} size={34} /></div>
-  if (newWorldSpotlightIsEmpty(c)) return <><div className="nws-row-head"><Name c={c} size={20} /></div>{head}<Empty c={c} layout="calendar-first" /><Foot /></>
+  if (newWorldSpotlightIsEmpty(c)) return <><div className="nws-row-head"><Name c={c} size={20} title /></div>{head}<Empty c={c} layout="calendar-first" /><Foot /></>
   return (
     <>
-      <div className="nws-row-head"><Name c={c} size={20} /><Socials size={12} /></div>
+      <div className="nws-row-head"><Name c={c} size={20} title /><Socials size={12} /></div>
       {head}
       <div className="nws-pad" style={{ paddingTop: 14 }}>
         {c.openings.map((o, i) => (
@@ -235,7 +237,7 @@ function CalendarFirst({ c }: { c: C }) {
 function ShopFront({ c }: { c: C }) {
   const head = (
     <>
-      <div className="nws-row-head"><Name c={c} size={20} /><Tag size={18} className="nws-sub" aria-hidden /></div>
+      <div className="nws-row-head"><Name c={c} size={20} title /><Tag size={18} className="nws-sub" aria-hidden /></div>
       <div className="nws-lead"><Eyebrow>Services &amp; pricing</Eyebrow><Display title={c.headings.services.title} em={c.headings.services.em} size={34} /></div>
     </>
   )
@@ -272,7 +274,7 @@ function Profile({ c }: { c: C }) {
         <div className="nws-portrait">
           {page?.portrait ? <Image src={page.portrait} alt={c.owner} width={112} height={112} className="nws-portrait-img" preload /> : <span aria-hidden>{c.owner.charAt(0)}</span>}
         </div>
-        <div className="nws-d nws-profile-name">{c.owner}</div>
+        <h1 className="nws-d nws-profile-name">{c.owner}</h1>
         {c.role && <Eyebrow>{page ? c.role : `${c.role} · ${c.name}`}</Eyebrow>}
         {c.story && <p>{c.story}</p>}
         {!page && <Socials size={14} />}

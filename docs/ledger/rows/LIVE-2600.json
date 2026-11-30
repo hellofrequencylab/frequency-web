@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2600",
+  "title": "Every element on every block can be dragged, placed and resized in the website editor",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XL",
+  "status": "open",
+  "wave": "W7",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "Owner ruling 2026-11-30 15:24Z, decision card \"Which drag system should every element on every block use?\": Grid plus pinned layer. Plan: https://claude.ai/artifact/VAKxCEQpLMXFVvi6SuYEhU. ADR-1998."
+  },
+  "detail": "Daniel, 2026-11-30: \"I want every element, on every block to be drag / drop.\" Today element dragging reaches only direct children of 15 hard-coded grid classes (EDITABLE_GRIDS, about 13 of 40 block files) and stores placements by DOM index path, so an optional element moves a placement onto the wrong element and a theme switch wipes them. The Services hero heading cannot move.\n\nTHE SYSTEM (ADR-1998). Blocks name their elements after the field they show (data-el), mark one layout root (data-el-root) and open pure wrappers as groups (data-el-group). A named placement opens the root into a 12-column grid with content-sized rows from 601px up; tablet inherits; phone keeps the block's own layout until a phone placement is set. A pinned layer anchors badges and overlaps to a section corner or edge with a percentage offset. Visitors get CSS only.\n\nPHASES. (1) Every element moves: names on every block and shared site section, name-keyed storage, migration of DOM path keys, single-element select. (2) Smart guides, spacing readouts, the Position and size panel, Layers per element, content-aware sizing. (3) Pinned layer with an overlap contrast check. (4) Vera Tidy up, reading-order publish check, layout presets. Child rows close each slice; LIVE-2601 is the engine and the Services family.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-2600.mjs",
+    "note": "Fails on main: 41 of 42 block and site section files name no elements, there is no Position and size panel, no pinned layer and no reading-order publish check. Passes once every block file and both shared site section files draw a layout root and name elements, the Design tab has Position and size, lib/sites/element-pins.ts exists and publish checks warn about reading order."
+  }
+}

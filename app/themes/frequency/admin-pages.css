@@ -367,14 +367,10 @@
 /* The rail */
 .cal-rail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
 .cal-rail-in { display: flex; flex-direction: column; gap: 22px; padding: 18px 14px 16px; overflow-y: auto; min-height: 0; }
-.cal-chipspace { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cal-chipspace-text { display: flex; flex-direction: column; min-width: 0; }
-.cal-spacename { font: 600 var(--fq-text-body-s)/1.25 var(--fq-font-display); color: var(--fq-text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-orb { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fq-pa-orb); box-shadow: var(--fq-ig-glow); font: 600 var(--fq-text-body-s)/1 var(--fq-font-display); color: var(--fq-text-strong); }
-.cal-suite .cal-pencil { width: 100%; min-height: 52px; height: 52px; justify-content: flex-start; gap: 10px; padding: 0 14px 0 7px; font: 600 15px/1 var(--fq-font-sans); color: var(--fq-text-strong); box-shadow: inset 0 1px 0 var(--fq-border-hair), inset 0 0 0 1px var(--fq-border-hair), 0 10px 24px -18px color-mix(in oklab, var(--color-cal-works) 40%, transparent); transition: transform var(--fq-dur-fast) var(--fq-ease-out); }
-.cal-suite .cal-pencil:hover { transform: translateY(-2px); }
-.cal-suite .cal-pencil:active { transform: translateY(1px) scale(0.98); }
-.cal-pencil-disc { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fq-surface-card); flex: none; }
+/* Pencil it in: a quiet outlined row, not a hero button (owner 2026-11-30). P still opens it anywhere. */
+.cal-suite .cal-pencil { width: 100%; height: 40px; min-height: 40px; justify-content: flex-start; gap: 8px; padding: 0 12px; font: 500 var(--fq-text-body-s)/1 var(--fq-font-sans); color: var(--fq-text-body); background: none; box-shadow: inset 0 0 0 1px var(--fq-border-hair); }
+.cal-suite .cal-pencil:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+.cal-pencil-ic { color: var(--fq-text-muted); flex: none; }
 .cal-pencil-label { flex: 1; text-align: left; }
 .cal-rail-h { margin-bottom: 10px; }
 
@@ -481,6 +477,21 @@
 .cal-chip-t { font: 600 var(--fq-text-meta)/1.25 var(--fq-font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-chip-m { font: 500 11px/1.2 var(--fq-font-sans); letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-chip[data-struck] .cal-chip-t { text-decoration: line-through; }
+/* Readability (owner 2026-11-30, "Do all 9"). A one-day title wraps to two lines before it is cut; a
+   band stays one line so a span reads as a bar. */
+.cal-chip:not([data-band]) .cal-chip-t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }
+/* An open to-do on a day already gone carries a small dot; everything else on a past day steps back. */
+.cal-chip-due { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fq-danger); }
+.cal-day[data-past] .cal-chip:not([data-overdue]):not([data-selected]) { opacity: 0.62; }
+.cal-day[data-past] .cal-chip:hover { opacity: 1; }
+/* Today reads at a glance: a firmer ring and a filled number. */
+.cal-day[data-today] { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-cal-works) 60%, var(--fq-surface-card)); }
+.cal-day[data-today] .cal-num { font-weight: 700; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-cal-works) 60%, var(--fq-surface-card)); }
+/* The sky and day notes read upright, a size up, so they are read and not squinted at. */
+.cal-suite .cal-sign, .cal-suite .cal-mline { font-style: normal; font-size: 16px; color: var(--fq-text-body); }
+.cal-suite .cal-day-label { font-style: normal; }
+/* The Needs-you line sits under the title in the header, not in a row of its own. */
+.cal-suite .cal-head .cal-needs { padding: 0; margin-top: 4px; }
 .cal-ring { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--fq-presence-soft); box-shadow: inset 0 0 0 1.5px var(--fq-presence); color: var(--fq-presence); font: 600 var(--fq-text-meta)/1 var(--fq-font-display); }
 .cal-more { align-self: flex-start; padding: 2px 6px; border-radius: 8px; background: none; color: var(--fq-text-muted); font: 500 var(--fq-text-meta)/1.3 var(--fq-font-sans); }
 .cal-more:hover { background: var(--fq-track); color: var(--fq-text-strong); }
@@ -781,6 +792,15 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-suite .cal-arow { flex-wrap: wrap; }
   .cal-suite .cal-week { min-height: 96px; }
   .cal-tg { border-radius: 20px; }
+}
+/* Mid widths (a laptop with the console sidebar open): the rail folds behind the sidebar button and
+   opens over the left edge, so the month gets the full width. */
+@container cal (min-width: 820px) and (max-width: 1239px) {
+  .cal-suite, .cal-suite[data-details="open"] { grid-template-columns: minmax(0, 1fr); }
+  .cal-suite .cal-rail-btn { display: inline-grid; }
+  .cal-suite .cal-rail { display: none; }
+  .cal-suite[data-rail="open"] .cal-rail { display: flex; position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; border-radius: var(--fq-radius-l); background: var(--fq-surface-card); box-shadow: var(--fq-glass-panel-shadow); animation: cal-rise var(--fq-dur-base) var(--fq-ease-out); }
+  .cal-suite[data-rail="open"] .cal-scrim { display: block; position: absolute; inset: 0; z-index: 15; background: color-mix(in oklab, var(--fq-text-strong) 30%, transparent); }
 }
 @keyframes cal-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

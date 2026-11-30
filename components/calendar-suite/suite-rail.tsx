@@ -13,7 +13,7 @@ import { SharedRollup } from './suite-cohost'
 import type { SuiteContext, SuiteSelection } from './suite-types'
 import type { SuiteDnd } from './use-suite-dnd'
 
-// THE RAIL (README 1.1, layout 1a Sidebar): the Space, the one big call to action, a mini month, the
+// THE RAIL (README 1.1, layout 1a Sidebar): a quiet Pencil it in row, a mini month, the
 // six Show tiles with what each holds this month, and the inbox of to-dos with no date. It scrolls on
 // its own. On a narrow console it is a sheet the header opens. The Plans list and the team's load this
 // week left it (SCAN-1397, ADR-1994): every Plan lives at the Plans place, and the rail holds the
@@ -49,7 +49,9 @@ function MiniMonth({
         <button type="button" className="cal-mini-nav" aria-label="Previous month" onClick={() => setYm((m) => shiftMonth(m, -1))}>
           <FqIcon name="chevron" size={14} className="cal-flip" />
         </button>
-        <span className="cal-mini-title">
+        {/* The header already names the month the calendar is on, so the mini month only names a month
+            it has paged away to (owner 2026-11-30: the month was listed twice). */}
+        <span className={ym === initialYm ? 'cal-mini-title sr-only' : 'cal-mini-title'}>
           {monthName(ym)} {ym.slice(0, 4)}
         </span>
         <button type="button" className="cal-mini-nav" aria-label="Next month" onClick={() => setYm((m) => shiftMonth(m, 1))}>
@@ -96,7 +98,6 @@ export function SuiteRail({
   cursor,
   sel,
   feed,
-  upcomingCount,
   dnd,
   onToggleLayer,
   onPickDay,
@@ -111,8 +112,6 @@ export function SuiteRail({
   cursor: string
   sel: SuiteSelection
   feed: { httpsUrl: string; webcalUrl: string }
-  /** Upcoming gatherings (a series counts once), counted by the page. */
-  upcomingCount: number
   dnd: SuiteDnd
   onToggleLayer: (layer: PlannerLayer) => void
   onPickDay: (day: string) => void
@@ -137,22 +136,10 @@ export function SuiteRail({
 
   return (
     <div className="cal-rail-in">
-      <div className="cal-chipspace">
-        <span className="cal-orb" aria-hidden>
-          {brandName.slice(0, 1).toUpperCase()}
-        </span>
-        <div className="cal-chipspace-text">
-          <span className="cal-spacename">{brandName}</span>
-          <span className="cal-serif">
-            {upcomingCount > 0 ? `${upcomingCount} upcoming event${upcomingCount === 1 ? '' : 's'}` : 'What\u2019s happening'}
-          </span>
-        </div>
-      </div>
-
-      <button type="button" className="btn pa lg cal-pencil" onClick={onPencil}>
-        <span className="cal-pencil-disc" aria-hidden>
-          <FqIcon name="edit" size={18} />
-        </span>
+      {/* A quiet row, not the loudest thing on the page (owner 2026-11-30: "Make the Pencil it in function
+          less prominent"). P still opens it from anywhere on the calendar. */}
+      <button type="button" className="btn cal-pencil" onClick={onPencil}>
+        <FqIcon name="edit" size={16} className="cal-pencil-ic" />
         <span className="cal-pencil-label">Pencil it in</span>
         <kbd className="cal-kbd">P</kbd>
       </button>
@@ -181,7 +168,8 @@ export function SuiteRail({
                     </span>
                   </span>
                   <span className="cal-layer-label">{layer.label}</span>
-                  <span className="cal-count">{counts[layer.key]}</span>
+                  {/* A zero says nothing; only a layer that holds something shows its count. */}
+                  {counts[layer.key] > 0 ? <span className="cal-count">{counts[layer.key]}</span> : null}
                 </button>
                 {layer.key === 'shared' ? <SharedRollup data={data} ctx={ctx} ym={activeYm} hidden={off} /> : null}
               </li>
