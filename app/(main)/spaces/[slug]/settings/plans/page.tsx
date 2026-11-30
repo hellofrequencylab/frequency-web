@@ -3,7 +3,7 @@ import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getCallerProfile } from '@/lib/auth'
-import { buildBoard } from '@/lib/calendar/planner/board'
+import { buildBoard, buildClientBoard } from '@/lib/calendar/planner/board'
 import { openingMonth } from '@/lib/calendar/open-month'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
 import { consoleBack } from '@/lib/spaces/console-back'
@@ -63,9 +63,10 @@ export default async function SpacePlansPage({
   // calendar's Shared with you desk, where the drawer opens it read-only.
   const ownPlans = loaded ? [...loaded.plans, ...loaded.cancelledPlans] : []
   const ownIds = new Set(ownPlans.map((p) => p.id))
-  const columns = loaded
-    ? buildBoard({ ...loaded.suite.data, plans: loaded.suite.data.plans.filter((p) => ownIds.has(p.id)) }, loaded.suite.todayKey, space.id)
-    : []
+  const ownData = loaded ? { ...loaded.suite.data, plans: loaded.suite.data.plans.filter((p) => ownIds.has(p.id)) } : null
+  const columns = loaded && ownData ? buildBoard(ownData, loaded.suite.todayKey, space.id) : []
+  // Client Plans in their own stages, Setup to Done (SCAN-1405), for the Clients chip.
+  const clientColumns = loaded && ownData ? buildClientBoard(ownData, loaded.suite.todayKey, space.id) : []
   const kindById = Object.fromEntries(ownPlans.map((p) => [p.id, p.targetKind]))
   // Each Pencil's candidate dates (Option A, B...), so the drawer can keep one (SCAN-1404).
   const heldByPlan: Record<string, PlanHeldDate[]> = {}
@@ -104,6 +105,7 @@ export default async function SpacePlansPage({
         <PlansPlace
           slug={space.slug}
           columns={columns}
+          clientColumns={clientColumns}
           kindById={kindById}
           plans={ownPlans}
           pencilByPlan={loaded.pencilByPlan}

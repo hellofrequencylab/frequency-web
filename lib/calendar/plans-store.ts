@@ -2,8 +2,10 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import type { Json } from '@/lib/database.types'
 import {
+  CLIENT_STAGE_REFUSED,
   PLAN_COLS,
   mapPlanRow,
+  type ClientStage,
   type PlanWrite,
   type SpacePlan,
 } from './plans'
@@ -244,6 +246,39 @@ export async function archiveSpacePlanRows(
   if (unlinked.error) return planIoFailed('archive_unlink', 'The Plan could not be archived.', unlinked.error)
   const res = await updateSpacePlan(spaceId, planId, { archived_at: new Date().toISOString() })
   if ('error' in res) return res
+  return { data: true }
+}
+
+/**
+ * Move a client Plan to another client stage (SCAN-1405). A plain column write, never the
+ * `transition_space_plan_stage` RPC: that one mirrors an event step onto the Plan's pencilled dates,
+ * and a client stage has no event step to mirror. Scoped to the Space AND to `target_kind = 'client'`,
+ * so a client value can never land on an event Plan.
+ *
+ * FAIL-SAFE BEFORE THE MIGRATION: until 20270346700000 is applied, the stage check refuses these values
+ * with 23514. That is logged like every other Plan failure and answered with a sentence that says the
+ * rest of the Plan saved.
+ */
+export async function setClientPlanStageRow(
+  spaceId: string,
+  planId: string,
+  stage: ClientStage,
+): Promise<{ data: true } | { error: string }> {
+  const { data, error } = await (await db())
+    .from('space_plans')
+    .update({ stage })
+    .eq('space_id', spaceId)
+    .eq('id', planId)
+    .eq('target_kind', 'client')
+    .select('id')
+  if (error) {
+    return planIoFailed(
+      'client_stage',
+      error.code === '23514' ? CLIENT_STAGE_REFUSED : 'The stage could not be changed.',
+      error,
+    )
+  }
+  if (!data?.[0]) return planIoFailed('client_stage', 'The stage could not be changed.', null)
   return { data: true }
 }
 

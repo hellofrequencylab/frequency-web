@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '../item'
 import type { EntryInput } from '../entries'
 import { isActiveShare, type IncomingPlanShare, type PlanShareView, type SharedPlanView } from '../plan-shares'
-import { planTargetDef, type SpacePlan } from '../plans'
+import { CLIENT_STAGE_START, isClientPlan, planTargetDef, type SpacePlan } from '../plans'
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { phaseOfOffset } from './playbook-schedule'
 import type { PlanStage, PlannerItem, PlannerKind, PlannerPlan, PlannerTask } from './types'
@@ -112,6 +112,9 @@ export function plannerKindOf(ev: CalendarEvent): PlannerKind {
 function planStageOf(plan: SpacePlan, own: readonly PlannerItem[]): PlanStage {
   // A Plan put away is Cancelled, whatever dates it kept.
   if (plan.archivedAt) return 'cancelled'
+  // A client Plan never takes an event step from its dates (SCAN-1405): no Pencil, no Production, no
+  // Published. It stays on the neutral working step here and carries its own stage as `clientStage`.
+  if (isClientPlan(plan)) return 'planning'
   const live = own.filter((i) => i.kind !== 'cancelled')
   if (own.length > 0 && live.length === 0) return 'cancelled'
   if (plan.stage === 'production' && live.length > 0 && live.every((i) => i.kind === 'event')) return 'event'
@@ -199,6 +202,8 @@ export function adaptCalendar(input: AdapterInput): AdaptedCalendar {
     stage: planStageOf(p, own(p.id)),
     target: planTargetDef(p.targetKind).label,
     targetLabel: planTargetDef(p.targetKind).label,
+    targetKind: p.targetKind,
+    clientStage: isClientPlan(p) ? (p.clientStage ?? CLIENT_STAGE_START) : null,
     owner: p.ownerProfileId,
     team: p.ownerProfileId ? [p.ownerProfileId] : [],
     hold: holdByPlan.get(p.id) ?? p.holdUntil ?? null,
@@ -234,6 +239,8 @@ export function adaptCalendar(input: AdapterInput): AdaptedCalendar {
       stage: planStageOf(view.plan, own(view.plan.id)),
       target: planTargetDef(view.plan.targetKind).label,
       targetLabel: planTargetDef(view.plan.targetKind).label,
+      targetKind: view.plan.targetKind,
+      clientStage: isClientPlan(view.plan) ? (view.plan.clientStage ?? CLIENT_STAGE_START) : null,
       owner: null,
       team: [],
       hold: null,

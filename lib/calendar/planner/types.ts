@@ -1,3 +1,5 @@
+import type { ClientStage } from '../plans'
+
 // THE PLANNER'S RECORDS (Space calendar redesign, pass 0). Plain data the pure engine in this folder
 // reads: no React, no Supabase, no clock. Every function takes `today` as an argument, so a test
 // freezes time by passing a string and the Space time zone decides what "today" is upstream
@@ -81,6 +83,11 @@ export interface PlannerPlan {
   title: string
   stage: PlanStage
   target: string
+  /** The stored `space_plans.target_kind`, when the Plan came from one. 'client' means the Plan takes
+   *  client stages (SCAN-1405) and none of the event prompts. */
+  targetKind?: string | null
+  /** Where a client Plan is: Setup, Launch, Running or Done. Null or absent on every other Plan. */
+  clientStage?: ClientStage | null
   owner?: string | null
   team: string[]
   /** The day a pencilled hold lapses, or null. */
