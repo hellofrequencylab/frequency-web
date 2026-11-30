@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2616",
+  "title": "Website editor: grab text to move it, and take the Night/Day switch off the canvas",
+  "lane": "live",
+  "priority": "P0",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/sites/editor/element-handles.ts",
+    "ref": "Owner report 2026-11-30: text will not grab and move (photos do); the floating More menu covers the page. Child of LIVE-2600."
+  },
+  "detail": "Text dragged only from a small move handle that never showed on hover, because the handle box sits beside the element, not inside it. Now a press on text that travels 4px picks it up and drops it on the grid; a still press is still a click (select, double-click to edit), text being typed in keeps word selection, and the click after a drop is swallowed. Hovering an element reveals its handles and a grab cursor. The Night/Day and More bar left the canvas for the top bar; its More became Theme options, which opens the Theme tab where the full Advanced panel already lives, so nothing draws inline over the page any more. The bar hides under 1100px, where the Theme tab carries it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2616.mjs",
+    "note": "Fails on main: text on the canvas ignores a press on its body, handles only show on a focused or clicked element, and the style bar floats over the canvas with an inline More panel. Passes once text drags from its body, hover reveals handles and the switch sits in the top bar."
+  }
+}
