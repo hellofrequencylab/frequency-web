@@ -13,6 +13,49 @@ export type PlanStage = (typeof PLAN_STAGES)[number]
 export const PLAN_TARGETS = ['event', 'journey', 'program', 'maintenance', 'client'] as const
 type PlanTargetKind = (typeof PLAN_TARGETS)[number]
 
+/**
+ * CLIENT STAGES (SCAN-1405, four places plan, ADR-1994). A client Plan is a project the team works
+ * for someone who already bought, so it never walks the event steps (Pencil, Planning, Production):
+ * there is nothing to pencil and nothing to publish. It moves Setup, Launch, Running, Done instead,
+ * stored in the same `space_plans.stage` column under their own values (migration 20270346700000).
+ *
+ * The event half of the code never sees these values: `mapPlanRow` keeps `stage` an event stage
+ * (a client value reads as `plan`) and carries the client stage beside it as `clientStage`, so every
+ * Record keyed by PlanStage, the publish lag and the calendar's stage mirror stay exactly as they were.
+ */
+export const CLIENT_STAGES = [
+  { key: 'client_setup', label: 'Setup', hint: 'Signed. The team is getting everything ready for the client.' },
+  { key: 'client_launch', label: 'Launch', hint: 'Going out the door with the client this week.' },
+  { key: 'client_running', label: 'Running', hint: 'Live and in their hands. The team keeps it going.' },
+  { key: 'client_done', label: 'Done', hint: 'Wrapped up. Nothing left to do for this client.' },
+] as const
+export type ClientStage = (typeof CLIENT_STAGES)[number]['key']
+
+/** Where every client Plan starts. */
+export const CLIENT_STAGE_START: ClientStage = 'client_setup'
+
+/** The client stage a value names, or null when it is not one. */
+export function clientStage(value: string | null | undefined): ClientStage | null {
+  return CLIENT_STAGES.some((s) => s.key === value) ? (value as ClientStage) : null
+}
+
+/** The client stage a stored client Plan reads as. A client Plan stored on an event stage (one
+ *  started before the client stages existed, or while their migration was still on its way) has not
+ *  launched anything yet, so it reads as Setup. Never an event stage. */
+export function clientStageOf(stored: string | null | undefined): ClientStage {
+  return clientStage(stored) ?? CLIENT_STAGE_START
+}
+
+/** The word a client stage shows as ("Setup"), or the raw value for one that is not. */
+export function clientStageLabel(stage: string): string {
+  return CLIENT_STAGES.find((s) => s.key === stage)?.label ?? stage
+}
+
+/** True for a client Plan (SCAN-1388): one started from a deal, which takes client stages. */
+export function isClientPlan(plan: { targetKind?: string | null } | null | undefined): boolean {
+  return plan?.targetKind === 'client'
+}
+
 export interface PlanLink {
   url: string
   label: string
@@ -36,6 +79,9 @@ export interface SpacePlan {
   /** Loom images attached to this Plan, in the order the team put them. */
   files: PlanFile[]
   targetKind: PlanTargetKind
+  /** Where a client Plan is (SCAN-1405): Setup, Launch, Running or Done. Null on every other Plan,
+   *  whose `stage` is the event step. Optional so a Plan built by hand elsewhere still fits. */
+  clientStage?: ClientStage | null
   playbookId: string | null
   ownerProfileId: string | null
   createdBy: string | null
@@ -107,6 +153,7 @@ const PLAN_STAGE_ENTRY: Record<PlanStage, EntryStage> = {
  * Takes a `WorkflowStage` too, so the board's Cancelled option needs no special case.
  */
 export function planStageLabel(stage: string): string {
+  if (clientStage(stage)) return clientStageLabel(stage)
   const mapped = PLAN_STAGE_ENTRY[stage as PlanStage]
   return entryStage(mapped ?? stage)?.label ?? stage
 }
@@ -172,6 +219,28 @@ export function derivePlanStage(opts: {
   return 'plan'
 }
 
+/**
+ * The client stage a drawer save should WRITE, or null when it writes none (SCAN-1405).
+ *
+ * Only a real client stage that differs from the stored one is written. So a save that did not
+ * touch the stage writes nothing to the column, which is what keeps every client Plan saving while
+ * the stage check migration is still on its way: the only write that could be refused is a person
+ * choosing a new client stage, and that one returns a sentence (`CLIENT_STAGE_REFUSED`).
+ */
+export function nextClientStageWrite(requested: string | null | undefined, stored: ClientStage | null | undefined): ClientStage | null {
+  const next = clientStage(requested)
+  if (!next) return null
+  return next === (stored ?? CLIENT_STAGE_START) ? null : next
+}
+
+/** What a person reads when the database does not take a client stage yet (its check migration is
+ *  not applied). Everything else on the Plan was saved. */
+export const CLIENT_STAGE_REFUSED =
+  'Your changes are saved, but client stages are not switched on yet, so the stage stayed where it was. Try the stage again in a little while.'
+
+/** What a person reads when something tries to put a client Plan on an event step. */
+export const CLIENT_STAGE_ONLY = 'A client Plan moves through Setup, Launch, Running and Done, not the event steps.'
+
 /** THE GATE ON THE PUBLISH SEAM'S FAIL-SAFE (PROG-CAL3, AGENTS.md "every fail-safe needs a gate
  *  that notices it fired").
  *
@@ -186,7 +255,10 @@ export function derivePlanStage(opts: {
 export function planPublishLag(opts: {
   stage: PlanStage
   hasPublishedEvent: boolean
+  /** A client Plan has no Production to catch up to (SCAN-1405), so it never lags. */
+  targetKind?: string | null
 }): string | null {
+  if (opts.targetKind === 'client') return null
   if (!opts.hasPublishedEvent || opts.stage === 'production') return null
   return 'This Plan already has a published event. Set its stage to Production to catch it up.'
 }
@@ -275,6 +347,7 @@ export function mapPlanRow(r: {
     links: parsePlanLinks(r.links),
     files: parsePlanFiles(r.files),
     targetKind: planTarget(r.target_kind) ?? 'event',
+    clientStage: r.target_kind === 'client' ? clientStageOf(r.stage) : null,
     playbookId: r.playbook_id,
     ownerProfileId: r.owner_profile_id,
     createdBy: r.created_by,

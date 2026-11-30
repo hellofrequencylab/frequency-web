@@ -21,6 +21,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
+import { CLIENT_STAGE_START } from '@/lib/calendar/plans'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_TITLE = 200
@@ -143,8 +144,14 @@ export async function getClientPlanForDeal(dealId: string): Promise<ClientPlanRe
  * so a second press, or two people pressing at once, lands on the same Plan: the insert that loses
  * the race gets 23505 and re-reads the winner's row.
  *
- * The Plan is created in the DEAL'S OWN Space at the Plan stage, owned by whoever holds the deal
- * (falling back to the person who pressed the button), and carries a link back to the deal.
+ * The Plan is created in the DEAL'S OWN Space at the client stage Setup (SCAN-1405), owned by whoever
+ * holds the deal (falling back to the person who pressed the button), and carries a link back to the
+ * deal.
+ *
+ * FAIL-SAFE BEFORE THE STAGE MIGRATION (20270346700000): until it is applied, the stage check refuses
+ * 'client_setup' with 23514. The insert is then tried once more without a stage, so the column's own
+ * default applies, and that row reads as Setup anyway (`clientStageOf` in lib/calendar/plans.ts). The
+ * button keeps working in the minutes between the deploy and the apply.
  */
 export async function openClientPlanForDeal(input: {
   dealId: string
@@ -174,20 +181,26 @@ export async function openClientPlanForDeal(input: {
     }
 
     const title = clientPlanTitle({ title: deal.title, contactName: deal.contact_name })
-    const { data: inserted, error: insertErr } = await db()
+    const row = {
+      space_id: deal.space_id,
+      title,
+      target_kind: 'client',
+      links: [clientPlanDealLink(dealId)],
+      deal_id: dealId,
+      contact_id: deal.contact_id,
+      owner_profile_id: deal.owner_id ?? actorProfileId,
+      created_by: actorProfileId,
+    }
+    let { data: inserted, error: insertErr } = await db()
       .from('space_plans')
-      .insert({
-        space_id: deal.space_id,
-        title,
-        stage: 'plan',
-        target_kind: 'client',
-        links: [clientPlanDealLink(dealId)],
-        deal_id: dealId,
-        contact_id: deal.contact_id,
-        owner_profile_id: deal.owner_id ?? actorProfileId,
-        created_by: actorProfileId,
-      })
+      .insert({ ...row, stage: CLIENT_STAGE_START })
       .select('id, title, space_id')
+    if (insertErr?.code === '23514') {
+      // The client stages are not applied yet: log it (so the lag is visible) and start the Plan on
+      // the column default, which reads as Setup.
+      failed('insert_client_stage', dealId, insertErr)
+      ;({ data: inserted, error: insertErr } = await db().from('space_plans').insert(row).select('id, title, space_id'))
+    }
     if (insertErr || !inserted?.[0]) {
       // 23505: someone else started it between our read and our write. Theirs is the Plan.
       if (insertErr?.code === '23505') {
