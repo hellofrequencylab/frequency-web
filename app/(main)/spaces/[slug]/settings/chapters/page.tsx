@@ -3,7 +3,9 @@ import { notFound, redirect } from 'next/navigation'
 import { buttonClasses } from '@/components/ui/button'
 import { isCollectivePlan, isNetworkPlan } from '@/lib/collective/member-spaces'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
-import { getMyProfileId } from '@/lib/auth'
+import { getCallerProfile } from '@/lib/auth'
+import { EmptyState } from '@/components/ui/empty-state'
+import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
 import { getSpaceBySlug } from '@/lib/spaces/store'
 import { formatEventWhen } from '@/lib/time/zone'
 import { NETWORK_PLAN, SPACE_PLAN_LABEL, asSpacePlan } from '@/lib/pricing/plans'
@@ -16,7 +18,8 @@ export const metadata = { title: 'Chapters' }
 // is an admin of their own chapter only and gets a 404 here, the same as any visitor.
 export default async function ChaptersPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [callerId, space] = await Promise.all([getMyProfileId(), getSpaceBySlug(slug)])
+  const [caller, space] = await Promise.all([getCallerProfile(), getSpaceBySlug(slug)])
+  const callerId = caller?.id ?? null
   if (!space) notFound()
   const access = await networkToolsAccess(space.id, callerId)
   // The menu row (LIVE-939) opens this page on every plan, so an owner below Network reads what the plan
@@ -32,7 +35,17 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
       </ConsoleFocusTemplate>
     )
   }
-  if (!access) notFound()
+  if (!access) {
+    // LIVE-2609: the console shows the Chapters row to the whole team, so a teammate or a staff previewer of a
+    // Space they cannot run chapters for is told who does, not handed a not-found. Anyone else still gets the 404.
+    const { canManage, staffViewing } = caller ? await resolveSpaceManageAccess(space, caller.id, caller.webRole) : { canManage: false, staffViewing: false }
+    if (!canManage && !staffViewing) notFound()
+    return (
+      <ConsoleFocusTemplate title="Chapters" back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
+        <EmptyState variant="permission" title="Chapters are run by the owner" description={isNetworkPlan(space.plan) ? 'The owner of this Network and the central admins they name run its chapters. Ask the owner if you need to help.' : 'Chapters come with the Network plan, and the owner of this Space decides on the plan. Ask them if you want chapters.'} />
+      </ConsoleFocusTemplate>
+    )
+  }
   const area = await loadChaptersArea(access.parent)
   return (
     <ConsoleFocusTemplate title="Chapters" description="Your chapters and their leaders, the central admins who help run every chapter, and the chapter events waiting for a yes before they go network-wide."

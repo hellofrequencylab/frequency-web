@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2609",
+  "title": "Space console: Collective listings and Chapters tell a teammate they are the owner's, instead of a not-found",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/cross-listing/page.tsx",
+    "ref": "Space console feature check on production, 2026-11-30 (house-of-fates, viewed as a team member)."
+  },
+  "detail": "The Space menu shows Collective listings (Marketing) and Chapters (Profile & Settings) to every manager, because the catalog gates by function, not by owner. Both pages answered anyone but the owner (and, for Chapters, a Network's central admins) with a not-found, so a teammate who tapped either card in the console landed on a 404. Seen on production in house-of-fates, opened as a Team member. Both pages now show a permission state naming who runs it, the same way Client websites already does (ADR-1816). Anyone who cannot manage the Space still gets the not-found, so nothing about the Space leaks.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const fs=require('fs');const r=(p)=>fs.readFileSync('app/(main)/spaces/[slug]/settings/'+p+'/page.tsx','utf8');process.exit(['cross-listing','chapters'].every((p)=>r(p).includes('variant=\\\"permission\\\"')&&r(p).includes('resolveSpaceManageAccess')) ? 0 : 1)\"",
+    "note": "Fails on main: neither page has a permission state for a teammate, both notFound(). Passes once each answers a manager who is not the owner with an owner-only state."
+  }
+}
