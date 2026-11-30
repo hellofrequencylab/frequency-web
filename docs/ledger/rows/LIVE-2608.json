@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2608",
+  "title": "Space email desk: the empty Funnels tab no longer sends a Space owner to the platform admin",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/admin/messaging/messaging-console.tsx",
+    "ref": "Space console feature check on production, 2026-11-30 (house-of-fates Marketing tab)."
+  },
+  "detail": "A Space's Marketing tab reuses the operator's MessagingConsole with no funnels (a Space sends campaigns). Its empty Funnels tab, and its empty Campaigns tab for a read-only viewer, carried a 'New message' button hard-wired to /admin/marketing/messaging/new, the platform's operator wizard, which a Space owner cannot open. Seen on production in house-of-fates' Marketing tab. The console now takes newMessageHref (the operator wizard by default); the Space workspace passes null, so those empty states show no button, and the Funnels empty state tells a Space to start a campaign from New email instead.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const fs=require('fs');const c=fs.readFileSync('components/admin/messaging/messaging-console.tsx','utf8');const w=fs.readFileSync('components/spaces/marketing/space-marketing-workspace.tsx','utf8');process.exit(c.split('/admin/marketing/messaging/new').length===2 && w.includes('newMessageHref={null}') ? 0 : 1)\"",
+    "note": "Fails on main: the console hard-codes the operator wizard in both empty states and the Space workspace cannot turn it off. Passes once the link is a prop the Space workspace sets to null."
+  }
+}

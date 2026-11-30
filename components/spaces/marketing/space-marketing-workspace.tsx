@@ -121,6 +121,7 @@ export function SpaceMarketingWorkspace({
         funnels={[]}
         onOpenCampaign={openExisting}
         onNewCampaign={readOnly ? undefined : openNew}
+        newMessageHref={null}
         onDeleteCampaign={readOnly ? undefined : handleDelete}
         deletingId={deletingId}
       />
