@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2611",
+  "title": "Website editor: every element moves in the Network blocks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/page-editor/blocks/network.tsx",
+    "ref": "Child of LIVE-2600 (phase 1)."
+  },
+  "detail": "The 17 Network blocks (hero, stats, split, accent band, events, steps, chapters, circles, founder, team, tiers, offerings, media, social, merch, coffee, contact) draw one layout root and name every element the grid would place. Stats, facts, steps, chapter chips, photo cards, notes, circles, hosts, pillars, tiers, offerings, episodes, posts and products each move on their own; the events explorer, the countdown, the ways to reach the Space and the contact form move as one. The accent band and the membership box are their own root, so their colour stays with them. The countdown and the events explorer take the name on their own root, and the preview provider's pass-through wrapper is a group.\n\nThe check now gives a block's own lists two filled rows when the shared sample does not hold them, and lets a provider stand-in pass its children through. Family added to NAMED: network.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-element-names.mjs network",
+    "note": "Fails on main: network is not a named family and none of its blocks draws a layout root. Passes once every look of every block draws exactly one layout root and names every element the grid would place, each once."
+  }
+}

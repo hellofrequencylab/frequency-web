@@ -73,29 +73,29 @@ const focusStyle = (src: string | null | undefined, own?: unknown) => {
 }
 const focusField = { type: 'text', label: 'Photo focus point', hint: 'Optional. Where the photo centres when cropped, like 50% 30% to keep faces in frame.' } as const
 
-function Btn({ label, href, kind = 'primary', metadata, arrow = false, className }: { label: string; href: string; kind?: 'primary' | 'soft' | 'ink' | 'light'; metadata?: Props; arrow?: boolean; className?: string }) {
+function Btn({ label, href, kind = 'primary', metadata, arrow = false, className, el }: { label: string; href: string; kind?: 'primary' | 'soft' | 'ink' | 'light'; metadata?: Props; arrow?: boolean; className?: string; el?: string }) {
   const to = label ? hrefOf(href, metadata) : null
   if (!to) return null
   return (
-    <a className={cls('hs-btn', kind === 'primary' ? 'hs-btn-primary' : kind === 'soft' ? 'hs-btn-soft' : `nw-btn-${kind}`, className)} href={to} {...(external(to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a className={cls('hs-btn', kind === 'primary' ? 'hs-btn-primary' : kind === 'soft' ? 'hs-btn-soft' : `nw-btn-${kind}`, className)} data-el={el} href={to} {...(external(to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {label}
       {arrow && <ArrowRight className="nw-arr" strokeWidth={2} aria-hidden />}
     </a>
   )
 }
 
-function Eyebrow({ text, className }: { text: string; className?: string }) {
+function Eyebrow({ text, className, el = 'eyebrow' }: { text: string; className?: string; el?: string }) {
   return text ? (
-    <span className={cls('nw-eyebrow', className)}>
+    <span className={cls('nw-eyebrow', className)} data-el={el}>
       <i aria-hidden />
       {text}
     </span>
   ) : null
 }
 
-function Title({ text, as: El = 'h2', className }: { text: string; as?: 'h1' | 'h2' | 'h3'; className?: string }) {
+function Title({ text, as: El = 'h2', className, el = 'title' }: { text: string; as?: 'h1' | 'h2' | 'h3'; className?: string; el?: string }) {
   return text ? (
-    <El className={cls('nw-title', className)}>
+    <El className={cls('nw-title', className)} data-el={el}>
       <InlineText text={text} accentStars />
     </El>
   ) : null
@@ -103,23 +103,24 @@ function Title({ text, as: El = 'h2', className }: { text: string; as?: 'h1' | '
 
 function Head({ eyebrow, title, lead, action, actionHref, metadata, as }: { eyebrow?: string; title?: string; lead?: string; action?: string; actionHref?: string; metadata?: Props; as?: 'h1' | 'h2' }) {
   if (!eyebrow && !title && !lead) return null
-  const button = action ? <Btn label={action} href={actionHref ?? ''} kind="soft" metadata={metadata} arrow /> : null
+  const button = action ? <Btn label={action} href={actionHref ?? ''} kind="soft" metadata={metadata} arrow el="actionLabel" /> : null
   return (
-    <div className={cls('nw-head', button && 'nw-head-row')}>
-      <div>
+    <div className={cls('nw-head', button && 'nw-head-row')} data-el-group>
+      <div data-el-group>
         <Eyebrow text={eyebrow ?? ''} />
         <Title text={title ?? ''} as={as} />
-        {lead && <p className="nw-lead">{lead}</p>}
+        {lead && <p className="nw-lead" data-el="lead">{lead}</p>}
       </div>
       {button}
     </div>
   )
 }
 
-function Section({ name, pad, vis, band, children, id }: { name: string; pad?: string; vis?: string; band?: 'ink' | 'sand' | ''; children: ReactNode; id?: string }) {
+/** `root`: the column is the block's layout root (ADR-1998); a block whose own box is the root passes false. */
+function Section({ name, pad, vis, band, children, id, root = true }: { name: string; pad?: string; vis?: string; band?: 'ink' | 'sand' | ''; children: ReactNode; id?: string; root?: boolean }) {
   return (
     <section id={id || undefined} data-nw-island="" className={cls('nw-block', `nw-block-${name}`, band && `nw-band nw-band-${band}`, pad, vis)}>
-      <div className="nw-wrap">{children}</div>
+      <div className="nw-wrap" data-el-root={root || undefined}>{children}</div>
     </section>
   )
 }
@@ -266,17 +267,17 @@ export function NetworkHeroBlock({ p, metadata, now = new Date(), pad, vis }: { 
   return (
     <section data-nw-island="" className={cls('nw-block nw-block-hero', pad, vis)}>
       <NetworkPreviewProvider items={feature ? [feature] : []}>
-      <div className="nw-wrap nw-hero" data-crop={str(p.crop) || 'leaf'}>
-        <div className="nw-hero-copy">
+      <div className="nw-wrap nw-hero" data-crop={str(p.crop) || 'leaf'} data-el-root>
+        <div className="nw-hero-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
           <Title text={str(p.title)} as="h1" className="nw-display" />
-          {str(p.lead) && <p className="nw-lead">{str(p.lead)}</p>}
-          <div className="nw-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} />
+          {str(p.lead) && <p className="nw-lead" data-el="lead">{str(p.lead)}</p>}
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} el="secondaryLabel" />
           </div>
           {(faces.length > 0 || str(p.proof)) && (
-            <div className="nw-proof">
+            <div className="nw-proof" data-el="proof">
               {faces.length > 0 && (
                 <span className="nw-faces" aria-hidden>
                   {faces.map((src) => (
@@ -294,7 +295,7 @@ export function NetworkHeroBlock({ p, metadata, now = new Date(), pad, vis }: { 
           )}
         </div>
         {image && (
-          <div className="nw-hero-photo nw-graded">
+          <div className="nw-hero-photo nw-graded" data-el="image">
             {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
             <img src={image} alt={str(p.alt)} loading="eager" style={focusStyle(image, p.focus)} />
             {next && feature && (
@@ -322,9 +323,9 @@ export function NetworkStatsBlock({ p, pad, vis }: { p: Props; pad?: string; vis
   if (items.length === 0) return null
   return (
     <Section name="stats" pad={pad} vis={vis}>
-      <dl className="nw-stats">
+      <dl className="nw-stats" data-el-group>
         {items.map((s, i) => (
-          <div key={i} className="nw-stat" data-tone={i % 3}>
+          <div key={i} className="nw-stat" data-tone={i % 3} data-el={`items.${i}`}>
             <span className="nw-blip nw-blip-1" aria-hidden />
             <span className="nw-blip nw-blip-2" aria-hidden />
             <span className="nw-blip nw-blip-3" aria-hidden />
@@ -344,21 +345,21 @@ export function NetworkSplitBlock({ p, metadata, pad, vis }: { p: Props; metadat
   const facts = arr(p.facts).map((f) => ({ icon: str(f.icon), label: str(f.label), value: str(f.value), note: str(f.note) })).filter((f) => f.value)
   return (
     <Section name="split" pad={pad} vis={vis} band={str(p.band) === 'sand' ? 'sand' : str(p.band) === 'ink' ? 'ink' : ''} id={str(p.anchor)}>
-      <div className={cls('nw-split', str(p.mediaSide) === 'right' && 'nw-split-right')}>
+      <div className={cls('nw-split', str(p.mediaSide) === 'right' && 'nw-split-right')} data-el-group>
         {image && (
-          <div className="nw-photo nw-graded">
+          <div className="nw-photo nw-graded" data-el="image">
             {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
             <img src={image} alt={str(p.alt)} loading="lazy" style={focusStyle(image, p.focus)} />
           </div>
         )}
-        <div className="nw-split-copy">
+        <div className="nw-split-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
           <Title text={str(p.title)} />
-          {lines(p.body).map((t, i) => <p key={i} className={i === 0 ? 'nw-lead' : 'nw-body'}>{t}</p>)}
+          {lines(p.body).map((t, i) => <p key={i} className={i === 0 ? 'nw-lead' : 'nw-body'} data-el={`body.${i}`}>{t}</p>)}
           {facts.length > 0 && (
-            <div className="nw-facts">
+            <div className="nw-facts" data-el-group>
               {facts.map((f, i) => (
-                <div key={i} className="nw-fact">
+                <div key={i} className="nw-fact" data-el={`facts.${i}`}>
                   <small><Icon name={f.icon} />{f.label}</small>
                   <b>{f.value}</b>
                   {f.note && <span>{f.note}</span>}
@@ -367,14 +368,14 @@ export function NetworkSplitBlock({ p, metadata, pad, vis }: { p: Props; metadat
             </div>
           )}
           {str(p.quote) && (
-            <blockquote className="nw-pull">
+            <blockquote className="nw-pull" data-el="quote">
               <p>{str(p.quote)}</p>
               {str(p.quoteBy) && <cite>{str(p.quoteBy)}</cite>}
             </blockquote>
           )}
-          <div className="nw-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} arrow el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} el="secondaryLabel" />
           </div>
         </div>
       </div>
@@ -390,20 +391,20 @@ export function NetworkBandBlock({ p, metadata, now = new Date(), pad, vis }: { 
   const target = at ? wallClockInstant(at, tz) : Number.NaN
   const live = Number.isFinite(target) && target > now.getTime()
   return (
-    <Section name="accent" pad={pad} vis={vis} id={str(p.anchor)}>
-      <div className={cls('nw-accent-band', !image && 'nw-accent-solo')}>
-        <div className="nw-accent-copy">
+    <Section name="accent" pad={pad} vis={vis} id={str(p.anchor)} root={false}>
+      <div className={cls('nw-accent-band', !image && 'nw-accent-solo')} data-el-root>
+        <div className="nw-accent-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} className="nw-eyebrow-on" />
           <Title text={str(p.title)} />
-          {str(p.body) && <p>{str(p.body)}</p>}
-          {live && <NetworkCountdown startsAt={at} timeZone={tz} initial={countdownParts(target, now.getTime())} label={str(p.countdownLabel) || 'Time until it starts'} />}
-          <div className="nw-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="ink" metadata={metadata} />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="light" metadata={metadata} />
+          {str(p.body) && <p data-el="body">{str(p.body)}</p>}
+          {live && <NetworkCountdown el="countdownTo" startsAt={at} timeZone={tz} initial={countdownParts(target, now.getTime())} label={str(p.countdownLabel) || 'Time until it starts'} />}
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} kind="ink" metadata={metadata} el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="light" metadata={metadata} el="secondaryLabel" />
           </div>
         </div>
         {image && (
-          <div className="nw-accent-photo nw-graded">
+          <div className="nw-accent-photo nw-graded" data-el="image">
             {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
             <img src={image} alt={str(p.alt)} loading="lazy" style={focusStyle(image, p.focus)} />
           </div>
@@ -451,8 +452,8 @@ export function NetworkEventsBlock({ p, metadata, now = new Date(), pad, vis }: 
   })
   return <Section name="events" pad={pad} vis={vis} id={str(p.anchor)}>
     <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} action={str(p.actionLabel)} actionHref={str(p.actionHref)} metadata={metadata} />
-    {rows.length === 0 ? <p className="nw-empty">{str(p.empty) || 'Nothing on the calendar yet. Check back soon.'}</p> : <NetworkPreviewProvider items={previews}><NetworkEventsExplorer
-      items={items} chapters={chapters.map((c) => ({ label: c.label, tone: toneOf(c.label, chapters) }))} today={today} initialNow={now.getTime()} max={max}
+    {rows.length === 0 ? <p className="nw-empty" data-el="empty">{str(p.empty) || 'Nothing on the calendar yet. Check back soon.'}</p> : <NetworkPreviewProvider items={previews}><NetworkEventsExplorer
+      el="events" items={items} chapters={chapters.map((c) => ({ label: c.label, tone: toneOf(c.label, chapters) }))} today={today} initialNow={now.getTime()} max={max}
       allLabel={str(p.allLabel) || 'All chapters'} empty={str(p.empty) || 'Nothing scheduled for these filters. Try another day or chapter.'}
       moreHref={hrefOf(str(p.moreHref), metadata)} moreLabel={str(p.moreLabel) || 'See more events'} upNextLabel={str(p.upNextLabel) || undefined}
     /></NetworkPreviewProvider>}
@@ -466,9 +467,9 @@ export function NetworkStepsBlock({ p, metadata, pad, vis }: { p: Props; metadat
   return (
     <Section name="steps" pad={pad} vis={vis} id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} />
-      <ol className="nw-steps">
+      <ol className="nw-steps" data-el-group>
         {steps.map((s, i) => (
-          <li key={i} className="nw-card">
+          <li key={i} className="nw-card" data-el={`steps.${i}`}>
             <span className="nw-step-n" aria-hidden>{i + 1}</span>
             <h3>{s.title}</h3>
             {s.body && <p>{s.body}</p>}
@@ -525,9 +526,9 @@ export function NetworkChaptersBlock({ p, metadata, now = new Date(), pad, vis }
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} />
       <NetworkPreviewProvider items={previews}>
       {chipItems.length > 0 && (
-        <ul className="nw-chips">
+        <ul className="nw-chips" data-el-group>
           {chipItems.map((c) => (
-            <li key={c.key} className="nw-chip" data-on={c.on || undefined} style={{ ['--c' as string]: tone(c.index) }}>
+            <li key={c.key} className="nw-chip" data-el={`chips.${c.index}`} data-on={c.on || undefined} style={{ ['--c' as string]: tone(c.index) }}>
               <div>
                 <span className="nw-chip-top">
                   <span className="nw-chip-i"><Icon name={c.icon || 'pin'} /></span>
@@ -549,9 +550,9 @@ export function NetworkChaptersBlock({ p, metadata, now = new Date(), pad, vis }
         </ul>
       )}
       {cards.length > 0 && (
-        <ul className="nw-cards">
+        <ul className="nw-cards" data-el-group>
           {cards.map((c, i) => (
-            <li key={c.title} className="nw-card nw-card-photo">
+            <li key={c.title} className="nw-card nw-card-photo" data-el={`cards.${i}`}>
               {c.image && (
                 <span className="nw-card-im nw-graded">
                   {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
@@ -570,9 +571,9 @@ export function NetworkChaptersBlock({ p, metadata, now = new Date(), pad, vis }
       )}
       </NetworkPreviewProvider>
       {notes.length > 0 && (
-        <ul className="nw-notes">
-          {notes.map((n) => (
-            <li key={n.title} className="nw-note">
+        <ul className="nw-notes" data-el-group>
+          {notes.map((n, i) => (
+            <li key={n.title} className="nw-note" data-el={`notes.${i}`}>
               <span className="nw-note-i"><Icon name={n.icon || 'spark'} /></span>
               <h3>{n.title}</h3>
               {n.body && <p>{n.body}</p>}
@@ -609,9 +610,9 @@ export function NetworkCirclesBlock({ p, metadata, now = new Date(), pad, vis }:
   return (
     <Section name="circles" pad={pad} vis={vis} band="sand" id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} action={str(p.actionLabel)} actionHref={str(p.actionHref)} metadata={metadata} />
-      <ul className="nw-circles">
+      <ul className="nw-circles" data-el-group>
         {cards.map((c, i) => (
-          <li key={c.id} className="nw-card nw-circle" style={{ ['--c' as string]: CIRCLE_TONES[i % CIRCLE_TONES.length] }}>
+          <li key={c.id} className="nw-card nw-circle" data-el={`circles.${i}`} style={{ ['--c' as string]: CIRCLE_TONES[i % CIRCLE_TONES.length] }}>
             <button type="button" className="nw-hit" data-preview={c.id} aria-haspopup="dialog" aria-label={`Details: ${c.title}`} />
             <span className="nw-circle-i"><Icon name={c.icon || 'users'} /></span>
             <h3>{c.title}</h3>
@@ -673,25 +674,25 @@ export function NetworkFounderBlock({ p, metadata, pad, vis }: { p: Props; metad
   const hosts = arr(p.hosts).map((h) => ({ image: img(h.image), name: str(h.name), role: str(h.role) })).filter((h) => h.name)
   return (
     <Section name="founder" pad={pad} vis={vis} id={str(p.anchor)}>
-      <div className="nw-founder">
+      <div className="nw-founder" data-el-group>
         {image && (
-          <div className="nw-photo nw-photo-tall nw-graded">
+          <div className="nw-photo nw-photo-tall nw-graded" data-el="image">
             {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
             <img src={image} alt={str(p.alt)} loading="lazy" style={focusStyle(image, p.focus)} />
           </div>
         )}
-        <div>
+        <div data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
           {str(p.quote) && (
-            <blockquote className="nw-founder-q">
+            <blockquote className="nw-founder-q" data-el="quote">
               <InlineText text={str(p.quote)} accentStars />
             </blockquote>
           )}
-          {str(p.body) && <p className="nw-body">{str(p.body)}</p>}
+          {str(p.body) && <p className="nw-body" data-el="body">{str(p.body)}</p>}
           {hosts.length > 0 && (
-            <ul className="nw-hosts">
-              {hosts.map((h) => (
-                <li key={h.name}>
+            <ul className="nw-hosts" data-el-group>
+              {hosts.map((h, i) => (
+                <li key={h.name} data-el={`hosts.${i}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
                   {h.image && <img src={h.image} alt="" />}
                   <span>
@@ -702,8 +703,8 @@ export function NetworkFounderBlock({ p, metadata, pad, vis }: { p: Props; metad
               ))}
             </ul>
           )}
-          <div className="nw-actions">
-            <Btn label={str(p.ctaLabel)} href={str(p.ctaHref)} metadata={metadata} arrow />
+          <div className="nw-actions" data-el-group>
+            <Btn label={str(p.ctaLabel)} href={str(p.ctaHref)} metadata={metadata} arrow el="ctaLabel" />
           </div>
         </div>
       </div>
@@ -717,24 +718,24 @@ export function NetworkTeamBlock({ p, pad, vis }: { p: Props; pad?: string; vis?
   const pillars = arr(p.pillars).map((x) => ({ title: str(x.title), body: str(x.body) })).filter((x) => x.title)
   return (
     <Section name="team" pad={pad} vis={vis} id={str(p.anchor)}>
-      <div className="nw-split">
+      <div className="nw-split" data-el-group>
         {image && (
-          <div className="nw-photo nw-graded">
+          <div className="nw-photo nw-graded" data-el="image">
             {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
             <img src={image} alt={str(p.alt)} loading="lazy" style={focusStyle(image, p.focus)} />
           </div>
         )}
-        <div className="nw-split-copy">
+        <div className="nw-split-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
           <Title text={str(p.title)} />
-          {str(p.lead) && <p className="nw-lead">{str(p.lead)}</p>}
-          {str(p.note) && <p className="nw-small">{str(p.note)}</p>}
+          {str(p.lead) && <p className="nw-lead" data-el="lead">{str(p.lead)}</p>}
+          {str(p.note) && <p className="nw-small" data-el="note">{str(p.note)}</p>}
         </div>
       </div>
       {pillars.length > 0 && (
-        <ul className="nw-pillars">
-          {pillars.map((x) => (
-            <li key={x.title}>
+        <ul className="nw-pillars" data-el-group>
+          {pillars.map((x, i) => (
+            <li key={x.title} data-el={`pillars.${i}`}>
               <h3>{x.title}</h3>
               {x.body && <p>{x.body}</p>}
             </li>
@@ -742,7 +743,7 @@ export function NetworkTeamBlock({ p, pad, vis }: { p: Props; pad?: string; vis?
         </ul>
       )}
       {str(p.quote) && (
-        <figure className="nw-quote">
+        <figure className="nw-quote" data-el="quote">
           <blockquote>{str(p.quote)}</blockquote>
           {str(p.quoteBy) && <figcaption>{str(p.quoteBy)}</figcaption>}
         </figure>
@@ -756,12 +757,12 @@ export function NetworkTiersBlock({ p, metadata, pad, vis }: { p: Props; metadat
   const tiers = arr(p.tiers).map((t) => ({ icon: str(t.icon), name: str(t.name), price: str(t.price), cadence: str(t.cadence), tagline: str(t.tagline), features: lines(t.features), cta: str(t.ctaLabel), href: str(t.ctaHref), badge: str(t.badge), featured: t.featured === true })).filter((t) => t.name)
   if (tiers.length === 0) return null
   return (
-    <Section name="tiers" pad={pad} vis={vis} id={str(p.anchor)}>
-      <div className="nw-mem">
+    <Section name="tiers" pad={pad} vis={vis} id={str(p.anchor)} root={false}>
+      <div className="nw-mem" data-el-root>
         <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} />
-        <ul className="nw-tiers">
-          {tiers.map((t) => (
-            <li key={t.name} className="nw-tier" data-featured={t.featured || undefined}>
+        <ul className="nw-tiers" data-el-group>
+          {tiers.map((t, i) => (
+            <li key={t.name} className="nw-tier" data-el={`tiers.${i}`} data-featured={t.featured || undefined}>
               {t.badge && <span className="nw-badge">{t.badge}</span>}
               <span className="nw-tier-i"><Icon name={t.icon || 'users'} /></span>
               <h3>{t.name}</h3>
@@ -779,7 +780,7 @@ export function NetworkTiersBlock({ p, metadata, pad, vis }: { p: Props; metadat
             </li>
           ))}
         </ul>
-        {str(p.footnote) && <p className="nw-small nw-footnote">{str(p.footnote)}</p>}
+        {str(p.footnote) && <p className="nw-small nw-footnote" data-el="footnote">{str(p.footnote)}</p>}
       </div>
     </Section>
   )
@@ -792,9 +793,9 @@ export function NetworkOfferingsBlock({ p, metadata, pad, vis }: { p: Props; met
   return (
     <Section name="offerings" pad={pad} vis={vis} id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} />
-      <ul className="nw-offers">
-        {items.map((t) => (
-          <li key={t.title} className="nw-offer" data-featured={t.featured || undefined}>
+      <ul className="nw-offers" data-el-group>
+        {items.map((t, i) => (
+          <li key={t.title} className="nw-offer" data-el={`items.${i}`} data-featured={t.featured || undefined}>
             <h3>{t.title}</h3>
             <p className="nw-price">
               {t.price}
@@ -821,9 +822,9 @@ export function NetworkMediaBlock({ p, metadata, pad, vis }: { p: Props; metadat
     <Section name="media" pad={pad} vis={vis} band="ink" id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} action={str(p.actionLabel)} actionHref={str(p.actionHref)} metadata={metadata} />
       {items.length > 0 && (
-        <ul className="nw-pods">
+        <ul className="nw-pods" data-el-group>
           {items.map((x, i) => (
-            <li key={i} className="nw-pod">
+            <li key={i} className="nw-pod" data-el={`items.${i}`}>
               <a href={x.href!} target="_blank" rel="noopener noreferrer" aria-label={x.title ? `Watch ${x.title}` : 'Watch the episode'}>
                 <span className="nw-pod-im">
                   {/* eslint-disable-next-line @next/next/no-img-element -- the episode's own thumbnail */}
@@ -848,7 +849,7 @@ export function NetworkSocialBlock({ p, metadata, pad, vis }: { p: Props; metada
     <Section name="social" pad={pad} vis={vis} band="sand" id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} action={str(p.actionLabel)} actionHref={str(p.actionHref)} metadata={metadata} />
       {posts.length > 0 && (
-        <ul className="nw-posts">
+        <ul className="nw-posts" data-el-group>
           {posts.map((x, i) => {
             const body = (
               <>
@@ -863,7 +864,7 @@ export function NetworkSocialBlock({ p, metadata, pad, vis }: { p: Props; metada
                 {x.caption && <p>{x.caption}</p>}
               </>
             )
-            return <li key={i} className="nw-card nw-post">{href ? <a href={href} target="_blank" rel="noopener noreferrer">{body}</a> : body}</li>
+            return <li key={i} className="nw-card nw-post" data-el={`posts.${i}`}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{body}</a> : body}</li>
           })}
         </ul>
       )}
@@ -878,9 +879,9 @@ export function NetworkMerchBlock({ p, metadata, pad, vis }: { p: Props; metadat
   return (
     <Section name="merch" pad={pad} vis={vis} id={str(p.anchor)}>
       <Head eyebrow={str(p.eyebrow)} title={str(p.title)} lead={str(p.lead)} action={str(p.actionLabel)} actionHref={str(p.actionHref)} metadata={metadata} />
-      <ul className="nw-merch">
-        {items.map((x) => (
-          <li key={x.title} className="nw-card nw-product">
+      <ul className="nw-merch" data-el-group>
+        {items.map((x, i) => (
+          <li key={x.title} className="nw-card nw-product" data-el={`products.${i}`}>
             <span className="nw-product-im">
               {/* eslint-disable-next-line @next/next/no-img-element -- the product's own photo */}
               {x.image && <img src={x.image} alt={x.title} loading="lazy" />}
@@ -914,7 +915,7 @@ function routesOf(p: Props, metadata: Props | undefined) {
 function Routes({ routes }: { routes: { icon: string; label: string; href: string }[] }) {
   if (routes.length === 0) return null
   return (
-    <ul className="nw-routes">
+    <ul className="nw-routes" data-el="links">
       {routes.map((r) => (
         <li key={r.href}>
           <a href={r.href} {...(external(r.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
@@ -950,8 +951,8 @@ export function NetworkCoffeeBlock({ p, metadata, pad, vis }: { p: Props; metada
   const form = str(p.form) !== 'off'
   return (
     <Section name="coffee" pad={pad} vis={vis} band="sand" id={str(p.anchor)}>
-      <div className="nw-coffee">
-        <div className="nw-card nw-coffee-card">
+      <div className="nw-coffee" data-el-group>
+        <div className="nw-card nw-coffee-card" data-el="card">
           {image && (
             <div className="nw-photo nw-graded">
               {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
@@ -965,7 +966,7 @@ export function NetworkCoffeeBlock({ p, metadata, pad, vis }: { p: Props; metada
             <Btn label={str(p.ctaLabel)} href={str(p.ctaHref)} metadata={metadata} arrow />
           </div>
         </div>
-        <div className="nw-card nw-reach">
+        <div className="nw-card nw-reach" data-el="reach">
           <Title text={str(p.reachTitle)} as="h3" />
           {str(p.reachBody) && <p className="nw-body">{str(p.reachBody)}</p>}
           <Routes routes={routes} />
@@ -986,20 +987,20 @@ export function NetworkContactBlock({ p, metadata, pad, vis }: { p: Props; metad
   const page = metadata?.contactPage === true
   return (
     <Section name="contact" pad={pad} vis={vis} id={str(p.anchor)}>
-      <div className="nw-contact">
-        <div className="nw-contact-copy">
+      <div className="nw-contact" data-el-group>
+        <div className="nw-contact-copy" data-el-group>
           <Eyebrow text={str(p.eyebrow)} />
           <Title text={str(p.title)} as={page ? 'h1' : 'h2'} className={page ? 'nw-display' : undefined} />
-          {str(p.lead) && <p className="nw-lead">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="nw-lead" data-el="lead">{str(p.lead)}</p>}
           <Routes routes={routesOf(p, metadata)} />
           {image && (
-            <div className="nw-photo nw-graded">
+            <div className="nw-photo nw-graded" data-el="image">
               {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
               <img src={image} alt={str(p.alt)} loading="lazy" style={focusStyle(image, p.focus)} />
             </div>
           )}
         </div>
-        <div className="nw-card nw-contact-card"><FormPanel p={p} metadata={metadata} /></div>
+        <div className="nw-card nw-contact-card" data-el="form"><FormPanel p={p} metadata={metadata} /></div>
       </div>
     </Section>
   )

@@ -75,10 +75,10 @@ export function FounderChaptersBlock({
   const chapters = (items ?? []).filter((c) => c.title || c.body)
   return (
     <section className={`sec st-fc ${vis ?? ''}`}>
-      <div className="wrap">
-        <ol className="st-fc-list">
+      <div className="wrap" data-el-root>
+        <ol className="st-fc-list" data-el-group>
           {chapters.map((c, i) => (
-            <li key={i} className={i % 2 ? 'st-fc-ch is-rev' : 'st-fc-ch'}>
+            <li key={i} className={i % 2 ? 'st-fc-ch is-rev' : 'st-fc-ch'} data-el={`items.${i}`}>
               <span className="st-fc-n" aria-hidden="true">
                 {c.label || String(i + 1).padStart(2, '0')}
               </span>
@@ -136,17 +136,17 @@ export function PrincipleOrbitBlock({
     <section className={`sec st-po ${vis ?? ''}`}>
       <span className="fq-aura" aria-hidden="true" />
       <span className="fq-grain" aria-hidden="true" />
-      <div className="wrap">
-        <div className="sh st-po-sh">
+      <div className="wrap" data-el-root>
+        <div className="sh st-po-sh" data-el-group>
           {eyebrow && (
-            <div className="label">
+            <div className="label" data-el="eyebrow">
               <b>{eyebrow}</b>
             </div>
           )}
-          <h2 className="h-l">{accent(title, titleAccent)}</h2>
-          {kicker && <p className="st-kicker">{kicker}</p>}
+          <h2 className="h-l" data-el="title">{accent(title, titleAccent)}</h2>
+          {kicker && <p className="st-kicker" data-el="kicker">{kicker}</p>}
         </div>
-        <div className={`st-po-field n${list.length}`}>
+        <div className={`st-po-field n${list.length}`} data-el="items">
           <span className="st-po-ring" aria-hidden="true" />
           <span className="st-po-core" aria-hidden="true">
             <i />
@@ -193,26 +193,26 @@ export function PlaybookCoverBlock({
   return (
     <section className={`st-pb ${vis ?? ''}`}>
       <span className="fq-aura" aria-hidden="true" />
-      <div className="wrap st-pb-in">
-        <div className="st-pb-tx">
+      <div className="wrap st-pb-in" data-el-root>
+        <div className="st-pb-tx" data-el-group>
           {eyebrow && (
-            <div className="label">
+            <div className="label" data-el="eyebrow">
               <b>{eyebrow}</b>
             </div>
           )}
-          <h1 className="h-xl">{title}</h1>
-          {subtitle && <p className="st-lead">{subtitle}</p>}
+          <div data-el="title"><h1 className="h-xl">{title}</h1></div>
+          {subtitle && <p className="st-lead" data-el="subtitle">{subtitle}</p>}
         </div>
-        <div className="st-pb-art">
+        <div className="st-pb-art" data-el-group>
           {image && (
-            <figure className="st-pb-ph">
+            <figure className="st-pb-ph" data-el="image">
               {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via getImageProps; the slot sizes the element */}
               <img {...img(image, '(max-width: 960px) 100vw, 50vw')} alt={alt ?? ''} />
               <span className="fq-grain" aria-hidden="true" />
             </figure>
           )}
           {list.length > 0 && (
-            <nav className="st-pb-idx fq-panel fq-iri-rim" aria-label={indexLabel || 'Chapters'}>
+            <nav className="st-pb-idx fq-panel fq-iri-rim" data-el="chapters" aria-label={indexLabel || 'Chapters'}>
               {indexLabel && <p className="st-pb-idx-h">{indexLabel}</p>}
               <ol>
                 {list.map((c, i) => (
@@ -252,14 +252,14 @@ export function PlaybookChapterBlock({
   return (
     <section className={`st-ch ${vis ?? ''}`} id={anchor || undefined}>
       <span className="st-sig" aria-hidden="true" />
-      <div className="wrap st-ch-in">
+      <div className="wrap st-ch-in" data-el-root>
         {number && (
-          <p className="st-ch-mark">
+          <p className="st-ch-mark" data-el="number">
             <span className="st-ch-num">{number}</span>
             {total && <span className="st-ch-of">of {total}</span>}
           </p>
         )}
-        <h2 className="h-l">{title}</h2>
+        <h2 className="h-l" data-el="title">{title}</h2>
       </div>
     </section>
   )
@@ -285,8 +285,8 @@ export function ToolStackBlock({
   const list = (jobs ?? []).filter((j) => j.job)
   return (
     <section className={`st-ts ${vis ?? ''}`}>
-      <div className="wrap">
-        <div className="st-ts-panel fq-panel">
+      <div className="wrap" data-el-root>
+        <div className="st-ts-panel fq-panel" data-el="jobs">
           <table className="st-ts-t">
             <thead>
               <tr>

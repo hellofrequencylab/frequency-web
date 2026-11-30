@@ -71,16 +71,18 @@ export type BandProps = {
   layout?: LayoutValue
   /** Override the default vertical rhythm (e.g. tighter CTA bands). */
   defaultPad?: string
+  /** Mark the content column as the block's layout root (ADR-1998), so its named elements move on the section grid. */
+  root?: boolean
   children: React.ReactNode
 }
 
 // Universal section wrapper.
-export function Band({ tone, width, align, layout, defaultPad, children }: BandProps) {
+export function Band({ tone, width, align, layout, defaultPad, root, children }: BandProps) {
   return (
     <section
       className={`px-6 ${padClass(layout) ?? defaultPad ?? 'py-16 sm:py-20'} ${toneBg(tone)} ${visClass(layout)}`}
     >
-      <div className={`${widthClass(width)} mx-auto ${alignClass(align)}`}>{children}</div>
+      <div className={`${widthClass(width)} mx-auto ${alignClass(align)}`} data-el-root={root || undefined}>{children}</div>
     </section>
   )
 }
@@ -105,9 +107,10 @@ export function Band({ tone, width, align, layout, defaultPad, children }: BandP
 //                   per-theme kicker treatment attaches without touching the default computed style.
 //   `data-text-role="eyebrow"` — the PER-ELEMENT text-styling marker (ADR-580, item 4): the block
 //                   editor's Eyebrow controls target it alone, and the Body controls skip it.
-export function Eyebrow({ children, ink }: { children: React.ReactNode; ink?: boolean }) {
+export function Eyebrow({ children, ink, el }: { children: React.ReactNode; ink?: boolean; el?: string }) {
   return (
     <p
+      data-el={el}
       data-text-role="eyebrow"
       className={`eyebrow font-eyebrow mb-4 ${ink ? 'text-primary' : 'text-primary-strong'}`}
     >
@@ -121,24 +124,26 @@ export function DisplayHeading({
   ink,
   size = 'default',
   as: Tag = 'h2',
+  el,
 }: {
   children: React.ReactNode
   ink?: boolean
   size?: 'default' | 'lg'
   as?: 'h1' | 'h2' | 'h3'
+  el?: string
 }) {
   // Fluid scale, matching lib/page-editor/fields.tsx EMPHASIS_SCALE (clamp min→max):
   // unchanged on desktop, smaller mobile floor so headlines stay balanced on phones.
   const scale = size === 'lg' ? DISPLAY_TYPE.feature : DISPLAY_TYPE.section
   return (
-    <Tag className={`font-display uppercase text-balance ${scale} ${ink ? 'text-on-ink' : 'text-text'}`}>
+    <Tag className={`font-display uppercase text-balance ${scale} ${ink ? 'text-on-ink' : 'text-text'}`} data-el={el}>
       {children}
     </Tag>
   )
 }
 
-export function Kicker({ children, ink }: { children: React.ReactNode; ink?: boolean }) {
-  return <p className={`mt-4 text-lead italic ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>{children}</p>
+export function Kicker({ children, ink, el }: { children: React.ReactNode; ink?: boolean; el?: string }) {
+  return <p className={`mt-4 text-lead italic ${ink ? 'text-on-ink-muted' : 'text-muted'}`} data-el={el}>{children}</p>
 }
 
 export type CtaVariant = 'primary' | 'secondary' | 'ghost'
@@ -161,16 +166,18 @@ export function CtaButton({
   variant = 'primary',
   onInk = false,
   withArrow = true,
+  el,
 }: {
   href: string
   label: string
   variant?: CtaVariant
   onInk?: boolean
   withArrow?: boolean
+  el?: string
 }) {
   const v = CTA_VARIANT[variant]
   return (
-    <Link href={safeHref(href) ?? '#'} className={buttonClasses({ variant: onInk ? v.ink : v.light, size: 'md' })}>
+    <Link href={safeHref(href) ?? '#'} className={buttonClasses({ variant: onInk ? v.ink : v.light, size: 'md' })} data-el={el}>
       {label}
       {withArrow && <ArrowRight className="w-5 h-5" aria-hidden />}
     </Link>
@@ -205,14 +212,15 @@ export const headingComponents: Record<string, ComponentConfig> = {
       const ink = isInk(tone)
       const { scale, accent } = emphasisClasses(emphasis as EmphasisValue)
       return (
-        <Band tone={tone} width={width} align={align} layout={layout as LayoutValue}>
-          {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+        <Band tone={tone} width={width} align={align} layout={layout as LayoutValue} root>
+          {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
           <h2
+            data-el="title"
             className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}
           >
             {accentize(title, titleAccent, ink)}
           </h2>
-          {kicker && <Kicker ink={ink}>{kicker}</Kicker>}
+          {kicker && <Kicker ink={ink} el="kicker">{kicker}</Kicker>}
         </Band>
       )
     },

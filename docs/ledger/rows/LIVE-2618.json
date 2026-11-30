@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2618",
+  "title": "Website editor: every element moves in the Wildheart, Mindless and Nocturne blocks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/page-editor/blocks/midnight.tsx",
+    "ref": "Child of LIVE-2600 (phase 1)."
+  },
+  "detail": "The 13 Wildheart blocks, the 11 Mindless blocks, the 13 Nocturne home blocks and the 15 Nocturne practice blocks draw one layout root and name every element the grid would place. Cards, pillars, options, recordings, event rows, photos and quotes each move on their own; section heads open as groups so the label, title and intro move one by one. Widgets (journey, map, letter and contact forms, the letter archive, the player) move as one, and the seals and arches take the name on their own root. Families added to NAMED: wildheart, mindless, midnight, midnight-practice.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-element-names.mjs wildheart mindless midnight midnight-practice",
+    "note": "Fails on main: none of the four is a named family and none of their blocks draws a layout root. Passes once every look of every block draws exactly one layout root and names every element the grid would place, each once."
+  }
+}

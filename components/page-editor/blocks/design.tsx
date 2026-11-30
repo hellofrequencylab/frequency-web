@@ -45,17 +45,19 @@ function InlineRich({
   as: Tag = 'div',
   value,
   className,
+  el,
 }: {
   as?: 'div' | 'p' | 'blockquote'
   value?: string
   className?: string
+  el?: string
 }) {
   if (!value) return null
   // Heal a legacy double-escape (entities but no real markup) before sanitizing, so a corrupted subtitle /
   // lead / body renders its true characters once here instead of literal `&quot;` on the page.
   const html = sanitizeInlineHtml(decodeLegacyEntities(value))
   if (!html) return null
-  return <Tag className={className} dangerouslySetInnerHTML={{ __html: html }} />
+  return <Tag className={className} data-el={el} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 // ── Design-block headings take the theme's display face (`font-display`); there is no per-heading
@@ -70,6 +72,7 @@ function DesignHeading({
   as: Tag = 'h2',
   className,
   ink = false,
+  el,
 }: {
   title?: string
   accentWord?: string
@@ -82,6 +85,8 @@ function DesignHeading({
   ink?: boolean
   /** Override the default warm-text color (e.g. `text-on-ink` when the heading sits over a photo scrim). */
   className?: string
+  /** The heading's element name in a page-editor block (ADR-1998). */
+  el?: string
 }) {
   if (!title) return null
   // Heal a legacy entity double-escape before it hits the page.
@@ -97,14 +102,14 @@ function DesignHeading({
   // canvas does, instead of a literal `<BR>`. Re-sanitised on read (a stored blob is never trusted).
   if (accentWord && clean.includes(accentWord)) {
     return (
-      <Tag className={cls}>
+      <Tag className={cls} data-el={el}>
         {accentize(clean, accentWord, ink)}
       </Tag>
     )
   }
   const html = sanitizeInlineHtml(clean)
   if (!html) return null
-  return <Tag className={cls} dangerouslySetInnerHTML={{ __html: html }} />
+  return <Tag className={cls} data-el={el} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 
@@ -187,12 +192,12 @@ export function PhotoHeroBlock({
   // The beside / below layouts read in the warm theme tokens (no scrim); only overlay-on-a-photo goes on-ink.
   const onInk = hasImage && display === 'overlay'
   const actions = hasActions ? (
-    <div className={`mt-8 flex flex-wrap items-center gap-3 ${display === 'overlay' ? 'justify-center' : ''}`}>
+    <div className={`mt-8 flex flex-wrap items-center gap-3 ${display === 'overlay' ? 'justify-center' : ''}`} data-el-group>
       {showPrimary && (
-        <CtaButton href={actionPrimaryHref as string} label={actionPrimaryLabel as string} variant="primary" />
+        <CtaButton href={actionPrimaryHref as string} label={actionPrimaryLabel as string} variant="primary" el="actionPrimaryLabel" />
       )}
       {showSecondary && (
-        <CtaButton href={actionSecondaryHref as string} label={actionSecondaryLabel as string} variant="secondary" />
+        <CtaButton href={actionSecondaryHref as string} label={actionSecondaryLabel as string} variant="secondary" el="actionSecondaryLabel" />
       )}
     </div>
   ) : null
@@ -202,8 +207,9 @@ export function PhotoHeroBlock({
 
   const copy = (centered: boolean) => (
     <>
-      {eyebrow && <Eyebrow ink={onInk}>{eyebrow}</Eyebrow>}
+      {eyebrow && <Eyebrow ink={onInk} el="eyebrow">{eyebrow}</Eyebrow>}
       <DesignHeading
+        el="title"
         title={title}
         accentWord={accentWord}
        
@@ -217,6 +223,7 @@ export function PhotoHeroBlock({
       />
       <InlineRich
         as="p"
+        el="subtitle"
         value={subtitle}
         className={`mt-5 max-w-xl text-body-lg ${centered ? 'mx-auto' : ''} ${subtitleCls}`}
       />
@@ -227,7 +234,7 @@ export function PhotoHeroBlock({
   // ── beside / below: a framed photo next to (or above) the copy, theme tokens, no scrim. ──
   if (display !== 'overlay') {
     const framedMedia = hasImage ? (
-      <div className="overflow-hidden rounded-card border border-border shadow-pop">
+      <div className="overflow-hidden rounded-card border border-border shadow-pop" data-el="image">
         <SiteImage src={image!} alt={alt ?? ''} aspect="4/3" className="w-full" />
       </div>
     ) : (
@@ -236,18 +243,18 @@ export function PhotoHeroBlock({
     if (display === 'beside') {
       return (
         <section className={`rounded-card ${padClass(layout) ?? ''} ${visClass(layout)}`}>
-          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12">
+          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12" data-el-root>
             {framedMedia}
-            <div>{copy(false)}</div>
+            <div data-el-group>{copy(false)}</div>
           </div>
         </section>
       )
     }
     // below
     return (
-      <section className={`rounded-card ${padClass(layout) ?? ''} ${visClass(layout)}`}>
+      <section className={`rounded-card ${padClass(layout) ?? ''} ${visClass(layout)}`} data-el-root>
         {framedMedia}
-        <div className="mt-8 text-center">{copy(true)}</div>
+        <div className="mt-8 text-center" data-el-group>{copy(true)}</div>
       </section>
     )
   }
@@ -270,6 +277,7 @@ export function PhotoHeroBlock({
       )}
       <div
         className={`relative z-10 mx-auto flex max-w-3xl flex-col items-center justify-center px-6 text-center ${BANNER_HEIGHT_CLASS[height]}`}
+        data-el-root
       >
         {copy(true)}
       </div>
@@ -311,10 +319,10 @@ export function EditorialSectionBlock({
   faqs?: FaqItem[]
 }) {
   const heading = (
-    <div className="mb-8">
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <DesignHeading title={title} accentWord={accentWord} />
-      {kicker && <p className="mt-4 text-lead italic text-muted">{kicker}</p>}
+    <div className="mb-8" data-el-group>
+      {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
+      <DesignHeading title={title} accentWord={accentWord} el="title" />
+      {kicker && <p className="mt-4 text-lead italic text-muted" data-el="kicker">{kicker}</p>}
     </div>
   )
 
@@ -322,9 +330,9 @@ export function EditorialSectionBlock({
   if (body === 'stats') {
     const shown = (stats ?? []).filter((s) => s?.value || s?.label)
     content = shown.length ? (
-      <dl className="grid grid-cols-1 gap-8 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-8 sm:grid-cols-3" data-el-group>
         {shown.map((s, i) => (
-          <div key={i}>
+          <div key={i} data-el={`stats.${i}`}>
             <dt className={`font-display ${DISPLAY_TYPE.figure} leading-none text-primary-strong`}>
               {s.value}
             </dt>
@@ -336,7 +344,7 @@ export function EditorialSectionBlock({
   } else if (body === 'faq') {
     const shown = (faqs ?? []).filter((f) => f?.q || f?.a)
     content = shown.length ? (
-      <div className="divide-y divide-border border-y border-border">
+      <div className="divide-y divide-border border-y border-border" data-el="faqs">
         {shown.map((f, i) => (
           <details key={i} className="group py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-body-lg font-semibold text-text">
@@ -355,10 +363,10 @@ export function EditorialSectionBlock({
     // lead + prose share the paragraph renderer; prose caps the reading measure to ~62 characters.
     const measure = body === 'prose' ? 'max-w-[62ch]' : 'max-w-2xl'
     content = lead ? (
-      <InlineRich value={lead} className={`${measure} text-body-lg leading-relaxed text-muted`} />
+      <InlineRich value={lead} className={`${measure} text-body-lg leading-relaxed text-muted`} el="lead" />
     ) : (
       // Never a blank block: an empty body shows a quiet writing prompt (editor guidance).
-      <p className="text-body italic text-subtle">Add your words here. Tell the story in plain sentences.</p>
+      <p className="text-body italic text-subtle" data-el="lead">Add your words here. Tell the story in plain sentences.</p>
     )
   }
 
@@ -373,9 +381,12 @@ export function EditorialSectionBlock({
   return surface === 'soft-card' ? (
     // rounded-card (was rounded-2xl): the Space page theme shapes this card (ADR-578); the
     // [data-space-theme] baseline pin keeps `bold` at exactly today's 1rem.
-    <div className="rounded-card border border-border bg-surface p-6 shadow-pop sm:p-10">{inner}</div>
+    // The card moves as one element (ADR-1998): a group would dissolve its frame once anything is placed.
+    <div data-el-root>
+      <div className="rounded-card border border-border bg-surface p-6 shadow-pop sm:p-10" data-el="card">{inner}</div>
+    </div>
   ) : (
-    inner
+    <div data-el-root>{inner}</div>
   )
 }
 
@@ -433,16 +444,17 @@ export function CardGridBlock({
   const browseSafe = safeHref(browseHref)
 
   return (
-    <div className="text-center">
-      <div className="mb-10">
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <DesignHeading title={title} accentWord={accentWord} />
+    <div className="text-center" data-el-root>
+      <div className="mb-10" data-el-group>
+        {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
+        <DesignHeading title={title} accentWord={accentWord} el="title" />
       </div>
       {shown.length > 0 && (
-        <div className={`grid grid-cols-1 gap-6 text-left ${cols}`}>
+        <div className={`grid grid-cols-1 gap-6 text-left ${cols}`} data-el-group>
           {shown.map((card, i) => (
             <article
               key={i}
+              data-el={`cards.${i}`}
               // rounded-card (was rounded-2xl): themable card shape (ADR-578); pinned to 1rem for `bold`.
               className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-pop"
             >
@@ -520,8 +532,9 @@ export function CardGridBlock({
           used to render at '#' and go nowhere. `browseSafe` is also what an UNSAFE url degrades to,
           so this withholds the link in that case too, which is the same correct answer. */}
       {browseLabel && browseSafe && (
-        <div className="mt-10">
+        <div className="mt-10" data-el-group>
           <Link
+            data-el="browseLabel"
             href={browseSafe}
             className={arrowLinkClasses({ register: 'band' })}
           >
@@ -580,7 +593,7 @@ export function ZigzagBlock({
   const list = (items ?? []).map((it) => it?.text).filter((t): t is string => !!t)
 
   const media = image ? (
-    <div className="overflow-hidden rounded-[1.25rem] border border-border shadow-pop">
+    <div className="overflow-hidden rounded-[1.25rem] border border-border shadow-pop" data-el="image">
       <SiteImage src={image} alt={alt ?? ''} aspect={aspect} className="w-full" />
     </div>
   ) : (
@@ -588,10 +601,10 @@ export function ZigzagBlock({
   )
 
   const text = (
-    <div>
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <DesignHeading title={title} accentWord={accentWord} />
-      <div className="mt-5">
+    <div data-el-group>
+      {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
+      <DesignHeading title={title} accentWord={accentWord} el="title" />
+      <div className="mt-5" data-el="body">
         {body === 'quote' ? (
           <figure>
             <InlineRich
@@ -618,6 +631,7 @@ export function ZigzagBlock({
           blocked destination withholds the link rather than pointing it at nothing. */}
       {ctaLabel && ctaSafe && (
         <Link
+          data-el="ctaLabel"
           href={ctaSafe}
           className={arrowLinkClasses({ register: 'band', className: 'mt-6' })}
         >
@@ -630,7 +644,7 @@ export function ZigzagBlock({
 
   return (
     <div className={`rounded-card ${background === 'accent-wash' ? 'bg-primary-bg p-6 sm:p-10' : ''}`}>
-      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12">
+      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12" data-el-root>
         {mediaSide === 'left' ? (
           <>
             {media}
@@ -638,8 +652,8 @@ export function ZigzagBlock({
           </>
         ) : (
           <>
-            <div className="md:order-2">{media}</div>
-            <div className="md:order-1">{text}</div>
+            <div className="md:order-2" data-el-group>{media}</div>
+            <div className="md:order-1" data-el-group>{text}</div>
           </>
         )}
       </div>
@@ -685,10 +699,10 @@ export function AccentBeatBlock({
   const ctaSafe = safeHref(ctaHref)
 
   const inner = (
-    <div className="relative z-10 mx-auto max-w-2xl px-6 py-16 text-center sm:py-20">
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+    <div className="relative z-10 mx-auto max-w-2xl px-6 py-16 text-center sm:py-20" data-el-root>
+      {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
       {mode === 'quote' ? (
-        <figure>
+        <figure data-el="title">
           <blockquote className={`font-display ${DISPLAY_TYPE.bandQuote} uppercase leading-tight text-text`}>
             {/* Light on purpose: the image variant veils the photo with CREAM
                 (bg-canvas/85 below), not ink, so this never sits on a dark band. */}
@@ -697,14 +711,14 @@ export function AccentBeatBlock({
           {quoteBy && <figcaption className="mt-4 text-body-sm font-semibold text-muted">{quoteBy}</figcaption>}
         </figure>
       ) : (
-        <DesignHeading title={title} accentWord={accentWord} />
+        <DesignHeading title={title} accentWord={accentWord} el="title" />
       )}
-      <InlineRich as="p" value={body} className="mx-auto mt-5 max-w-xl text-body-lg text-muted" />
+      <InlineRich as="p" value={body} className="mx-auto mt-5 max-w-xl text-body-lg text-muted" el="body" />
       {/* Both, or neither (LIVE-115). A CTA band with a label and no destination used to draw the
           page's most prominent button straight at '#'. */}
       {mode === 'cta' && ctaLabel && ctaSafe && (
-        <div className="mt-8">
-          <CtaButton href={ctaSafe} label={ctaLabel} variant="primary" />
+        <div className="mt-8" data-el-group>
+          <CtaButton href={ctaSafe} label={ctaLabel} variant="primary" el="ctaLabel" />
         </div>
       )}
     </div>
@@ -749,7 +763,7 @@ export function DisplayHeadingBlock({
   // editor canvas does, not a literal `<BR>`.
   if (accentWord && clean.includes(accentWord)) {
     return (
-      <h2 className={cls}>
+      <h2 className={cls} data-el="text">
         {/* Light on purpose: this heading hardcodes text-text, it has no ink variant. */}
         {accentize(clean, accentWord)}
       </h2>
@@ -757,7 +771,7 @@ export function DisplayHeadingBlock({
   }
   const html = sanitizeInlineHtml(clean)
   if (!html) return null
-  return <h2 className={cls} dangerouslySetInnerHTML={{ __html: html }} />
+  return <h2 className={cls} data-el="text" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -768,7 +782,7 @@ export function DisplayHeadingBlock({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function ProseBlock({ text }: { text?: string }) {
-  return <InlineRich value={text} className="max-w-[62ch] text-body-lg leading-relaxed text-muted" />
+  return <InlineRich value={text} className="max-w-[62ch] text-body-lg leading-relaxed text-muted" el="text" />
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1227,7 +1241,7 @@ export const designComponents: Record<string, ComponentConfig> = {
     },
     render: ({ text, accentWord }) => (
       <Band tone="none" width="wide" align="left">
-        <DisplayHeadingBlock text={text as string} accentWord={accentWord as string} />
+        <div data-el-root><DisplayHeadingBlock text={text as string} accentWord={accentWord as string} /></div>
       </Band>
     ),
   },
@@ -1242,7 +1256,7 @@ export const designComponents: Record<string, ComponentConfig> = {
     },
     render: ({ text }) => (
       <Band tone="none" width="wide" align="left">
-        <ProseBlock text={text as string} />
+        <div data-el-root><ProseBlock text={text as string} /></div>
       </Band>
     ),
   },

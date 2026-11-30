@@ -43,7 +43,7 @@ export function TextBlock({
 }) {
   const sz = TEXT_SIZE[size ?? 'base'] ?? TEXT_SIZE.base
   return (
-    <div className={`${sz} text-muted leading-relaxed space-y-4`}>
+    <div className={`${sz} text-muted leading-relaxed space-y-4`} data-el="body">
       {richParagraphs(body)}
     </div>
   )
@@ -64,7 +64,7 @@ export function ButtonsBlock({
 }) {
   const justifyClass = align === 'center' ? 'justify-center' : 'justify-start'
   return (
-    <div className={`flex flex-wrap gap-4 ${justifyClass}`}>
+    <div className={`flex flex-wrap gap-4 ${justifyClass}`} data-el-group>
       {(items ?? []).map((item, i) => (
         <CtaButton
           key={i}
@@ -72,6 +72,7 @@ export function ButtonsBlock({
           label={item.label}
           variant={item.variant ?? 'primary'}
           onInk={ink}
+          el={`items.${i}`}
         />
       ))}
     </div>
@@ -124,7 +125,7 @@ export const primitivesComponents: Record<string, ComponentConfig> = {
       ...blockLayoutDefaults,
     },
     render: ({ body, size, tone, width, align, layout }) => (
-      <Band tone={tone} width={width} align={align} layout={layout as LayoutValue}>
+      <Band tone={tone} width={width} align={align} layout={layout as LayoutValue} root>
         <TextBlock body={body as string} size={size as string} />
       </Band>
     ),
@@ -145,6 +146,7 @@ export const primitivesComponents: Record<string, ComponentConfig> = {
         tone={(tone === 'none' ? 'surface' : tone) as 'surface' | 'canvas' | 'ink'}
         pad={padClass(layout as LayoutValue)}
         vis={visClass(layout as LayoutValue)}
+        el="text"
       >
         {accentize(text as string, accent as string, isInk(tone as string))}
       </Statement>
@@ -184,7 +186,7 @@ export const primitivesComponents: Record<string, ComponentConfig> = {
       layout: layoutDefault,
     },
     render: ({ items, align, tone, layout }) => (
-      <Band tone={tone} width="full" align={align} layout={layout as LayoutValue}>
+      <Band tone={tone} width="full" align={align} layout={layout as LayoutValue} root>
         <ButtonsBlock
           items={items as { label: string; href: string; variant: CtaVariant }[]}
           align={align as string}
@@ -303,7 +305,8 @@ export const primitivesComponents: Record<string, ComponentConfig> = {
     defaultProps: {
       size: '4rem',
     },
-    render: ({ size }) => <div style={{ height: size as string }} />,
+    // A spacer is only room: its root holds nothing to place.
+    render: ({ size }) => <div style={{ height: size as string }} data-el-root />,
   },
 
   // ── 6. Divider ─────────────────────────────────────────────────────────────
@@ -335,8 +338,8 @@ export const primitivesComponents: Record<string, ComponentConfig> = {
       <section
         className={`px-6 ${padClass(layout as LayoutValue) ?? 'py-4'} ${toneBg(tone as string)} ${visClass(layout as LayoutValue)}`}
       >
-        <div className={`${widthClass(width as string)} mx-auto`}>
-          <hr className={style === 'rule-amber' ? 'rule-amber' : 'border-border'} />
+        <div className={`${widthClass(width as string)} mx-auto`} data-el-root>
+          <hr className={style === 'rule-amber' ? 'rule-amber' : 'border-border'} data-el="rule" />
         </div>
       </section>
     ),

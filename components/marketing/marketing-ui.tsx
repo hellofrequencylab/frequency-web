@@ -55,6 +55,7 @@ export function PhotoHero({
   focal = 'object-center',
   minHeight,
   facts,
+  named = false,
 }: {
   image: string
   alt?: string
@@ -73,8 +74,11 @@ export function PhotoHero({
    *  next section clears the overhang automatically (globals.css adjacency rule) — no page
    *  has to remember the clearance. */
   facts?: readonly (readonly [string, string])[]
+  /** In a page-editor block: the copy column is the layout root and its parts carry their field names (ADR-1998). */
+  named?: boolean
 }) {
   const isScreen = minHeight === 'screen'
+  const el = (name: string) => (named ? name : undefined)
   // The dock overhangs the section's bottom edge by 2rem, so a hero carrying one must not
   // clip its own children; nothing else in the hero can overflow (every layer is inset-0).
   // `.mk-hero` on BOTH arms, not just the dock arm. It is the tag the globals.css adjacency
@@ -118,9 +122,11 @@ export function PhotoHero({
         className={`relative z-10 mx-auto px-6 text-center ${
           isScreen ? 'max-w-5xl' : 'max-w-4xl'
         } ${padY}`}
+        data-el-root={named || undefined}
       >
         {eyebrow && (
           <p
+            data-el={el('eyebrow')}
             className={`font-bold uppercase tracking-eyebrow text-primary ${
               isScreen ? 'text-body-sm sm:text-body mb-4' : 'text-body-sm mb-5'
             }`}
@@ -129,6 +135,7 @@ export function PhotoHero({
           </p>
         )}
         <h1
+          data-el={el('title')}
           className={`font-display uppercase text-on-ink text-balance leading-display ${
             isScreen ? DISPLAY_TYPE.splash : DISPLAY_TYPE.masthead
           }`}
@@ -137,6 +144,7 @@ export function PhotoHero({
         </h1>
         {subtitle && (
           <p
+            data-el={el('subtitle')}
             className={`text-on-ink-muted leading-relaxed mx-auto max-w-2xl ${
               isScreen ? 'mt-5 text-body-lg sm:text-lead' : 'mt-6 text-body sm:text-body-lg'
             }`}
@@ -144,7 +152,7 @@ export function PhotoHero({
             {subtitle}
           </p>
         )}
-        {children && <div className={isScreen ? 'mt-7' : 'mt-9'}>{children}</div>}
+        {children && <div className={isScreen ? 'mt-7' : 'mt-9'} data-el-group={named || undefined}>{children}</div>}
         {footer}
       </div>
       {/* ── THE FACT DOCK, and what it does on a phone (DAWN 2026-08-11, Q5) ──────────────
@@ -453,9 +461,9 @@ export function Faq({ q, children }: { q: string; children: React.ReactNode }) {
 }
 
 // Stacked FAQ list from a {q, a} array, at the shared vertical rhythm.
-export function FaqList({ items }: { items: readonly { q: string; a: React.ReactNode }[] }) {
+export function FaqList({ items, el }: { items: readonly { q: string; a: React.ReactNode }[]; el?: string }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-el={el}>
       {/* Index in the key: an operator's live FAQ can repeat a question word for word, and a
           question-only key then collided (React's duplicate-key warning on the Space page). */}
       {items.map((f, i) => (
@@ -757,11 +765,14 @@ export function Statement({
   tone = 'canvas',
   pad,
   vis = '',
+  el,
 }: {
   children: React.ReactNode
   tone?: 'surface' | 'canvas' | 'ink'
   pad?: string
   vis?: string
+  /** In a page-editor block: the statement's element name, and the section becomes the block's layout root (ADR-1998). */
+  el?: string
 }) {
   const isInk = tone === 'ink'
   const bg = tone === 'canvas' ? 'bg-marketing-canvas' : isInk ? 'bg-slat' : 'bg-surface'
@@ -771,8 +782,9 @@ export function Statement({
   // instead of fluid, and invisible to the double-count correction that discounts a section
   // followed by another. The tone tag comes with it for the same reason it does on `Section`.
   return (
-    <section className={`${bg} ${isInk ? 'mk-ink' : 'mk-cream'} px-6 ${pad ?? 'mk-tight'} ${vis}`}>
+    <section className={`${bg} ${isInk ? 'mk-ink' : 'mk-cream'} px-6 ${pad ?? 'mk-tight'} ${vis}`} data-el-root={el ? true : undefined}>
       <p
+        data-el={el}
         className={`font-display uppercase max-w-3xl mx-auto text-center ${
           isInk ? 'text-on-ink' : 'text-text'
         } ${DISPLAY_TYPE.statement}`}
@@ -879,6 +891,7 @@ export function ZigZag({
   imgPosition = 'center',
   pad,
   vis = '',
+  named = false,
 }: {
   img: string
   alt: string
@@ -893,9 +906,12 @@ export function ZigZag({
   imgPosition?: 'top' | 'center' | 'bottom' | 'left' | 'right'
   pad?: string
   vis?: string
+  /** In a page-editor block: the grid is the layout root and its parts carry their field names (ADR-1998). */
+  named?: boolean
 }) {
   const isInk = tone === 'ink'
   const bg = tone === 'canvas' ? 'bg-marketing-canvas' : isInk ? 'bg-slat' : 'bg-surface'
+  const el = (name: string) => (named ? name : undefined)
   const cssAspect =
     imgAspect === 'portrait'
       ? '4/5'
@@ -919,8 +935,9 @@ export function ZigZag({
   const wrapMax = imgAspect === 'portrait' || imgAspect === 'square' ? 'max-w-sm mx-auto' : ''
   return (
     <section className={`${bg} px-6 ${pad ?? 'py-20 sm:py-24'} ${vis}`}>
-      <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+      <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 md:gap-16 items-center" data-el-root={named || undefined}>
         <div
+          data-el={el('image')}
           className={`w-full ${wrapMax} rounded-card overflow-hidden border ${
             isInk ? 'border-ink-border shadow-pop' : 'border-border lift-1'
           } ${reverse ? 'md:order-last' : ''}`}
@@ -933,9 +950,10 @@ export function ZigZag({
             sizes="(min-width: 768px) 40rem, 100vw"
           />
         </div>
-        <div className="max-w-prose">
+        <div className="max-w-prose" data-el-group={named || undefined}>
           {eyebrow && (
             <p
+              data-el={el('eyebrow')}
               className={`eyebrow mb-4 ${
                 isInk ? 'text-primary' : 'text-primary-strong'
               }`}
@@ -944,6 +962,7 @@ export function ZigZag({
             </p>
           )}
           <h2
+            data-el={el('title')}
             className={`font-display uppercase text-display-h2 ${
               isInk ? 'text-on-ink' : 'text-text'
             }`}
@@ -952,12 +971,14 @@ export function ZigZag({
           </h2>
           {kicker && (
             <p
+              data-el={el('kicker')}
               className={`mt-3 mb-6 text-lead italic ${isInk ? 'text-on-ink-muted' : 'text-muted'}`}
             >
               {kicker}
             </p>
           )}
           <div
+            data-el={el('body')}
             className={`text-body-lg leading-relaxed space-y-4 ${kicker ? '' : 'mt-6'} ${
               isInk ? 'text-on-ink-muted' : 'text-muted'
             }`}
@@ -966,6 +987,7 @@ export function ZigZag({
           </div>
           {cta && (
             <Link
+              data-el={el('ctaLabel')}
               href={safeHref(cta.href) ?? '#'}
               className={arrowLinkClasses({ ink: isInk, className: 'mt-6' })}
             >
@@ -980,10 +1002,10 @@ export function ZigZag({
 
 // Pure-CSS marquee strip (see .animate-marquee in globals.css). Items duplicated
 // once so the -50% translate loops seamlessly.
-export function Marquee({ items }: { items: string[] }) {
+export function Marquee({ items, el }: { items: string[]; el?: string }) {
   const row = [...items, ...items]
   return (
-    <div className="overflow-hidden border-y border-on-ink/10 py-5 select-none">
+    <div className="overflow-hidden border-y border-on-ink/10 py-5 select-none" data-el={el}>
       <div className="flex w-max animate-marquee items-center whitespace-nowrap">
         {row.map((t, i) => (
           <span key={i} className="flex items-center font-display uppercase text-stat-sm text-on-ink/15">

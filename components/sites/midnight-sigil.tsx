@@ -13,9 +13,9 @@ export function MidnightSigil({ name, size = 20, stroke = 1.25 }: { name: string
 }
 
 /** Seal (design: components/elements/Seal.jsx): a sigil held in a hairline ring with a faint outer ring. */
-export function MidnightSeal({ name, size = 56, tone = 'subtle' }: { name: string; size?: number; tone?: 'subtle' | 'accent' }) {
+export function MidnightSeal({ name, size = 56, tone = 'subtle', el }: { name: string; size?: number; tone?: 'subtle' | 'accent'; el?: string }) {
   return (
-    <span className="mn-seal" data-tone={tone} style={{ width: size, height: size }}>
+    <span className="mn-seal" data-el={el} data-tone={tone} style={{ width: size, height: size }}>
       <MidnightSigil name={name} size={Math.round(size * 0.4)} />
     </span>
   )

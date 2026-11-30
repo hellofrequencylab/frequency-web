@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2610",
+  "title": "Website editor: every element moves in the media and design blocks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/page-editor/blocks/design.tsx",
+    "ref": "Child of LIVE-2600 (phase 1)."
+  },
+  "detail": "The Media and text, Image (single and gallery), Gallery and Marquee blocks and the seven design blocks (Banner in overlay, beside and below, Editorial section in each body and surface, Card grid in each role, Zigzag, Accent beat, Display heading, Text block) draw one layout root and name every element the grid would place. Gallery photos, cards and stats each move on their own; the question list, the marquee and a soft-card section move as one. The marketing ZigZag takes a `named` prop like PhotoHero, and Marquee takes the name on its own root. The design blocks keep the same markup on the Space canvas: the names are inert there. Families added to NAMED: media, design.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-element-names.mjs media design",
+    "note": "Fails on main: neither is a named family and none of their blocks draws a layout root. Passes once every look of every block draws exactly one layout root and names every element the grid would place, each once."
+  }
+}

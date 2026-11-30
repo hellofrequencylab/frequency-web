@@ -769,7 +769,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const palette = FQ_EDITOR ? <>
     <label className="search"><FqIcon name="search" /><span className="sr-only">Search blocks</span><Input placeholder="Search blocks" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {insertAt !== null && <div className="note">Adding at position <b>{insertAt + 1}</b>. Pick a block.</div>}
-    {editorPickerGroups(config, groups).map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div><div className="blocks">{items.map((c) => <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>)}</div></div> : null })}
+    {editorPickerGroups(config, groups).map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div><div className="blocks">{items.map((c) => <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label.replace(' (all themes)', '')}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>)}</div></div> : null })}
   </> : <>
     <label className="we-field"><span className="sr-only">Filter sections</span><Input variant="seamless" className="we-search" placeholder="Type to filter sections" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {groups.map((group) => <div key={group.key}><div className="we-caption">{group.title}</div>{group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())).map((c) => <button key={c.type} type="button" className="we-row" disabled={c.disabled} onClick={() => pickBlock(c.type)}><span>{/^(Space|Live)/.test(c.type) ? <Radio size={16} /> : <Plus size={16} />}</span><span>{c.label}</span></button>)}</div>)}
@@ -992,7 +992,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
         </header>
         <aside className="rail" aria-label="Website navigation">
           <div className="tabs" role="tablist" aria-label="Website tools">{TABS.map(({ label }) => <button type="button" role="tab" key={label} aria-selected={tab === label} className={on(tab === label).trim() || undefined} title={label} onClick={() => { setTab(label); openLeft(); if (label !== 'Add') setInsertAt(null) }}><FqIcon name={TAB_ICON[label]} /><span>{label}</span></button>)}</div>
-          <div className="body" role="tabpanel" aria-label={tab}>{railBody}</div>
+          <div className="body" role="tabpanel" aria-label={tab} key={tab}>{railBody}</div>
           <div className="foot"><span className="lbl">Changes save as a draft</span><a className="btn sm txt" href={`https://${host}/`} target="_blank" rel="noreferrer">Live site</a></div>
         </aside>
         <main className="stage" data-device={device} aria-label="Website editor canvas" style={{ ['--pe-zoom' as string]: preview ? 1 : zoom / 100 }}>

@@ -29,11 +29,11 @@ const iconField = { type: 'select', label: 'Icon', options: Object.keys(ICONS).m
 const TONE_CLASS: Record<string, string> = { pink: 'ml-tone--pink', blue: 'ml-tone--blue', violet: 'ml-tone--violet', noise1: 'ml-tone--pink', noise2: 'ml-tone--blue' }
 const STICKER_TONES = ['accent', 'noise1', 'noise2', 'violet']
 
-function Btn({ label: l, href, kind = 'primary', size = 'lg', metadata, arrow = false }: { label: string; href: string; kind?: 'primary' | 'ghost' | 'ink'; size?: 'sm' | 'md' | 'lg'; metadata?: Props; arrow?: boolean }) {
+function Btn({ label: l, href, kind = 'primary', size = 'lg', metadata, arrow = false, el }: { label: string; href: string; kind?: 'primary' | 'ghost' | 'ink'; size?: 'sm' | 'md' | 'lg'; metadata?: Props; arrow?: boolean; el?: string }) {
   const to = l ? hrefOf(href, metadata) : null
   if (!to) return null
   return (
-    <a className={`ml-btn ml-btn--${kind} ml-btn--${size}`} href={to} {...rel(to)}>
+    <a className={`ml-btn ml-btn--${kind} ml-btn--${size}`} data-el={el} href={to} {...rel(to)}>
       {l}
       {arrow && <ArrowRight className="ml-icon" width={18} height={18} strokeWidth={2} aria-hidden="true" />}
     </a>
@@ -43,38 +43,38 @@ function Btn({ label: l, href, kind = 'primary', size = 'lg', metadata, arrow = 
 /** The section label: torn bone tape with its number in the offset paint. */
 function Tape({ p }: { p: Props }) {
   if (!str(p.label)) return null
-  return <p className="ml-eyebrow-x ml-eyebrow-x--tape">{str(p.num) && <b>{str(p.num)}</b>}{str(p.label)}</p>
+  return <p className="ml-eyebrow-x ml-eyebrow-x--tape" data-el="label">{str(p.num) && <b>{str(p.num)}</b>}{str(p.label)}</p>
 }
 
-function Title({ text: t, as: As = 'h2', className = 'hd hd-lg' }: { text: string; as?: 'h1' | 'h2' | 'h3'; className?: string }) {
+function Title({ text: t, as: As = 'h2', className = 'hd hd-lg', el = 'title' }: { text: string; as?: 'h1' | 'h2' | 'h3'; className?: string; el?: string }) {
   if (!t) return null
-  return <As className={className}><InlineText text={t} /></As>
+  return <As className={className} data-el={el}><InlineText text={t} /></As>
 }
 
 /** A photo slab. The design draws photos as backgrounds so they crop to the slab. */
-function Photo({ src, alt: a, pos: at, className }: { src: string | null; alt: string; pos?: string; className: string }) {
+function Photo({ src, alt: a, pos: at, className, el = 'image' }: { src: string | null; alt: string; pos?: string; className: string; el?: string }) {
   if (!src) return null
-  return <div className={`ph ${className}`} role="img" aria-label={a || undefined} style={{ ['--img' as string]: `url("${src}")`, ['--pos' as string]: at || '50% 50%' }} />
+  return <div className={`ph ${className}`} data-el={el} role="img" aria-label={a || undefined} style={{ ['--img' as string]: `url("${src}")`, ['--pos' as string]: at || '50% 50%' }} />
 }
 
 function Sec({ p, pad, vis, ground, className, children }: { p: Props; pad?: string; vis?: string; ground?: string; className?: string; children: ReactNode }) {
   const g = str(p.ground) || ground || ''
   return (
     <section className={cls('sec', g && `sec--${g}`, className, pad, vis)}>
-      <div className="wrap">{children}</div>
+      <div className="wrap" data-el-root>{children}</div>
     </section>
   )
 }
 
 function SecHead({ p, metadata, center }: { p: Props; metadata?: Props; center?: boolean }) {
   return (
-    <header className={cls('sh', center && 'sh--center')}>
-      <div className="sh-text">
+    <header className={cls('sh', center && 'sh--center')} data-el-group>
+      <div className="sh-text" data-el-group>
         <Tape p={p} />
         <Title text={str(p.title)} />
-        {str(p.lead) && <p className="lede">{str(p.lead)}</p>}
+        {str(p.lead) && <p className="lede" data-el="lead">{str(p.lead)}</p>}
       </div>
-      {str(p.actionLabel) && <div className="sh-act"><Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="ghost" size="md" metadata={metadata} arrow /></div>}
+      {str(p.actionLabel) && <div className="sh-act" data-el-group><Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="ghost" size="md" metadata={metadata} arrow el="actionLabel" /></div>}
     </header>
   )
 }
@@ -85,14 +85,14 @@ function Hero({ p, metadata, pad, vis }: Common) {
   const src = img(p.image)
   return (
     <section className={cls('hero hero--blob', pad, vis)}>
-      <div className="wrap hero-blob-grid">
-        <div className="hero-copy">
-          <p className="hero-eb">{str(p.eyebrow)}{str(p.sticker) && <span className="hero-stk">{str(p.sticker)}</span>}</p>
+      <div className="wrap hero-blob-grid" data-el-root>
+        <div className="hero-copy" data-el-group>
+          <p className="hero-eb" data-el="eyebrow">{str(p.eyebrow)}{str(p.sticker) && <span className="hero-stk">{str(p.sticker)}</span>}</p>
           <Title text={str(p.title)} as="h1" className="hd hd-xl" />
-          {str(p.lead) && <p className="lede hero-body">{str(p.lead)}</p>}
-          <div className="acts">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} />
+          {str(p.lead) && <p className="lede hero-body" data-el="lead">{str(p.lead)}</p>}
+          <div className="acts" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} el="secondaryLabel" />
           </div>
         </div>
         {src && <Photo src={src} alt={str(p.alt)} pos={str(p.pos)} className="ph-tall ph-sticker hero-blob-photo" />}
@@ -108,14 +108,14 @@ function PageHead({ p, metadata, pad, vis }: Common) {
   return (
     <>
       <section className={cls('ph-head', pad, vis)}>
-        <div className="wrap ph-head-grid">
-          <div>
-            {str(p.eyebrow) && <p className="ml-eyebrow-x ml-eyebrow-x--plain">{str(p.eyebrow)}</p>}
+        <div className="wrap ph-head-grid" data-el-root>
+          <div data-el-group>
+            {str(p.eyebrow) && <p className="ml-eyebrow-x ml-eyebrow-x--plain" data-el="eyebrow">{str(p.eyebrow)}</p>}
             <Title text={str(p.title)} as="h1" className="hd hd-xl" />
-            {str(p.lead) && <p className="lede">{str(p.lead)}</p>}
-            <div className="acts">
-              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="md" metadata={metadata} />
-              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" size="md" metadata={metadata} />
+            {str(p.lead) && <p className="lede" data-el="lead">{str(p.lead)}</p>}
+            <div className="acts" data-el-group>
+              <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} size="md" metadata={metadata} el="primaryLabel" />
+              <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" size="md" metadata={metadata} el="secondaryLabel" />
             </div>
           </div>
           {src && <Photo src={src} alt={str(p.alt)} pos={str(p.pos)} className="ph-tall ph-sticker" />}
@@ -132,18 +132,18 @@ function Split({ p, pad, vis }: Common) {
   const src = img(p.image)
   return (
     <Sec p={p} pad={pad} vis={vis} ground="pit">
-      <div className="split">
+      <div className="split" data-el-group>
         {src && <Photo src={src} alt={str(p.alt)} pos={str(p.pos)} className="ph-tall ph-sticker" />}
-        <div className="split-text">
+        <div className="split-text" data-el-group>
           <Tape p={p} />
           <Title text={str(p.title)} />
-          {str(p.lead) && <p className="lede">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="lede" data-el="lead">{str(p.lead)}</p>}
           {arr(p.rows).length > 0 && (
-            <ul className="manifesto">
+            <ul className="manifesto" data-el="rows">
               {arr(p.rows).map((r, i) => <li key={i}>{str(r.title) && <b>{str(r.title)}</b>} {str(r.body)}</li>)}
             </ul>
           )}
-          {str(p.signoff) && <p className="signoff signoff--type">{str(p.signoff)}</p>}
+          {str(p.signoff) && <p className="signoff signoff--type" data-el="signoff">{str(p.signoff)}</p>}
         </div>
       </div>
     </Sec>
@@ -152,11 +152,11 @@ function Split({ p, pad, vis }: Common) {
 
 // ── What we teach: four pillars with icon stickers, then the drills ─────────────────────────────────────────────
 
-function Player({ d, i, metadata }: { d: Props; i: number; metadata?: Props }) {
+function Player({ d, i, metadata, el }: { d: Props; i: number; metadata?: Props; el?: string }) {
   const to = hrefOf(str(d.href), metadata)
   const play = <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
   return (
-    <section className={`ml-player ml-player--${i === 0 ? 'yellow' : 'raised'}`}>
+    <section className={`ml-player ml-player--${i === 0 ? 'yellow' : 'raised'}`} data-el={el}>
       <div className="ml-player__top">
         <div>
           {str(d.label) && <p className="ml-eyebrow">{str(d.label)}</p>}
@@ -176,11 +176,11 @@ function Pillars({ p, metadata, pad, vis }: Common) {
   return (
     <Sec p={p} pad={pad} vis={vis}>
       <SecHead p={p} metadata={metadata} />
-      <div className="pillars ml-rotate">
+      <div className="pillars ml-rotate" data-el-group>
         {arr(p.rows).map((r, i) => {
           const I = ICONS[str(r.icon)] ?? Sparkles
           return (
-            <article key={i} className="pillar">
+            <article key={i} className="pillar" data-el={`rows.${i}`}>
               <span className={`ml-icon-sticker ml-tone--${STICKER_TONES[i % 4]}`} aria-hidden="true"><I className="ml-icon" width={22} height={22} strokeWidth={2} /></span>
               <h3 className="h-sm">{str(r.title)}</h3>
               <p>{str(r.body)}</p>
@@ -189,12 +189,12 @@ function Pillars({ p, metadata, pad, vis }: Common) {
         })}
       </div>
       {drills.length > 0 && (
-        <div className="drills">
-          <div className="drills-text">
-            <Title text={str(p.drillsTitle)} as="h3" className="hd hd-md" />
-            {str(p.drillsLead) && <p className="muted">{str(p.drillsLead)}</p>}
+        <div className="drills" data-el-group>
+          <div className="drills-text" data-el-group>
+            <Title text={str(p.drillsTitle)} as="h3" className="hd hd-md" el="drillsTitle" />
+            {str(p.drillsLead) && <p className="muted" data-el="drillsLead">{str(p.drillsLead)}</p>}
           </div>
-          {drills.slice(0, 2).map((d, i) => <Player key={i} d={d} i={i} metadata={metadata} />)}
+          {drills.slice(0, 2).map((d, i) => <Player key={i} d={d} i={i} metadata={metadata} el={`drills.${i}`} />)}
         </div>
       )}
     </Sec>
@@ -207,9 +207,9 @@ function Weeks({ p, metadata, pad, vis }: Common) {
   return (
     <Sec p={p} pad={pad} vis={vis}>
       <SecHead p={p} metadata={metadata} />
-      <div className="pweeks ml-rotate">
+      <div className="pweeks ml-rotate" data-el-group>
         {arr(p.rows).map((r, i) => (
-          <article key={i} className="pweek">
+          <article key={i} className="pweek" data-el={`rows.${i}`}>
             <span className="pweek-n">{i + 1}</span>
             <div><h3 className="h-sm">{str(r.title)}</h3>{str(r.body) && <p className="muted">{str(r.body)}</p>}</div>
           </article>
@@ -226,9 +226,9 @@ function Circles({ p, metadata, pad, vis }: Common) {
   return (
     <Sec p={p} pad={pad} vis={vis}>
       <SecHead p={p} metadata={metadata} />
-      <div className="circles">
+      <div className="circles" data-el-group>
         {arr(p.rows).map((r, i) => (
-          <article key={i} className={cls('ml-circle', TONE_CLASS[str(r.tone)])}>
+          <article key={i} className={cls('ml-circle', TONE_CLASS[str(r.tone)])} data-el={`rows.${i}`}>
             <div className={cls('ml-circle__date', !str(r.day) && 'ml-circle__date--word')}><span className="ml-circle__month">{str(r.month)}</span>{str(r.day) && <span className="ml-circle__day">{str(r.day)}</span>}</div>
             <div className="ml-circle__main">
               {str(r.host) && <p className="ml-eyebrow">{str(r.host)}</p>}
@@ -243,15 +243,15 @@ function Circles({ p, metadata, pad, vis }: Common) {
         ))}
       </div>
       {live.length > 0 && (
-        <div className="live">
-          <div className="live-head">
-            {str(p.liveLabel) && <p className="ml-eyebrow-x ml-eyebrow-x--plain">{str(p.liveLabel)}</p>}
-            <Title text={str(p.liveTitle)} as="h3" className="hd hd-md" />
-            {str(p.liveLead) && <p className="muted">{str(p.liveLead)}</p>}
+        <div className="live" data-el-group>
+          <div className="live-head" data-el-group>
+            {str(p.liveLabel) && <p className="ml-eyebrow-x ml-eyebrow-x--plain" data-el="liveLabel">{str(p.liveLabel)}</p>}
+            <Title text={str(p.liveTitle)} as="h3" className="hd hd-md" el="liveTitle" />
+            {str(p.liveLead) && <p className="muted" data-el="liveLead">{str(p.liveLead)}</p>}
           </div>
-          <div className="tickets">
+          <div className="tickets" data-el-group>
             {live.map((t, i) => (
-              <article key={i} className={cls('ml-ticket', i === 0 ? 'is-lit' : TONE_CLASS[i % 2 ? 'pink' : 'blue'])}>
+              <article key={i} className={cls('ml-ticket', i === 0 ? 'is-lit' : TONE_CLASS[i % 2 ? 'pink' : 'blue'])} data-el={`live.${i}`}>
                 <div className={cls('ml-ticket__stub', !str(t.time) && 'ml-ticket__stub--word')}><span className="ml-ticket__day">{str(t.day)}</span>{str(t.time) && <span className="ml-ticket__date">{str(t.time)}<small>{str(t.ampm)}</small></span>}</div>
                 <div className="ml-ticket__main">
                   <div>
@@ -281,14 +281,14 @@ function People({ p, metadata, pad, vis }: Common) {
     <Sec p={p} pad={pad} vis={vis} className="sec--people">
       <SecHead p={p} metadata={metadata} />
       {photos.length > 0 && (
-        <div className="gallery">
-          {photos.map((ph, i) => <Photo key={i} src={img(ph.image)} alt={str(ph.alt)} pos={str(ph.pos)} className={`g-${'abcd'[i]}`} />)}
+        <div className="gallery" data-el-group>
+          {photos.map((ph, i) => <Photo key={i} src={img(ph.image)} alt={str(ph.alt)} pos={str(ph.pos)} className={`g-${'abcd'[i]}`} el={`photos.${i}`} />)}
         </div>
       )}
       {arr(p.quotes).length > 0 && (
-        <div className="overheard">
+        <div className="overheard" data-el-group>
           {arr(p.quotes).slice(0, 4).map((q, i) => (
-            <figure key={i} className={`ml-review ml-review--${QUOTE_TONES[i % 4]}`} style={{ transform: `rotate(${QUOTE_TILT[i % 4]}deg)` }}>
+            <figure key={i} data-el={`quotes.${i}`} className={`ml-review ml-review--${QUOTE_TONES[i % 4]}`} style={{ transform: `rotate(${QUOTE_TILT[i % 4]}deg)` }}>
               <span className="ml-review__mark" aria-hidden="true">“</span>
               <blockquote>{str(q.quote)}</blockquote>
               <figcaption><b>{str(q.name)}</b>{str(q.where) && <span>{str(q.where)}</span>}</figcaption>
@@ -302,9 +302,9 @@ function People({ p, metadata, pad, vis }: Common) {
 
 // ── Carry it: host or guide, a photo, and the guides ────────────────────────────────────────────────────────────
 
-function Offer({ o, i, metadata, featured }: { o: Props; i: number; metadata?: Props; featured?: boolean }) {
+function Offer({ o, i, metadata, featured, el }: { o: Props; i: number; metadata?: Props; featured?: boolean; el?: string }) {
   return (
-    <article className={cls('ml-offer', featured ? 'is-featured' : TONE_CLASS[str(o.tone)])}>
+    <article className={cls('ml-offer', featured ? 'is-featured' : TONE_CLASS[str(o.tone)])} data-el={el}>
       {featured && str(o.badge) && <span className="ml-badge ml-badge--sticker ml-badge--bone ml-badge--lg ml-offer__badge">{str(o.badge)}</span>}
       <div className="ml-offer__body">
         <span className="ml-offer__index">{String(i + 1).padStart(2, '0')}</span>
@@ -324,22 +324,22 @@ function Carry({ p, metadata, pad, vis }: Common) {
   const guides = arr(p.guides)
   return (
     <Sec p={p} pad={pad} vis={vis} ground="pit">
-      <div className="carry">
-        <div className="carry-text">
+      <div className="carry" data-el-group>
+        <div className="carry-text" data-el-group>
           <Tape p={p} />
           <Title text={str(p.title)} />
-          {str(p.lead) && <p className="lede">{str(p.lead)}</p>}
-          <div className="carry-offers">{arr(p.offers).slice(0, 2).map((o, i) => <Offer key={i} o={{ ...o, tone: o.tone || (i ? 'blue' : 'pink') }} i={i} metadata={metadata} />)}</div>
+          {str(p.lead) && <p className="lede" data-el="lead">{str(p.lead)}</p>}
+          <div className="carry-offers" data-el-group>{arr(p.offers).slice(0, 2).map((o, i) => <Offer key={i} o={{ ...o, tone: o.tone || (i ? 'blue' : 'pink') }} i={i} metadata={metadata} el={`offers.${i}`} />)}</div>
         </div>
         {src && <Photo src={src} alt={str(p.alt)} pos={str(p.pos)} className="ph-tall ph-sticker ph--guide" />}
       </div>
       {guides.length > 0 && (
-        <div className="guides">
+        <div className="guides" data-el-group>
           {guides.map((g, i) => {
             const initials = str(g.name).split(/\s+/).map((w) => w[0] ?? '').join('').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase()
             const photo = img(g.image)
             return (
-              <article key={i} className="guide">
+              <article key={i} className="guide" data-el={`guides.${i}`}>
                 {photo ? <span className={`guide-av guide-av--${i % 3} guide-av--photo`} style={{ backgroundImage: `url("${photo}")` }} aria-hidden="true" /> : <span className={`guide-av guide-av--${i % 3}`} aria-hidden="true">{initials}</span>}
                 <div>{str(g.where) && <p className="ml-eyebrow">{str(g.where)}</p>}<h3 className="h-sm">{str(g.name)}</h3>{str(g.body) && <p className="muted">{str(g.body)}</p>}</div>
               </article>
@@ -359,8 +359,8 @@ function Offers({ p, metadata, pad, vis }: Common) {
   return (
     <Sec p={p} pad={pad} vis={vis}>
       <SecHead p={p} metadata={metadata} />
-      <div className="offers">{rows.map((o, i) => <Offer key={i} o={{ ...o, tone: o.tone || ['blue', '', 'pink', 'violet'][i % 4] }} i={i} metadata={metadata} featured={i === feature} />)}</div>
-      {str(p.note) && <aside className="ml-card ml-card--note safety"><p className="ml-eyebrow">{str(p.noteLabel) || 'Real talk'}</p><div className="ml-card__body"><p>{str(p.note)}</p></div></aside>}
+      <div className="offers" data-el-group>{rows.map((o, i) => <Offer key={i} o={{ ...o, tone: o.tone || ['blue', '', 'pink', 'violet'][i % 4] }} i={i} metadata={metadata} featured={i === feature} el={`rows.${i}`} />)}</div>
+      {str(p.note) && <aside className="ml-card ml-card--note safety" data-el="note"><p className="ml-eyebrow">{str(p.noteLabel) || 'Real talk'}</p><div className="ml-card__body"><p>{str(p.note)}</p></div></aside>}
     </Sec>
   )
 }
@@ -370,13 +370,13 @@ function Offers({ p, metadata, pad, vis }: Common) {
 function Faq({ p, pad, vis }: Common) {
   return (
     <Sec p={p} pad={pad} vis={vis}>
-      <div className="faq">
-        <div>
+      <div className="faq" data-el-group>
+        <div data-el-group>
           <Tape p={p} />
           <Title text={str(p.title)} />
-          {str(p.lead) && <p className="muted faq-lead">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="muted faq-lead" data-el="lead">{str(p.lead)}</p>}
         </div>
-        <div className="ml-accordion">
+        <div className="ml-accordion" data-el="rows">
           {arr(p.rows).map((r, i) => (
             <details key={i} className="ml-accordion__item" open={i === 0}>
               <summary className="ml-accordion__q"><span>{str(r.question)}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="ml-icon ml-accordion__icon"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
@@ -395,16 +395,16 @@ function Cta({ p, metadata, pad, vis }: Common) {
   const src = img(p.image)
   return (
     <Sec p={p} pad={pad} vis={vis} className="cta2">
-      <div className="cta2-grid">
-        <div className="cta2-text">
-          <h2 className="hd hd-lg cta2-hd"><span>{str(p.title)}</span>{str(p.em) && <span className="cta2-em">{str(p.em)}</span>}</h2>
-          {str(p.lead) && <p className="lede">{str(p.lead)}</p>}
-          <div className="acts">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} />
+      <div className="cta2-grid" data-el-group>
+        <div className="cta2-text" data-el-group>
+          <h2 className="hd hd-lg cta2-hd" data-el="title"><span>{str(p.title)}</span>{str(p.em) && <span className="cta2-em">{str(p.em)}</span>}</h2>
+          {str(p.lead) && <p className="lede" data-el="lead">{str(p.lead)}</p>}
+          <div className="acts" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="ghost" metadata={metadata} el="secondaryLabel" />
           </div>
         </div>
-        {src ? <div className="cta2-photo" role="img" aria-label={str(p.alt) || undefined} style={{ background: `url("${src}") ${str(p.pos) || '50% 55%'} / cover no-repeat, var(--neutral-ground)` }} /> : <div className="cta2-photo" aria-hidden="true" />}
+        {src ? <div className="cta2-photo" data-el="image" role="img" aria-label={str(p.alt) || undefined} style={{ background: `url("${src}") ${str(p.pos) || '50% 55%'} / cover no-repeat, var(--neutral-ground)` }} /> : <div className="cta2-photo" aria-hidden="true" />}
       </div>
     </Sec>
   )

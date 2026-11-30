@@ -32,9 +32,9 @@ export function MidnightGlyph({ name, size = 20 }: { name: string; size?: number
 }
 
 /** Seal (design: components/elements/Seal.jsx) around any glyph: a hairline ring with a faint outer ring. */
-export function MidnightGlyphSeal({ name, size = 56, tone = 'subtle' }: { name: string; size?: number; tone?: 'subtle' | 'accent' }) {
+export function MidnightGlyphSeal({ name, size = 56, tone = 'subtle', el }: { name: string; size?: number; tone?: 'subtle' | 'accent'; el?: string }) {
   return (
-    <span className="mn-seal" data-tone={tone} style={{ width: size, height: size }}>
+    <span className="mn-seal" data-el={el} data-tone={tone} style={{ width: size, height: size }}>
       <MidnightGlyph name={name} size={Math.round(size * 0.4)} />
     </span>
   )

@@ -64,7 +64,7 @@ export function NetworkPreviewProvider({ items, children }: { items: PreviewItem
   return (
     <Ctx.Provider value={open}>
       {/* Cards that carry only plain markup mark their hit with data-preview; one listener opens them. */}
-      <div style={{ display: 'contents' }} onClick={(e) => { const hit = (e.target as Element).closest('[data-preview]'); if (hit) setOpenId(hit.getAttribute('data-preview')) }}>{children}</div>
+      <div style={{ display: 'contents' }} data-el-group onClick={(e) => { const hit = (e.target as Element).closest('[data-preview]'); if (hit) setOpenId(hit.getAttribute('data-preview')) }}>{children}</div>
       <dialog
         ref={ref}
         className="nw-preview"

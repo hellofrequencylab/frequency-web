@@ -92,12 +92,12 @@ export function HeroSection({
       .slice(0, 3)
       .map((f) => [f.value!, f.label!] as const)
     const ctas = (
-      <div className="flex items-center gap-3 flex-wrap justify-center">
+      <div className="flex items-center gap-3 flex-wrap justify-center" data-el-group>
         {ctaPrimaryLabel && ctaPrimaryHref && (
-          <CtaButton href={ctaPrimaryHref} label={ctaPrimaryLabel} variant="primary" onInk />
+          <CtaButton href={ctaPrimaryHref} el="ctaPrimaryLabel" label={ctaPrimaryLabel} variant="primary" onInk />
         )}
         {ctaSecondaryLabel && ctaSecondaryHref && (
-          <CtaButton href={ctaSecondaryHref} label={ctaSecondaryLabel} variant="secondary" onInk />
+          <CtaButton href={ctaSecondaryHref} el="ctaSecondaryLabel" label={ctaSecondaryLabel} variant="secondary" onInk />
         )}
       </div>
     )
@@ -111,7 +111,8 @@ export function HeroSection({
         focal={focalClass(focal)}
         minHeight={minHeight === 'screen' ? 'screen' : undefined}
         facts={dock.length > 0 ? dock : undefined}
-        footer={note ? <p className="mx-auto mt-7 max-w-xl text-body-sm leading-relaxed text-on-ink/60">{note}</p> : undefined}
+        footer={note ? <p className="mx-auto mt-7 max-w-xl text-body-sm leading-relaxed text-on-ink/60" data-el="note">{note}</p> : undefined}
+        named
       >
         {(ctaPrimaryLabel && ctaPrimaryHref) || (ctaSecondaryLabel && ctaSecondaryHref)
           ? ctas
@@ -127,23 +128,25 @@ export function HeroSection({
       <section
         className={`px-6 ${padClass(layout) ?? 'py-16 sm:py-20'} ${toneBg(tone)} ${visClass(layout)}`}
       >
-        <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 items-center">
+        <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 items-center" data-el-root>
           {/* Text column */}
-          <div className={align === 'center' ? 'text-center' : ''}>
-            {eyebrow && <Eyebrow ink={ink2}>{eyebrow}</Eyebrow>}
-            <DisplayHeading ink={ink2} size="lg" as="h1">
+          <div className={align === 'center' ? 'text-center' : ''} data-el-group>
+            {eyebrow && <Eyebrow ink={ink2} el="eyebrow">{eyebrow}</Eyebrow>}
+            <DisplayHeading ink={ink2} size="lg" as="h1" el="title">
               {title}
             </DisplayHeading>
-            {subtitle && <Kicker ink={ink2}>{subtitle}</Kicker>}
+            {subtitle && <Kicker ink={ink2} el="subtitle">{subtitle}</Kicker>}
             {((ctaPrimaryLabel && ctaPrimaryHref) ||
               (ctaSecondaryLabel && ctaSecondaryHref)) && (
               <div
                 className={`mt-8 flex flex-wrap gap-3 ${
                   align === 'center' ? 'justify-center' : ''
                 }`}
+                data-el-group
               >
                 {ctaPrimaryLabel && ctaPrimaryHref && (
                   <CtaButton
+                    el="ctaPrimaryLabel"
                     href={ctaPrimaryHref}
                     label={ctaPrimaryLabel}
                     variant="primary"
@@ -152,6 +155,7 @@ export function HeroSection({
                 )}
                 {ctaSecondaryLabel && ctaSecondaryHref && (
                   <CtaButton
+                    el="ctaSecondaryLabel"
                     href={ctaSecondaryHref}
                     label={ctaSecondaryLabel}
                     variant="secondary"
@@ -161,7 +165,7 @@ export function HeroSection({
               </div>
             )}
             {note && (
-              <p className={`mt-6 text-body-sm ${ink2 ? 'text-on-ink-subtle' : 'text-subtle'}`}>
+              <p className={`mt-6 text-body-sm ${ink2 ? 'text-on-ink-subtle' : 'text-subtle'}`} data-el="note">
                 {note}
               </p>
             )}
@@ -171,6 +175,7 @@ export function HeroSection({
             className={`w-full rounded-3xl overflow-hidden border ${
               ink2 ? 'border-on-ink/10 shadow-pop' : 'border-border shadow-md'
             }`}
+            data-el="image"
           >
             <SiteImage
               src={image || '/images/site/lab-thermal.jpg'}
@@ -188,19 +193,21 @@ export function HeroSection({
   // ── minimal variant ────────────────────────────────────────────────────────
   const ink3 = isInk(tone)
   return (
-    <Band tone={tone} width={width} align={align} layout={layout} defaultPad="py-24 sm:py-32">
-      {eyebrow && <Eyebrow ink={ink3}>{eyebrow}</Eyebrow>}
-      <DisplayHeading ink={ink3} size="lg" as="h1">
+    <Band tone={tone} width={width} align={align} layout={layout} defaultPad="py-24 sm:py-32" root>
+      {eyebrow && <Eyebrow ink={ink3} el="eyebrow">{eyebrow}</Eyebrow>}
+      <DisplayHeading ink={ink3} size="lg" as="h1" el="title">
         {title}
       </DisplayHeading>
-      {subtitle && <Kicker ink={ink3}>{subtitle}</Kicker>}
+      {subtitle && <Kicker ink={ink3} el="subtitle">{subtitle}</Kicker>}
       {((ctaPrimaryLabel && ctaPrimaryHref) ||
         (ctaSecondaryLabel && ctaSecondaryHref)) && (
         <div
           className={`mt-8 flex flex-wrap gap-3 ${align === 'center' ? 'justify-center' : ''}`}
+          data-el-group
         >
           {ctaPrimaryLabel && ctaPrimaryHref && (
             <CtaButton
+              el="ctaPrimaryLabel"
               href={ctaPrimaryHref}
               label={ctaPrimaryLabel}
               variant="primary"
@@ -209,6 +216,7 @@ export function HeroSection({
           )}
           {ctaSecondaryLabel && ctaSecondaryHref && (
             <CtaButton
+              el="ctaSecondaryLabel"
               href={ctaSecondaryHref}
               label={ctaSecondaryLabel}
               variant="secondary"
@@ -218,7 +226,7 @@ export function HeroSection({
         </div>
       )}
       {note && (
-        <p className={`mt-6 text-body-sm ${ink3 ? 'text-on-ink-subtle' : 'text-subtle'}`}>{note}</p>
+        <p className={`mt-6 text-body-sm ${ink3 ? 'text-on-ink-subtle' : 'text-subtle'}`} data-el="note">{note}</p>
       )}
     </Band>
   )
@@ -266,22 +274,24 @@ export function CallToActionSection({
         <div className="light-strip absolute inset-x-0 top-0" />
         <div className="light-strip absolute inset-x-0 bottom-0" />
         <div className="amber-glow absolute inset-0 pointer-events-none" />
-        <div className={`relative max-w-2xl mx-auto ${centered ? 'text-center' : ''}`}>
-          {eyebrow && <Eyebrow ink>{eyebrow}</Eyebrow>}
-          <h2 className={`font-display uppercase mb-6 ${emphScale} ${emphAccent || 'text-on-ink'}`}>
+        <div className={`relative max-w-2xl mx-auto ${centered ? 'text-center' : ''}`} data-el-root>
+          {eyebrow && <Eyebrow ink el="eyebrow">{eyebrow}</Eyebrow>}
+          <h2 className={`font-display uppercase mb-6 ${emphScale} ${emphAccent || 'text-on-ink'}`} data-el="heading">
             {heading}
           </h2>
           {body && (
-            <p className="text-lead text-on-ink-muted mb-9 leading-relaxed">{body}</p>
+            <p className="text-lead text-on-ink-muted mb-9 leading-relaxed" data-el="body">{body}</p>
           )}
           <div
             className={`flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}
+            data-el-group
           >
             {ctaPrimaryLabel && ctaPrimaryHref && (
-              <CtaButton href={ctaPrimaryHref} label={ctaPrimaryLabel} variant="primary" onInk />
+              <CtaButton href={ctaPrimaryHref} el="ctaPrimaryLabel" label={ctaPrimaryLabel} variant="primary" onInk />
             )}
             {ctaSecondaryLabel && ctaSecondaryHref && (
               <CtaButton
+                el="ctaSecondaryLabel"
                 href={ctaSecondaryHref}
                 label={ctaSecondaryLabel}
                 variant="secondary"
@@ -299,16 +309,17 @@ export function CallToActionSection({
     <section
       className={`px-6 ${padClass(layout) ?? 'py-24 sm:py-28'} ${toneBg(tone)} ${visClass(layout)}`}
     >
-      <div className={`max-w-2xl mx-auto ${centered ? 'text-center' : ''}`}>
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h2 className={`font-display uppercase mb-6 ${emphScale} ${emphAccent || 'text-text'}`}>{heading}</h2>
-        {body && <p className="text-lead text-muted mb-9 leading-relaxed">{body}</p>}
-        <div className={`flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`}>
+      <div className={`max-w-2xl mx-auto ${centered ? 'text-center' : ''}`} data-el-root>
+        {eyebrow && <Eyebrow el="eyebrow">{eyebrow}</Eyebrow>}
+        <h2 className={`font-display uppercase mb-6 ${emphScale} ${emphAccent || 'text-text'}`} data-el="heading">{heading}</h2>
+        {body && <p className="text-lead text-muted mb-9 leading-relaxed" data-el="body">{body}</p>}
+        <div className={`flex flex-wrap gap-3 ${centered ? 'justify-center' : ''}`} data-el-group>
           {ctaPrimaryLabel && ctaPrimaryHref && (
-            <CtaButton href={ctaPrimaryHref} label={ctaPrimaryLabel} variant="primary" />
+            <CtaButton href={ctaPrimaryHref} el="ctaPrimaryLabel" label={ctaPrimaryLabel} variant="primary" />
           )}
           {ctaSecondaryLabel && ctaSecondaryHref && (
             <CtaButton
+              el="ctaSecondaryLabel"
               href={ctaSecondaryHref}
               label={ctaSecondaryLabel}
               variant="secondary"
@@ -366,8 +377,9 @@ export function QuoteSection({
       <section
         className={`${bg} px-6 ${padClass(layout) ?? 'py-20 sm:py-28'} ${visClass(layout)}`}
       >
-        <figure className={`max-w-4xl mx-auto ${centered ? 'text-center' : ''}`}>
+        <figure className={`max-w-4xl mx-auto ${centered ? 'text-center' : ''}`} data-el-root>
           <blockquote
+            data-el="quote"
             className={`font-display uppercase text-display-h2 leading-[1.08] text-balance ${
               ink ? 'text-on-ink' : 'text-text'
             }`}
@@ -376,6 +388,7 @@ export function QuoteSection({
           </blockquote>
           {attribution && (
             <figcaption
+              data-el="attribution"
               className={`mt-7 eyebrow ${
                 ink ? 'text-on-ink-subtle' : 'text-subtle'
               }`}
@@ -390,8 +403,9 @@ export function QuoteSection({
 
   // ── testimonial variant ────────────────────────────────────────────────────
   return (
-    <Band tone={tone} width={width} align={align} layout={layout}>
+    <Band tone={tone} width={width} align={align} layout={layout} root>
       <figure
+        data-el="quote"
         className={`flex flex-col gap-6 p-8 sm:p-10 ${cardStyleClass(cardStyle, ink)} ${
           centered ? 'items-center text-center' : ''
         }`}

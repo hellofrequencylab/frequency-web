@@ -103,6 +103,7 @@ export function MediaTextBlock({
       cta={cta}
       pad={pad}
       vis={vis}
+      named
     >
       {richParagraphs(body)}
     </ZigZag>
@@ -161,7 +162,7 @@ export function ImageBlock({
   const ar = aspectValue(aspect)
   const frame = `overflow-hidden border border-border ${radiusClass(radius)} ${shadowClass(shadow)}`
   const captionEl = caption ? (
-    <p className={`mt-3 text-body-sm text-center ${isInk(tone) ? 'text-on-ink-muted' : 'text-subtle'}`}>{caption}</p>
+    <p data-el="caption" className={`mt-3 text-body-sm text-center ${isInk(tone) ? 'text-on-ink-muted' : 'text-subtle'}`}>{caption}</p>
   ) : null
   // `size` caps the width; `align` justifies it within the band (left / center).
   const justify = align === 'left' ? 'mr-auto' : 'mx-auto'
@@ -173,11 +174,11 @@ export function ImageBlock({
     if (list.length === 0) return null
     const cols = IMAGE_GALLERY_COLS[columns ?? '3'] ?? IMAGE_GALLERY_COLS['3']
     return (
-      <div className={`px-6 ${pad ?? 'py-4'} ${toneBg(tone)} ${vis ?? ''}`}>
-        <div className={`${sizeClass(size)} ${justify}`}>
-          <div className={`grid grid-cols-1 ${cols} gap-4`}>
+      <div className={`px-6 ${pad ?? 'py-4'} ${toneBg(tone)} ${vis ?? ''}`} data-el-root>
+        <div className={`${sizeClass(size)} ${justify}`} data-el-group>
+          <div className={`grid grid-cols-1 ${cols} gap-4`} data-el-group>
             {list.map((img, i) => (
-              <div key={`${img.src}-${i}`} className={frame}>
+              <div key={`${img.src}-${i}`} className={frame} data-el={`images.${i}`}>
                 <SiteImage
                   src={img.src}
                   alt={alt || ''}
@@ -196,8 +197,8 @@ export function ImageBlock({
 
   // SINGLE: the one full-width image band (unchanged behaviour).
   return (
-    <div className={`px-6 ${pad ?? 'py-4'} ${toneBg(tone)} ${vis ?? ''}`}>
-      <div className={`${sizeClass(size)} ${justify} ${frame}`}>
+    <div className={`px-6 ${pad ?? 'py-4'} ${toneBg(tone)} ${vis ?? ''}`} data-el-root>
+      <div className={`${sizeClass(size)} ${justify} ${frame}`} data-el="image">
         <SiteImage
           src={image || '/images/site/lab-storefront.jpg'}
           alt={alt || ''}
@@ -260,20 +261,20 @@ export function GalleryMediaBlock({
   const { gap, pad: itemPad } = densityClasses(density)
   return (
     <section className={`px-6 ${pad ?? 'py-16 sm:py-20'} ${toneBg(tone)} ${vis ?? ''}`}>
-      <div className={`${widthClass(width)} mx-auto ${alignClass(align)}`}>
+      <div className={`${widthClass(width)} mx-auto ${alignClass(align)}`} data-el-root>
         {(eyebrow || heading) && (
-          <div className="mb-8">
-            {eyebrow && <Eyebrow ink={ink}>{eyebrow}</Eyebrow>}
+          <div className="mb-8" data-el-group>
+            {eyebrow && <Eyebrow ink={ink} el="eyebrow">{eyebrow}</Eyebrow>}
             {heading && (
-              <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+              <h2 className={`font-display uppercase text-balance ${scale} ${accent || (ink ? 'text-on-ink' : 'text-text')}`} data-el="heading">
                 {heading}
               </h2>
             )}
           </div>
         )}
-        <div className={`grid grid-cols-1 ${cols} ${gap} text-left`}>
+        <div className={`grid grid-cols-1 ${cols} ${gap} text-left`} data-el-group>
           {(items || []).map((f, i) => (
-            <article key={i} className={`overflow-hidden ${tileClass}`}>
+            <article key={i} className={`overflow-hidden ${tileClass}`} data-el={`items.${i}`}>
               <SiteImage
                 src={f.image || '/images/site/lab-pool.jpg'}
                 alt={f.title || ''}
@@ -304,8 +305,8 @@ export function MarqueeBlock({
   vis?: string
 }) {
   return (
-    <section className={`bg-slat ${vis ?? ''}`}>
-      <MarqueeStrip items={(items || []).map((i) => i.text || '')} />
+    <section className={`bg-slat ${vis ?? ''}`} data-el-root>
+      <MarqueeStrip items={(items || []).map((i) => i.text || '')} el="items" />
     </section>
   )
 }

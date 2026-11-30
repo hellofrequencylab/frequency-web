@@ -35,6 +35,14 @@ describe('named element layout', () => {
     expect(css).toContain('min-height:320px')
   })
 
+  it('lets a placement beat the unplaced default for an element inside a group (LIVE-2620)', () => {
+    const css = namedPlacementCss('.s.s', { title: { column: 5, span: 6, row: 2 } })
+    // Same weight as `.s.s [data-el="title"]` and written before it, so the placement wins in the cascade.
+    expect(css).toContain('.s.s [data-el-root] :where([data-el-group])>*{grid-column:1/-1;grid-row:auto}')
+    expect(css).not.toContain('[data-el-root] [data-el-group]>*')
+    expect(css.indexOf(':where([data-el-group])>*')).toBeLessThan(css.indexOf('[data-el="title"]{'))
+  })
+
   it('holds desktop from 601 up, and leaves phone to the block until a phone placement is set', () => {
     const desktop = { placements: { title: { column: 1, span: 6, row: 1 } } }
     const css = sectionNamedPlacementCss('.s.s', { desktop })

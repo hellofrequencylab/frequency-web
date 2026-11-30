@@ -83,14 +83,14 @@ function AnchorSection({ anchor, children }: { anchor: string; children: React.R
 function SectionTitle({ eyebrow, heading, ink, accent }: { eyebrow?: string; heading?: React.ReactNode; ink?: boolean; accent?: string }) {
   if (!eyebrow && !heading) return null
   return (
-    <div className="mb-6">
+    <div className="mb-6" data-el-group>
       {eyebrow && (
-        <p className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
+        <p data-el="eyebrow" className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
           {eyebrow}
         </p>
       )}
       {heading && (
-        <h2 className={`font-section mt-1.5 text-lead font-bold tracking-tight sm:text-page-title ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
+        <h2 data-el="heading" className={`font-section mt-1.5 text-lead font-bold tracking-tight sm:text-page-title ${accent || (ink ? 'text-on-ink' : 'text-text')}`}>
           {heading}
         </h2>
       )}
@@ -138,23 +138,20 @@ export function CoverBlock({
         sizes="100vw"
         className={`object-cover ${focalClass(focal)}`}
       />
-      {(eyebrow || title) && (
-        <>
-          {/* A soft scrim keeps overlaid text legible on any photo (no hardcoded hex; a
-              neutral black/40 overlay is the one exception the kit already uses on heroes). */}
-          <div className="absolute inset-0 bg-ink/35" aria-hidden />
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            {eyebrow && (
-              <p className="text-body-sm font-bold uppercase tracking-eyebrow text-on-ink/80 mb-3">{eyebrow}</p>
-            )}
-            {title && (
-              <h1 className={`font-display uppercase text-balance text-on-ink ${DISPLAY_TYPE.cover}`}>
-                {title}
-              </h1>
-            )}
-          </div>
-        </>
-      )}
+      {/* A soft scrim keeps overlaid text legible on any photo (no hardcoded hex; a
+          neutral black/40 overlay is the one exception the kit already uses on heroes). */}
+      {(eyebrow || title) && <div className="absolute inset-0 bg-ink/35" aria-hidden />}
+      {/* The words' layer is the layout root even when empty, so the block always has one (ADR-1998). */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center" data-el-root>
+        {eyebrow && (
+          <p className="text-body-sm font-bold uppercase tracking-eyebrow text-on-ink/80 mb-3" data-el="eyebrow">{eyebrow}</p>
+        )}
+        {title && (
+          <h1 className={`font-display uppercase text-balance text-on-ink ${DISPLAY_TYPE.cover}`} data-el="title">
+            {title}
+          </h1>
+        )}
+      </div>
     </section>
   )
 }
@@ -194,10 +191,10 @@ export function SpaceReviewsBlock({
   if (reviews.count === 0) return null
   const shown = reviews.latest.slice(0, Math.max(1, limit))
   return (
-    <div>
+    <div data-el-root>
       <SectionTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {reviews.average !== null && (
-        <div className="mb-6 flex items-center gap-3">
+        <div className="mb-6 flex items-center gap-3" data-el="average">
           <span className={`text-3xl font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>
             {reviews.average.toFixed(1)}
           </span>
@@ -207,10 +204,11 @@ export function SpaceReviewsBlock({
           </span>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {shown.map((r) => (
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2" data-el-group>
+        {shown.map((r, i) => (
           <article
             key={r.id}
+            data-el={`reviews.${i}`}
             className={`rounded-card border p-6 ${ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface shadow-sm'}`}
           >
             <Stars rating={r.rating} ink={ink} />
@@ -258,10 +256,10 @@ export function SpaceFaqBlock({
     .map((f) => ({ q: (f.question ?? '').trim(), a: richPlainText(f.answer) }))
     .filter((qa) => qa.q && qa.a)
   return (
-    <div>
+    <div data-el-root>
       {schema && schemaQas.length > 0 && <JsonLd data={faqSchema(schemaQas)} />}
       <SectionTitle eyebrow={eyebrow} heading={heading} ink={ink} accent={accent} />
-      <FaqList items={items} />
+      <FaqList items={items} el="items" />
     </div>
   )
 }
