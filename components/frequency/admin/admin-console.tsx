@@ -7,7 +7,7 @@ import { resolveOperatorContext } from '@/lib/context/resolve-context'
 import { getUnreadCount } from '@/app/(main)/notifications/actions'
 import { canSeeMenuItem, flattenCategoryTree, viewerRoleFor, type MenuViewer } from '@/components/layout/menu-role'
 import type { ResolvedCategory, ResolvedItem } from '@/lib/menus/types'
-import type { CommunityRole, WebRole } from '@/lib/core/roles'
+import { isStaff, type CommunityRole, type WebRole } from '@/lib/core/roles'
 import { staffCan, type StaffRole } from '@/lib/core/staff-roles'
 import { canModeratePlatform } from '@/lib/moderation/scope'
 import type { FqIconName } from '@/components/frequency/icon'
@@ -49,6 +49,17 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
     return 0
   }
 }
+
+/** THE FOUR PLACES, AT THE TOP OF THE ADMIN MENU (owner 2026-11-30: "The main Frequency console should have a
+ *  full calendar + project management"; ADR-1994). The platform's own Today, Calendar, Plans and Deals, in the
+ *  order every Space console lists them, above the Studio worlds. Calendar and Plans draw the Frequency root
+ *  Space's pages; Deals is the platform pipeline. Staff only: each page re-gates (requireAdmin('admin')). */
+export const PLATFORM_PLACES: readonly AdminNavItem[] = [
+  { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
+  { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
+  { key: 'plans', label: 'Plans', href: '/admin/plans', icon: 'program' },
+  { key: 'deals', label: 'Deals', href: '/admin/crm/pipeline', icon: 'goal' },
+]
 
 /** Project the admin_header categories onto sidebar rows. PURE over its inputs. */
 export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer, reports: number): AdminNavItem[] {
@@ -96,7 +107,13 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
     resolveOperatorContext({ id: profileId, webRole }),
     getUnreadCount().catch(() => 0),
   ])
-  const items = adminNavItems(menu.categories, viewer, reports)
+  const places = isStaff(webRole) ? PLATFORM_PLACES : []
+  // A place drawn at the top is not listed again inside its world.
+  const placed = new Set(places.map((p) => p.href))
+  const items = [
+    ...places,
+    ...adminNavItems(menu.categories, viewer, reports).map((row) => ({ ...row, children: row.children?.filter((c) => !placed.has(c.href)) })),
+  ]
   const name = me?.display_name ?? 'You'
   return (
     <AdminShell
