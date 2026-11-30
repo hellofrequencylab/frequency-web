@@ -84,30 +84,9 @@ export default async function SignInPage({
     // Staff only for now (owner ruling 2026-11-26, "Required for admins"): it is enforced at the staff
     // gates and nowhere else, so offering it to a member would promise a protection the app does not give.
     if (!(await isStaffAccount())) redirect('/feed')
-    // A setup left half-done (a closed tab) is an unverified factor; clear it so the new QR is the only one.
-    for (const f of factors?.all ?? []) {
-      if (f.factor_type === 'totp' && f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id })
-    }
-    const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
-      factorType: 'totp',
-      // The name the authenticator app shows beside the code. Unset, Supabase uses the site host.
-      issuer: 'Frequency',
-      friendlyName: `Frequency ${new Date().toISOString().slice(0, 19)}`,
-    })
-    if (enrollError || !enrolled) {
-      console.error('[sign-in] two-step enroll failed:', enrollError?.code ?? enrollError?.message)
-      redirect(nextTarget && !nextTarget.startsWith('/admin') ? nextTarget : '/feed')
-    }
-    return (
-      <MfaSetupView
-        errorMessage={signInErrorMessage(error)}
-        nextValue={nextTarget}
-        factorId={enrolled.id}
-        qrCode={enrolled.totp.qr_code}
-        secret={enrolled.totp.secret}
-        uri={enrolled.totp.uri}
-      />
-    )
+    // The authenticator is created by the person's button press (startMfaEnrollment), never by this
+    // render: a render can run twice, and two setups in one second clashed and bounced staff to /feed.
+    return <MfaSetupView errorMessage={signInErrorMessage(error)} nextValue={nextTarget} />
   }
   if (user) redirect(nextTarget || '/feed')
 
