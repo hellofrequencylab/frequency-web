@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2617",
+  "title": "Website editor: rail tabs open at the top, cleaner Add cards, quiet breakpoint notes",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "components/sites/editor/shell.tsx",
+    "ref": "Owner walk of the live editor 2026-11-30 (\"go through every element of the block editor\"). Follows LIVE-2616."
+  },
+  "detail": "Switching rail tabs kept the last tab's scroll, so Add opened halfway down its list. Add cards dropped the \"(all themes)\" tag every role block carried. On phone and tablet, every layout field drew a \"Theme default\" callout box; the source now reads as a quiet line under the control and says nothing when the answer is the theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2617.mjs",
+    "note": "Fails on main: the rail panel keeps its scroll across tabs, Add cards print (all themes), and the theme source shows as a callout. Passes once each is fixed."
+  }
+}
