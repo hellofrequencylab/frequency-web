@@ -15,9 +15,9 @@ function ProgramsBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props; 
     .filter((c) => c.title)
   if (cards.length === 0) return null
   return (
-    <section data-tki="programs" className={cls('tki-section tki-programs', pad, vis)}>
-      <div className="tki-eyebrow tki-gatherings-count">{cards.length} {str(p.countLabel) || 'programs'}</div>
-      <ul className="tki-cards tki-cards--three">
+    <section data-tki="programs" className={cls('tki-section tki-programs', pad, vis)} data-el-root>
+      <div className="tki-eyebrow tki-gatherings-count" data-el="countLabel">{cards.length} {str(p.countLabel) || 'programs'}</div>
+      <ul className="tki-cards tki-cards--three" data-el="items">
         {cards.map((c) => (
           <li key={c.key} className="tki-card">
             <div className={cls('tki-card-media', !c.cover && 'tki-card-media--bare')} style={c.cover ? { backgroundImage: `url(${JSON.stringify(c.cover)})` } : undefined} aria-hidden="true" />

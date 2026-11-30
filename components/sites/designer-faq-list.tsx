@@ -6,10 +6,10 @@ import { useState } from 'react'
 // height animates through grid-template-rows (0fr to 1fr), not a native <details>. The answers are in the page
 // either way, so a reader without script still finds them (the panels are only visually folded).
 
-export function DesignerFaqList({ items }: { items: { q: string; a: string; list: string[] }[] }) {
+export function DesignerFaqList({ items, el }: { items: { q: string; a: string; list: string[] }[]; el?: string }) {
   const [open, setOpen] = useState(0)
   return (
-    <div className="dz-faq">
+    <div className="dz-faq" data-el={el}>
       {items.map((f, i) => {
         const on = open === i
         return (

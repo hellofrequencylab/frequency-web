@@ -41,11 +41,11 @@ function hrefOf(raw: string, metadata: Props | undefined): string | null {
 }
 const external = (href: string) => /^https?:\/\//.test(href)
 
-function Btn({ label, href, kind = 'primary', metadata, arrow = false }: { label: string; href: string; kind?: 'primary' | 'soft'; metadata?: Props; arrow?: boolean }) {
+function Btn({ label, href, kind = 'primary', metadata, arrow = false, el }: { label: string; href: string; kind?: 'primary' | 'soft'; metadata?: Props; arrow?: boolean; el?: string }) {
   const to = label ? hrefOf(href, metadata) : null
   if (!to) return null
   return (
-    <a className={cls('hs-btn', kind === 'primary' ? 'hs-btn-primary' : 'hs-btn-soft')} href={to} {...(external(to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a className={cls('hs-btn', kind === 'primary' ? 'hs-btn-primary' : 'hs-btn-soft')} data-el={el} href={to} {...(external(to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {label}
       {arrow && (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,24 +61,24 @@ function Btn({ label, href, kind = 'primary', metadata, arrow = false }: { label
 function Head({ p, metadata, button }: { p: Props; metadata?: Props; button?: ReactNode }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.lead)) return null
   return (
-    <div className="tt-sechead">
-      <div>
-        {str(p.eyebrow) && <div className="tt-eyebrow">{str(p.eyebrow)}</div>}
+    <div className="tt-sechead" data-el-group>
+      <div data-el-group>
+        {str(p.eyebrow) && <div className="tt-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
         {str(p.title) && (
-          <h2 className="tt-title">
+          <h2 className="tt-title" data-el="title">
             <InlineText text={str(p.title)} accentStars />
           </h2>
         )}
-        {str(p.lead) && <p className="tt-sechead-lead">{str(p.lead)}</p>}
+        {str(p.lead) && <p className="tt-sechead-lead" data-el="lead">{str(p.lead)}</p>}
       </div>
-      {button ?? (str(p.actionLabel) ? <div><Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="soft" metadata={metadata} arrow /></div> : null)}
+      {button ?? (str(p.actionLabel) ? <div data-el-group><Btn label={str(p.actionLabel)} href={str(p.actionHref)} kind="soft" metadata={metadata} arrow el="actionLabel" /></div> : null)}
     </div>
   )
 }
 
-function Arch({ src, alt, shape, children }: { src: string | null; alt: string; shape: 'hero' | 'card' | 'tall' | 'keyhole'; children?: ReactNode }) {
+function Arch({ src, alt, shape, children, el }: { src: string | null; alt: string; shape: 'hero' | 'card' | 'tall' | 'keyhole'; children?: ReactNode; el?: string }) {
   return (
-    <figure className={cls('tt-arch', `tt-arch--${shape}`)}>
+    <figure className={cls('tt-arch', `tt-arch--${shape}`)} data-el={el}>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
         <img src={src} alt={alt} loading="lazy" />
@@ -194,19 +194,19 @@ function TempleHeroBlock({ p, metadata, now = new Date(), pad, vis }: { p: Props
   ) : null
   return (
     <section data-tt="hero" className={cls('tt-hero tp-sand tp-grit tp-motif tp-motif--fan', pad, vis)}>
-      <div className="tt-wrap tt-hero-grid">
-        <div>
-          {str(p.eyebrow) && <div className="tt-eyebrow">{str(p.eyebrow)}</div>}
-          <h1 className="tt-display">
+      <div className="tt-wrap tt-hero-grid" data-el-root>
+        <div data-el-group>
+          {str(p.eyebrow) && <div className="tt-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</div>}
+          <h1 className="tt-display" data-el="title">
             <InlineText text={str(p.title)} accentStars />
           </h1>
-          {str(p.lead) && <p className="tt-lede">{str(p.lead)}</p>}
-          <div className="tt-actions">
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} />
-            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} />
+          {str(p.lead) && <p className="tt-lede" data-el="lead">{str(p.lead)}</p>}
+          <div className="tt-actions" data-el-group>
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} el="primaryLabel" />
+            <Btn label={str(p.secondaryLabel)} href={str(p.secondaryHref)} kind="soft" metadata={metadata} el="secondaryLabel" />
           </div>
           {facts.length > 0 && (
-            <dl className="tt-facts">
+            <dl className="tt-facts" data-el="facts">
               {facts.map((f, i) => (
                 <div key={i}>
                   <dt>{str(f.value)}</dt>
@@ -216,9 +216,9 @@ function TempleHeroBlock({ p, metadata, now = new Date(), pad, vis }: { p: Props
             </dl>
           )}
         </div>
-        <div className="tt-heroimg">
-          <Arch src={img(p.image)} alt={str(p.alt)} shape="hero" />
-          {ticket && (to ? <a className="tt-ticket" href={to}>{ticket}</a> : <div className="tt-ticket">{ticket}</div>)}
+        <div className="tt-heroimg" data-el-group>
+          <Arch src={img(p.image)} alt={str(p.alt)} shape="hero" el="image" />
+          {ticket && (to ? <a className="tt-ticket" href={to} data-el="ticketLabel">{ticket}</a> : <div className="tt-ticket" data-el="ticketLabel">{ticket}</div>)}
         </div>
       </div>
     </section>
@@ -233,10 +233,10 @@ function TempleEventsBlock({ p, metadata, now = new Date(), pad, vis }: { p: Pro
   if (rows.length === 0) return null
   return (
     <section data-tt="sessions" className={cls('tt-section tp-sand tp-motif tp-motif--bold tp-motif--olive tp-motif--left', pad, vis)}>
-      <div className="tt-inner">
+      <div className="tt-inner" data-el-root>
         <Head p={p} metadata={metadata} />
-        <div className="tt-cards">
-          {rows.map((e) => {
+        <div className="tt-cards" data-el-group>
+          {rows.map((e, i) => {
             const to = eventHref(e, metadata)
             const price = str(e.priceLabel)
             const body = (
@@ -256,7 +256,7 @@ function TempleEventsBlock({ p, metadata, now = new Date(), pad, vis }: { p: Pro
                 </div>
               </>
             )
-            return to ? <a key={e.id} className="tt-ev" href={to}>{body}</a> : <div key={e.id} className="tt-ev">{body}</div>
+            return to ? <a key={e.id} className="tt-ev" href={to} data-el={`events.${i}`}>{body}</a> : <div key={e.id} className="tt-ev" data-el={`events.${i}`}>{body}</div>
           })}
         </div>
       </div>
@@ -275,11 +275,11 @@ function TempleWeekBlock({ p, metadata, now = new Date(), pad, vis }: { p: Props
   const days = templeWeek(rowsOf(metadata, now).map((e) => ({ title: e.title, startsAt: e.startsAt, endsAt: e.endsAt, recurring: !!e.parentEventId || (!!e.recurrenceType && e.recurrenceType !== 'none') })), now, words)
   return (
     <section data-tt="steps" className={cls('tt-section tt-section--sunk tp-sand', pad, vis)}>
-      <div className="tt-inner">
+      <div className="tt-inner" data-el-root>
         <Head p={p} metadata={metadata} />
-        <div className="tt-week">
-          {days.map((d) => (
-            <div key={d.name} className={cls('tt-day', d.tone === 'quiet' && 'tt-day--note', d.tone === 'held' && 'tt-day--hold')}>
+        <div className="tt-week" data-el-group>
+          {days.map((d, i) => (
+            <div key={d.name} className={cls('tt-day', d.tone === 'quiet' && 'tt-day--note', d.tone === 'held' && 'tt-day--hold')} data-el={`days.${i}`}>
               <div className="tt-day-name">{d.name}</div>
               {d.slots.map((s, i) => (
                 <div key={s.title}>
@@ -303,11 +303,11 @@ function TempleTiersBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Prop
   const tiers = arr(p.tiers).filter((t) => str(t.name))
   return (
     <section data-tt="community" className={cls('tt-section tt-section--night tp-grit tp-grit--ink tp-motif tp-motif--rays tp-motif--on-ink', pad, vis)}>
-      <div className="tt-inner">
-        <Head p={p} metadata={metadata} button={str(p.actionLabel) ? <div><Btn label={str(p.actionLabel)} href={str(p.actionHref)} metadata={metadata} /></div> : null} />
-        <div className="tt-tiers">
+      <div className="tt-inner" data-el-root>
+        <Head p={p} metadata={metadata} button={str(p.actionLabel) ? <div data-el-group><Btn label={str(p.actionLabel)} href={str(p.actionHref)} metadata={metadata} el="actionLabel" /></div> : null} />
+        <div className="tt-tiers" data-el-group>
           {tiers.map((t, i) => (
-            <div key={i} className={cls('tt-tier', t.lead === true ? 'tt-tier--lead' : 'tt-tier--ink')}>
+            <div key={i} className={cls('tt-tier', t.lead === true ? 'tt-tier--lead' : 'tt-tier--ink')} data-el={`tiers.${i}`}>
               {str(t.rung) && <div className="tt-eyebrow">{str(t.rung)}</div>}
               <h3>{str(t.name)}</h3>
               <div>
@@ -334,9 +334,9 @@ function TempleSeasonsBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Pr
   const seasons = arr(p.seasons).filter((s) => str(s.title))
   return (
     <section data-tt="seasonal" className={cls('tt-section tt-section--terracotta tp-sand tp-grit', pad, vis)}>
-      <div className="tt-inner">
+      <div className="tt-inner" data-el-root>
         <Head p={p} metadata={metadata} />
-        <div className="tt-seasons">
+        <div className="tt-seasons" data-el-group>
           {seasons.map((s, i) => {
             const to = hrefOf(str(s.href), metadata)
             const body = (
@@ -347,7 +347,7 @@ function TempleSeasonsBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Pr
                 {str(s.when) && <div className="tt-muted">{str(s.when)}</div>}
               </>
             )
-            return to ? <a key={i} className="tt-season" href={to}>{body}</a> : <div key={i} className="tt-season">{body}</div>
+            return to ? <a key={i} className="tt-season" href={to} data-el={`seasons.${i}`}>{body}</a> : <div key={i} className="tt-season" data-el={`seasons.${i}`}>{body}</div>
           })}
         </div>
       </div>
@@ -363,15 +363,15 @@ function TempleRetreatBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Pr
   const spaces = arr(p.spaces).filter((s) => str(s.label))
   return (
     <section data-tt="story" className={cls('tt-section tt-section--dawn tp-sand tp-grit tp-motif tp-motif--bold tp-motif--agave', pad, vis)}>
-      <div className="tt-inner">
-        <div className="tt-split">
-          <Arch src={img(p.image)} alt={str(p.alt)} shape="keyhole" />
-          <div>
+      <div className="tt-inner" data-el-root>
+        <div className="tt-split" data-el-group>
+          <Arch src={img(p.image)} alt={str(p.alt)} shape="keyhole" el="image" />
+          <div data-el-group>
             <Head p={p} metadata={metadata} button={<></>} />
             {spaces.length > 0 && (
-              <div className="tt-spaces">
+              <div className="tt-spaces" data-el-group>
                 {spaces.map((s, i) => (
-                  <div key={i} className="tt-space">
+                  <div key={i} className="tt-space" data-el={`spaces.${i}`}>
                     {ICONS.includes(str(s.icon)) ? <span className={`tp-icon tp-icon--${str(s.icon)}`} aria-hidden /> : <span aria-hidden />}
                     <span>{str(s.label)}</span>
                     <div>
@@ -382,7 +382,7 @@ function TempleRetreatBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Pr
                 ))}
               </div>
             )}
-            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} />
+            <Btn label={str(p.primaryLabel)} href={str(p.primaryHref)} metadata={metadata} el="primaryLabel" />
           </div>
         </div>
       </div>
@@ -399,9 +399,9 @@ function TempleFAQBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Props;
   if (items.length === 0) return null
   return (
     <section data-tt="faq" className={cls('tt-section tp-sand tp-motif tp-motif--fig tp-motif--left', pad, vis)}>
-      <div className="tt-inner">
+      <div className="tt-inner" data-el-root>
         <Head p={p} metadata={metadata} button={<></>} />
-        <div className="tt-faq">
+        <div className="tt-faq" data-el="items">
           {items.map((f, i) => (
             <details key={i} open={i === 0}>
               <summary>{f.q}</summary>
@@ -420,15 +420,15 @@ function TempleFollowBlock({ p, metadata, pad, vis }: { p: Props; metadata?: Pro
   const links = metadata?.links as SiteLinkMap | undefined
   return (
     <section data-tt="follow" className={cls('tt-follow tp-grit tp-grit--ink tp-motif tp-motif--bold tp-motif--fan tp-motif--on-ink', pad, vis)}>
-      <div className="tt-wrap tt-follow-grid">
-        <div>
-          {str(p.eyebrow) && <div className="tt-eyebrow tt-eyebrow--on-clay">{str(p.eyebrow)}</div>}
-          <h2 className="tt-title tt-title--on-clay">
+      <div className="tt-wrap tt-follow-grid" data-el-root>
+        <div data-el-group>
+          {str(p.eyebrow) && <div className="tt-eyebrow tt-eyebrow--on-clay" data-el="eyebrow">{str(p.eyebrow)}</div>}
+          <h2 className="tt-title tt-title--on-clay" data-el="title">
             <InlineText text={str(p.title)} accentStars />
           </h2>
-          {str(p.lead) && <p className="tt-follow-lead">{str(p.lead)}</p>}
+          {str(p.lead) && <p className="tt-follow-lead" data-el="lead">{str(p.lead)}</p>}
         </div>
-        <TempleFollowForm slug={links?.slug ?? null} placeholder={str(p.placeholder)} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} />
+        <TempleFollowForm slug={links?.slug ?? null} placeholder={str(p.placeholder)} buttonLabel={str(p.buttonLabel)} successMessage={str(p.successMessage)} el="form" />
       </div>
     </section>
   )
