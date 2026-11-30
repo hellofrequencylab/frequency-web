@@ -1,0 +1,19 @@
+{
+  "id": "BLD-214A",
+  "title": "New World acceptance screens: the Kit Overview matrix is a staff page drawn from the live function list and the live kits",
+  "lane": "program",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-NEXT.md",
+    "ref": "Revision 2, builder v3 (2026-11-03): docs/design/frequency-builder-v3/v3-review-and-needs.md; the owner's Claude Design handoff of 2026-11-29 (design_handoff_new_world_acceptance_screens, Kit Overview)"
+  },
+  "detail": "Split from BLD-214 on 2026-11-29, the day the owner delivered the six acceptance screens as Claude Design references. This is screen 2 of 6, built to match the handoff. No migration, no flag, no menu row.\n\nPremise re-tested (ADR-1082) at 89051c21f: true. No Kit Overview route existed. Everything it draws did: the one function list (lib/sites/new-world-functions.ts), the seven kits, the New World blocks and sheets, the Spotlight kit layouts and the kit emails.\n\nWhat a staff member gets at /admin/appearance/kit-overview (linked from Theme Studio beside New World checks, the way the conformance page is; no menu row, so frozen menu debt is unchanged): one row per function, twelve rows in the handoff's order. Left: the tool, the label and why. Middle: the kit's own website section in a real 1280 frame drawn to fit the column (a real iframe viewport, so the site keeps its breakpoints; 390 on a phone). Right: the Spotlight door from the kit's record, the Space tab the list names, and the kit's real email. A bar above switches kit state, kit and Night or Day. A function the kit has off keeps its row, dimmed, with the reason and one line in place of the surfaces: never an empty frame. A Stacked at 390 band shows the first two rows as a phone column.\n\nLive data, not the handoff's placeholder sets: a function is off when the kit's Home keeps no section for it. Today Studios has all twelve on, and Hosts has three off (booking and services because it does not use the Book tool, plans because it carries none). The reasons are derived from the tool and the rows the kit lacks.\n\nTheme fence: the page is Frequency admin chrome. The website sheet is printed once and inert, and each frame turns its own copy on inside its own document. No literal colour in the new files.\n\nFiles: lib/theme/new-world-kit-overview.ts (pure model) and its test, components/admin/theme-studio/kit-overview.tsx and kit-overview-frame.tsx, the page, one exported single door in components/spotlight/new-world-kit-layouts.tsx, the Theme Studio link, and a fixture render pair (scripts/render/new-world-kit-overview.render.tsx and new-world-kit-overview-shots.mjs).\n\nKnown differences from the handoff, each because the live code says otherwise or the token is not in the contract: the page sits in the admin shell, so the middle column is narrower than the handoff's 756px at 1440; the block, door and email are the live ones, so their look is the shipped New World, not the handoff's simplified drawings; the Space tab card brings the accent only and has no pill button (the list carries no per-function action label); functions with no email say so; the bar has kit and register only, no More sheet of dials; the Day email passes the Night accent step, because no Day-resolved email accent is exported.\n\nNot checked here: the frame code in a signed-in browser. The fixture pictures use the page's real markup and sheets with a stand-in for the client frame.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214A.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-11-29"
+}
