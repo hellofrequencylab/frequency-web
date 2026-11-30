@@ -61,3 +61,32 @@ export function isCompletionReward(eligibility: unknown): boolean {
   const missions = eligibility && typeof eligibility === 'object' ? (eligibility as { missions?: unknown }).missions : undefined
   return !Array.isArray(missions)
 }
+
+/**
+ * FH-031V (owner ruling 2026-11-30): the Event stop is the finale itself, counted when the host marks
+ * the player present at the door. It is not a stop the author adds. Publish writes one mission under
+ * this key for a Trail with a finale, of kind `event` at assurance `event_door`, bound to one placement
+ * of medium `event`. It sits outside every rule group, so it never blocks finishing, and the player's
+ * stop list and finish read leave it out (`isFinaleMission`).
+ */
+export const FINALE_MISSION_KEY = 'finale'
+
+/** The finale mission a version with a finale publishes, or null with none. */
+export function finaleMissionRow(eventId: string | undefined, eventTitle = 'The finale'): {
+  mission_key: string; title: string; visible_body: string; locked_teaser: null; kind: 'event'; required_assurance: 'event_door'
+} | null {
+  if (!eventId) return null
+  return {
+    mission_key: FINALE_MISSION_KEY,
+    title: eventTitle.trim().slice(0, 120) || 'The finale',
+    visible_body: 'Checked in at the door by the host.',
+    locked_teaser: null,
+    kind: 'event',
+    required_assurance: 'event_door',
+  }
+}
+
+/** A mission row that is the finale, not a stop. Readers of a Trail's stops drop it. */
+export function isFinaleMission(row: { kind?: string | null }): boolean {
+  return row.kind === 'event'
+}

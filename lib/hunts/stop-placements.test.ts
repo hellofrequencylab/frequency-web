@@ -74,6 +74,8 @@ function query(table: string) {
 }
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => query(t) }) }))
+// The finale's Event checks have their own tests (finale-store.test.ts); here a named finale is allowed.
+vi.mock('@/lib/hunts/finale-store', () => ({ finaleBlocksPublish: async () => null }))
 
 import { parseTrailDraft, type TrailDraft } from './draft'
 import { publishTrail } from './store'
@@ -81,7 +83,7 @@ import { publishTrail } from './store'
 const ACTOR = { profileId: 'owner-1' }
 const stop = (n: number, over: Partial<TrailDraft['stops'][number]> = {}) => ({ place: `Place ${n}`, clue: `Clue ${n}`, placementReady: true, ...over })
 
-function seed(input: { ownerSpaceId?: string | null; stops: TrailDraft['stops'] }) {
+function seed(input: { ownerSpaceId?: string | null; stops: TrailDraft['stops']; finaleEventId?: string }) {
   for (const k of Object.keys(tables)) delete tables[k]
   const spaceOwned = input.ownerSpaceId != null
   tables.hunts = [{
@@ -92,7 +94,7 @@ function seed(input: { ownerSpaceId?: string | null; stops: TrailDraft['stops'] 
   tables.hunt_roles = spaceOwned ? [{ hunt_id: 'hunt-1', profile_id: ACTOR.profileId, role: 'admin', expires_at: null, revoked_at: null }] : []
   tables.hunt_versions = [{
     id: 'ver-1', hunt_id: 'hunt-1', version_no: 1, status: 'draft', content_hash: null, published_at: null,
-    policy: { trail: { title: 'Harbor walk', hook: '', area: '', audience: '', stops: input.stops, routeTestedAtRevision: 4, permissionConfirmed: false } },
+    policy: { trail: { title: 'Harbor walk', hook: '', area: '', audience: '', stops: input.stops, routeTestedAtRevision: 4, permissionConfirmed: false, ...(input.finaleEventId ? { finaleEventId: input.finaleEventId } : {}) } },
   }]
 }
 
@@ -193,5 +195,45 @@ describe('publishing binds a placement to every stop (FH-020X)', () => {
     expect(res.ok).toBe(true)
     for (const id of [p1, p2]) expect(bindings().filter((b) => b.placement_id === id)).toHaveLength(1)
     expect(bindings().find((b) => b.placement_id === p2)?.mission_key).toBe('stop-1')
+  })
+})
+
+// FH-031V (owner ruling 2026-11-30): the Event stop is the finale itself, credited when the host marks
+// the player present. Publish writes one finale mission at event_door, bound to one `event` placement,
+// outside every rule group, so it never blocks finishing.
+describe('publishing a Trail with a finale (FH-031V)', () => {
+  const EVENT = '11111111-2222-4333-8444-555555555555'
+
+  it('adds the finale mission at event_door, bound to an event placement with no venue, outside the finish rule', async () => {
+    seed({ stops: [stop(1), stop(2), stop(3)], finaleEventId: EVENT })
+    const res = await publishTrail('hunt-1', ACTOR, 4, 'unlisted', true)
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    const finale = tables.hunt_missions.find((m) => m.mission_key === 'finale')
+    expect(finale).toMatchObject({ kind: 'event', required_assurance: 'event_door', version_id: 'ver-1', hunt_id: 'hunt-1' })
+    const binding = bindings().find((b) => b.mission_key === 'finale')
+    const placement = tables.hunt_placements.find((p) => p.id === binding?.placement_id)
+    expect(placement?.medium).toBe('event')
+    expect(binding?.venue_space_id).toBeNull()
+    // The stops keep their own QR placements; the finale is no member of any rule group.
+    expect(res.placementIds).not.toContain(binding?.placement_id)
+    expect((tables.hunt_rule_group_members ?? []).some((m) => m.member_mission_key === 'finale')).toBe(false)
+  })
+
+  it('reuses the Hunt\'s live event placement on a retry, and binds it once', async () => {
+    seed({ stops: [stop(1), stop(2), stop(3)], finaleEventId: EVENT })
+    expect((await publishTrail('hunt-1', ACTOR, 4, 'unlisted', true)).ok).toBe(true)
+    tables.hunt_versions[0].status = 'draft'
+    tables.hunts[0].revision = 4
+    expect((await publishTrail('hunt-1', ACTOR, 4, 'unlisted', true)).ok).toBe(true)
+    expect(tables.hunt_placements.filter((p) => p.medium === 'event')).toHaveLength(1)
+    expect(bindings().filter((b) => b.mission_key === 'finale')).toHaveLength(1)
+  })
+
+  it('writes no finale mission or event placement for a Trail without a finale', async () => {
+    seed({ stops: [stop(1), stop(2), stop(3)] })
+    expect((await publishTrail('hunt-1', ACTOR, 4, 'unlisted', true)).ok).toBe(true)
+    expect(tables.hunt_missions.some((m) => m.mission_key === 'finale')).toBe(false)
+    expect(tables.hunt_placements.some((p) => p.medium === 'event')).toBe(false)
   })
 })

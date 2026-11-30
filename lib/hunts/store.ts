@@ -32,6 +32,7 @@ import { partnerLive, publishVenueBlocks } from '@/lib/hunts/partners'
 import { closedVenues } from '@/lib/hunts/closures'
 import { challengeViews, parseChallenges, type Challenge, type ChallengeView } from '@/lib/hunts/challenges'
 import { finaleBlocksPublish } from '@/lib/hunts/finale-store'
+import { FINALE_MISSION_KEY, finaleMissionRow } from '@/lib/hunts/finale-draft'
 import { slugify } from '@/lib/utils'
 import { generateSlug } from '@/lib/qr/codes'
 import {
@@ -467,8 +468,30 @@ async function bindStopPlacements(client: SupabaseClient, hunt: HuntRow, version
   return ids
 }
 
+/**
+ * FH-031V: the finale mission's one placement, of medium `event`. A version that names a finale gets
+ * the Hunt's live event placement (or a new one) bound to the finale mission with no venue: the host
+ * Event's own checks decide who is admitted (lib/hunts/rally-finale.ts). A version with no finale
+ * binds nothing. Safe to retry: the binding upserts on its key.
+ */
+async function bindFinalePlacement(client: SupabaseClient, hunt: HuntRow, versionId: string): Promise<void> {
+  const live = await client.from('hunt_placements').select('id').eq('hunt_id', hunt.id).eq('medium', 'event').is('revoked_at', null).order('issued_at', { ascending: true }).limit(1)
+  if (live.error) throw new Error(live.error.message)
+  const existing = ((live.data ?? []) as { id: string }[])[0]?.id
+  const placementId = existing ?? (await createPlacement(client, hunt, 'The finale', 'event'))
+  const { error } = await client.from('hunt_mission_placements').upsert(
+    { version_id: versionId, hunt_id: hunt.id, mission_key: FINALE_MISSION_KEY, placement_id: placementId, venue_space_id: null, evidence_policy: {} },
+    { onConflict: 'version_id,mission_key,placement_id', ignoreDuplicates: true },
+  )
+  if (error) throw new Error(error.message)
+}
+
 /** A new hunt node and QR placement for one stop. The short code retries on the rare collision. */
 async function createStopPlacement(client: SupabaseClient, hunt: HuntRow, place: string): Promise<string> {
+  return createPlacement(client, hunt, place, 'qr')
+}
+
+async function createPlacement(client: SupabaseClient, hunt: HuntRow, place: string, medium: 'qr' | 'event'): Promise<string> {
   const { data: node, error: nodeError } = await client
     .from('hunt_nodes')
     .insert({
@@ -484,7 +507,7 @@ async function createStopPlacement(client: SupabaseClient, hunt: HuntRow, place:
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await client
       .from('hunt_placements')
-      .insert({ hunt_id: hunt.id, hunt_node_id: (node as { id: string }).id, slug: generateSlug(10), medium: 'qr' })
+      .insert({ hunt_id: hunt.id, hunt_node_id: (node as { id: string }).id, slug: generateSlug(10), medium })
       .select('id')
       .single()
     if (!error && data) return (data as { id: string }).id
@@ -572,6 +595,14 @@ export async function publishTrail(
   const missions = rows.missions.map((m) => ({ ...m, version_id: version.id, hunt_id: huntId }))
   const { error: missionError } = await client.from('hunt_missions').upsert(missions, { onConflict: 'version_id,mission_key' })
   if (missionError) throw new Error(missionError.message)
+
+  // FH-031V: a Trail with a finale also publishes the finale mission, credited at the host Event's door.
+  const finaleMission = finaleMissionRow(draft.finaleEventId)
+  if (finaleMission) {
+    const { error: finaleError } = await client.from('hunt_missions').upsert({ ...finaleMission, version_id: version.id, hunt_id: huntId }, { onConflict: 'version_id,mission_key' })
+    if (finaleError) throw new Error(finaleError.message)
+    await bindFinalePlacement(client, hunt, version.id)
+  }
 
   // FH-020X: every stop gets a live placement bound to its mission, with the stop's evidence policy.
   const placementIds = await bindStopPlacements(client, hunt, version.id, draft)
