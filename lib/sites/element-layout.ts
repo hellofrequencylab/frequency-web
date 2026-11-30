@@ -54,7 +54,9 @@ export function namedPlacementCss(scope: string, placements: Record<string, unkn
   const root = `${scope} [data-el-root]`
   let css = `${root}{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;column-gap:${ELEMENT_GRID_COLUMN_GAP};row-gap:${ELEMENT_GRID_ROW_GAP};align-items:start}`
   css += `${root} [data-el-group]:not([data-el] [data-el-group]){display:contents}`
-  css += `${root}>*,${root} [data-el-group]>*{grid-column:1/-1;grid-row:auto}`
+  // The unplaced default stays at the root's own weight (LIVE-2620): a group's child written as `[data-el-group]>*` outranked
+  // `[data-el="title"]`, so every placed element inside a copy column drew full width on its own row after the drop.
+  css += `${root}>*,${root} :where([data-el-group])>*{grid-column:1/-1;grid-row:auto}`
   for (const [key, p] of entries) {
     const selector = `${scope} [data-el="${key}"]`
     const rows = p.rowSpan && p.rowSpan > 1 ? `${p.row}/span ${p.rowSpan}` : String(p.row)

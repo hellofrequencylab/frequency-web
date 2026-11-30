@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2620",
+  "title": "Website editor: a dropped heading or paragraph stays where it was dropped",
+  "lane": "live",
+  "priority": "P0",
+  "size": "XS",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-11-30",
+  "source": {
+    "file": "lib/sites/element-layout.ts",
+    "ref": "Owner walk of the live editor 2026-11-30 on danieltyack.com (Services story). Follows LIVE-2616."
+  },
+  "detail": "Dragging the Services story heading drew correctly while the pointer was down, then snapped full width on its own row once dropped, with the paragraphs pushed under it. The public sheet's unplaced default for a group's children (`[data-el-root] [data-el-group]>*`) weighed more than `[data-el=\"title\"]`, so every element inside a copy column ignored its stored placement. The default now sits at the root's weight through :where(), and placements written after it win. Checked in the live editor: the heading computes column 5 span 6, row 2 (was 1/-1, auto).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2620.mjs",
+    "note": "Fails on main: the group default is written as [data-el-group]>* and outranks a placement. Passes once it uses :where()."
+  }
+}
