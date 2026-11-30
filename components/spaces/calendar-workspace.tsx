@@ -268,9 +268,8 @@ export function CalendarWorkspace({
             hiddenLayers={hiddenLayers}
             onHiddenLayersChange={setHiddenLayers}
             onMonthItems={onMonthItems}
-            /* ONE MONTH AT A TIME (owner 2026-11-30 rework): the row above names the month and pages it,
-               so the grid draws no second month name and no run of empty months to scroll through. */
-            monthFlow="page"
+            /* Months scroll into one another (LIVE-530), so reading across a month boundary is no deliberate act. */
+            monthFlow="scroll"
             /* The row above draws the month, the paging, the jump and the chips, so the grid draws none. */
             hostChrome
             hostViewSwitch

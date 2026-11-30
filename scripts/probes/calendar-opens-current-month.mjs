@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs'
 
 const pages = [
-  'app/(main)/spaces/[slug]/(profile)/calendar/page.tsx',
+  // The tab reads its month through the loader it shares with the console's Public view (owner 2026-11-30).
+  'app/(main)/spaces/[slug]/(profile)/calendar/public-calendar.tsx',
   'app/(main)/events/calendar/page.tsx',
   'app/(main)/spaces/[slug]/network/page.tsx',
   'app/(main)/spaces/[slug]/partners/page.tsx',

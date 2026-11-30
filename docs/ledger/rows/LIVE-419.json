@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-419",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const p=fs.readFileSync(\"app/(main)/spaces/[slug]/(profile)/calendar/page.tsx\",\"utf8\")+fs.readFileSync(\"app/(main)/spaces/[slug]/(profile)/calendar/public-calendar.tsx\",\"utf8\");if(!p.includes(\"guestLiveItems\"))process.exit(1);const g=fs.readFileSync(\"lib/calendar/guest-live.ts\",\"utf8\");if(!/pencil|planning/.test(g))process.exit(1)'",
+      "note": "Passes when the Guest branch calls guestLiveItems and that helper names pencil/planning. Written 2026-09-19."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-11-30 (thread Space Calendar): the tab and the console Public view now read the public calendar through one loader beside the tab page (public-calendar.tsx). The probe reads the tab page and that loader together; it tests the same thing. Owner approved the rewrite on a decision card, \"Yes, point them at the loader\"."
+  }
+}
