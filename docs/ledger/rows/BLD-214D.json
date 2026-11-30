@@ -1,0 +1,20 @@
+{
+  "id": "BLD-214D",
+  "title": "The staff New World checks page draws the owner's Conformance acceptance screen with live values, on Night and Day",
+  "lane": "program",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/appearance/conformance/page.tsx",
+    "ref": "BLD-214 acceptance screen 3 of 6 (Conformance.dc.html in the owner's handoff /mnt/project-files/builder-new-world/acceptance-screens/design_handoff_new_world_acceptance_screens/)"
+  },
+  "detail": "Child of BLD-214 (the six acceptance pages): screen 3, Conformance. Before: /admin/appearance/conformance listed the ten invariants as badge rows under three stat cards, for both registers at once, with no threshold, no measured value and no Night or Day switch.\n\nDONE 2026-11-29: the page keeps every check it ran (newWorldConformance is unchanged) and draws them the way the owner's screen does: the register under test (Night, or Day with ?register=day, as a segmented switch in the page head), a headline with its serif phrase and a status pill in the result colour, one bar segment per check, a paragraph naming the owner's white button label exception with its measured ratio, and a table of the ten checks numbered 01 to 10 with Check and method, Threshold, Measured and Result. newWorldConformanceReport(register) (lib/theme/new-world-conformance.ts) builds it. It adds the one measure the screen draws that the code can compute: every text token on every ground, read from the theme contract (themes.NewWorld and its day block). The Day contract's --th-muted #7C766F measures 4.15:1 on --th-bg, 4.38:1 on --th-raised and 4.49:1 on --th-surface, so Day reads 'One check fails.' and the row draws the pair as an Aa swatch in those two contract tokens (the only area that wears New World; the rest is Frequency admin chrome). Night holds (lowest 6.45:1). Height across type voices, empty states, reset and repaint need a rendered site in a browser and say Not checked with the reason, never Pass. Surface parity compares the website and the Spotlight only and says so. Body: components/admin/new-world-conformance-report.tsx; fixture render scripts/render/new-world-conformance.render.tsx. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/BLD-214D.mjs",
+    "note": "Runs the report for both registers, recomputes Contrast from the contract, and renders the page body to markup."
+  },
+  "closed": "2026-11-29",
+  "wave": "W7"
+}
