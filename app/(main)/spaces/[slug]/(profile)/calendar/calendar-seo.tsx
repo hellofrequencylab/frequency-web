@@ -28,7 +28,9 @@ export function CalendarSeo({
     : `Nothing is scheduled at ${brandName} right now. Subscribe and new events show up in your calendar on their own.`
   return (
     <>
-      <p className="text-body-sm text-muted" data-calendar-summary>
+      {/* For screen readers and machines: the Up next list and the month say the same thing to the eye, and
+          saying it twice on screen was the clutter the 2026-11-30 rework took out. */}
+      <p className="sr-only" data-calendar-summary>
         {sentence}
       </p>
       <JsonLd

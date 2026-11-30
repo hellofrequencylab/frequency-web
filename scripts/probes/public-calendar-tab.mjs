@@ -21,6 +21,10 @@ const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 const code = (p) => read(p).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ')
 
 const TAB_PAGE = 'app/(main)/spaces/[slug]/(profile)/calendar/page.tsx'
+// The public calendar both the tab and the console's Public view read (owner 2026-11-30, "Yes, point them
+// at the loader"): what the tab reads, it reads through this.
+const TAB_LOADER = 'app/(main)/spaces/[slug]/(profile)/calendar/public-calendar.tsx'
+const tabReads = () => code(TAB_PAGE) + code(TAB_LOADER)
 const WORKSPACE = 'components/spaces/calendar-workspace.tsx'
 const WORKSPACE_TEST = 'components/spaces/calendar-workspace.render.test.tsx'
 const TEAM_PAGE = 'app/(main)/spaces/[slug]/settings/calendar/page.tsx'
@@ -141,7 +145,7 @@ const CHECKS = {
   // The tab shows everyone published events only; the team gets the full calendar one click away.
   'LIVE-380': () => {
     const f = oneCalendarForEveryone()
-    if (!/loadPublicSpaceWindow\(/.test(code(TAB_PAGE))) f.push('the tab no longer reads through the one public reader')
+    if (!/loadPublicSpaceWindow\(/.test(tabReads())) f.push('the tab no longer reads through the one public reader')
     if (!/loadAdminCalendar\(/.test(code(TEAM_SUITE))) f.push('the team calendar no longer loads the full team calendar')
     return f
   },
@@ -241,7 +245,7 @@ const CHECKS = {
   'LIVE-526': () => {
     const f = oneCalendarForEveryone()
     if (!/skyMarkers=\{skyMarkers\}/.test(code(WORKSPACE))) f.push('the sky never reaches the public grid')
-    if (!/skyMarkers=\{skyMarkers\}/.test(code(TAB_PAGE))) f.push('the tab computes no sky for the grid')
+    if (!/skyMarkers=\{skyMarkers\}|\bskyMarkers,/.test(tabReads()) || !/astroMarkersInRange\(/.test(tabReads())) f.push('the tab computes no sky for the grid')
     return f
   },
   'LIVE-530': () => {

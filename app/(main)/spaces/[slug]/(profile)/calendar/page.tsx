@@ -3,19 +3,10 @@ import { notFound, redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
-import { SITE_URL } from '@/lib/site'
-import { loadPublicSpaceWindow, loadSpaceUpcomingFeed } from '@/lib/calendar/public-month'
-import { guestFeedState } from '@/lib/calendar/guest-live'
-import { memberLayerChoices } from '@/lib/calendar/member-calendar'
-import { SpaceUpcomingFeed } from '@/components/spaces/space-upcoming-feed'
-import { openingMonth } from '@/lib/calendar/open-month'
-import { dayInZone } from '@/lib/time/zone'
+import { loadPublicCalendar } from './public-calendar'
 import { astroMarkersInRange, widenDayRange } from '@/lib/calendar/astro-markers'
 import { readSkyMarkersEnabled } from '@/lib/spaces/sky-markers'
-import { monthGridWindow } from '@/lib/calendar/month-window'
-import { loadSpaceCalendarMonth } from './actions'
-import { CalendarSeo } from './calendar-seo'
-import { CalendarSubscribeMenu } from '@/components/events/calendar-subscribe-menu'
+import { SITE_URL } from '@/lib/site'
 import { spaceProfileMetadata } from '@/lib/spaces/profile-metadata'
 import { getSpaceCapabilities, resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
@@ -89,20 +80,7 @@ export default async function SpaceCalendarPage({
     (canManage && spaceFunctionAccess(space, 'events', (await getSpaceCapabilities(space, viewerProfileId)).role))
 
   const now = new Date()
-  // The month in the link, else the CURRENT month in the Space's own day (lib/calendar/open-month.ts),
-  // never the month of its first or its most events.
-  const { year: initialYear, month1: initialMonth1, pinned: monthPinned } = openingMonth(now, space.timeZone, query)
   const brandName = space.brandName ?? space.name
-  const httpsUrl = `${SITE_URL}/spaces/${slug}/calendar.ics`
-  const webcalUrl = httpsUrl.replace(/^https?:\/\//, 'webcal://')
-  const subscribe = (
-    <CalendarSubscribeMenu
-      httpsUrl={httpsUrl}
-      webcalUrl={webcalUrl}
-      title={`${brandName} in your calendar`}
-      description={`Subscribe once and ${brandName}'s events show up in Google or Apple Calendar, and stay current on their own.`}
-    />
-  )
 
   // An old operator deep link into the team views this tab used to carry goes to the team calendar.
   if (adminAllowed && asksForTeamView(query)) {
@@ -110,74 +88,21 @@ export default async function SpaceCalendarPage({
     redirect(plan ? `${audienceHref(slug, 'team')}?plan=${encodeURIComponent(plan)}` : audienceHref(slug, 'team'))
   }
 
-  const grid = monthGridWindow(initialYear, initialMonth1)
-  // THE BAND'S FLOOR IS THE SPACE'S OWN DAY (LIVE-520), never UTC's. `starts_at` holds the wall
-  // clock as UTC parts, so a UTC floor drops tonight's 7 PM gathering from 5 PM Pacific onward --
-  // the family of defect LIVE-514 and LIVE-516 both belong to. `dayInZone` falls back to the home
-  // zone when a Space has never said.
-  const spaceDay = dayInZone(now, space.timeZone)
-  // The Guest feed (ADR-1457): loadPublicSpaceWindow folds every month, this first one and each
-  // browsed one, through guestLiveItems, so pencil and planning never reach a guest. Applying it
-  // again here changed nothing and read as a second gate (LIVE-468).
-  // Two reads, in parallel and over the same gated reader: the MONTH the grid opens on, and the
-  // next few gatherings whatever month they fall in. The band deliberately has no month ceiling --
-  // it answers "what is next" on a Space whose current month happens to be empty, which is the
-  // whole point of featuring it.
-  const [guestEvents, upcomingRows] = await Promise.all([
-    loadPublicSpaceWindow(space.id, grid.fromDay, grid.toDay),
-    loadSpaceUpcomingFeed(space.id, spaceDay),
-  ])
-  const feed = guestFeedState(guestEvents)
-  const upcoming = <SpaceUpcomingFeed rows={upcomingRows} />
-  // The filter a member can reach, and only when it would filter something: derived from the window
-  // the page actually loaded, so the chips describe this Space rather than the model's full set.
-  const memberLayers = memberLayerChoices(guestEvents)
+  // THE PUBLIC CALENDAR (public-calendar.tsx): the month, the Up next list, the sky and the crawler's
+  // summary, read once through the gated readers the console's Public view reads too.
+  const { workspace, grid } = await loadPublicCalendar(space, query, now)
+  const { initialYear, initialMonth1 } = workspace
 
-  // ── THE SKY (LIVE-526) ────────────────────────────────────────────────────────────────────────
-  //
-  // Computed on the SERVER over a window WIDER than the opening month, and handed down whole. Both
-  // halves of that are size decisions rather than style ones:
-  //
-  //   • On the server, because astronomy-engine is 116 KB minified in the browser build, while a
-  //     26-month window of markers is 9.3 KB of JSON. Computing them in the grid (which is
-  //     `'use client'`) would put the library on every phone that opens a Space calendar, straight
-  //     into the budgets AGENTS.md keeps.
-  //   • Wider than the month, because the grid browses months on its own through `loadGuestMonth`.
-  //     One generous window means a reader can page a year either way and the sky is already there,
-  //     with no change to `loadMonth`'s signature and no second round trip per month.
-  //
-  // OPT-IN, default off (owner decision): moon phases and zodiac ingresses suit some Spaces and
-  // would read as noise on a coworking or trades Space. Gated on the `events` function too, the way
-  // the public Shop tab is gated on BOTH `storefront.published` and the `shop` function.
-  const skyOn = readSkyMarkersEnabled(space.preferences)
+  // THE SKY (LIVE-526): computed here on the server, over a window wider than the month, so the grid can
+  // page a year either way without astronomy-engine reaching a phone. Opt-in per Space.
   const skyWindow = widenDayRange(grid.fromDay, grid.toDay, 13)
-  const skyMarkers = skyOn ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
-
-
-  const publicCalendar = (
-    <CalendarWorkspace
-      slug={slug}
-      brandName={brandName}
-      showTeamLink={adminAllowed}
-      initialYear={initialYear}
-      initialMonth1={initialMonth1}
-      monthPinned={monthPinned}
-      guestEvents={guestEvents}
-      guestFirstUse={feed.isFirstUse}
-      subscribe={subscribe}
-      upcoming={upcoming}
-      memberLayers={memberLayers}
-      skyMarkers={skyMarkers}
-      loadGuestMonth={loadSpaceCalendarMonth.bind(null, slug)}
-    />
-  )
+  const skyMarkers = readSkyMarkersEnabled(space.preferences) ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
+  const publicCalendar = <CalendarWorkspace {...workspace} skyMarkers={skyMarkers} showTeamLink={adminAllowed} />
 
   if (!adminAllowed) {
     return (
-      <>
-        <CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />
-        {publicCalendar}
-      </>
+      // Everyone else gets the public calendar, and the team's records are never read for them.
+      <>{publicCalendar}</>
     )
   }
 
@@ -189,8 +114,8 @@ export default async function SpaceCalendarPage({
   // between them in place. Team view is the team calendar itself: the same suite the console draws, read
   // through the same loader (lib/calendar/team-suite.ts), so every event, Pencil, Plan and private date is
   // on it and editable where the console would let them edit, with Fullscreen lifting that same calendar
-  // over the whole window. Public view is exactly what a visitor sees, with the summary line above it, and
-  // only there: "Nothing is scheduled" over a full team calendar read as a contradiction (SCAN-1398).
+  // over the whole window. Public view is exactly what a visitor sees, summary included, and only there:
+  // "Nothing is scheduled" over a full team calendar read as a contradiction (SCAN-1398).
   // `?as=public` opens on Public view.
   const jar = await cookies()
   const loaded = await loadTeamCalendarSuite(space, {
@@ -207,7 +132,6 @@ export default async function SpaceCalendarPage({
       <SpaceCalendarViews
         suite={loaded.suite}
         publicView={publicCalendar}
-        publicSummary={<CalendarSeo slug={slug} brandName={brandName} timeZone={space.timeZone} rows={upcomingRows} />}
         initial={asksForPublicCalendar(query) ? 'public' : 'team'}
         label={`${brandName} calendar`}
       />
