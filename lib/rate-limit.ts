@@ -131,3 +131,27 @@ export async function claimOnce(key: string, ttlSeconds: number): Promise<boolea
     return true
   }
 }
+
+/**
+ * Mark `key` for `ttlSeconds` (Redis SET EX). The scraper trap (lib/security/event-scrape-guard.ts) marks
+ * an address that followed a link no person can see. Without Upstash, or on a Redis error, nothing is
+ * marked: a missing mark only means the address is limited by the rate window alone.
+ */
+export async function markFor(key: string, ttlSeconds: number): Promise<void> {
+  if (!redis) return
+  try {
+    await redis.set(`mark:${key}`, 1, { ex: ttlSeconds })
+  } catch {
+    // Fail open, like the limiter: a KV hiccup never takes a page down.
+  }
+}
+
+/** Is `key` marked (see markFor)? `false` without Upstash or on a Redis error. */
+export async function isMarked(key: string): Promise<boolean> {
+  if (!redis) return false
+  try {
+    return (await redis.get(`mark:${key}`)) != null
+  } catch {
+    return false
+  }
+}
