@@ -23,6 +23,7 @@ import {
   setJourneyHeaderFocus,
   setJourneyMeeting,
   setJourneyRewards,
+  setJourneyRemixMode,
   listMyJourneyEvents,
 } from '@/app/(main)/journeys/actions'
 import { isError, type ActionResult } from '@/lib/action-result'
@@ -89,6 +90,8 @@ const HINTS: Record<string, string> = {
   enroll_cap: 'A Run of about 8 to 12 keeps real accountability.',
   space_tier_id: 'Leave empty so anyone can start. Pick a membership so only those members can enrol.',
   certificate_enabled: 'A printable certificate when someone finishes.',
+  remix_mode:
+    'Let people copy this Journey, make it theirs, and share it back. Every remix credits you, and the remixes people use lift you in the library. Outline only shares the weeks and titles, not your lesson text.',
   header_overlay_color: 'A hex color. Leave it empty for the overlay style’s own shade.',
 }
 
@@ -257,6 +260,7 @@ function JourneySettingsRail({ data }: { data: JourneyRailData }) {
     unwrap(rewards)
     unwrap(delivery)
   }
+  const saveRemix = async () => unwrap(await setJourneyRemixMode(planId, String(valuesRef.current.remix_mode ?? '')))
   const saveAttributes = async () => unwrap(await setJourneyAttributes(planId, journeyAttributesPatch(valuesRef.current)))
   const saveMeeting = async () => unwrap(await setJourneyMeeting(planId, journeyMeetingPatch(valuesRef.current)))
 
@@ -352,6 +356,9 @@ function JourneySettingsRail({ data }: { data: JourneyRailData }) {
           )}
         </div>
       )}
+
+      {/* Remixing (JRN-035): open, outline only, or closed. Core Courses are never remixed, so no switch. */}
+      {!data.remixLocked && <RailAutosaveForm action={saveRemix}>{zone(JOURNEY_RAIL.remix.fields)}</RailAutosaveForm>}
 
       {/* Discovery. */}
       <RailAutosaveForm action={saveAttributes}>{zone(JOURNEY_RAIL.attributes.fields)}</RailAutosaveForm>
