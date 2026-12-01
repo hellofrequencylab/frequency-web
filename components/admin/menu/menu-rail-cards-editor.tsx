@@ -7,6 +7,7 @@ import { ensureMenu, createRailCard } from '@/lib/menus/actions'
 import { AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { RailCardEditor } from './rail-card-editor'
+import { Button } from '@/components/ui/button'
 
 // The featured Rail cards editor — the `menu-rail-cards` template block (10). It edits ONE slice of
 // the active surface: its left/right featured cards (menu_rail_cards). Surface-scoped: the wrapping
@@ -92,24 +93,26 @@ export function MenuRailCardsEditor({
               {status}
             </span>
           )}
-          <button
+          <Button
             type="button"
             onClick={() => addRailCard('left')}
             disabled={isPending}
-            className="flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="sm"
           >
             <Plus className="h-4 w-4" aria-hidden />
             Left card
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => addRailCard('right')}
             disabled={isPending}
-            className="flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="sm"
           >
             <Plus className="h-4 w-4" aria-hidden />
             Right card
-          </button>
+          </Button>
         </div>
       }
     >

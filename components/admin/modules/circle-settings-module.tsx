@@ -31,6 +31,7 @@ import {
 import { CIRCLE_MAX_CHANNELS } from '@/lib/circles/channels'
 import { CIRCLE_RAIL, circleRailValues, circleSettingsFormData, type CircleRailValues } from './circle-rail-plan'
 import { useEntityRailRead } from './entity-rail-data'
+import { Button } from '@/components/ui/button'
 
 // In-place "Circle settings" (EMBEDDED-ADMIN.md / ADR-133), rendered inside the page admin rail on a
 // /circles/[slug] page. The rail section header is the single title. The main fields autosave and reflect
@@ -328,14 +329,16 @@ export function CircleSettingsModule() {
                 className="min-w-0 flex-1 py-2 text-text"
               />
             </span>
-            <button
+            <Button
               type="button"
               onClick={handlePermalink}
               disabled={permaPending || !permalink.trim() || permalink.trim() === circleSlug}
-              className="inline-flex shrink-0 items-center rounded-control border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
             >
               {permaPending ? 'Saving…' : 'Update'}
-            </button>
+            </Button>
           </div>
           {permaErr && <span className="text-meta font-medium text-danger">{permaErr}</span>}
         </div>

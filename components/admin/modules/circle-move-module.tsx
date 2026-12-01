@@ -189,14 +189,15 @@ export function CircleMoveModule() {
             It stays yours until they accept. Nothing else can happen to the circle while the offer
             is open, so take it back if you want to move it somewhere else.
           </p>
-          <button
+          <Button
             type="button"
             onClick={takeItBack}
             disabled={pending}
-            className="rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+            variant="secondary"
+            size="sm"
           >
             {pending ? 'Taking it back…' : 'Take it back'}
-          </button>
+          </Button>
         </div>
       ) : data.blockedReason ? (
         <p className="rounded-card border border-border bg-surface-elevated/60 p-3 text-2xs text-muted">
@@ -292,14 +293,15 @@ export function CircleMoveModule() {
                 emptyLabel="Pick a space"
                 options={data.targets.map((t) => ({ value: t.id, label: t.name }))}
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => setConfirming(true)}
                 disabled={pending || !destination}
-                className="rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+                variant="secondary"
+                size="sm"
               >
                 Review the move
-              </button>
+              </Button>
               <p className="text-2xs text-muted">
                 Only spaces you help run are listed. Members and events move with the circle.
               </p>
