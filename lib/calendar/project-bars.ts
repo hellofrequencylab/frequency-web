@@ -8,7 +8,7 @@
 // start. On the Timeline a start day alone is enough to draw a row. Overdue is never stored; it comes
 // from isProjectOverdue (lib/calendar/project-status.ts).
 
-import { addDays, dayLabel, diffDays, weekStartOnOrBefore } from './planner/days'
+import { dayLabel } from './planner/days'
 import { bandSegments } from './planner/week-layout'
 import { isProjectOverdue, projectDay, projectStatus, PROJECT_STATUS_LABELS, type ProjectStatus } from './project-status'
 
@@ -127,89 +127,4 @@ export function projectBarsInWeekRow(spans: readonly ProjectSpan[], week: readon
 /** How many lanes a set of bars needs. */
 export function laneCount(bars: readonly Pick<ProjectBar, 'lane'>[]): number {
   return bars.reduce((n, b) => Math.max(n, b.lane + 1), 0)
-}
-
-// THE TIMELINE (the Projects page's fourth view). A range of whole weeks from this week, one row per
-// project with a day, ordered by start then due.
-
-/** This week and the twelve after it. */
-export const TIMELINE_WEEKS = 13
-
-interface TimelineRange {
-  /** First day of this week (lib/calendar/week-start.ts decides which weekday). */
-  start: string
-  /** Last day drawn. */
-  end: string
-  /** Days drawn, `weeks * 7`. */
-  days: number
-  /** The first day of each week, for the header. */
-  weekStarts: string[]
-  /** Today's column, zero-based. */
-  todayCol: number
-}
-
-export function timelineRange(today: string, weeks: number = TIMELINE_WEEKS): TimelineRange {
-  const n = Math.max(1, Math.floor(weeks))
-  const start = weekStartOnOrBefore(today)
-  return {
-    start,
-    end: addDays(start, n * 7 - 1),
-    days: n * 7,
-    weekStarts: Array.from({ length: n }, (_, i) => addDays(start, i * 7)),
-    todayCol: diffDays(start, today),
-  }
-}
-
-export interface TimelineRow extends ProjectSpan {
-  startCol: number
-  endCol: number
-  /** False when the project began before the range (its left end is cut). */
-  startsHere: boolean
-  /** False when it runs past the range (its right end is cut). */
-  endsHere: boolean
-  /** Set when the whole project lies outside the range: an overdue one held at the left edge, or one
-   *  that starts after the range held at the right edge. */
-  pinned: 'before' | 'after' | null
-}
-
-/** The Timeline's rows and the projects with no days yet. A project wholly before the range shows only
- *  when it is still open (it is overdue, or it started and has no due day yet): it is pinned to the left
- *  edge so late work is never off screen. A Done project that ended before the range has nothing left
- *  to plan and stays off the Timeline (the Board and List still show it). */
-export function projectTimeline<P extends DatedProject>(
-  projects: readonly P[],
-  today: string,
-  range: TimelineRange = timelineRange(today),
-): { rows: (TimelineRow & { project: P })[]; undated: P[] } {
-  const rows: (TimelineRow & { project: P })[] = []
-  const undated: P[] = []
-  const lastCol = range.days - 1
-  for (const p of projects) {
-    const span = projectSpan(p, today)
-    if (!span) {
-      undated.push(p)
-      continue
-    }
-    if (span.to < range.start) {
-      if (span.done) continue
-      rows.push({ ...span, project: p, startCol: 0, endCol: 0, startsHere: false, endsHere: true, pinned: 'before' })
-      continue
-    }
-    if (span.from > range.end) {
-      rows.push({ ...span, project: p, startCol: lastCol, endCol: lastCol, startsHere: true, endsHere: false, pinned: 'after' })
-      continue
-    }
-    rows.push({
-      ...span,
-      project: p,
-      startCol: Math.max(0, diffDays(range.start, span.from)),
-      endCol: Math.min(lastCol, diffDays(range.start, span.to)),
-      startsHere: span.from >= range.start,
-      endsHere: span.to <= range.end,
-      pinned: null,
-    })
-  }
-  const key = (r: TimelineRow) => r.startOn ?? r.dueOn ?? ''
-  rows.sort((a, b) => key(a).localeCompare(key(b)) || (a.dueOn ?? '￿').localeCompare(b.dueOn ?? '￿') || a.title.localeCompare(b.title))
-  return { rows, undated }
 }

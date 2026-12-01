@@ -109,7 +109,7 @@ export default async function SpacePlansPage({
       description="Everything your team is working on, who owns it and when it is due."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug}>Start a project</StartPlanButton> : undefined}
+      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks}>Start a project</StartPlanButton> : undefined}
     >
       {featureLocked ? (
         <FeatureLockedNotice
@@ -134,11 +134,9 @@ export default async function SpacePlansPage({
           kindById={kindById}
           plans={ownPlans}
           pencilByPlan={loaded.pencilByPlan}
-          playbooks={loaded.playbooks}
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
-          todayKey={loaded.suite.todayKey}
         />
         </>
       )}

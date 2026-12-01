@@ -11,12 +11,14 @@ import type { SpacePlan } from './plans'
 export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
-const PLANS_VIEWS = ['board', 'list', 'timeline', 'templates'] as const
+// Two views (owner 2026-12-01, the simplify audit: "List and Board"). The List opens first. Dated projects
+// draw as bars on the Calendar, and Templates live inside Start a project, so neither is a tab here.
+const PLANS_VIEWS = ['list', 'board'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
-/** The view a link asked for, else the Board. */
+/** The view a link asked for, else the List. An older link's `?view=timeline` or `?view=templates` lands on the List. */
 export function plansView(raw: string | null | undefined): PlansView {
-  return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'board'
+  return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'list'
 }
 
 type TargetKind = SpacePlan['targetKind']
@@ -107,7 +109,7 @@ export function plansPlaceHref(
   opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null } = {},
 ): string {
   const q = new URLSearchParams()
-  if (opts.view && opts.view !== 'board') q.set('view', opts.view)
+  if (opts.view && opts.view !== 'list') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   if (opts.plan) q.set('plan', opts.plan)
   if (opts.deal) q.set('deal', opts.deal)

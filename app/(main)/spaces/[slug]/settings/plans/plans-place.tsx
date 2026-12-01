@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LayoutGrid, Plus, Sparkles } from 'lucide-react'
+import { LayoutGrid, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
@@ -22,7 +22,6 @@ import {
   PLAN_KIND_FILTERS,
   filterColumns,
   foldPastPencils,
-  matchesPlanKind,
   matchesProjectSearch,
   planKindFilter,
   planKindLabel,
@@ -39,8 +38,6 @@ import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
-import { PlansTimeline } from './plans-timeline'
-import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
 import { setProjectOwner } from '../calendar/project-deal-actions'
@@ -53,10 +50,8 @@ import { makeProjectADeal } from '../calendar/project-deal-actions'
 // Plan opens in the one Plan drawer (plan-drawer.tsx); nothing on this page draws a Plan of its own.
 
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
-  { value: 'board', label: 'Board' },
   { value: 'list', label: 'List' },
-  { value: 'timeline', label: 'Timeline' },
-  { value: 'templates', label: 'Templates' },
+  { value: 'board', label: 'Board' },
 ]
 
 /** The kinds a new Plan can be started as here. A Client Plan starts from its deal (lib/crm/client-plan.ts). */
@@ -96,7 +91,17 @@ function useUrlState(slug: string) {
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
-export function StartPlanButton({ slug, children }: { slug: string; children: string }) {
+export function StartPlanButton({
+  slug,
+  children,
+  playbooks = [],
+}: {
+  slug: string
+  children: string
+  /** The Space's Templates. They live here, inside Start a project, not on a tab of their own (owner
+   *  2026-12-01, the simplify audit). */
+  playbooks?: PlanPlaybook[]
+}) {
   const router = useRouter()
   const params = useSearchParams()
   const titleId = useId()
@@ -124,8 +129,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
       if (targetKind === 'client') await makeProjectADeal(slug, res.data.id).catch(() => null)
       setOpen(false)
       setTitle('')
-      const view = plansView(params.get('view'))
-      router.push(plansPlaceHref(slug, { view: view === 'templates' ? 'board' : view, kind: planKindFilter(params.get('kind')), plan: res.data.id }), { scroll: false })
+      router.push(plansPlaceHref(slug, { view: plansView(params.get('view')), kind: planKindFilter(params.get('kind')), plan: res.data.id }), { scroll: false })
     })
   }
 
@@ -168,6 +172,23 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
               {children}
             </Button>
           </div>
+          <details className="border-t border-border pt-3" data-start-templates>
+            <summary className="cursor-pointer text-body-sm font-semibold text-text">
+              {playbooks.length === 0 ? 'Templates' : playbooks.length === 1 ? 'Or start from a template (1)' : `Or start from a template (${playbooks.length})`}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
+              <PlanTemplates
+                slug={slug}
+                playbooks={playbooks}
+                onError={setError}
+                onStarted={(id) => {
+                  setOpen(false)
+                  router.push(plansPlaceHref(slug, { view: plansView(params.get('view')), kind: planKindFilter(params.get('kind')), plan: id }), { scroll: false })
+                }}
+              />
+            </div>
+          </details>
         </form>
       </Dialog>
     </>
@@ -180,16 +201,11 @@ export function PlansPlace({
   kindById,
   plans,
   pencilByPlan,
-  playbooks,
   team,
   heldByPlan = {},
   deals = null,
-  todayKey,
 }: {
   slug: string
-  /** Today in the Space's zone (YYYY-MM-DD), for the Timeline and its Overdue flag. Absent reads the
-   *  viewer's own clock in the home zone. */
-  todayKey?: string
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
@@ -204,7 +220,6 @@ export function PlansPlace({
   /** This Space's Plans, open and recently cancelled, for the drawer. */
   plans: SpacePlan[]
   pencilByPlan: Record<string, string>
-  playbooks: PlanPlaybook[]
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
@@ -233,12 +248,6 @@ export function PlansPlace({
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
-  // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
-  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind) && matchesProjectSearch(p.title, search)) : []
-  const typeLabel = (p: SpacePlan) => {
-    const k = filterKinds[p.id] ?? p.targetKind
-    return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
-  }
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
   const onOpen = (id: string) => go({ plan: id, deal: null }, true)
@@ -271,7 +280,6 @@ export function PlansPlace({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
-        {view !== 'templates' ? (
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
@@ -293,33 +301,14 @@ export function PlansPlace({
               <Input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" />
             </div>
           </div>
-        ) : null}
       </div>
 
-      {view === 'templates' ? (
-        <section aria-label="Templates" className="space-y-4">
-          <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
-          <PlanTemplates
-            slug={slug}
-            playbooks={playbooks}
-            look="cards"
-            onStarted={(id) => router.push(plansPlaceHref(slug, { kind, plan: id }), { scroll: false })}
-            emptyState={
-              <EmptyState
-                variant="first-use"
-                icon={Sparkles}
-                title="No templates yet"
-                description="Done something you will do again? Save its to-dos as a template below, and next time it starts with one press."
-              />
-            }
-          />
-        </section>
-      ) : total === 0 ? (
+      {total === 0 ? (
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
           title="No projects yet"
-          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
+          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, blank or from a template."
         />
       ) : shownTotal === 0 ? (
         <EmptyState
@@ -340,8 +329,6 @@ export function PlansPlace({
             </Button>
           }
         />
-      ) : view === 'timeline' ? (
-        <PlansTimeline plans={timelinePlans} todayKey={todayKey ?? dayKeyIn(null)} teamById={teamById} typeLabel={typeLabel} onOpen={onOpen} />
       ) : view === 'list' ? (
         <div className="space-y-5">
           <PlansList

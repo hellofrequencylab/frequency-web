@@ -74,7 +74,6 @@ function draw(withDeals: typeof deals | null = deals) {
         kindById={{ retreat: 'event' }}
         plans={[]}
         pencilByPlan={{}}
-        playbooks={[]}
         team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
         deals={withDeals}
       />,
@@ -94,6 +93,7 @@ describe('deals on the Projects page', () => {
   // Owner 2026-12-01, "One board for everything": no second Deals board; a deal with no project leads the
   // one project board as Not started.
   it('shows a deal with no project as Not started on the one project board under All', () => {
+    nav.search = 'view=board'
     draw()
     expect(host.querySelector('[aria-label="Deals by stage"]')).toBeNull()
     const board = host.querySelector('[aria-label="Projects by stage"]')!
