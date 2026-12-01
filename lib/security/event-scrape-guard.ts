@@ -1,0 +1,189 @@
+// THE EVENT SCRAPE GUARD (SEC-049). Owner 2026-12-01: "Frequency needs to be mega indexable for search, SEO
+// and GEO. Don't do any blockers that would fuck that up, but make it hard for anybody to just scrape events."
+//
+// So nothing here touches a search engine or an AI answer engine: Googlebot, Bingbot, GPTBot, ClaudeBot,
+// PerplexityBot and the rest (KNOWN_CRAWLERS) read every event page exactly as before, with a roomy window.
+// What it stops is the copier: a script that pulls every event in one sitting. Run by proxy.ts before a page
+// renders, on event pages and public feeds only.
+//
+//   1. SCRAPING TOOLS that announce themselves (SCRAPER_TOOLS: python-requests, Scrapy, curl, Go, ...) get a
+//      403 on event pages. Feeds skip this layer: calendar apps send all kinds of agents, and Google and Apple
+//      Calendar must keep polling a feed a member subscribed to.
+//   2. THE TRAP. Every event page carries a link no person can see or reach by keyboard (TRAP_PATH: hidden,
+//      aria-hidden, and disallowed for every robot in robots.ts, so a well-behaved crawler never fetches it).
+//      Only a program that walks the raw HTML and ignores robots.txt follows it. Its address is marked for
+//      TRAP_TTL_SECONDS and every event page and feed then answers 403 to that address while signed out.
+//   3. RATE WINDOWS per address, read through Upstash (lib/rate-limit.ts). A person reads a few dozen event
+//      pages in a sitting; a copier needs all of them. Signed-in members and the known crawlers get roomier
+//      windows, never unlimited ones (a user agent is easy to fake, so faking Googlebot buys a window only).
+//
+// Router prefetches are not counted: a listing of thirty cards prefetches thirty event links for a person
+// who opened one page, and a prefetch carries the loading shell, not the event.
+//
+// Fails open on every Upstash error and when Upstash is not configured (the trap and the windows then do
+// nothing, the tool layer still runs): a KV hiccup must never take event pages down.
+
+import { clientIp, isMarked, markFor, rateLimitOk } from '@/lib/rate-limit'
+
+/** The hidden link every event page carries. `_` never begins an event slug (slugs are a-z, 0-9 and -). */
+export const TRAP_PATH = '/events/_all'
+export const TRAP_TTL_SECONDS = 60 * 60 * 24
+
+/** Generic scraping tools that announce themselves. Refused on event pages, not on feeds (see header). */
+export const SCRAPER_TOOLS = [
+  'python-requests',
+  'python-urllib',
+  'python-httpx',
+  'aiohttp',
+  'Scrapy',
+  'Go-http-client',
+  'curl/',
+  'Wget',
+  'libwww-perl',
+  'Apache-HttpClient',
+  'okhttp',
+  'Java/',
+  'node-fetch',
+  'undici',
+  'axios/',
+  'HTTrack',
+  'colly',
+  'PhantomJS',
+  'heritrix',
+  'ScrapingBee',
+  'Apify',
+  'crawler4j',
+  'Screaming Frog',
+  'Zyte',
+] as const
+
+/**
+ * Search engines and AI answer engines (owner 2026-12-01: stay "mega indexable for search, SEO and GEO").
+ * Never refused, and given the roomy crawl window. Matched on the user agent alone.
+ */
+export const KNOWN_CRAWLERS = [
+  'Googlebot',
+  'Google-InspectionTool',
+  'bingbot',
+  'Applebot',
+  'DuckDuckBot',
+  'YandexBot',
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-User',
+  'Claude-SearchBot',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Amazonbot',
+  'DuckAssistBot',
+  'Meta-ExternalAgent',
+  'Meta-ExternalFetcher',
+  'CCBot',
+] as const
+
+export type EventSurface = 'page' | 'feed' | 'trap'
+
+/**
+ * Which event surface does this path name, if any? Pages: the events listing and each event, the events
+ * calendar grid, What's happening (/discover/events), and a Space's Events and Calendar tabs. Feeds: every
+ * public .ics. Left out on purpose: the member's own RSVP feed (/events/calendar/<token>, secret per
+ * member), claim links (/events/claim/, single-use), and the create and manage pages (signed in only).
+ */
+export function eventSurface(pathname: string): EventSurface | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  if (path === TRAP_PATH) return 'trap'
+  if (/^\/(?:events|spaces\/[^/]+|courses\/[^/]+)\/calendar\.ics$/.test(path)) return 'feed'
+  if (/^\/events\/[^/]+\/event\.ics$/.test(path)) return 'feed'
+  if (/^\/events\/run\/[^/]+\/calendar\.ics$/.test(path)) return 'feed'
+  if (path === '/events' || path === '/events/calendar') return 'page'
+  if (/^\/events\/(?:new|mine|drafts|scan|claim|calendar)(?:\/|$)/.test(path)) return null
+  if (/^\/events\/[^/]+$/.test(path)) return 'page'
+  if (path === '/discover/events' || path.startsWith('/discover/events/')) return 'page'
+  if (/^\/spaces\/[^/]+\/(?:events|calendar)$/.test(path)) return 'page'
+  return null
+}
+
+function matchesAny(ua: string, list: readonly string[]): boolean {
+  const lower = ua.toLowerCase()
+  return list.some((token) => lower.includes(token.toLowerCase()))
+}
+
+export const isKnownCrawler = (ua: string) => matchesAny(ua, KNOWN_CRAWLERS)
+export const isScraperTool = (ua: string) => matchesAny(ua, SCRAPER_TOOLS) && !isKnownCrawler(ua)
+
+export type GuardVerdict = { kind: 'refuse'; reason: 'scraper-tool' | 'trapped' } | { kind: 'slow-down' }
+
+/** The user-agent layer alone: pure, no network. `null` means the request goes on to the trap and windows. */
+export function userAgentVerdict(surface: EventSurface, userAgent: string | null): GuardVerdict | null {
+  if (surface !== 'page') return null
+  return isScraperTool(userAgent ?? '') ? { kind: 'refuse', reason: 'scraper-tool' } : null
+}
+
+export type Asker = 'member' | 'crawler' | 'anonymous'
+
+/** The rate windows for one request, by who is asking. Each pair is [limit, window]. */
+export function rateWindows(
+  surface: Exclude<EventSurface, 'trap'>,
+  who: Asker,
+): Array<[number, `${number} ${'m' | 'h' | 'd'}`]> {
+  if (surface === 'feed') return who === 'anonymous' ? [[40, '1 h']] : [[240, '1 h']]
+  if (who === 'member') return [[600, '1 h']]
+  if (who === 'crawler') return [[3000, '1 h']]
+  return [[150, '1 h'], [500, '1 d']]
+}
+
+const isPrefetch = (h: Headers) =>
+  h.get('next-router-prefetch') === '1' || h.get('purpose') === 'prefetch' || h.get('sec-purpose')?.includes('prefetch') === true
+
+/**
+ * The whole guard for one request. `signedIn` must be a VERIFIED session (the proxy's getClaims answer),
+ * never the presence of a cookie, which a script can forge. Returns the response to send instead of the
+ * page, or null to let the request through.
+ */
+export async function guardEventRequest(
+  request: Request,
+  pathname: string,
+  signedIn: boolean,
+): Promise<Response | null> {
+  const surface = eventSurface(pathname)
+  if (!surface) return null
+  const ip = clientIp(request)
+
+  if (surface === 'trap') {
+    // Followed a link no person can see and robots.txt walls off. Mark the address; answer like a missing page.
+    if (!signedIn) await markFor(`event-trap:${ip}`, TRAP_TTL_SECONDS)
+    return new Response('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } })
+  }
+
+  const ua = request.headers.get('user-agent') ?? ''
+  const byAgent = userAgentVerdict(surface, ua)
+  if (byAgent) return verdictResponse(byAgent)
+  if (isPrefetch(request.headers)) return null
+
+  const who: Asker = signedIn ? 'member' : isKnownCrawler(ua) ? 'crawler' : 'anonymous'
+  const [trapped, ...within] = await Promise.all([
+    signedIn ? Promise.resolve(false) : isMarked(`event-trap:${ip}`),
+    ...rateWindows(surface, who).map(([limit, window]) =>
+      rateLimitOk(`events:${surface}:${who}:${window}`, ip, limit, window, { whenUnconfigured: 'allow' }),
+    ),
+  ])
+  if (trapped) return verdictResponse({ kind: 'refuse', reason: 'trapped' })
+  if (within.some((ok) => !ok)) return verdictResponse({ kind: 'slow-down' })
+  return null
+}
+
+function verdictResponse(v: GuardVerdict): Response {
+  const headers = { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' }
+  if (v.kind === 'slow-down') {
+    return new Response('Too many event pages from this address. Try again in a little while.', {
+      status: 429,
+      headers: { ...headers, 'retry-after': '600' },
+    })
+  }
+  return new Response('Automated copying of Frequency events is not allowed.', {
+    status: 403,
+    headers: { ...headers, 'x-frequency-guard': v.reason },
+  })
+}

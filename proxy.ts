@@ -37,6 +37,7 @@ import { lookupLiveSiteDomain } from '@/lib/sites/live-domain-lookup'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { refuseAdminActionWithoutAal2 } from '@/lib/auth/mfa-policy'
 import { nonceCspFor, type NonceCsp } from '@/lib/security/csp-nonce'
+import { guardEventRequest } from '@/lib/security/event-scrape-guard'
 
 // Extra app hosts beyond Frequency's own domains (PROG-E10 phase 2, lib/sites/host.ts), parsed once.
 const APP_HOSTS = parseAppHosts(process.env.APP_HOSTS)
@@ -238,6 +239,13 @@ export async function proxy(request: NextRequest) {
   ) {
     return new NextResponse('Two-step code required', { status: 403 })
   }
+
+  // THE EVENT SCRAPE GUARD (SEC-049, lib/security/event-scrape-guard.ts). Event pages and feeds only: AI
+  // crawlers and self-announced scraping tools are refused, an address that followed the hidden trap link
+  // is refused while signed out, and every address reads event pages through a rate window. `user` is the
+  // VERIFIED session from getClaims above, so a forged auth cookie earns no member window.
+  const eventGuard = await guardEventRequest(request, pathname, user !== null)
+  if (eventGuard) return eventGuard
 
   // The ACCOUNT MARKER (owner, 2026-09-11: "user cannot change to dark until they have an account").
   //

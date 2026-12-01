@@ -4,6 +4,7 @@ import { breadcrumbSchema, eventsListingSchema } from '@/lib/jsonld'
 import { pageContentMetadata } from '@/lib/page-content'
 import { getEventsIndexData, CONTENT_FALLBACK } from './index-data'
 import { FqEventsBody } from '@/components/frequency/members/events/events-body'
+import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
 
 // EVENTS — the one events home, for members and for the commerce hub alike. The hub's Events tab
 // links here and the old /marketplace/events twin 308-redirects here (ADR-866; it rendered this
@@ -75,6 +76,7 @@ export default async function EventsPage({
   return (
     <>
       <JsonLd data={jsonLd} />
+      <ScrapeTrapLink />
       {onCommerceFace && <CommerceLastVisited surface="events" />}
       {/* THE DESIGN SWITCH (ADR-1737): build-time, so DAWN's tree is untouched when it is off. */}
       {(
