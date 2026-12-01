@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1438",
+  "title": "Projects has two views, List first and Board; Templates live inside Start a project and dated projects show on the Calendar",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Projects simplify audit (owner 2026-12-01 card: \"List and Board\"), changes 2 and 3."
+  },
+  "detail": "FOUND 2026-12-01: the Projects page had four tabs (Board, List, Timeline, Templates). In production none of the 14 live projects had a start or due day, so the Timeline was empty, and there was 1 template. Owner's ruling: List and Board, List opens first; the Timeline goes because dated projects already draw as bars on the Calendar; Templates move inside Start a project. Fix: two views with List the default (an older ?view=timeline or ?view=templates link lands on the List; ?view=board is now explicit in links); the Start a project dialog carries the Templates list, Start from template and Save as template; the Timeline component and its model are removed. The SCAN-1420 probe no longer asks the Projects page for a Timeline. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-simplify-2026-12-01.mjs SCAN-1438",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

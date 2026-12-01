@@ -23,7 +23,6 @@ const PROBES = {
     const actions = read(`${S}/calendar/project-deal-actions.ts`)
     if (!/export async function setProjectSchedule/.test(actions)) f.push('no way to save the days and status')
     if (!/event: 'plan.owner'/.test(actions)) f.push('a new owner hears nothing')
-    if (!/'timeline'/.test(read('lib/calendar/plans-place.ts')) || !read(`${S}/plans/plans-timeline.tsx`)) f.push('the Projects page has no Timeline')
     if (!read('lib/calendar/project-bars.ts') || !/SuiteProjectBar|ProjectBar/.test(read('components/calendar-suite/suite-week.tsx'))) f.push('projects do not draw on the calendar')
     return f
   },
