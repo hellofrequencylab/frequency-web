@@ -27,10 +27,10 @@ import { clientIp, isMarked, markFor, rateLimitOk } from '@/lib/rate-limit'
 
 /** The hidden link every event page carries. `_` never begins an event slug (slugs are a-z, 0-9 and -). */
 export const TRAP_PATH = '/events/_all'
-export const TRAP_TTL_SECONDS = 60 * 60 * 24
+const TRAP_TTL_SECONDS = 60 * 60 * 24
 
 /** Generic scraping tools that announce themselves. Refused on event pages, not on feeds (see header). */
-export const SCRAPER_TOOLS = [
+const SCRAPER_TOOLS = [
   'python-requests',
   'python-urllib',
   'python-httpx',
@@ -83,7 +83,7 @@ export const KNOWN_CRAWLERS = [
   'CCBot',
 ] as const
 
-export type EventSurface = 'page' | 'feed' | 'trap'
+type EventSurface = 'page' | 'feed' | 'trap'
 
 /**
  * Which event surface does this path name, if any? Pages: the events listing and each event, the events
@@ -111,9 +111,9 @@ function matchesAny(ua: string, list: readonly string[]): boolean {
 }
 
 export const isKnownCrawler = (ua: string) => matchesAny(ua, KNOWN_CRAWLERS)
-export const isScraperTool = (ua: string) => matchesAny(ua, SCRAPER_TOOLS) && !isKnownCrawler(ua)
+const isScraperTool = (ua: string) => matchesAny(ua, SCRAPER_TOOLS) && !isKnownCrawler(ua)
 
-export type GuardVerdict = { kind: 'refuse'; reason: 'scraper-tool' | 'trapped' } | { kind: 'slow-down' }
+type GuardVerdict = { kind: 'refuse'; reason: 'scraper-tool' | 'trapped' } | { kind: 'slow-down' }
 
 /** The user-agent layer alone: pure, no network. `null` means the request goes on to the trap and windows. */
 export function userAgentVerdict(surface: EventSurface, userAgent: string | null): GuardVerdict | null {
@@ -121,7 +121,7 @@ export function userAgentVerdict(surface: EventSurface, userAgent: string | null
   return isScraperTool(userAgent ?? '') ? { kind: 'refuse', reason: 'scraper-tool' } : null
 }
 
-export type Asker = 'member' | 'crawler' | 'anonymous'
+type Asker = 'member' | 'crawler' | 'anonymous'
 
 /** The rate windows for one request, by who is asking. Each pair is [limit, window]. */
 export function rateWindows(
