@@ -80,3 +80,16 @@ describe('notifyTrialEnding', () => {
     expect(email.enqueueEmail).not.toHaveBeenCalled()
   })
 })
+
+describe('trialAmountLabel (EMAIL-095)', () => {
+  it('sums the items and names the interval', async () => {
+    const { trialAmountLabel } = await import('./trial-ending-notify')
+    const sub = { items: { data: [{ quantity: 1, price: { unit_amount: 4900, recurring: { interval: 'month' } } }] } }
+    expect(trialAmountLabel(sub as never)).toBe('$49 a month')
+  })
+  it('names no amount when a price is unreadable', async () => {
+    const { trialAmountLabel } = await import('./trial-ending-notify')
+    expect(trialAmountLabel({ items: { data: [{ price: {} }] } } as never)).toBeNull()
+    expect(trialAmountLabel({ items: { data: [] } } as never)).toBeNull()
+  })
+})
