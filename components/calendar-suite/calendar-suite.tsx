@@ -63,6 +63,9 @@ const subscribeNarrow = (onChange: () => void) => {
 }
 const readNarrow = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches
 const serverNarrow = () => false
+const noSubscribe = () => () => {}
+const readLinkAsksView = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('view')
+const serverLinkAsksView = () => true
 
 export interface CalendarSuiteProps {
   slug: string
@@ -183,7 +186,12 @@ export function CalendarSuite(props: CalendarSuiteProps) {
   const todayYm = todayKey.slice(0, 7)
   const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, serverNarrow)
   const [chosen, setChosen] = useState<SuiteView | null>(() => (props.initialView ? resolveSuiteView(props.initialView, null, false) : null))
-  const view: SuiteView = chosen ?? resolveSuiteView(null, null, narrow)
+  // A PHONE OPENS ON AGENDA (owner 2026-12-01: the month grid squeezed every name to a few letters).
+  // The view remembered from a desk (the cookie) does not follow a person onto a phone; only a link that
+  // asks for a view (?view=) or a tap on Month or Week this visit does.
+  const linkAsksView = useSyncExternalStore(noSubscribe, readLinkAsksView, serverLinkAsksView)
+  const [tapped, setTapped] = useState(false)
+  const view: SuiteView = narrow && !linkAsksView && !tapped ? 'agenda' : (chosen ?? resolveSuiteView(null, null, narrow))
   const [cursor, setCursor] = useState(openYm === todayYm ? todayKey : `${openYm}-01`)
   const [hidden, setHidden] = useState<Partial<Record<PlannerLayer, boolean>>>({})
   const [pickedSel, setSel] = useState<SuiteSelection>(() => (props.initialPlanId ? { kind: 'plan', id: props.initialPlanId } : null))
@@ -241,6 +249,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
   const chooseView = useCallback(
     (next: SuiteView) => {
       setChosen(next)
+      setTapped(true)
       try {
         document.cookie = `${calendarViewCookieName(slug)}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`
       } catch {

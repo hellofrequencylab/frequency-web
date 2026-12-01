@@ -15,7 +15,6 @@ import { SpaceEventsManager, type ManagedEvent } from './space-events-manager'
 import { SharedPlansPanel } from './shared-plans-panel'
 import { CalendarDoors, type CalendarDoor, type CalendarDoorKey } from './calendar-doors'
 import { SpaceTodosPanel } from './space-todos-panel'
-import { CalendarPlansPanel } from './calendar-plans-panel'
 import { EventShareApprovals } from '@/components/events/event-share-approvals'
 import { listIncomingShareRequestsForSpace } from '@/lib/events/event-share'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
@@ -36,8 +35,8 @@ import { loadPublicCalendar } from '../../(profile)/calendar/public-calendar'
 // ONLY A CALENDAR (SCAN-1397, ADR-1994 "four places"). The four-tab desk under it left: To-dos are on
 // Today and Plans at the Plans place once those land (SCAN-1399, SCAN-1403); until then, and for
 // Shared with you and Manage events for good, each is one door on the line under the calendar that
-// opens its panel in a side drawer (calendar-doors.tsx). A `?plan=` link opens the Plans drawer on
-// that Plan, as the desk's Plans tab did.
+// opens its panel in a side drawer (calendar-doors.tsx). Plans left this line for the Plans place
+// (2026-12-01); a `?plan=` link opens the calendar's own Plan sheet.
 
 export const metadata = { title: 'Calendar' }
 
@@ -52,13 +51,12 @@ export default async function SpaceCalendarConsolePage({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
   // An old desk link (`?desk=todos` and the rest) opens that door's drawer; a `?plan=` link opens Plans.
+  // A `?plan=` link opens that Plan in the calendar's own Plan sheet and nothing else (owner 2026-12-01:
+  // two drawers stacked on one Plan). Plans live at the Plans place, Templates on its Templates view, and
+  // the private team feed in the calendar's settings, so the old Plans drawer is gone from this line.
   const askedDesk = firstOf(query.desk)
   const initialDoor: CalendarDoorKey | null =
-    askedDesk === 'todos' || askedDesk === 'plans' || askedDesk === 'shared' || askedDesk === 'events'
-      ? askedDesk
-      : firstOf(query.plan)
-        ? 'plans'
-        : null
+    askedDesk === 'todos' || askedDesk === 'shared' || askedDesk === 'events' ? askedDesk : null
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -118,7 +116,6 @@ export default async function SpaceCalendarConsolePage({
   const incomingShares = loaded?.incomingShares ?? []
   const sharedPlans = loaded?.sharedPlans ?? []
   const sharedCount = coHostRequests.length + (canManage ? incomingShares.length + sharedPlans.length : 0)
-  const plans = loaded?.plans ?? []
   const doors: CalendarDoor[] = [
     ...(canManage
       ? [
@@ -128,21 +125,8 @@ export default async function SpaceCalendarConsolePage({
             count: todos.filter((t) => t.status === 'open').length,
             body: <SpaceTodosPanel slug={space.slug} tasks={todos} viewerId={viewerProfileId} />,
           },
-          {
-            key: 'plans' as const,
-            label: 'Plans',
-            count: plans.length,
-            body: (
-              <CalendarPlansPanel
-                slug={space.slug}
-                spaceId={space.id}
-                plans={plans}
-                playbooks={loaded?.playbooks ?? []}
-                pencilByPlan={loaded?.pencilByPlan ?? {}}
-                initialPlanId={firstOf(query.plan)}
-              />
-            ),
-          },
+          // A link to the Plans place, never a drawer: a Plan opens in the calendar's own Plan sheet.
+          { key: 'plans' as const, label: 'Plans', count: (loaded?.plans ?? []).length, href: `/spaces/${space.slug}/settings/plans` },
         ]
       : []),
     ...(sharedCount || initialDoor === 'shared'

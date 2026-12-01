@@ -6,6 +6,8 @@ import { DayNotesField } from '@/app/(main)/spaces/[slug]/settings/calendar/day-
 import { CalendarSyncSoon } from '@/app/(main)/spaces/[slug]/settings/calendar/calendar-sync-soon'
 import { SkyMarkersField } from '@/app/(main)/spaces/[slug]/settings/calendar/sky-markers-field'
 import { SpaceTimeZoneField } from '@/app/(main)/spaces/[slug]/settings/calendar/space-time-zone-field'
+import { rotatePrivateCalendarFeed } from '@/app/(main)/spaces/[slug]/settings/calendar/plan-actions'
+import { isError } from '@/lib/action-result'
 import type { DayNote } from '@/lib/calendar/day-notes'
 import { SuiteSheet } from './suite-sheet'
 
@@ -66,6 +68,17 @@ export function SuiteSettings({
     }
     await copy(url, 'Private team feed copied. Keep it to your team.')
   }
+  // A new team link retires the old one, for when it has leaked (it moved here from the old Plans drawer).
+  const rotateTeam = async () => {
+    setBusy(true)
+    const res = await rotatePrivateCalendarFeed(slug)
+    setBusy(false)
+    if (isError(res)) {
+      say(res.error, 'danger')
+      return
+    }
+    await copy(`${window.location.origin}/calendar/private/${res.data.token}`, 'New team feed copied. The old link no longer works.')
+  }
 
   return (
     <SuiteSheet title="Calendar settings" line="How this calendar reads and where it goes" onClose={onClose}>
@@ -91,6 +104,11 @@ export function SuiteSettings({
             {canEdit ? (
               <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={copyTeam}>
                 Copy team feed
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={rotateTeam}>
+                New team link
               </Button>
             ) : null}
           </div>

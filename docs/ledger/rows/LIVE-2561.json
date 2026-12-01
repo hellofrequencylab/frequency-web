@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2561",
+  "title": "A member profile shows the whole photo over the banner, a Frequency wordmark banner when there is none, and a Change banner door for the owner",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/profile/profile-body.tsx",
+    "ref": "Owner report 2026-11-28 (project thread: Fix profile banner and add default)"
+  },
+  "detail": "Owner report 2026-11-28: on a live profile the top of the member's photo was hidden under the header banner. Cause: .mc-id-photo overlaps the cover with a negative margin, but a cover with a header overlay is position:relative (for its ::after) and painted over the static photo. A member with no banner got a random brand photo (fqPlaceholderArt), and the banner upload lived only in Settings, profile.\n\nDONE 2026-11-28: .mc-id-photo is position:relative with z-index 1. The cover ladder is the member's own photo, then the operator's /people image, then the Frequency wordmark (a CSS mask over SITE_BRAND.wordmark on the soft brand field). The owner sees Change banner (or Add a banner) on the cover, linking to /settings/profile#header-image.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/profile-banner-2026-11-28.mjs LIVE-2561",
+    "note": "Passes while the consequence in the title holds."
+  },
+  "closed": "2026-11-28",
+  "wave": "W7"
+}

@@ -3,7 +3,7 @@ const m = vi.hoisted(() => ({ actor: 'owner', permitted: true, consentId: 'grant
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/auth', () => ({ getMyProfileId: async () => m.actor }))
 vi.mock('@/lib/spaces/discovery-access', () => ({ authorizeDiscoveryEditor: async () => m.permitted ? { actor: m.actor, space: { id: 'space' } } : null }))
-vi.mock('@/lib/spaces/private-state', () => ({ loadSpaceDiscoveryConsent: async () => ({ available: true, consent: { version: 1, id: m.consentId, purpose: 'discovery_coaching', grantedBy: m.actor, grantedAt: '2026-10-01T00:00:00.000Z', expiresAt: '2026-12-01T00:00:00.000Z', revokedAt: m.revoked ? new Date().toISOString() : null } }) }))
+vi.mock('@/lib/spaces/private-state', () => ({ loadSpaceDiscoveryConsent: async () => ({ available: true, consent: { version: 1, id: m.consentId, purpose: 'discovery_coaching', grantedBy: m.actor, grantedAt: '2026-10-01T00:00:00.000Z', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), revokedAt: m.revoked ? new Date().toISOString() : null } }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (name: string) => {
   expect(name).toBe('space_discovery_connections'); m.reads++
   const filters: ((row: Record<string, unknown>) => boolean)[] = []

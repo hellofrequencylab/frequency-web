@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2623",
+  "title": "Website editor: dragging the hero heading no longer throws the rest of the hero around",
+  "lane": "live",
+  "priority": "P0",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-12-01",
+  "source": {
+    "file": "components/sites/editor/element-handles.ts",
+    "ref": "Owner report 2026-11-30 4:47 PM Pacific (\"Tried to drag the title and everything else got\" thrown around), reproduced in the owner's editor on danieltyack.com. Follows LIVE-2620."
+  },
+  "detail": "The Services hero fills the screen and draws its copy at the bottom. Opening the 12-column grid for a move stretched its rows over the whole height, so the heading jumped to the top and the line under it and the button spread down the page, both while dragging and after the drop. The editor now reads where the content sat before the first move (top, middle or bottom), packs the opened grid's rows there in the preview, and stores it with the section (elementAlign) so the public sheet draws the same. A heading's measured span also rounds up instead of down, so a line that fills its width does not wrap once it becomes a grid item.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2623.mjs",
+    "note": "Fails on main: the opened grid has no align-content, the editor never measures or stores where the rows sit, and spans round down. Passes once each is in place."
+  }
+}

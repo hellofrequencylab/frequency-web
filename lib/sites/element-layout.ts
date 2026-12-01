@@ -11,6 +11,12 @@
 // pure and free of editor code.
 
 export type ElementPlacement = { column: number; span: number; row: number; rowSpan?: number; height?: number }
+/**
+ * Where the opened grid's rows sit when the layout root is taller than its content (a hero that fills the screen and draws its
+ * copy at the bottom). Read from where the content sat before the first move, so opening the grid never lifts it (LIVE-2623).
+ */
+export type ElementAlign = 'start' | 'center' | 'end'
+export const cleanElementAlign = (value: unknown): ElementAlign | undefined => value === 'start' || value === 'center' || value === 'end' ? value : undefined
 
 /** A field name, optionally with a list index: `title`, `primaryLabel`, `rows.2`. Never starts with a digit, so it can't be a DOM path. */
 const ELEMENT_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,40}(?:\.\d{1,3})?$/
@@ -45,14 +51,14 @@ export function cleanElementPlacement(raw: unknown): ElementPlacement | null {
  * class so these rules beat the block's own sheet). Empty when the device has no named placement, so an untouched section
  * gains nothing.
  */
-export function namedPlacementCss(scope: string, placements: Record<string, unknown> | undefined): string {
+export function namedPlacementCss(scope: string, placements: Record<string, unknown> | undefined, align?: unknown): string {
   const entries = Object.entries(placements ?? {})
     .filter(([key]) => isElementName(key))
     .map(([key, raw]) => [key, cleanElementPlacement(raw)] as const)
     .filter((entry): entry is readonly [string, ElementPlacement] => entry[1] !== null)
   if (entries.length === 0) return ''
   const root = `${scope} [data-el-root]`
-  let css = `${root}{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;column-gap:${ELEMENT_GRID_COLUMN_GAP};row-gap:${ELEMENT_GRID_ROW_GAP};align-items:start}`
+  let css = `${root}{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;column-gap:${ELEMENT_GRID_COLUMN_GAP};row-gap:${ELEMENT_GRID_ROW_GAP};align-items:start;align-content:${cleanElementAlign(align) ?? 'start'}}`
   css += `${root} [data-el-group]:not([data-el] [data-el-group]){display:contents}`
   // The unplaced default stays at the root's own weight (LIVE-2620): a group's child written as `[data-el-group]>*` outranked
   // `[data-el="title"]`, so every placed element inside a copy column drew full width on its own row after the drop.
@@ -71,9 +77,11 @@ export function namedPlacementCss(scope: string, placements: Record<string, unkn
 }
 
 /** Named placements for a whole section, per device: desktop holds from 601 up, tablet and phone only where they were set. */
-export function sectionNamedPlacementCss(scope: string, layout: { desktop?: { placements?: Record<string, unknown> }; tablet?: { placements?: Record<string, unknown> }; phone?: { placements?: Record<string, unknown> } }): string {
-  const desktop = namedPlacementCss(scope, layout.desktop?.placements)
-  const tablet = namedPlacementCss(scope, layout.tablet?.placements)
-  const phone = namedPlacementCss(scope, layout.phone?.placements)
+type DevicePlacements = { placements?: Record<string, unknown>; elementAlign?: unknown }
+export function sectionNamedPlacementCss(scope: string, layout: { desktop?: DevicePlacements; tablet?: DevicePlacements; phone?: DevicePlacements }): string {
+  const base = layout.desktop?.elementAlign
+  const desktop = namedPlacementCss(scope, layout.desktop?.placements, base)
+  const tablet = namedPlacementCss(scope, layout.tablet?.placements, layout.tablet?.elementAlign ?? base)
+  const phone = namedPlacementCss(scope, layout.phone?.placements, layout.phone?.elementAlign ?? base)
   return `${desktop ? `@media(min-width:601px){${desktop}}` : ''}${tablet ? `@media(min-width:601px) and (max-width:1024px){${tablet}}` : ''}${phone ? `@media(max-width:600px){${phone}}` : ''}`
 }

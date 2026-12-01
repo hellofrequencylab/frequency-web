@@ -7,7 +7,7 @@
 // column or row, and resize by one column or eight pixels. Editor only: never imported by a public route.
 
 import { dragElementPlacement, measureElementPlacements, placeElementWithoutOverlap } from '@/lib/sites/editor/layout'
-import { ELEMENT_GRID_COLUMN_GAP, ELEMENT_GRID_ROW_GAP, isElementName, type ElementPlacement } from '@/lib/sites/element-layout'
+import { ELEMENT_GRID_COLUMN_GAP, ELEMENT_GRID_ROW_GAP, isElementName, type ElementAlign, type ElementPlacement } from '@/lib/sites/element-layout'
 
 type Placements = Record<string, ElementPlacement>
 
@@ -38,8 +38,10 @@ export interface ElementHandleOptions {
   placements: Placements
   /** A readable name for an element, from the block's field labels. */
   label: (name: string) => string
-  /** Writes the section's placements for the current device. */
-  onPlace: (placements: Placements) => void
+  /** Where the rows sit in a root taller than its content, once stored; read from the drawing until then. */
+  align?: ElementAlign
+  /** Writes the section's placements for the current device, with where the rows sit. */
+  onPlace: (placements: Placements, align: ElementAlign) => void
   /** Focus survives the re-render a write causes: the key of the handle to refocus, read and cleared by the caller. */
   focusKey: { current: string | null }
   sectionId: string
@@ -48,7 +50,7 @@ export interface ElementHandleOptions {
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Attaches handles to every named element of one layout root. Returns the cleanup. */
-export function attachElementHandles({ section, layoutRoot, placements, label, onPlace, focusKey, sectionId }: ElementHandleOptions): () => void {
+export function attachElementHandles({ section, layoutRoot, placements, align: storedAlign, label, onPlace: write, focusKey, sectionId }: ElementHandleOptions): () => void {
   const doc = layoutRoot.ownerDocument
   const view = doc.defaultView
   const elements = namedLayoutElements(layoutRoot)
@@ -58,7 +60,22 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
   if (view.getComputedStyle(layoutRoot).position === 'static') layoutRoot.style.position = 'relative'
   cleanup.push(() => { layoutRoot.style.position = originalPosition })
   const groups = openGroups(layoutRoot)
-  const rootStyle = { display: layoutRoot.style.display, columns: layoutRoot.style.gridTemplateColumns, columnGap: layoutRoot.style.columnGap, rowGap: layoutRoot.style.rowGap, alignItems: layoutRoot.style.alignItems }
+  const rootStyle = { display: layoutRoot.style.display, columns: layoutRoot.style.gridTemplateColumns, columnGap: layoutRoot.style.columnGap, rowGap: layoutRoot.style.rowGap, alignItems: layoutRoot.style.alignItems, alignContent: layoutRoot.style.alignContent }
+  // Where the content sits in a root taller than it (LIVE-2623): a full-screen hero draws its copy at the bottom, and opening the
+  // grid must not lift it to the top. Read once, from the drawing before any move, unless the section already stored it.
+  const measureAlign = (): ElementAlign => {
+    const style = view.getComputedStyle(layoutRoot), rect = layoutRoot.getBoundingClientRect()
+    const top = rect.top + (parseFloat(style.paddingTop) || 0), bottom = rect.bottom - (parseFloat(style.paddingBottom) || 0)
+    const boxes = elements.map((node) => node.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0)
+    if (!boxes.length) return 'start'
+    const above = Math.min(...boxes.map((r) => r.top)) - top, below = bottom - Math.max(...boxes.map((r) => r.bottom))
+    if (Math.max(above, below) < 24) return 'start'
+    if (above > below * 2) return 'end'
+    if (below > above * 2) return 'start'
+    return 'center'
+  }
+  const align: ElementAlign = storedAlign ?? measureAlign()
+  const onPlace = (next: Placements) => write(next, align)
   const groupStyles = groups.map((node) => ({ node, display: node.style.display }))
   const itemStyles = elements.map((node) => ({ node, column: node.style.gridColumn, row: node.style.gridRow }))
   const allControls: HTMLElement[] = []
@@ -66,11 +83,11 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
   /** Opens the grid with inline styles so a drag previews exactly what the public sheet will draw. */
   const openGrid = () => {
     layoutRoot.style.display = 'grid'; layoutRoot.style.gridTemplateColumns = 'repeat(12,minmax(0,1fr))'
-    layoutRoot.style.columnGap = ELEMENT_GRID_COLUMN_GAP; layoutRoot.style.rowGap = ELEMENT_GRID_ROW_GAP; layoutRoot.style.alignItems = 'start'
+    layoutRoot.style.columnGap = ELEMENT_GRID_COLUMN_GAP; layoutRoot.style.rowGap = ELEMENT_GRID_ROW_GAP; layoutRoot.style.alignItems = 'start'; layoutRoot.style.alignContent = align
     for (const node of groups) node.style.display = 'contents'
   }
   const restore = () => {
-    layoutRoot.style.display = rootStyle.display; layoutRoot.style.gridTemplateColumns = rootStyle.columns; layoutRoot.style.columnGap = rootStyle.columnGap; layoutRoot.style.rowGap = rootStyle.rowGap; layoutRoot.style.alignItems = rootStyle.alignItems
+    layoutRoot.style.display = rootStyle.display; layoutRoot.style.gridTemplateColumns = rootStyle.columns; layoutRoot.style.columnGap = rootStyle.columnGap; layoutRoot.style.rowGap = rootStyle.rowGap; layoutRoot.style.alignItems = rootStyle.alignItems; layoutRoot.style.alignContent = rootStyle.alignContent
     for (const { node, display } of groupStyles) node.style.display = display
     for (const { node, column, row } of itemStyles) { node.style.gridColumn = column; node.style.gridRow = row }
   }

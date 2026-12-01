@@ -1,4 +1,5 @@
 import { avatarSrc, readAvatarFocus } from '@/lib/images/avatar-focus'
+import { SITE_BRAND } from '@/lib/theme/brand-assets'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
 import { MembersBody, SerifTail } from '@/components/frequency/members/shared/members-body'
@@ -16,6 +17,12 @@ import { MembersBody, SerifTail } from '@/components/frequency/members/shared/me
 //   four numbers   real counts only (see the page for what each one reads)
 //   columns        Story · Posts · Circles · Practice tabs (?tab=, server-rendered)  |  what they run,
 //                  standing, achievements, awards, the Crew card
+
+const wordmarkMask: React.CSSProperties = (() => {
+  const { src, width, height } = SITE_BRAND.wordmark
+  const url = `url(${JSON.stringify(src)})`
+  return { WebkitMaskImage: url, maskImage: url, aspectRatio: `${width} / ${height}` }
+})()
 
 interface ProfileStat {
   value: string
@@ -48,7 +55,10 @@ export function ProfileBody({
   notice: React.ReactNode
   /** The header photo and the owner's focal point (an object-position value). */
   /** `overlay` / `overlayColor`: the member's own Header overlay choice (Settings, profile; LIVE-2364). */
-  cover: { image: string; focus?: string | null; overlay?: 'none' | 'shadow' | 'fade'; overlayColor?: string | null }
+  /** `image: null` means the member has no banner of their own: the Frequency wordmark banner shows instead.
+   *  `editHref`: the owner's "Change banner" door (Settings, profile), drawn on the cover.
+   *  `ownBanner`: the image is the member's own upload (not the operator's /people image), so the door says Change. */
+  cover: { image: string | null; focus?: string | null; overlay?: 'none' | 'shadow' | 'fade'; overlayColor?: string | null; editHref?: string | null; ownBanner?: boolean }
   avatar: React.ReactNode
   metaLine: React.ReactNode
   name: string
@@ -68,17 +78,33 @@ export function ProfileBody({
   return (
     <MembersBody>
       {notice}
-      <div
-        className="ph mc-cover"
-        data-overlay={cover.overlay && cover.overlay !== 'none' ? cover.overlay : undefined}
-        style={{
-          backgroundImage: `url(${JSON.stringify(cover.image)})`,
-          backgroundPosition: cover.focus ?? undefined,
-          // A strict hex only (readProfileOverlayColor guards it); the CSS falls back to the token.
-          ...(cover.overlayColor ? ({ '--mc-overlay': cover.overlayColor } as React.CSSProperties) : {}),
-        }}
-        aria-hidden
-      />
+      <div className="mc-cover-wrap">
+        {cover.image ? (
+          <div
+            className="ph mc-cover"
+            data-overlay={cover.overlay && cover.overlay !== 'none' ? cover.overlay : undefined}
+            style={{
+              backgroundImage: `url(${JSON.stringify(cover.image)})`,
+              backgroundPosition: cover.focus ?? undefined,
+              // A strict hex only (readProfileOverlayColor guards it); the CSS falls back to the token.
+              ...(cover.overlayColor ? ({ '--mc-overlay': cover.overlayColor } as React.CSSProperties) : {}),
+            }}
+            aria-hidden
+          />
+        ) : (
+          // THE DEFAULT BANNER: no member photo, so the Frequency wordmark on the brand's soft field.
+          // The mark is a CSS mask over SITE_BRAND's wordmark file, tinted by a token (no raster colour).
+          <div className="mc-cover mc-cover-brand" data-cover="default" aria-hidden>
+            <span className="mc-cover-mark" style={wordmarkMask} />
+          </div>
+        )}
+        {cover.editHref && (
+          <Link className="btn mc-cover-edit" href={cover.editHref}>
+            <FqIcon name="edit" />
+            {cover.ownBanner ? 'Change banner' : 'Add a banner'}
+          </Link>
+        )}
+      </div>
       <section className="mc-identity" aria-label="Profile">
         <div className="mc-id-photo">{avatar}</div>
         <div className="stack mc-id-text">
