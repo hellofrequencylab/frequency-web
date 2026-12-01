@@ -32,12 +32,8 @@ export function hostSpaceId(plan: PlannerPlan): string | null {
 }
 
 /** True when the Show tiles allow this item to draw. */
-export function isItemVisible(data: PlannerData, item: PlannerItem, ownSpaceId: string): boolean {
-  const hidden = data.hidden ?? {}
-  if (item.from) return !hidden.shared
-  if (hidden[KINDS[item.kind].layer]) return false
-  if (hidden.shared && (item.shared || isShared(data.plans.find((p) => p.id === item.plan), ownSpaceId))) return false
-  return true
+export function isItemVisible(data: PlannerData, item: PlannerItem): boolean {
+  return !data.hidden?.[KINDS[item.kind].layer]
 }
 
 /** Items first when they own the day (all day or a band), then by start time. Stable. */
@@ -53,10 +49,9 @@ function compareWithinDay(a: PlannerItem, b: PlannerItem): number {
 export function dayItems(
   data: PlannerData,
   key: string,
-  ownSpaceId: string,
 ): { items: PlannerItem[]; todos: PlannerTask[] } {
   const items = data.items
-    .filter((it) => isItemVisible(data, it, ownSpaceId) && spansDay(it, key))
+    .filter((it) => isItemVisible(data, it) && spansDay(it, key))
     .sort(compareWithinDay)
   const todos = data.hidden?.todos ? [] : data.tasks.filter((t) => t.due === key)
   return { items, todos }

@@ -115,7 +115,7 @@ describe('Quick add', () => {
     mount(<SuiteQuick day="2026-10-30" startMin={1140} x={900} y={700} box={{ width: 1000, height: 800 }} onAdd={add} onMore={more} onClose={() => {}} />)
     expect(host.textContent).toContain('Fri, Oct 30, 7 PM')
     expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qx')).toBe('652px')
-    expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qy')).toBe('542px')
+    expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qy')).toBe('502px')
     const add_ = byText('button', 'Add') as HTMLButtonElement
     expect(add_.disabled).toBe(true)
     type(q('input') as HTMLInputElement, 'Order mats')
@@ -124,6 +124,20 @@ describe('Quick add', () => {
     expect(add).toHaveBeenCalledWith({ kind: 'todo', title: 'Order mats', day: '2026-10-30', startMin: 1140 })
     click(byText('button', 'More dates and a playbook'))
     expect(more).toHaveBeenCalledWith('Order mats')
+  })
+  it('offers Pencil, Busy and To-do, and Busy saves a block or closes the whole day (SCAN-1454)', async () => {
+    const add = vi.fn(async () => null)
+    mount(<SuiteQuick day="2026-10-30" startMin={600} x={10} y={10} box={{ width: 1000, height: 800 }} onAdd={add} onMore={() => {}} onClose={() => {}} />)
+    expect(host.textContent).not.toContain('Unavailable')
+    expect(host.textContent).not.toContain('Private')
+    type(q('input') as HTMLInputElement, 'Dentist')
+    click(byText('button', 'Busy'))
+    await act(async () => void (byText('button', 'Add') as HTMLButtonElement).click())
+    expect(add).toHaveBeenLastCalledWith({ kind: 'private', title: 'Dentist', day: '2026-10-30', startMin: 600 })
+    const whole = [...host.querySelectorAll('input[type="checkbox"]')][0] as HTMLInputElement
+    click(whole)
+    await act(async () => void (byText('button', 'Add') as HTMLButtonElement).click())
+    expect(add).toHaveBeenLastCalledWith({ kind: 'unavailable', title: 'Dentist', day: '2026-10-30', startMin: 600 })
   })
 })
 

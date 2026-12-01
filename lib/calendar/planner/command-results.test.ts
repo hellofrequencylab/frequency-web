@@ -25,7 +25,7 @@ describe('commandRows', () => {
     const rows = commandRows({ query: 'supper', create: null, views, plans, items })
     expect(rows.map((r) => [r.type, r.meta])).toEqual([
       ['plan', 'Plan · Pencil'],
-      ['item', 'Planning · Fri, Oct 23'],
+      ['item', 'Pencil · Fri, Oct 23'],
     ])
   })
   it('names a published Plan Published, and filters views by what was typed', () => {
