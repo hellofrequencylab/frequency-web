@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { getSpacePlan, listPlansSharedWith, listSharedPlanIds } from '@/lib/calendar/plans-store'
 import { listPlanMemberIds, setPlanMember } from '@/lib/calendar/plan-members-store'
+import { notifyPlanMoment } from '@/lib/calendar/plan-notify'
 import { assigneeChoicesForPlan } from '@/lib/calendar/shared-tasks'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 
@@ -66,6 +67,8 @@ export async function setPlanCollaborator(slug: string, planId: string, rawProfi
   if (!plan) return fail('Only the team that runs this project can change who is on it.')
   const choice = (await assigneeChoicesForPlan(planId, editor.spaceId)).find((c) => c.value === rawProfileId)
   if (on && !choice) return fail('Pick someone on the team.')
+  // Already on it: a second press tells nobody again (SCAN-1416).
+  const wasOn = on ? (await listPlanMemberIds(planId)).includes(rawProfileId) : false
   if (!(await setPlanMember(planId, rawProfileId, on === true, editor.profileId))) return fail('That could not be saved. Try again in a moment.')
   const name = choice?.label ?? 'A past teammate'
   await recordPlanActivity({
@@ -75,6 +78,8 @@ export async function setPlanCollaborator(slug: string, planId: string, rawProfi
     kind: 'field',
     summary: on ? `Added ${name} to the project` : `Took ${name} off the project`,
   })
+  // The person put on the project hears about it, with a link that opens it (SCAN-1416).
+  if (on && !wasOn) await notifyPlanMoment({ event: 'plan.member', planId, planTitle: plan.title, hostSpaceId: editor.spaceId, actorProfileId: editor.profileId, memberProfileId: rawProfileId })
   revalidatePath(`/spaces/${slug}/settings/plans`)
   return ok()
 }
