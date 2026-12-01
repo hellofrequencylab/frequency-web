@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1457",
+  "title": "A Pencil about to end rides the morning digest instead of a notice of its own",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/hold-lapse.ts",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Build them all\" (Pencil warnings moved into the digest); owner ruling 2026-12-01 19:48Z: tags and hand-overs at once, everything else in a morning digest."
+  },
+  "detail": "FOUND 2026-12-01: the hourly hold sweep pushed \"Pencil ends tomorrow\" at once (plan.hold_warning), against the ruling that only tags and hand-overs arrive at once. Today's Decide section already lists a Pencil ending within the week, and the morning digest carries Decide. Fix: while TODAY_DIGEST_ENABLED is on, the sweep sends no warning of its own (holdMove reads the switch), the same way the overdue to-do push already stands down. With the switch off nothing changes. Kept at once on purpose: the release notice (plan.hold_released), because it reports dates leaving the calendar and a released project no longer appears in Decide. docs/RUNBOOKS.md \"Morning digest\" updated. No SQL. The switch itself stays the owner's flip.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1457",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
