@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1421",
+  "title": "One board for everything: deals sit on the one project board in the column their own stage matches, with no second Deals board",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 (card \"One board for everything\", after \"Brodangle\" on the Projects page). ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: after SCAN-1413 the Projects page still drew deal projects as a second board under All (Not started, Setup, Launch, Running, Done) below the project board. Fix: a deal project takes the project board column its own stage matches (Setup is Planning, Launch and Running are Production, Done is the last column; adapters.ts CLIENT_BOARD_STAGE), its card reads \"Deal · Launch\", a deal with no project leads the one board as Not started, and the client board (buildClientBoard, splitClientCards, boardFor) is gone. The deal's own stage stays in the drawer.\n\nOne board holds every project.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1421",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
