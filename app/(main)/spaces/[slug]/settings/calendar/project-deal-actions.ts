@@ -111,7 +111,7 @@ export async function setProjectOwner(slug: string, planId: string, rawProfileId
 }
 
 /** The project's start day, due day and the owner's status (owner 2026-12-01: On track, At risk, Blocked
- *  or Done, plus an automatic Overdue that is never stored; SCAN-1414). Empty clears a day. */
+ *  or Done, plus an automatic Overdue that is never stored; SCAN-1417). Empty clears a day. */
 export async function setProjectSchedule(
   slug: string,
   planId: string,

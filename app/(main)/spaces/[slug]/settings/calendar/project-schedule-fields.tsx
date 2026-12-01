@@ -10,7 +10,7 @@ import { isProjectOverdue, PROJECT_STATUSES, PROJECT_STATUS_LABELS, projectStatu
 import { setProjectSchedule } from './project-deal-actions'
 
 // A PROJECT'S DAYS AND STATUS, IN THE DRAWER (owner 2026-12-01: the owner picks On track, At risk, Blocked
-// or Done, plus an automatic Overdue flag; SCAN-1414). Start, Due and Status save on change; a refusal
+// or Done, plus an automatic Overdue flag; SCAN-1417). Start, Due and Status save on change; a refusal
 // puts the field back. Overdue is never picked: it shows when the due day has passed and it is not Done.
 
 export function ProjectScheduleFields({

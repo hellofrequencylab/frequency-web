@@ -92,7 +92,7 @@ export interface SpacePlan {
   /** The day a Pencil hold lapses (yyyy-mm-dd), or null when the Plan holds nothing. Optional so a
    *  Plan built before the calendar suite migration still satisfies the type. */
   holdUntil?: string | null
-  /** The project's start and due days (YYYY-MM-DD) and the owner's status (SCAN-1414). Optional so a
+  /** The project's start and due days (YYYY-MM-DD) and the owner's status (SCAN-1417). Optional so a
    *  Plan built by hand elsewhere still fits; Overdue is derived (lib/calendar/project-status.ts). */
   startOn?: string | null
   dueOn?: string | null
