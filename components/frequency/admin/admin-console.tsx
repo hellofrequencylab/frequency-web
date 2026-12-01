@@ -51,14 +51,13 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 }
 
 /** THE FOUR PLACES, AT THE TOP OF THE ADMIN MENU (owner 2026-11-30: "The main Frequency console should have a
- *  full calendar + project management"; ADR-1994). The platform's own Today, Calendar, Plans and Deals, in the
- *  order every Space console lists them, above the Studio worlds. Calendar and Plans draw the Frequency root
- *  Space's pages; Deals is the platform pipeline. Staff only: each page re-gates (requireAdmin('admin')). */
+ *  full calendar + project management"; ADR-1994). The platform's own Today, Calendar and Projects, in the order
+ *  every Space console lists them, above the Studio worlds. Calendar and Projects draw the Frequency root
+ *  Space's pages; deals live inside Projects (owner 2026-12-01: "Deals are just a thing you can do with Projects"). Staff only: each page re-gates (requireAdmin('admin')). */
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
   { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'program' },
-  { key: 'deals', label: 'Deals', href: '/admin/crm/pipeline', icon: 'goal' },
 ]
 
 /** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and

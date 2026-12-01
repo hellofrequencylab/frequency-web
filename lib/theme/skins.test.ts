@@ -64,10 +64,11 @@ describe('skin CSS contract (every skin id has its [data-skin] blocks)', () => {
 // that separation, so a later cleanup cannot quietly turn "not offered" into "not there".
 // ─────────────────────────────────────────────────────────────────────────────
 describe('skin selectability is separate from skin existence', () => {
-  it('offers midnight to members under DAWN (owner, 2026-10-13, ADR-1737)', () => {
+  it('keeps midnight registered but out of members\' hands (owner, 2026-12-01)', () => {
     expect(SKINS.some((s) => s.id === 'midnight')).toBe(true)
     expect(resolveSkin('midnight', 'dawn')).toBe('midnight') // a stored value still resolves
-    expect(SKINS.find((s) => s.id === 'midnight')?.selectable).toBe(true)
+    expect(SKINS.find((s) => s.id === 'midnight')?.selectable).toBe(false)
+    expect(SELECTABLE_SKINS.some((s) => s.id === 'midnight')).toBe(false)
   })
 
   it('never applies a skin under a design it was not authored for', () => {

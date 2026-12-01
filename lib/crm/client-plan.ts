@@ -221,3 +221,30 @@ export async function openClientPlanForDeal(input: {
     return { error: 'The Client Plan could not be started. Try again.' }
   }
 }
+
+/**
+ * DEALS ARE PROJECTS (owner 2026-12-01: "Deals are just a thing you can do with Projects"). Which of a
+ * Space's live projects carry a deal, as project id to deal id. The Projects page uses it to show a deal
+ * once, on its project, and to open a deal link on its project. Keyed by the Space id the page's own gate
+ * resolved. FAIL-SAFE: an error logs one line and reads as "no project has a deal".
+ */
+export async function dealIdsByPlan(spaceId: string): Promise<Record<string, string>> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('space_plans')
+      .select('id, deal_id')
+      .eq('space_id', spaceId)
+      .is('archived_at', null)
+      .not('deal_id', 'is', null)
+    if (error) {
+      failed('plan_deals', spaceId, error)
+      return {}
+    }
+    const out: Record<string, string> = {}
+    for (const r of data ?? []) if (r.deal_id) out[r.id] = r.deal_id
+    return out
+  } catch (err) {
+    failed('plan_deals', spaceId, err)
+    return {}
+  }
+}

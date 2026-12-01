@@ -1,7 +1,7 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 import { type GenerationId, DEFAULT_GENERATION } from '../generations'
-import { type SkinId, resolveSkin } from '../skins'
+import { type SkinId, DEFAULT_SKIN, SELECTABLE_SKINS, resolveSkin } from '../skins'
 import { type OccasionId } from '../occasions'
 import { THEME_COOKIE, parseThemeCookie } from '../cookie'
 
@@ -54,7 +54,14 @@ export async function resolveTheme(_input?: {
   // A design that overrides everything (Frequency, ADR-1737): no Space skin, no Space or community
   // generation, no occasion. Only the member's own skin survives, and only if it is authored for this
   // design (resolveSkin checks SkinDef.designs). `balanced` is the generation with no overrides.
-  return { skin: resolveSkin(cookie.skin ?? null), generation: DEFAULT_GENERATION, occasion: 'none' }
+  // A skin a member can no longer pick (Nocturne, withdrawn 2026-12-01) falls back to the default, so a
+  // cookie written before the withdrawal does not keep a look nobody can choose or leave.
+  const skin = resolveSkin(cookie.skin ?? null)
+  return {
+    skin: SELECTABLE_SKINS.some((s) => s.id === skin) ? skin : DEFAULT_SKIN,
+    generation: DEFAULT_GENERATION,
+    occasion: 'none',
+  }
 }
 
 /** Read + validate the `fxtheme` cookie. Never throws (cookies() can throw out of scope). */

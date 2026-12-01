@@ -28,22 +28,19 @@ export const PLAN_KIND_FILTERS = [
   { key: 'all', label: 'All', targets: null },
   { key: 'events', label: 'Events', targets: ['event'] },
   { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
-  { key: 'clients', label: 'Clients', targets: ['client'] },
+  { key: 'clients', label: 'Deals', targets: ['client'] },
   { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']
 
-/** The Deals chip (SCAN-1410, ADR-2001): deals are a kind of project, but they are crm_deals rows, not
- *  Plans, so the chip sits after the Plan kinds and keeps no Plan. Shown only where the Space runs CRM. */
-export const DEALS_CHIP = { key: 'deals', label: 'Deals' } as const
+/** Every chip the Projects page can keep. Deals are a kind of project (owner 2026-12-01: "Deals are just a
+ *  thing you can do with Projects"), so there is no chip outside the Plan kinds any more. */
+export type ProjectsChip = PlanKindFilter
 
-/** Every chip the Projects page can keep: a Plan kind, or Deals. */
-export type ProjectsChip = PlanKindFilter | typeof DEALS_CHIP.key
-
-/** The chip a link asked for, Deals included, else All. */
+/** The chip a link asked for, else All. An older link's `?kind=deals` lands on the Deals kind. */
 export function projectsChip(raw: string | null | undefined): ProjectsChip {
-  return raw === DEALS_CHIP.key ? DEALS_CHIP.key : planKindFilter(raw)
+  return raw === 'deals' ? 'clients' : planKindFilter(raw)
 }
 
 /** The chip a link asked for, else All. */

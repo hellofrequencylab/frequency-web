@@ -4,14 +4,20 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { buildBoard } from '@/lib/calendar/planner/board'
 import type { PlannerData } from '@/lib/calendar/planner/types'
-import { buildDealColumns, type ProjectDeal } from '@/lib/crm/project-deals'
+import type { ProjectDeal } from '@/lib/crm/project-deals'
 
-// SCAN-1410 (ADR-2001): deals are projects too. Where the Space runs CRM, the Projects page shows a Deals
-// chip and a Deals board under All, and a deal opens in the side drawer by `?deal=`. Without CRM there is
-// no Deals chip.
+// DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can do
+// with Projects"; ADR-2001). Deals is a kind of project, not a separate board: a deal with a project shows
+// once, as that project; a deal without one waits in Not started on the Deals board, and opening it starts
+// its project and opens it.
 
 const nav = vi.hoisted(() => ({ search: '', push: vi.fn(), refresh: vi.fn() }))
-const writes = vi.hoisted(() => ({ toggle: vi.fn(async () => ({ data: undefined })), update: vi.fn(async () => ({ data: undefined })), move: vi.fn(async () => ({ data: undefined })) }))
+const writes = vi.hoisted(() => ({
+  toggle: vi.fn(async () => ({ data: undefined })),
+  update: vi.fn(async () => ({ data: undefined })),
+  move: vi.fn(async () => ({ data: undefined })),
+  start: vi.fn(async () => ({ data: { planId: 'p-d1', title: 'Wellness retreat booking', href: '', created: true, framework: null, todosAdded: 0 } })),
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   useSearchParams: () => new URLSearchParams(nav.search),
@@ -22,7 +28,7 @@ vi.mock('../calendar/plan-actions', () => ({
   startPlanFromPlaybook: vi.fn(async () => ({ data: { id: 'from-book' } })),
 }))
 vi.mock('../calendar/plan-drawer', () => ({ PlanDrawer: () => null }))
-vi.mock('../../crm/deal-actions', () => ({ updateSpaceDeal: writes.update, toggleSpaceDealTask: writes.toggle }))
+vi.mock('../../crm/deal-actions', () => ({ updateSpaceDeal: writes.update, toggleSpaceDealTask: writes.toggle, openSpaceClientPlan: writes.start }))
 vi.mock('../../crm/stage-actions', () => ({ moveSpaceDeal: writes.move }))
 
 import { PlansPlace } from './plans-place'
@@ -42,7 +48,7 @@ const stages = [
   { id: 'lead', name: 'Lead', sort_order: 1, kind: 'open' as const },
   { id: 'talk', name: 'Talking', sort_order: 2, kind: 'open' as const },
 ]
-const deals = { columns: buildDealColumns(stages, [deal], new Date('2026-12-01T00:00:00Z')), stages, readOnly: false }
+const deals = { list: [deal], stages, readOnly: false, dealByPlan: {} as Record<string, string> }
 
 let host: HTMLDivElement
 let root: Root
@@ -59,7 +65,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function draw(withDeals = true) {
+function draw(withDeals: typeof deals | null = deals) {
   act(() =>
     root.render(
       <PlansPlace
@@ -70,7 +76,7 @@ function draw(withDeals = true) {
         pencilByPlan={{}}
         playbooks={[]}
         team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
-        deals={withDeals ? deals : null}
+        deals={withDeals}
       />,
     ),
   )
@@ -78,41 +84,50 @@ function draw(withDeals = true) {
 const chips = () => Array.from(host.querySelectorAll('[aria-label="Kind of project"] button')).map((b) => b.textContent)
 
 describe('deals on the Projects page', () => {
-  it('shows the Plans and, below them, the deals by stage under All', () => {
+  it('has no Deals tab of its own: Deals is one of the project kinds', () => {
     draw()
-    expect(chips()).toContain('Deals')
-    expect(host.querySelector('[aria-label="Projects by stage"]')).not.toBeNull()
-    const board = host.querySelector('[aria-label="Deals by stage"]')!
-    expect(board.querySelector('section[aria-label^="Talking"]')!.textContent).toContain('Wellness retreat booking')
-    expect(board.textContent).toContain('0 of 1 to-dos done')
+    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep'])
+    draw(null)
+    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep'])
   })
 
-  it('keeps only the deals under the Deals chip', () => {
+  it('shows a deal with no project as Not started on the Deals board under All', () => {
+    draw()
+    expect(host.querySelector('[aria-label="Projects by stage"]')).not.toBeNull()
+    const board = host.querySelector('[aria-label="Deals by stage"]')!
+    const loose = board.querySelector('section[aria-label^="Not started"]')!
+    expect(loose.textContent).toContain('Wellness retreat booking')
+    expect(loose.textContent).toContain('Talking')
+    expect(loose.textContent).toContain('0 of 1 to-dos done')
+  })
+
+  it('keeps only the deals under the Deals chip, and an older ?kind=deals link lands there', () => {
     nav.search = 'kind=deals'
     draw()
     expect(host.textContent).toContain('Wellness retreat booking')
     expect(host.textContent).not.toContain('Spring retreat')
   })
 
-  it('opens a deal in the side drawer by ?deal= and ticks a to-do in place', async () => {
-    const pushState = vi.spyOn(window.history, 'pushState')
+  it('starts the project when a deal with no project is opened, and opens it', async () => {
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Wellness retreat booking'))!
-    act(() => card.click())
-    expect(pushState).toHaveBeenCalledWith({ fqPlan: 'd1' }, '', '/spaces/meld/settings/plans?deal=d1')
-    nav.search = 'deal=d1'
-    draw()
-    const drawer = document.querySelector('[data-deal-drawer]')!
-    expect(drawer.textContent).toContain('Wellness retreat booking')
-    expect(drawer.textContent).toContain('Send the proposal')
-    expect(drawer.querySelector('a')!.getAttribute('href')).toBe('/spaces/meld/crm/deals/d1')
-    const box = drawer.querySelector('input[type="checkbox"]') as HTMLInputElement
-    await act(async () => box.click())
-    expect(writes.toggle).toHaveBeenCalledWith('meld', 't1', 'd1', true)
+    await act(async () => card.click())
+    expect(writes.start).toHaveBeenCalledWith('meld', 'd1')
+    expect(nav.push).toHaveBeenCalledWith('/spaces/meld/settings/plans?plan=p-d1', { scroll: false })
   })
 
-  it('shows no Deals chip where the Space has no CRM', () => {
-    draw(false)
-    expect(chips()).not.toContain('Deals')
+  it('shows a deal that has a project once, as that project, and opens the project for a deal link', () => {
+    nav.search = 'deal=d1'
+    draw({ ...deals, dealByPlan: { retreat: 'd1' } })
+    expect(host.querySelector('section[aria-label^="Not started"]')).toBeNull()
+    expect(document.querySelector('[data-deal-drawer]')).toBeNull()
+  })
+
+  it('opens a read-only deal in its own drawer, where the to-dos still show', () => {
+    nav.search = 'deal=d1'
+    draw({ ...deals, readOnly: true })
+    const drawer = document.querySelector('[data-deal-drawer]')!
+    expect(drawer.textContent).toContain('Send the proposal')
+    expect(drawer.textContent).not.toContain('Open as a project')
   })
 })
