@@ -10,8 +10,8 @@ import { emailButton, emailKicker } from '@/lib/email'
 import { palette } from '@/lib/theme/palette'
 import type { NeedsYouModel } from './needs-you-core'
 
-/** The sections the digest carries, in Today's order. Coming up stays on the page: the digest is today. */
-const DIGEST_SECTIONS = ['overdue', 'today', 'tagged', 'waiting', 'decide'] as const
+/** The sections the digest carries, in Today's order. Later stays on the page: the digest is today. */
+const DIGEST_SECTIONS = ['now', 'decide'] as const
 
 /** Rows shown per section before "and N more". */
 const ROWS_PER_SECTION = 5
@@ -57,7 +57,6 @@ export function digestLead(counts: NeedsYouModel['counts'], quietNotes: number):
   if (counts.today) parts.push(`${counts.today} due today`)
   if (counts.tagged) parts.push(plural(counts.tagged, 'tag', 'tags'))
   if (counts.decide) parts.push(`${counts.decide} to decide`)
-  if (counts.waiting) parts.push(`${counts.waiting} waiting on others`)
   if (quietNotes) parts.push(plural(quietNotes, 'new project note', 'new project notes'))
   if (!parts.length) return ''
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
