@@ -20,6 +20,7 @@ import { DangerDelete } from '@/components/admin/danger-delete'
 import { PRACTICE_RAIL } from './practice-rail-plan'
 import { PRACTICE_SUPPORT_COPY } from '@/lib/practices/support-language'
 import { useEntityRailRead } from './entity-rail-data'
+import { Button } from '@/components/ui/button'
 
 // In-place "Practice settings" (EMBEDDED-ADMIN.md / ADR-133) on /practices/[id]. The rail section header
 // is the single title. The main fields autosave and reflect live (RailAutosaveForm); the cover self-saves;
@@ -178,14 +179,16 @@ export function PracticeSettingsModule() {
                 className="min-w-0 flex-1 py-2 text-text"
               />
             </span>
-            <button
+            <Button
               type="button"
               onClick={handlePermalink}
               disabled={permaPending || !permalink.trim() || permalink.trim() === (data.slug ?? '')}
-              className="inline-flex shrink-0 items-center rounded-control border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
             >
               {permaPending ? 'Saving…' : 'Update'}
-            </button>
+            </Button>
           </div>
           {permaErr && <span className="text-meta font-medium text-danger">{permaErr}</span>}
         </div>

@@ -7,7 +7,7 @@
 // column or row, and resize by one column or eight pixels. Editor only: never imported by a public route.
 
 import { dragElementPlacement, measureElementPlacements, placeElementWithoutOverlap } from '@/lib/sites/editor/layout'
-import { ELEMENT_GRID_COLUMN_GAP, ELEMENT_GRID_ROW_GAP, isElementName, type ElementPlacement } from '@/lib/sites/element-layout'
+import { ELEMENT_GRID_COLUMN_GAP, ELEMENT_GRID_ROW_GAP, isElementName, type ElementAlign, type ElementPlacement } from '@/lib/sites/element-layout'
 
 type Placements = Record<string, ElementPlacement>
 
@@ -38,8 +38,10 @@ export interface ElementHandleOptions {
   placements: Placements
   /** A readable name for an element, from the block's field labels. */
   label: (name: string) => string
-  /** Writes the section's placements for the current device. */
-  onPlace: (placements: Placements) => void
+  /** Where the rows sit in a root taller than its content, once stored; read from the drawing until then. */
+  align?: ElementAlign
+  /** Writes the section's placements for the current device, with where the rows sit. */
+  onPlace: (placements: Placements, align: ElementAlign) => void
   /** Focus survives the re-render a write causes: the key of the handle to refocus, read and cleared by the caller. */
   focusKey: { current: string | null }
   sectionId: string
@@ -48,7 +50,7 @@ export interface ElementHandleOptions {
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Attaches handles to every named element of one layout root. Returns the cleanup. */
-export function attachElementHandles({ section, layoutRoot, placements, label, onPlace, focusKey, sectionId }: ElementHandleOptions): () => void {
+export function attachElementHandles({ section, layoutRoot, placements, align: storedAlign, label, onPlace: write, focusKey, sectionId }: ElementHandleOptions): () => void {
   const doc = layoutRoot.ownerDocument
   const view = doc.defaultView
   const elements = namedLayoutElements(layoutRoot)
@@ -58,21 +60,42 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
   if (view.getComputedStyle(layoutRoot).position === 'static') layoutRoot.style.position = 'relative'
   cleanup.push(() => { layoutRoot.style.position = originalPosition })
   const groups = openGroups(layoutRoot)
-  const rootStyle = { display: layoutRoot.style.display, columns: layoutRoot.style.gridTemplateColumns, columnGap: layoutRoot.style.columnGap, rowGap: layoutRoot.style.rowGap, alignItems: layoutRoot.style.alignItems }
+  const rootStyle = { display: layoutRoot.style.display, columns: layoutRoot.style.gridTemplateColumns, columnGap: layoutRoot.style.columnGap, rowGap: layoutRoot.style.rowGap, alignItems: layoutRoot.style.alignItems, alignContent: layoutRoot.style.alignContent }
+  // Where the content sits in a root taller than it (LIVE-2623): a full-screen hero draws its copy at the bottom, and opening the
+  // grid must not lift it to the top. Read once, from the drawing before any move, unless the section already stored it.
+  const measureAlign = (): ElementAlign => {
+    const style = view.getComputedStyle(layoutRoot), rect = layoutRoot.getBoundingClientRect()
+    const top = rect.top + (parseFloat(style.paddingTop) || 0), bottom = rect.bottom - (parseFloat(style.paddingBottom) || 0)
+    const boxes = elements.map((node) => node.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0)
+    if (!boxes.length) return 'start'
+    const above = Math.min(...boxes.map((r) => r.top)) - top, below = bottom - Math.max(...boxes.map((r) => r.bottom))
+    if (Math.max(above, below) < 24) return 'start'
+    if (above > below * 2) return 'end'
+    if (below > above * 2) return 'start'
+    return 'center'
+  }
+  const align: ElementAlign = storedAlign ?? measureAlign()
+  /** The open space above the content, which a lift may use up (LIVE-2625). */
+  const measureRoom = () => {
+    const style = view.getComputedStyle(layoutRoot), rect = layoutRoot.getBoundingClientRect()
+    const tops = elements.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0).map((r) => r.top)
+    return tops.length ? Math.max(0, Math.min(...tops) - rect.top - (parseFloat(style.paddingTop) || 0)) : 0
+  }
+  const onPlace = (next: Placements) => write(next, align)
   const groupStyles = groups.map((node) => ({ node, display: node.style.display }))
-  const itemStyles = elements.map((node) => ({ node, column: node.style.gridColumn, row: node.style.gridRow }))
+  const itemStyles = elements.map((node) => ({ node, column: node.style.gridColumn, row: node.style.gridRow, margin: node.style.marginBottom }))
   const allControls: HTMLElement[] = []
 
   /** Opens the grid with inline styles so a drag previews exactly what the public sheet will draw. */
   const openGrid = () => {
     layoutRoot.style.display = 'grid'; layoutRoot.style.gridTemplateColumns = 'repeat(12,minmax(0,1fr))'
-    layoutRoot.style.columnGap = ELEMENT_GRID_COLUMN_GAP; layoutRoot.style.rowGap = ELEMENT_GRID_ROW_GAP; layoutRoot.style.alignItems = 'start'
+    layoutRoot.style.columnGap = ELEMENT_GRID_COLUMN_GAP; layoutRoot.style.rowGap = ELEMENT_GRID_ROW_GAP; layoutRoot.style.alignItems = 'start'; layoutRoot.style.alignContent = align
     for (const node of groups) node.style.display = 'contents'
   }
   const restore = () => {
-    layoutRoot.style.display = rootStyle.display; layoutRoot.style.gridTemplateColumns = rootStyle.columns; layoutRoot.style.columnGap = rootStyle.columnGap; layoutRoot.style.rowGap = rootStyle.rowGap; layoutRoot.style.alignItems = rootStyle.alignItems
+    layoutRoot.style.display = rootStyle.display; layoutRoot.style.gridTemplateColumns = rootStyle.columns; layoutRoot.style.columnGap = rootStyle.columnGap; layoutRoot.style.rowGap = rootStyle.rowGap; layoutRoot.style.alignItems = rootStyle.alignItems; layoutRoot.style.alignContent = rootStyle.alignContent
     for (const { node, display } of groupStyles) node.style.display = display
-    for (const { node, column, row } of itemStyles) { node.style.gridColumn = column; node.style.gridRow = row }
+    for (const { node, column, row, margin } of itemStyles) { node.style.gridColumn = column; node.style.gridRow = row; node.style.marginBottom = margin }
   }
   const grid = () => {
     const rect = layoutRoot.getBoundingClientRect()
@@ -96,7 +119,26 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
       if (!p) continue
       node.style.gridColumn = `${p.column} / span ${p.span}`
       node.style.gridRow = p.rowSpan && p.rowSpan > 1 ? `${p.row} / span ${p.rowSpan}` : String(p.row)
+      node.style.marginBottom = p.lift ? `${p.lift}px` : ''
     }
+  }
+  /**
+   * Free vertical room (LIVE-2625). In a section that draws its content at the bottom, the top row has open space above it that no
+   * row can reach, so pulling the top element up keeps space under it instead (and pulling it back down gives that space back
+   * before it changes rows). Elsewhere the drag snaps to rows as before.
+   */
+  const lifted = (initial: ElementPlacement, next: ElementPlacement, base: Placements, dy: number, room: number): ElementPlacement => {
+    if (align !== 'end') return next
+    const top = Math.min(...Object.values(base).map((p) => p.row))
+    const had = initial.lift ?? 0
+    const keep = (p: ElementPlacement, lift: number): ElementPlacement => {
+      const result: ElementPlacement = { ...p }
+      delete result.lift
+      return lift > 0 ? { ...result, lift: Math.round(lift) } : result
+    }
+    if (initial.row === top && dy < 0) return keep({ ...initial, column: next.column, span: next.span }, Math.min(had + room, had - dy))
+    if (had > 0 && dy > 0) return dy < had ? keep({ ...initial, column: next.column, span: next.span }, had - dy) : keep(next, 0)
+    return next
   }
   const frame = (controls: HTMLElement, node: HTMLElement) => {
     const r = node.getBoundingClientRect(), root = layoutRoot.getBoundingClientRect()
@@ -149,7 +191,8 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
         const step = rowStep(base)
         const dx = event.key === 'ArrowLeft' ? -unit : event.key === 'ArrowRight' ? unit : 0
         const dy = (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0) * (resize ? 8 : step)
-        const next = dragElementPlacement(initial, dx, dy, unit, step, resize, initial.height ?? node.getBoundingClientRect().height)
+        let next = dragElementPlacement(initial, dx, dy, unit, step, resize, initial.height ?? node.getBoundingClientRect().height)
+        if (!resize) next = lifted(initial, next, base, dy, measureRoom())
         if (!sameJson(next, initial)) onPlace(placeElementWithoutOverlap(base, key, next))
       }
       button.addEventListener('keydown', keyboard)
@@ -193,6 +236,7 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
         const step = rowStep(base)
         const initial = base[key]
         const initialHeight = node.getBoundingClientRect().height
+        const room = measureRoom()
         let next = initial, resolved = base, changed = false
         const move = (e: PointerEvent) => {
           if (e.pointerId !== event.pointerId) return
@@ -201,6 +245,7 @@ export function attachElementHandles({ section, layoutRoot, placements, label, o
           section.dataset.manipulating = 'true'; layoutRoot.dataset.manipulating = 'true'
           doc.getSelection()?.removeAllRanges()
           next = dragElementPlacement(initial, e.clientX - event.clientX, e.clientY - event.clientY, unit, step, resize, initial.height ?? initialHeight)
+          if (!resize) next = lifted(initial, next, base, e.clientY - event.clientY, room)
           resolved = placeElementWithoutOverlap(base, key, next)
           paint(resolved)
           if (typeof resolved[key].height === 'number') node.style.minHeight = `${resolved[key].height}px`

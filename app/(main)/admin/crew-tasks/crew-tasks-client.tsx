@@ -9,7 +9,7 @@ import { Field, Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { Switch } from '@/components/ui/switch'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 
 const TASK_TYPES = [
@@ -119,10 +119,10 @@ function TaskForm({
           <Check className="w-3.5 h-3.5" />
           {isPending ? 'Saving…' : initial ? 'Save changes' : 'Create task'}
         </button>
-        <button type="button" onClick={onCancel} disabled={isPending} className="inline-flex items-center gap-1.5 rounded-control border border-border px-4 py-2 text-meta font-medium text-muted hover:bg-surface-elevated transition-colors">
+        <Button type="button" onClick={onCancel} disabled={isPending} variant="secondary" size="sm">
           <X className="w-3.5 h-3.5" />
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -187,14 +187,14 @@ function VerificationQueue({ items }: { items: PendingVerification[] }) {
               >
                 <ShieldCheck className="w-3.5 h-3.5" /> Approve
               </button>
-              <button
+              <Button
                 onClick={() => handleReject(c.id)}
                 disabled={isPending}
                 title="Reject"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-control border border-danger text-danger text-meta font-semibold hover:bg-danger-bg disabled:opacity-50 transition-colors"
+                variant="dangerOutline" size="xs"
               >
                 <ShieldX className="w-3.5 h-3.5" /> Reject
-              </button>
+              </Button>
             </div>
           </div>
         ))}

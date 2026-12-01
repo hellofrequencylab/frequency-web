@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { cancelEventSeriesScoped, toggleCancelEvent } from '../actions'
@@ -69,27 +70,23 @@ export function CancelToggle({
 
   return (
     <>
-      <button
+      <Button
         onClick={handleClick}
         disabled={isPending}
-        className={`shrink-0 rounded-control border px-3 py-1.5 text-meta font-medium transition-colors disabled:opacity-50 ${
-          isCancelled
-            ? 'border-success text-success hover:bg-success-bg dark:hover:bg-success-bg/30'
-            : 'border-danger text-danger hover:bg-danger-bg'
-        }`}
+        variant={isCancelled ? 'successOutline' : 'dangerOutline'} size="xs" className="shrink-0"
       >
         {isPending ? '…' : isCancelled ? 'Reinstate' : 'Cancel'}
-      </button>
+      </Button>
       {isSeries && !isCancelled && (
-        <button
+        <Button
           type="button"
           onClick={() => setSeriesOpen(true)}
           disabled={isPending}
-          className="shrink-0 rounded-control border border-danger px-3 py-1.5 text-meta font-medium text-danger transition-colors hover:bg-danger-bg disabled:opacity-50"
+          variant="dangerOutline" size="xs" className="shrink-0"
           title="Cancel every remaining date of this repeating event"
         >
           Cancel series
-        </button>
+        </Button>
       )}
       {seriesNote && (
         <p role="status" className="basis-full text-meta text-subtle">

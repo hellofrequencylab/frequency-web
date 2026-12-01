@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { CalendarPlus, Check, Loader2 } from 'lucide-react'
 import { isError } from '@/lib/action-result'
 import { createTaskAction } from '@/app/(main)/admin/crm/tasks/actions'
+import { Button } from '@/components/ui/button'
 
 export function FollowUpButton({
   contactId,
@@ -40,12 +41,14 @@ export function FollowUpButton({
   }
 
   return (
-    <button
+    <Button
       type="button"
       onClick={add}
       disabled={pending || done}
       title="File a follow-up task for this contact"
-      className={`inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-meta text-muted hover:bg-surface-elevated hover:text-text disabled:opacity-60 ${className ?? ''}`}
+      variant="secondary"
+      size="xs"
+      className={className}
     >
       {pending ? (
         <Loader2 className="size-3.5 animate-spin" />
@@ -55,6 +58,6 @@ export function FollowUpButton({
         <CalendarPlus className="size-3.5" />
       )}
       {done ? 'Follow-up added' : 'Follow up'}
-    </button>
+    </Button>
   )
 }

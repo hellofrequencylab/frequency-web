@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarSettingsPath, excerpt, planAssignCopy, planCommentCopy, planMentionCopy, planShareCopy, recipientsWithoutActor } from './plan-notify-core'
+import { calendarSettingsPath, excerpt, newlyMentioned, planAssignCopy, planCommentCopy, planDrawerPath, planMemberCopy, planMentionCopy, planNotesMentionCopy, planOwnerCopy, planShareCopy, recipientsWithoutActor } from './plan-notify-core'
 
 // THE WORDS A SHARED PLAN SENDS (PROG-CAL7, LIVE-545): plain, who and what, no long dash, no
 // exclamation; the actor is never a recipient; a comment is cut to a lock-screen line.
@@ -46,5 +46,25 @@ describe('a tag in a comment (LIVE-2524)', () => {
 describe('recipientsWithoutActor', () => {
   it('drops the actor and doubles, keeps order', () => {
     expect(recipientsWithoutActor(['a', 'b', 'a', 'c', ''], 'b')).toEqual(['a', 'c'])
+  })
+})
+
+// A NOTICE OPENS THE PROJECT ITSELF (SCAN-1416): the team that runs it lands in the drawer on their
+// Projects page, a team it is shared with in the same drawer on their calendar.
+describe('project notices that open the project', () => {
+  it('opens the drawer where that person works the project', () => {
+    expect(planDrawerPath('green-room', 'p1', true)).toBe('/spaces/green-room/settings/plans?plan=p1')
+    expect(planDrawerPath('the-loft', 'p1', false)).toBe('/spaces/the-loft/settings/calendar?plan=p1')
+  })
+
+  it('says plainly that you were added, made the owner, or tagged in the notes', () => {
+    expect(planMemberCopy('Mara', 'Autumn retreat')).toEqual({ title: 'Mara added you to a project', body: '"Autumn retreat". Open it to see the to-dos and notes.' })
+    expect(planOwnerCopy('Mara', 'Autumn retreat')).toEqual({ title: 'Mara made you the owner of a project', body: '"Autumn retreat" is yours to run now.' })
+    expect(planNotesMentionCopy('Mara', 'Autumn retreat', 'Ask Sam about the hall.').title).toBe('Mara mentioned you in the notes on "Autumn retreat"')
+  })
+
+  it('tells only the people a save newly tagged', () => {
+    expect(newlyMentioned(['a', 'b'], ['b', 'c', 'c'])).toEqual(['c'])
+    expect(newlyMentioned([], [])).toEqual([])
   })
 })

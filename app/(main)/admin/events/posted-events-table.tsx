@@ -383,14 +383,14 @@ function RemovePanel({
           aria-label="Removal reason"
           maxLength={500}
         />
-        <button
+        <Button
           type="button"
           onClick={handleRemove}
           disabled={pending || !reason.trim()}
-          className="shrink-0 rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+          variant="danger" size="xs" className="shrink-0"
         >
           {pending ? 'Removing…' : 'Remove event'}
-        </button>
+        </Button>
         <button type="button" onClick={onCancel} className={actionBtn}>
           Cancel
         </button>

@@ -170,7 +170,7 @@ export async function insertSpacePlan(
  *  union. The serialisation boundary says so here, once, rather than at every call site, and
  *  nowhere else in this file casts the client. An absent key is left absent, so a partial write
  *  still only touches the columns it names. */
-function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null }) {
+function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null }) {
   const { links, files, ...rest } = write
   return {
     ...rest,
@@ -182,7 +182,7 @@ function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | n
 export async function updateSpacePlan(
   spaceId: string,
   planId: string,
-  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null },
+  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null },
 ): Promise<{ data: SpacePlan } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_plans')
@@ -726,4 +726,25 @@ export async function listPlansSharedWith(spaceId: string): Promise<SpacePlan[]>
     planReadFailed('shared_list', err)
     return []
   }
+}
+
+/** The names of the Spaces a Plan is shared with, for a guest that is no longer (or never was) an
+ *  accepted collaborator: without it the drawer named a live co-host "A Space you no longer
+ *  collaborate with" (owner report 2026-12-01). Caller session, so a Space the caller cannot see stays
+ *  unnamed. */
+export async function listShareGuestNames(spaceIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(spaceIds)].slice(0, 200)
+  const names = new Map<string, string>()
+  if (ids.length === 0) return names
+  try {
+    const { data, error } = await (await db()).from('spaces').select('id, name').in('id', ids)
+    if (error || !data) {
+      planReadFailed('share_guest_names', error)
+      return names
+    }
+    for (const row of data) if (row.name) names.set(row.id, row.name)
+  } catch (err) {
+    planReadFailed('share_guest_names', err)
+  }
+  return names
 }

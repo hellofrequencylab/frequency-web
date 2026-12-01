@@ -11,6 +11,7 @@ import { RailAutosaveForm } from '@/components/admin/rail/rail-autosave-form'
 import { CHANNEL_CATEGORIES, isChannelCategory } from '@/lib/channels/categories'
 import { ChannelHeaderControls } from '@/components/admin/modules/channel-header-controls'
 import { readChannelCoverFocus, readChannelHeroHeight } from '@/lib/channels/hero'
+import { Button } from '@/components/ui/button'
 import {
   getChannelAdminData,
   updateChannelSettings,
@@ -217,14 +218,16 @@ export function ChannelSettingsModule() {
               className="min-w-0 flex-1 py-2 text-text"
             />
           </span>
-          <button
+          <Button
             type="button"
             onClick={handleSlug}
             disabled={slugPending || !urlSlug.trim() || urlSlug.trim() === data.slug}
-            className="inline-flex shrink-0 items-center rounded-control border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
           >
             {slugPending ? 'Saving…' : 'Update'}
-          </button>
+          </Button>
         </div>
         <p className="text-2xs text-muted">
           This is the Channel&apos;s web address. Changing it changes the URL, so any link people

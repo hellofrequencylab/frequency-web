@@ -3,7 +3,7 @@ import { isPastPencil } from '../past-pencil'
 import { dayLabel } from './days'
 import { holdLine, isHoldLapsed } from './hold'
 import { isInvitePending, isShared } from './day-items'
-import { CLIENT_STAGES, CLIENT_STAGE_START, type ClientStage } from '../plans'
+import type { ClientStage } from '../plans'
 import type { PlanStage, PlannerData, PlannerItem, PlannerPlan, PlannerTask } from './types'
 
 // THE BOARD (Kanban) AND THE LIST. Both group Plans by stage in the same order, so one function
@@ -157,42 +157,6 @@ export function buildBoard(data: PlannerData, today: string, ownSpaceId: string)
       .map((plan) => boardCard(plan, data, today, ownSpaceId))
       // A Pencil whose dates all passed sinks to the bottom of its column (SCAN-1340), so the live ones lead.
       .sort((a, b) => Number(a.health.key === 'date-passed') - Number(b.health.key === 'date-passed')),
-  }))
-}
-
-interface ClientBoardColumn {
-  key: ClientStage
-  label: string
-  hint: string
-  dot: string
-  cards: BoardCard[]
-}
-
-/** The dot each client stage wears: the working colour while the work is on, the Published one once
- *  it runs, and the quiet one when it is done. Borrowed from the planner kinds so no colour is new. */
-const CLIENT_DOT: Record<ClientStage, string> = {
-  client_setup: KINDS.planning.dot,
-  client_launch: KINDS.production.dot,
-  client_running: KINDS.event.dot,
-  client_done: KINDS.cancelled.dot,
-}
-
-/**
- * THE CLIENT BOARD (SCAN-1405): the client Plans in their own four columns, Setup, Launch, Running and
- * Done, never the event steps. Only the client Plans that are still live: a client Plan that was called
- * off is in neither board's client columns (the event board's Cancelled column keeps it). A client Plan
- * with no stored client stage reads as Setup. Cards are the same cards the event board draws.
- */
-export function buildClientBoard(data: PlannerData, today: string, ownSpaceId: string): ClientBoardColumn[] {
-  const clients = data.plans.filter((p) => p.targetKind === 'client' && p.stage !== 'cancelled')
-  return CLIENT_STAGES.map((stage) => ({
-    key: stage.key,
-    label: stage.label,
-    hint: stage.hint,
-    dot: CLIENT_DOT[stage.key],
-    cards: clients
-      .filter((p) => (p.clientStage ?? CLIENT_STAGE_START) === stage.key)
-      .map((plan) => boardCard(plan, data, today, ownSpaceId)),
   }))
 }
 

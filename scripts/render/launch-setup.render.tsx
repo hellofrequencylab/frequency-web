@@ -16,7 +16,8 @@ vi.mock('react', async (orig) => {
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 vi.mock('next/link', () => ({ default: (p: Record<string, unknown>) => h('a', { href: p.href as string, className: p.className as string, style: p.style as never }, p.children as never) }))
 vi.mock('@/lib/theme/design', () => ({ SITE_DESIGN: 'frequency' }))
-vi.mock('@/lib/launch/actions', () => ({ setMinimizedAction: async () => ({}), requestCancelAction: async () => ({}), confirmCancelAction: async () => ({}), askHideSetupAction: async () => ({}), confirmHideSetupAction: async () => ({}), savePersonalFormAction: async () => {} }))
+vi.mock('@/lib/launch/shell-actions', () => ({ setMinimizedAction: async () => ({}), requestCancelAction: async () => ({}), confirmCancelAction: async () => ({}), askHideSetupAction: async () => ({}), confirmHideSetupAction: async () => ({}) }))
+vi.mock('@/lib/launch/actions', () => ({ savePersonalFormAction: async () => {} }))
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: (p: { children: ReactNode; className?: string }) =>
     h(

@@ -36,6 +36,9 @@ it('moves and resizes within safe grid bounds without changing the source placem
   const initial = { column: 4, span: 6, row: 2 }
   expect(dragElementPlacement(initial, 200, 150, 100, 150, false, 200)).toEqual({ column: 6, span: 6, row: 3 })
   expect(dragElementPlacement(initial, 9999, -9999, 100, 100, false, 200)).toEqual({ column: 7, span: 6, row: 1 })
+  // A heading across the whole row still moves right: it narrows from the far side, never below half the grid (LIVE-2624).
+  expect(dragElementPlacement({ column: 1, span: 12, row: 1 }, 200, 0, 100, 100, false, 200)).toEqual({ column: 3, span: 10, row: 1 })
+  expect(dragElementPlacement({ column: 1, span: 12, row: 1 }, 9999, 0, 100, 100, false, 200)).toEqual({ column: 7, span: 6, row: 1 })
   expect(dragElementPlacement(initial, 9999, 9999, 100, 100, true, 200)).toEqual({ column: 4, span: 9, row: 2, height: 1600 })
   expect(dragElementPlacement(initial, -9999, -9999, 100, 100, true, 200)).toEqual({ column: 4, span: 1, row: 2, height: 40 })
   expect(dragElementPlacement(initial, 100, 0, 100, 100, true, 200)).toEqual({ column: 4, span: 7, row: 2 })
@@ -50,6 +53,12 @@ it('keeps a no-op three-card drop identical and flows a colliding card without n
   expect(moved['1.1']).toEqual(original['1.1'])
   expect(moved['2.0']).toEqual(original['2.0'])
   expect(original['1.0'].row).toBe(1)
+})
+
+it('swaps a heading dragged below the line under it instead of pushing the line further down (LIVE-2624)', () => {
+  const hero = { title: { column: 1, span: 12, row: 1 }, lead: { column: 1, span: 8, row: 2 }, primaryLabel: { column: 1, span: 5, row: 3 } }
+  const moved = placeElementWithoutOverlap(hero, 'title', { column: 1, span: 12, row: 2 })
+  expect(moved).toEqual({ title: { column: 1, span: 12, row: 2 }, lead: { column: 1, span: 8, row: 1 }, primaryLabel: { column: 1, span: 5, row: 3 } })
 })
 
 it('clears theme-specific DOM positions across every device while retaining content and other style settings', () => {

@@ -15,7 +15,7 @@ import { HOME_TZ } from '@/lib/time/zone'
 // (lib/journeys/learn-route.ts: the door, the drip anchor, the Run reads) and hands this body the
 // tree, the locks and the controls it already built:
 //
-//   head          The Quest · Journey (Creator Lab · Course for a Frequency course) / the title / Week N of M · Step K next
+//   head          The Quest · Journey (Creator Lab · Core Course for a Frequency course) / the title / Week N of M · Step K next
 //   aura panel    the progress ring, Up next (or caught up / finished), the one primary action
 //   columns       each week as a lesson list: done, next (orb + Start), still to come; a locked week
 //                 is dimmed with the day it opens; a Run's dated meetup sits in its week  |  who is on
@@ -96,7 +96,7 @@ export function JourneyCourseBody({
   slug: string
   title: string
   summary: string | null
-  /** The eyebrow above the title. A Frequency course passes "Creator Lab · Course". */
+  /** The eyebrow above the title. A Frequency course passes "Creator Lab · Core Course". */
   eyebrow?: string
   tree: JourneyTree
   locks: PhaseLockState[]

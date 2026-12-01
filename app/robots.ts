@@ -101,6 +101,11 @@ const DISALLOW = [
   "/card/",
   // Short share links (LIVE-1960): redirects to a public page that is indexed on its own address.
   "/s/",
+  // THE SCRAPER TRAP (SEC-049). Every event page carries a hidden link here. A crawler that honours this
+  // file (Googlebot, Bingbot, every AI engine below) never fetches it, so search and AI citation are
+  // untouched; a scraper that walks raw HTML and ignores this file gets its address refused on event pages
+  // for a day. Must equal TRAP_PATH in lib/security/event-scrape-guard.ts (its test holds the two together).
+  "/events/_all",
 ];
 
 // AI answer engines and their crawlers. We name each one explicitly (allow "/",

@@ -285,12 +285,12 @@ export function SpacePublishFab({
               dismissal. Only shown when there is actually something to throw away, and it can never
               touch the live page (the action deletes the draft key alone). */}
           {hasUnpublishedChanges && (
-            <button
+            <Button
               type="button"
               onClick={() => void onDiscard()}
               disabled={discardBusy}
               title="Go back to the page visitors see"
-              className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-body-sm font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-danger disabled:opacity-60"
+              variant="dangerOutline" size="sm"
             >
               {discardBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -298,7 +298,7 @@ export function SpacePublishFab({
                 <Trash2 className="h-4 w-4" aria-hidden />
               )}
               Discard
-            </button>
+            </Button>
           )}
           <button
             type="button"

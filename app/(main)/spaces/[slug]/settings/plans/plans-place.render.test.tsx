@@ -84,7 +84,7 @@ function draw() {
 describe('the Plans page', () => {
   it('draws the Board by stage and folds a Pencil whose dates all passed', () => {
     draw()
-    const board = host.querySelector('[aria-label="Plans by stage"]')!
+    const board = host.querySelector('[aria-label="Projects by stage"]')!
     expect(board.querySelectorAll('section').length).toBe(5)
     const pencil = board.querySelector('section[aria-label^="Pencil"]')!
     expect(pencil.querySelector('details')!.textContent).toContain('1 Pencil whose dates passed')
@@ -102,7 +102,7 @@ describe('the Plans page', () => {
   it('lists compact rows with kind, stage, next date and to-dos done', () => {
     nav.search = 'view=list'
     draw()
-    const list = host.querySelector('ul[aria-label="Plans"]')!
+    const list = host.querySelector('ul[aria-label="Projects"]')!
     expect(list.textContent).toContain('Spring retreat')
     expect(list.textContent).toContain('Planning')
     expect(list.textContent).toContain('1/2')

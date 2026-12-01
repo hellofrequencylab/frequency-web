@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { capsLabel } from '@/components/ui/caps-label'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -29,14 +30,14 @@ export function JourneyDangerZone({ planId, title }: { planId: string; title: st
   return (
     <div>
       <p className={capsLabel('text-2xs font-semibold text-muted')}>Danger zone</p>
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(true)}
         disabled={pending}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-danger/30 px-3 py-2 text-body-sm font-medium text-danger transition-colors hover:bg-danger-bg/40 disabled:opacity-60"
+        variant="dangerOutline" size="sm" className="mt-2"
       >
         <Trash2 className="h-4 w-4" /> Delete this Journey
-      </button>
+      </Button>
       <p className="mt-1.5 text-2xs text-muted">Removes the Journey and everyone&apos;s progress on it. This cannot be undone.</p>
       {error && (
         <p role="alert" className="mt-1.5 text-body-sm text-danger">

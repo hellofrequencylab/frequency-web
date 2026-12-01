@@ -38,6 +38,7 @@ import { lockLabel, type FieldChange } from '@/lib/studio/kernel/redraw'
 import { DEFAULT_SEED_MOOD, type SeedMood } from '@/lib/studio/kernel/moods'
 import { loadStudioSteerAction } from '@/lib/studio/steer-actions'
 import { RailModuleLoading } from './rail-module-loading'
+import { Button } from '@/components/ui/button'
 
 /** What every entity's redraw hands back: what moved, what the pins held, and the values to
  *  restore. `before` is opaque here on purpose: only the entity's own restore action reads it. */
@@ -226,14 +227,16 @@ function RedrawDiff<Before>({
         <h4 className="text-meta font-bold text-text">
           {n === 1 ? '1 field changed' : `${n} fields changed`}
         </h4>
-        <button
+        <Button
           type="button"
           onClick={onUndo}
           disabled={busy}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1 text-meta font-semibold text-muted transition-colors hover:text-text disabled:opacity-60"
+          variant="secondary"
+          size="xs"
+          className="ml-auto"
         >
           <Undo2 className="h-3.5 w-3.5" aria-hidden /> Put it back
-        </button>
+        </Button>
       </div>
 
       {result.kept.length > 0 && (

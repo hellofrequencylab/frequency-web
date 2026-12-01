@@ -154,3 +154,10 @@ export const SPACES: Half = {
 
 /** How many features a half carries (the jump bar's count pill). */
 export const featureCount = (h: Half) => h.jobs.reduce((n, j) => n + j.features.length, 0)
+
+/**
+ * How far below the top of the viewport a linked feature lands: clear of the site header and the sticky
+ * jump bar. One number for the pre-paint script in frequency-features.tsx and the hash handler in
+ * features-motion.tsx, so the page settles once instead of moving again after hydration (SCAN-1265).
+ */
+export const FEATURE_SCROLL_OFFSET = 170

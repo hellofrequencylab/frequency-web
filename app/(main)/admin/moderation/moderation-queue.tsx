@@ -294,14 +294,14 @@ function SuspendDurationPicker({
       </p>
       <div className="flex flex-wrap gap-2 mb-3">
         {options.map(({ label, days }) => (
-          <button
+          <Button
             key={label}
             disabled={disabled}
             onClick={() => onConfirm(days)}
-            className="rounded-md bg-surface border border-danger/40 px-2.5 py-1 text-meta font-medium text-danger hover:bg-danger-bg disabled:opacity-50 transition-colors"
+            variant="dangerOutline" size="xs"
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="flex items-center gap-2">
@@ -309,13 +309,13 @@ function SuspendDurationPicker({
         <p className="text-meta text-danger">
           Blocks posts, comments, and dispatches. Reading and DMs remain.
         </p>
-        <button
+        <Button
           disabled={disabled}
           onClick={onCancel}
-          className="ml-auto text-meta text-subtle hover:text-text"
+          variant="ghost" size="xs" className="ml-auto"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   )

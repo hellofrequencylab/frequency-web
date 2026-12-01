@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import type { LaunchBoxView } from '@/lib/launch/box-state'
 
-vi.mock('@/lib/launch/actions', () => ({
+vi.mock('@/lib/launch/shell-actions', () => ({
   setMinimizedAction: vi.fn(),
   requestCancelAction: vi.fn(),
   confirmCancelAction: vi.fn(),

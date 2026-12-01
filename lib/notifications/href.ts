@@ -47,6 +47,8 @@ export function notificationHref(n: NotificationItem): string {
 
   // Both halves of the friend handshake live on one screen, whatever they reference.
   if (n.type === 'friend_request' || n.type === 'friend_accepted') return '/network/friends'
+  // A Hunt finish (FH-031V) is the member's own news: it opens their profile, where the badge shows.
+  if (n.type === 'hunt_finished') return '/profile'
 
   switch (n.reference_type) {
     // A post has no permalink of its own, so the feed carries a per-card anchor

@@ -18,6 +18,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { isError } from '@/lib/action-result'
 import type { PlacementPick, PlacementSuggestion } from '@/lib/practices/suggest'
 import { acceptPracticePlacementAction, suggestPracticePlacementAction } from '../actions'
+import { Button } from '@/components/ui/button'
 
 function agreeLine(p: PlacementPick): string {
   return `${p.agreeing} of ${p.voters} close practices agree`
@@ -79,15 +80,16 @@ function SuggestionRow({ id, suggestion, compact = false }: { id: string; sugges
           )}
         </dl>
       )}
-      <button
+      <Button
         type="button"
         onClick={accept}
         disabled={pending}
         aria-label={`Accept ${label}`}
-        className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:opacity-50"
+        variant="secondary"
+        size="xs"
       >
         <Check className="h-3.5 w-3.5" aria-hidden /> {pending ? 'Filing…' : 'Accept'}
-      </button>
+      </Button>
       {result && !result.ok && <p className="text-meta text-danger">{result.text}</p>}
     </div>
   )
@@ -145,13 +147,14 @@ export function PracticePlacementButton({ id, title }: { id: string; title: stri
             {suggestion && <SuggestionRow id={id} suggestion={suggestion} />}
           </div>
           <div className="mt-4 flex justify-end">
-            <button
+            <Button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex items-center rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated"
+              variant="secondary"
+              size="sm"
             >
               Close
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>

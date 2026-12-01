@@ -182,7 +182,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
       return index === undefined ? base : `${base} ${Number(index) + 1}`
     }
     for (const layoutRoot of root.querySelectorAll<HTMLElement>('[data-el-root]')) {
-      cleanup.push(attachElementHandles({ section: section!, layoutRoot, placements: Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => isElementName(key))), label: elementLabel, focusKey: layoutFocus, sectionId: selectedId, onPlace: (placements) => onDisplay(selectedId, { ...display, placements: { ...Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => !isElementName(key))), ...placements } }) }))
+      cleanup.push(attachElementHandles({ section: section!, layoutRoot, placements: Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => isElementName(key))), align: display.elementAlign, label: elementLabel, focusKey: layoutFocus, sectionId: selectedId, onPlace: (placements, align) => onDisplay(selectedId, { ...display, elementAlign: align, placements: { ...Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => !isElementName(key))), ...placements } }) }))
     }
     for (const grid of root.querySelectorAll<HTMLElement>(EDITABLE_GRIDS)) {
       if (grid.closest('[data-el-root]')) continue

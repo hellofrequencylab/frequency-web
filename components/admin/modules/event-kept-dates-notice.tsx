@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/admin/status'
 import { openAdminBar } from '@/components/admin/open-admin-bar'
 
@@ -81,13 +82,13 @@ export function KeptDatesNotice({ kept, onReveal = revealSeriesCancel }: { kept:
         tone="warning"
         title={copy.title}
         action={
-          <button
+          <Button
             type="button"
             onClick={() => onReveal()}
-            className="inline-flex items-center rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong"
+            variant="secondary" size="xs"
           >
             Cancel the rest of this series
-          </button>
+          </Button>
         }
       >
         {copy.body}

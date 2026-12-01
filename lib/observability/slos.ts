@@ -180,8 +180,8 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'every 15 min',
     freshByMinutes: 30,
-    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders'],
-    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022)',
+    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders', 'hunt-outbox'],
+    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022) + the Hunt finish notices (FH-031V)',
   },
   {
     group: 'every 30 min',
@@ -200,6 +200,7 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
     freshByMinutes: 60 * 24 + 60, // one day + one hour grace
     jobs: [
       'vera-owner-brief',
+      'today-digest',
       'embed-help',
       'embed-library',
       'tag-library',
@@ -427,6 +428,7 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   { job: 'summarize-vera-memory', reason: 'AI derivation; a missed summary is caught up by the next run, nothing is lost' },
   { job: 'refresh-traits', reason: 'AI derivation; traits go stale by a day and the next run recomputes them' },
   { job: 'vera-owner-brief', reason: 'mails one person, the owner, who notices its absence tomorrow; self-monitoring' },
+  { job: 'today-digest', reason: 'the morning digest of each teammate\'s own Today (Phase 4, 2026-12-01); dark until TODAY_DIGEST_ENABLED, Today itself still shows everything, a missed day loses one email, and no Healthchecks check is free on the 20-check plan' },
   { job: 'connect-resync', reason: 'the daily re-read of Stripe connected accounts (LIVE-2328); a missed day leaves payout flags a day older and the next run re-reads every account, a skip or a failed account logs, and no Healthchecks check is free on the 20-check plan' },
   { job: 'reconcile-transfers', reason: 'retries split-order seller transfers (LIVE-622); the settle pays first, every stuck row logs at error, and a monitor is a Healthchecks check the owner adds (the account holds 20)' },
   { job: 'event-followups', reason: 'the guest follow-up after a gathering (LIVE-802); a missed hour is re-read by the next one inside its 24-hour window, and the dedupe key keeps it to one send' },
@@ -451,6 +453,9 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   // still works. When a check frees up, the owner creates a `space-inbox-verify` check and this entry
   // moves to CRON_MONITORED.
   { job: 'space-inbox-verify', reason: 'finishes Space inbox address setup (EMAIL-022); a missed run delays verified by one interval and the next run reads the same rows, and no check is free on the 20-check plan' },
+  // FH-031V: unmonitored only because the 20-check plan is full, and dark until Hunts are switched on.
+  // A missed run leaves finish notices pending 15 minutes longer; the next run leases the same rows.
+  { job: 'hunt-outbox', reason: 'sends the Hunt finish notices (FH-031V); a missed run delays them by one interval and the next run leases the same rows, and no check is free on the 20-check plan' },
   { job: 'this-week', reason: 'the Thursday "This week in <region>" email (LIVE-806); a missed week is a quiet inbox the next Thursday fills from live Events, and no check is free on the 20-check plan' },
 ]
 

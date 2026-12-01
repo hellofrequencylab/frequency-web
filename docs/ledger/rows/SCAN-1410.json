@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1410",
+  "title": "Deals sit on the Projects page and open in the side drawer",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): one simple project page, click one and it opens in the side bar; card \"Projects and Deals together now\". ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: deals lived only on the CRM pipeline board and their own full page, a second place beside Projects. Fix: where a Space runs CRM, the Projects page shows a Deals chip and a Deals board (by pipeline stage) under All; a deal opens in a side drawer like a Plan, with stage, owner, value, expected close and its to-dos ticked in place, and a link to the full deal. Reads are the CRM's own (getDeals, getStages, getSpaceTasks); writes go through the Space deal actions. The deal rows stay in crm_deals.\n\nA Space's deals show on the Projects page and open in the same side drawer.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1410",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

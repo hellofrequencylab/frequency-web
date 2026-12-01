@@ -16,6 +16,10 @@
       "schedule": "0 13 * * *"
     },
     {
+      "path": "/api/cron/today-digest",
+      "schedule": "0 14 * * *"
+    },
+    {
       "path": "/api/cron/nurture",
       "schedule": "*/15 * * * *"
     },
@@ -158,6 +162,10 @@
     {
       "path": "/api/cron/storage-backup",
       "schedule": "20 5 * * *"
+    },
+    {
+      "path": "/api/cron/hunt-outbox",
+      "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/cron/space-inbox-verify",

@@ -40,6 +40,9 @@ export type NotificationEvent =
   | 'plan.hold_warning'
   | 'plan.hold_released'
   | 'plan.todo_overdue'
+  | 'today.digest'
+  | 'hunt.finished_inapp'
+  | 'hunt.finished_email'
   | 'order.shipped'
   | 'loyalty.nudge'
   | 'community.joined'
@@ -102,6 +105,11 @@ export interface NotificationContexts {
   'plan.hold_warning': { title: string; body: string; url: string; tag: string }
   'plan.hold_released': { title: string; body: string; url: string; tag: string }
   'plan.todo_overdue': { title: string; body: string; url: string; tag: string }
+  /** The morning digest (Phase 4, owner ruling 2026-12-01): one push a day with the person's own Today.
+   *  lib/work/today-digest.ts authors the copy; the email half rides the outbox beside it. `lifecycle`. */
+  'today.digest': { title: string; body: string; url: string; tag: string }
+  'hunt.finished_inapp': { profileId: string; trailTitle: string }
+  'hunt.finished_email': { email: EmailPayload }
   /** The seller marked a buyer's order shipped (LIVE-606, ADR-1575). The caller
    *  (lib/commerce/fulfilment.ts notifyOrderShipped) authors the push copy in-voice and renders
    *  the email from the money-receipt builders; a buyer with no deliverable address hands in no
@@ -399,6 +407,34 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     render: (ctx) => ({
       push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
     }),
+  },
+  'today.digest': {
+    event: 'today.digest',
+    category: 'lifecycle',
+    channels: ['push'],
+    render: (ctx) => ({
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+    }),
+  },
+
+  // A HUNT FINISH (FH-031V). Owner ruling 2026-11-30: finishers are told once, in app and by email,
+  // when they finish; words approved the same day. The Hunt outbox worker (app/api/cron/hunt-outbox)
+  // sends one row per channel, so each channel is its own event. `lifecycle`: the member's own
+  // in-app and email switches decide. The bell row has no actor (it is the member's own news) and
+  // opens /profile, where the badge shows (lib/notifications/href.ts, type hunt_finished).
+  'hunt.finished_inapp': {
+    event: 'hunt.finished_inapp',
+    category: 'lifecycle',
+    channels: ['inapp'],
+    render: (ctx) => ({
+      inapp: { type: 'hunt_finished', body: `You finished ${ctx.trailTitle}. Your badge is on your profile.`, referenceType: 'profile', referenceId: ctx.profileId },
+    }),
+  },
+  'hunt.finished_email': {
+    event: 'hunt.finished_email',
+    category: 'lifecycle',
+    channels: ['email'],
+    render: (ctx) => ({ email: ctx.email }),
   },
 
   // A shipped order (LIVE-606, ADR-1575). Lifecycle category: the buyer's own email_lifecycle /

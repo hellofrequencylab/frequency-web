@@ -6,7 +6,7 @@ import { listPublicCollectiveMembers, loadCollectiveNetworkWindow } from '@/lib/
 import { collectiveNetworkOpen, type NetworkParent } from '@/lib/collective/network'
 import { isNetworkPlan } from '@/lib/collective/member-spaces'
 import { mapPlanShareRow, type PlanShareView } from './plan-shares'
-import { listPlanShareRowsFor } from './plans-store'
+import { listPlanShareRowsFor, listShareGuestNames } from './plans-store'
 import { monthGridWindow } from './month-window'
 import { spaceEventRowsToItems } from './public-month'
 import type { SharedSource } from './planner/adapters'
@@ -68,6 +68,10 @@ export async function loadSharedLayer(
       ),
       loadNetwork(space, ownName, opts.year, opts.month1),
     ])
+
+    // A guest that is not an accepted collaborator any more still has a name.
+    const unnamed = shareRows.map((row) => row.guest_space_id).filter((id) => !names.has(id))
+    if (unnamed.length) for (const [id, name] of await listShareGuestNames(unnamed)) names.set(id, name)
 
     return {
       sources: [...collabSources.filter((s): s is SharedSource => !!s && s.events.length > 0), ...network.sources],

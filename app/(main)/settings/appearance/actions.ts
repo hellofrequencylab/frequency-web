@@ -8,7 +8,7 @@ import {
   parseThemeCookie,
   serializeThemeCookie,
 } from '@/lib/theme/cookie'
-import { isSkinId, DEFAULT_SKIN } from '@/lib/theme/skins'
+import { DEFAULT_SKIN, SELECTABLE_SKINS } from '@/lib/theme/skins'
 
 // The SERVER writer for the member's theme override (the `fxtheme` cookie, docs/THEME.md §6).
 // This is the non-test caller the cookie serializer was missing: the settings switcher calls
@@ -54,14 +54,15 @@ async function writeCookie(next: ThemeCookie): Promise<void> {
 }
 
 /**
- * Set (or clear) the SKIN axis (the palette). `id` must be a known skin id; passing the system
+ * Set (or clear) the SKIN axis (the palette). `id` must be a skin a member may pick; passing the system
  * default (`'default'`) or anything unknown clears the skin override so the Space/system default
  * wins again. Returns nothing — the layout repaints from the new cookie.
  */
 export async function setThemeSkin(id: string): Promise<void> {
   const current = await readCookie()
   const next: ThemeCookie = { ...current }
-  if (isSkinId(id) && id !== DEFAULT_SKIN) next.skin = id
+  const pick = SELECTABLE_SKINS.find((s) => s.id === id)
+  if (pick && pick.id !== DEFAULT_SKIN) next.skin = pick.id
   else delete next.skin
   await writeCookie(next)
 }

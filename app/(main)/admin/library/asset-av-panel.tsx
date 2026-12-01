@@ -20,6 +20,7 @@ import { RefreshCw, Radio, Loader2 } from 'lucide-react'
 import type { AssetUsage } from '@/lib/airwaves/asset-usage'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { replaceLibraryAssetFile } from './replace-actions'
+import { Button } from '@/components/ui/button'
 
 export function AssetAvPanel({
   assetId,
@@ -102,15 +103,16 @@ export function AssetAvPanel({
           }}
           className="hidden"
         />
-        <button
+        <Button
           type="button"
           disabled={pending}
           onClick={() => fileRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-1.5 text-body-sm text-text hover:bg-surface-elevated disabled:opacity-60"
+          variant="secondary"
+          size="sm"
         >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           {pending ? 'Replacing…' : 'Replace file'}
-        </button>
+        </Button>
         <p className="mt-1 text-2xs text-muted">
           Swaps the file and keeps every reference. The old file is saved as a version.
         </p>

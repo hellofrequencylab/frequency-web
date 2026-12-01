@@ -287,6 +287,7 @@ space_plan_playbooks                 authenticated
 space_plan_shares                    authenticated
 space_plan_activity                  authenticated
 space_plan_comments                  authenticated
+space_plan_members                   authenticated
 space_plans                          authenticated
 space_programs                       authenticated
 space_reviews                        authenticated

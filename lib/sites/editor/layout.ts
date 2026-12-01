@@ -31,7 +31,10 @@ export function dragElementPlacement(initial: ElementPlacement, deltaX: number, 
   const dx = Number.isFinite(deltaX) ? Math.round(deltaX / Math.max(1, columnStep)) : 0
   const dy = Number.isFinite(deltaY) ? deltaY : 0
   if (resize) return { ...initial, span: Math.min(13 - initial.column, Math.max(1, initial.span + dx)), ...(Math.abs(dy) >= 4 || initial.height !== undefined ? { height: Math.min(1600, Math.max(40, Math.round(initialHeight + dy))) } : {}) }
-  return { ...initial, column: Math.min(13 - initial.span, Math.max(1, initial.column + dx)), row: Math.min(100, Math.max(1, initial.row + Math.round(dy / Math.max(1, rowStep)))) }
+  // A wide element still moves sideways (LIVE-2624): it gives up columns on the far side, down to half the grid, instead of
+  // refusing to budge because it already spans the row.
+  const column = Math.min(13 - Math.min(initial.span, 6), Math.max(1, initial.column + dx))
+  return { ...initial, column, span: Math.min(initial.span, 13 - column), row: Math.min(100, Math.max(1, initial.row + Math.round(dy / Math.max(1, rowStep)))) }
 }
 
 /** A drop keeps sibling dimensions; occupied tracks flow into the next available row. */
@@ -46,6 +49,11 @@ export function placeElementWithoutOverlap(placements: Record<string, ElementPla
   for (const id of siblings) {
     if (!overlaps(result[id], result[key])) continue
     const original = result[id]
+    // A sibling the drop lands on takes the row the moved element left, when it fits there (LIVE-2624): dragging a heading below
+    // the line under it swaps the two instead of pushing the line further down and leaving an empty row behind.
+    const vacated = placements[key]?.row
+    const fits = (row: number) => !Object.entries(result).some(([other, placement]) => other !== id && (other === key || siblings.includes(other)) && overlaps({ ...original, row }, placement))
+    if (vacated !== undefined && vacated !== next.row && vacated !== original.row && fits(vacated)) { result[id] = { ...original, row: vacated }; continue }
     let row = original.row + 1
     while (row <= 100 && Object.entries(result).some(([other, placement]) => other !== id && (other === key || siblings.includes(other)) && overlaps({ ...original, row }, placement))) row++
     if (row > 100) return { ...placements }
@@ -69,7 +77,8 @@ export function measureElementPlacements(items: { key: string; left: number; top
     const bottom = item.top + item.height
     const rowSpan = Math.max(1, starts.filter((start, index) => index >= rowIndex && start < bottom - tolerance).length)
     const column = Math.min(12, Math.max(1, Math.round(item.left / step) + 1))
-    const span = Math.min(13 - column, Math.max(1, Math.round((item.width + gap) / step)))
+    // Never narrower than drawn (LIVE-2623): a heading that fills its line would wrap if its span rounded down.
+    const span = Math.min(13 - column, Math.max(1, Math.ceil((item.width + gap) / step - 0.02)))
     result[item.key] = { column, span, row: Math.min(100, rowIndex + 1), ...(rowSpan > 1 ? { rowSpan: Math.min(100, rowSpan) } : {}) }
   }
   return result

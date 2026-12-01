@@ -51,15 +51,22 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 }
 
 /** THE FOUR PLACES, AT THE TOP OF THE ADMIN MENU (owner 2026-11-30: "The main Frequency console should have a
- *  full calendar + project management"; ADR-1994). The platform's own Today, Calendar, Plans and Deals, in the
- *  order every Space console lists them, above the Studio worlds. Calendar and Plans draw the Frequency root
- *  Space's pages; Deals is the platform pipeline. Staff only: each page re-gates (requireAdmin('admin')). */
+ *  full calendar + project management"; ADR-1994). The platform's own Today, Calendar and Projects, in the order
+ *  every Space console lists them, above the Studio worlds. Calendar and Projects draw the Frequency root
+ *  Space's pages; deals live inside Projects (owner 2026-12-01: "Deals are just a thing you can do with Projects"). Staff only: each page re-gates (requireAdmin('admin')). */
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
-  { key: 'plans', label: 'Plans', href: '/admin/plans', icon: 'program' },
-  { key: 'deals', label: 'Deals', href: '/admin/crm/pipeline', icon: 'goal' },
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'program' },
 ]
+
+/** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
+ *  /admin/plans open (/spaces/<root>/settings/calendar and /plans), which this console now frames. PURE. */
+export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
+  if (!rootSlug) return [...PLATFORM_PLACES]
+  const own: Record<string, string> = { calendar: 'calendar', plans: 'plans' }
+  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [`/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
+}
 
 /** Project the admin_header categories onto sidebar rows. PURE over its inputs. */
 export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer, reports: number): AdminNavItem[] {
@@ -92,11 +99,13 @@ export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer
   return out
 }
 
-export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, children }: {
+export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, rootSlug = null, children }: {
   profileId: string
   role: CommunityRole
   webRole: WebRole
   staffRole: StaffRole | null
+  /** The Frequency root Space's handle, when this console frames one of its pages (space-console.tsx). */
+  rootSlug?: string | null
   children: ReactNode
 }) {
   const viewer: MenuViewer = { viewerRole: viewerRoleFor({ loggedIn: true, communityRole: role, webRole }), staffRole }
@@ -107,7 +116,7 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
     resolveOperatorContext({ id: profileId, webRole }),
     getUnreadCount().catch(() => 0),
   ])
-  const places = isStaff(webRole) ? PLATFORM_PLACES : []
+  const places = isStaff(webRole) ? platformPlaces(rootSlug) : []
   // A place drawn at the top is not listed again inside its world.
   const placed = new Set(places.map((p) => p.href))
   const items = [

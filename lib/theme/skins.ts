@@ -77,7 +77,13 @@ export const SKINS: readonly SkinDef[] = [
     // Owner call, 2026-10-13 (ADR-1737): Midnight becomes a theme for users. Members pick it in
     // Settings, Appearance. DAWN's Midnight lives in app/globals.css; Frequency's own Midnight (blue
     // hour by day, the UV temple at night, built from the export's tokens) in app/themes/frequency.css.
-    selectable: true,
+    //
+    // Owner call, 2026-12-01 (Daniel): Nocturne is a Space theme, not a look of Frequency itself, so it
+    // leaves every member picker (the avatar menu's Look and Settings, Appearance). The registry entry
+    // and its CSS stay for the e2e render-state matrix; a member cookie still holding it resolves to
+    // the default (lib/theme/server/resolve.ts). The Nocturne Space theme kit is a separate system
+    // (lib/theme/midnight, the house kits) and is not touched by this.
+    selectable: false,
     designs: ['dawn', 'frequency'],
     copy: { frequency: { label: 'Nocturne', description: 'A cooler, deeper take: blue hour by day, the UV room at night.' } },
   },

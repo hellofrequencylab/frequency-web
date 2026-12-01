@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
@@ -77,25 +78,25 @@ export function DangerModal({
         )}
 
         <div className="mt-5 flex justify-end gap-2">
-          <button
+          <Button
             ref={cancelRef}
             type="button"
             onClick={onClose}
-            className="rounded-control border border-border px-3 py-1.5 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
+            variant="secondary" size="sm"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={blocked}
             onClick={() => {
               onConfirm()
               onClose()
             }}
-            className="rounded-control bg-danger px-3 py-1.5 text-body-sm font-semibold text-on-danger transition-colors hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-40"
+            variant="danger" size="sm"
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </Dialog>

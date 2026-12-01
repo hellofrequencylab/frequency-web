@@ -145,14 +145,14 @@ export function EventShareField({ eventId, slug }: { eventId: string; slug: stri
               </div>
               {s.status === 'pending' && s.awaitingHostApproval ? (
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => run(declineEventShare(s.id))}
                     disabled={pending}
-                    className="rounded-control px-2 py-1 text-meta font-medium text-subtle transition-colors hover:text-text disabled:opacity-40"
+                    variant="ghost" size="xs"
                   >
                     Decline
-                  </button>
+                  </Button>
                   <Button
                     type="button"
                     onClick={() => run(approveEventShare(s.id))}
@@ -163,7 +163,7 @@ export function EventShareField({ eventId, slug }: { eventId: string; slug: stri
                   </Button>
                 </div>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     // Confirm only the destructive case: removing a live Collaborator takes the
@@ -177,10 +177,10 @@ export function EventShareField({ eventId, slug }: { eventId: string; slug: stri
                   }}
                   disabled={pending}
                   aria-label={s.status === 'accepted' ? 'Remove collaborator' : 'Cancel request'}
-                  className="shrink-0 rounded-control px-2 py-1 text-meta font-medium text-subtle transition-colors hover:text-danger disabled:opacity-40"
+                  variant="ghost" size="xs" className="shrink-0"
                 >
                   {s.status === 'accepted' ? 'Remove' : 'Cancel request'}
-                </button>
+                </Button>
               )}
             </li>
           ))}

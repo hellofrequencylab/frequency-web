@@ -10,6 +10,7 @@ vi.mock('@/components/events/rsvp-controls', () => ({ RsvpControls: () => null }
 vi.mock('@/components/events/event-card', () => ({ EventCard: () => null }))
 
 import { EventsBlock } from './events'
+import { openingMonth } from '@/lib/calendar/open-month'
 import type { SpaceContentData, SpaceEventItem } from '@/lib/spaces/content-data'
 import type { SpaceProfileContext } from '@/lib/spaces/profile-modules'
 
@@ -33,12 +34,11 @@ function mount(node: React.ReactNode) {
   return container!
 }
 
-/** The 15th of the current month, so the block's month grid (seeded to today) shows the event. */
+/** The 15th of the month the block's grid opens on (today in the default zone, not UTC), so the
+ *  grid shows the event even in the hours when UTC has already turned the month. */
 function thisMonth(): string {
-  const d = new Date()
-  d.setUTCDate(15)
-  d.setUTCHours(19, 0, 0, 0)
-  return d.toISOString()
+  const { year, month1 } = openingMonth(new Date())
+  return new Date(Date.UTC(year, month1 - 1, 15, 19)).toISOString()
 }
 
 function event(over: Partial<SpaceEventItem>): SpaceEventItem {

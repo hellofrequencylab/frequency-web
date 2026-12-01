@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { listMyLoomImages, addEventImageFromLoom } from '@/app/(main)/events/admin-actions'
 import type { LibraryImagePick } from '@/lib/library/store'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // "Select from Loom" for the event image editor. A link under the photos opens a centered popup (the
 // shared Dialog) showing the host's Loom images (their space's library plus the shared/public one).
@@ -57,14 +58,15 @@ export function EventLoomPicker({
 
   return (
     <>
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-50"
+        variant="secondary"
+        size="xs"
       >
         <ImageIcon className="h-3.5 w-3.5" aria-hidden /> Select from Loom
-      </button>
+      </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} ariaLabel="Select an image from the Loom" className="max-w-lg">
         <div className="rounded-card border border-border bg-canvas p-4 lift-1">

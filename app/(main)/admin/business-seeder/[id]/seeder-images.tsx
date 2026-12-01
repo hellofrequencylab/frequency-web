@@ -25,6 +25,7 @@ import {
   reorderSeederImages,
 } from '../actions'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
+import { Button } from '@/components/ui/button'
 
 export function SeederImages({
   intakeId,
@@ -210,15 +211,16 @@ export function SeederImages({
           {images.length > 0 && <span className="font-normal text-muted">· {images.length}</span>}
         </div>
         {images.length > 1 && (
-          <button
+          <Button
             type="button"
             onClick={arrange}
             disabled={arranging || busy}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1 text-meta font-semibold text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="xs"
           >
             {arranging ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Sparkles className="h-3.5 w-3.5" aria-hidden />}
             {arranging ? 'Arranging…' : 'Auto-arrange with AI'}
-          </button>
+          </Button>
         )}
       </div>
       <p className="mt-0.5 text-meta text-muted">

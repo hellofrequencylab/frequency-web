@@ -34,6 +34,7 @@ import {
   getPlanShareRow,
   insertPlanShare,
   listPlanShareRows,
+  listShareGuestNames,
   listSharedPlanIds,
   listPlansSharedWith,
   revokePlanShareRow,
@@ -51,6 +52,7 @@ import { mapPlanCommentRow, orderThread, parseCommentBody, type PlanCommentView 
 import { listPlanActivityRows, recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { latestActivity, mapPlanActivityRow, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { notifyPlanMentions, notifyPlanMoment, planMentionTargets } from '@/lib/calendar/plan-notify'
+import { newlyMentioned } from '@/lib/calendar/plan-notify-core'
 import { mentionedProfileIds } from '@/lib/mentions/references'
 import { mapPlanShareRow, parseShareAnswer, shareOptions, type PlanShareView } from '@/lib/calendar/plan-shares'
 import { listAcceptedCollaborations } from '@/lib/spaces/collaborations'
@@ -186,8 +188,16 @@ export async function editPlanText(
     patch.notes = parsed.data.notes
   }
   if (Object.keys(patch).length === 0) return fail('There was nothing to change.')
+  // The notes as they stood, so a tag that was already there tells nobody a second time (SCAN-1416).
+  const before = patch.notes !== undefined ? await getSpacePlan(editor.spaceId, planId) : null
   const res = await updateSpacePlan(editor.spaceId, planId, patch)
   if ('error' in res) return fail(res.error)
+  if (patch.notes) {
+    // A tag with @ in the project's own notes reaches the person tagged, the same as one in a comment.
+    const tagged = newlyMentioned(mentionedProfileIds(before?.notes ?? ''), mentionedProfileIds(patch.notes))
+    const targets = await planMentionTargets({ planId, hostSpaceId: editor.spaceId, actorProfileId: editor.profileId, profileIds: tagged })
+    await notifyPlanMentions({ planId, planTitle: res.data.title, actorProfileId: editor.profileId, taskId: null, body: patch.notes, targets, hostSpaceId: editor.spaceId, inNotes: true })
+  }
   await recordPlanActivity({
     planId,
     actorProfileId: editor.profileId,
@@ -629,7 +639,10 @@ export async function listPlanShares(
   if (!plan) return fail('That Plan is not on this calendar.')
   const collaborators = await acceptedCollaborators(editor.spaceId)
   const names = new Map(collaborators.map((c) => [c.id, c.name]))
-  const shares = (await listPlanShareRows(planId)).map((row) => mapPlanShareRow(row, names.get(row.guest_space_id) ?? null))
+  const rows = await listPlanShareRows(planId)
+  const unnamed = rows.map((row) => row.guest_space_id).filter((id) => !names.has(id))
+  if (unnamed.length) for (const [id, name] of await listShareGuestNames(unnamed)) names.set(id, name)
+  const shares = rows.map((row) => mapPlanShareRow(row, names.get(row.guest_space_id) ?? null))
   return ok({ options: shareOptions(collaborators, shares), shares })
 }
 
@@ -836,7 +849,7 @@ export async function postPlanComment(
   // by id first, then the notice goes; whoever was told by name is not told again below.
   const targets = await planMentionTargets({ planId, hostSpaceId: side.hostSpaceId, actorProfileId: side.profileId, profileIds: mentionedProfileIds(parsed.body) })
   await recordCommentMentions({ commentId: res.id, spaceId: side.spaceId, authorProfileId: side.profileId, profileIds: [...targets.keys()] })
-  const told = await notifyPlanMentions({ planId, planTitle: side.planTitle, actorProfileId: side.profileId, taskId: task, body: parsed.body, targets })
+  const told = await notifyPlanMentions({ planId, planTitle: side.planTitle, actorProfileId: side.profileId, taskId: task, body: parsed.body, targets , hostSpaceId: side.hostSpaceId })
   // The other team's editors, and the person a to-do was handed to, hear about it (LIVE-545).
   await notifyPlanMoment({ event: 'plan.comment', planId, planTitle: side.planTitle, hostSpaceId: side.hostSpaceId, authorSpaceId: side.spaceId, actorProfileId: side.profileId, taskId: task, body: parsed.body, skipProfileIds: told })
   return ok({ id: res.id })

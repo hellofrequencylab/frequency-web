@@ -6,6 +6,7 @@ import type { ResolvedMenu } from '@/lib/menus/types'
 import { ensureMenu, seedMenuFromDefaults, setMenuColumns } from '@/lib/menus/actions'
 import { AdminSection } from '@/components/templates'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // The Layout & defaults panel — the `menu-layout` template block. It edits ONE slice of the active
 // surface: the column count (5) and the Seed/Reset-from-site-defaults action (12). Surface-scoped:
@@ -110,15 +111,16 @@ export function MenuLayoutPanel({
               {status}
             </span>
           )}
-          <button
+          <Button
             type="button"
             onClick={seed}
             disabled={isPending}
-            className="flex items-center gap-2 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="sm"
           >
             <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />
             {seedLabel}
-          </button>
+          </Button>
         </div>
       }
     >

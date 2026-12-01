@@ -1,6 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
+import { envFlag } from '@/lib/env/string'
 import { enqueue } from '@/lib/queue/outbox'
 import { routeNotification } from '@/lib/notifications/router'
 import { listSpaceMembers } from '@/lib/spaces/membership'
@@ -83,7 +84,9 @@ export async function runCalendarHoldSweep(now: Date, opts: SweepOptions = {}): 
     const admin = createAdminClient()
     const spaces = new Map<string, SpaceFacts>()
     await releaseAndWarn(admin, now, limit, exhausted, spaces, out)
-    if (!exhausted()) await nudgeOverdue(admin, now, limit, exhausted, spaces, out)
+    // The morning digest (lib/work/today-digest.ts) carries overdue to-dos once it is on, so this push
+    // stands down then: one morning note, not two (owner ruling 2026-12-01).
+    if (!exhausted() && !envFlag('TODAY_DIGEST_ENABLED')) await nudgeOverdue(admin, now, limit, exhausted, spaces, out)
   } catch (err) {
     out.failed += 1
     log.error('calendar.holds.sweep_failed', { error: err instanceof Error ? err.message : String(err) })

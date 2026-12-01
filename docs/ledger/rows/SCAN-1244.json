@@ -1,0 +1,15 @@
+{
+  "id": "SCAN-1244",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-01",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-01",
+      "evidence": "Passed 2026-12-01 on production: the csp.violation log for 2026-11-30 16:25Z to 2026-12-01 15:25Z (the whole retained day, 100 reports) holds no report naming /manage/leadership/open, and a search of all runtime logs for leadership/open in that window returns nothing, while 19 reports in the same window came from Space manage documents, so the panel was being viewed. The remaining reports are the two known items (eval on a Space manage page, Google map fonts)."
+    }
+  },
+  "append": {
+    "detail": " 2026-12-01: closed. The Website builder shortcut is a plain anchor in production and the manage panel no longer produces a connect-src report (see the verify evidence)."
+  }
+}

@@ -58,6 +58,23 @@ const ROLE_LABEL: Record<SpaceRole, string> = {
   admin: 'Admin',
 }
 
+// What each role can do, one plain line under the role picker, so the pick means something
+// (owner 2026-12-01: new teammates start as Editor; whoever invites them can raise it).
+const ROLE_HINT: Record<SpaceRole, string> = {
+  viewer: 'On the team, without changing anything.',
+  editor: 'Runs projects, events and to-dos. The usual pick.',
+  moderator: 'Everything an Editor does, plus looking after the wall and chat.',
+  admin: 'Everything, including the team, contacts and billing.',
+}
+
+function RoleHint({ role, id }: { role: SpaceRole; id: string }) {
+  return (
+    <p id={id} className="mt-1 text-meta text-subtle" data-role-hint={role}>
+      {ROLE_HINT[role]}
+    </p>
+  )
+}
+
 /** A copyable accept link with a one-tap "Copy" affordance (falls back to selecting the text). */
 function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
@@ -200,11 +217,13 @@ function TeamPicker({
           </Label>
           <Select
             id="invite-search-role"
+            aria-describedby="invite-search-role-hint"
             value={role}
             onChange={(e) => setRole(e.target.value as SpaceRole)}
             options={ROLE_OPTIONS}
             wrapperClassName="mt-1"
           />
+          <RoleHint role={role} id="invite-search-role-hint" />
         </div>
       </div>
 
@@ -379,11 +398,13 @@ export function InviteForm({
             </Label>
             <Select
               id="invite-role"
+              aria-describedby="invite-role-hint"
               value={role}
               onChange={(e) => setRole(e.target.value as SpaceRole)}
               options={ROLE_OPTIONS}
               wrapperClassName="mt-1"
             />
+            <RoleHint role={role} id="invite-role-hint" />
           </div>
           <Button type="submit" disabled={pending} className="shrink-0">
             {pending ? (

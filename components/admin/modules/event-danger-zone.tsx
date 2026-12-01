@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useEffect, useState, useTransition } from 'react'
 import { usePathname } from 'next/navigation'
 import {
@@ -145,18 +146,18 @@ export function EventDangerZone() {
             Reinstate event
           </button>
         ) : !confirmingCancel ? (
-          <button
+          <Button
             type="button"
             disabled={pending}
             onClick={() => setConfirmingCancel(true)}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-control border border-danger/40 bg-surface px-3 py-1.5 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-40"
+            variant="dangerOutline" size="xs" className="mt-2.5"
           >
             Cancel event
-          </button>
+          </Button>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className="text-meta font-medium text-danger">Cancel this event?</span>
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() =>
@@ -171,17 +172,17 @@ export function EventDangerZone() {
                   }
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+              variant="danger" size="xs"
             >
               Yes, cancel it
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setConfirmingCancel(false)}
-              className="rounded-control px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:text-text"
+              variant="ghost" size="xs"
             >
               Keep it
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -208,20 +209,20 @@ export function EventDangerZone() {
               ))}
             </ul>
           ) : !confirmingSeries ? (
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() => setConfirmingSeries(true)}
-              className="mt-2.5 inline-flex items-center gap-1.5 rounded-control border border-danger/40 bg-surface px-3 py-1.5 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-40"
+              variant="dangerOutline" size="xs" className="mt-2.5"
             >
               Cancel {series.cancellable} remaining dates
-            </button>
+            </Button>
           ) : (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span className="text-meta font-medium text-danger">
                 Cancel all {series.cancellable} dates and refund their tickets?
               </span>
-              <button
+              <Button
                 type="button"
                 disabled={pending}
                 onClick={() =>
@@ -237,17 +238,17 @@ export function EventDangerZone() {
                     }
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+                variant="danger" size="xs"
               >
                 Yes, cancel every date
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setConfirmingSeries(false)}
-                className="rounded-control px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:text-text"
+                variant="ghost" size="xs"
               >
                 Keep them
-              </button>
+              </Button>
             </div>
           )}
         </div>

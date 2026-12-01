@@ -873,6 +873,21 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 
 **What to read when it looks wrong.** `cron.calendar_holds` carries `released`, `warned`, `nudged`, `quiet` (muted, suppressed or already sent) and `failed`; `calendar.holds.release_failed` names the Plan and the step.
 
+## Morning digest
+
+`TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: overdue, due today, tags, waiting on others and to decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push stands down, so there is one morning note. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.
+
+**Gate before turning it on.** All **owner** unless tagged.
+
+1. The owner has read the copy in `lib/work/today-digest-core.ts` (subject, lead line, sections, footer).
+2. One run against production with the switch on in a preview, or `curl -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/cron/today-digest`: the response counts sends, and one teammate's inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
+
+Then set `TODAY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy.
+
+**Turn it off.** Unset. The overdue to-do push comes back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
+
+**What to read when it looks wrong.** `cron.today_digest.counts` carries `candidates`, `sent`, `quiet` (nothing to say, already sent, or every channel off) and `errors`; `work.today_digest.send_failed` and `work.today_digest.notices_failed` name the step.
+
 ## Calendar sync
 
 `CALENDAR_SYNC_ENABLED` defaults off (LIVE-1179, ADR-1976). Same `envFlag` contract (`1` / `true` / `on`). Off, the calendar settings sheet lists Google, Outlook, Apple and Notion with no Connect button and reads nothing. On, and with the Google client and the seal key set, a Space owner or admin gets **Connect Google Calendar**, then **Sync now**, **Disconnect** and the conflicts list. A sync runs on demand inside the request (and once right after connecting): it pushes the Space's published events to the connected calendar and mirrors that calendar's busy time back as `Busy` Unavailable entries (`space_calendar_entries.source_kind = 'calendar_sync'`). The conflict rule is in `lib/calendar-sync/plan.ts`.
@@ -970,6 +985,8 @@ Six capability switches (`lib/hunts/flags.ts`, all blank = dark; the seven expan
 `HUNTS_CLAIMS_ENABLED` also opens the staff door (`POST /api/hunts/staff/verify`, FH-020S), which signs and checks one-time player codes with `HUNTS_PROOF_SECRET`. Set that secret in Production before turning claims on: production refuses to fall back to the service-role key and the door answers 500 until it is set. A held claim is decided through `hunt_claim_review` (approve, reject or an audited override); an approval resumes it exactly once.
 
 Gate to turn one on: every Hunt migration up to the rung is applied in Frequency Community (hunt_outbox for the worker, hunt_claim_apply for claims), the legacy check-in, reward and commerce paths show no change with all switches off, and the rung below has run clean. Order: enabled, claims, authoring, worker, rewards. Rollback is unsetting the switch: no data moves, claims already credited stay credited, and outbox rows wait for the worker to return.
+
+**The finish notices (FH-031V).** With `HUNTS_WORKER_ENABLED` on, the `hunt-outbox` cron (every 15 minutes, CRON_SECRET, heartbeat wrapper, unmonitored on the 20-check plan) leases up to 25 `finale_inapp` and 25 `finale_email` rows per run and sends each through the notification router, so the finisher's own lifecycle switches, suppression and mutes still decide. A row the member's switches refuse completes as `quiet`; a row that throws is failed back with its error and retried by the outbox. Each run logs one `cron.hunt_outbox` line (sent, quiet, skipped, failed, budget); with the switch off it logs `cron.hunt_outbox.skipped` and answers `{ skipped: 'switch off' }`. A stuck row: `select consumer, status, attempts, last_error from hunt_outbox where consumer like 'finale_%' order by created_at desc limit 20`.
 
 `HUNTS_GUEST_ANALYTICS_ENABLED` (FH-025, `lib/hunts/analytics.ts`, blank = off, needs `HUNTS_ENABLED`) lets a signed-out visitor's Hunt events leave for Google Analytics. Off, a guest's scan is counted in the first-party ledger only. A member's Hunt events are forwarded only with that member's recorded analytics consent, and a venue's staff events are never forwarded, whatever this switch says. Every Hunt event carries only the closed dimensions on the allowlist (reason class, medium, cohort, assurance, the Hunt id, replayed): no location, code, venue or contact. Gate to turn it on: the privacy owner has signed FH-023 and named guest forwarding in that sign-off, and the consent banner covers signed-out visitors in every region the Hunt runs. Rollback is unsetting it.
 
