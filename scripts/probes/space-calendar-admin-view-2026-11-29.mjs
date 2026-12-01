@@ -49,10 +49,11 @@ if (!/label: 'Team view'/.test(audience) || /'Admin view'/.test(audience) || !/\
   f.push('the Team view / Public view links do not keep each view on its own page')
 if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} needs=\{needs\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
-// The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994): every job it
-// held is still one press away from the calendar.
-if (!/<CalendarDoors doors=\{doors\}/.test(consolePage) || !['todos', 'plans', 'shared', 'events'].every((k) => new RegExp(`key: '${k}'`).test(consolePage)))
-  f.push('the console lost a door to its edit tools (To-dos, Plans, Shared with you, Manage events)')
+// The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994). To-dos moved to
+// Today and Plans to the Projects place, so their doors left on the owner's ask (SCAN-1456, 2026-12-01);
+// Shared with you and Manage events are still one press away from the calendar.
+if (!/<CalendarDoors doors=\{doors\}/.test(consolePage) || !['shared', 'events'].every((k) => new RegExp(`key: '${k}'`).test(consolePage)))
+  f.push('the console lost a door to its edit tools (Shared with you, Manage events)')
 if (!/fixed inset-0/.test(full) || !/aria-modal/.test(full) || !/Escape/.test(full))
   f.push('Fullscreen does not cover the window as a dialog that Escape closes')
 if (!/createPortal\(/.test(full) || !/document\.body/.test(full))

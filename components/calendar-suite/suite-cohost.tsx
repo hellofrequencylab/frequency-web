@@ -108,7 +108,7 @@ export function CohostBlock({ plan, ctx }: { plan: PlannerPlan; ctx: SuiteContex
                 Collaborate with another Space first, then invite it here. <a className="cal-link" href={cohost.collaboratorsHref}>Find collaborators</a>
               </>
             ) : (
-              'Every Space you collaborate with is already on this Plan.'
+              'Every Space you collaborate with is already on this project.'
             )}
           </p>
         )

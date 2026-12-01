@@ -142,7 +142,7 @@ export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelecti
           />
         ) : null}
 
-        {!item && !task && !plan ? <p className="cal-serif">Pick a date, a to-do or a Plan to see it here.</p> : null}
+        {!item && !task && !plan ? <p className="cal-serif">Pick a date, a to-do or a project to see it here.</p> : null}
       </div>
     </div>
   )
@@ -174,7 +174,7 @@ function PlanCard({
   const when = stats.next ? dayLabel(stats.next.date) + (stats.items.length > 1 ? ` · ${stats.items.length} dates` : '') : 'No date yet'
   if (bare && !href && !invited) return null
   return (
-    <section className="cal-pcard" aria-label="Plan">
+    <section className="cal-pcard" aria-label="Project">
       {/* An invite to co-host is answered here: until it is, there is no Plan of this Space's to open. */}
       {invited ? <CohostBlock plan={plan} ctx={ctx} /> : null}
       {bare ? null : (
@@ -188,7 +188,7 @@ function PlanCard({
       )}
       {href ? (
         <Link className={buttonClasses('secondary', 'sm')} href={href}>
-          Open Plan
+          Open project
         </Link>
       ) : null}
     </section>
@@ -370,10 +370,10 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
                 size="sm"
                 variant="secondary"
                 disabled={busy}
-                title={item.plan ? 'Marks the Plan Cancelled with every date on it.' : undefined}
+                title={item.plan ? 'Marks the project Cancelled with every date on it.' : undefined}
                 onClick={() => void edit({ stage: 'cancelled' })}
               >
-                {item.plan ? 'Cancel the Plan' : 'Cancel'}
+                {item.plan ? 'Cancel the project' : 'Cancel'}
               </Button>
             ) : null}
             <Button
@@ -627,13 +627,13 @@ function PlanBody({ plan, data, ctx, actions, onSelect, say }: PanelProps & { pl
         <span className="cal-pill" style={{ background: stats.health.bg, color: stats.health.fg }}>
           {stats.health.label}
         </span>
-        <span className="cal-muted">Plan · {plan.targetLabel}</span>
+        <span className="cal-muted">Project · {plan.targetLabel}</span>
       </div>
       {editable ? (
         <TextField
           className="cal-dtitle-in"
           heading
-          label="Plan title"
+          label="Project title"
           value={plan.title}
           disabled={busy}
           onCommit={(title) => void run(() => actions.editPlan(plan.id, { title }))}
