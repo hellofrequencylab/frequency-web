@@ -431,7 +431,6 @@ export async function CirclesPanel({ circleIds }: { circleIds: string[] }) {
   const { data } = await admin
     .from('circles')
     .select('id, name, slug, neighborhood, member_count')
-    .eq('is_demo', false)
     .eq('unlisted', false)
     .order('member_count', { ascending: false })
     .limit(12)
@@ -478,7 +477,6 @@ export async function NewCirclesPanel({ circleIds }: { circleIds: string[] }) {
   const { data } = await admin
     .from('circles')
     .select('id, name, slug, neighborhood, member_count, created_at')
-    .eq('is_demo', false)
     .eq('status', 'active')
     .eq('unlisted', false)
     .not('created_at', 'is', null)
@@ -497,7 +495,6 @@ export async function NewCirclesPanel({ circleIds }: { circleIds: string[] }) {
     const { data: popular } = await admin
       .from('circles')
       .select('id, name, slug, neighborhood, member_count, created_at')
-      .eq('is_demo', false)
       .eq('status', 'active')
       .eq('unlisted', false)
       .order('member_count', { ascending: false })
@@ -623,7 +620,7 @@ export async function PulsePanel() {
   const weekAhead = new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
   const [membersRes, circlesRes, eventsRes] = await Promise.all([
     admin.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_system', false),
-    admin.from('circles').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('is_demo', false)
+    admin.from('circles').select('id', { count: 'exact', head: true }).eq('status', 'active')
       .eq('unlisted', false),
     // "N this week" counts GATHERINGS (LIVE-198 / SERIES-COUNT). Recurrence is materialised
     // (ADR-007), so a daily series is seven rows in a seven-day window and one gathering — the same

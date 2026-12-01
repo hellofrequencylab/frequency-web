@@ -495,7 +495,6 @@ export async function searchTeamCandidates(spaceId: string, q: string): Promise<
       .from('profiles')
       .select('id, display_name, handle, avatar_url')
       .eq('is_active', true)
-      .eq('is_demo', false)
       .limit(8)
   const [byName, byHandle] = await Promise.all([
     base().ilike('display_name', pattern),

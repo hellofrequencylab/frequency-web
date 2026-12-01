@@ -249,7 +249,6 @@ export async function seriesSeoFacts(row: SeriesSeoRow): Promise<SeriesSeoFacts>
         .eq('status', 'published')
         .eq('visibility', 'public')
         .eq('is_cancelled', false)
-        .eq('is_demo', false)
         .is('removed_at', null)
         .gte('starts_at', floor)
 
@@ -336,7 +335,6 @@ export async function listSitemapEventEntries(opts: {
       .eq('status', 'published')
       .eq('visibility', 'public')
       .eq('is_cancelled', false)
-      .eq('is_demo', false)
       .is('removed_at', null)
     const upcomingQuery = () => publicRows()
       .gte('starts_at', floor)

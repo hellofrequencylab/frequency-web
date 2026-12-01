@@ -180,7 +180,6 @@ export async function assembleDigestForProfile(profileId: string): Promise<Diges
           .in('id', ids)
           .eq('visibility', 'public')
           .eq('is_cancelled', false)
-          .eq('is_demo', false)
           .gte('starts_at', nowIso)
           .lte('starts_at', weekAhead)
           .order('starts_at', { ascending: true })

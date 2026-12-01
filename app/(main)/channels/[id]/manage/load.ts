@@ -56,7 +56,6 @@ export async function loadChannelHomeStats(channelId: string): Promise<ChannelHo
       .from('circles')
       .select('id', { count: 'exact', head: true })
       .or(anyChannelFilter(channelId, secondary))
-      .eq('is_demo', false)
       .neq('status', 'archived'),
     admin
       .from('posts')
@@ -131,7 +130,6 @@ export async function loadChannelCircles(channelId: string): Promise<ManagedCirc
     .from('circles')
     .select('id, name, slug, type, status, city, member_count, member_cap')
     .or(anyChannelFilter(channelId, secondary))
-    .eq('is_demo', false)
     .neq('status', 'archived')
     .order('member_count', { ascending: false })
   return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -158,7 +156,6 @@ export async function loadAssignableCircles(
   const { data } = await admin
     .from('circles')
     .select('id, name, city, member_count, topical_channel_id, circle_channels ( topical_channel_id, position )')
-    .eq('is_demo', false)
     .in('status', ['forming', 'active'])
     .order('member_count', { ascending: false })
     .limit(200)
@@ -215,7 +212,6 @@ export async function loadProgramSection(channelId: string): Promise<ProgramSect
     admin
       .from('circles')
       .select('id, name, city, member_count')
-      .eq('is_demo', false)
       .in('status', ['forming', 'active'])
       .order('member_count', { ascending: false })
       .limit(100),

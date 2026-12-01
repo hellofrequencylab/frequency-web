@@ -112,7 +112,6 @@ export async function searchMembersToAssign(q: string): Promise<MemberSearchHit[
     .from('profiles')
     .select('id, display_name, handle, avatar_url')
     .eq('is_active', true)
-    .eq('is_demo', false)
     .or(`display_name.ilike.%${term}%,handle.ilike.%${term}%`)
     .limit(8)
   return (

@@ -749,15 +749,14 @@ describe('listNetworkedSpaceProfileTabs (the sitemap tab gates)', () => {
   it('advertises calendar only for a Space with an upcoming PUBLIC event', async () => {
     store.events = [
       // s2 (sound-co): a real upcoming public event.
-      { space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2099-01-01T00:00:00Z' },
+      { space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2099-01-01T00:00:00Z' },
       // s1 (river-yoga): every row here fails one gate the page applies, so it must gain no tab.
-      { space_id: 's1', status: 'draft', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2099-01-01T00:00:00Z' },
-      { space_id: 's1', status: 'published', is_cancelled: true, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2099-01-01T00:00:00Z' },
-      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'private', removed_at: null, is_demo: false, starts_at: '2099-01-01T00:00:00Z' },
-      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: '2026-01-01T00:00:00Z', is_demo: false, starts_at: '2099-01-01T00:00:00Z' },
-      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: true, starts_at: '2099-01-01T00:00:00Z' },
+      { space_id: 's1', status: 'draft', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2099-01-01T00:00:00Z' },
+      { space_id: 's1', status: 'published', is_cancelled: true, visibility: 'public', removed_at: null, starts_at: '2099-01-01T00:00:00Z' },
+      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'private', removed_at: null, starts_at: '2099-01-01T00:00:00Z' },
+      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: '2026-01-01T00:00:00Z', starts_at: '2099-01-01T00:00:00Z' },
       // ...and one that already happened.
-      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2000-01-01T00:00:00Z' },
+      { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2000-01-01T00:00:00Z' },
     ]
     expect(await segmentsFor('sound-co')).toContain('calendar')
     expect(await segmentsFor('river-yoga')).not.toContain('calendar')
@@ -956,7 +955,7 @@ it('keeps Pacific tonight discoverable after UTC midnight while Tokyo has advanc
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-08-21T02:00:00Z'))
   tabRead = true
   for (const row of store.spaces) row.time_zone = row.id === 's1' ? 'Asia/Tokyo' : 'America/Los_Angeles'
-  store.events = ['s1', 's2'].map(space_id => ({ space_id, status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2026-08-20T19:00:00Z' }))
+  store.events = ['s1', 's2'].map(space_id => ({ space_id, status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2026-08-20T19:00:00Z' }))
   const tabs = await listNetworkedSpaceProfileTabs()
   expect(tabs.filter(row => row.segment === 'calendar').map(row => row.slug)).toContain('sound-co')
   expect(tabs.filter(row => row.segment === 'calendar').map(row => row.slug)).not.toContain('river-yoga')
@@ -965,7 +964,7 @@ it('rolls discovery forward at Space midnight and uses HOME for invalid zones', 
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-08-21T06:59:59Z'))
   tabRead = true
   for (const row of store.spaces) row.time_zone = 'Not/AZone'
-  store.events = [{ space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2026-08-20T19:00:00Z' }]
+  store.events = [{ space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2026-08-20T19:00:00Z' }]
   expect((await listNetworkedSpaceProfileTabs()).some(row => row.slug === 'sound-co' && row.segment === 'calendar')).toBe(true)
   vi.setSystemTime(new Date('2026-08-21T07:00:00Z'))
   expect((await listNetworkedSpaceProfileTabs()).some(row => row.slug === 'sound-co' && row.segment === 'calendar')).toBe(false)
@@ -974,7 +973,7 @@ it('discovery honors Tokyo local midnight while UTC and HOME are still yesterday
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-08-20T15:30:00Z'))
   tabRead = true
   for (const row of store.spaces) row.time_zone = 'Asia/Tokyo'
-  store.events = [{ space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2026-08-21T00:15:00Z' }, { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, is_demo: false, starts_at: '2026-08-20T23:59:00Z' }]
+  store.events = [{ space_id: 's2', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2026-08-21T00:15:00Z' }, { space_id: 's1', status: 'published', is_cancelled: false, visibility: 'public', removed_at: null, starts_at: '2026-08-20T23:59:00Z' }]
   const tabs = await listNetworkedSpaceProfileTabs()
   expect(tabs.some(row => row.slug === 'sound-co' && row.segment === 'calendar')).toBe(true)
   expect(tabs.some(row => row.slug === 'river-yoga' && row.segment === 'calendar')).toBe(false)

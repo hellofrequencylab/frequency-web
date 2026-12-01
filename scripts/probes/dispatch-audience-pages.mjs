@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { loadProbeModule } from '../lib/probe-module.mjs'
 
 const paging = loadProbeModule('lib/messaging/audience-pages.ts')
-const people = Array.from({ length: 1205 }, (_, i) => ({ id: String(i).padStart(8, '0'), display_name: `Fixture ${i}`, auth_user_id: `auth-${i}`, is_active: true, is_demo: false }))
-const profileRows = [...people, { id: 'zz-demo', display_name: 'Demo', auth_user_id: 'auth-demo', is_active: true, is_demo: true }, { id: 'zz-inactive', display_name: 'Inactive', auth_user_id: 'auth-inactive', is_active: false, is_demo: false }]
+const people = Array.from({ length: 1205 }, (_, i) => ({ id: String(i).padStart(8, '0'), display_name: `Fixture ${i}`, auth_user_id: `auth-${i}`, is_active: true }))
+const profileRows = [...people, { id: 'zz-inactive', display_name: 'Inactive', auth_user_id: 'auth-inactive', is_active: false }]
 let scheduled, sent = [], logs = [], failPage = false, failDetails = false, refused = false, writes = 0, allowEmail = false
 const emails = []
 function profiles(rows = profileRows) {

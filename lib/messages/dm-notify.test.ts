@@ -13,7 +13,7 @@ vi.mock('@/lib/notifications/router', () => ({
 
 import { startsUnreadBurst, notifyDirectMessage } from './dm-notify'
 
-function fakeAdmin(opts: { lastReadAt: string | null; previous: { id: string; created_at: string }[]; recipientDemo?: boolean }) {
+function fakeAdmin(opts: { lastReadAt: string | null; previous: { id: string; created_at: string }[] }) {
   const chain = (result: unknown) => {
     const q: Record<string, unknown> = {}
     for (const m of ['select', 'eq', 'order', 'in']) q[m] = () => q
@@ -27,8 +27,8 @@ function fakeAdmin(opts: { lastReadAt: string | null; previous: { id: string; cr
       if (t === 'conversation_participants') return chain({ data: { last_read_at: opts.lastReadAt } })
       if (t === 'messages') return chain({ data: opts.previous })
       return chain({ data: [
-        { id: 's', display_name: 'Sam', auth_user_id: 'u-s', is_demo: false },
-        { id: 'r', display_name: 'Maya', auth_user_id: 'u-r', is_demo: !!opts.recipientDemo },
+        { id: 's', display_name: 'Sam', auth_user_id: 'u-s' },
+        { id: 'r', display_name: 'Maya', auth_user_id: 'u-r' },
       ] })
     },
     auth: { admin: { getUserById: async () => ({ data: { user: { email: 'maya@x.test' } } }) } },
@@ -59,12 +59,9 @@ describe('notifyDirectMessage', () => {
     expect(routed[0].ctx.url).toBe('/messages/c1')
     expect((routed[0].ctx.email as { subject: string }).subject).toBe('Sam sent you a message')
   })
-  it('skips a follow-up while the first is unread, and never notifies a demo profile', async () => {
+  it('skips a follow-up while the first is unread', async () => {
     await notifyDirectMessage(fakeAdmin({ lastReadAt: null, previous: [{ id: 'm2', created_at: '2026-11-18T10:01:00Z' }, { id: 'm1', created_at: '2026-11-18T10:00:00Z' }] }), {
       conversationId: 'c1', senderId: 's', recipientId: 'r', messageId: 'm2', body: 'Hello?',
-    })
-    await notifyDirectMessage(fakeAdmin({ lastReadAt: null, previous: [], recipientDemo: true }), {
-      conversationId: 'c1', senderId: 's', recipientId: 'r', body: 'Hi',
     })
     expect(routed).toHaveLength(0)
   })

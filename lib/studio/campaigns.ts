@@ -250,7 +250,6 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
     const { data: quiet } = await db
       .from('profiles')
       .select('id')
-      .eq('is_demo', false)
       .gte('last_seen_at', w.from)
       .lt('last_seen_at', w.to)
       .limit(MAX_ADHOC_IDS)

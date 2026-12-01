@@ -123,7 +123,7 @@ export async function listSpacePrograms(spaceId: string): Promise<ProgramChannel
     .map(rowToProgram)
 }
 
-/** Chapters of a Program: real (is_demo=false) circles in the channel, status
+/** Chapters of a Program: the circles in the channel, status
  *  forming|active, biggest rooms first. distanceKm stays null here; callers
  *  with a viewer location run the result through rankChaptersNear. */
 export async function listChapters(channelId: string): Promise<ChapterSummary[]> {
@@ -134,7 +134,6 @@ export async function listChapters(channelId: string): Promise<ChapterSummary[]>
     .from('circles')
     .select('id, name, slug, type, status, city, neighborhood, latitude, longitude, member_count, member_cap')
     .or(anyChannelFilter(channelId, secondary))
-    .eq('is_demo', false)
     .in('status', ['forming', 'active'])
     .order('member_count', { ascending: false })
   return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -271,7 +270,7 @@ async function snapshotCircleForBlueprint(
 
 /** The STAFF twin (ADR-870): snapshot ANY live, real circle — no Space fence,
  *  because staff attach blueprints to platform-curated channels. Still refuses
- *  demo rows and drafts/archives: a Program blueprint snapshots something that
+ *  drafts/archives: a Program blueprint snapshots something that
  *  actually runs. Shares loadCircleForSnapshot + snapshotContent with the Space
  *  path so the checks and the snapshot shape can never drift. */
 async function snapshotAnyLiveCircleForBlueprint(
@@ -280,7 +279,6 @@ async function snapshotAnyLiveCircleForBlueprint(
 ): Promise<Record<string, unknown>> {
   const circle = await loadCircleForSnapshot(admin, sourceCircleId)
   if (!circle) throw new Error('That Circle is not available.')
-  if (circle.is_demo === true) throw new Error('Pick a real Circle. A demo cannot anchor a Program.')
   if (circle.status === 'draft') {
     throw new Error('Publish the Circle first. A draft cannot anchor a Program.')
   }
@@ -296,7 +294,6 @@ interface SnapshotSourceCircle {
   status: string
   about: string | null
   primary_pillar: string | null
-  is_demo?: boolean
 }
 
 async function loadCircleForSnapshot(
@@ -305,7 +302,7 @@ async function loadCircleForSnapshot(
 ): Promise<SnapshotSourceCircle | null> {
   const { data } = await admin
     .from('circles')
-    .select('id, space_id, status, about, primary_pillar, is_demo')
+    .select('id, space_id, status, about, primary_pillar')
     .eq('id', sourceCircleId)
     .maybeSingle()
   return (data as SnapshotSourceCircle | null) ?? null

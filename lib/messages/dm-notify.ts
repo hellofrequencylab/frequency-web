@@ -46,12 +46,12 @@ export async function notifyDirectMessage(
     const lastReadAt = (participant as { last_read_at: string | null } | null)?.last_read_at ?? null
     if (!startsUnreadBurst(lastReadAt, prior?.created_at ?? null)) return
 
-    const { data: people } = await admin.from('profiles').select('id, display_name, auth_user_id, is_demo')
+    const { data: people } = await admin.from('profiles').select('id, display_name, auth_user_id')
       .in('id', [senderId, recipientId])
-    const rows = (people ?? []) as { id: string; display_name: string | null; auth_user_id: string | null; is_demo: boolean | null }[]
+    const rows = (people ?? []) as { id: string; display_name: string | null; auth_user_id: string | null }[]
     const sender = rows.find((r) => r.id === senderId)
     const recipient = rows.find((r) => r.id === recipientId)
-    if (!recipient || recipient.is_demo) return
+    if (!recipient) return
     const senderName = sender?.display_name?.trim() || 'A member'
     const recipientName = recipient.display_name?.trim() || 'there'
 
