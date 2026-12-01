@@ -243,6 +243,8 @@ export function buildOperatorEmail(parts: {
       emailButton(step.cta, href),
     ].join('\n'),
     { text: escapeHtml(why), unsubscribe: true },
+    // The inbox preview is the lead line, not "Hi," (EMAIL-095).
+    { preheader: lines[0] },
   )
   const text = `${greeting}\n\n${lines.join('\n\n')}\n\n${step.cta}: ${href}\n\n${why}\n`
   return { to: parts.to, subject: step.subject, html, text }

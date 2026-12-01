@@ -234,7 +234,7 @@ async function notifyMember(args: {
 
     await enqueueEmail({
       to: user.email,
-      subject: `${PROMOTED_SEAT_LINE} ${ev.title}`,
+      subject: `You're in: ${ev.title}`,
       headers: listUnsubscribeHeaders(unsubscribeUrl),
       html: promotedSeatHtml({
         recipientName: profile.display_name ?? 'there',
@@ -281,7 +281,7 @@ export function promotedSeatHtml(p: PromotedSeatEmailParts): string {
   return emailShell(`
   <p data-fq="fq-muted" style="font-size:13px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:${palette.textMuted};margin:0 0 8px;">You're in</p>
   <h1 data-fq="fq-h1" style="${EMAIL_H1}">${escapeHtml(p.eventTitle)}</h1>
-  <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">Hi ${escapeHtml(p.recipientName)}, ${escapeHtml(PROMOTED_SEAT_LINE)} You were on the waitlist for this one and a seat just freed up, so it is yours. We'll send a reminder as it gets close.</p>
+  <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">Hi ${escapeHtml(p.recipientName)}. ${escapeHtml(PROMOTED_SEAT_LINE)} You were on the waitlist for this one and a seat just freed up, so it is yours. We'll send a reminder as it gets close.</p>
   <p style="font-size:15px;line-height:1.6;margin:0 0 4px;"><strong>When:</strong> ${escapeHtml(p.whenAbsolute)}</p>
   ${p.location ? `<p style="font-size:15px;line-height:1.6;margin:0 0 4px;"><strong>Where:</strong> ${escapeHtml(p.location)}</p>` : ''}
   ${host ? `<p style="font-size:15px;line-height:1.6;margin:0 0 4px;">${escapeHtml(host)}</p>` : ''}
@@ -301,7 +301,7 @@ export function promotedSeatHtml(p: PromotedSeatEmailParts): string {
 export function promotedSeatText(p: PromotedSeatEmailParts): string {
   const host = hostLine(p.hostName, p.circleName)
   return [
-    `Hi ${p.recipientName}, ${PROMOTED_SEAT_LINE}`,
+    `Hi ${p.recipientName}. ${PROMOTED_SEAT_LINE}`,
     '',
     `You were on the waitlist for ${p.eventTitle} and a seat just freed up, so it is yours. We'll send a reminder as it gets close.`,
     '',
