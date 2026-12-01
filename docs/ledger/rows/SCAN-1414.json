@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1414",
+  "title": "Today is the one inbox: Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/work/needs-you-core.ts",
+    "ref": "Owner 2026-12-01 (\"Do the cohesive system overhaul\"), Phase 4 of the unified Projects, Calendar and Team plan (https://claude.ai/artifact/AXYDFLGcDdcFp7jjoxbAWB). Card 2026-12-01 19:51Z \"Yes, rewrite them\" approved the needs-you test pin rewrite."
+  },
+  "detail": "FOUND 2026-12-01: Today grouped to-dos as Decide, Overdue, This week, Later, No date and Nobody has these. A tag on a project reached the bell and the Inbox but never Today, a to-do you handed someone vanished from your view, a project's own status could not show, and every row opened the calendar instead of the project. Fix: the one needs-you model now groups Overdue, Today, Tagged me (the viewer's unread project tags, with Done), Waiting on others (open to-dos you handed out or that sit on your project), Not scheduled yet, Decide (decisions plus to-dos nobody has), then Coming up. An owner's project past its due day and not Done is Overdue; Blocked and At risk wait under Decide (read from the Phase 2 columns the day they land). Project rows open the Projects drawer.\n\nToday shows the plan's sections, your tags and your projects' status, and opens the project drawer.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/today-inbox-2026-12-01.mjs SCAN-1414",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
