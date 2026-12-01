@@ -142,6 +142,14 @@ describe('buildNeedsYou', () => {
     expect(all.find((r) => r.id === 'free-deal')).toMatchObject({ claimable: false })
   })
 
+  it('drops to-dos on an archived project, and keeps one shared in from another Space', () => {
+    const model = buildNeedsYou(
+      { spaces: [input({ plans: [plan({ id: 'live', title: 'Awesome Possum' })], tasks: [task({ id: 'kept', planId: 'live' }), task({ id: 'gone', planId: 'archived' }), task({ id: 'shared', planId: 'theirs', sharedFrom: 'Other Space' })] })] },
+      'me',
+    )
+    expect(model.sections.flatMap((s) => s.rows.map((r) => r.id)).sort()).toEqual(['kept', 'shared'])
+  })
+
   it('keeps a to-do read from two Spaces once, and is clear when nothing waits', () => {
     const twice = buildNeedsYou({ spaces: [input({ tasks: [task({ id: 'x' })] }), input({ space: { ...space, id: 's2' }, tasks: [task({ id: 'x' })] })] }, 'me')
     expect(twice.counts.total).toBe(1)
