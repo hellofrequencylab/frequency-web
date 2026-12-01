@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-094",
+  "title": "The daily Vera brief's button opens the Space owner's own People & Messages, not a staff-only page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/vera/owner-brief.ts",
+    "ref": "Funnel and email review 2026-12-01 (/mnt/project-files/funnels/email-review-code-2026-12-01.md, item 1); owner approved the fine-tune gameplan 2026-12-01 22:40Z"
+  },
+  "detail": "BEFORE. Every owner brief's 'Open Today' button and text link went to /admin/crm/intelligence, which is staff-only (requireAdmin('janitor')), so a Space owner who tapped it was bounced home. Six briefs went out in the 30 days to 2026-12-01.\n\nFIX. The per-Space brief now links to /spaces/<slug>/crm, whose 'Who needs you in this Space' list is the same ranked worklist the brief summarizes (getWorklist reuses buildTodayCards). The button reads 'See who needs you'. The platform brief for staff keeps the CRM page. The recipient read carries the Space slug.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-094.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

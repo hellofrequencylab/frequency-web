@@ -55,7 +55,7 @@ interface OwnerBrief {
  * never sent). Pass a `spaceId` for a per-Space owner's brief, or omit it for the platform brief.
  * READ-ONLY: reuses buildTodayCards and never acts on a card.
  */
-export async function buildOwnerBrief(opts: { spaceId?: string | null } = {}): Promise<OwnerBrief | null> {
+export async function buildOwnerBrief(opts: { spaceId?: string | null; spaceSlug?: string | null } = {}): Promise<OwnerBrief | null> {
   const { cards, laterCount } = await buildTodayCards({ spaceId: opts.spaceId ?? null })
   if (cards.length === 0) return null
 
@@ -63,8 +63,8 @@ export async function buildOwnerBrief(opts: { spaceId?: string | null } = {}): P
   const subject = `Your Frequency brief: ${cards.length} ${cards.length === 1 ? 'move' : 'moves'} today`
   return {
     subject,
-    html: briefHtml(intro, cards, laterCount),
-    text: briefText(intro, cards, laterCount),
+    html: briefHtml(intro, cards, laterCount, todayUrlFor(opts.spaceSlug)),
+    text: briefText(intro, cards, laterCount, todayUrlFor(opts.spaceSlug)),
     intro,
     cardCount: cards.length,
     laterCount,
@@ -114,9 +114,17 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+/** Where the brief's button goes. A Space owner's brief opens that Space's People & Messages, whose
+ *  "Who needs you in this Space" list is the same ranked worklist the brief summarizes (getWorklist reuses
+ *  buildTodayCards). The staff-only CRM page is for the platform brief alone: a Space owner sent there was
+ *  bounced home. */
+export function todayUrlFor(spaceSlug?: string | null): string {
+  return spaceSlug ? `${BASE_URL}/spaces/${spaceSlug}/crm` : `${BASE_URL}/admin/crm/intelligence`
+}
+
 /** The brief body. Inline styles for mail-client compatibility (email is not app UI; the rest of
  *  lib/email uses literal hex the same way). Plain, in voice, no dashes. */
-export function briefHtml(intro: string, cards: TodayCard[], laterCount: number): string {
+export function briefHtml(intro: string, cards: TodayCard[], laterCount: number, todayUrl: string = todayUrlFor(null)): string {
   const rows = cards
     .map(
       (c) => `
@@ -133,10 +141,10 @@ export function briefHtml(intro: string, cards: TodayCard[], laterCount: number)
     <p data-fq="fq-p" style="font-size:16px;color:${palette.text};line-height:1.6;margin:0 0 20px;">${escapeHtml(intro)}</p>
     ${rows}
     ${later}
-    ${emailButton('Open Today', `${BASE_URL}/admin/crm/intelligence`)}`
+    ${emailButton('See who needs you', todayUrl)}`
 }
 
-export function briefText(intro: string, cards: TodayCard[], laterCount: number): string {
+export function briefText(intro: string, cards: TodayCard[], laterCount: number, todayUrl: string = todayUrlFor(null)): string {
   const lines: string[] = [intro, '']
   for (const c of cards) {
     lines.push(`${c.name} (${c.context} · ${c.playbookName})`)
@@ -145,7 +153,7 @@ export function briefText(intro: string, cards: TodayCard[], laterCount: number)
     lines.push('')
   }
   if (laterCount > 0) lines.push(`${laterCount} more are on the Later shelf.`, '')
-  lines.push(`Open Today: ${BASE_URL}/admin/crm/intelligence`)
+  lines.push(`See who needs you: ${todayUrl}`)
   return lines.join('\n') + '\n'
 }
 
@@ -157,6 +165,8 @@ interface OwnerBriefRecipient {
   /** The Space this brief scopes to (per-Space owner brief), or null for the platform brief. */
   spaceId?: string | null
   spaceName?: string | null
+  /** The Space's slug, so the brief's button opens that Space's own Today. */
+  spaceSlug?: string | null
 }
 
 type OwnerBriefSendReason =
@@ -179,7 +189,7 @@ export async function sendOwnerBrief(
   try {
     if (!recipient.email || !recipient.email.includes('@')) return { sent: false, reason: 'no_email' }
 
-    const brief = await buildOwnerBrief({ spaceId: recipient.spaceId ?? null })
+    const brief = await buildOwnerBrief({ spaceId: recipient.spaceId ?? null, spaceSlug: recipient.spaceSlug ?? null })
     if (!brief) return { sent: false, reason: 'nothing_to_surface' }
 
     const now = opts.now ?? new Date()
@@ -330,16 +340,16 @@ async function collectRecipients(): Promise<OwnerBriefRecipient[]> {
   try {
     const { data: spaces } = await admin
       .from('spaces')
-      .select('id, name, owner_profile_id, status')
+      .select('id, name, slug, owner_profile_id, status')
       .eq('status', 'active')
-    for (const s of (spaces ?? []) as { id: string; name: string | null; owner_profile_id: string | null }[]) {
+    for (const s of (spaces ?? []) as { id: string; name: string | null; slug: string | null; owner_profile_id: string | null }[]) {
       if (!s.owner_profile_id) continue
       const key = `space:${s.id}`
       if (seen.has(key)) continue
       const email = await emailForProfileId(admin, s.owner_profile_id)
       if (!email) continue
       seen.add(key)
-      out.push({ profileId: s.owner_profile_id, email, spaceId: s.id, spaceName: s.name })
+      out.push({ profileId: s.owner_profile_id, email, spaceId: s.id, spaceName: s.name, spaceSlug: s.slug })
     }
   } catch {
     /* fail-safe */
