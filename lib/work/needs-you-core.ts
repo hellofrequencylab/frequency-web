@@ -1,8 +1,14 @@
 // WHAT NEEDS YOU, the pure half (SCAN-1399, the "four places" plan, ADR-1994). Five lists used to count
 // "needs you" by five rules (the calendar pill, Space Home, the CRM Cockpit, the Inbox, Console Work). This
-// is the one model they read: the decisions waiting on you first, then the to-dos by when they are due,
-// then the ones nobody has. Today in the Space console renders it; the Console's Today renders the same
-// thing over every Space you are on.
+// is the one model they read. Today in the Space console renders it; the Console's Today renders the same
+// thing over every Space you are on; the morning digest (lib/work/today-digest.ts) mails it.
+//
+// TODAY AS THE ONE INBOX (Phase 4 of the unified Projects plan, 2026-12-01). The sections, in the plan's
+// order: Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide, then Coming up (the
+// dated to-dos after today, so nothing handed to you drops off the page). A to-do nobody has is a
+// decision (claim it or hand it over), so it sits under Decide. A project's own status reads here too:
+// an owner's project past its due day and not Done is Overdue (the automatic flag), and one its owner
+// marked At risk or Blocked waits under Decide.
 //
 // No second store. The rows are the same Plans (space_plans), Plan shares and to-dos (crm_tasks: Plan
 // to-dos and deal to-dos alike) the calendar writes. Which Plans wait on a decision is the calendar's own
@@ -16,10 +22,11 @@ import type { CrmTask } from '@/lib/crm/tasks-core'
 import type { IncomingPlanShare } from '@/lib/calendar/plan-shares'
 import type { PlannerData, PlannerPlan } from '@/lib/calendar/planner/types'
 import { needsYou } from '@/lib/calendar/planner/needs-you'
-import { addDays, diffDays, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
+import { diffDays, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
 import { holdDaysLeft } from '@/lib/calendar/planner/hold'
 import { isPastPencil } from '@/lib/calendar/past-pencil'
 import { dealHref } from '@/lib/crm/deal-href'
+import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { planHref } from './rollup-core'
 
 /** A Pencil ending within this many days is a decision to make now. */
@@ -27,7 +34,23 @@ const PENCIL_SOON_DAYS = 7
 
 export type NeedsYouWho = 'mine' | 'everyone'
 
-type NeedsYouSectionKey = 'decide' | 'overdue' | 'week' | 'later' | 'undated' | 'nobody'
+type NeedsYouSectionKey = 'overdue' | 'today' | 'tagged' | 'waiting' | 'unscheduled' | 'decide' | 'soon'
+
+/** The project status an owner picks (Phase 2). Overdue is never picked: it is worked out from the due day. */
+type ProjectStatus = 'on_track' | 'at_risk' | 'blocked' | 'done'
+
+/** The project fields Phase 2 adds to space_plans, read when present so Today lights up the day they land. */
+type ProjectExtras = { status?: string | null; dueOn?: string | null }
+
+/** One unread tag on a project, as the loader read it from the viewer's own notices. */
+export interface NeedsYouTagInput {
+  /** The notice id. */
+  id: string
+  planId: string
+  actorId: string | null
+  body: string | null
+  createdAt: string
+}
 
 export interface NeedsYouSpace {
   id: string
@@ -58,6 +81,8 @@ export interface NeedsYouSpaceInput {
   publishedPlanIds?: readonly string[]
   /** Deal titles by id, for a deal to-do's quiet link. */
   dealTitles?: Readonly<Record<string, string>>
+  /** The viewer's unread tags on this Space's projects. */
+  tags?: readonly NeedsYouTagInput[]
 }
 
 export interface NeedsYouInput {
@@ -68,7 +93,7 @@ export interface NeedsYouInput {
   rootSpaceId?: string | null
 }
 
-type NeedsYouDecisionKind = 'invite' | 'pencil-ending' | 'pencil-ended' | 'publish'
+type NeedsYouDecisionKind = 'invite' | 'pencil-ending' | 'pencil-ended' | 'publish' | 'project-overdue' | 'blocked' | 'at-risk'
 
 export interface NeedsYouDecision {
   kind: 'decision'
@@ -108,7 +133,21 @@ export interface NeedsYouTodo {
   space: NeedsYouSpace
 }
 
-type NeedsYouRow = NeedsYouDecision | NeedsYouTodo
+export interface NeedsYouTag {
+  kind: 'tag'
+  /** The notice id: marking it done archives that notice. */
+  id: string
+  /** The project's title. */
+  title: string
+  /** "Maya tagged you: can you call the venue?" */
+  sub: string
+  /** "Today", "Yesterday", "Nov 28". */
+  whenLabel: string
+  href: string
+  space: NeedsYouSpace
+}
+
+type NeedsYouRow = NeedsYouDecision | NeedsYouTodo | NeedsYouTag
 
 interface NeedsYouSection {
   key: NeedsYouSectionKey
@@ -120,20 +159,27 @@ export interface NeedsYouModel {
   /** Every section in order, empty ones included, so a caller can count any of them. */
   sections: NeedsYouSection[]
   counts: Record<NeedsYouSectionKey, number> & { total: number }
-  /** One plain line: "3 overdue · 2 waiting on you · 4 nobody has yet". Empty when nothing is waiting. */
+  /** One plain line: "3 overdue · 1 due today · 2 tags · 4 to decide". Empty when nothing is waiting. */
   summary: string
 }
 
 const SECTION_TITLE: Record<NeedsYouSectionKey, string> = {
-  decide: 'Decide',
   overdue: 'Overdue',
-  week: 'This week',
-  later: 'Later',
-  undated: 'No date',
-  nobody: 'Nobody has these',
+  today: 'Today',
+  tagged: 'Tagged me',
+  waiting: 'Waiting on others',
+  unscheduled: 'Not scheduled yet',
+  decide: 'Decide',
+  soon: 'Coming up',
 }
 
-const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['decide', 'overdue', 'week', 'later', 'undated', 'nobody']
+export const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide', 'soon']
+
+/** Where a project row opens: its drawer on the Projects page (Phase 4, 2026-12-01). A loose to-do with
+ *  no project opens the calendar. PURE. */
+export function projectHref(slug: string, planId: string | null | undefined): string {
+  return planId ? plansPlaceHref(slug, { plan: planId }) : planHref(slug, null)
+}
 
 /** The deep link that answers a co-host offer: the Shared tab under the calendar. */
 function sharedHref(slug: string): string {
@@ -151,11 +197,84 @@ export function dueLabel(due: string, today: string): string {
 }
 
 /** Which date section a to-do with someone on it falls in. PURE. */
-export function dueSection(due: string | null, today: string): Exclude<NeedsYouSectionKey, 'decide' | 'nobody'> {
-  if (!due) return 'undated'
+export function dueSection(due: string | null, today: string): 'overdue' | 'today' | 'unscheduled' | 'soon' {
+  if (!due) return 'unscheduled'
   if (due < today) return 'overdue'
-  if (due <= addDays(today, PENCIL_SOON_DAYS - 1)) return 'week'
-  return 'later'
+  if (due === today) return 'today'
+  return 'soon'
+}
+
+/** A project's status as its owner picked it, or null when unset or unknown. PURE. */
+export function projectStatus(raw: string | null | undefined): ProjectStatus | null {
+  return raw === 'on_track' || raw === 'at_risk' || raw === 'blocked' || raw === 'done' ? raw : null
+}
+
+/** The automatic Overdue flag: a due day before today on a project not Done. PURE. */
+export function isProjectOverdue(plan: ProjectExtras, today: string): boolean {
+  const due = plan.dueOn ? plan.dueOn.slice(0, 10) : null
+  return !!due && due < today && projectStatus(plan.status) !== 'done'
+}
+
+/** The projects that need their owner: past due (Overdue), or marked Blocked or At risk (Decide). Mine
+ *  keeps the viewer's own projects; Everyone keeps every project. PURE. */
+export function projectRows(input: NeedsYouSpaceInput, viewerId: string | null, who: NeedsYouWho): NeedsYouDecision[] {
+  const out: NeedsYouDecision[] = []
+  const { space, today } = input
+  for (const p of input.plans) {
+    if (p.archivedAt) continue
+    if (who === 'mine' && (!viewerId || p.ownerProfileId !== viewerId)) continue
+    const extra = p as SpacePlan & ProjectExtras
+    const href = projectHref(space.slug, p.id)
+    if (isProjectOverdue(extra, today)) {
+      out.push({ kind: 'decision', id: `project-overdue-${p.id}`, decision: 'project-overdue', title: p.title, sub: `Project was due ${monthDayLabel(extra.dueOn!.slice(0, 10))}`, action: 'Open', href, late: true, space })
+    }
+    const status = projectStatus(extra.status)
+    if (status === 'blocked' || status === 'at_risk') {
+      out.push({
+        kind: 'decision',
+        id: `project-${status}-${p.id}`,
+        decision: status === 'blocked' ? 'blocked' : 'at-risk',
+        title: p.title,
+        sub: status === 'blocked' ? 'Marked Blocked' : 'Marked At risk',
+        action: 'Open',
+        href,
+        late: status === 'blocked',
+        space,
+      })
+    }
+  }
+  return out
+}
+
+/** "Today", "Yesterday", else "Nov 28", for when a tag arrived. PURE. */
+function whenLabel(createdAt: string, today: string): string {
+  const day = createdAt.slice(0, 10)
+  const n = diffDays(day, today)
+  if (n <= 0) return 'Today'
+  if (n === 1) return 'Yesterday'
+  return monthDayLabel(day)
+}
+
+/** The viewer's unread tags on this Space's projects, newest first. A tag on a project this Space does
+ *  not hold is left to the Space that does. PURE. */
+export function tagRows(input: NeedsYouSpaceInput, people: Readonly<Record<string, NeedsYouPerson>>): NeedsYouTag[] {
+  const titles = new Map(input.plans.map((p) => [p.id, p.title]))
+  return [...(input.tags ?? [])]
+    .filter((t) => titles.has(t.planId))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .map((t) => {
+      const who = (t.actorId && people[t.actorId]?.name) || 'Someone'
+      const said = (t.body ?? '').replace(/\s+/g, ' ').trim()
+      return {
+        kind: 'tag' as const,
+        id: t.id,
+        title: titles.get(t.planId)!,
+        sub: said ? `${who} tagged you: ${said.length > 120 ? `${said.slice(0, 119)}…` : said}` : `${who} tagged you`,
+        whenLabel: whenLabel(t.createdAt, input.today),
+        href: projectHref(input.space.slug, t.planId),
+        space: input.space,
+      }
+    })
 }
 
 /** The calendar's stage for a Plan with no items read: a Production whose date is already published is an event. */
@@ -232,7 +351,7 @@ export function spaceDecisions(input: NeedsYouSpaceInput): NeedsYouDecision[] {
         title: plan.title,
         sub: `Pencil ended ${monthDayLabel(plan.hold)}`,
         action: 'Pick a date',
-        href: planHref(space.slug, plan.id),
+        href: projectHref(space.slug, plan.id),
         late: true,
         space,
       })
@@ -246,7 +365,7 @@ export function spaceDecisions(input: NeedsYouSpaceInput): NeedsYouDecision[] {
         title: plan.title,
         sub: left === 0 ? 'Pencil ends today' : left === 1 ? 'Pencil ends tomorrow' : `Pencil ends ${monthDayLabel(plan.hold)}`,
         action: 'Pick a date',
-        href: planHref(space.slug, plan.id),
+        href: projectHref(space.slug, plan.id),
         late: false,
         space,
       })
@@ -258,7 +377,7 @@ export function spaceDecisions(input: NeedsYouSpaceInput): NeedsYouDecision[] {
         title: plan.title,
         sub: 'Production · not public yet',
         action: 'Publish',
-        href: planHref(space.slug, plan.id),
+        href: projectHref(space.slug, plan.id),
         late: false,
         space,
       })
@@ -275,7 +394,7 @@ export function spaceDecisions(input: NeedsYouSpaceInput): NeedsYouDecision[] {
       title: p.title,
       sub: 'Every penciled date has passed',
       action: 'Pick a date',
-      href: planHref(space.slug, p.id),
+      href: projectHref(space.slug, p.id),
       late: true,
       space,
     })
@@ -290,7 +409,7 @@ function byDue(a: NeedsYouTodo, b: NeedsYouTodo): number {
   return a.title.localeCompare(b.title)
 }
 
-const DECISION_ORDER: Record<NeedsYouDecisionKind, number> = { invite: 0, 'pencil-ended': 1, 'pencil-ending': 2, publish: 3 }
+const DECISION_ORDER: Record<NeedsYouDecisionKind, number> = { blocked: 0, invite: 1, 'pencil-ended': 2, 'at-risk': 3, 'pencil-ending': 4, publish: 5, 'project-overdue': 6 }
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
@@ -300,33 +419,47 @@ function plural(n: number, one: string, many: string): string {
 export function needsYouSummary(counts: Record<NeedsYouSectionKey, number>): string {
   const parts: string[] = []
   if (counts.overdue) parts.push(`${counts.overdue} overdue`)
-  if (counts.decide) parts.push(`${counts.decide} waiting on you`)
-  if (counts.week) parts.push(`${counts.week} due this week`)
-  if (counts.nobody) parts.push(`${counts.nobody} nobody has yet`)
-  if (!parts.length && (counts.later || counts.undated)) parts.push(plural(counts.later + counts.undated, 'to-do later on', 'to-dos later on'))
+  if (counts.today) parts.push(`${counts.today} due today`)
+  if (counts.tagged) parts.push(plural(counts.tagged, 'tag', 'tags'))
+  if (counts.decide) parts.push(`${counts.decide} to decide`)
+  if (!parts.length && (counts.waiting || counts.unscheduled || counts.soon)) {
+    if (counts.unscheduled) parts.push(`${counts.unscheduled} not scheduled yet`)
+    if (counts.soon) parts.push(`${counts.soon} coming up`)
+    if (counts.waiting) parts.push(`${counts.waiting} waiting on others`)
+  }
   return parts.join(' · ')
 }
 
 /**
- * THE MODEL. Decide first (the same for Mine and Everyone: a Space's decisions are its team's), then
- * the to-dos someone has, by when they are due (Mine keeps only the viewer's), then the ones nobody has.
+ * THE MODEL. Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up.
+ * Mine keeps the viewer's own to-dos and projects; Everyone keeps everyone's. Decisions (a Space's are
+ * its team's) and to-dos nobody has show either way, under Decide. Waiting on others is Mine only: the
+ * open to-dos the viewer handed out, or that sit on a project they own, with someone else on them.
  * Done and snoozed to-dos are left out. A to-do read twice (a shared Plan's to-do seen from both Spaces)
  * is kept once. PURE.
  */
 export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who: NeedsYouWho = 'mine'): NeedsYouModel {
-  const rows: Record<NeedsYouSectionKey, NeedsYouRow[]> = { decide: [], overdue: [], week: [], later: [], undated: [], nobody: [] }
+  const rows = Object.fromEntries(NEEDS_YOU_SECTIONS.map((k) => [k, [] as NeedsYouRow[]])) as Record<NeedsYouSectionKey, NeedsYouRow[]>
   const seen = new Set<string>()
+  const seenTag = new Set<string>()
   const people = input.people ?? {}
 
   for (const s of input.spaces) {
     rows.decide.push(...spaceDecisions(s))
+    for (const r of projectRows(s, viewerId, who)) rows[r.decision === 'project-overdue' ? 'overdue' : 'decide'].push(r)
+    for (const t of tagRows(s, people)) {
+      if (seenTag.has(t.id)) continue
+      seenTag.add(t.id)
+      rows.tagged.push(t)
+    }
     const planTitle = new Map(s.plans.map((p) => [p.id, p.title]))
+    const planOwner = new Map(s.plans.map((p) => [p.id, p.ownerProfileId]))
     for (const t of s.tasks) {
       if (t.status !== 'open' || seen.has(t.id)) continue
       seen.add(t.id)
       const due = t.dueAt ? t.dueAt.slice(0, 10) : null
       const deal = !t.planId && t.dealId ? t.dealId : null
-      const href = deal ? dealHref(deal, s.space, input.rootSpaceId ?? null) : planHref(s.space.slug, t.planId)
+      const href = deal ? dealHref(deal, s.space, input.rootSpaceId ?? null) : projectHref(s.space.slug, t.planId)
       const parentTitle = t.planId ? (planTitle.get(t.planId) ?? (t.sharedFrom ? 'A shared Plan' : null)) : deal ? (s.dealTitles?.[deal] ?? 'A deal') : null
       const assignee = t.assigneeProfileId ? (people[t.assigneeProfileId] ?? { id: t.assigneeProfileId, name: 'Someone on the team', avatarUrl: null }) : null
       const todo: NeedsYouTodo = {
@@ -344,13 +477,17 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
         sharedFrom: t.sharedFrom ?? null,
         space: s.space,
       }
-      if (!t.assigneeProfileId) rows.nobody.push(todo)
+      if (!t.assigneeProfileId) rows.decide.push(todo)
       else if (who === 'everyone' || todo.mine) rows[dueSection(due, s.today)].push(todo)
+      else if (viewerId && (t.createdBy === viewerId || (t.planId && planOwner.get(t.planId) === viewerId))) rows.waiting.push(todo)
     }
   }
 
-  ;(rows.decide as NeedsYouDecision[]).sort((a, b) => DECISION_ORDER[a.decision] - DECISION_ORDER[b.decision] || a.title.localeCompare(b.title))
-  for (const key of ['overdue', 'week', 'later', 'undated', 'nobody'] as const) (rows[key] as NeedsYouTodo[]).sort(byDue)
+  const decideOrder = (r: NeedsYouRow): number => (r.kind === 'decision' ? DECISION_ORDER[r.decision] : 10)
+  rows.decide.sort((a, b) => decideOrder(a) - decideOrder(b) || (a.kind === 'todo' && b.kind === 'todo' ? byDue(a, b) : a.title.localeCompare(b.title)))
+  const todoFirst = (a: NeedsYouRow, b: NeedsYouRow) =>
+    a.kind === 'todo' && b.kind === 'todo' ? byDue(a, b) : a.kind === 'decision' && b.kind !== 'decision' ? -1 : b.kind === 'decision' && a.kind !== 'decision' ? 1 : a.title.localeCompare(b.title)
+  for (const key of ['overdue', 'today', 'waiting', 'unscheduled', 'soon'] as const) rows[key].sort(todoFirst)
 
   const counts = Object.fromEntries(NEEDS_YOU_SECTIONS.map((k) => [k, rows[k].length])) as Record<NeedsYouSectionKey, number>
   const total = NEEDS_YOU_SECTIONS.reduce((n, k) => n + counts[k], 0)
