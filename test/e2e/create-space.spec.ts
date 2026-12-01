@@ -16,7 +16,7 @@ test.describe('create a space, signed out', { tag: '@smoke' }, () => {
     const response = await page.goto('/spaces/new?mode=business:membership&name=Limewell%20Studio&theme=designer')
     expect(response!.ok(), `expected the /spaces/new hop to end in a 2xx, got ${response!.status()} at ${page.url()}`).toBe(true)
     const url = new URL(page.url())
-    expect(url.pathname).toBe('/create-a-space')
+    expect(url.pathname).toBe('/launch-your-business')
     // The door's query rides along as the door spelled it (`theme=` from /spaces/new, `kit=` from a /themes page).
     expect(url.searchParams.get('kit') ?? url.searchParams.get('theme')).toBe('designer')
     expect(url.searchParams.get('mode')).toBe('business:membership')
@@ -33,14 +33,14 @@ test.describe('create a space, signed out', { tag: '@smoke' }, () => {
       const response = await page.goto(door)
       expect(response!.ok(), `expected the ${door} hop to end in a 2xx, got ${response!.status()} at ${page.url()}`).toBe(true)
       const url = new URL(page.url())
-      expect(url.pathname).toBe('/create-a-space')
+      expect(url.pathname).toBe('/launch-your-business')
       if (door.includes('?')) expect(url.searchParams.get('utm_medium')).toBe('landing')
       await expect(page.locator('#cs-h1')).toBeVisible()
     })
   }
 
   test('the builder walks name, accent and the offer mock-up', async ({ page }) => {
-    const response = await page.goto('/create-a-space?kit=designer')
+    const response = await page.goto('/launch-your-business?kit=designer')
     expect(response!.ok()).toBe(true)
     await expect(page.locator('h1#cs-h1')).toBeVisible()
 
