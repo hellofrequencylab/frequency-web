@@ -14,6 +14,7 @@ import { FqPublicEventBody } from '@/components/frequency/members/event/public-e
 import { OG_SITE, SITE_NAME, BETA_CTA_HREF, BETA_CTA_LABEL } from '@/lib/site'
 import { formatEventDate, eventDateBadge } from '@/lib/utils'
 import { JsonLd } from '@/components/json-ld'
+import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
 import { missingPageMetadata } from '@/lib/seo/not-found-metadata'
 import { eventSchema, breadcrumbSchema } from '@/lib/jsonld'
 import { publicEventIndexPlan, shareEventSeo } from '@/lib/events/series-seo'
@@ -134,6 +135,8 @@ export default async function PublicEventPage({
   })
 
   const structuredData = (
+    <>
+    <ScrapeTrapLink />
     <JsonLd
       data={[
         ...(seo.visibility === 'public' && !(hasEnded && seo.facts.isAnchor) ? [eventSchema({
@@ -150,6 +153,7 @@ export default async function PublicEventPage({
         ]),
       ]}
     />
+    </>
   )
   const whereLine = (
     <>

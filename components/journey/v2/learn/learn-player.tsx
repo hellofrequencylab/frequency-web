@@ -760,14 +760,15 @@ export function LearnPlayer({
                       </button>
                     ) : gateOnLog && forceContinue ? (
                       // Escape hatch (#8): complete without logging, after the warning above.
-                      <button
+                      <Button
                         type="button"
                         onClick={complete}
                         disabled={pending}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-warning/50 bg-surface px-4 py-2 text-body-sm font-semibold text-warning transition-colors hover:bg-warning-bg/40 disabled:opacity-60"
+                        variant="warningOutline"
+                        size="sm"
                       >
                         {pending ? 'Saving…' : 'Continue without logging'}
-                      </button>
+                      </Button>
                     ) : (
                       <Button type="button" onClick={complete} disabled={pending}>
                         <Check className="h-4 w-4" /> {pending ? 'Saving…' : 'Mark complete & continue'}

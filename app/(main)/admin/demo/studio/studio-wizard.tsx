@@ -153,10 +153,10 @@ export function StudioWizard({ channels }: { channels: Channel[] }) {
       <section className="rounded-card border border-border bg-surface p-5">
         <div className="flex items-center justify-between">
           <h3 className="text-body-sm font-bold text-text">5 · Preview</h3>
-          <button type="button" disabled={pending || sel.size === 0} onClick={() => run(async () => setPreview(await previewArea(spec())))}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-semibold text-text hover:border-primary disabled:opacity-50">
+          <Button type="button" disabled={pending || sel.size === 0} onClick={() => run(async () => setPreview(await previewArea(spec())))}
+            variant="secondary" size="sm">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} Preview
-          </button>
+          </Button>
         </div>
         {preview && (
           <div className="mt-3 space-y-3 text-body-sm">

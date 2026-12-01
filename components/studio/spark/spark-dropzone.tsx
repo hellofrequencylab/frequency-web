@@ -29,6 +29,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from 'react'
 import { FileText, ImagePlus, Loader2, Upload, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
 import { extractSourceTextAction } from '@/lib/studio/spark-actions'
@@ -119,15 +120,16 @@ export function SparkDropzone({
       <div className="mt-3 flex flex-wrap gap-2">
         {takesDoc && (
           <>
-            <button
+            <Button
               type="button"
               onClick={() => docRef.current?.click()}
               disabled={disabled || docReading}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+              variant="secondary"
+              size="xs"
             >
               {docReading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <FileText className="h-3.5 w-3.5" aria-hidden />}
               {docReading ? 'Reading…' : (docLabel ?? 'Upload a document')}
-            </button>
+            </Button>
             <input
               ref={docRef}
               type="file"
@@ -150,15 +152,16 @@ export function SparkDropzone({
 
         {takesImage && onImages && (
           <>
-            <button
+            <Button
               type="button"
               onClick={() => imageRef.current?.click()}
               disabled={disabled}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+              variant="secondary"
+              size="xs"
             >
               <ImagePlus className="h-3.5 w-3.5" aria-hidden />
               Add photos
-            </button>
+            </Button>
             <input
               ref={imageRef}
               type="file"

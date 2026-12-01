@@ -130,13 +130,14 @@ function ItemForm({
           {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
           {item ? 'Save changes' : 'Create item'}
         </Button>
-        <button
+        <Button
           type="button"
           onClick={onCancel}
-          className="rounded-control border border-border px-4 py-2 text-body-sm font-medium text-muted hover:bg-surface-elevated transition-colors"
+          variant="secondary"
+          size="sm"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   )

@@ -151,10 +151,10 @@ export function ListingBuilder(props: ListingBuilderProps) {
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <button type="button" onClick={useMyLocation} disabled={locating} className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60">
+        <Button type="button" onClick={useMyLocation} disabled={locating} variant="secondary" size="sm">
           {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : hasGeo ? <Check className="h-4 w-4 text-success" /> : <MapPin className="h-4 w-4" />}
           {hasGeo ? 'Location pinned' : 'Use my location'}
-        </button>
+        </Button>
         {hasGeo && <button type="button" onClick={clearLocation} className="text-meta text-subtle hover:text-text">Clear</button>}
       </div>
 
@@ -236,9 +236,9 @@ export function ListingBuilder(props: ListingBuilderProps) {
                 </div>
               )
             })}
-            <button type="button" onClick={addDetail} className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated">
+            <Button type="button" onClick={addDetail} variant="secondary" size="sm">
               <Plus className="h-4 w-4" /> Add detail
-            </button>
+            </Button>
           </div>
         </StudioField>
       </div>
