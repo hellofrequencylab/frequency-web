@@ -71,6 +71,8 @@ export const FEATURE_DAILY_CAP_USD: Record<string, number> = {
   // Previously used the $1 fallback; explicit registration preserves those ceilings.
   'social_fuel': 1,
   'crm-brief': 1,
+  // The Creator Concierge sorts a creator's reply into one move (haiku, 40 tokens each; LIVE-2670).
+  'creator-concierge': 1,
   'crm-import-extract': 1,
   'crm-import-mapping': 1,
   'today': 1,

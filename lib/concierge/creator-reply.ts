@@ -4,7 +4,7 @@
 // and any malformed answer is a hand-off to a person (owner ruling 2026-12-01: scheduling runs on
 // its own, money goes to a person).
 
-export type ReplyMove =
+type ReplyMove =
   | { move: 'pick'; pick: number }
   | { move: 'other_time' }
   | { move: 'stop' }
