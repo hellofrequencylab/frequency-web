@@ -82,7 +82,7 @@ export async function POST(req: Request) {
       // Log the status only — never the user-controlled from-address (log-injection sink, CodeQL).
       console.warn(`[inbound-email] conversation route: ${routed.status}`)
     }
-    // A creator answered the Creator Concierge (LIVE-2652): let Vera read it now. Never throws.
+    // A creator answered the Creator Concierge (LIVE-2670): let Vera read it now. Never throws.
     if (routed.status === 'recorded' && 'conversationId' in routed && routed.conversationId) {
       await nudgeConciergeOnReply(routed.conversationId)
     }

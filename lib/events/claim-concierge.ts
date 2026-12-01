@@ -109,7 +109,7 @@ export async function onEventClaimed(ev: ClaimedEvent): Promise<{ contactId: str
       eventUrl: `${APP_URL}/events/${ev.slug}`,
     })
 
-    // Vera's scheduling notes (LIVE-2652). Queued now; each one re-checks its switches when it runs.
+    // Vera's scheduling notes (LIVE-2670). Queued now; each one re-checks its switches when it runs.
     await startCreatorConcierge({
       contactId: captured.contactId,
       profileId: ev.claimerProfileId,

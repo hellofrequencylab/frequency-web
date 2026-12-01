@@ -1,4 +1,4 @@
-// The words the Creator Concierge sends (LIVE-2652). PURE and FIXED: every sentence a creator reads
+// The words the Creator Concierge sends (LIVE-2670). PURE and FIXED: every sentence a creator reads
 // is written here, by people, in the house voice (plain, warm, no em dashes). The model never writes
 // a word of it. It only picks which of these messages fits a reply and which offered time they chose
 // (./creator-reply.ts), the same reply-authorship boundary as lib/comms/vera-conversation.ts.

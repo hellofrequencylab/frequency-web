@@ -1,4 +1,4 @@
-// Read a creator's reply and pick ONE move (LIVE-2652). The model returns an enumerated move and,
+// Read a creator's reply and pick ONE move (LIVE-2670). The model returns an enumerated move and,
 // for a booking, the number of the offered time. It never writes words that reach the creator: the
 // reply text comes from ./creator-messages.ts. Anything the model is unsure of, any money question
 // and any malformed answer is a hand-off to a person (owner ruling 2026-12-01: scheduling runs on

@@ -30,7 +30,7 @@ import {
 } from './creator-messages'
 import { REPLY_SYSTEM, mentionsMoney, parseReplyMove, replyForModel } from './creator-reply'
 
-// THE CREATOR CONCIERGE (LIVE-2652). After someone claims a found event, Vera runs the scheduling
+// THE CREATOR CONCIERGE (LIVE-2670). After someone claims a found event, Vera runs the scheduling
 // conversation by email: a first note with three open call times, replies read and answered (book the
 // picked time, offer other times, stop), and three follow-ups. Anything else is handed to a person.
 //

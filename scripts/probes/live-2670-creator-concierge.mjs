@@ -1,4 +1,4 @@
-// LIVE-2652: a claim starts the Creator Concierge, a creator's reply wakes it, the queue runs it, every
+// LIVE-2670: a claim starts the Creator Concierge, a creator's reply wakes it, the queue runs it, every
 // send passes the three switches, the model never writes the words, and a team reply stops it.
 import { readFileSync, existsSync } from 'node:fs'
 
@@ -31,7 +31,7 @@ need(/^CREATOR_CONCIERGE_ENABLED=$/m.test(read('.env.example')), 'the switch is 
 need(/^## Creator Concierge$/m.test(read('docs/RUNBOOKS.md')), 'no runbook gate')
 
 if (fail.length) {
-  console.error(`LIVE-2652 FAIL:\n- ${fail.join('\n- ')}`)
+  console.error(`LIVE-2670 FAIL:\n- ${fail.join('\n- ')}`)
   process.exit(1)
 }
-console.log('LIVE-2652 ok: claim starts the concierge, replies wake it, three switches gate every send, a team reply stops it')
+console.log('LIVE-2670 ok: claim starts the concierge, replies wake it, three switches gate every send, a team reply stops it')
