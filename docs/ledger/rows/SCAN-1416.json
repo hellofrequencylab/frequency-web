@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1416",
+  "title": "A project notice opens the project, and adding someone or tagging them in the notes tells them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/plan-notify.ts",
+    "ref": "Owner 2026-12-01 (project thread: Plan unified calendar, projects and team): \"SEAMLESSLY integrate with calendar and team member tagging\"; \"Do the cohesive system overhaul\". Unified plan phase 1. ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01 (audit of main at 61802cf9 and production): a comment or hand-over push opened the calendar settings page, not the project; adding a collaborator told nobody; an @ tag in a project's own notes told nobody (only comments and to-do notes did); nothing could tell a new owner. Production had 3 mention notices ever and none about a project. Fix: planDrawerPath (the Projects drawer for the team that runs it, the calendar drawer for a team it is shared with) on every plan push and on the bell's arrival link; plan.member and plan.owner moments on notifyPlanMoment (one push, one Priority bell row, never to the actor, never to a stranger); editPlanText tells the people a save newly tagged. Ruled by the owner 2026-12-01: tags and hand-overs arrive at once, everything else waits for the morning digest, so a comment that neither tags a person nor sits on their to-do now writes the bell row only and sends no push.\n\nEvery project notice opens the project, and being added, made owner or tagged in the notes reaches the person.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/project-notices-2026-12-01.mjs SCAN-1416",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
