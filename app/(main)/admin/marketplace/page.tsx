@@ -21,7 +21,7 @@ import {
 } from './actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Marketplace · Admin' }
+export const metadata = { title: 'Market · Admin' }
 
 
 function usd(cents: number, currency = 'usd') {
@@ -82,10 +82,10 @@ export default async function MarketplaceAdminPage() {
 
   return (
     <AdminTemplate
-      title="Marketplace"
+      title="Market"
       icon={Store}
       eyebrow="Platform"
-      description="Stock the first-party Shop, oversee Space storefronts, and keep an eye on orders and reports."
+      description="Stock the Frequency Store, oversee Space storefronts, and keep an eye on orders and reports."
       width="wide"
       actions={
         <div className="flex items-center gap-2">
@@ -105,7 +105,7 @@ export default async function MarketplaceAdminPage() {
       }
     >
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <StatCard label="Shop products" value={catalog.length} icon={Store} />
+        <StatCard label="Frequency Store products" value={catalog.length} icon={Store} />
         <StatCard label="Live" value={liveCount} icon={ShoppingCart} />
         <StatCard label="Orders" value={ordersDone} icon={Receipt} href="/admin/marketplace/orders" />
         <StatCard label="Open reports" value={openReports} icon={Flag} href="/admin/marketplace/reports" />
@@ -146,7 +146,7 @@ export default async function MarketplaceAdminPage() {
         </div>
       </AdminSection>
 
-      <AdminSection title="Add a Shop product" description="First-party merch, passes, or retreats. Saved as a draft; publish to go live.">
+      <AdminSection title="Add a Frequency Store product" description="First-party merch, passes, or retreats. Saved as a draft; publish to go live.">
         <form action={createShopProductAction} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input name="title" required maxLength={200} placeholder="Title" aria-label="Title" />
@@ -163,9 +163,9 @@ export default async function MarketplaceAdminPage() {
         </form>
       </AdminSection>
 
-      <AdminSection title="Shop catalog" description="The first-party storefront at /shop.">
+      <AdminSection title="Frequency Store catalog" description="The first-party storefront at /shop.">
         {catalog.length === 0 ? (
-          <EmptyState variant="first-use" icon={Store} title="No products yet" description="Add your first Shop product above." />
+          <EmptyState variant="first-use" icon={Store} title="No products yet" description="Add your first Frequency Store product above." />
         ) : (
           <div className="space-y-2">
             {catalog.map((p) => (
