@@ -14,11 +14,11 @@ status: published
 
 You're good with people, and the back-and-forth of "does Tuesday work?" shouldn't eat your week. Booking lets people pick a service and a time that's already open, and it puts the booking on your list.
 
-Where to find it: open your Space, then **Manage**, then **Offerings & Money**, then **Booking**.
+Where to find it: open your Space, then **Manage**, then **Money**, then **Booking**.
 
 ## Set it up
 
-1. Open your Space and go to **Manage**, then **Offerings & Money**.
+1. Open your Space and go to **Manage**, then **Money**.
 2. Open **Booking**.
 3. Under **Services**, name what people can book and how long each one runs. A 30 minute intro call and a 60 minute session are two services.
 4. Set your weekly hours. These are the windows people can book inside.

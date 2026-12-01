@@ -67,7 +67,7 @@ export default async function SpaceOfferingsPage({
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'offerings')}
       eyebrow={brandName}
-      title="Offerings and Money"
+      title="Money"
       description="What people can book, join, support, or check in to. Pick a tab to set it up; it shows on your space page."
       width="wide"
     >

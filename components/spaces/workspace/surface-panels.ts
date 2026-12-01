@@ -22,7 +22,7 @@ export interface SurfacePanel {
 }
 
 /** The panels a Space profile can render INLINE, keyed by panel id. D1 shipped Members; D2 added the
- *  remaining service managers (Offerings, Services, QR codes, Email, Plan and usage); D5 adds CRM as a
+ *  remaining service managers (Offerings, Services, QR codes, Email, Plan and billing); D5 adds CRM as a
  *  BOUNDED panel (the wide board horizontal-scrolls WITHIN the panel; its "Open full page" link covers the
  *  full-width route + the deep ?contact= / ?stage= sub-views). Insights (shares the QR route/anchor) and
  *  Danger (no route) stay absent. This registry stays PURE (label + fullHref + bounded flag only); the
@@ -87,7 +87,7 @@ export const SURFACE_PANELS: Record<string, SurfacePanel> = {
     fullHref: (slug) => `/spaces/${slug}/settings/email`,
   },
   billing: {
-    label: 'Plan and usage',
+    label: 'Plan and billing',
     fullHref: (slug) => `/spaces/${slug}/settings/billing`,
   },
   crm: {

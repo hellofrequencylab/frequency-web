@@ -24,7 +24,7 @@ The owner and admins of the Space can open the page. Only the owner can start, c
 
 ## Tell billing apart from Get paid
 
-Everything here is what your Space pays. What your Space receives is a different page: **Manage**, then **Offerings & Money**, then **Get paid**. That is where the owner connects the account your money lands in, where you see which of your money paths can take payment today, and where you open your Stripe dashboard to change your bank details. See [Get paid](/help/spaces/get-paid).
+Everything here is what your Space pays. What your Space receives is a different page: **Manage**, then **Money**, then **Get paid**. That is where the owner connects the account your money lands in, where you see which of your money paths can take payment today, and where you open your Stripe dashboard to change your bank details. See [Get paid](/help/spaces/get-paid).
 
 The two are easy to mix up because both involve Stripe. Billing is your plan. Get paid is your earnings. Setting up one does nothing to the other.
 
