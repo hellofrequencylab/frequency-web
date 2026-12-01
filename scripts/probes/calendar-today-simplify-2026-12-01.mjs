@@ -56,6 +56,20 @@ const PROBES = {
     if (/A shared Plan/.test(code('lib/work/needs-you-core.ts'))) f.push('Today still says "A shared Plan"')
     return f
   },
+  // One count of what is waiting: the line above the calendar is Today's own summary, and the calendar
+  // has no counting rule of its own left.
+  'SCAN-1453': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (/needsYouSummary|from '@\/lib\/calendar\/planner\/needs-you'/.test(suite)) f.push('the calendar still counts what is waiting by its own rule')
+    if (/export function needsYouSummary/.test(code('lib/calendar/planner/needs-you.ts'))) f.push('the calendar keeps a second summary of what is waiting')
+    const line = code('components/calendar-suite/calendar-today-line.tsx')
+    if (!/loadNeedsYou\(\{ viewerId, scope: \{ space \}, who: 'mine' \}\)/.test(line)) f.push('the line above the calendar does not read Today')
+    for (const page of ['app/(main)/spaces/[slug]/settings/calendar/page.tsx', 'app/(main)/spaces/[slug]/(profile)/calendar/page.tsx']) {
+      if (!/<CalendarTodayLine\b/.test(code(page))) f.push(`${page} does not show Today's count above the calendar`)
+    }
+    return f
+  },
 }
 
 const id = process.argv[2]

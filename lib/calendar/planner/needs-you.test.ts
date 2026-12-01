@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { needsYou, needsYouSummary } from './needs-you'
+import { needsYou } from './needs-you'
 import type { PlannerData, PlannerItem, PlannerPlan, PlannerTask } from './types'
 
 const today = '2026-10-21'
@@ -75,20 +75,5 @@ describe('needsYou', () => {
   it('does not count an outgoing invite as an invite', () => {
     const outgoing = plan({ id: 'o', spaces: [{ id: 'meld', role: 'Host', status: 'accepted' }, { id: 'vine', role: 'Co-host', status: 'pending' }] })
     expect(needsYou({ plans: [outgoing], items: [], tasks: [] }, today, own)).toEqual([])
-  })
-})
-
-describe('needsYouSummary (SCAN-1397: one line, not a chip per item)', () => {
-  it('counts each kind once, in the list order, naming what it counts', () => {
-    expect(needsYouSummary(needsYou(data, today, own, names), 2)).toBe(
-      '1 co-host invite, 1 overdue to-do, 1 clash with unavailable time, 3 Pencils to confirm, 1 Plan ready to go live, 2 to-dos with no date',
-    )
-  })
-  it('says "overdue" for fourteen late to-dos, so it never reads as the rail\'s month total', () => {
-    const late = Array.from({ length: 14 }, (_, i) => task({ id: `l${i}`, due: '2026-10-01' }))
-    expect(needsYouSummary(needsYou({ plans: [], items: [], tasks: late }, today, own))).toBe('14 overdue to-dos')
-  })
-  it('is empty when nothing waits', () => {
-    expect(needsYouSummary([])).toBe('')
   })
 })
