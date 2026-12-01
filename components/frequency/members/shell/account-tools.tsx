@@ -8,7 +8,6 @@ import { ROLE_HIERARCHY, roleRank } from '@/lib/core/roles'
 import { ROLE_LABEL, type CommunityRole } from '@/lib/community-roles'
 import { roleUnlocked } from '@/lib/unlocks'
 import { Select } from '@/components/ui/select'
-import { DemoToggle } from '@/components/layout/demo-toggle'
 
 export interface AccountToolsProps {
   realRole: CommunityRole
@@ -16,14 +15,16 @@ export interface AccountToolsProps {
   previewVisitor: boolean
   context: OperatorContext
   available: AvailableContext[]
-  demoHidden: boolean
 }
 
 /** The active account sheet owns these controls. Native selects keep keyboard
  * focus inside its modal; the server actions independently re-check authority. */
-export function AccountTools({ realRole, currentRole, previewVisitor, context, available, demoHidden }: AccountToolsProps) {
+export function AccountTools({ realRole, currentRole, previewVisitor, context, available }: AccountToolsProps) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // With one identity and no role preview there is nothing to set, so the group is not drawn at all
+  // (the Demo content switch that used to fill it left on 2026-12-01).
+  if (available.length <= 1 && !roleUnlocked('view-as', realRole)) return null
   return <div className="fqm-acct-g">
     <span className="k">Your view</span>
     {available.length > 1 && <label className="fqm-acct-row">
@@ -54,6 +55,5 @@ export function AccountTools({ realRole, currentRole, previewVisitor, context, a
       </Select>
     </label>}
     {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
-    <DemoToggle initialHidden={demoHidden} variant="sheet" />
   </div>
 }

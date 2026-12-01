@@ -8,7 +8,7 @@ vi.mock('@/app/(main)/view-as-actions', () => ({setViewAsRole: viewAs}))
 vi.mock('@/app/(main)/context-actions', () => ({setOperatorContext: context}))
 let root: Root
 let host: HTMLDivElement
-const props: AccountToolsProps = { realRole:'host', currentRole:'host', previewVisitor:false, context:{kind:'personal'}, available:[{kind:'personal', label:'Personal', href:'/feed'},{kind:'operator',spaceId:'space-owned',label:'Owned Space',href:'/spaces/owned',logoUrl:null}],demoHidden:true }
+const props: AccountToolsProps = { realRole:'host', currentRole:'host', previewVisitor:false, context:{kind:'personal'}, available:[{kind:'personal', label:'Personal', href:'/feed'},{kind:'operator',spaceId:'space-owned',label:'Owned Space',href:'/spaces/owned',logoUrl:null}] }
 async function render(overrides: Partial<AccountToolsProps> = {}) {
  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
  host=document.createElement('div'); document.body.append(host); root=createRoot(host)
@@ -16,19 +16,11 @@ async function render(overrides: Partial<AccountToolsProps> = {}) {
 }
 afterEach(async()=>{ if(root) await act(async()=>root.unmount());host?.remove();vi.clearAllMocks() })
 describe('active Frequency account tools',()=>{
- it('shows server-allowed identities, selected preview state and demo preference',async()=>{
+ it('shows server-allowed identities and the selected preview state, with no demo switch',async()=>{
   await render({currentRole:'member',previewVisitor:true})
   expect(host.querySelector<HTMLSelectElement>('[aria-label="View as role"]')?.value).toBe('visitor')
   expect([...host.querySelectorAll('[aria-label="Operating as"] option')].map(x=>x.textContent)).toEqual(['Personal','Owned Space'])
-  expect(host.querySelector('[aria-label="Demo content"]')?.getAttribute('aria-checked')).toBe('false')
- })
- it('the real demo switch remains visible in the sheet and updates the per-viewer cookie',async()=>{
-  await render()
-  const toggle=host.querySelector<HTMLButtonElement>('[aria-label="Demo content"]')!
-  expect(toggle.className).toBe('fqm-acct-row')
-  await act(async()=>toggle.click())
-  expect(document.cookie).toContain('fq_hide_demo=0')
-  expect(toggle.getAttribute('aria-checked')).toBe('true')
+  expect(host.querySelector('[aria-label="Demo content"]')).toBeNull()
  })
  it('offers only downgrade roles and dispatches selecting own role as clearing preview',async()=>{
   await render({currentRole:'member'})
@@ -51,5 +43,6 @@ describe('active Frequency account tools',()=>{
   await render({realRole:'member',currentRole:'member',available:[props.available[0]]})
   expect(host.querySelector('[aria-label="View as role"]')).toBeNull()
   expect(host.querySelector('[aria-label="Operating as"]')).toBeNull()
+  expect(host.textContent).not.toContain('Your view')
  })
 })

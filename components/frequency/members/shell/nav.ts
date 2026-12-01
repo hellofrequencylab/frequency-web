@@ -288,7 +288,6 @@ export const FQ_WORK_GROUP_ICON: Readonly<Record<string, FqIconName>> = {
 export const FQ_ACCOUNT_MENU: readonly FqMenuRow[] = [
   { group: 'Account', label: 'View profile', href: '{profile}', icon: 'user' },
   { group: 'Account', label: 'Settings', href: '/settings', icon: 'settings' },
-  { group: 'Account', label: 'Appearance', href: '/settings#appearance', icon: 'sun' },
   { group: 'Account', label: 'Plan & billing', href: '/settings/billing', icon: 'wallet' },
   { group: 'Account', label: 'Drafts', href: '/drafts', icon: 'edit', gate: 'member' },
   { group: 'Account', label: 'Help & support', href: '/help', icon: 'help' },

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2635",
+  "title": "The avatar menu drops Appearance and Demo content, its Look is only Light, Dark and System, and Nocturne is no longer a look members can pick",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/nav.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove Appearance from the menu, remove Nocturne from the Appearance options site wide, keep Appearance a simple option in Settings, remove the Demo content switch, Look is only Light Dark System"
+  },
+  "detail": "ASKED 2026-12-01 with two screenshots of the avatar menu and /settings#appearance on frequencylocal.com.\n\nBEFORE. The avatar menu carried an Appearance row (a link to /settings#appearance), a Look group with a Default / Nocturne palette switch above Light / Dark / System, and a Demo content switch under Your view. Settings, Appearance offered the same Default / Nocturne palette cards.\n\nFIX. FQ_ACCOUNT_MENU loses the Appearance row. The midnight skin (shown as Nocturne) is registered but selectable: false, so SELECTABLE_SKINS is Default alone; the avatar menu only draws its palette row when there is more than one skin, and Settings, Appearance now reads 'Pick light or dark.' with the Light / Dark / System list. resolveTheme renders Default for a member cookie that still names a skin no member can pick, and setThemeSkin only stores a selectable skin. AccountTools drops the Demo content switch and draws nothing when there is no identity or role to change.\n\nNOT TOUCHED. The Nocturne Space theme kit (lib/theme/midnight, the house kits, /themes/nocturne) is a separate system and stays. The rest of the demo content system (admin page, cookie reader, is_demo filters and columns) is its own row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2635-account-menu.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
