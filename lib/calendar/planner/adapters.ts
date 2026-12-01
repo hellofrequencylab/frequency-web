@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '../item'
 import type { EntryInput } from '../entries'
 import { isActiveShare, type IncomingPlanShare, type PlanShareView, type SharedPlanView } from '../plan-shares'
-import { CLIENT_STAGE_START, isClientPlan, planTargetDef, type SpacePlan } from '../plans'
+import { CLIENT_STAGE_START, isClientPlan, planTargetDef, type ClientStage, type SpacePlan } from '../plans'
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { phaseOfOffset } from './playbook-schedule'
 import type { PlanStage, PlannerItem, PlannerKind, PlannerPlan, PlannerTask } from './types'
@@ -109,12 +109,22 @@ export function plannerKindOf(ev: CalendarEvent): PlannerKind {
   return 'event'
 }
 
+/** Where a Deal's own stage sits on the one project board. */
+const CLIENT_BOARD_STAGE: Record<ClientStage, PlanStage> = {
+  client_setup: 'planning',
+  client_launch: 'production',
+  client_running: 'production',
+  client_done: 'event',
+}
+
 function planStageOf(plan: SpacePlan, own: readonly PlannerItem[]): PlanStage {
   // A Plan put away is Cancelled, whatever dates it kept.
   if (plan.archivedAt) return 'cancelled'
-  // A client Plan never takes an event step from its dates (SCAN-1405): no Pencil, no Production, no
-  // Published. It stays on the neutral working step here and carries its own stage as `clientStage`.
-  if (isClientPlan(plan)) return 'planning'
+  // A client Plan (a Deal) never takes an event step from its dates (SCAN-1405). It sits on the ONE
+  // project board (owner 2026-12-01, "One board for everything") in the column its own stage matches:
+  // Setup is Planning, Launch and Running are Production, Done is the last column. Its own stage still
+  // rides beside it as `clientStage`, which the card and the drawer show.
+  if (isClientPlan(plan)) return CLIENT_BOARD_STAGE[plan.clientStage ?? CLIENT_STAGE_START]
   const live = own.filter((i) => i.kind !== 'cancelled')
   if (own.length > 0 && live.length === 0) return 'cancelled'
   if (plan.stage === 'production' && live.length > 0 && live.every((i) => i.kind === 'event')) return 'event'

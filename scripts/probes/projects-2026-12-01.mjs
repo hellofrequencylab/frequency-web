@@ -15,6 +15,17 @@ const code = (p) =>
 const SETTINGS = 'app/(main)/spaces/[slug]/settings'
 
 const PROBES = {
+  // One board for everything (owner 2026-12-01): deals sit on the one project board in the column their own
+  // stage matches, and there is no second Deals board.
+  'SCAN-1421': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/Deals by stage|clientColumns|splitClientCards|boardFor\(/.test(place)) f.push('the Projects page still draws a second Deals board')
+    if (!/label="Projects by stage"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
+    if (/buildClientBoard/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the page still builds a client board')
+    if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
+    return f
+  },
   // The console calls the place Projects: the Space and Admin menus, the page, its button and the drawer.
   'SCAN-1409': () => {
     const f = []
