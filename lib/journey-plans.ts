@@ -339,7 +339,7 @@ export async function getLibraryRanking<T extends JourneyPlan>(plans: readonly T
     ])
     const houseId = (house as { id: string } | null)?.id ?? null
     const finishes = new Map<string, number>()
-    for (const r of (done ?? []) as { plan_id: string; profile_id: string }[]) {
+    for (const r of (done ?? []) as Record<'plan_id' | 'profile_id', string>[]) {
       if (r.profile_id === authorOf.get(r.plan_id)) continue
       finishes.set(r.plan_id, (finishes.get(r.plan_id) ?? 0) + 1)
     }

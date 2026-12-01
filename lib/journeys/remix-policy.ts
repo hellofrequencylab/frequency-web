@@ -13,9 +13,9 @@
 
 export type RemixMode = 'off' | 'outline' | 'full'
 
-export const REMIX_MODES: readonly RemixMode[] = ['off', 'outline', 'full']
+const REMIX_MODES: readonly RemixMode[] = ['off', 'outline', 'full']
 
-export function isRemixMode(v: unknown): v is RemixMode {
+function isRemixMode(v: unknown): v is RemixMode {
   return typeof v === 'string' && (REMIX_MODES as readonly string[]).includes(v)
 }
 

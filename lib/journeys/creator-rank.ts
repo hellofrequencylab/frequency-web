@@ -21,7 +21,7 @@ export interface JourneySignals {
   remixAdopts: number
 }
 
-export const RANK_WEIGHTS = { remix: 5, finish: 3, adopt: 1, remixAdopt: 1 } as const
+const RANK_WEIGHTS = { remix: 5, finish: 3, adopt: 1, remixAdopt: 1 } as const
 
 export function journeyScore(s: JourneySignals): number {
   return (
