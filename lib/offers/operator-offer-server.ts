@@ -8,7 +8,7 @@ import { offerEndsAtMs, readOperatorOffer, type OperatorOffer } from './operator
 
 // Server half of the timed Beta offer. See ./operator-offer.ts for the rules.
 //
-// ONE DEADLINE THROUGH THE FOUNDING CLOSE (owner card 2026-12-01, LIVE-2638): until the Founding offers close
+// ONE DEADLINE THROUGH THE FOUNDING CLOSE (owner card 2026-12-01, LIVE-2650): until the Founding offers close
 // (COLLECTIVE_FOUNDING_ENDS_AT, the end of January 31 Pacific) the only deadline is the one everyone shares.
 // No personal clock starts, a clock that already ran out takes nothing away at checkout, and the strip
 // counts down to that shared instant. Personal clocks matter again only after it.
