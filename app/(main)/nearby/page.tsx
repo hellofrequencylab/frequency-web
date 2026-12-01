@@ -21,8 +21,6 @@ import {
 import { pickNewMembers, type NewMemberRow } from '@/lib/nearby/new-members'
 import { DIRECTORY_VISIBILITY_COLUMNS } from '@/lib/connections/directory-visibility'
 import { scopeDirectoryQuery } from '@/lib/connections/directory-page'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { pickCirclesForming } from '@/lib/nearby/circles-forming'
 import { DispatchMarquee } from '@/components/nearby/dispatch-marquee'
 import { AroundYouBoard, parseBoardTab } from '@/components/nearby/around-you-board'
@@ -163,8 +161,6 @@ export default async function NearbyPage({
   const weekAgoIso = new Date(now.getTime() - 7 * 864e5).toISOString()
   const twoWeeksAgoIso = new Date(now.getTime() - 14 * 864e5).toISOString()
 
-  const hideDemo = !(await demoModeEnabled()) || (await viewerHidesDemo())
-
   const [dispatchResults, eventsRes, newCirclesRes, membersRes, circlesCountRes, eventsCountRes, newMembersRes, newMemberRowsRes] = await Promise.all([
     Promise.all(promises),
     // Everything happening soon across the community.
@@ -213,11 +209,11 @@ export default async function NearbyPage({
     // without exposing who.
     admin.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true).gte('created_at', weekAgoIso),
     // The faces behind that number (LIVE-1035). Scoped by the SAME directory gate the Members page
-    // uses (active, listed in the directory, not ghosting, the demo gate) and re-checked by the shared
+    // uses (active, listed in the directory, not ghosting) and re-checked by the shared
     // predicate in pickNewMembers, because this is a service-role read that answers to no policy.
     scopeDirectoryQuery(
       admin.from('profiles').select(`id, display_name, handle, avatar_url, created_at, is_system, ${DIRECTORY_VISIBILITY_COLUMNS}`),
-      { hideDemo },
+      {},
     )
       .gte('created_at', twoWeeksAgoIso)
       .order('created_at', { ascending: false })

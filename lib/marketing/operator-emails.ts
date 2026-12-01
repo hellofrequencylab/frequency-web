@@ -7,6 +7,7 @@ import { emailButton, emailShell, EMAIL_P, escapeHtml, type EmailPayload } from 
 import { palette } from '@/lib/theme/palette'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { NextBestStep } from '@/lib/launch/next-best-step'
+import { WELCOME_OFFER } from '@/lib/offers/operator-offer'
 
 export type OperatorDay = 0 | 1 | 3 | 7
 /** Day 0 goes out the moment the Space is created; the daily cron sends the rest. */
@@ -204,6 +205,11 @@ const SMART: Partial<Record<OperatorDay, { subject: string; lead: string }>> = {
   7: { subject: 'A week in. Here is your next thing.', lead: 'The first week is where plenty of people stall, and it is rarely the big stuff. It is the next small thing.' },
 }
 
+/** The one welcome-offer line a day 1, 3 or 7 email carries while the owner's clock is live. PURE. */
+function welcomeOfferLine(endsLabel: string): string {
+  return `Your welcome offer is still open: ${WELCOME_OFFER.line}, taken off at checkout. It closes ${endsLabel} Pacific.`
+}
+
 export function buildOperatorEmail(parts: {
   day: OperatorDay
   focus: OperatorFocus
@@ -214,6 +220,9 @@ export function buildOperatorEmail(parts: {
   baseUrl: string
   /** The Space's next undone step (lib/launch/next-best-step.ts). When given on day 1, 3 or 7 the email names it. Absent: the fixed copy for the focus. */
   next?: NextBestStep | null
+  /** THE WELCOME OFFER (owner cards 2026-12-01, LIVE-2660): when the owner's 7-day clock is live, its end as they read
+   *  it ("Feb 9, 2027, 2:14 PM"). The email adds one plain line with the date; it never adds a send. */
+  welcomeEndsLabel?: string | null
 }): EmailPayload {
   const smart = SMART[parts.day]
   const next = smart && parts.next && parts.next.href.startsWith('/') ? parts.next : null
@@ -223,7 +232,8 @@ export function buildOperatorEmail(parts: {
       : STEPS[parts.day][parts.focus]
   const greeting = parts.greetingName ? `Hi ${parts.greetingName},` : 'Hi,'
   // The Crew requirement is stated once, on the first email, from the one pricing line.
-  const lines = parts.day === 0 ? [...step.lines, PLAN_STORY.crewSpace] : step.lines
+  const baseLines = parts.day === 0 ? [...step.lines, PLAN_STORY.crewSpace] : step.lines
+  const lines = parts.day !== 0 && parts.welcomeEndsLabel ? [...baseLines, welcomeOfferLine(parts.welcomeEndsLabel)] : baseLines
   const href = smart && next ? `${parts.baseUrl.replace(/\/+$/, '')}${next.href}` : step.path === 'manage' ? `${parts.baseUrl}/spaces/${parts.spaceSlug}/manage` : `${parts.baseUrl}/spaces/${parts.spaceSlug}`
   const why = `You are receiving this because you run ${parts.spaceName} on Frequency.`
   const html = emailShell(
@@ -233,6 +243,8 @@ export function buildOperatorEmail(parts: {
       emailButton(step.cta, href),
     ].join('\n'),
     { text: escapeHtml(why), unsubscribe: true },
+    // The inbox preview is the lead line, not "Hi," (EMAIL-095).
+    { preheader: lines[0] },
   )
   const text = `${greeting}\n\n${lines.join('\n\n')}\n\n${step.cta}: ${href}\n\n${why}\n`
   return { to: parts.to, subject: step.subject, html, text }

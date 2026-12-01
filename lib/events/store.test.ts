@@ -203,7 +203,6 @@ function row(over: Partial<SpaceCalendarEventRow>): SpaceCalendarEventRow {
     status: over.status ?? 'published',
     visibility: over.visibility ?? 'public',
     removed_at: over.removed_at ?? null,
-    is_demo: over.is_demo ?? null,
   }
 }
 
@@ -219,11 +218,10 @@ describe('passesCalendarGate (per-space feed: public + unlisted, never leaks)', 
     expect(passesCalendarGate(row({ is_cancelled: true }), FROM)).toBe(false)
     expect(passesCalendarGate(row({ starts_at: '2026-06-01T19:00:00Z' }), FROM)).toBe(false)
   })
-  it('rejects staff-removed and demo rows, WITHOUT relying on is_cancelled (20270126000000)', () => {
+  it('rejects staff-removed rows, WITHOUT relying on is_cancelled (20270126000000)', () => {
     // removeEvent happens to set is_cancelled today, which masked this hole. The gate must hold
     // on removed_at alone, for the next removal path that does not extend the courtesy.
     expect(passesCalendarGate(row({ removed_at: '2026-07-01T00:00:00Z' }), FROM)).toBe(false)
-    expect(passesCalendarGate(row({ is_demo: true }), FROM)).toBe(false)
     // Rows fetched without the columns (undefined) still pass — same default direction as status.
     expect(passesCalendarGate(row({}), FROM)).toBe(true)
   })
@@ -433,9 +431,10 @@ describe('space calendar membership (ADR-905, narrowing ADR-898): the drift guar
     // Added 20270126000000: staff removal and demo seeding, gated independently of is_cancelled.
     expect(feedCode.match(/e\.removed_at is null/g)?.length).toBe(2)
     expect(feedCode.match(/e\.is_demo = false/g)?.length).toBe(2)
-    // And the app-side twin carries the same two, in the pure gate every reader funnels through.
+    // And the app-side twin carries removal in the pure gate every reader funnels through. Demo
+    // content was removed (2026-12-01, LIVE-2636), so the gate reads no demo column.
     expect(storeCode).toContain('!e.removed_at')
-    expect(storeCode).toContain('e.is_demo !== true')
+    expect(storeCode).not.toContain('is_demo')
     // The TARGET space is gated network + active in-function (the walling contract).
     expect(feedCode).toContain("s.visibility = 'network'")
     expect(feedCode).toContain("s.status = 'active'")

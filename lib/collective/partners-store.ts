@@ -45,7 +45,7 @@ export async function loadPartnersView(hubId: string): Promise<PartnersView | nu
   }
 }
 
-const EVENT_COLS = 'id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id, status, visibility, removed_at, is_demo, space_id, scope_id, scope_type'
+const EVENT_COLS = 'id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id, status, visibility, removed_at, space_id, scope_id, scope_type'
 type ListedEventRow = SpaceCalendarEventRow & { space_id: string | null; scope_id: string | null; scope_type: string | null }
 
 /** The shared calendar: public events of every cross-listed Circle and Journey in [fromDay, toDay).
@@ -60,7 +60,7 @@ export async function loadPartnersCalendarWindow(view: Pick<PartnersView, 'listi
   const read = async (kind: 'journey' | 'circle', ids: string[]) => {
     for (let offset = 0; offset < ids.length; offset += 200) for (let from = 0; ; from += 500) {
       let query = createAdminClient().from('events').select(EVENT_COLS)
-        .eq('status', 'published').in('visibility', ['public', 'unlisted']).is('removed_at', null).eq('is_demo', false)
+        .eq('status', 'published').in('visibility', ['public', 'unlisted']).is('removed_at', null)
         .gte('starts_at', `${fromDay}T00:00:00Z`).lt('starts_at', `${toDay}T00:00:00Z`)
       query = kind === 'circle' ? query.in('scope_type', ['circle', 'group']).in('scope_id', ids.slice(offset, offset + 200)) : query.in('plan_id', ids.slice(offset, offset + 200))
       const { data, error } = await query.order('starts_at').order('id').range(from, from + 499)

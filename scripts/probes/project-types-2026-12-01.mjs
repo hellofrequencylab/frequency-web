@@ -8,6 +8,25 @@ const root = new URL('../../', import.meta.url)
 const read = (p) => (existsSync(new URL(p, root)) ? readFileSync(new URL(p, root), 'utf8') : '')
 
 const PROBES = {
+  // The app reads the new columns: every type can be started, the drawer sets Start, Due and Status and
+  // flags Overdue, a new owner hears about it, projects draw as bars on the calendar, and the Projects
+  // page has a Timeline.
+  'SCAN-1420': () => {
+    const f = []
+    const S = 'app/(main)/spaces/[slug]/settings'
+    if (!/start_on, due_on, status/.test(read('lib/calendar/plans.ts'))) f.push('plans are not read with their days and status')
+    if (!/'feature', label: 'Feature request'/.test(read('lib/calendar/plans.ts'))) f.push('no Feature request type')
+    const place = read(`${S}/plans/plans-place.tsx`)
+    if (!/value: 'feature', label: 'Feature request'/.test(place) || !/value: 'client', label: 'Deal'/.test(place)) f.push('Start a project does not offer every type')
+    if (!/ProjectScheduleFields/.test(read(`${S}/calendar/plan-drawer.tsx`))) f.push('the drawer has no Start, Due and Status')
+    if (!/isProjectOverdue/.test(read(`${S}/calendar/project-schedule-fields.tsx`))) f.push('the drawer does not flag Overdue')
+    const actions = read(`${S}/calendar/project-deal-actions.ts`)
+    if (!/export async function setProjectSchedule/.test(actions)) f.push('no way to save the days and status')
+    if (!/event: 'plan.owner'/.test(actions)) f.push('a new owner hears nothing')
+    if (!/'timeline'/.test(read('lib/calendar/plans-place.ts')) || !read(`${S}/plans/plans-timeline.tsx`)) f.push('the Projects page has no Timeline')
+    if (!read('lib/calendar/project-bars.ts') || !/SuiteProjectBar|ProjectBar/.test(read('components/calendar-suite/suite-week.tsx'))) f.push('projects do not draw on the calendar')
+    return f
+  },
   // The table takes the new types, the dates and the status, every open deal gets its project, and the
   // app has one pure reading of status and Overdue.
   'SCAN-1417': () => {

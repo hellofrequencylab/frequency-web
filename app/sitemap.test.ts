@@ -160,8 +160,7 @@ vi.mock('@/lib/practices', async (importOriginal) => {
 // `limit` each reader is handed is recorded, because "the sitemap asks for exactly what the reader
 // will honour" is half of the cap contract pinned below.
 const commerce = vi.hoisted(() => ({
-  // `isDemo` is the LIVE-187 field: a demo store product must never reach the sitemap.
-  shop: [] as { id: string; images: string[]; updatedAt?: string; isDemo?: boolean }[],
+  shop: [] as { id: string; images: string[]; updatedAt?: string }[],
   market: [] as { id: string; updatedAt?: string }[],
   housing: [] as { id: string; updatedAt?: string }[],
   classifieds: [] as { id: string; updated_at?: string }[],
@@ -453,23 +452,13 @@ describe('app/sitemap emitted URL set', () => {
     }
   })
 
-  // ── LIVE-187: a demo product never enters the crawl ───────────────────────────────────────────
+  // ── LIVE-187 retired: demo content was removed (owner, 2026-12-01, LIVE-2641) ────────────────
   //
-  // Measured on production 2026-09-06: all four platform-owned `is_demo` store products are
-  // `status='active'` and carry picsum placeholder art, so the sitemap advertised four commerce
-  // URLs whose DECLARED IMAGE was stock filler standing in for product photography. A
-  // sitemap-declared image is a representation claim, so the whole row goes, not just its picture.
-  it('never advertises a demo store product, and still advertises a real one', async () => {
-    commerce.shop = [
-      { id: 'real-1', images: ['https://cdn.example/real.jpg'] },
-      { id: 'demo-1', images: ['https://picsum.photos/seed/x/800'], isDemo: true },
-    ]
-
-    const urls = (await sitemap()).map((e) => e.url)
-
-    expect(urls).toContain(`${SITE}/store/real-1`)
-    // The positive control above proves this absence means "filtered", not "the section is empty".
-    expect(urls).not.toContain(`${SITE}/store/demo-1`)
+  // The four demo store products are deleted with the is_demo column, so the sitemap no longer
+  // filters on it. Every active store product is advertised.
+  it('advertises every listed store product', async () => {
+    commerce.shop = [{ id: 'real-1', images: ['https://cdn.example/real.jpg'] }]
+    expect((await sitemap()).map((e) => e.url)).toContain(`${SITE}/store/real-1`)
   })
 
   it('always emits the static block, absolute and on the canonical origin', async () => {

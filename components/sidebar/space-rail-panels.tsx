@@ -59,12 +59,10 @@ function displayName(space: Space): string {
   return space.brandName ?? space.name
 }
 
-/** This Space's next gatherings. The demo filter is load-bearing rather than tidiness: the Calendar
- *  tab this panel's footer links to is gated on `spaceHasPublicUpcomingEvents`, which excludes demo
- *  rows, so without it a demo-only Space would offer a door onto a tab that does not exist. */
+/** This Space's next gatherings, cancelled ones left out. */
 export async function SpaceEventsPanel({ space }: { space: Space }) {
   const data = await spaceContent(space)
-  const events = (data.events ?? []).filter((e) => !e.isCancelled && !e.isDemo).slice(0, ROWS)
+  const events = (data.events ?? []).filter((e) => !e.isCancelled).slice(0, ROWS)
   if (events.length === 0) return null
 
   return (

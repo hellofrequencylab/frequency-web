@@ -11,6 +11,8 @@ import { monthName, monthSky, monthsBetween, shiftMonth, skyOnDay } from '@/lib/
 import { MonthGridWeekdays, monthGridWeeks } from '@/components/calendar/month-grid'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import { SuiteChip } from './suite-chip'
+import { SuiteProjectBar } from './suite-project-bar'
+import { calendarProjectSpans, laneCount, projectBarsInWeekRow, type ProjectSpan } from '@/lib/calendar/project-bars'
 import { isEmptyClick, type QuickAnchor, type SuiteContext, type SuiteSelection } from './suite-types'
 import type { SuiteDnd } from './use-suite-dnd'
 
@@ -45,7 +47,11 @@ interface BlockProps {
   notes: readonly DayNote[]
   sky: readonly AstroMarker[]
   dnd: SuiteDnd
-  onSelect: (ref: ChipModel['ref']) => void
+  /** The live projects with a due day, drawn as bars over each week (SCAN-1414). */
+  projects: readonly ProjectSpan[]
+  /** The project open in Details, or ''. */
+  selectedPlan: string
+  onSelect: (ref: ChipModel['ref'] | { kind: 'plan'; id: string }) => void
   onMore: (day: string) => void
   onQuick?: (anchor: QuickAnchor) => void
 }
@@ -61,7 +67,7 @@ function SkyMark({ icon, house, label }: { icon: 'moon' | 'sun' | 'sign'; house:
   )
 }
 
-const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes, sky, dnd, onSelect, onMore, onQuick }: BlockProps) {
+const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes, sky, dnd, projects, selectedPlan, onSelect, onMore, onQuick }: BlockProps) {
   const weeks = useMemo(() => monthGridWeeks(ym), [ym])
   const info = useMemo(() => monthSky(ym, sky), [ym, sky])
   const year = ym.slice(0, 4)
@@ -78,8 +84,25 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
         {/* The sky is said once, on its day (the ingress and the moons mark their own cells), so the band
             carries the month, its season and its line (owner 2026-11-30, readability pass). */}
       </header>
-      {weeks.map((week) => (
-        <div className="cal-week" key={week[0].date}>
+      {weeks.map((week) => {
+        // PROJECTS (SCAN-1414): a strip over the week, one bar per project from its start to its due day.
+        const bars = projects.length ? projectBarsInWeekRow(projects, week.map((d) => d.date), ym) : []
+        const lanes = laneCount(bars)
+        return (
+        <div className="cal-week" key={week[0].date} data-pbars={lanes || undefined}>
+          {lanes ? (
+            <div className="cal-pbars" role="group" aria-label="Projects this week" style={{ gridTemplateRows: `repeat(${lanes}, var(--cal-pbar-h))` }}>
+              {bars.map((b) => (
+                <SuiteProjectBar
+                  key={b.id}
+                  bar={b}
+                  selected={selectedPlan === b.id}
+                  onOpen={(id) => onSelect({ kind: 'plan', id })}
+                  style={{ gridColumn: `${b.startCol + 1} / ${b.endCol + 2}`, gridRow: b.lane + 1 }}
+                />
+              ))}
+            </div>
+          ) : null}
           {week.map(({ date: day, inMonth }) => {
             if (!inMonth) return <div className="cal-day" data-out key={day} aria-hidden />
             const { items, todos } = dayItems(data, day, ctx.ownSpaceId)
@@ -143,7 +166,8 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
             )
           })}
         </div>
-      ))}
+        )
+      })}
     </section>
   )
 })
@@ -177,7 +201,7 @@ export function SuiteMonth({
   request: MonthScrollRequest | null
   dnd: SuiteDnd
   onActiveMonth: (ym: string) => void
-  onSelect: (ref: ChipModel['ref']) => void
+  onSelect: (ref: ChipModel['ref'] | { kind: 'plan'; id: string }) => void
   onMore: (day: string) => void
   /** A click on empty space in a day asks for a quick add there. */
   onQuick?: (anchor: QuickAnchor) => void
@@ -282,6 +306,9 @@ export function SuiteMonth({
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   const selectedKey = selKey(sel)
+  const selectedPlan = sel?.kind === 'plan' ? sel.id : ''
+  // Projects are the team's works: switching Works off in Show hides their bars with the rest.
+  const projects = useMemo(() => (data.hidden?.works ? [] : calendarProjectSpans(data.plans, ctx.today)), [data.hidden?.works, data.plans, ctx.today])
   return (
     <div className="cal-month" ref={root} data-ready="false">
       <MonthGridWeekdays className="cal-weekdays" hidden />
@@ -297,6 +324,8 @@ export function SuiteMonth({
             notes={notes}
             sky={sky}
             dnd={dnd}
+            projects={projects}
+            selectedPlan={selectedPlan}
             onSelect={onSelect}
             onMore={onMore}
             onQuick={onQuick}

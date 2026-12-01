@@ -4,7 +4,6 @@ import { MapPin } from 'lucide-react'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import type { RoleChipKey } from '@/lib/community-roles'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { BAND_LABEL, type ProximityBand } from '@/lib/connections/location'
 import { PersonCard } from '@/components/cards/person-card'
 import { MemberTierMarks } from '@/components/people/member-tier-marks'
@@ -28,7 +27,6 @@ export function ContactCard({
   role,
   location,
   online = false,
-  isDemo = false,
   band,
   crew = false,
   founding = false,
@@ -40,7 +38,6 @@ export function ContactCard({
   /** Region / city line under the role badge. */
   location?: string | null
   online?: boolean
-  isDemo?: boolean
   /** Coarse proximity band (privacy-safe) — renders a small chip, never a distance.
    *  Omit (or 'unknown') to hide the chip. */
   band?: ProximityBand
@@ -57,7 +54,6 @@ export function ContactCard({
         displayName={displayName}
         avatarUrl={avatarUrl}
         online={online}
-        isDemo={isDemo}
         context={`@${handle}`}
         meta={
           <>
@@ -72,9 +68,7 @@ export function ContactCard({
   return (
     <Link
       href={`/people/${handle}`}
-      className={`group flex h-full flex-col items-center rounded-card border border-border bg-surface p-5 text-center lift-2 transition-all hover:border-primary-bg motion-reduce:transition-none ${
-        isDemo ? 'dimmed' : ''
-      }`}
+      className={`group flex h-full flex-col items-center rounded-card border border-border bg-surface p-5 text-center lift-2 transition-all hover:border-primary-bg motion-reduce:transition-none`}
     >
       <div className="relative">
         {avatarUrl ? (
@@ -102,7 +96,6 @@ export function ContactCard({
 
       <div className="mt-3 flex items-center gap-1.5">
         <h3 className="truncate text-body-sm font-bold leading-tight text-text">{displayName}</h3>
-        {isDemo && <DemoBadge />}
       </div>
       <p className="mt-0.5 truncate text-meta text-subtle">@{handle}</p>
 

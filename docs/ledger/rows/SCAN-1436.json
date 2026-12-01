@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1436",
+  "title": "Projects opens on the projects: no team workload strip above it, \"Type\" as the one word, and a page line that fits every type",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/page.tsx",
+    "ref": "Projects simplify audit (owner 2026-12-01: \"fully simplify and clarify\"), changes 9 and 10."
+  },
+  "detail": "FOUND 2026-12-01: the Projects page opened with the Team this week strip, which repeats Today; the Start dialog and the List header said \"Kind\" while the drawer and the board say type; the page line (\"from a first Pencil to opening night\") described only events although deals, feature requests and general projects live here. Fix: the strip stays on Today only, the label reads Type in the dialog, the List header and the chip group, and the page line names what every project has (an owner and a due day). The SCAN-1419 probe no longer asks Projects to carry the strip. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-simplify-2026-12-01.mjs SCAN-1436",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

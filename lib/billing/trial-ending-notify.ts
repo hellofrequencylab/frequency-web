@@ -19,6 +19,23 @@ function trialEndLabel(unixSeconds: number): string {
   })
 }
 
+/** The first charge as "$49 a month", summed over the subscription's items. Null when any item has no
+ *  readable price, so the email never states a guessed amount (LIVE-1132 follow-up, EMAIL-095). */
+export function trialAmountLabel(sub: Pick<Stripe.Subscription, 'items'>): string | null {
+  const items = sub.items?.data ?? []
+  if (items.length === 0) return null
+  let cents = 0
+  let interval: string | null = null
+  for (const it of items) {
+    const amount = it.price?.unit_amount
+    if (typeof amount !== 'number') return null
+    cents += amount * (it.quantity ?? 1)
+    interval = interval ?? it.price?.recurring?.interval ?? null
+  }
+  const dollars = cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`
+  return interval ? `${dollars} a ${interval}` : dollars
+}
+
 export async function notifyTrialEnding(sub: Stripe.Subscription, admin: SupabaseClient): Promise<boolean> {
   const spaceId = sub.metadata?.space_id
   if (!spaceId || !sub.trial_end) return false
@@ -48,6 +65,7 @@ export async function notifyTrialEnding(sub: Stripe.Subscription, admin: Supabas
         planLabel: SPACE_PLAN_LABEL[asSpacePlan(sub.metadata?.plan)],
         spaceName: space.name ?? 'your space',
         trialEndLabel: trialEndLabel(sub.trial_end),
+        amountLabel: trialAmountLabel(sub),
         greetingName: profile.display_name,
         billingUrl: space.slug ? `${appUrl}/spaces/${space.slug}/settings/billing` : appUrl,
       }),

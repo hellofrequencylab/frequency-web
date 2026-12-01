@@ -17,8 +17,6 @@ import {
   type SeriesFields,
 } from '@/lib/events/series'
 import { LISTABLE_CIRCLE_STATUS, isListedCircle } from '@/lib/circles/visibility'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { applySearchTerms, searchRows } from '@/lib/search/query'
 import { resolveProductImage } from '@/lib/commerce/products'
 import { withJourneySalesHref } from '@/lib/journeys/listing-href'
@@ -37,14 +35,12 @@ export type PersonRow = {
   handle: string
   avatar_url: string | null
   community_role: string
-  is_demo: boolean
 }
 
 export type PostRow = {
   id: string
   body: string
   created_at: string
-  is_demo: boolean
   author: { display_name: string; handle: string; avatar_url: string | null; community_role: string } | null
 }
 
@@ -56,7 +52,6 @@ export type EventRow = SeriesFields & {
   category?: string
   location: string | null
   is_cancelled: boolean
-  is_demo: boolean
   /** The cover in the public event-media bucket, for a result's photo tile. */
   cover_image_path?: string | null
   ends_at?: string | null
@@ -95,7 +90,7 @@ export async function searchPeople(safe: string, limit = PEOPLE_RESULTS): Promis
   // never be the "one more" that advertises results the reader will not be shown.
   const result = await applySearchTerms(createAdminClient()
     .from('profiles')
-    .select(`id, display_name, handle, avatar_url, community_role, is_demo, ${DIRECTORY_VISIBILITY_COLUMNS}`)
+    .select(`id, display_name, handle, avatar_url, community_role, ${DIRECTORY_VISIBILITY_COLUMNS}`)
     , ['display_name', 'handle'], safe)
     .eq('directory_visible', true)
     .eq('ghost_mode', false)
@@ -110,7 +105,7 @@ export async function searchPosts(safe: string, limit = POST_RESULTS): Promise<W
   const result = await applySearchTerms(createAdminClient()
     .from('posts')
     .select(
-      `id, body, created_at, is_demo,
+      `id, body, created_at,
        author:profiles!author_id ( display_name, handle, avatar_url, community_role )`,
     )
     , ['body'], safe)
@@ -132,7 +127,7 @@ export async function searchEvents(safe: string, limit = EVENT_RESULTS, category
     let query = applySearchTerms(admin
       .from('events')
       .select(
-        `id, title, slug, starts_at, ends_at, category, location, hide_address, city, region, is_cancelled, is_demo, cover_image_path, ${SERIES_COLUMNS},
+        `id, title, slug, starts_at, ends_at, category, location, hide_address, city, region, is_cancelled, cover_image_path, ${SERIES_COLUMNS},
          host:profiles!host_id ( display_name, handle ),
          host_space:spaces!host_space_id ( name, brand_name, status )`,
       )
@@ -166,14 +161,13 @@ export async function searchEvents(safe: string, limit = EVENT_RESULTS, category
  *  the viewer's session, the way the DAWN Circles index reads them (lib/circles/index-data.ts). */
 export async function searchCircles(safe: string, limit = CIRCLE_RESULTS): Promise<Window<CircleRow>> {
   const supabase = await createClient()
-  let q = applySearchTerms(supabase
+  const q = applySearchTerms(supabase
     .from('circles')
-    .select('id, name, slug, member_count, image_url, neighborhood, unlisted, is_demo')
+    .select('id, name, slug, member_count, image_url, neighborhood, unlisted')
     , ['name'], safe)
     .in('status', [...LISTABLE_CIRCLE_STATUS])
     .order('member_count', { ascending: false, nullsFirst: false })
     .limit(limit + 1)
-  if (!(await demoModeEnabled()) || (await viewerHidesDemo())) q = q.eq('is_demo', false)
   const result = await q
   const rows = (searchRows(result, 'circles') as (CircleRow & { unlisted: boolean | null })[]).filter((c) => isListedCircle(c.unlisted))
   return { rows: rows.slice(0, limit), truncated: rows.length > limit }
@@ -187,7 +181,7 @@ export type SpaceRow = { id: string; name: string; slug: string; brand_name: str
 export async function searchPractices(query: string, limit = 20): Promise<Window<PracticeRow>> {
   const result = await applySearchTerms(createAdminClient().from('practices')
     .select('id, title, slug, summary, duration_min'), ['title', 'summary', 'description'], query)
-    .eq('is_public', true).is('merged_into', null).eq('is_demo', false)
+    .eq('is_public', true).is('merged_into', null)
     .order('title').limit(limit + 1)
   const rows = searchRows(result, 'practices')
   return { rows: rows.slice(0, limit), truncated: rows.length > limit }

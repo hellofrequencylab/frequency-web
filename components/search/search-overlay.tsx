@@ -22,12 +22,12 @@ import { capsLabel } from '@/components/ui/caps-label'
 // Mounted only while open (the parent gates with `{searchOpen && …}`), so state
 // resets naturally each time it opens — no reset effect needed.
 
-type Person = { id: string; display_name: string; handle: string; avatar_url: string | null; is_demo: boolean }
+type Person = { id: string; display_name: string; handle: string; avatar_url: string | null }
 type Post = {
-  id: string; body: string; created_at: string; is_demo: boolean
+  id: string; body: string; created_at: string
   author: { display_name: string; handle: string; avatar_url: string | null } | null
 }
-type EventHit = { id: string; title: string; slug: string; category?: string; starts_at: string; location: string | null; is_cancelled: boolean; is_demo: boolean }
+type EventHit = { id: string; title: string; slug: string; category?: string; starts_at: string; location: string | null; is_cancelled: boolean }
 // A non-member person the viewer is entitled to find (someone they captured).
 type Lead = { id: string; displayName: string; email: string | null; city: string | null; ownerName: string | null; href: string | null }
 // The live-search results from /api/search. The navigable-destinations group ("Go to")
@@ -244,7 +244,7 @@ export function SearchOverlay({ onClose, viewer }: { onClose: () => void; viewer
                 {results.people.map((p) => (
                   <ResultRow key={p.id} href={`/people/${p.handle}`} onNavigate={onClose}
                     avatar={p.avatar_url} fallback={p.display_name}
-                    title={p.display_name} subtitle={`@${p.handle}`} dimmed={p.is_demo} />
+                    title={p.display_name} subtitle={`@${p.handle}`} />
                 ))}
               </ResultGroup>
 
@@ -259,7 +259,7 @@ export function SearchOverlay({ onClose, viewer }: { onClose: () => void; viewer
               <ResultGroup hidden={!visible('events')} label="Events" icon={CalendarDays} count={results.events.length}>
                 {results.events.map((e) => (
                   <ResultRow key={e.id} href={`/events/${e.slug}`} onNavigate={onClose}
-                    dateIso={e.starts_at} title={e.title} dimmed={e.is_demo}
+                    dateIso={e.starts_at} title={e.title}
                     subtitle={[formatEventDate(e.starts_at), e.location].filter(Boolean).join(' · ')}
                     badge={e.is_cancelled ? 'Cancelled' : e.category === 'learning' ? 'Learning' : undefined} />
                 ))}
@@ -289,7 +289,7 @@ export function SearchOverlay({ onClose, viewer }: { onClose: () => void; viewer
                 {results.posts.map((post) => (
                   <ResultRow key={post.id} href={post.author ? `/people/${post.author.handle}` : '/feed'} onNavigate={onClose}
                     avatar={post.author?.avatar_url ?? null} fallback={post.author?.display_name ?? '?'}
-                    title={post.author?.display_name ?? 'Unknown'} subtitle={post.body} clampSubtitle dimmed={post.is_demo} />
+                    title={post.author?.display_name ?? 'Unknown'} subtitle={post.body} clampSubtitle />
                 ))}
               </ResultGroup>
             </div>

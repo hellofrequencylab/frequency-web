@@ -18,8 +18,7 @@ import { pointFromGeog } from '@/lib/events/geo'
 import { withholdsAddress } from '@/lib/events/location-intent'
 import { cityLine } from '@/lib/events/visible-location'
 import { approximatePoint } from '@/lib/maps/approximate'
-import { demoModeEnabled, eventsListingHorizonDays } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
+import { eventsListingHorizonDays } from '@/lib/platform-flags'
 import { resolvePageContent } from '@/lib/page-content'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
 import { CATEGORY_OPTIONS, ENERGY_OPTIONS as SHARED_ENERGY_OPTIONS, PACE_LABEL } from '@/lib/events/options'
@@ -42,7 +41,6 @@ export type EventRow = {
   starts_at: string
   ends_at: string | null
   is_cancelled: boolean
-  is_demo: boolean
   /** Operator-Featured (events.featured_at) — badge it as a curated pick. */
   featured_at?: string | null
   scope_id: string
@@ -353,10 +351,8 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
     // duplicates, never an empty index. Read ONCE per surface, at the top of the loader, never
     // per row.
     getSeriesDisplayConfig(),
-    // THE QUERY GATE: the three values the event reads are built from (horizon + demo pair).
+    // THE QUERY GATE: the listing horizon the event reads are built from.
     eventsListingHorizonDays(),
-    demoModeEnabled(),
-    viewerHidesDemo(),
   ])
 
   // The request-cached identity the member layout already resolved (lib/auth.ts): the auth user and
@@ -368,22 +364,14 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   const nowDate = new Date()
 
   // ── The query gate: started at the top of the loader ───────────────────────────
-  // The listing horizon and the demo-mode pair, the only settings the event reads are built from.
-  // They are keyed on constants and on the viewer's cookie, so they resolve concurrently, and they
-  // overlap the viewer chain (EVT-SPEED). The header content and the series config resolve beside
-  // them in the same wave (SCAN-303 pins all five to ONE Promise.all); the PUBLIC read below starts
-  // the moment it lands, before the viewer is awaited (PERF-008).
-  //
-  // `hideDemo` was `!(await demoModeEnabled()) || (await viewerHidesDemo())`, whose `||`
-  // short-circuited the second read away when demo mode was OFF. Evaluating both is free:
-  // viewerHidesDemo is a cookie read with no I/O and no side effects, and the boolean it feeds
-  // is identical either way.
+  // The listing horizon, the only setting the event reads are built from. It is keyed on a constant,
+  // so it resolves concurrently and overlaps the viewer chain (EVT-SPEED). The header content and the
+  // series config resolve beside it in the same wave (SCAN-303 pins them to ONE Promise.all); the
+  // PUBLIC read below starts the moment it lands, before the viewer is awaited (PERF-008).
   const [
     { title: pageTitle, description: pageDescription, body: pageBody, heroImage, ctaLabel, ctaHref },
     { cardsPerSeries },
     horizonDays,
-    demoOn,
-    viewerHidesDemoContent,
   ] = await settingsP
 
   // THE LISTING HORIZON — operator-set, and UNCAPPED by default (owner ruling 2026-08-20).
@@ -413,13 +401,11 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   // not-yet-started events from every listing.
   const listableFrom = `${dayInZone(nowDate, HOME_TZ)}T00:00:00.000Z`
 
-  const hideDemo = !demoOn || viewerHidesDemoContent
-
   // The columns we read for the card + facets. category / attendance_mode /
   // capacity / price_cents / cover_image_path are newer than the generated DB
   // types — read them through an untyped client (repo convention for
   // not-yet-regenerated columns; see lib/events/geocode.ts).
-  const EVENT_SELECT = `id, title, slug, location, starts_at, ends_at, is_cancelled, is_demo,
+  const EVENT_SELECT = `id, title, slug, location, starts_at, ends_at, is_cancelled,
        featured_at, scope_id, scope_type, category, energy_tag, capacity, attendance_mode, price_cents,
        cover_image_path, theme, recurrence_type, recurrence_until, recurrence_rule, parent_event_id, poster_path, geog,
        hide_address, city, region,
@@ -442,7 +428,6 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
     .gte('starts_at', listableFrom)
   // The ceiling is applied only when there IS one; uncapped omits the bound (see listUntil).
   if (listUntil) publicQuery = publicQuery.lte('starts_at', listUntil)
-  if (hideDemo) publicQuery = publicQuery.eq('is_demo', false)
   // A GLOBAL cap on the community's whole upcoming public set, not a display count: rows past it are
   // dropped by the DATABASE before the fold can run, so it is raised rather than multiplied (ADR-897).
   const rawPublicP = publicQuery
@@ -522,7 +507,6 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
           .gte('starts_at', listableFrom)
         // The ceiling is applied only when there IS one; uncapped omits the bound (see listUntil).
         if (listUntil) circleQuery = circleQuery.lte('starts_at', listUntil)
-        if (hideDemo) circleQuery = circleQuery.eq('is_demo', false)
         // Over-fetch for the series fold (ADR-897): a post-query fold spends the LIMIT on rows it
         // then discards, so a single daily series could otherwise consume this whole budget.
         return circleQuery
@@ -554,7 +538,6 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
           .gte('starts_at', listableFrom)
         // The ceiling is applied only when there IS one; uncapped omits the bound (see listUntil).
         if (listUntil) hostedQuery = hostedQuery.lte('starts_at', listUntil)
-        if (hideDemo) hostedQuery = hostedQuery.eq('is_demo', false)
         return hostedQuery
           .order('starts_at', { ascending: true })
           .limit(SERIES_WIDE_READ)

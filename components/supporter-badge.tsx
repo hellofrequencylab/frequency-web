@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 // into an opt-in pay-what-you-want BADGE on Crew (`profiles.is_supporter`), and ADR-878 retired the
 // `membership_tier = 'supporter'` value entirely. It's the cosmetic thank-you for chipping in beyond
 // the standard membership, so it reads as warm and endorsed (filled signal token, a little heart)
-// without shouting over a member's rank or role. Reuses the badge convention (RoleBadge / DemoBadge)
+// without shouting over a member's rank or role. Reuses the badge convention (RoleBadge)
 // so a Supporter reads identically everywhere it shows up — profile header, people cards, post flair.
 //
 // Gate the render on the DISPLAYED profile's badge column, not the viewer's, and keep the legacy tier

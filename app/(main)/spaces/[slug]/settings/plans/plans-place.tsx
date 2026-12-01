@@ -22,6 +22,7 @@ import {
   PLAN_KIND_FILTERS,
   filterColumns,
   foldPastPencils,
+  matchesPlanKind,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -37,10 +38,13 @@ import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
+import { PlansTimeline } from './plans-timeline'
+import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
 import { setProjectOwner } from '../calendar/project-deal-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
+import { makeProjectADeal } from '../calendar/project-deal-actions'
 
 // PLANS, THE PLACE (SCAN-1403). One page for every Plan a Space is working: a Board by stage, a compact
 // List, and the Templates that start a Plan. The view, the kind chip and the open Plan all live in the
@@ -50,12 +54,18 @@ import { openSpaceClientPlan } from '../../crm/deal-actions'
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
   { value: 'board', label: 'Board' },
   { value: 'list', label: 'List' },
+  { value: 'timeline', label: 'Timeline' },
   { value: 'templates', label: 'Templates' },
 ]
 
 /** The kinds a new Plan can be started as here. A Client Plan starts from its deal (lib/crm/client-plan.ts). */
+// Every type a project can be (owner 2026-12-01: "Deals can be a type of project. Event can be another.
+// Feature Request another"). A Deal also opens its deal in the pipeline when the Space runs one.
 const START_KINDS = [
+  { value: 'general', label: 'General' },
   { value: 'event', label: 'Event' },
+  { value: 'client', label: 'Deal' },
+  { value: 'feature', label: 'Feature request' },
   { value: 'program', label: 'Program' },
   { value: 'journey', label: 'Journey' },
   { value: 'maintenance', label: 'Upkeep' },
@@ -65,6 +75,9 @@ const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number
   events: 'event',
   programs: 'program',
   upkeep: 'maintenance',
+  clients: 'client',
+  features: 'feature',
+  general: 'general',
 }
 
 function useUrlState(slug: string) {
@@ -97,7 +110,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
   const [pending, start] = useTransition()
 
   const openDialog = () => {
-    setTargetKind(START_KIND_FOR[planKindFilter(params.get('kind'))] ?? 'event')
+    setTargetKind(START_KIND_FOR[planKindFilter(params.get('kind'))] ?? 'general')
     setError(null)
     setOpen(true)
   }
@@ -109,6 +122,9 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
         setError(res.error)
         return
       }
+      // A Deal gets its deal in the pipeline straight away. Where the Space runs no pipeline this
+      // fails quietly and the drawer's Deal section offers it again.
+      if (targetKind === 'client') await makeProjectADeal(slug, res.data.id).catch(() => null)
       setOpen(false)
       setTitle('')
       const view = plansView(params.get('view'))
@@ -138,7 +154,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-kind`} className={labelClasses}>
-              Kind
+              Type
             </label>
             <Select id={`${titleId}-kind`} value={targetKind} onChange={(e) => setTargetKind(e.target.value)} options={START_KINDS} />
           </div>
@@ -171,8 +187,12 @@ export function PlansPlace({
   team,
   heldByPlan = {},
   deals = null,
+  todayKey,
 }: {
   slug: string
+  /** Today in the Space's zone (YYYY-MM-DD), for the Timeline and its Overdue flag. Absent reads the
+   *  viewer's own clock in the home zone. */
+  todayKey?: string
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
@@ -212,6 +232,12 @@ export function PlansPlace({
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
+  // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
+  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind)) : []
+  const typeLabel = (p: SpacePlan) => {
+    const k = filterKinds[p.id] ?? p.targetKind
+    return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
+  }
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
   const onOpen = (id: string) => go({ plan: id, deal: null }, true)
@@ -245,7 +271,7 @@ export function PlansPlace({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
-          <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -297,6 +323,8 @@ export function PlansPlace({
             </Button>
           }
         />
+      ) : view === 'timeline' ? (
+        <PlansTimeline plans={timelinePlans} todayKey={todayKey ?? dayKeyIn(null)} teamById={teamById} typeLabel={typeLabel} onOpen={onOpen} />
       ) : view === 'list' ? (
         <div className="space-y-5">
           <PlansList
@@ -619,7 +647,7 @@ function PlansList({
         className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
       >
         <span>Project</span>
-        <span>Kind</span>
+        <span>Type</span>
         <span>Stage</span>
         <span>Owner</span>
         <span>Next date</span>

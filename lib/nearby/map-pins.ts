@@ -48,9 +48,6 @@ import { upcomingEventFloor } from '@/lib/events/upcoming-floor'
 // `visibility='public'` (circle_only and unlisted events are not discovery rows), `removed_at is
 // null` (a moderator takedown stays taken down), plus not cancelled and in the future.
 //
-// AND ONE MORE, quieter: `is_demo`. Seeded demo events are not somewhere a member can turn up, and
-// a map is the one surface that would put a fictional gathering on a real street corner.
-//
 // 🔴 `hide_address` IS NO LONGER AN EXCLUSION. IT IS A PRECISION. This is the one filter that
 // changed on 2026-08-13, and it changed on the owner's explicit call, so the reasoning is worth
 // keeping. A host can publish an event publicly and still withhold WHERE it is, and 10 of the 20
@@ -70,7 +67,7 @@ import { upcomingEventFloor } from '@/lib/events/upcoming-floor'
 // the LISTED set is the honest answer for a mixed audience: `unlisted = false` and
 // `status in ('forming','active')`. A listed-but-CLOSED circle still earns its pin, deliberately —
 // that is the lead funnel ADR-1015 exists to express, and its name and place are public face. An
-// unlisted one must never appear, and neither must a demo. A Circle's coordinate is a pin its host
+// unlisted one must never appear. A Circle's coordinate is a pin its host
 // placed by hand, so there is no precision question: placing it IS the consent.
 //
 // SPACES (ADR-1026, new). `status='active'` and `visibility='network'`. `unlisted` is deliberately
@@ -203,11 +200,6 @@ export const loadNearbyMapPins = cache(async (): Promise<MapPin[]> => {
         .is('removed_at', null)
         .eq('is_cancelled', false)
         .gte('starts_at', upcomingEventFloor())
-        // Seeded demo content is not somewhere a member can actually turn up. Every other event
-        // read in the app carries this (lib/events/store.ts filters it on all four of its queries)
-        // and the other two layers below carry it or have no demo axis, so the map would have been
-        // the one surface that put a fictional gathering on a real street corner.
-        .eq('is_demo', false)
         .not('geog', 'is', null)
         .order('starts_at', { ascending: true })
         .limit(EVENT_ROW_CAP),
@@ -216,7 +208,6 @@ export const loadNearbyMapPins = cache(async (): Promise<MapPin[]> => {
         .select('id, slug, name, city, neighborhood, member_count, latitude, longitude, image_url')
         .eq('unlisted', false)
         .in('status', ['forming', 'active'])
-        .eq('is_demo', false)
         .not('latitude', 'is', null)
         .not('longitude', 'is', null)
         .order('member_count', { ascending: false })

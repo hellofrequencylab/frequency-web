@@ -7,8 +7,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { activeBoostIds } from '@/lib/crew/boost'
 import { resolvePageContent } from '@/lib/page-content'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-data'
 import type { StarterSeed } from '@/lib/circles/starter-projection'
 import type { CircleCardData } from '@/components/circles/circle-card'
@@ -47,7 +45,6 @@ type CircleRow = CircleBase & {
   neighborhood: string | null
   image_url: string | null
   featured_at: string | null
-  is_demo: boolean
   unlisted: boolean
   topical_channel_id: string | null
   /** Every Channel the Circle carries (LIVE-666); position 1 is `topical_channel_id`. */
@@ -83,7 +80,6 @@ function toCardData(c: CircleRow): CircleCardData {
     status: c.status,
     context: contextFor(c),
     imageUrl: c.image_url ?? (c.space && c.space.type !== 'root' ? c.space.cover_image_url : null),
-    isDemo: c.is_demo,
     isFeatured: !!c.featured_at,
     kind: circleKind({ slug: c.slug, spaceType: c.space?.type, featuredAt: c.featured_at, hubId: c.hub?.id }),
     latitude: c.latitude,
@@ -205,11 +201,11 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
     })(),
     // Circles — the discovery set, demo-gated BEFORE the query runs.
     (async (): Promise<CircleRow[]> => {
-      let circlesQuery = supabase
+      const circlesQuery = supabase
         .from('circles')
         .select(
           `id, name, slug, about, type, member_count, member_cap, status, created_at,
-           latitude, longitude, neighborhood, image_url, is_demo, unlisted, featured_at, topical_channel_id,
+           latitude, longitude, neighborhood, image_url, unlisted, featured_at, topical_channel_id,
            circle_channels ( topical_channel_id, position ),
            channel:topical_channels!topical_channel_id ( name, pillar_id ),
            space:spaces!space_id ( cover_image_url, type ),
@@ -225,8 +221,6 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
         .in('status', [...LISTABLE_CIRCLE_STATUS])
         .order('name', { ascending: true })
         .limit(CIRCLES_FETCH_LIMIT)
-      // Demo content: hidden when global demo_mode is off OR the member turned beta content off.
-      if (!(await demoModeEnabled()) || (await viewerHidesDemo())) circlesQuery = circlesQuery.eq('is_demo', false)
       const { data } = await circlesQuery
       return (data ?? []) as unknown as CircleRow[]
     })(),

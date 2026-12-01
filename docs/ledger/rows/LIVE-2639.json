@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2639",
+  "title": "Events, Circles, the map, the directory and search stop reading and badging demo content",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/events/store.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. Fourth of the demo removal rows (LIVE-2636 to LIVE-2638 before it).\n\nBEFORE. The events store and calendar repeats gated is_demo; the events index and Space calendars carried isDemo; the map dropped demo circles and events; the Circles index, Circle store, partner store and Circles to Explore filtered them; the member directory took a hideDemo scope; Circle, event, person and contact cards and the Space roster drew a Demo badge and dimmed the photo; search selected is_demo for people, events and posts; Remix refused a demo profile.\n\nFIX. Each read drops the column, the scope option, the badge and the dimming. Production holds no demo rows on these tables (2026-12-01), so nothing a member sees changes. Pins updated with the change (owner rule 2026-12-01): SCAN-303's events probe drops the two demo reads from its settings batch; the events store, calendar repeats, local-day, map pins, directory page and visibility, profile photo and Collective network store tests drop their demo cases.\n\nNEXT. LIVE-2640 (practices, listings, feed, the viewer cookie, demo_mode and DemoBadge), LIVE-2641 (the SQL).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2639-demo-reads-gone.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

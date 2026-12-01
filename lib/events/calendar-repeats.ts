@@ -71,7 +71,6 @@ export interface RepeatAnchorRow {
   status?: string | null
   visibility?: string | null
   removed_at?: string | null
-  is_demo?: boolean | null
 }
 
 /** One chip in the Repeats strip. Plain primitives only: this crosses the RSC boundary. */
@@ -245,7 +244,6 @@ export function seriesAnchorIsLive(a: RepeatAnchorRow): boolean {
     (a.status ?? 'published') === 'published' &&
     a.visibility === 'public' &&
     !a.removed_at &&
-    a.is_demo !== true &&
     isSeriesCadence(a.recurrence_type)
   )
 }

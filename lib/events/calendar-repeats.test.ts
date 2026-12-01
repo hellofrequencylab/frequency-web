@@ -59,7 +59,6 @@ const ANCHORS: RepeatAnchorRow[] = [
     status: 'published',
     visibility: 'public',
     removed_at: null,
-    is_demo: false,
   },
   {
     id: MELD,
@@ -70,7 +69,6 @@ const ANCHORS: RepeatAnchorRow[] = [
     status: 'published',
     visibility: 'public',
     removed_at: null,
-    is_demo: false,
   },
 ]
 
@@ -251,7 +249,6 @@ describe('seriesAnchorIsLive', () => {
     expect(seriesAnchorIsLive({ ...base, status: 'draft' })).toBe(false)
     expect(seriesAnchorIsLive({ ...base, visibility: 'unlisted' })).toBe(false)
     expect(seriesAnchorIsLive({ ...base, removed_at: '2026-08-01' })).toBe(false)
-    expect(seriesAnchorIsLive({ ...base, is_demo: true })).toBe(false)
     expect(seriesAnchorIsLive({ ...base, recurrence_type: 'none' })).toBe(false)
   })
 })
