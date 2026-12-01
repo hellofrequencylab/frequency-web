@@ -48,7 +48,6 @@ type EventRow = {
   description: string | null
   currency: string | null
   starts_at: string
-  is_demo: boolean | null
   cover_image_path: string | null
   theme?: unknown
   poster_path: string | null
@@ -128,7 +127,7 @@ export async function listTicketedEventProjections(
     const { data: eventData, error: eventErr } = await admin
       .from('events')
       .select(
-        'id, slug, title, description, currency, starts_at, is_demo, cover_image_path, poster_path, space_id, host_id, organizer_name, theme',
+        'id, slug, title, description, currency, starts_at, cover_image_path, poster_path, space_id, host_id, organizer_name, theme',
       )
       .eq('visibility', 'public')
       .eq('status', 'published')
@@ -233,7 +232,6 @@ export async function listTicketedEventProjections(
         marketPublished: true,
         tags: [],
         metadata: {},
-        isDemo: !!e.is_demo,
         createdAt: e.starts_at,
         updatedAt: e.starts_at,
         href: `/events/${e.slug}`,

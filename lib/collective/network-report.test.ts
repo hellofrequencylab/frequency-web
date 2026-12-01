@@ -22,9 +22,9 @@ const parent = { id: 'p', name: 'Parent', slug: 'parent', owner_profile_id: 'own
 beforeEach(() => {
   state.fail = null; state.reads = []; state.finance.mockReset().mockResolvedValue({ grossCents: 100, feeCents: 5, netCents: 95, refundedCents: 0, orderCount: 1, networkGrossCents: 0, networkFeeCents: 0, networkOrderCount: 0 })
   state.tables = { space_memberships: [{ id: 'pending', space_id: 'p', member_profile_id: 'paid-only', status: 'active', payment_status: 'pending' }], spaces: [parent, { ...parent, id: 'c', name: 'Child', slug: 'child', parent_id: 'p', plan: 'free' }, { ...parent, id: 'foreign', parent_id: 'p', owner_profile_id: 'stranger' }],
-    space_members: [{ id: 'm1', space_id: 'p', profile_id: 'real', status: 'active', role: 'viewer' }, { id: 'm2', space_id: 'c', profile_id: 'real', status: 'active', role: 'viewer' }, { id: 'm3', space_id: 'c', profile_id: 'demo', status: 'active', role: 'viewer' }, { id: 'm4', space_id: 'c', profile_id: 'inactive', status: 'active', role: 'viewer' }],
-    profiles: [{ id: 'owner', is_active: true, is_demo: false, is_system: false }, { id: 'paid-only', is_active: true, is_demo: false, is_system: false }, { id: 'real', is_active: true, is_demo: false, is_system: false }, { id: 'demo', is_active: true, is_demo: true, is_system: false }, { id: 'inactive', is_active: false, is_demo: false, is_system: false }],
-    events: [{ id: 'e1', space_id: 'p', host_space_id: 'c', removed_at: null, is_demo: false }, { id: 'shared', space_id: 'p', host_space_id: 'other', removed_at: null, is_demo: false }] }
+    space_members: [{ id: 'm1', space_id: 'p', profile_id: 'real', status: 'active', role: 'viewer' }, { id: 'm2', space_id: 'c', profile_id: 'real', status: 'active', role: 'viewer' }, { id: 'm4', space_id: 'c', profile_id: 'inactive', status: 'active', role: 'viewer' }],
+    profiles: [{ id: 'owner', is_active: true, is_system: false }, { id: 'paid-only', is_active: true, is_system: false }, { id: 'real', is_active: true, is_system: false }, { id: 'inactive', is_active: false, is_system: false }],
+    events: [{ id: 'e1', space_id: 'p', host_space_id: 'c', removed_at: null }, { id: 'shared', space_id: 'p', host_space_id: 'other', removed_at: null }] }
 })
 describe('owner report adapter', () => {
   it('counts only real active profiles and owned/hosted Events, using strict earnings for each authorized Space', async () => {

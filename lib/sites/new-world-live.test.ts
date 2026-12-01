@@ -6,7 +6,7 @@ import type { CommerceProduct } from '@/lib/commerce/types'
 // LIVE-2053: the New World plans, shop and posts blocks read the Space's own rows. Pure mapping, no IO.
 
 const tier = (o: Partial<MembershipTier>): MembershipTier => ({ id: 't1', name: 'Member', priceCents: 2400, interval: 'month', annualPriceCents: null, description: null, benefits: [], capacity: null, waitlist: false, sort: 0, isActive: true, ...o })
-const product = (o: Partial<CommerceProduct>): CommerceProduct => ({ id: 'p1', ownerKind: 'space', ownerProfileId: null, ownerSpaceId: 's1', entityId: 'e', productKind: 'product', vertical: 'general', title: 'Tote', description: 'Heavy canvas', images: ['https://cdn/x.jpg'], priceCents: 1800, currency: 'usd', stock: null, category: 'Merch', status: 'active', bookingSpaceId: null, journeyPlanId: null, condition: null, marketPublished: false, tags: [], metadata: {}, isDemo: false, ...o } as CommerceProduct)
+const product = (o: Partial<CommerceProduct>): CommerceProduct => ({ id: 'p1', ownerKind: 'space', ownerProfileId: null, ownerSpaceId: 's1', entityId: 'e', productKind: 'product', vertical: 'general', title: 'Tote', description: 'Heavy canvas', images: ['https://cdn/x.jpg'], priceCents: 1800, currency: 'usd', stock: null, category: 'Merch', status: 'active', bookingSpaceId: null, journeyPlanId: null, condition: null, marketPublished: false, tags: [], metadata: {}, ...o } as CommerceProduct)
 const on = { memberships: true, shop: true, journeys: true, practices: true }
 const input = (o: Partial<NewWorldLiveInput>): NewWorldLiveInput => ({ slug: 'danieltyack', switches: on, tiers: [], products: [], practices: null, ...o })
 

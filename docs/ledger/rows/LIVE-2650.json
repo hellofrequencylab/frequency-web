@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2650",
+  "title": "One Founding deadline for everyone: an expired 72-hour offer clock no longer raises the price before January 31, and the header counts to the shared Founding close",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/offers/operator-offer-server.ts",
+    "ref": "Owner card 2026-12-01 (project thread Plan a sign-up offer countdown for Spaces): during the beta the header counts to the Founding close, no personal clock starts, the expired clocks are released"
+  },
+  "detail": "BEFORE. The 72-hour operator offer clock (LIVE-1281) capped at the beta end and its strip was hidden during the beta (LIVE-2269), yet checkout still enforced it: an owner whose clock ran out was refused the Founding Year ($441 / $990), the Collective $99 Founding key and the Network founding coupon, while the billing page and /pricing still showed those prices. In prod on 2026-12-01, 10 of 16 Space owners had expired clocks, 0 live. Launch emails linking /offer would also have started fresh 72-hour clocks in December that cut Founding pricing weeks before January 31.\n\nFIX (owner card, option 'Count to Founding close'). Until COLLECTIVE_FOUNDING_ENDS_AT: operatorOfferClosed() is false, so checkout charges every owner the same Founding offers; startOperatorOffer() starts no clock; /offer opens for every owner with the shared deadline; the header strip shows 'Founding Year pricing ends January 31 (Pacific). Time left' counting to the Founding close, for owners who still have a free Space. After the Founding close the personal clock behaves as before; the Feb 1 welcome offer (7 days, 10% off the first year, server-applied coupons) is a separate row.\n\nNo data change: the 10 stored clocks stay in profiles.meta and are simply not read before the close.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2650-founding-one-deadline.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

@@ -52,7 +52,7 @@ import { ticketFromPriceCents, ticketsSoldOut, listTicketedEventProjections } fr
 
 const ev = (over: Record<string, unknown>) => ({
   id: 'e1', slug: 'e1', title: 'An event', description: null, currency: 'usd',
-  starts_at: '2099-01-01T00:00:00.000Z', is_demo: false, cover_image_path: null, poster_path: null,
+  starts_at: '2099-01-01T00:00:00.000Z', cover_image_path: null, poster_path: null,
   space_id: null, host_id: null, organizer_name: null, theme: null, ...over,
 })
 const activeTier = (eventId: string) => ({

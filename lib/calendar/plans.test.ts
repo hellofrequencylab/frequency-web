@@ -175,7 +175,10 @@ describe('planTargetDef', () => {
 
   it('knows a Client Plan, which is started from its deal and has no Studio (SCAN-1388)', () => {
     expect(PLAN_TARGETS).toContain('client')
-    expect(planTargetDef('client').label).toBe('Client')
+    // Owner 2026-12-01: "Deals can be a type of project": the client kind shows as Deal.
+    expect(planTargetDef('client').label).toBe('Deal')
+    expect(planTargetDef('feature').label).toBe('Feature request')
+    expect(planTargetDef('general').createHref).toBeNull()
     expect(planTargetDef('client').createHref).toBeNull()
   })
 

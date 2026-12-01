@@ -115,7 +115,6 @@ const INHERITED_COLUMNS = [
   'journey_id',
   // Provenance (a posted/scanned event's attribution + its poster's edit rights).
   'source',
-  'is_demo',
   'posted_by_profile_id',
   'organizer_name',
   'organizer_contact',

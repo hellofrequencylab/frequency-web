@@ -80,17 +80,15 @@ circles as (
   select count(*) as n
     from public.circles c
    where c.space_id is not null
-     and not c.is_demo
      and c.status in ('forming', 'active')
 ),
 held as (
-  -- Published, not cancelled, not removed, not demo, and the start has passed, inside the window.
+  -- Published, not cancelled, not removed, and the start has passed, inside the window.
   select e.id
     from public.events e
    where e.status = 'published'
      and coalesce(e.is_cancelled, false) = false
      and e.removed_at is null
-     and not e.is_demo
      and e.starts_at < now()
      and e.starts_at >= now() - make_interval(days => ${WINDOW_DAYS})
 ),

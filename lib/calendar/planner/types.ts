@@ -93,6 +93,11 @@ export interface PlannerPlan {
   /** The day a pencilled hold lapses, or null. */
   hold?: string | null
   spaces: PlanSpaceRef[]
+  /** The project's start and due days (YYYY-MM-DD) and the owner's status (SCAN-1414), which draw it
+   *  as a bar on the Month and the Week (lib/calendar/project-bars.ts). Absent on a Plan of another Space. */
+  startOn?: string | null
+  dueOn?: string | null
+  status?: string | null
 }
 
 /** Everything a view derives from. `hidden` is the Show tiles a person switched off. */

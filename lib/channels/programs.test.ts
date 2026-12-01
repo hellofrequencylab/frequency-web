@@ -306,13 +306,12 @@ describe('getProgram', () => {
 })
 
 describe('listChapters', () => {
-  it('real forming|active circles in the channel, biggest first, demos and drafts out', async () => {
+  it('real forming|active circles in the channel, biggest first, drafts out', async () => {
     state.circles = [
-      { id: 'c1', name: 'A', slug: 'a', type: 'in-person', status: 'forming', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 3, member_cap: 12, is_demo: false, topical_channel_id: PROGRAM_CHANNEL },
-      { id: 'c2', name: 'B', slug: 'b', type: 'online', status: 'active', city: 'Austin', neighborhood: null, latitude: 30.27, longitude: -97.74, member_count: 9, member_cap: 12, is_demo: false, topical_channel_id: PROGRAM_CHANNEL },
-      { id: 'c3', name: 'Demo', slug: 'demo', type: 'in-person', status: 'active', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 50, member_cap: 50, is_demo: true, topical_channel_id: PROGRAM_CHANNEL },
-      { id: 'c4', name: 'Draft', slug: 'draft', type: 'in-person', status: 'draft', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 0, member_cap: 12, is_demo: false, topical_channel_id: PROGRAM_CHANNEL },
-      { id: 'c5', name: 'Elsewhere', slug: 'elsewhere', type: 'in-person', status: 'active', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 7, member_cap: 12, is_demo: false, topical_channel_id: PLAIN_CHANNEL },
+      { id: 'c1', name: 'A', slug: 'a', type: 'in-person', status: 'forming', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 3, member_cap: 12, topical_channel_id: PROGRAM_CHANNEL },
+      { id: 'c2', name: 'B', slug: 'b', type: 'online', status: 'active', city: 'Austin', neighborhood: null, latitude: 30.27, longitude: -97.74, member_count: 9, member_cap: 12, topical_channel_id: PROGRAM_CHANNEL },
+      { id: 'c4', name: 'Draft', slug: 'draft', type: 'in-person', status: 'draft', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 0, member_cap: 12, topical_channel_id: PROGRAM_CHANNEL },
+      { id: 'c5', name: 'Elsewhere', slug: 'elsewhere', type: 'in-person', status: 'active', city: null, neighborhood: null, latitude: null, longitude: null, member_count: 7, member_cap: 12, topical_channel_id: PLAIN_CHANNEL },
     ]
     const chapters = await listChapters(PROGRAM_CHANNEL)
     expect(chapters.map((c) => c.id)).toEqual(['c2', 'c1'])
@@ -800,7 +799,7 @@ describe('attachProgramBlueprint (ADR-870)', () => {
         id: FLAGSHIP,
         space_id: OTHER_SPACE, // any owner: the staff path has no Space fence
         status: 'active',
-        is_demo: false,
+       
         about: 'Work alongside people building real things.',
         primary_pillar: 'mind',
         topical_channel_id: null,
@@ -844,16 +843,7 @@ describe('attachProgramBlueprint (ADR-870)', () => {
     expect(state.inserts).toHaveLength(0)
   })
 
-  it('refuses a demo or draft circle as the snapshot source', async () => {
-    state.circles[0].is_demo = true
-    await expect(
-      attachProgramBlueprint({
-        channelId: PLAIN_CHANNEL,
-        profileId: PROFILE,
-        source: { kind: 'circle', circleId: FLAGSHIP },
-      }),
-    ).rejects.toThrow(/demo/)
-    state.circles[0].is_demo = false
+  it('refuses a draft circle as the snapshot source', async () => {
     state.circles[0].status = 'draft'
     await expect(
       attachProgramBlueprint({
@@ -1060,13 +1050,13 @@ describe('the staff editor twins work on a Frequency-run (NULL-owner) Program (A
     expect(state.channels.find((c) => c.id === PROGRAM_CHANNEL)!.is_active).toBe(true)
   })
 
-  it('refresh re-snapshots from any live real circle; a demo is refused', async () => {
+  it('refresh re-snapshots from any live circle', async () => {
     state.circles = [
       {
         id: FLAGSHIP,
         space_id: OTHER_SPACE,
         status: 'active',
-        is_demo: false,
+       
         about: 'The staff-refreshed way.',
         primary_pillar: 'body',
         topical_channel_id: null,
@@ -1082,11 +1072,6 @@ describe('the staff editor twins work on a Frequency-run (NULL-owner) Program (A
     expect(state.templates[0]).toMatchObject({ about: 'The staff-refreshed way.', primary_pillar: 'body' })
     // Display copy is updateProgramForStaff's job, not the refresh's.
     expect(state.templates[0].name).toBe('Meld')
-
-    state.circles[0].is_demo = true
-    await expect(
-      refreshProgramBlueprintForStaff({ channelId: PROGRAM_CHANNEL, profileId: PROFILE, sourceCircleId: FLAGSHIP }),
-    ).rejects.toThrow(/demo/)
   })
 })
 
@@ -1101,7 +1086,7 @@ describe('setCircleChannels (ADR-871, LIVE-666)', () => {
       { id: FOURTH_CHANNEL, name: 'Clay', slug: 'clay', category: 'expression', owner_space_id: null, template_id: null, display_order: 4, is_active: true },
     )
     state.circles = [
-      { id: FLAGSHIP, name: 'Flagship', slug: 'flagship', type: 'in-person', topical_channel_id: null, status: 'active', is_demo: false, member_count: 4, member_cap: 12, city: null, neighborhood: null, latitude: null, longitude: null },
+      { id: FLAGSHIP, name: 'Flagship', slug: 'flagship', type: 'in-person', topical_channel_id: null, status: 'active', member_count: 4, member_cap: 12, city: null, neighborhood: null, latitude: null, longitude: null },
     ]
   })
 

@@ -86,7 +86,7 @@ export async function searchTagTargets(query: string): Promise<TagTarget[]> {
     ),
     quiet<{ title: string; slug: string | null; summary: string | null }>(
       applySearchTerms(db.from('practices').select('title, slug, summary'), ['title'], q)
-        .eq('is_public', true).is('merged_into', null).eq('is_demo', false)
+        .eq('is_public', true).is('merged_into', null)
         .order('title').limit(PER_KIND),
     ),
     quiet<{ name: string; slug: string; neighborhood: string | null; unlisted: boolean | null }>(

@@ -25,7 +25,6 @@ export async function loadRegionMetrics(admin: Admin, now: Date): Promise<{ rows
       .select('starts_at, host_id, city, category, scope_circle_id')
       .eq('status', 'published')
       .eq('is_cancelled', false)
-      .eq('is_demo', false)
       .is('removed_at', null)
       .gte('starts_at', from)
       .lte('starts_at', to)
@@ -33,7 +32,6 @@ export async function loadRegionMetrics(admin: Admin, now: Date): Promise<{ rows
     admin
       .from('profiles')
       .select('city, meta')
-      .eq('is_demo', false)
       .gte('last_seen_at', seenSince)
       .limit(ROW_CAP),
   ])

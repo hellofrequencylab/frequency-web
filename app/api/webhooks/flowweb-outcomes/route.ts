@@ -61,7 +61,6 @@ export async function POST(req: Request) {
     admin
       .from('profiles')
       .select('id, meta, membership_tier')
-      .eq('is_demo', false)
       .eq('meta->funnel->>utm_source', 'flowweb')
       .gte('created_at', since)
       .limit(ROW_CAP),
@@ -75,7 +74,6 @@ export async function POST(req: Request) {
         .select('host_id')
         .in('host_id', memberIds)
         .eq('status', 'published')
-        .eq('is_demo', false)
         .limit(ROW_CAP)
     : { data: [], error: null }
   if (hostRes.error) return fail(hostRes.error.message)

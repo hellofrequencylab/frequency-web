@@ -19,7 +19,18 @@ function subscribe(onChange: () => void): () => void {
 const now = () => Math.floor(Date.now() / 1000) * 1000
 const serverNow = () => 0
 
-export function OfferBar({ href, endsAtMs, pending }: { href: string; endsAtMs: number | null; pending: boolean }) {
+export function OfferBar({
+  href,
+  endsAtMs,
+  pending,
+  label = 'Your Beta offer ends in',
+}: {
+  href: string
+  endsAtMs: number | null
+  pending: boolean
+  /** The sentence before the clock. The shared Founding close passes its own (owner 2026-12-01). */
+  label?: string
+}) {
   const router = useRouter()
   const tick = useSyncExternalStore(subscribe, now, serverNow)
 
@@ -38,7 +49,7 @@ export function OfferBar({ href, endsAtMs, pending }: { href: string; endsAtMs: 
   return (
     <div role="status" className="border-b border-primary/30 bg-primary-bg/70">
       <div className="mx-auto flex w-full max-w-[105rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2">
-        <p className="text-center text-body-sm text-primary-strong">Your Beta offer ends in</p>
+        <p className="text-center text-body-sm text-primary-strong">{label}</p>
         <span className="shrink-0 rounded-pill bg-primary/10 px-2.5 py-1 text-meta font-semibold text-primary-strong tabular-nums">
           {formatRemaining(endsAtMs - tick)}
         </span>

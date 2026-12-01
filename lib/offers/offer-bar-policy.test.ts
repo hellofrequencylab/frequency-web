@@ -22,6 +22,11 @@ describe('offer bar beta display policy', () => {
     })
   })
 
+  it('shows the shared Founding close countdown during beta', () => {
+    const shared = { endsAtMs: Date.parse('2027-02-01T08:00:00.000Z'), pending: false, shared: true }
+    expect(offerBarDisplayState(shared, new Date('2026-12-01T12:00:00Z'))).toBe(shared)
+  })
+
   it('leaves an absent offer unchanged', () => {
     expect(offerBarDisplayState(null, new Date('2026-11-11T12:00:00Z'))).toBeNull()
   })

@@ -32,8 +32,7 @@ import { planCircleEdit } from '@/lib/ai/circle-edit'
 import { extractOverviewText } from '@/lib/journeys/extract-text'
 import { normalizeSeedFidelity } from '@/lib/studio/kernel/fidelity'
 
-/** The signed-in REAL member's profile id. Demo profiles cannot build a Circle
- *  (mirrors the remix/claim guard). */
+/** The signed-in member's profile id. */
 async function callerProfileId(): Promise<string> {
   const supabase = await createClient()
   const {
@@ -41,9 +40,9 @@ async function callerProfileId(): Promise<string> {
   } = await supabase.auth.getUser()
   if (!user) throw new Error('Please sign in to build a Circle.')
   const admin = createAdminClient()
-  const { data } = await admin.from('profiles').select('id, is_demo').eq('auth_user_id', user.id).maybeSingle()
-  const me = data as { id: string; is_demo?: boolean } | null
-  if (!me || me.is_demo) throw new Error('Only real members can build a Circle.')
+  const { data } = await admin.from('profiles').select('id').eq('auth_user_id', user.id).maybeSingle()
+  const me = data as { id: string } | null
+  if (!me) throw new Error('Only real members can build a Circle.')
   return me.id
 }
 

@@ -360,7 +360,6 @@ export async function searchGiftRecipients(q: string): Promise<GiftRecipient[]> 
       .from('profiles')
       .select('id, display_name, handle, avatar_url')
       .eq('is_active', true)
-      .eq('is_demo', false)
       .neq('id', profileId)
       .limit(8)
   const [byName, byHandle] = await Promise.all([

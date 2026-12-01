@@ -191,10 +191,10 @@ async function joinCircleForMember(ref: string): Promise<{ ok: boolean; error?: 
   const term = ref.trim()
   if (!term) return { ok: false, error: 'No circle specified.' }
   const admin = createAdminClient()
-  const bySlug = await admin.from('circles').select('id, slug').eq('slug', term).eq('is_demo', false).maybeSingle()
+  const bySlug = await admin.from('circles').select('id, slug').eq('slug', term).maybeSingle()
   let circle = bySlug.data
   if (!circle) {
-    const byName = await admin.from('circles').select('id, slug').ilike('name', `%${term}%`).eq('is_demo', false).limit(1)
+    const byName = await admin.from('circles').select('id, slug').ilike('name', `%${term}%`).limit(1)
     circle = (byName.data ?? [])[0] ?? null
   }
   if (!circle) return { ok: false, error: `Couldn't find a circle matching "${term}".` }
