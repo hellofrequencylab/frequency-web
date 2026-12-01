@@ -8006,6 +8006,77 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5716,
+      "expiresAt": "2026-12-08T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270346900000_project_types_dates_status.sql",
+          "sha256": "ed2d7f64aafee1a5eea898139fafc7c5e691302681da68efd5eeb9e7de597e16"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/SCAN-1414.json",
+          "status": "added",
+          "sha256": "67ee15d4e058b624eb33da8bc05c9343881081fb0033c5f893faf89e0d121ad0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/project-status.test.ts",
+          "status": "added",
+          "sha256": "0da281bf21158821e64a4a4edeb3ab0d86a2b9f6b7187d4d1e68f462109aac1a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/calendar/project-status.ts",
+          "status": "added",
+          "sha256": "e915da6c6efe285eff00ef5f058989550901e2fdeaa0e73e43412fcd68a77232",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "d3023807972966d32db9c0a43e1b6bcd78db205e5b4469a139fdbd6710c320bd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/project-types-2026-12-01.mjs",
+          "status": "added",
+          "sha256": "29a6ca24ea14dd57f701af92860a77d76c291de8b8716033170765c32843c41a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270346900000_project_types_dates_status.sql",
+          "status": "added",
+          "sha256": "ed2d7f64aafee1a5eea898139fafc7c5e691302681da68efd5eeb9e7de597e16",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/project_types_dates_status.test.sql",
+          "status": "added",
+          "sha256": "c1f0201332e7a5b59cbf160d2c59d3bc0b951288b2450156f4c0b5b9c81a8bcd",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
