@@ -55,6 +55,8 @@ import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
+import { PlanOwnerField } from './plan-owner-field'
+import { ProjectDealSection } from './project-deal-section'
 import { useThreadLive } from '@/components/threads/use-thread-live'
 import { threadTopic } from '@/lib/threads/subjects'
 import { markThreadRead } from '@/lib/threads/actions'
@@ -525,7 +527,7 @@ export function PlanDrawer({
         <div className="space-y-3" data-plan-production-summary>
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
             <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>
-            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{ownerName(plan.ownerProfileId, assignees)}</dd></div>
+            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
             <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>
             <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>
           </dl>
@@ -542,6 +544,8 @@ export function PlanDrawer({
         </div>
         {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
         <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
+        {/* A deal is a thing a project can carry (owner 2026-12-01, ADR-2001): its stage, value and close here. */}
+        <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
 
         <SegmentedControl
           label="Project sections"
