@@ -24,9 +24,9 @@ Not sure which section holds something? Type it into **Search settings** at the 
 
 ## Know the sections
 
-- **Account.** Who you are signed in as, with **Edit profile** for your name, photo, handle, links, and Spotlight page. Below that: your sign-in and password, and your standing.
+- **Account.** Who you are signed in as, with **Edit profile** for your name, photo, handle, links, and Spotlight page. Below that: your sign-in and password, your standing, and your data.
 - **Notifications.** What you hear about and how it reaches you, plus a mute for a single Circle or Space. See [Notifications](/help/getting-started/notifications).
-- **Privacy.** Who can find you, your location, matching, what Frequency may use, and your data. Details below.
+- **Privacy.** Who can find you, your location, matching, what Frequency may use, and who you have blocked. Details below.
 - **Plan and billing.** Your Frequency plan and payment, then the Spaces you belong to, where you can open one or leave it. See [What membership includes and how the Vault works](/help/membership/the-vault) and [Your Space memberships](/help/membership/your-space-memberships).
 - **Preferences.** How far your feed reaches, **Light**, **Dark**, or **System**, and putting Frequency on your home screen. See [Install the app](/help/getting-started/install-the-app).
 
@@ -57,7 +57,7 @@ Under **Privacy**, in **Consent**: separate switches for **Marketing email**, **
 
 ## Manage your data
 
-Under **Privacy**, in **Your data**: the members you have blocked, **Download my data**, **Erase your saved drafts**, and **Delete your account**. See [Blocking and deleting your account](/help/getting-started/safety-and-account).
+Under **Account**, in **Your data**: **Download my data**, **Erase your saved drafts**, and **Delete your account**. The members you have blocked are under **Privacy**. See [Blocking and deleting your account](/help/getting-started/safety-and-account).
 
 ## Shape your feed
 

@@ -8,7 +8,7 @@ import { PaneHead, PaneSubhead } from './pane-head'
 import { AppearanceSection } from '@/app/(main)/settings/appearance/section'
 import { NotificationsSection, ConsentSection } from '@/app/(main)/settings/notifications/section'
 import { AccountPaneForm, PrivacyPane, LocationPane, FeedPane } from './connection-panes'
-import { AccountSection, YourDataSection } from '@/app/(main)/settings/account/section'
+import { AccountSection, BlockedSection, YourDataSection } from '@/app/(main)/settings/account/section'
 import { PlanSection } from '@/app/(main)/settings/billing/section'
 import { MyMembershipsSection } from '@/app/(main)/settings/memberships/section'
 import { InstallSettingsCard } from '@/components/push/install-card'
@@ -21,10 +21,9 @@ import { SELECTABLE_SKINS } from '@/lib/theme/skins'
 // actions and Suspense), so nothing a member can change is lost, only regrouped:
 //
 //   Account           who you are signed in as and the ONE door to the profile editor, sign-in and
-//                     password, your standing
+//                     password, your standing, your data (download, delete)
 //   Notifications     the four-channel grid, push, quiet hours, texts, per-place mutes
-//   Privacy           who can find you, location, matching, consent, and your data (blocked people,
-//                     download, delete)
+//   Privacy           who can find you, location, matching, consent, blocked people
 //   Plan and billing  your plan and payment, then the Spaces you belong to
 //   Preferences       feed reach, light or dark, install the app
 //
@@ -52,7 +51,7 @@ export function SettingsBody({ sessionId, payouts }: { sessionId?: string; payou
     {
       key: 'account',
       label: 'Account',
-      anchors: ['profile'],
+      anchors: ['profile', 'data'],
       content: (
         <>
           <PaneHead title="Account" intro="Who you are signed in as, and how you sign in." />
@@ -61,6 +60,10 @@ export function SettingsBody({ sessionId, payouts }: { sessionId?: string; payou
           </Suspense>
           <Suspense fallback={<Pending rows={2} />}>
             <AccountSection />
+          </Suspense>
+          <PaneSubhead id="data" title="Your data" intro="Download your data, erase saved drafts, or delete your account." />
+          <Suspense fallback={<Pending rows={2} />}>
+            <YourDataSection />
           </Suspense>
         </>
       ),
@@ -81,10 +84,10 @@ export function SettingsBody({ sessionId, payouts }: { sessionId?: string; payou
     {
       key: 'privacy',
       label: 'Privacy',
-      anchors: ['connections', 'location', 'matching', 'consent', 'data'],
+      anchors: ['connections', 'location', 'matching', 'consent', 'blocked'],
       content: (
         <>
-          <PaneHead title="Privacy" intro="Decide who can find you, what Frequency may use, and what happens to your data. Switches save instantly." />
+          <PaneHead title="Privacy" intro="Decide who can find you, what Frequency may use, and who you have blocked. Switches save instantly." />
           <PaneSubhead id="connections" title="Who can find you" intro="Whether you appear on boards and in the directory, and how precisely your location is shown." />
           <Suspense fallback={<Pending rows={4} />}>
             <PrivacyPane />
@@ -98,10 +101,11 @@ export function SettingsBody({ sessionId, payouts }: { sessionId?: string; payou
               <ConsentSection />
             </Suspense>
           </div>
-          <PaneSubhead id="data" title="Your data" intro="Manage who you have blocked, download your data, and delete your account." />
-          <Suspense fallback={<Pending rows={3} />}>
-            <YourDataSection />
-          </Suspense>
+          <div id="blocked" className="scroll-mt-24">
+            <Suspense fallback={<Pending rows={2} />}>
+              <BlockedSection />
+            </Suspense>
+          </div>
         </>
       ),
     },

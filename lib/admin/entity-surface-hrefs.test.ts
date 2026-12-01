@@ -8,7 +8,7 @@ import { ADMIN_MODULES } from './modules/registry'
 describe('hrefForEntitySurface', () => {
   it('resolves the personal feature-workflow link-outs to their /settings#<anchor> section', () => {
     // The Settings suite is one page (DAWN 2): sections are direct anchors, not standalone routes.
-    expect(hrefForEntitySurface('account.privacy', { kind: 'global' })).toBe('/settings#data')
+    expect(hrefForEntitySurface('account.privacy', { kind: 'global' })).toBe('/settings#account')
     expect(hrefForEntitySurface('account.billing', { kind: 'global' })).toBe('/settings#plan')
   })
 
@@ -16,7 +16,7 @@ describe('hrefForEntitySurface', () => {
     // On an entity page the page scope is the entity, but a personal destination is scope-independent, so
     // it must still resolve (else Billing / Account and privacy would vanish from the "You" section there).
     expect(hrefForEntitySurface('account.billing', { kind: 'circle', id: 'sunrise-sit' })).toBe('/settings#plan')
-    expect(hrefForEntitySurface('account.privacy', { kind: 'event', id: 'x' })).toBe('/settings#data')
+    expect(hrefForEntitySurface('account.privacy', { kind: 'event', id: 'x' })).toBe('/settings#account')
   })
 
   it('maps the moved account surfaces so the bottom bank resolves their href (ADR-515 Phase 2)', () => {

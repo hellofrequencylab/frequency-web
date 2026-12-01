@@ -20,9 +20,9 @@ import { isStaffAccount } from '@/lib/auth/staff-account'
 // The Account and Your-data SECTIONS of the one-page Settings (SCAN-1441). Two halves of what used to
 // be one stack, because the page had two things called Privacy on two tabs:
 //   AccountSection    Finish setup, Sign-in and password (and the staff two-step code), Your standing.
-//                     Rendered on the Account tab.
-//   YourDataSection   the blocked list (with unblock), the data export, and the danger zone (erase
-//                     saved drafts + the delete-account flow). Rendered on the Privacy tab.
+//   YourDataSection   the data export and the danger zone (erase saved drafts + the delete-account
+//                     flow). Both render on the Account tab.
+//   BlockedSection    the blocked list (with unblock). Rendered on the Privacy tab.
 // Behavior is unchanged: the same forms and server actions, regrouped. The old /settings/account
 // route redirects to #account.
 
@@ -98,15 +98,10 @@ export async function AccountSection() {
   )
 }
 
-/** Blocked members, the data export and the danger zone: the Privacy tab's "Your data" half. */
-export async function YourDataSection() {
+/** The members you have blocked, with unblock: the Privacy tab. */
+export async function BlockedSection() {
   const myProfileId = await getMyProfileId()
-  // Both reads are keyed to the session's own profile. paidSpaces names the Spaces whose paid plan
-  // deleting the account would end (LIVE-628, ADR-1601), so the danger zone says so before the confirm.
-  const [blocked, paidSpaces] = await Promise.all([
-    myProfileId ? getBlockedProfiles(myProfileId) : Promise.resolve([]),
-    myProfileId ? paidSpacesEndedByDelete() : Promise.resolve([]),
-  ])
+  const blocked = myProfileId ? await getBlockedProfiles(myProfileId) : []
 
   return (
     <div className="space-y-8">
@@ -145,6 +140,19 @@ export async function YourDataSection() {
         )}
       </div>
 
+    </div>
+  )
+}
+
+/** The data export and the danger zone: the Account tab's "Your data" half. It stays on Account because
+ *  the privacy policy sends people to /settings#account to download or delete (LIVE-724 pins that link). */
+export async function YourDataSection() {
+  // paidSpaces names the Spaces whose paid plan deleting the account would end (LIVE-628, ADR-1601), so
+  // the danger zone says so before the confirm.
+  const paidSpaces = (await getMyProfileId()) ? await paidSpacesEndedByDelete() : []
+
+  return (
+    <div className="space-y-8">
       <div>
         <p className="text-meta font-medium text-muted uppercase tracking-wide mb-2">Your data</p>
         <DownloadData />

@@ -43,7 +43,7 @@ export function hrefForEntitySurface(appId: string, scope: EntitySurfaceScope | 
     // ONE page now (DAWN 2 screen pass): each section is a /settings#<anchor> target, so these resolve
     // to the direct anchor rather than the old standalone route (which survives only as a redirect).
     case 'account.privacy':
-      return '/settings#data' // Privacy, Your data (blocked members, data export, deletion)
+      return '/settings#account' // the "Account and privacy" section (blocked members, data export, deletion)
     case 'account.billing':
       return '/settings#plan' // the "Plan and billing" section
     // The personal surfaces that render INLINE list their destination too, so a future flip to
