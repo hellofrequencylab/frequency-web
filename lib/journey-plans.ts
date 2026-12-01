@@ -334,7 +334,7 @@ export async function getLibraryRanking<T extends JourneyPlan>(plans: readonly T
     const authorOf = new Map(plans.map((p) => [p.id, p.author_id]))
     const [{ data: house }, { data: done }, { data: remixRows }] = await Promise.all([
       client.from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle(),
-      client.from('journey_plan_adoptions').select('plan_id, profile_id').in('plan_id', ids).not('completed_at', 'is', null).limit(20000),
+      client.from('journey_enrollments').select('plan_id, profile_id').in('plan_id', ids).not('completed_at', 'is', null).limit(20000),
       client.from('journey_plans').select('fork_of, author_id, adopt_count').in('fork_of', ids).eq('visibility', 'public').neq('status', 'rejected').limit(5000),
     ])
     const houseId = (house as { id: string } | null)?.id ?? null
