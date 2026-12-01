@@ -28,8 +28,8 @@ assert.match(read('lib/theme/server/resolve.ts'), /occasion: 'none'/, 'resolver'
 assert.doesNotMatch(read('app/(main)/layout.tsx'), /loadActiveThemeCss/, 'Theme Studio <style>')
 assert.match(read('components/spaces/accent-scope.tsx'), /data-space-fonts=\{fqFonts\}/, 'Space font set')
 
-// 4. Midnight is a member theme, scoped to the design it is authored for.
-assert.match(read('lib/theme/skins.ts'), /id: 'midnight'[\s\S]*?selectable: true,\s*designs: \['dawn', 'frequency'\]/, 'Midnight offered under DAWN and Frequency')
+// 4. Midnight (Nocturne) stays authored for both designs but is no longer a member theme (owner, 2026-12-01).
+assert.match(read('lib/theme/skins.ts'), /id: 'midnight'[\s\S]*?selectable: false,\s*designs: \['dawn', 'frequency'\]/, 'Midnight kept under DAWN and Frequency, not offered')
 assert.match(read('app/themes/frequency.css'), /\.dark\[data-design="frequency"\] \[data-skin="midnight"\]/, 'Frequency authors its own Midnight')
 
 console.log('One setting picks the design; every design-owned value is replaceable; Frequency switches the older layers off.')

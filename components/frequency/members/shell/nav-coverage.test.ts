@@ -88,9 +88,8 @@ const DAWN_LITERALS: readonly { href: string; file: string; snippet: string; gat
   // Header: the brand mark, the Friends icon, the janitor Bug Alert pill.
   // Header search overlay's "see all results".
   { href: '/search', file: 'components/search/search-overlay.tsx', snippet: 'href={`/search?q=' },
-  // Account menu chrome: View profile (UserMenu) and Appearance.
+  // Account menu chrome: View profile (UserMenu). Appearance left the menu 2026-12-01; it lives in Settings.
   { href: PROFILE, file: 'components/layout/user-menu.tsx', snippet: 'href={`/people/${profile.handle}`}' },
-  { href: '/settings#appearance', file: 'components/frequency/members/shell/nav.ts', snippet: "href: '/settings#appearance'" },
   // Right sidebar panels' "See all" doors and the game dock.
   { href: '/events', file: 'components/sidebar/rail-panels.tsx', snippet: 'href="/events"' },
   { href: '/people', file: 'components/sidebar/rail-panels.tsx', snippet: 'href="/people"', gate: { minAccess: 'member' } },
