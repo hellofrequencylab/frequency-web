@@ -19,9 +19,7 @@ import { clientStageLabel, type SpacePlan } from '@/lib/calendar/plans'
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
   PLAN_KIND_FILTERS,
-  boardFor,
   filterColumns,
-  splitClientCards,
   foldPastPencils,
   planKindFilter,
   planKindLabel,
@@ -161,7 +159,6 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
 export function PlansPlace({
   slug,
   columns,
-  clientColumns,
   kindById,
   plans,
   pencilByPlan,
@@ -174,15 +171,12 @@ export function PlansPlace({
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
-   *  project yet sits first on the Deals board, and opening it starts its project. Null without CRM. */
+   *  project yet sits first on the board, in Not started, and opening it starts its project. Null without CRM. */
   deals?: { list: ProjectDeal[]; stages: { id: string; name: string }[]; readOnly: boolean; dealByPlan: Record<string, string> } | null
   /** Each Pencil's candidate dates, for the drawer's Keep this date (SCAN-1404). */
   heldByPlan?: Record<string, PlanHeldDate[]>
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
   columns: PlansColumn[]
-  /** The client Plans in their own stages, Setup to Done (`buildClientBoard`, SCAN-1405). Drawn under
-   *  the Deals chip, and as the Deals board under All. */
-  clientColumns?: PlansColumn[]
   /** Each Plan's stored target kind, for the chips. */
   kindById: Record<string, string>
   /** This Space's Plans, open and recently cancelled, for the drawer. */
@@ -207,14 +201,11 @@ export function PlansPlace({
   // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
   const filterKinds = { ...kindById, ...Object.fromEntries(Object.keys(dealByPlan).map((id) => [id, 'client'])) }
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
-  // The Deals chip draws the client stages (SCAN-1405). All draws the event steps for every other
-  // project and the Deals board below, so no live deal project sits on an event step.
-  const { shown, clients } = splitClientCards(
-    filterColumns(boardFor(kind, { event: columns, client: clientColumns ?? columns }), filterKinds, kind),
-    kind === 'all' ? (clientColumns ?? []) : [],
-  )
+  // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
+  // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
+  const shown = filterColumns(columns, filterKinds, kind)
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
-  const shownTotal = [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
+  const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
@@ -304,7 +295,7 @@ export function PlansPlace({
       ) : view === 'list' ? (
         <div className="space-y-5">
           <PlansList
-            columns={[...shown, ...clients]}
+            columns={shown}
             kindById={filterKinds}
             teamById={teamById}
             onOpen={onOpen}
@@ -312,19 +303,7 @@ export function PlansPlace({
           />
         </div>
       ) : (
-        <div className="space-y-5">
-          {kind === 'clients' ? (
-            <PlansBoard columns={shown} label="Deals by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} />
-          ) : (
-            <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} />
-          )}
-          {kind === 'all' && (clients.length || showLoose) ? (
-            <section aria-label="Deals" className="space-y-3">
-              <h2 className="text-body-sm font-semibold text-text">Deals</h2>
-              <PlansBoard columns={clients.length ? clients : (clientColumns ?? [])} label="Deals by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} />
-            </section>
-          ) : null}
-        </div>
+        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} />
       )}
 
       {startError ? (
@@ -380,7 +359,7 @@ function PlanCard({ card, teamById, onOpen }: { card: PlansCard; teamById: Reado
       >
         <span className="flex items-start justify-between gap-2">
           <span className={`min-w-0 text-body-sm font-semibold text-text ${cancelled ? 'line-through text-muted' : ''}`}>{card.title}</span>
-          <span className="shrink-0 text-meta text-subtle">{card.target}</span>
+          <span className="shrink-0 text-meta text-subtle">{card.clientStage && card.stage !== 'cancelled' ? `${card.target} · ${clientStageLabel(card.clientStage)}` : card.target}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <HealthPill health={card.health} />
