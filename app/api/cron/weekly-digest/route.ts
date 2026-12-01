@@ -26,6 +26,8 @@ import { sendWeeklyDigestEmail } from '@/lib/email'
 import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { assembleDigestForProfile, listProfileIdsForDigest } from '@/lib/digest'
+import { withoutRepeatedNearby } from '@/lib/digest-nearby'
+import { thisWeekDedupeKey } from '@/lib/this-week'
 import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
@@ -71,6 +73,21 @@ type MarkerClient = {
  *  logged (candidates 5 / sent 0 / failed 1), and it is the same lost-`this` defect LIVE-053 bound
  *  at ten other sites — reached here through a shape the sweep and the guard both had to be taught
  *  to see: a cast of the CLIENT, `(client as T).from`, rather than a cast of the METHOD. */
+/** Did this member get Thursday's "This week in" email this ISO week? Its claim sits in cron_run_markers. A failed
+ *  read answers false, so the digest keeps its nearby list (the old behaviour) rather than dropping content. */
+async function gotThisWeekEmail(profileId: string, at: Date): Promise<boolean> {
+  type Read = { from: (t: 'cron_run_markers') => { select: (c: 'key') => { eq: (col: 'key', v: string) => { maybeSingle: () => PromiseLike<{ data: { key: string } | null; error: { message: string } | null }> } } } }
+  try {
+    const client = createAdminClient() as unknown as Read
+    const { data, error } = await client.from('cron_run_markers').select('key').eq('key', thisWeekDedupeKey(profileId, at)).maybeSingle()
+    if (error) throw new Error(error.message)
+    return Boolean(data)
+  } catch (e) {
+    log.warn('cron.weekly_digest.this_week_read_failed', { profile_id: profileId, error: e instanceof Error ? e.message : String(e) })
+    return false
+  }
+}
+
 function markers(): MarkerClient['from'] {
   const client = createAdminClient() as unknown as MarkerClient
   return client.from.bind(client)
@@ -105,7 +122,10 @@ async function handler(req: NextRequest) {
       visited++
       // Per-member fail-safe: one member's throw is counted and logged, never the end of the run.
       try {
-        const payload = await assembleDigestForProfile(profileId)
+        const assembled = await assembleDigestForProfile(profileId)
+        // EMAIL-097: a member who got Thursday's "This week in" already has the nearby list; Sunday leaves it out,
+        // and skips when nothing of their own is left to show.
+        const payload = assembled ? withoutRepeatedNearby(assembled, await gotThisWeekEmail(profileId, now)) : null
         if (!payload) {
           skipped++
           continue
