@@ -17,6 +17,7 @@ import { NextResponse } from 'next/server'
 import { verifyResendSignature, isFreshTimestamp } from '@/lib/webhook-verify'
 import { recordInboundEmail } from '@/lib/crm/inbox'
 import { loadInboundMessage, routeInboundReply, InboundHydrationError } from '@/lib/comms/inbound'
+import { nudgeConciergeOnReply } from '@/lib/concierge/creator-concierge'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -80,6 +81,10 @@ export async function POST(req: Request) {
     if (routed.status !== 'recorded' && routed.status !== 'duplicate') {
       // Log the status only — never the user-controlled from-address (log-injection sink, CodeQL).
       console.warn(`[inbound-email] conversation route: ${routed.status}`)
+    }
+    // A creator answered the Creator Concierge (LIVE-2652): let Vera read it now. Never throws.
+    if (routed.status === 'recorded' && 'conversationId' in routed && routed.conversationId) {
+      await nudgeConciergeOnReply(routed.conversationId)
     }
     return NextResponse.json({ ok: true, status: routed.status })
   }

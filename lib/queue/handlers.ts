@@ -14,6 +14,7 @@ import { SPACE_CAMPAIGN_EMAIL_KIND, runSpaceCampaignEmail } from '@/lib/spaces/e
 import { TICKET_REFUND_KIND, runTicketRefund } from '@/lib/events/cancellation'
 import { INAPP_JOB_KIND, runHubLadder, runInappNotification } from '@/lib/notifications/inapp'
 import { HUB_LADDER_KIND } from '@/lib/notifications/ladder'
+import { CONCIERGE_JOB_KIND, runCreatorConciergeStep } from '@/lib/concierge/creator-concierge'
 
 export const queueHandlers: Record<string, JobHandler> = {
   // Space campaign send (the drain half of deliverSpaceCampaign). NOT the generic 'email' kind:
@@ -26,6 +27,9 @@ export const queueHandlers: Record<string, JobHandler> = {
   // The follow-up after a session (BOOK-020). Idempotent the same way: re-reads the booking, and the
   // lifecycle cap's dedupe key refuses a second send.
   [BOOKING_FOLLOW_UP_KIND]: runBookingFollowUp,
+  // The Creator Concierge (LIVE-2652): one scheduling step for one creator who claimed an event.
+  // Idempotent by the contact's concierge state; every send re-checks the three switches.
+  [CONCIERGE_JOB_KIND]: (p) => runCreatorConciergeStep(p),
   // Smart Business Importer research run (harvest -> extract -> verify), a durable
   // background job (docs/BUSINESS-IMPORTER.md §6.2). Lands the intake in 'review' with a
   // verified, ledgered draft; a soft failure is recorded on the row's status.

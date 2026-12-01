@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2652",
+  "title": "The Creator Concierge: Vera emails a creator who claimed an event, books their call with Daniel and follows up",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/concierge/creator-concierge.ts",
+    "ref": "Owner 2026-12-01 (project thread Plan the claim-to-paid creator funnel), decision cards 22:40Z: Vera sends scheduling on her own, price/refund/unclear replies wait for a person, this lane only; check both calendars (Daniel Tyack Space and Frequency); mail from Frequency signed 'The Frequency team'. Build approved 22:40Z."
+  },
+  "detail": "BEFORE. A claim opened a lead and bell (LIVE-2651) but nobody wrote the creator. Booking the call depended on a person reaching them by hand within the hour.\n\nFIX. onEventClaimed starts the concierge (lib/concierge/creator-concierge.ts): queued 'creator_concierge' jobs send a first note now, follow-ups at day 2 and day 5, and a deadline note Dec 30 10 AM Pacific. Each note offers three open times for the creator call on distinct days, free on the Daniel Tyack Space's booking and on Frequency's own calendar blocks. The inbound webhook nudges the concierge when the creator replies on the thread; the model returns only an enumerated move (pick N, other times, stop, hand off, lib/concierge/creator-reply.ts) and every word sent is fixed text (lib/concierge/creator-messages.ts), signed 'The Frequency team' with a disclosure line. A pick books the time through validateAndPlaceBooking and sends the confirmation. Any money word, question or malformed answer hands off to a person with a bell. A team reply in the thread stops Vera on it for good. Three switches, all required before every send: CREATOR_CONCIERGE_ENABLED, vera_autonomy_enabled, vera_breaker_armed; any one off holds the note and bells the team. Caps 4 per creator a day, 60 a day. Gate: docs/RUNBOOKS.md 'Creator Concierge'.\n\nOFF IN PRODUCTION until the owner sets CREATOR_CONCIERGE_ENABLED and turns the Vera switch on. Calendar sync (CALENDAR_SYNC_ENABLED) is also off, so until both Google calendars are connected only events already on Frequency block a time.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2652-creator-concierge.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

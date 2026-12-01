@@ -905,6 +905,27 @@ Then set `CALENDAR_SYNC_ENABLED` to `1`, `true` or `on` and redeploy.
 
 **What to read when it looks wrong.** A failed run logs `calendar_sync.run_failed` with the provider and the error, and the settings row shows the last error in plain words. "Google stopped accepting this connection" means the refresh token was revoked or expired: the Space connects again.
 
+## Creator Concierge
+
+`CREATOR_CONCIERGE_ENABLED` defaults off (LIVE-2652). Same `envFlag` contract (`1` / `true` / `on`). When someone claims a found event, `onEventClaimed` opens their lead and queues the concierge's `creator_concierge` jobs: a first note now, follow-ups at day 2 and day 5, and a deadline note on Dec 30 at 10 AM Pacific. Each note offers three open times for the creator call (the `danieltyack` Space's 15-minute service, with Frequency's own calendar busy time dropped too). A reply is read by the model, which only picks a move: book the numbered time, offer other times, stop, or hand off. Every sentence sent is fixed text in `lib/concierge/creator-messages.ts`. Any money word, question or unclear reply is a hand-off: Vera sends "Daniel will answer this one himself" and bells the team.
+
+**Three switches, all required, checked before every send:** this flag, the `vera_autonomy_enabled` platform flag (this lane does not wait for the February date, by the owner's ruling of 2026-12-01), and `vera_breaker_armed`. With any one off nothing is sent: the team gets a bell saying Vera held a note. Caps: 4 Vera notes per creator a day, 60 Vera messages a day in all.
+
+**Gate before turning it on.** All **owner** unless tagged.
+
+1. `CRM_INBOX_OWNER_PROFILE_ID` is set (the threads belong to that profile). **agent** can check in Vercel.
+2. The `danieltyack` Space's creator call service has open booking windows for the next two weeks, and `/spaces/danieltyack/book?service=480bf0fe-4b07-4ab2-9644-5841c05ddfe4` shows times.
+3. Calendar sync is on and both Spaces are connected (see [Calendar sync](#calendar-sync)), so busy time on Daniel's and Frequency's Google calendars is never offered. Without it, only events already on Frequency block a time.
+4. The `vera_autonomy_enabled` flag is on and the breaker is armed.
+
+Then set `CREATOR_CONCIERGE_ENABLED` to `1` and redeploy.
+
+**Step in at any time.** Every note lands on one email thread in the console's conversations. The moment anyone on the team replies in that thread, Vera stops on it for good. To pause one creator without replying, set `contacts.meta.concierge.status` to `paused`.
+
+**Turn it off.** Unset the flag. Queued jobs still run and each one holds its note with a bell, so nothing is lost and nothing is sent.
+
+**What to read when it looks wrong.** The contact's `meta.concierge` holds `status`, the times last offered, what was sent and a note on why Vera stopped. The team's bells (`crm_concierge`) say each hold, booking, stop and hand-off.
+
 ## IndexNow ping
 
 `INDEXNOW_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `indexnow` cron (`/api/cron/indexnow`, daily 14:00 UTC) reads `app/sitemap.ts`, keeps the URLs whose `lastModified` is inside the last 26 hours and posts them once to `api.indexnow.org` with the key in `lib/seo/indexnow.ts`. It can only name URLs the sitemap already advertises. The key is public by protocol; the proof is `public/<key>.txt` at the site root.
