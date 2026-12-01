@@ -8,3 +8,10 @@ export function dealHref(dealId: string, space: { id: string; slug: string }, ro
     ? `/admin/crm/pipeline/${dealId}`
     : `/spaces/${space.slug}/crm/deals/${dealId}`
 }
+
+/** WHERE A DEAL OPENS FROM THE CALENDAR (SCAN-1412, ADR-2001): the Projects page with the deal's side
+ *  drawer open, so a close date on the calendar opens the same drawer the Projects page does. The full
+ *  deal page (dealHref) stays one link away inside that drawer. */
+export function dealDrawerHref(dealId: string, spaceSlug: string): string {
+  return `/spaces/${spaceSlug}/settings/plans?kind=deals&deal=${encodeURIComponent(dealId)}`
+}
