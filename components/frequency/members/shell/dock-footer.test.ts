@@ -17,7 +17,8 @@ describe('the rail docks rest on the footer', () => {
 
   it('pushes both docks up by the open footer\'s lift', () => {
     expect(rule('.fqm-rail')).toContain('height:calc(100vh - 132px - var(--fq-foot-lift, 0px))')
-    expect(rule('.fqm-console-dock')).toContain('bottom:calc(20px + var(--fq-foot-lift, 0px))')
+    // The console's corner dock rode the same lift until LIVE-2633 retired it (owner, 2026-12-01: "we don't
+    // need the vault footer menu on the console pages"); console-no-vault.test.ts guards that it stays gone.
   })
 
   it('lifts an open dock panel above the sticky header instead of letting the header cut it', () => {
