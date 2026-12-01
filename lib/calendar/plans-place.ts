@@ -34,6 +34,18 @@ export const PLAN_KIND_FILTERS = [
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']
 
+/** The Deals chip (SCAN-1410, ADR-2001): deals are a kind of project, but they are crm_deals rows, not
+ *  Plans, so the chip sits after the Plan kinds and keeps no Plan. Shown only where the Space runs CRM. */
+export const DEALS_CHIP = { key: 'deals', label: 'Deals' } as const
+
+/** Every chip the Projects page can keep: a Plan kind, or Deals. */
+export type ProjectsChip = PlanKindFilter | typeof DEALS_CHIP.key
+
+/** The chip a link asked for, Deals included, else All. */
+export function projectsChip(raw: string | null | undefined): ProjectsChip {
+  return raw === DEALS_CHIP.key ? DEALS_CHIP.key : planKindFilter(raw)
+}
+
 /** The chip a link asked for, else All. */
 export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
@@ -96,11 +108,15 @@ export function splitClientCards<C extends PlansColumn, K extends PlansColumn>(
 
 /** The Plans page's own address with a view, a chip and an open Plan, leaving out the defaults so the
  *  plain link stays plain. */
-export function plansPlaceHref(slug: string, opts: { view?: PlansView; kind?: PlanKindFilter; plan?: string | null } = {}): string {
+export function plansPlaceHref(
+  slug: string,
+  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null } = {},
+): string {
   const q = new URLSearchParams()
   if (opts.view && opts.view !== 'board') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   if (opts.plan) q.set('plan', opts.plan)
+  if (opts.deal) q.set('deal', opts.deal)
   const s = q.toString()
   return `/spaces/${slug}/settings/plans${s ? `?${s}` : ''}`
 }

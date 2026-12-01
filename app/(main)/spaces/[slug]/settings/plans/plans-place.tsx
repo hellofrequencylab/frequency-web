@@ -18,6 +18,7 @@ import { isError } from '@/lib/action-result'
 import { clientStageLabel, type SpacePlan } from '@/lib/calendar/plans'
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
+  DEALS_CHIP,
   PLAN_KIND_FILTERS,
   boardFor,
   filterColumns,
@@ -27,12 +28,17 @@ import {
   planKindLabel,
   plansPlaceHref,
   plansView,
+  projectsChip,
   type PlanKindFilter,
+  type ProjectsChip,
   type PlansCard,
   type PlansColumn,
   type PlansView,
 } from '@/lib/calendar/plans-place'
+import { formatMoney } from '@/lib/crm/pipeline-core'
+import { dealTodoLine, type DealColumn, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
+import { DealDrawer } from './deal-drawer'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { saveSpacePlan } from '../calendar/plan-actions'
 
@@ -64,15 +70,16 @@ const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number
 function useUrlState(slug: string) {
   const params = useSearchParams()
   const view = plansView(params.get('view'))
-  const kind = planKindFilter(params.get('kind'))
+  const chip = projectsChip(params.get('kind'))
   const planId = params.get('plan')
-  const go = (next: { view?: PlansView; kind?: PlanKindFilter; plan?: string | null }, push = false) => {
-    const href = plansPlaceHref(slug, { view, kind, plan: planId, ...next })
-    // An opened Plan marks its entry, so closing it can step back off that entry (see closePlan).
-    if (push) window.history.pushState({ fqPlan: next.plan ?? null }, '', href)
+  const dealId = params.get('deal')
+  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null }, push = false) => {
+    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, ...next })
+    // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
+    if (push) window.history.pushState({ fqPlan: next.plan ?? next.deal ?? null }, '', href)
     else window.history.replaceState(window.history.state, '', href)
   }
-  return { view, kind, planId, go }
+  return { view, chip, planId, dealId, go }
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
@@ -161,8 +168,12 @@ export function PlansPlace({
   playbooks,
   team,
   heldByPlan = {},
+  deals = null,
 }: {
   slug: string
+  /** The Space's deals (SCAN-1410, ADR-2001), when it runs CRM: the Deals chip and the Deals board
+   *  under All. Null where the Space has no CRM, and then no Deals chip shows. */
+  deals?: { columns: DealColumn[]; stages: { id: string; name: string }[]; readOnly: boolean } | null
   /** Each Pencil's candidate dates, for the drawer's Keep this date (SCAN-1404). */
   heldByPlan?: Record<string, PlanHeldDate[]>
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
@@ -179,8 +190,13 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, kind, planId, go } = useUrlState(slug)
+  const { view, chip, planId, dealId, go } = useUrlState(slug)
+  // The Deals chip keeps no Plan; every Plan helper below reads the Plan kind, All under Deals.
+  const kind: PlanKindFilter = chip === DEALS_CHIP.key ? 'all' : chip
+  const showDeals = deals !== null && (chip === DEALS_CHIP.key || chip === 'all')
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
+  const dealList = deals ? deals.columns.flatMap((c) => c.deals) : []
+  const openDeal = dealId ? (dealList.find((d) => d.id === dealId) ?? null) : null
   // The Clients chip draws the client stages (SCAN-1405). All draws the event steps for every other
   // Plan and the client stages as a second board below, so no live client Plan sits on an event step.
   const { shown, clients } = splitClientCards(
@@ -188,15 +204,19 @@ export function PlansPlace({
     kind === 'all' ? (clientColumns ?? []) : [],
   )
   const total = columns.reduce((n, c) => n + c.cards.length, 0)
-  const shownTotal = [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0)
+  // Under All, a Space with deals and no Plans yet shows its deals without an empty Plan board above.
+  const showPlans = chip !== DEALS_CHIP.key && (total > 0 || dealList.length === 0)
+  const shownTotal = (showPlans ? [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0) : 0) + (showDeals ? dealList.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
-  const onOpen = (id: string) => go({ plan: id }, true)
-  const closePlan = () => {
+  const onOpen = (id: string) => go({ plan: id, deal: null }, true)
+  const onOpenDeal = (id: string) => go({ deal: id, plan: null }, true)
+  const closeOpen = () => {
     const state = window.history.state as { fqPlan?: string } | null
-    if (planId && state?.fqPlan === planId) window.history.back()
-    else go({ plan: null })
+    const openId = planId ?? dealId
+    if (openId && state?.fqPlan === openId) window.history.back()
+    else go({ plan: null, deal: null })
   }
 
   return (
@@ -205,12 +225,12 @@ export function PlansPlace({
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
           <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
-            {PLAN_KIND_FILTERS.map((f) => (
+            {[...PLAN_KIND_FILTERS, ...(deals ? [DEALS_CHIP] : [])].map((f) => (
               <button
                 key={f.key}
                 type="button"
-                aria-pressed={kind === f.key}
-                className={chipClasses(kind === f.key, 'shrink-0')}
+                aria-pressed={chip === f.key}
+                className={chipClasses(chip === f.key, 'shrink-0')}
                 onClick={() => go({ kind: f.key })}
               >
                 {f.label}
@@ -238,7 +258,7 @@ export function PlansPlace({
             }
           />
         </section>
-      ) : total === 0 ? (
+      ) : total === 0 && dealList.length === 0 ? (
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
@@ -248,7 +268,7 @@ export function PlansPlace({
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={`No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          title={chip === DEALS_CHIP.key ? 'No deals right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
           description="Try All to see every project."
           action={
             <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
@@ -257,23 +277,46 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' ? (
-        <PlansList columns={[...shown, ...clients]} kindById={kindById} teamById={teamById} onOpen={onOpen} />
+        <div className="space-y-5">
+          {showPlans ? <PlansList columns={[...shown, ...clients]} kindById={kindById} teamById={teamById} onOpen={onOpen} /> : null}
+          {showDeals && dealList.length ? <DealsList deals={dealList} columns={deals?.columns ?? []} onOpen={onOpenDeal} /> : null}
+        </div>
       ) : (
         <div className="space-y-5">
-          <PlansBoard
-            columns={shown}
-            label={kind === 'clients' ? 'Client projects by stage' : 'Projects by stage'}
-            teamById={teamById}
-            onOpen={onOpen}
-          />
-          {clients.length ? (
+          {showPlans ? (
+            <PlansBoard
+              columns={shown}
+              label={kind === 'clients' ? 'Client projects by stage' : 'Projects by stage'}
+              teamById={teamById}
+              onOpen={onOpen}
+            />
+          ) : null}
+          {showPlans && clients.length ? (
             <section aria-label="Client projects" className="space-y-3">
               <h2 className="text-body-sm font-semibold text-text">Client projects</h2>
               <PlansBoard columns={clients} label="Client projects by stage" teamById={teamById} onOpen={onOpen} />
             </section>
           ) : null}
+          {showDeals && dealList.length ? (
+            <section aria-label="Deals" className="space-y-3">
+              {chip === 'all' ? <h2 className="text-body-sm font-semibold text-text">Deals</h2> : null}
+              <DealsBoard columns={deals?.columns ?? []} onOpen={onOpenDeal} />
+            </section>
+          ) : null}
         </div>
       )}
+
+      {deals ? (
+        <DealDrawer
+          slug={slug}
+          deal={openDeal}
+          stages={deals.stages}
+          team={team}
+          readOnly={deals.readOnly}
+          onClose={closeOpen}
+          onSaved={() => router.refresh()}
+        />
+      ) : null}
 
       <PlanDrawer
         slug={slug}
@@ -281,10 +324,10 @@ export function PlansPlace({
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
         open={openPlan !== null}
-        onClose={closePlan}
+        onClose={closeOpen}
         onSaved={() => router.refresh()}
         onArchived={() => {
-          closePlan()
+          closeOpen()
           router.refresh()
         }}
       />
@@ -480,6 +523,76 @@ function PlansList({
           </PassedFold>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+function DealCard({ deal, onOpen }: { deal: ProjectDeal; onOpen: (id: string) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(deal.id)}
+        className="flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong focus-visible:border-border-strong"
+      >
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0 text-body-sm font-semibold text-text">{deal.title}</span>
+          <span className="shrink-0 text-meta text-subtle">{formatMoney(deal.value, deal.currency)}</span>
+        </span>
+        {deal.contactName ? <span className="text-meta text-muted">{deal.contactName}</span> : null}
+        <span className="text-meta text-muted">{dealTodoLine(deal.todos)}</span>
+        <span className="text-meta text-subtle">{deal.ownerName ?? 'No owner'}</span>
+      </button>
+    </li>
+  )
+}
+
+/** The Deals board (SCAN-1410): one column per pipeline stage, each deal a card that opens the drawer. */
+function DealsBoard({ columns, onOpen }: { columns: DealColumn[]; onOpen: (id: string) => void }) {
+  return (
+    <div role="group" aria-label="Deals by stage" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      {columns.map((col) => (
+        <section key={col.key} aria-label={`${col.label}, ${col.deals.length}`} className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-canvas p-3">
+          <header className="flex items-center gap-2">
+            <h3 className="text-body-sm font-semibold text-text">{col.label}</h3>
+            <span className="ml-auto text-meta text-subtle">{col.deals.length}</span>
+          </header>
+          {col.deals.length === 0 ? (
+            <p className="py-3 text-center text-meta text-subtle">Nothing here</p>
+          ) : (
+            <ul className="space-y-2">
+              {col.deals.map((d) => (
+                <DealCard key={d.id} deal={d} onOpen={onOpen} />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** The Deals list (SCAN-1410): one compact row per deal, the stage beside it. */
+function DealsList({ deals, columns, onOpen }: { deals: ProjectDeal[]; columns: DealColumn[]; onOpen: (id: string) => void }) {
+  const stageOf = new Map(columns.flatMap((c) => c.deals.map((d) => [d.id, c.label] as const)))
+  return (
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <ul aria-label="Deals" className="divide-y divide-border">
+        {deals.map((d) => (
+          <li key={d.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(d.id)}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-canvas md:grid-cols-[minmax(0,2.4fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
+            >
+              <span className="min-w-0 truncate text-body-sm font-semibold text-text">{d.title}</span>
+              <span className="justify-self-end text-meta text-muted md:justify-self-start">{stageOf.get(d.id) ?? ''}</span>
+              <span className="text-meta text-muted">{formatMoney(d.value, d.currency)}</span>
+              <span className="text-meta text-muted">{dealTodoLine(d.todos)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
