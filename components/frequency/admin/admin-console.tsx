@@ -57,7 +57,7 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
-  { key: 'plans', label: 'Plans', href: '/admin/plans', icon: 'program' },
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'program' },
   { key: 'deals', label: 'Deals', href: '/admin/crm/pipeline', icon: 'goal' },
 ]
 

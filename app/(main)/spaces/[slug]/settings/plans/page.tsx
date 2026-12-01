@@ -21,7 +21,7 @@ import type { PlanHeldDate } from '../calendar/plan-drawer'
 // function. The rows come from the one loader the calendar reads (lib/calendar/team-suite.ts), so a Plan's
 // stage, dates and to-dos here are the ones the calendar shows. Every Plan opens in the one Plan drawer.
 
-export const metadata = { title: 'Plans' }
+export const metadata = { title: 'Projects' }
 
 export default async function SpacePlansPage({
   params,
@@ -80,26 +80,26 @@ export default async function SpacePlansPage({
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'programs')}
       eyebrow={brandName}
-      title="Plans"
+      title="Projects"
       description="Everything your team has on the way, from a first Pencil to opening night."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug}>Start a plan</StartPlanButton> : undefined}
+      actions={loaded ? <StartPlanButton slug={space.slug}>Start a project</StartPlanButton> : undefined}
     >
       {featureLocked ? (
         <FeatureLockedNotice
           brandName={brandName}
           slug={space.slug}
           type={space.type}
-          label="Plans"
+          label="Projects"
           reason={spaceFunctionAccess(space, 'events', 'admin') ? 'role' : 'disabled'}
           canManageMembers={caps.canManageMembers}
         />
       ) : !loaded ? (
         <EmptyState
           variant="permission"
-          title="Plans are for this Space's team"
-          description="You can look at the calendar and its events. The Plans, their to-dos and the Templates stay with the people who run this Space."
+          title="Projects are for this Space's team"
+          description="You can look at the calendar and its events. The Projects, their to-dos and the Templates stay with the people who run this Space."
         />
       ) : (
         <PlansPlace

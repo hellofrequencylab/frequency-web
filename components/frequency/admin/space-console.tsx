@@ -104,7 +104,7 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // well as versions for spaces."; the four places plan, ADR-1994): the Space's own pipeline (the space.crm
   // catalog row's page) under Plans. The platform's own Deals sits under Today in the Admin menu.
   // PLANS (SCAN-1403, the four places plan, ADR-1994): every Plan the Space is running, under Calendar.
-  const plans: AdminNavItem = { key: 'plans', label: 'Plans', href: `${base}/settings/plans`, icon: 'program' }
+  const plans: AdminNavItem = { key: 'plans', label: 'Projects', href: `${base}/settings/plans`, icon: 'program' }
   const deals: AdminNavItem = { key: 'deals', label: 'Deals', href: `${base}/crm`, icon: 'goal' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]

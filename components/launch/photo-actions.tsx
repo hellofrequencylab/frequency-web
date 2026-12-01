@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { isError } from '@/lib/action-result'
-import { skipPhotoFormAction } from '@/lib/launch/actions'
+import { skipPhotoFormAction } from '@/lib/launch/shell-actions'
 import { setSpaceImages, uploadSpaceImage } from '@/app/(main)/spaces/[slug]/manage/layout/actions'
 
 // The two buttons under a photo to-do item, and the upload tray they open. Add writes to the same Space record the

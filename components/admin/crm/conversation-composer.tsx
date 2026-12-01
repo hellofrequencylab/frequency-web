@@ -165,28 +165,30 @@ export function ConversationComposer({
         {(draftAction || offerTimesAction) && !internal ? (
           <div className="flex flex-wrap items-center gap-2">
           {draftAction ? (
-          <button
+          <Button
             type="button"
             onClick={draft}
             disabled={drafting || pending}
             title="Get questions to help you write your reply"
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="xs"
           >
             {drafting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             Coach my reply
-          </button>
+          </Button>
           ) : null}
           {offerTimesAction ? (
-          <button
+          <Button
             type="button"
             onClick={offerTimes}
             disabled={offering || pending}
             title="Add three open booking times to your reply"
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="xs"
           >
             {offering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}
             Offer times
-          </button>
+          </Button>
           ) : null}
           </div>
         ) : (

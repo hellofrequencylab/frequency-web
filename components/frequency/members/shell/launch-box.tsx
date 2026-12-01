@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { Input } from '@/components/ui/field'
-import { askHideSetupAction, confirmCancelAction, confirmHideSetupAction, requestCancelAction, setMinimizedAction } from '@/lib/launch/actions'
+import { askHideSetupAction, confirmCancelAction, confirmHideSetupAction, requestCancelAction, setMinimizedAction } from '@/lib/launch/shell-actions'
 import type { LaunchBoxView } from '@/lib/launch/box-state'
 import { launchHomeHref } from '@/lib/launch/destination'
 
