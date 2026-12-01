@@ -209,6 +209,9 @@ export function adaptCalendar(input: AdapterInput): AdaptedCalendar {
     hold: holdByPlan.get(p.id) ?? p.holdUntil ?? null,
     spaces: [{ id: ownSpaceId, role: 'Host', status: 'accepted' }, ...(invitedOn.get(p.id) ?? [])],
     notes: p.notes,
+    startOn: p.startOn ?? null,
+    dueOn: p.dueOn ?? null,
+    status: p.status ?? null,
   }))
 
   for (const offer of input.incoming ?? []) {
