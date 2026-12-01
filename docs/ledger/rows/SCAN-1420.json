@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1420",
+  "title": "Projects run on the calendar: every type can be started, the drawer sets Start, Due and Status with an Overdue flag, projects draw as bars on the calendar, and the Projects page has a Timeline",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"They are all projects with different functions. I want it to SEAMLESSLY integrate with our calendar and team member tagging.\" Status ruling 2026-12-01: On track, At risk, Blocked or Done, plus an automatic Overdue. Notices ruling 2026-12-01: tags and hand-overs at once. ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: after SCAN-1417 gave space_plans a type, days and a status, the app read none of them: Start a project offered four kinds, the drawer had no days or status, the calendar drew no project, and a hand-over sent nothing. Fix: PLAN_COLS and mapPlanRow read start_on, due_on and status; PLAN_TARGETS and the chips take Feature requests and General, and the client kind reads Deal; Start a project offers every type and a Deal opens its pipeline deal; the drawer carries Start, Due and Status (setProjectSchedule, logged to the project's activity) with an Overdue badge from isProjectOverdue; setProjectOwner sends plan.owner through notifyPlanMoment; a live project with a due day draws as a bar on the calendar's Month and Week (lib/calendar/project-bars.ts) and opens its drawer; the Projects page gains a Timeline view (this week plus 12) with No dates yet below. Not yet: bars on the phone Agenda view, drag to change days.\n\nA project's days and status show wherever the team plans.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/project-types-2026-12-01.mjs SCAN-1420",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

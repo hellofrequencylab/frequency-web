@@ -8,6 +8,7 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
+import { notifyPlanMoment } from '@/lib/calendar/plan-notify'
 import { getSpacePlan, updateSpacePlan } from '@/lib/calendar/plans-store'
 import { assigneeChoicesForPlan } from '@/lib/calendar/shared-tasks'
 import { getDeal, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
@@ -15,6 +16,8 @@ import { createSpaceDeal, resolveStageManagerAccess } from '@/lib/crm/stages'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { dealHref } from '@/lib/crm/deal-href'
 import { projectDeals, type ProjectDeal } from '@/lib/crm/project-deals'
+import { normalizeHoldUntil } from '@/lib/calendar/plans'
+import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from '@/lib/calendar/project-status'
 
 // A PROJECT'S OWNER AND ITS DEAL (owner 2026-12-01: "roll everything into Projects. Deals are just a thing
 // you can do with Projects"; ADR-2001). The server half of the drawer's Owner picker and Deal section. Same
@@ -104,6 +107,59 @@ export async function setProjectOwner(slug: string, planId: string, rawProfileId
     kind: 'field',
     summary: owner ? `Made ${name} the owner.` : 'Took the owner off.',
   })
+  // The new owner hears about it at once (owner ruling 2026-12-01: tags and hand-overs at once). Never
+  // throws, and skips the person who made themself the owner.
+  if (owner && owner !== editor.plan.ownerProfileId) {
+    await notifyPlanMoment({
+      event: 'plan.owner',
+      planId,
+      planTitle: editor.plan.title,
+      hostSpaceId: editor.space.id,
+      actorProfileId: editor.profileId,
+      ownerProfileId: owner,
+    })
+  }
   revalidatePath(`/spaces/${slug}/settings/plans`)
+  return ok()
+}
+
+/** The project's start day, due day and the owner's status (owner 2026-12-01: On track, At risk, Blocked
+ *  or Done, plus an automatic Overdue that is never stored; SCAN-1417). Empty clears a day. */
+export async function setProjectSchedule(
+  slug: string,
+  planId: string,
+  raw: { startOn?: unknown; dueOn?: unknown; status?: unknown },
+): Promise<ActionResult<void>> {
+  const editor = await resolveProjectEditor(slug, planId)
+  if (!editor) return fail(DENIED)
+  const day = (v: unknown): { ok: string | null } | null => {
+    if (v === null || v === undefined || v === '') return { ok: null }
+    const d = normalizeHoldUntil(v)
+    return d ? { ok: d } : null
+  }
+  const start = day(raw.startOn)
+  const due = day(raw.dueOn)
+  if (!start || !due) return fail('Pick a real day.')
+  if (start.ok && due.ok && start.ok > due.ok) return fail('The start day comes before the due day.')
+  if (!PROJECT_STATUSES.includes(raw.status as ProjectStatus)) return fail('Pick a status from the list.')
+  const status = raw.status as ProjectStatus
+  const before = editor.plan
+  const res = await updateSpacePlan(editor.space.id, planId, { start_on: start.ok, due_on: due.ok, status })
+  if ('error' in res) return fail(GONE)
+  const changed: string[] = []
+  if ((before.startOn ?? null) !== start.ok) changed.push(start.ok ? `start to ${start.ok}` : 'start cleared')
+  if ((before.dueOn ?? null) !== due.ok) changed.push(due.ok ? `due to ${due.ok}` : 'due day cleared')
+  if ((before.status ?? 'on_track') !== status) changed.push(`status to ${PROJECT_STATUS_LABELS[status]}`)
+  if (changed.length) {
+    await recordPlanActivity({
+      planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.space.id,
+      kind: 'field',
+      summary: `Set ${changed.join(', ')}.`,
+    })
+  }
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  revalidatePath(`/spaces/${slug}/settings/calendar`)
   return ok()
 }
