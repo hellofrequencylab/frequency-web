@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Simple Projects (owner 2026-12-01: "Call the tabs projects and create a simple project management page
+// where you can click on one and it opens in the side bar"; card "Projects and Deals together now";
+// ADR-2001). One probe per row: `node scripts/probes/projects-2026-12-01.mjs <ID>`. Each reads the code an
+// owner runs through and exits 1 (FAIL) while the gap its row names still stands.
+import { existsSync, readFileSync } from 'node:fs'
+
+const root = new URL('../../', import.meta.url)
+const has = (p) => existsSync(new URL(p, root))
+const code = (p) =>
+  (has(p) ? readFileSync(new URL(p, root), 'utf8') : '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+
+const SETTINGS = 'app/(main)/spaces/[slug]/settings'
+
+const PROBES = {
+  // The console calls the place Projects: the Space and Admin menus, the page, its button and the drawer.
+  'SCAN-1409': () => {
+    const f = []
+    if (!/key: 'plans', label: 'Projects'/.test(code('components/frequency/admin/space-console.tsx'))) f.push('the Space console menu still says Plans')
+    if (!/key: 'plans', label: 'Projects'/.test(code('components/frequency/admin/admin-console.tsx'))) f.push('the Admin console menu still says Plans')
+    if (!/id: 'plans', href: '\/admin\/plans', label: 'Projects'/.test(code('lib/nav/studio.ts'))) f.push('the Admin rail row still says Plans')
+    const page = code(`${SETTINGS}/plans/page.tsx`)
+    if (!/title="Projects"/.test(page)) f.push('the page is still titled Plans')
+    if (!/Start a project/.test(page)) f.push('the page has no "Start a project" button')
+    const drawer = code(`${SETTINGS}/calendar/plan-drawer.tsx`)
+    if (/'Save Plan'|Archive Plan|Share this Plan/.test(drawer)) f.push('the drawer still says Save Plan, Archive Plan or Share this Plan')
+    return f
+  },
+}
+
+const id = process.argv[2]
+if (!id || !PROBES[id]) {
+  console.error(`usage: node scripts/probes/projects-2026-12-01.mjs <${Object.keys(PROBES).join('|')}>`)
+  process.exit(2)
+}
+const f = PROBES[id]()
+if (f.length) {
+  console.error(`${id} FAIL\n - ${f.join('\n - ')}`)
+  process.exit(1)
+}
+console.log(`${id} ok`)
