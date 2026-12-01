@@ -1,8 +1,7 @@
 import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getBetaGrace } from '@/lib/pricing/settings'
-import { betaGraceEndsAtMs, collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_AT } from '@/lib/pricing/beta'
+import { collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_AT } from '@/lib/pricing/beta'
 import { mergeProfileMeta } from '@/lib/profiles/meta'
 import { offerEndsAtMs, readOperatorOffer, type OperatorOffer } from './operator-offer'
 
@@ -33,7 +32,11 @@ async function ownsFreeSpace(profileId: string): Promise<boolean> {
 
 /** When the first full-screen offer is due: the owner has a Space and either added a real thing to it
  *  (an event or a contact) or 24 hours have passed since they created it. Fail-quiet: any read error
- *  means "not yet", never a wrong offer. */
+ *  means "not yet", never a wrong offer.
+ *
+ *  WELCOME OFFER ELIGIBILITY (owner cards 2026-12-01): only an owner whose first Space was made at or after
+ *  the Founding close. An owner from the beta had the Founding offers as theirs; a second, later discount
+ *  for them would make the January 31 deadline untrue. */
 async function offerIsDue(profileId: string): Promise<boolean> {
   try {
     const db = createAdminClient()
@@ -45,6 +48,7 @@ async function offerIsDue(profileId: string): Promise<boolean> {
       .limit(1)
     const space = spaces?.[0]
     if (!space) return false
+    if (Date.parse(space.created_at as string) < FOUNDING_CLOSE_MS) return false
     if (Date.now() - Date.parse(space.created_at as string) >= 24 * 3_600_000) return true
     const [{ count: events }, { count: contacts }] = await Promise.all([
       db.from('events').select('id', { count: 'exact', head: true }).eq('host_space_id', space.id),
@@ -66,13 +70,28 @@ export async function startOperatorOffer(profileId: string): Promise<OperatorOff
   if (existing.status !== 'none') return existing
   // No personal clock while the shared Founding deadline is the one that counts.
   if (collectiveFoundingOpen()) return existing
+  // Only an owner the welcome offer is for (offerIsDue) ever gets a clock, whatever page asked.
+  if (!(await offerIsDue(profileId))) return existing
   const startedAtMs = Date.now()
-  const betaEnds = betaGraceEndsAtMs((await getBetaGrace()).until)
-  const endsAtMs = offerEndsAtMs(startedAtMs, betaEnds)
+  // Seven days, uncapped: the beta end is behind us by the time a welcome clock can start.
+  const endsAtMs = offerEndsAtMs(startedAtMs, null)
   const patch = { operator_offer: { startedAt: new Date(startedAtMs).toISOString(), endsAt: new Date(endsAtMs).toISOString() } }
   const { meta: next, error } = await mergeProfileMeta(db, profileId, patch)
   if (error) return { status: 'none' }
   return readOperatorOffer(next, Date.now())
+}
+
+/** True while this person's welcome clock is running, after the Founding close. Checkout reads it to apply
+ *  the welcome coupon. Fail-quiet to false: unreadable means no discount, never a wrong one. */
+export async function operatorOfferLive(profileId: string | null | undefined): Promise<{ endsAtMs: number } | null> {
+  if (!profileId || collectiveFoundingOpen()) return null
+  try {
+    const { data } = await createAdminClient().from('profiles').select('meta').eq('id', profileId).maybeSingle()
+    const offer = readOperatorOffer(data?.meta, Date.now())
+    return offer.status === 'live' ? { endsAtMs: offer.endsAtMs } : null
+  } catch {
+    return null
+  }
 }
 
 /** True when this person's offer has run out. Checkout reads it to stop charging the Beta price. */
