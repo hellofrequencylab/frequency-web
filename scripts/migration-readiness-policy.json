@@ -8013,14 +8013,14 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270346900000_project_types_dates_status.sql",
-          "sha256": "ed2d7f64aafee1a5eea898139fafc7c5e691302681da68efd5eeb9e7de597e16"
+          "sha256": "0142f2556c52667f723510ce456eb1a12bb378731decaeb03c2417e96afd16e4"
         }
       ],
       "reviewedChanges": [
         {
-          "file": "docs/ledger/rows/SCAN-1414.json",
+          "file": "docs/ledger/rows/SCAN-1417.json",
           "status": "added",
-          "sha256": "67ee15d4e058b624eb33da8bc05c9343881081fb0033c5f893faf89e0d121ad0",
+          "sha256": "af6bd9bc97cfd07e272c3003043ae1f29eed6f34ea028fe8c13970a83d07ad37",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -8034,7 +8034,7 @@
         {
           "file": "lib/calendar/project-status.ts",
           "status": "added",
-          "sha256": "e915da6c6efe285eff00ef5f058989550901e2fdeaa0e73e43412fcd68a77232",
+          "sha256": "544d83682e6a38c3981fc97ab7daba8a95297ffe15ec53e1e40e39430772da46",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -8048,21 +8048,21 @@
         {
           "file": "scripts/probes/project-types-2026-12-01.mjs",
           "status": "added",
-          "sha256": "29a6ca24ea14dd57f701af92860a77d76c291de8b8716033170765c32843c41a",
+          "sha256": "a28d0dd1d75f8ea59d2ab99e5afeea870df5aea7b99936e432f2133669327702",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "supabase/migrations/20270346900000_project_types_dates_status.sql",
           "status": "added",
-          "sha256": "ed2d7f64aafee1a5eea898139fafc7c5e691302681da68efd5eeb9e7de597e16",
+          "sha256": "0142f2556c52667f723510ce456eb1a12bb378731decaeb03c2417e96afd16e4",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "supabase/tests/project_types_dates_status.test.sql",
           "status": "added",
-          "sha256": "c1f0201332e7a5b59cbf160d2c59d3bc0b951288b2450156f4c0b5b9c81a8bcd",
+          "sha256": "d4d0c09ba384c74994fa3d93795ceea8b3682d54153095963a44fbc0780aaf90",
           "baseMode": "000000",
           "headMode": "100644"
         }
