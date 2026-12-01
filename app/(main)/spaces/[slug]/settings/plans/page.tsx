@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
@@ -16,6 +17,7 @@ import { getDeals, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
 import { dealHref } from '@/lib/crm/deal-href'
 import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
+import { WorkloadStrip } from '@/components/work/workload-strip'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
@@ -129,6 +131,13 @@ export default async function SpacePlansPage({
           description="You can look at the calendar and its events. The Projects, their to-dos and the Templates stay with the people who run this Space."
         />
       ) : (
+        <>
+        {/* Team this week (Phase 5): who carries what, loaded on its own so the board never waits. */}
+        <div className="mb-6 empty:hidden">
+          <Suspense fallback={null}>
+            <WorkloadStrip space={space} />
+          </Suspense>
+        </div>
         <PlansPlace
           slug={space.slug}
           columns={columns}
@@ -141,6 +150,7 @@ export default async function SpacePlansPage({
           heldByPlan={heldByPlan}
           deals={deals}
         />
+        </>
       )}
     </ConsoleFocusTemplate>
   )

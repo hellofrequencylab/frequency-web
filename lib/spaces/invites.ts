@@ -27,7 +27,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { addSpaceMember, getSpaceMembership, isSpaceRole, listSpaceMembers, type SpaceRole } from '@/lib/spaces/membership'
+import { addSpaceMember, getSpaceMembership, isSpaceRole, listSpaceMembers, spaceRoleRank, type SpaceMembership, type SpaceRole } from '@/lib/spaces/membership'
 import { checkSeatForOperatorInvite, operatorRoleConsumesSeat } from '@/lib/spaces/seats'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import {
@@ -80,6 +80,18 @@ export function normalizeEmail(raw: unknown): string | null {
  *  case). Pure; mirrors the table default. */
 export function normalizeInviteRole(raw: unknown): SpaceRole {
   return isSpaceRole(raw) ? raw : 'editor'
+}
+
+/** The role a person holds after accepting an invite. An invite only ever RAISES a role: someone
+ *  already active on the team at a higher rung keeps it (owner 2026-12-01: new teammates join as
+ *  Editor and whoever invites them can raise the role; nobody is demoted by an invite). A suspended
+ *  or absent member takes the invite's role. Pure. */
+export function acceptedInviteRole(
+  existing: Pick<SpaceMembership, 'role' | 'status'> | null | undefined,
+  inviteRole: SpaceRole,
+): SpaceRole {
+  if (existing?.status === 'active' && spaceRoleRank(existing.role) > spaceRoleRank(inviteRole)) return existing.role
+  return inviteRole
 }
 
 /** Generate a single-use, unguessable invite token. crypto where available (a v4 UUID with the
@@ -412,12 +424,12 @@ export async function acceptInvite(
       return fail(seatCheck.reason ?? 'This space has no operator seats left. Ask the owner to add a seat.')
   }
 
-  // Seat the invitee. addSpaceMember upserts on (space_id, profile_id), so accepting is idempotent
-  // (a person who already has a row has it set to the invite's role + active).
+  // Seat the invitee. addSpaceMember upserts on (space_id, profile_id), so accepting is idempotent.
+  // A person already active at a HIGHER role keeps it (acceptedInviteRole): an invite never demotes.
   const seated = await addSpaceMember({
     spaceId: invite.spaceId,
     profileId,
-    role: invite.role,
+    role: acceptedInviteRole(existingMembership, invite.role),
     status: 'active',
     invitedBy: invite.invitedBy,
   })
