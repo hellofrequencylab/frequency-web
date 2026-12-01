@@ -58,7 +58,7 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
       : null
 
   // One of Frequency's own courses (official, public, Creator Lab or hosted by the house Space) reads
-  // "Creator Lab · Course" above its title; every other Journey keeps "The Quest · Journey".
+  // "Creator Lab · Core Course" above its title (owner 2026-12-01); every other Journey keeps "The Quest · Journey".
   const frequencyCourse = isCourse(
     { ...plan, category: plan.category ?? null },
     hostSpace?.slug === HOUSE_SPACE_SLUG ? hostSpace.id : null,
@@ -117,7 +117,7 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
         coverImage={plan.cover_image ?? null}
         coverFocus={plan.cover_focus ?? null}
         summary={plan.summary ?? null}
-        eyebrow={frequencyCourse ? 'Creator Lab · Course' : undefined}
+        eyebrow={frequencyCourse ? 'Creator Lab · Core Course' : undefined}
         tree={tree}
         locks={locks}
         unit={unit}
