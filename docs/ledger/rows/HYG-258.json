@@ -12,7 +12,7 @@
   "detail": "FOUND 2026-11-27. Supabase's own backups and PITR sit in the same account as the database, so a locked account, billing failure or deleted project loses them too. .github/workflows/db-backup.yml dumps public, auth, storage and supabase_migrations nightly with pg_dump 17, gzips, encrypts to an age public key (the repo is public, so nothing readable touches logs or artifacts) and uploads to an S3-compatible bucket the owners hold (Cloudflare R2 free tier). It refuses a dump under 100 KB. Unarmed until the owner creates the db-backup environment (main only) with its six secrets and sets BACKUP_ENABLED=true; until then each run warns in its summary. Close when one armed run has uploaded and a restore into an empty Postgres 17 has been tried once.",
   "verify": {
     "kind": "cmd",
-    "cmd": "test -f .github/workflows/db-backup.yml && grep -q 'BACKUP_ENABLED' .github/workflows/db-backup.yml && grep -q 'age -r' .github/workflows/db-backup.yml"
+    "cmd": "node -e 'const s=require(\"fs\").readFileSync(\".github/workflows/db-backup.yml\",\"utf8\");process.exit(s.includes(\"BACKUP_ENABLED\")&&s.includes(\"age -r\")?0:1)'"
   },
   "wave": "W7"
 }
