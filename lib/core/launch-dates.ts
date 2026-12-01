@@ -42,3 +42,17 @@ export const BETA_PHASES = [
 export function betaPhaseOn(day: string) {
   return BETA_PHASES.find((p) => day <= p.endsOn) ?? null
 }
+
+/** The Pacific calendar date (YYYY-MM-DD) of an instant: the beta phases are Pacific days. PURE. */
+export function pacificDay(at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+}
+
+/** THE HOSTS BETA TAG (owner 2026-12-01, beta launch audit card "Real but light"). A Space opened while the
+ *  Hosts Beta is the open phase marks its owner with this member tag, so the December hosts stay one segment. */
+export const HOSTS_BETA_TAG = 'beta_hosts'
+
+/** Does a Space opened at `at` count for the Hosts Beta? PURE. */
+export function opensInHostsBeta(at: Date): boolean {
+  return betaPhaseOn(pacificDay(at))?.id === 'hosts'
+}

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2646",
+  "title": "Hosts Beta is real: the home host path opens the builder, and December Spaces tag their owners",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/core/launch-dates.ts",
+    "ref": "Owner 2026-12-01 (project thread Audit the beta launch plan and funnel), decision card: Hosts Beta Real but light"
+  },
+  "detail": "FOUND 2026-12-01 (beta launch audit). BETA_PHASES named a Hosts Beta (December 1 to 31) that only its own test read: no page, tag, email or counter used it. The home page's \"Path two: I want to host an experience\" card went to /join, the member induction that ends on the feed.\n\nFIX. The host path card opens the Space builder (SITE.createSpace) and reads \"Join the Hosts Beta\" while that phase is open (\"Open your Space\" after). createSpace tags the owner beta_hosts (registered marketing tag, context spaceId) when the Space opens on a Pacific December day, read from BETA_PHASES through opensInHostsBeta(); best-effort and logged. Unit tests pin the Pacific day boundaries.\n\nNEXT. The Dec 8 email draft names the Hosts Beta (data edit; Daniel approves the send). Spaces opened December 1 before this merged are tagged by hand the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2646-hosts-beta.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
