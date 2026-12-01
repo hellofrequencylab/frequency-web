@@ -98,7 +98,7 @@ describe('the Plans page', () => {
   })
 
   it('keeps only the kind the chip names', () => {
-    nav.search = 'kind=upkeep'
+    nav.search = 'kind=other'
     draw()
     expect(host.textContent).toContain('Fix the roof')
     expect(host.textContent).not.toContain('Spring retreat')
