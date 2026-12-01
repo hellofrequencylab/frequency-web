@@ -26,7 +26,7 @@ Frequency is built so you meet people the natural way: at a Circle or a public e
 - **You decide who can find you.** **Ghost mode** hides you from proximity and maps. **Who can find me nearby** limits discovery to your connections, or no one. **Location precision others see** sets how coarse your area looks.
 - **Hosts can protect their address too.** Some events show only the city until you RSVP or get a ticket. The exact address appears once you register, and the preview someone sees when the link is shared carries the city only. A host turns this on with **Hide the address until someone registers** when setting up the event.
 
-Where to find it: open your avatar menu, choose **Settings**, then **Privacy**. Your home base lives under **Location**.
+Where to find it: open your avatar menu, choose **Settings**, then **Privacy**. Your home base is on the same tab, under **Location**.
 
 ## Look at housing or meet a roommate
 

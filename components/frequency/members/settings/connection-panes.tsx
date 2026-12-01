@@ -11,10 +11,10 @@ import { ResonanceMatchingToggle } from '@/components/settings/resonance-matchin
 import { MatchPrefsForm } from '@/components/settings/match-prefs-form'
 import { BoardVisibilitySwitch } from '@/components/frequency/members/shared/board-visibility'
 import { isOptedOut } from '@/app/(main)/crew/leaderboard/opt-out'
-import { AccountForm } from './account-form'
 import { FeedWhySwitch } from './feed-why-switch'
 import { hidesFeedWhy } from '@/lib/feed/why-pref'
 import { FqAvatar } from '@/components/frequency/members/shared/avatar'
+import { PaneSubhead } from './pane-head'
 
 // The Settings panes that the DAWN suite keeps in ONE "Connections and location" section
 // (the retired DAWN ConnectionsSection), split the way the reference names them
@@ -51,30 +51,23 @@ async function viewerRow() {
   }
 }
 
-/** Account: the reference's photo, name, email and About you, saved in place. */
+/** Account: who you are signed in as, and ONE door to the profile editor (SCAN-1441). Name and About
+ *  you used to be editable here AND on /settings/profile; the editor is now the only place. */
 export async function AccountPaneForm() {
   const row = await viewerRow()
   if (!row) return null
-  const email = row.email
   return (
-    <div className="stack mc-gap-20">
-      <div className="row mc-gap-16">
+    <div className="list">
+      <div>
         <FqAvatar url={row.avatar_url} name={row.display_name} size="l" />
+        <span className="grow">
+          <span className="t1 mc-block">{row.display_name}</span>
+          <span className="t2 [overflow-wrap:anywhere]">{row.email ? `${row.email}, the address you sign in with` : `@${row.handle}`}</span>
+        </span>
         <Link className="btn sm" href="/settings/profile">
-          Change photo
+          Edit profile
         </Link>
       </div>
-      <AccountForm
-        initial={{
-          displayName: row.display_name,
-          handle: row.handle,
-          bio: row.bio ?? '',
-          phone: row.phone ?? '',
-          city: row.city ?? '',
-          website: row.website ?? '',
-        }}
-        email={email}
-      />
     </div>
   )
 }
@@ -111,6 +104,7 @@ export async function PrivacyPane() {
           maxDiscoveryRadiusM: settings.maxDiscoveryRadiusM,
         }}
       />
+      <PaneSubhead id="matching" title="Matching" intro="Off unless you turn it on. Nobody is introduced until you both say yes." />
       <ResonanceMatchingToggle initialOptedIn={matching.optedIn} initialMuted={matching.optedOutAsTarget} />
       <MatchPrefsForm
         initial={{
@@ -158,22 +152,6 @@ export async function FeedPane() {
             <span className="t2">A short reason on picks and posts, like From your Circle or Near you.</span>
           </span>
           <FeedWhySwitch shown={!hidesFeedWhy(row?.meta)} />
-        </div>
-        <div>
-          <span className="grow">
-            <span className="t1 mc-block">The feed ends when you are caught up</span>
-            <span className="t2">No endless scroll. It closes with a way to find something for tonight.</span>
-          </span>
-          <span className="tag">Always on</span>
-        </div>
-        <div>
-          <span className="grow">
-            <span className="t1 mc-block">Night room after dark</span>
-            <span className="t2">Dims to the warm theme. Set it under Appearance: Dark, or follow your device.</span>
-          </span>
-          <a className="btn sm" href="#appearance">
-            Appearance
-          </a>
         </div>
       </div>
     </div>

@@ -27,13 +27,13 @@ membership, paid for by you.
 
 ## Buy a bundle
 
-Open your avatar menu and choose **Plan & billing**. The **Household bundle** offer sits
+Open your avatar menu, choose **Settings**, then **Plan and billing**. The **Household bundle** offer sits
 in the Membership section, and the card fields open under the button you pressed. After
 you pay, you invite the others from the same page.
 
 ## Invite people
 
-Open **Plan & billing** again and find **Household bundle**. You will see your seats, who
+Open **Plan and billing** again and find **Household bundle**. You will see your seats, who
 is in them, and any invites still waiting for an answer.
 
 Invite someone by their handle, and they choose to accept or pass. Nothing happens to their

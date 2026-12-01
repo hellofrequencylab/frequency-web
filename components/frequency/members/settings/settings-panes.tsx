@@ -55,8 +55,13 @@ export function SettingsPanes({ panes, initial }: { panes: SettingsPane[]; initi
   // external-system sync, which is exactly what an effect is for.
   useEffect(() => {
     const sync = () => {
+      const id = window.location.hash.replace(/^#/, '')
       const key = paneForHash(panes, window.location.hash)
-      if (key) setActive(key)
+      if (!key) return
+      setActive(key)
+      // A merged tab's old name is a sub-heading inside its pane now (#appearance under Preferences).
+      // The browser could not scroll to it while the pane was hidden, so do it once the pane shows.
+      if (id !== key) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
     }
     sync()
     window.addEventListener('hashchange', sync)
