@@ -130,6 +130,10 @@ export interface NeedsYouTodo {
   claimable: boolean
   /** The host Space's name when the to-do belongs to a Plan another Space shared. */
   sharedFrom: string | null
+  /** Minutes after midnight it is blocked out on the due day (the Week time grid), or null for all day. */
+  startMin: number | null
+  /** The estimate in minutes, or null: how long its block on Week runs. */
+  estMinutes: number | null
   space: NeedsYouSpace
 }
 
@@ -161,6 +165,8 @@ export interface NeedsYouModel {
   counts: Record<NeedsYouSectionKey, number> & { total: number }
   /** One plain line: "3 overdue · 1 due today · 2 tags · 4 to decide". Empty when nothing is waiting. */
   summary: string
+  /** The viewer's day key (the first Space's zone), where the Week strip on Today starts. Empty with no Space. */
+  today: string
 }
 
 const SECTION_TITLE: Record<NeedsYouSectionKey, string> = {
@@ -478,6 +484,8 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
         href,
         claimable: !t.assigneeProfileId && !!t.planId,
         sharedFrom: t.sharedFrom ?? null,
+        startMin: due && t.startMinute != null ? t.startMinute : null,
+        estMinutes: t.estMinutes ?? null,
         space: s.space,
       }
       if (!t.assigneeProfileId) rows.decide.push(todo)
@@ -498,5 +506,6 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
     sections: NEEDS_YOU_SECTIONS.map((key) => ({ key, title: SECTION_TITLE[key], rows: rows[key] })),
     counts: { ...counts, total },
     summary: needsYouSummary(counts),
+    today: input.spaces[0]?.today ?? '',
   }
 }
