@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1414",
+  "title": "Every project carries a type (Deal, Event, Feature request, General and the rest), start and due days and an owner-picked status, and every open deal is a project",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270346900000_project_types_dates_status.sql",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"Consolidate everything into Projects. Deals can be a type of project. Event can be another. Feature Request another. Etc.\" Status ruling 2026-12-01: On track, At risk, Blocked or Done, plus an automatic Overdue flag. ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: space_plans.target_kind took event, journey, program, maintenance and client only, a project had no start day, due day or status, and the 5 open deals in production had no project, so a deal could not be worked as one. Fix: migration 20270346900000 adds 'feature' and 'general' to the type check; start_on and due_on (whole days, start never after due) and status (on_track | at_risk | blocked | done, default on_track) to space_plans, with a partial index on (space_id, due_on); and inserts a client project for every open or won deal in a Space that has none, titled like clientPlanTitle. Overdue is derived, never stored: lib/calendar/project-status.ts isProjectOverdue. pgTAP: supabase/tests/project_types_dates_status.test.sql. The app reads and writes the new columns in the follow-up PR, after the SQL is applied.\n\nA project is one thing with a type, days and a status.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/project-types-2026-12-01.mjs SCAN-1414",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
