@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2661",
+  "title": "The admin beta end date is saved and shown in Pacific, so a re-save cannot end the beta 8 hours early",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/pricing/actions.ts",
+    "ref": "Owner 2026-12-01 (project thread Audit the beta launch plan and funnel), decision card: Midnight Pacific Jan 31"
+  },
+  "detail": "FOUND 2026-12-01 (beta launch audit). pricing_settings.beta_grace held '2027-01-31', read as 00:00 UTC, so the paid gates bit at 4 PM Pacific on Jan 30. The owner ruled midnight Pacific on Jan 31 and the row was set to 2027-02-01T08:00:00Z the same day. The admin \"Gates start\" picker still read and wrote the day in UTC, so any re-save from /admin/pricing would have put the window back to midnight UTC.\n\nFIX. graceUntilFromGatesDay (lib/pricing/beta.ts) turns the picked day into the instant it starts at 00:00 in HOME_TZ, DST-aware through wallClockInstant; gatesDayFromGraceUntil shows a stored instant as its Pacific day. saveBetaGrace stores the instant; load.ts hands the console the Pacific day; the copy says midnight Pacific. Unit tests pin standard time, daylight time and the round trip.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2661-admin-grace-pacific.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

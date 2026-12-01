@@ -487,7 +487,7 @@ function BetaControlsSection({
         title="Paid gates start"
         description="The date the paid feature gates start blocking. This one DOES change access. Until it arrives, billing can be live and plans can sell while every member and Space keeps paid features. Clear it to make the gates follow the master billing switch instead, which locks paid features the moment billing goes live."
       >
-        <BetaGraceRow initial={gating.graceUntil} />
+        <BetaGraceRow initialDay={gating.graceDay} />
       </FormSection>
     </AdminSection>
   )
@@ -499,7 +499,7 @@ function BetaControlsSection({
 
 function GatingReadout({ gating }: { gating: PricingConsoleData['gating'] }) {
   const graceLabel = gating.graceUntil
-    ? `${graceDay(gating.graceUntil)}${gating.graceOpen ? '' : ' (passed)'}`
+    ? `${gating.graceDay || gating.graceUntil}${gating.graceOpen ? '' : ' (passed)'}`
     : 'None set'
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-card border border-border bg-surface-elevated px-4 py-3">
@@ -522,20 +522,13 @@ function GatingReadout({ gating }: { gating: PricingConsoleData['gating'] }) {
       <p className="w-full text-2xs text-muted">
         Two switches, not one. Billing decides whether anyone can be charged. The beta grace date decides
         when the paid feature gates start blocking. Turning billing on sells plans without taking anything
-        away; the gates begin on the grace date at 00:00 UTC. Edit the date under Beta controls.
+        away; the gates begin on the grace date at midnight Pacific. Edit the date under Beta controls.
       </p>
     </div>
   )
 }
 
 /** The calendar day (YYYY-MM-DD) of a stored grace value, for display. Falls back to the raw string. */
-function graceDay(raw: string): string {
-  const bare = raw.trim()
-  if (/^\d{4}-\d{2}-\d{2}$/.test(bare)) return bare
-  const ms = Date.parse(bare)
-  return Number.isNaN(ms) ? bare : new Date(ms).toISOString().slice(0, 10)
-}
-
 function BetaFlagRow({ flagKey, initial, label }: { flagKey: string; initial: boolean; label: string }) {
   const [on, setOn] = useState(initial)
   const [saved, setSaved] = useState(false)
@@ -1399,14 +1392,9 @@ function PriceMapTable({ prices, foundingLabel }: { prices: PricingConsoleData['
 /** The BETA GRACE date editor (ADR-874): the day the paid feature gates start blocking. Mirrors
  *  AnnouncementEndsAtRow's shape (date input, Save, Clear), but this one is NOT display-only, so its helper copy
  *  says plainly what changes. Blank = no grace window = the gates follow the master billing switch. */
-function BetaGraceRow({ initial }: { initial: string | null }) {
-  const initialDay = (() => {
-    const raw = (initial ?? '').trim()
-    if (!raw) return ''
-    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
-    const ms = Date.parse(raw)
-    return Number.isNaN(ms) ? '' : new Date(ms).toISOString().slice(0, 10)
-  })()
+/** The gates-start day, already read in the home zone on the server (gatesDayFromGraceUntil); the save
+ *  action turns it back into 00:00 Pacific (graceUntilFromGatesDay), so a re-save keeps the same instant. */
+function BetaGraceRow({ initialDay }: { initialDay: string }) {
   const [value, setValue] = useState(initialDay)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -1459,7 +1447,7 @@ function BetaGraceRow({ initial }: { initial: string | null }) {
       </div>
       <p className="text-2xs text-muted">
         {value.trim()
-          ? `Paid features stay open to everyone through the day before, and the gates begin on ${value.trim()} at 00:00 UTC.`
+          ? `Paid features stay open to everyone through the day before, and the gates begin on ${value.trim()} at midnight Pacific.`
           : 'No grace window. The paid gates follow the master billing switch, so they start blocking as soon as billing goes live.'}
       </p>
       {error && <p className="text-meta text-danger">{error}</p>}
