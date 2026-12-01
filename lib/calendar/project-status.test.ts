@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isProjectOverdue, projectDay, projectStatus, PROJECT_STATUS_LABELS } from './project-status'
+import { isProjectOverdue, projectDay, projectStatus, PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from './project-status'
 
 describe('project status', () => {
   it('reads the four owner-picked values and defaults the rest to on track', () => {
@@ -7,6 +7,12 @@ describe('project status', () => {
     expect(projectStatus('overdue')).toBe('on_track')
     expect(projectStatus(null)).toBe('on_track')
     expect(PROJECT_STATUS_LABELS.at_risk).toBe('At risk')
+  })
+
+  it('offers the four owner-picked values in order, each with a word', () => {
+    const order: readonly ProjectStatus[] = PROJECT_STATUSES
+    expect(order).toEqual(['on_track', 'at_risk', 'blocked', 'done'])
+    expect(order.map((s) => PROJECT_STATUS_LABELS[s])).toEqual(['On track', 'At risk', 'Blocked', 'Done'])
   })
 
   it('reads a day key and nothing else', () => {
