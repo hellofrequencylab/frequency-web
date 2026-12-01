@@ -8183,7 +8183,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270346960000_project_status_active_deferred_done.sql",
-          "sha256": "021ab406d3c6fa0847744a342944e2960c0e3eeae2809fc130118cbac03d7fbc"
+          "sha256": "568c2c33799cd51bcab7ad2244c1e61356efa7638bf4373c8ee0b41c66d0a330"
         }
       ],
       "reviewedChanges": [
@@ -8281,7 +8281,7 @@
         {
           "file": "supabase/migrations/20270346960000_project_status_active_deferred_done.sql",
           "status": "added",
-          "sha256": "021ab406d3c6fa0847744a342944e2960c0e3eeae2809fc130118cbac03d7fbc",
+          "sha256": "568c2c33799cd51bcab7ad2244c1e61356efa7638bf4373c8ee0b41c66d0a330",
           "baseMode": "000000",
           "headMode": "100644"
         },
