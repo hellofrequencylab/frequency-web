@@ -19,6 +19,7 @@
 import { useState, type ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ImageIcon, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { LoomPicker } from '@/components/loom/loom-picker'
@@ -530,15 +531,16 @@ function LoomImageSlot({
         </div>
       )}
 
-      <button
+      <Button
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+        variant="secondary"
+        size="xs"
       >
         <ImageIcon className="h-3.5 w-3.5" aria-hidden />
         {multiple ? 'Add from the Loom' : value ? 'Change' : 'Choose from the Loom'}
-      </button>
+      </Button>
 
       {open && (
         <LoomPicker
@@ -612,16 +614,17 @@ function LoomAssetSlot({
         </div>
       )}
 
-      <button
+      <Button
         id={id}
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+        variant="secondary"
+        size="xs"
       >
         <ImageIcon className="h-3.5 w-3.5" aria-hidden />
         {ref ? 'Change' : 'Choose from the Loom'}
-      </button>
+      </Button>
 
       {refused && (
         <p role="status" className="mt-1.5 text-2xs text-muted">

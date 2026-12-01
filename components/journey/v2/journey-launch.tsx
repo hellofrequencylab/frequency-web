@@ -269,15 +269,16 @@ export function JourneyLaunch({
                 </label>
 
                 {!done && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => scheduleOne(d.key)}
                     disabled={pending || !canSchedule}
-                    className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                    variant="secondary"
+                    size="sm"
                   >
                     {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     Schedule this one
-                  </button>
+                  </Button>
                 )}
               </div>
             </details>
@@ -318,15 +319,17 @@ export function JourneyLaunch({
                   <Check className="h-4 w-4" aria-hidden /> Open the funnel
                 </Link>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={buildFunnel}
                   disabled={pending || scheduledIds.length === 0}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
                 >
                   {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Network className="h-4 w-4" />}
                   Build the funnel
-                </button>
+                </Button>
               )}
               {scheduledIds.length === 0 && !funnelId && (
                 <p className="mt-1 text-2xs text-muted">Schedule a send first, then wire it up.</p>

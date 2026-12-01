@@ -73,9 +73,9 @@ function ChannelItem({ ch }: { ch: ChannelRow }) {
           <Button size="sm" type="button" onClick={save} disabled={pending || !name.trim()}>
             <Check className="h-3.5 w-3.5" /> {pending ? 'Saving…' : 'Save'}
           </Button>
-          <button type="button" onClick={() => setEditing(false)} disabled={pending} className="inline-flex items-center gap-1 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface">
+          <Button type="button" onClick={() => setEditing(false)} disabled={pending} variant="secondary" size="sm">
             <X className="h-3.5 w-3.5" /> Cancel
-          </button>
+          </Button>
         </div>
         {error && <p role="alert" className="text-2xs font-medium text-danger">{error}</p>}
       </div>
@@ -130,7 +130,7 @@ function HiddenChannelItem({ ch }: { ch: ChannelRow }) {
     <div className="flex items-center gap-3 rounded-card bg-surface-elevated/60 px-4 py-3">
       <Hash className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
       <span className="flex-1 truncate text-body-sm text-muted">{ch.name}</span>
-      <button
+      <Button
         type="button"
         onClick={() => {
           setError(null)
@@ -145,10 +145,11 @@ function HiddenChannelItem({ ch }: { ch: ChannelRow }) {
         }}
         disabled={pending}
         title="Restore to discovery"
-        className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-medium text-text transition-colors hover:bg-surface disabled:opacity-50"
+        variant="secondary"
+        size="xs"
       >
         <Eye className="h-3.5 w-3.5" /> Restore
-      </button>
+      </Button>
     </div>
     {error && <p role="alert" className="mt-1 px-4 text-2xs font-medium text-danger">{error}</p>}
     </div>
