@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2625",
+  "title": "Website editor: pull the hero heading up into the open space above it",
+  "lane": "live",
+  "priority": "P0",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-12-01",
+  "source": {
+    "file": "components/sites/editor/element-handles.ts",
+    "ref": "Owner report with screenshot, 2026-12-01 9:43 AM Pacific: \"I'm still unable to move the title up.\" Follows LIVE-2623 and LIVE-2624."
+  },
+  "detail": "The Services hero draws its copy at the bottom of a full-screen photo. Its heading already sat in the top row of the element grid, so pulling it up had nowhere to snap and nothing happened. In a section whose content sits at the bottom, pulling the top element up now keeps that much space under it (a lift, stored with its placement and drawn as margin-bottom), so it rises into the open space while the line and button stay put. Pulling it back down gives the space back before it changes rows, and Alt plus the up arrow does the same by a row step. The lift stops at the edge of the open space.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2625.mjs",
+    "note": "Fails on main: placements have no lift, the sheet draws none, and an upward pull on the top row is clamped to row 1. Passes once a pull turns into a stored, drawn lift."
+  }
+}

@@ -51,6 +51,12 @@ describe('named element layout', () => {
     expect(css.match(/align-content:end/g)?.length).toBe(2)
   })
 
+  it('keeps a lifted element\'s space under it, and drops a lift that is not a positive number (LIVE-2625)', () => {
+    expect(namedPlacementCss('.s.s', { title: { column: 1, span: 12, row: 1, lift: 180 } })).toContain('.s.s [data-el="title"]{grid-column:1/span 12;grid-row:1;margin-bottom:180px}')
+    expect(cleanElementPlacement({ column: 1, span: 12, row: 1, lift: -5 })).toEqual({ column: 1, span: 12, row: 1 })
+    expect(cleanElementPlacement({ column: 1, span: 12, row: 1, lift: 9999 })).toEqual({ column: 1, span: 12, row: 1, lift: 1600 })
+  })
+
   it('holds desktop from 601 up, and leaves phone to the block until a phone placement is set', () => {
     const desktop = { placements: { title: { column: 1, span: 6, row: 1 } } }
     const css = sectionNamedPlacementCss('.s.s', { desktop })

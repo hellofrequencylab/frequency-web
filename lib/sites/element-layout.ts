@@ -10,7 +10,9 @@
 // different tree, no longer moves a placement onto the wrong element. This module is on the public render path, so it stays tiny,
 // pure and free of editor code.
 
-export type ElementPlacement = { column: number; span: number; row: number; rowSpan?: number; height?: number }
+/** `lift` is space kept under the element, in pixels: in a section that draws its content at the bottom, it raises the element above
+ *  the rest without moving them (LIVE-2625). */
+export type ElementPlacement = { column: number; span: number; row: number; rowSpan?: number; height?: number; lift?: number }
 /**
  * Where the opened grid's rows sit when the layout root is taller than its content (a hero that fills the screen and draws its
  * copy at the bottom). Read from where the content sat before the first move, so opening the grid never lifts it (LIVE-2623).
@@ -43,6 +45,7 @@ export function cleanElementPlacement(raw: unknown): ElementPlacement | null {
   const placement: ElementPlacement = { column, span: clamp(p.span, 1, 13 - column, 1), row: clamp(p.row, 1, 100, 1) }
   if (typeof p.rowSpan === 'number' && Number.isFinite(p.rowSpan) && Math.round(p.rowSpan) > 1) placement.rowSpan = clamp(p.rowSpan, 1, 100, 1)
   if (typeof p.height === 'number' && Number.isFinite(p.height)) placement.height = clamp(p.height, 40, 1600, 40)
+  if (typeof p.lift === 'number' && Number.isFinite(p.lift) && Math.round(p.lift) > 0) placement.lift = clamp(p.lift, 1, 1600, 1)
   return placement
 }
 
@@ -66,7 +69,7 @@ export function namedPlacementCss(scope: string, placements: Record<string, unkn
   for (const [key, p] of entries) {
     const selector = `${scope} [data-el="${key}"]`
     const rows = p.rowSpan && p.rowSpan > 1 ? `${p.row}/span ${p.rowSpan}` : String(p.row)
-    css += `${selector}{grid-column:${p.column}/span ${p.span};grid-row:${rows}${p.height ? `;height:${p.height}px;min-height:0` : ''}}`
+    css += `${selector}{grid-column:${p.column}/span ${p.span};grid-row:${rows}${p.height ? `;height:${p.height}px;min-height:0` : ''}${p.lift ? `;margin-bottom:${p.lift}px` : ''}}`
     if (p.height) {
       // Text never clips: its height is a floor. Media fills the frame it was given.
       css += `${selector}:is(p,h1,h2,h3,h4,h5,h6,li,blockquote,a),${selector}:has(p,h1,h2,h3,h4,h5,h6,li,blockquote),${selector}:not(img,video,picture):not(:has(img,video,picture)){height:auto;min-height:${p.height}px}`

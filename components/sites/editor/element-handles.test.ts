@@ -55,6 +55,27 @@ describe('named element handles', () => {
     expect(root.style.alignContent).toBe('')
   })
 
+  it('lifts the top heading of a bottom-drawn hero into the open space above it, leaving the rest in place (LIVE-2625)', () => {
+    const { section, root } = hero()
+    const rect = (left: number, top: number, width: number, height: number) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+    root.getBoundingClientRect = rect(0, 0, 1200, 800)
+    for (const [name, r] of [['eyebrow', rect(0, 500, 590, 20)], ['title', rect(0, 540, 590, 120)], ['lead', rect(0, 680, 590, 60)], ['offers', rect(610, 500, 590, 230)]] as const) document.querySelector<HTMLElement>(`[data-el="${name}"]`)!.getBoundingClientRect = r
+    const onPlace = vi.fn()
+    attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const handle = section.querySelector<HTMLButtonElement>('[aria-label="Move eyebrow"]')!
+    const pointer = (type: string, x: number, y: number) => { const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }); Object.defineProperty(event, 'pointerId', { value: 1 }); Object.defineProperty(event, 'isPrimary', { value: true }); return event }
+    handle.dispatchEvent(pointer('pointerdown', 10, 505))
+    document.dispatchEvent(pointer('pointermove', 10, 305))
+    expect(document.querySelector<HTMLElement>('[data-el="eyebrow"]')!.style.marginBottom).toBe('200px')
+    // Pulling past the open space stops at its edge.
+    document.dispatchEvent(pointer('pointermove', 10, -400))
+    document.dispatchEvent(pointer('pointerup', 10, -400))
+    const placed = onPlace.mock.lastCall![0]
+    expect(placed.eyebrow).toEqual({ column: 1, span: 6, row: 1, lift: 500 })
+    expect(placed.title.row).toBe(2)
+    expect(document.querySelector<HTMLElement>('[data-el="eyebrow"]')!.style.marginBottom).toBe('')
+  })
+
   it('previews a drag with the grid open and restores the page when Escape cancels it', () => {
     const { section, root } = hero()
     const onPlace = vi.fn()
