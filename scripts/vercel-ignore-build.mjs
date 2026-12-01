@@ -24,6 +24,9 @@
 // moment it reaches the front of the queue:
 //   - SUPERSEDED: the branch head on GitHub is no longer this commit (or the branch is gone). The
 //     newer push has its own deployment, which builds.
+//   STAGING EXCEPTION (HYG-257): the long-lived `staging` branch (staging.frequencylocal.com, a
+//   shared playground on the staging database) never has a pull request, so the NOT READY rule
+//   below would skip every push to it. Its current head always builds; a superseded push still skips.
 //   - NOT READY: the branch has no open pull request, or its open pull requests are all drafts
 //     (HYG-167: threads push before they open the PR, so "no PR" was the biggest leak). Marking a
 //     PR ready, or opening it ready, does not start a build; the next push to it does (bringing
@@ -36,6 +39,9 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+
+/** Long-lived preview branches that build without a pull request (HYG-257). */
+export const ALWAYS_BUILD_BRANCHES = ['staging']
 
 /** Paths that never change the built artifact. Directory prefixes end in `/`. */
 export const DOC_ONLY_PREFIXES = ['docs/', '.claude/']
@@ -69,11 +75,14 @@ export function decide(files) {
  * the branch is gone, null when unknown); `prs` is the branch's open pull requests as
  * [{ draft }], or null when unknown. Production never skips here.
  */
-export function decideQueue({ env, sha, branchHead, prs }) {
+export function decideQueue({ env, sha, branchHead, prs, ref }) {
   if (env !== 'preview') return { skip: false, reason: 'not a preview; queue rules do not apply' }
   if (branchHead === '') return { skip: true, reason: 'the branch no longer exists; skipping' }
   if (branchHead && sha && branchHead !== sha) {
     return { skip: true, reason: `superseded: the branch is now at ${branchHead.slice(0, 7)}; skipping` }
+  }
+  if (ref && ALWAYS_BUILD_BRANCHES.includes(ref)) {
+    return { skip: false, reason: `current head of the long-lived ${ref} branch; building without a pull request` }
   }
   if (Array.isArray(prs) && prs.length === 0) {
     return { skip: true, reason: 'no open pull request on this branch; skipping' }
@@ -151,6 +160,8 @@ function probe() {
   }
   if (!q({ prs: [] })) problems.push('a preview for a branch with no pull request still builds and holds the queue (HYG-167)')
   if (q({ prs: [{ draft: false }] })) problems.push('a ready pull request skipped its preview')
+  if (q({ ref: 'staging', prs: [] })) problems.push('the long-lived staging branch skipped for having no pull request (HYG-257)')
+  if (!q({ ref: 'staging', prs: [], branchHead: 'b2' })) problems.push('a superseded staging push still builds and holds the queue')
   if (q({ branchHead: null, prs: null })) problems.push('an unreadable GitHub skipped a preview; it must fail safe and build')
   if (q({ prs: [{ draft: true }, { draft: false }] })) problems.push('a branch with a ready pull request skipped its preview')
   if (problems.length) {
@@ -169,6 +180,7 @@ async function main() {
       sha: env.VERCEL_GIT_COMMIT_SHA,
       branchHead: remoteBranchHead(env),
       prs: await openPullRequests(env),
+      ref: env.VERCEL_GIT_COMMIT_REF,
     })
     if (queue.skip) {
       console.log(`vercel-ignore-build: ${queue.reason}`)
