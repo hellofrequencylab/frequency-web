@@ -61,6 +61,14 @@ export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'deals', label: 'Deals', href: '/admin/crm/pipeline', icon: 'goal' },
 ]
 
+/** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
+ *  /admin/plans open (/spaces/<root>/settings/calendar and /plans), which this console now frames. PURE. */
+export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
+  if (!rootSlug) return [...PLATFORM_PLACES]
+  const own: Record<string, string> = { calendar: 'calendar', plans: 'plans' }
+  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [`/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
+}
+
 /** Project the admin_header categories onto sidebar rows. PURE over its inputs. */
 export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer, reports: number): AdminNavItem[] {
   const out: AdminNavItem[] = []
@@ -92,11 +100,13 @@ export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer
   return out
 }
 
-export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, children }: {
+export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, rootSlug = null, children }: {
   profileId: string
   role: CommunityRole
   webRole: WebRole
   staffRole: StaffRole | null
+  /** The Frequency root Space's handle, when this console frames one of its pages (space-console.tsx). */
+  rootSlug?: string | null
   children: ReactNode
 }) {
   const viewer: MenuViewer = { viewerRole: viewerRoleFor({ loggedIn: true, communityRole: role, webRole }), staffRole }
@@ -107,7 +117,7 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
     resolveOperatorContext({ id: profileId, webRole }),
     getUnreadCount().catch(() => 0),
   ])
-  const places = isStaff(webRole) ? PLATFORM_PLACES : []
+  const places = isStaff(webRole) ? platformPlaces(rootSlug) : []
   // A place drawn at the top is not listed again inside its world.
   const placed = new Set(places.map((p) => p.href))
   const items = [
