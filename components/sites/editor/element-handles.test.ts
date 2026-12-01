@@ -76,6 +76,36 @@ describe('named element handles', () => {
     expect(document.querySelector<HTMLElement>('[data-el="eyebrow"]')!.style.marginBottom).toBe('')
   })
 
+  it('raises the line under a lifted heading into the gap between them, leaving the heading and the rest in place (LIVE-2626)', () => {
+    const { section, root } = hero()
+    const rect = (left: number, top: number, width: number, height: number) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+    root.getBoundingClientRect = rect(0, 0, 1200, 800)
+    for (const [name, r] of [['eyebrow', rect(0, 300, 590, 20)], ['title', rect(0, 540, 590, 120)], ['lead', rect(0, 680, 590, 60)], ['offers', rect(610, 300, 590, 430)]] as const) document.querySelector<HTMLElement>(`[data-el="${name}"]`)!.getBoundingClientRect = r
+    const onPlace = vi.fn()
+    attachElementHandles({ section, layoutRoot: root, placements: { eyebrow: { column: 1, span: 6, row: 1, lift: 200 } }, align: 'end', label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero' })
+    const handle = section.querySelector<HTMLButtonElement>('[aria-label="Move title"]')!
+    const pointer = (type: string, x: number, y: number) => { const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }); Object.defineProperty(event, 'pointerId', { value: 1 }); Object.defineProperty(event, 'isPrimary', { value: true }); return event }
+    handle.dispatchEvent(pointer('pointerdown', 10, 560))
+    document.dispatchEvent(pointer('pointermove', 10, 440))
+    expect(document.querySelector<HTMLElement>('[data-el="title"]')!.style.marginBottom).toBe('120px')
+    expect(document.querySelector<HTMLElement>('[data-el="eyebrow"]')!.style.marginBottom).toBe('80px')
+    document.dispatchEvent(pointer('pointerup', 10, 440))
+    const placed = onPlace.mock.lastCall![0]
+    expect(placed.eyebrow).toEqual({ column: 1, span: 6, row: 1, lift: 80 })
+    expect(placed.title).toMatchObject({ row: 2, lift: 120 })
+    expect(placed.lead.row).toBe(3)
+    // Pulling it back down hands the space back to the gap above it.
+    onPlace.mockClear()
+    attachElementHandles({ section, layoutRoot: root, placements: placed, align: 'end', label: (name) => name, onPlace, focusKey: { current: null }, sectionId: 'hero2' })
+    const again = [...section.querySelectorAll<HTMLButtonElement>('[aria-label="Move title"]')].pop()!
+    again.dispatchEvent(pointer('pointerdown', 10, 440))
+    document.dispatchEvent(pointer('pointermove', 10, 490))
+    document.dispatchEvent(pointer('pointerup', 10, 490))
+    const back = onPlace.mock.lastCall![0]
+    expect(back.title).toMatchObject({ row: 2, lift: 70 })
+    expect(back.eyebrow).toEqual({ column: 1, span: 6, row: 1, lift: 130 })
+  })
+
   it('previews a drag with the grid open and restores the page when Escape cancels it', () => {
     const { section, root } = hero()
     const onPlace = vi.fn()
