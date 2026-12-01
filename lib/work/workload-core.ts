@@ -24,7 +24,7 @@ export interface WorkloadPerson {
   avatarUrl: string | null
 }
 
-export interface WorkloadRow extends WorkloadPerson {
+interface WorkloadRow extends WorkloadPerson {
   /** Every open to-do this person has, any date. */
   open: number
   /** Open to-dos due before today. */
