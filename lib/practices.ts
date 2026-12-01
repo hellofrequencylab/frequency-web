@@ -326,8 +326,6 @@ interface LibrarySearchOpts {
   includeHidden?: boolean
   /** Only system-curated templates. */
   templatesOnly?: boolean
-  /** Hide seeded demo practices (honours the global/viewer demo toggle). */
-  hideDemo?: boolean
 }
 
 interface LibrarySearchResult {
@@ -364,7 +362,6 @@ export async function searchLibraryPractices(opts: LibrarySearchOpts = {}): Prom
     .select(`${RANKED_COLS}, adopters, logs_30d, logs_total, score`, { count: 'exact' })
 
   if (!opts.includeHidden) q = q.eq('is_public', true)
-  if (opts.hideDemo) q = q.eq('is_demo', false)
   if (opts.templatesOnly) q = q.eq('is_template', true)
   if (opts.pillarId) q = applyPracticePillarFilter(q, opts.pillarId)
   if (opts.subId) q = q.eq('subcategory_id', opts.subId)
@@ -463,7 +460,6 @@ export interface AdminPracticeSearchOpts {
   pageSize?: number
   /** Include non-public (hidden) rows. Defaults TRUE for the admin workspace. */
   includeHidden?: boolean
-  hideDemo?: boolean
 }
 
 /** One admin curation row: the practice's library fields + its usage signal + the
@@ -556,7 +552,6 @@ async function applyAdminFilters<Q extends {
 }>(q: Q, opts: AdminPracticeSearchOpts): Promise<{ q: Q } | null> {
   const includeHidden = opts.includeHidden ?? true
   if (!includeHidden) q = q.eq('is_public', true)
-  if (opts.hideDemo) q = q.eq('is_demo', false)
   if (opts.isPublic !== undefined) q = q.eq('is_public', opts.isPublic)
   if (opts.isTemplate !== undefined) q = q.eq('is_template', opts.isTemplate)
   // NB: `featured` is NOT filtered here (it is a timestamp, not a bool). searchAdminPractices
@@ -784,7 +779,7 @@ async function readAllAdminFiltered<T>(cols: string, opts: AdminPracticeSearchOp
 /**
  * The rail's residual facet counts for a filter set (LIVE-646, ADR-1609): every group counted
  * under every active filter except its own. Reads the base set (the universe narrowed only by the
- * uncounted filters: free text, hidden, demo) through applyAdminFilters, plus which of those rows
+ * uncounted filters: free text, hidden) through applyAdminFilters, plus which of those rows
  * have no steps and the tag slugs they carry, and counts in lib/practices/residual-facets.ts.
  * Tag buckets are keyed by SLUG, the value the tag filter takes. Empty on a read error.
  */
@@ -792,7 +787,7 @@ export async function searchAdminFacets(
   filters: AdminPracticeSearchOpts = {},
 ): Promise<AdminPracticeFacets> {
   const base: AdminPracticeSearchOpts = {
-    q: filters.q, includeHidden: filters.includeHidden, hideDemo: filters.hideDemo,
+    q: filters.q, includeHidden: filters.includeHidden,
   }
   const [baseRows, noBodyRows] = await Promise.all([
     readAllAdminFiltered<Omit<FacetBaseRow, 'no_body'>>(FACET_BASE_COLS, base),
@@ -1003,10 +998,8 @@ export async function getPracticeCreator(id: string | null | undefined): Promise
 }
 
 /** Total public practices (for the stat band). Head-count only, no rows. */
-export async function countPublicPractices(opts: { hideDemo?: boolean } = {}): Promise<number> {
-  let q = db().from('practices_ranked').select('id', { count: 'exact', head: true }).eq('is_public', true)
-  if (opts.hideDemo) q = q.eq('is_demo', false)
-  const { count } = await q
+export async function countPublicPractices(): Promise<number> {
+  const { count } = await db().from('practices_ranked').select('id', { count: 'exact', head: true }).eq('is_public', true)
   return count ?? 0
 }
 
@@ -1299,13 +1292,9 @@ interface PracticeBacklinks {
 
 /**
  * The journeys and circles that USE this practice, filtered to what the viewer
- * may see. `hideDemo` hides demo circles (pass the resolved demo preference from
- * the page). Two small joined reads; safe to call behind a <Suspense>.
+ * may see. Two small joined reads; safe to call behind a <Suspense>.
  */
-export async function getPracticeBacklinks(
-  practiceId: string,
-  opts: { hideDemo?: boolean } = {},
-): Promise<PracticeBacklinks> {
+export async function getPracticeBacklinks(practiceId: string): Promise<PracticeBacklinks> {
   const client = db()
 
   // Journeys: journey_plan_items → public plans only. Distinct on slug (a plan
@@ -1317,13 +1306,12 @@ export async function getPracticeBacklinks(
     .eq('plan.visibility', 'public')
 
   // Circles: circle_practices (active assignment) → non-archived circles.
-  let circlesQ = client
+  const circlesQ = client
     .from('circle_practices')
-    .select('circle:circles!inner(slug, name, member_count, status, is_demo)')
+    .select('circle:circles!inner(slug, name, member_count, status)')
     .eq('practice_id', practiceId)
     .eq('active', true)
     .neq('circle.status', 'archived')
-  if (opts.hideDemo) circlesQ = circlesQ.eq('circle.is_demo', false)
 
   const [journeysRes, circlesRes] = await Promise.all([journeysP, circlesQ])
 

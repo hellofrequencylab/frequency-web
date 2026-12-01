@@ -1,8 +1,6 @@
 import Link from 'next/link'
 import { SectionHeader } from '@/components/ui/section-header'
 import { getPracticeBacklinks } from '@/lib/practices'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 
 // "Used in" — the practice's backlinks: the journeys that include it and the
 // circles running it (the inverse of journey_plan_items / circle_practices).
@@ -37,8 +35,7 @@ function LinkRow({
 }
 
 export async function UsedInSection({ practiceId }: { practiceId: string }) {
-  const hideDemo = !(await demoModeEnabled()) || (await viewerHidesDemo())
-  const { journeys, circles } = await getPracticeBacklinks(practiceId, { hideDemo })
+  const { journeys, circles } = await getPracticeBacklinks(practiceId)
 
   // Both empty → render nothing (the section disappears entirely).
   if (journeys.length === 0 && circles.length === 0) return null

@@ -13,7 +13,7 @@ function db(): SupabaseClient {
 }
 
 const LISTING_COLS =
-  'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, is_demo, claim_token, claimed_at, created_at, updated_at'
+  'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, claim_token, claimed_at, created_at, updated_at'
 
 /** Whether a row is a seeded, still-unclaimed listing: owned by the seed owner, carrying a live claim
  *  token, with no claimed_at. Fail-soft false when the seed owner is unknown. PURE. */
@@ -43,7 +43,6 @@ export function rowToListing(r: Record<string, unknown>, seedOwnerId: string | n
     latitude: (r.latitude as number) ?? null,
     longitude: (r.longitude as number) ?? null,
     circleId: (r.circle_id as string) ?? null,
-    isDemo: !!r.is_demo,
     seededUnclaimed: isSeededUnclaimed(r, seedOwnerId),
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,

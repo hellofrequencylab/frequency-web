@@ -21,7 +21,7 @@ beforeEach(() => {
 describe('public Pillar practice traversal', () => {
   it('requests the next real page with unchanged public library options and exposes its totals to the kit', async () => {
     const tree = await Page(props('2')) as ReactElement<{ children: ReactElement[] }>
-    expect(mocks.search).toHaveBeenCalledWith({ pillarId: 'mind-id', hideDemo: true, pageSize: 60, sort: 'trending', page: 2 })
+    expect(mocks.search).toHaveBeenCalledWith({ pillarId: 'mind-id', pageSize: 60, sort: 'trending', page: 2 })
     const view = tree.props.children[1] as ReactElement<Record<string, unknown>>
     expect(view.props).toMatchObject({ rows: [row], page: 2, total: 121, pageCount: 3 })
     expect(mocks.schema).toHaveBeenCalledWith([row], 'Mind Practices')

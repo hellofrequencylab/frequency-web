@@ -6,7 +6,6 @@ import { findA11yViolations, formatViolations } from './axe'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StatCard } from '@/components/ui/stat-card'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { EntityCard } from '@/components/cards/entity-card'
 import { PersonCard } from '@/components/cards/person-card'
 import { Button } from '@/components/marketing/marketing-ui'
@@ -27,7 +26,6 @@ const cases: Array<{ name: string; ui: React.ReactElement }> = [
   { name: 'SectionHeader (linked + count)', ui: <SectionHeader title="Your circles" count={3} href="/circles" /> },
   { name: 'StatCard', ui: <StatCard label="Members" value={128} detail="across 12 circles" /> },
   { name: 'StatCard (linked)', ui: <StatCard label="Zaps" value="1,234" href="/crew" bordered /> },
-  { name: 'DemoBadge', ui: <DemoBadge /> },
   { name: 'EntityCard', ui: <EntityCard href="/circles/ada" title="Sunday Runners" context="Portland · 24 members" description="A calm weekly jog." /> },
   { name: 'PersonCard', ui: <PersonCard handle="ada" displayName="Ada Lovelace" context="@ada" /> },
   { name: 'Button (marketing)', ui: <Button href="/join">Join the beta</Button> },

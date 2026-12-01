@@ -1,0 +1,10 @@
+{
+  "id": "LIVE-179",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const q=String.fromCharCode(39);const f=fs.readFileSync(\"components/feed/feed-list.tsx\",\"utf8\");const o=fs.readFileSync(\"lib/connections/resonance.ts\",\"utf8\");const b=f.slice(f.indexOf(\"export async function FeedList(\"),f.indexOf(\"Merge + render\"));const awaits=(b.match(/\\bawait\\b/g)||[]).length;const w=b.indexOf(\"await Promise.all([\");const wave=w<0?\"\":b.slice(w,b.indexOf(\"])\",w));const sites=(o.match(new RegExp(\"\\\\.rpc\\\\(\"+q+\"my_orbit\"+q,\"g\"))||[]).length;const ok=awaits===3&&wave.includes(\"loadPosts(\")&&wave.includes(\"getViewerResonanceMap(\")&&wave.includes(\"resolveDispatchViewer(\")&&!f.includes(\"await viewerHasActiveRsvp(\")&&o.includes(\"export const getMyOrbit = cache(\")&&sites===1;if(!ok)console.error(JSON.stringify({awaits,sites,wave:wave.length}));process.exit(ok?0:1)'",
+      "note": "Measures the consequence in the FeedList BODY (from the function head to the render merge): exactly 3 awaits (the one Promise.all, the scope resolver, the Dispatch pick), the feed RPC + resonance map + viewer context all inside that Promise.all, no per-candidate viewerHasActiveRsvp await, getMyOrbit wrapped in cache(), and exactly one .rpc('my_orbit' site. A fifth serial await, a read hoisted back out of the wave, or the cache() wrapper dropping fails it. Rewritten 2026-12-01 (LIVE-2636): the owner removed demo content and approved rewriting its pins (decision card, 20:18Z)."
+    }
+  }
+}

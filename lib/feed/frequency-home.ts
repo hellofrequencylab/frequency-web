@@ -5,7 +5,6 @@ import { goingCountsByEvent } from '@/lib/events/going-counts'
 import { pointFromGeog } from '@/lib/events/geo'
 import { publicVisibleLocation } from '@/lib/events/visible-location'
 import { listableOnly } from '@/lib/events/market-listing'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { listDueReminders } from '@/lib/connections/store'
 import { getCurrentSeason } from '@/lib/seasons'
 import { zapAmountForAction } from '@/lib/zaps'
@@ -38,7 +37,7 @@ function note(section: string, error: unknown): void {
 }
 
 const EVENT_COLS = `id, slug, title, location, venue_name, city, region, hide_address, starts_at, ends_at, category, energy_tag, cover_image_path,
-  geog, scope_id, scope_type, host_id, host_space_id, is_demo, theme,
+  geog, scope_id, scope_type, host_id, host_space_id, theme,
   host:profiles!host_id ( display_name )`
 
 interface EventRow {
@@ -60,7 +59,6 @@ interface EventRow {
   scope_type: string | null
   host_id: string | null
   host_space_id: string | null
-  is_demo: boolean
   theme?: unknown
   host: { display_name: string } | null
 }
@@ -97,19 +95,15 @@ export async function loadHomeEvents(args: {
   const until = new Date(Date.parse(from) + 8 * 24 * 3_600_000).toISOString()
   const circleIds = circles.map((c) => c.id)
   const circleName = new Map(circles.map((c) => [c.id, c.name]))
-  const hideDemo = await viewerHidesDemo()
 
-  const base = () => {
-    let q = admin
+  const base = () =>
+    admin
       .from('events')
       .select(EVENT_COLS)
       .eq('status', 'published')
       .eq('is_cancelled', false)
       .gte('starts_at', from)
       .lte('starts_at', until)
-    if (hideDemo) q = q.eq('is_demo', false)
-    return q
-  }
 
   const [publicR, circleR, orbit, historyR, doorZaps] = await Promise.all([
     base().eq('visibility', 'public').order('starts_at', { ascending: true }).limit(80),
@@ -397,9 +391,9 @@ export interface ClassifiedTile {
 const KIND_WORD: Record<string, string> = { free: 'Free', lend: 'To lend', request: 'Wanted' }
 
 /** The three newest active Classifieds listings, for the stream's 3-up row. */
-export async function loadClassifiedTiles(hideDemo: boolean): Promise<ClassifiedTile[]> {
+export async function loadClassifiedTiles(): Promise<ClassifiedTile[]> {
   try {
-    const rows = await listListings({ hideDemo, limit: 3 })
+    const rows = await listListings({ limit: 3 })
     return rows.map((l) => ({
       id: l.id,
       title: l.title,
