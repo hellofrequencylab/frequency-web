@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2641",
+  "title": "Commerce, the sitemap, event repeats and the operator scripts stop reading the demo column",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/products.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. Sixth of the demo removal rows; the last code before the SQL (LIVE-2642).\n\nBEFORE. Commerce products and the ticket projection selected is_demo and mapped isDemo; the sitemap dropped demo store products (LIVE-187); event repeats copied is_demo onto each occurrence and the ADR-884 repair script repaired it; the prove-it query, the coordinate backfill and the seed generators named the column. Each would error once the column is dropped.\n\nFIX. Every one drops the column. Until the SQL runs, the four demo store products (Frequency Logo Tee, Enamel Pin Set, Field Tote Bag, Sticker Pack) can appear in the store sitemap; the SQL deletes them. Pins updated with the change (owner rule 2026-12-01): LIVE-187's probe now pins that no demo field returns to the sitemap; the sitemap, ticket projection, recurrence, prove-it, admin search, New World and coaching tests drop their demo fields.\n\nNEXT. LIVE-2642: the SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2641-demo-column-unread.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

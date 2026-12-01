@@ -178,12 +178,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 09:00+00')::timestamptz, (d.day || ' 10:10+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-20'), ('2026-10-27'), ('2026-11-03'), ('2026-11-10'), ('2026-11-17'), ('2026-11-24'), ('2026-12-01'), ('2026-12-08')) as d(day)
 where a.slug = 'tg-team-up-tuesday-at-maya-moon-2026-10-13'
@@ -194,12 +194,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 11:30+00')::timestamptz, (d.day || ' 13:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-21'), ('2026-10-28'), ('2026-11-04'), ('2026-11-11'), ('2026-11-18'), ('2026-11-25'), ('2026-12-02'), ('2026-12-09')) as d(day)
 where a.slug = 'tg-veteran-community-conversation-2026-10-14'
@@ -216,12 +216,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 12:45+00')::timestamptz, (d.day || ' 14:15+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-21'), ('2026-10-28'), ('2026-11-04'), ('2026-11-11'), ('2026-11-18'), ('2026-11-25'), ('2026-12-02'), ('2026-12-09')) as d(day)
 where a.slug = 'tg-womens-group-coffee-meetup-2026-10-14'
@@ -237,12 +237,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 09:00+00')::timestamptz, (d.day || ' 10:10+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-22'), ('2026-10-29'), ('2026-11-05'), ('2026-11-12'), ('2026-11-19'), ('2026-11-26'), ('2026-12-03'), ('2026-12-10')) as d(day)
 where a.slug = 'tg-thrive-on-thursday-2026-10-15'
@@ -259,12 +259,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 09:00+00')::timestamptz, (d.day || ' 10:10+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-23'), ('2026-10-30'), ('2026-11-06'), ('2026-11-13'), ('2026-11-20'), ('2026-11-27'), ('2026-12-04'), ('2026-12-11')) as d(day)
 where a.slug = 'tg-feel-good-friday-2026-10-16'
@@ -289,12 +289,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 09:00+00')::timestamptz, (d.day || ' 10:30+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-31'), ('2026-11-14'), ('2026-11-28')) as d(day)
 where a.slug = 'tg-woman-within-circle-2026-10-17'
@@ -316,12 +316,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 11:00+00')::timestamptz, (d.day || ' 13:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-11-01'), ('2026-11-15'), ('2026-11-29')) as d(day)
 where a.slug = 'tg-encinitas-sunday-dance-jam-2026-10-18'
@@ -376,12 +376,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 15:00+00')::timestamptz, (d.day || ' 18:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-11-18')) as d(day)
 where a.slug = 'tg-vibe-check-2026-10-18'
@@ -396,12 +396,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 09:00+00')::timestamptz, (d.day || ' 10:10+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-26'), ('2026-11-02'), ('2026-11-09'), ('2026-11-16'), ('2026-11-23'), ('2026-11-30'), ('2026-12-07')) as d(day)
 where a.slug = 'tg-motivation-mondays-2026-10-19'
@@ -444,12 +444,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 12:00+00')::timestamptz, (d.day || ' 14:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-10-29'), ('2026-11-05'), ('2026-11-12'), ('2026-11-19'), ('2026-11-26'), ('2026-12-03'), ('2026-12-10')) as d(day)
 where a.slug = 'tg-networking-and-connection-over-coffee-2026-10-22'
@@ -460,12 +460,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 15:00+00')::timestamptz, (d.day || ' 17:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-11-05'), ('2026-11-19'), ('2026-12-03')) as d(day)
 where a.slug = 'tg-oceanside-womens-group-2026-10-22'
@@ -506,12 +506,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 16:00+00')::timestamptz, (d.day || ' 17:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-11-08'), ('2026-11-22'), ('2026-12-06')) as d(day)
 where a.slug = 'tg-breathwork-in-the-park-2026-10-25'
@@ -554,12 +554,12 @@ on conflict (slug) do update set title = excluded.title, description = excluded.
 insert into events (slug, parent_event_id, starts_at, ends_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled,
   title, description, host_id, scope_id, scope_type, scope_circle_id, location, visibility, status, published_at, price_cents, currency, capacity, venmo_handle, join_mode,
   category, energy_tag, time_zone, cover_image_path, gallery_image_paths, poster_path, theme, details, space_id, host_space_id, domain_id,
-  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source, is_demo,
+  attendance_mode, online_url, venue_name, street, city, region, country, postal_code, geog, hide_address, journey_id, source,
   posted_by_profile_id, organizer_name, organizer_contact)
 select a.slug || '-' || d.day, a.id, (d.day || ' 12:00+00')::timestamptz, (d.day || ' 13:00+00')::timestamptz, 'none', null, null, false,
   a.title, a.description, a.host_id, a.scope_id, a.scope_type, a.scope_circle_id, a.location, a.visibility, a.status, a.published_at, a.price_cents, a.currency, a.capacity, a.venmo_handle, a.join_mode,
   a.category, a.energy_tag, a.time_zone, a.cover_image_path, a.gallery_image_paths, a.poster_path, a.theme, a.details, a.space_id, a.host_space_id, a.domain_id,
-  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source, a.is_demo,
+  a.attendance_mode, a.online_url, a.venue_name, a.street, a.city, a.region, a.country, a.postal_code, a.geog, a.hide_address, a.journey_id, a.source,
   a.posted_by_profile_id, a.organizer_name, a.organizer_contact
 from events a cross join (values ('2026-11-28')) as d(day)
 where a.slug = 'tg-new-moms-meetup-2026-10-28'

@@ -235,7 +235,6 @@ function seed(n: number) {
       logs_30d: i % 3,
       logs_total: i % 9 === 0 ? 0 : (i % 5) + 1,
       score,
-      is_demo: false,
     }
     store.practices_ranked.push(ranked)
     store.practices.push({ ...ranked, featured_at: i % 12 === 0 ? '2026-01-01T00:00:00Z' : null })

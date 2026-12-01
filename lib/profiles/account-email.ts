@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 //
 // This matters more than a naming quibble because of how PostgREST fails: selecting a column that
 // does not exist is a request-level error (42703), not a null field. The whole row comes back as
-// null, taking every OTHER column in the same select with it. So `.select('id, is_demo, email')`
+// null, taking every OTHER column in the same select with it. So `.select('id, display_name, email')`
 // does not return a profile with a missing email — it returns NO PROFILE, and the caller's
 // "member not found" branch fires for every signed-in member. Five call sites had drifted onto the
 // non-existent column and were silently dead in exactly that way.

@@ -49,7 +49,6 @@ export interface CommerceProduct {
    *  complement to the controlled `category` taxonomy (lib/commerce/categories.ts). */
   tags: string[]
   metadata: Record<string, unknown>
-  isDemo: boolean
   createdAt: string
   updatedAt: string
 }
