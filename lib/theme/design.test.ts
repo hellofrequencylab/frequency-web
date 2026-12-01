@@ -97,7 +97,7 @@ describe.each(DESIGNS.filter((d) => d.id !== 'dawn'))('the $id sheet', ({ id }) 
 })
 
 describe('a deploy built with NEXT_PUBLIC_SITE_DESIGN=frequency', () => {
-  it('wears Frequency, switches the older layers off, and offers Default (Frequency) and its own Midnight', async () => {
+  it('wears Frequency, switches the older layers off, and offers only Default (Nocturne left the picker 2026-12-01)', async () => {
     const { vi } = await import('vitest')
     vi.resetModules()
     vi.stubEnv('NEXT_PUBLIC_SITE_DESIGN', 'frequency')
@@ -106,9 +106,9 @@ describe('a deploy built with NEXT_PUBLIC_SITE_DESIGN=frequency', () => {
       const skins = await import('./skins')
       expect(design.SITE_DESIGN).toBe('frequency')
       expect(design).not.toHaveProperty('LEGACY_THEME_AXES')
-      expect(skins.SELECTABLE_SKINS.map((s) => s.id)).toEqual(['default', 'midnight'])
+      expect(skins.SELECTABLE_SKINS.map((s) => s.id)).toEqual(['default'])
       // The picker names the default skin after the design it is, never "Dawn" under Frequency.
-      expect(skins.SELECTABLE_SKINS.map((s) => s.label)).toEqual(['Default', 'Nocturne'])
+      expect(skins.SELECTABLE_SKINS.map((s) => s.label)).toEqual(['Default'])
       expect(skins.resolveSkin('midnight')).toBe('midnight')
     } finally {
       vi.unstubAllEnvs()
@@ -125,7 +125,7 @@ describe('a deploy built with NEXT_PUBLIC_SITE_DESIGN=frequency', () => {
       const skins = await import('./skins')
       expect(design.SITE_DESIGN).toBe('frequency')
       expect(design).not.toHaveProperty('LEGACY_THEME_AXES')
-      expect(skins.SELECTABLE_SKINS.map((s) => s.id)).toEqual(['default', 'midnight'])
+      expect(skins.SELECTABLE_SKINS.map((s) => s.id)).toEqual(['default'])
     } finally {
       vi.unstubAllEnvs()
       vi.resetModules()
