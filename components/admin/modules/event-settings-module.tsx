@@ -387,14 +387,15 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
                   <div className="space-y-2">
                     <p className="text-meta text-subtle">This event was captured from a scanned poster.</p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
+                      <Button
                         type="button"
                         onClick={handleUsePosterAsCover}
                         disabled={pending}
-                        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-50"
+                        variant="secondary"
+                        size="xs"
                       >
                         <ImagePlus className="h-3.5 w-3.5" /> Use it as the header photo
-                      </button>
+                      </Button>
                       <button
                         type="button"
                         onClick={handleRemovePoster}
@@ -527,14 +528,16 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
                 className="min-w-0 flex-1 py-2 text-text"
               />
             </span>
-            <button
+            <Button
               type="button"
               onClick={handlePermalink}
               disabled={permaPending || !permalink.trim() || permalink.trim() === eventSlug}
-              className="inline-flex shrink-0 items-center rounded-control border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
             >
               {permaPending ? 'Saving…' : 'Update'}
-            </button>
+            </Button>
           </div>
           {permaErr && <span className="text-meta font-medium text-danger">{permaErr}</span>}
         </div>

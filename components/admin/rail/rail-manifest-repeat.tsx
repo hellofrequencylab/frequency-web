@@ -28,6 +28,7 @@ import { FieldControl, type FieldOptions } from '@/components/studio/spark/field
 import { REPEAT_ITEM_SELF, repeatLabel, type FieldDef, type RepeatDef } from '@/lib/studio/kernel/manifest'
 import { useRailSaveNow } from './rail-autosave-form'
 import { joinFieldValue, splitFieldValue, type RepeatRow } from './rail-field-value'
+import { Button } from '@/components/ui/button'
 
 export type { RepeatRow }
 
@@ -171,18 +172,19 @@ export function RailManifestRepeat({ def, rows, onChange, max, loaded, disabled 
       {atCap ? (
         <p className="text-2xs text-muted">This list holds up to {max}. Remove one to add another.</p>
       ) : (
-        <button
+        <Button
           type="button"
           disabled={disabled}
           onClick={() => commit([...rows, blankRow(def)])}
           // A rail can carry three of these at once, so the button says WHICH list it adds to. The
           // visible word stays short because the group's own name is the heading right above it.
           aria-label={`Add to ${name}`}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+          variant="secondary"
+          size="xs"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden />
           Add
-        </button>
+        </Button>
       )}
     </div>
   )
