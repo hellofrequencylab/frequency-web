@@ -93,13 +93,13 @@ function CampaignRow({ campaign }: { campaign: Campaign }) {
           </p>
         </Link>
         {campaign.status !== 'archived' && (
-          <button
+          <Button
             onClick={() => setConfirming(true)}
             disabled={pending}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-danger disabled:opacity-60"
+            variant="dangerOutline" size="xs"
           >
             <Archive className="h-3 w-3" /> Archive
-          </button>
+          </Button>
         )}
         <Link
           href={`/admin/marketing/funnels/${campaign.id}`}

@@ -271,18 +271,14 @@ export function EventEditClient({
                 : 'Cancelling notifies members and marks the event as cancelled.'}
             </p>
           </div>
-          <button
+          <Button
             type="button"
             onClick={handleCancel}
             disabled={isCancelPending}
-            className={`shrink-0 rounded-control border px-4 py-2 text-body-sm font-semibold transition-colors disabled:opacity-50 ${
-              event.is_cancelled
-                ? 'border-success text-success hover:bg-success-bg'
-                : 'border-danger text-danger hover:bg-danger-bg'
-            }`}
+            variant={event.is_cancelled ? 'successOutline' : 'dangerOutline'} size="sm" className="shrink-0"
           >
             {isCancelPending ? '…' : event.is_cancelled ? 'Reinstate' : 'Cancel event'}
-          </button>
+          </Button>
         </div>
         <DangerModal
           open={confirmCancelOpen}
@@ -303,14 +299,14 @@ export function EventEditClient({
                 ticket on them.{series.truncated ? ' The series is long; you may need to run it twice.' : ''}
               </p>
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => setConfirmSeriesOpen(true)}
               disabled={isCancelPending}
-              className="shrink-0 rounded-control border border-danger px-4 py-2 text-body-sm font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-50"
+              variant="dangerOutline" size="sm" className="shrink-0"
             >
               Cancel {series.cancellable} remaining dates
-            </button>
+            </Button>
             <DangerModal
               open={confirmSeriesOpen}
               onClose={() => setConfirmSeriesOpen(false)}

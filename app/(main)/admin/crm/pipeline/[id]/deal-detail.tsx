@@ -540,14 +540,14 @@ export function DealDetail({
       {/* Danger */}
       {!readOnly && (
       <div className="flex justify-end">
-        <button
+        <Button
           type="button"
           disabled={pending}
           onClick={() => setConfirmingDelete(true)}
-          className="inline-flex items-center gap-1.5 rounded-control border border-danger px-3 py-1.5 text-body-sm font-semibold text-danger transition-colors hover:bg-danger-bg/30 disabled:opacity-50"
+          variant="dangerOutline" size="sm"
         >
           <Trash2 className="h-4 w-4" /> Delete deal
-        </button>
+        </Button>
       </div>
       )}
       </div>

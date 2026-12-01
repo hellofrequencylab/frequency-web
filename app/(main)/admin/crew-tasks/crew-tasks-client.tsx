@@ -187,14 +187,14 @@ function VerificationQueue({ items }: { items: PendingVerification[] }) {
               >
                 <ShieldCheck className="w-3.5 h-3.5" /> Approve
               </button>
-              <button
+              <Button
                 onClick={() => handleReject(c.id)}
                 disabled={isPending}
                 title="Reject"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-control border border-danger text-danger text-meta font-semibold hover:bg-danger-bg disabled:opacity-50 transition-colors"
+                variant="dangerOutline" size="xs"
               >
                 <ShieldX className="w-3.5 h-3.5" /> Reject
-              </button>
+              </Button>
             </div>
           </div>
         ))}

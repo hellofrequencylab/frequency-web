@@ -1182,22 +1182,22 @@ function DetailDrawer({
             >
               {pending ? 'Saving…' : 'Save'}
             </Button>
-            <button
+            <Button
               type="button"
               onClick={archive}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-2 text-body-sm text-muted hover:bg-surface-elevated disabled:opacity-70"
+              variant="secondary" size="sm"
             >
               <Archive className="h-4 w-4" /> Archive
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => (confirmDelete ? remove() : setConfirmDelete(true))}
               disabled={pending}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-card border border-danger px-3 py-2 text-body-sm text-danger hover:bg-danger/10 disabled:opacity-70"
+              variant="dangerOutline" size="sm" className="ml-auto"
             >
               <Trash2 className="h-4 w-4" /> {confirmDelete ? 'Confirm delete' : 'Delete'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

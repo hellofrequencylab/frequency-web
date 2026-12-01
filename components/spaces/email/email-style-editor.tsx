@@ -150,14 +150,14 @@ export function EmailStyleEditor({
             {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             Save style
           </Button>
-          <button
+          <Button
             type="button"
             onClick={resetAll}
             disabled={readOnly}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-body-sm font-semibold text-muted transition-colors hover:border-primary hover:text-text disabled:opacity-50"
+            variant="secondary" size="sm"
           >
             Reset to brand
-          </button>
+          </Button>
           {note && (
             <span
               role="status"
