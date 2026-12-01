@@ -26,6 +26,17 @@ const PROBES = {
     if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
     return f
   },
+  // Close and Archive really close the drawer, and a card tap shows its quick panel with Edit (owner 2026-12-01).
+  'SCAN-1425': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/replaceState\(window\.history\.state/.test(place)) f.push('the page hands Next its own history state back, so Close leaves the drawer open')
+    if (/onArchived=\{\(\) => \{\s*closeOpen\(\)/.test(place)) f.push('Archive closes the drawer twice')
+    if (!/data-plan-card-quick/.test(place) || !/>\s*Edit\s*</.test(place)) f.push('a card tap does not show the quick panel with Edit')
+    if (!/export async function moveProjectStage/.test(code(`${SETTINGS}/calendar/plan-actions.ts`))) f.push('there is no Move to action for a card')
+    if (!/key: 'plans', label: 'Projects', href: [^,]+, icon: 'projects'/.test(code('components/frequency/admin/space-console.tsx'))) f.push('the Projects menu item still uses the old icon')
+    return f
+  },
   // The console calls the place Projects: the Space and Admin menus, the page, its button and the drawer.
   'SCAN-1409': () => {
     const f = []

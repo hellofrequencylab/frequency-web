@@ -4,7 +4,7 @@
 // renders is projected from a registered catalog or a route-local hub registry by its builder
 // (docs/MENU-CONTRACT.md), so this file only describes the shape.
 
-import type { FqIconName } from '@/components/frequency/icon'
+import type { FqEditorIconName, FqIconName } from '@/components/frequency/icon'
 
 /** One link in the sidebar. `badge` is a live count (the Moderation queue); omitted or 0 shows nothing. */
 export interface AdminNavLeaf {
@@ -22,7 +22,7 @@ export interface AdminNavLeaf {
 /** A top-level sidebar row. `children` render beneath it while it is active (an admin world's pages);
  *  `match` lists extra paths that also belong to it (a Space settings page under its hub tab). */
 export interface AdminNavItem extends AdminNavLeaf {
-  icon: FqIconName
+  icon: FqIconName | FqEditorIconName
   children?: AdminNavLeaf[]
   match?: string[]
   /** A slot in the phone's bottom bar (under 960px): its short label and its place from the left. With no
