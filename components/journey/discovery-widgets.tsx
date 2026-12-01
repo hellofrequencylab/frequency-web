@@ -741,6 +741,7 @@ export function AtAGlanceCard({
   /** A never-empty "Phase X of N" progress cue (reuses v2 progress when present). */
   progress: { phasesComplete: number; phasesTotal: number } | null
   enrollAction?: (formData: FormData) => void | Promise<void>
+  /** Absent: this Journey is not open to remix (lib/journeys/remix-policy.ts). The enrol control still shows. */
   forkAction?: (formData: FormData) => void | Promise<void>
   /** Replace the in-app enroll CTA (e.g. a public "Create a free account" link). */
   cta?: React.ReactNode
@@ -777,7 +778,7 @@ export function AtAGlanceCard({
     <SidebarCard title="At a glance">
       <div className="space-y-4 p-4">
         {cta ?? (
-          enrollAction && forkAction ? (
+          enrollAction ? (
             <EnrollCta
               planId={plan.id}
               slug={slug}

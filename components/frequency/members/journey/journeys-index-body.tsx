@@ -3,9 +3,9 @@ import { MemberHead } from '@/components/frequency/members/shared/member-head'
 import { FqIcon } from '@/components/frequency/icon'
 import { FqFindField } from '@/components/frequency/members/shared/kit-tools'
 import { MembersBody, SerifTail } from '@/components/frequency/members/shared/members-body'
-import { phStyle } from '@/components/frequency/members/shared/avatar'
+import { FqAvatar, phStyle } from '@/components/frequency/members/shared/avatar'
 import { NewJourneyButton } from '@/components/studio/journey/new-journey-button'
-import type { JourneyPlan } from '@/lib/journey-plans'
+import type { JourneyPlan, LibraryCreator } from '@/lib/journey-plans'
 import type { MemberJourneyProgress } from '@/lib/journeys/progress'
 import { CORE_COURSE_LABEL, LIBRARY_HREF, LIBRARY_NAME } from '@/lib/courses/tracks'
 import { peopleLine } from './journey-side'
@@ -20,7 +20,9 @@ import { peopleLine } from './journey-side'
 //   core courses  Creator Lab: Frequency's own courses, taught by members, each with a Core Course badge.
 //                 Its own shelf ahead of the library, so the community's Journeys and Frequency's training
 //                 never mix (owner 2026-12-01). Not a layout module: an operator cannot hide the door.
-//   library       every public Journey but the member's own and the Core Courses           [journeys-library]
+//   library       every public Journey but the member's own and the Core Courses, best   [journeys-library]
+//                 first, led by the Top creators row (owner 2026-12-01: open source remixing,
+//                 lib/journeys/creator-rank.ts)
 //
 // The three bracketed sections are the route's layout modules, so the order and visibility an
 // operator set in Settings -> Page -> Layout still apply (visibleModuleOrder).
@@ -43,6 +45,14 @@ function planCard(p: JourneyPlan, mine: boolean, core = false) {
   )
 }
 
+/** "3 Journeys · remixed 4 times": what a creator has shared and how far it travelled. */
+function creatorLine(c: LibraryCreator): string {
+  const parts = [`${c.journeys} ${c.journeys === 1 ? 'Journey' : 'Journeys'}`]
+  if (c.remixes > 0) parts.push(`remixed ${c.remixes} ${c.remixes === 1 ? 'time' : 'times'}`)
+  else if (c.finishes > 0) parts.push(`${c.finishes} finished`)
+  return parts.join(' · ')
+}
+
 export function JourneysIndexBody({
   title,
   description,
@@ -54,6 +64,7 @@ export function JourneysIndexBody({
   mine: allMine,
   courses: allCourses = [],
   library: allLibrary,
+  topCreators = [],
   query = '',
 }: {
   title: string
@@ -70,6 +81,8 @@ export function JourneysIndexBody({
   courses?: JourneyPlan[]
   /** The community's public Journeys, Core Courses already taken out. */
   library: JourneyPlan[]
+  /** The creators whose Journeys people remix, finish and start the most, best first. */
+  topCreators?: LibraryCreator[]
   /** The search box's text (?q=), already trimmed. Narrows Keep going, Yours and the library. */
   query?: string
 }) {
@@ -126,6 +139,23 @@ export function JourneysIndexBody({
             {library.length} {library.length === 1 ? 'Journey' : 'Journeys'} from the community
           </span>
         </div>
+        {!needle && topCreators.length > 0 && (
+          <div className="panel stack mc-bottom-24" aria-label="Top creators">
+            <span className="k">Top creators</span>
+            <span className="t2">Share a Journey, let people remix it, and watch it grow. The creators people build on most lead the way.</span>
+            <div className="row wrap">
+              {topCreators.map((c) => (
+                <Link key={c.authorId} className="row" href={`/people/${c.handle}`}>
+                  <FqAvatar url={c.avatarUrl} name={c.displayName} size="s" />
+                  <span className="stack">
+                    <span className="t1">{c.displayName}</span>
+                    <span className="t2">{creatorLine(c)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         {library.length === 0 ? (
           <div className="empty">
             <p className="why">{needle ? `No Journeys match “${query}”. Try fewer words.` : 'The library is just getting started. Build a journey and share it to be the first.'}</p>
