@@ -34,7 +34,7 @@ const spacePlan = (id: string, title: string, targetKind: SpacePlan['targetKind'
   ownerProfileId: null, createdBy: null, archivedAt: null, createdAt: '', updatedAt: '', ...extra,
 })
 const plans: SpacePlan[] = [
-  spacePlan('launch', 'Site launch', 'feature', { startOn: '2026-12-14', dueOn: '2026-12-31', status: 'at_risk' }),
+  spacePlan('launch', 'Site launch', 'feature', { startOn: '2026-12-14', dueOn: '2026-12-31', status: 'deferred' }),
   spacePlan('retreat', 'Spring retreat', 'event', { startOn: '2026-12-02', dueOn: '2027-01-10', ownerProfileId: 'ana' }),
   spacePlan('late', 'Grant report', 'general', { dueOn: '2026-10-15' }),
   spacePlan('roof', 'Fix the roof', 'maintenance'),
@@ -91,8 +91,8 @@ describe('the Timeline view', () => {
     draw()
     expect(rowNames()).toEqual([
       'Grant report, due Thu, Oct 15, Overdue',
-      'Spring retreat, due Sun, Jan 10, On track',
-      'Site launch, due Thu, Dec 31, At risk',
+      'Spring retreat, due Sun, Jan 10, Active',
+      'Site launch, due Thu, Dec 31, Deferred',
     ])
     const late = host.querySelector('ul[aria-label="Projects on the timeline"] button[data-overdue]')!
     expect(late.textContent).toContain('Overdue')
@@ -117,7 +117,7 @@ describe('the Timeline view', () => {
   it('keeps only the kind the chip names', () => {
     nav.search = 'view=timeline&kind=features'
     draw()
-    expect(rowNames()).toEqual(['Site launch, due Thu, Dec 31, At risk'])
+    expect(rowNames()).toEqual(['Site launch, due Thu, Dec 31, Deferred'])
     expect(host.querySelector('section[aria-label="No dates yet"]')).toBeNull()
   })
 

@@ -3,8 +3,6 @@ import { it, expect, vi, beforeEach } from 'vitest'
 const state = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, errors: new Set<string>() }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from }) }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from }) }))
-vi.mock('@/lib/platform-flags', () => ({ demoModeEnabled: async () => false }))
-vi.mock('@/lib/demo-preference', () => ({ viewerHidesDemo: async () => true }))
 
 /** In-memory executor applies real provider predicates, so private rows compete in the same
  * query window as public matches rather than being hand-removed from mock responses. */
@@ -52,13 +50,13 @@ it('discovers network Spaces without leaking independent, inactive or root Space
   state.tables.spaces = [base, { ...base, id: 'off-network', network_connected: false }, { ...base, id: 'private', visibility: 'private' }, { ...base, id: 'root', type: 'root' }, { ...base, id: 'inactive', status: 'inactive' }]
   expect((await searchSpaces('group')).rows.map((r) => r.id)).toEqual(['public'])
 })
-it('finds public practices and excludes private, demo and merged records', async () => {
-  const base = { id: 'public', title: 'Morning Movement', is_public: true, is_demo: false }
-  state.tables.practices = [base, { ...base, id: 'private', is_public: false }, { ...base, id: 'demo', is_demo: true }, { ...base, id: 'merged', merged_into: 'public' }]
+it('finds public practices and excludes private and merged records', async () => {
+  const base = { id: 'public', title: 'Morning Movement', is_public: true }
+  state.tables.practices = [base, { ...base, id: 'private', is_public: false }, { ...base, id: 'merged', merged_into: 'public' }]
   expect((await searchPractices('movement morning')).rows.map((r) => r.id)).toEqual(['public'])
 })
 it('does not advertise unlisted circles', async () => {
-  state.tables.circles = [{ id: 'public', name: 'The Group', status: 'active', unlisted: false, is_demo: false }, { id: 'private', name: 'The Group', status: 'active', unlisted: true, is_demo: false }]
+  state.tables.circles = [{ id: 'public', name: 'The Group', status: 'active', unlisted: false }, { id: 'private', name: 'The Group', status: 'active', unlisted: true }]
   expect((await searchCircles('Group')).rows.map((r) => r.id)).toEqual(['public'])
 })
 it('does not report a broken provider as an empty result', async () => {

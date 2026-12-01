@@ -152,3 +152,15 @@ describe('runOwnerBriefs', () => {
     expect(enqueueEmail).not.toHaveBeenCalled()
   })
 })
+
+describe('todayUrlFor (owner brief button)', () => {
+  it('sends a Space owner to their own People & Messages, never the staff-only CRM page', async () => {
+    const { todayUrlFor, briefHtml, briefText } = await import('./owner-brief')
+    expect(todayUrlFor('north-light')).toMatch(/\/spaces\/north-light\/crm$/)
+    expect(todayUrlFor(null)).toMatch(/\/admin\/crm\/intelligence$/)
+    const url = todayUrlFor('north-light')
+    expect(briefHtml('Morning.', [], 0, url)).toContain(url)
+    expect(briefText('Morning.', [], 0, url)).toContain(url)
+    expect(briefHtml('Morning.', [], 0, url)).not.toContain('/admin/crm/intelligence')
+  })
+})

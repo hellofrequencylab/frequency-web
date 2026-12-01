@@ -33,7 +33,6 @@ import { getConnectStatus, payoutsLive } from '@/lib/billing/connect'
 import { recordTipFromSessionId } from '@/lib/billing/tips'
 import { profileCanTakeTips } from '@/lib/pricing/paying-accounts'
 import { EditableIdentity } from './editable-identity'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { SupporterBadge } from '@/components/supporter-badge'
 import { VeraProfile } from '@/components/people/vera-profile'
 import { getMemberSignature } from '@/lib/frequency-signature-data'
@@ -117,7 +116,6 @@ export default async function ProfilePage({
       profile_border,
       profile_flair,
       custom_title,
-      is_demo,
       is_system,
       vcard,
       header_image_url,
@@ -165,7 +163,6 @@ export default async function ProfilePage({
   const isOwner = !!user && profile.auth_user_id === user.id
 
   const role = (profile.community_role ?? 'member') as CommunityRole
-  const isDemo = (profile as { is_demo?: boolean }).is_demo ?? false
   const initials = getInitials(profile.display_name)
   // The equipped cosmetics (LIVE-013). Read off the same single profile read as everything else
   // in the band; each renderer no-ops on null or on a value the registry cannot paint, so a
@@ -442,7 +439,6 @@ export default async function ProfilePage({
       {cosmetics}
       <FoundingBadge founding={profile.is_founding_member} />
       {isSupporter && <SupporterBadge />}
-      {isDemo && <DemoBadge />}
     </>
   )
   const fqActions = isOwner ? (
@@ -592,7 +588,7 @@ export default async function ProfilePage({
         cover={{ image: fqHero.coverImage, ownBanner: !!headerImageUrl, editHref: isOwner ? '/settings/profile#header-image' : null, focus: fqHero.coverFocus, overlay: readProfileOverlayStyle((profile as { meta?: unknown }).meta), overlayColor: readProfileOverlayColor((profile as { meta?: unknown }).meta) }}
         avatar={
           <CosmeticBorder value={equippedBorder}>
-            <ProfilePhoto src={profile.avatar_url} initials={initials} name={profile.display_name} focus={readProfileAvatarFocusWithFallback(profile.meta, profile.avatar_url)} dimmed={isDemo} />
+            <ProfilePhoto src={profile.avatar_url} initials={initials} name={profile.display_name} focus={readProfileAvatarFocusWithFallback(profile.meta, profile.avatar_url)} />
           </CosmeticBorder>
         }
         metaLine={metaLine}

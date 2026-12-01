@@ -18,14 +18,13 @@ import type { SpacePlan } from '@/lib/calendar/plans'
 // Phone first: the label column stays put and only the weeks scroll sideways, inside this box, so the page
 // itself never scrolls sideways.
 
-const STATUS_TONE: Record<ProjectStatus, BadgeTone> = { on_track: 'success', at_risk: 'warning', blocked: 'danger', done: 'neutral' }
+const STATUS_TONE: Record<ProjectStatus, BadgeTone> = { active: 'success', deferred: 'warning', done: 'neutral' }
 
 /** The bar's fill by status. Overdue wins; Done steps back. Tokens only. */
 function barClasses(row: TimelineRow): string {
   if (row.overdue) return 'border-danger bg-danger'
   if (row.done) return 'border-border bg-surface-elevated'
-  if (row.status === 'at_risk') return 'border-warning bg-warning-bg'
-  if (row.status === 'blocked') return 'border-danger bg-danger-bg'
+  if (row.status === 'deferred') return 'border-warning bg-warning-bg'
   return 'border-success bg-success-bg'
 }
 

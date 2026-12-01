@@ -45,7 +45,6 @@ function toEventRow(e: SpaceEventsViewItem): EventRow {
     starts_at: e.startsAt,
     ends_at: e.endsAt ?? null,
     is_cancelled: e.isCancelled,
-    is_demo: e.isDemo === true,
     scope_id: '',
     scope_type: 'space',
     category: null,

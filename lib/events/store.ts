@@ -57,7 +57,6 @@ export interface SpaceEvent {
   region?: string | null
   venue_name?: string | null
   attendance_mode?: string | null
-  is_demo?: boolean | null
   /** The Space that HOSTS this event (ADR-819), which is a different question from `space_id`
    *  (where it sits on a calendar): its OWNER is the payee, so any reader answering "will this
    *  money land?" must key on this rather than on `host_id`. */
@@ -72,7 +71,7 @@ export interface SpaceEvent {
 // `recurrence_rule` rides beside them (LIVE-905): a Space website expands a live anchor across the whole
 // year it draws, and without the rule a fortnightly series would expand weekly.
 const COLS =
-  `id, slug, title, description, starts_at, ends_at, host_id, host_space_id, scope_id, scope_type, is_cancelled, space_id, time_zone, status, location, plan_id, capacity, price_cents, join_mode, hide_address, city, region, venue_name, attendance_mode, is_demo, recurrence_rule, ${SERIES_COLUMNS}`
+  `id, slug, title, description, starts_at, ends_at, host_id, host_space_id, scope_id, scope_type, is_cancelled, space_id, time_zone, status, location, plan_id, capacity, price_cents, join_mode, hide_address, city, region, venue_name, attendance_mode, recurrence_rule, ${SERIES_COLUMNS}`
 
 /** An event row for the per-space CALENDAR (Events EC2): the fields the month grid + popup need. */
 export interface SpaceCalendarEvent {
@@ -99,24 +98,22 @@ type PublicCalendarEvent = SpaceCalendarEvent & {
   parent_event_id: string | null
 }
 
-/** A calendar event row with the gate columns (status/visibility/removed_at/is_demo) alongside the
+/** A calendar event row with the gate columns (status/visibility/removed_at) alongside the
  *  display fields. */
 export type SpaceCalendarEventRow = SpaceCalendarEvent & {
   status?: string | null
   visibility?: string | null
   removed_at?: string | null
-  is_demo?: boolean | null
 }
 
 /** The PER-SPACE on-page paint gate (LIVE-414): published + public/unlisted + not staff-removed +
- *  not demo + starting on/after `fromDay`. Cancelled is allowed so the grid can show it as footer
+ *  starting on/after `fromDay`. Cancelled is allowed so the grid can show it as footer
  *  text. The subscribed `.ics` still uses `passesCalendarGate`. Pure + unit-tested. */
 export function passesCalendarPaintGate(e: SpaceCalendarEventRow, fromDayIso: string): boolean {
   return (
     (e.status ?? 'published') === 'published' &&
     (e.visibility === 'public' || e.visibility === 'unlisted') &&
     !e.removed_at &&
-    e.is_demo !== true &&
     startsOnOrAfter(e.starts_at, fromDayIso)
   )
 }
@@ -127,7 +124,7 @@ export function passesCalendarPaintGate(e: SpaceCalendarEventRow, fromDayIso: st
  *  store readers and the shared-event UNION apply the identical gate on each event's OWN row.
  *  Pure + unit-tested.
  *
- *  removed_at and is_demo were ADDED 2026-07-29: removeEvent also sets is_cancelled today, so the
+ *  removed_at was ADDED 2026-07-29: removeEvent also sets is_cancelled today, so the
  *  hole was masked in practice — but that is one function's courtesy, not a contract, and this feed
  *  is handed to anonymous .ics subscribers. Same defence-in-depth call as ADR-899/903 made for the
  *  discover RPCs. */
@@ -338,9 +335,9 @@ export async function listSpaceCalendarEvents(
       const rows: SharedCalendarEventRow[] = []
       const groups = axis === 'shared' ? Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) => ids.slice(i * 200, i * 200 + 200)) : [[]]
       for (const group of groups) for (let offset = 0; ; offset += 500) {
-        let query = admin.from('events').select(`${CALENDAR_COLS}, status, visibility, removed_at, is_demo, space_id`)
+        let query = admin.from('events').select(`${CALENDAR_COLS}, status, visibility, removed_at, space_id`)
           .eq('status', 'published').in('visibility', ['public', 'unlisted']).is('removed_at', null)
-          .eq('is_demo', false).gte('starts_at', fromDayIso).order('starts_at', { ascending: true })
+          .gte('starts_at', fromDayIso).order('starts_at', { ascending: true })
         query = axis === 'owned' ? query.eq('space_id', sid) : axis === 'hosted' ? query.eq('host_space_id', sid) : query.in('id', group)
         if (opts.exhaustive) query = query.lt('starts_at', `${toDay}T00:00:00Z`).order('id').range(offset, offset + 499)
         else query = query.limit(limit)
@@ -405,7 +402,6 @@ export async function spaceHasPublicUpcomingEvents(spaceId: string | null | unde
       .eq('is_cancelled', false)
       .in('visibility', ['public', 'unlisted'])
       .is('removed_at', null)
-      .eq('is_demo', false)
       .gte('starts_at', fromDayIso)
       .limit(1)
     if (!error && Array.isArray(owned) && owned.length > 0) return true
@@ -435,7 +431,6 @@ export async function spaceHasPublicUpcomingEvents(spaceId: string | null | unde
       .eq('is_cancelled', false)
       .in('visibility', ['public', 'unlisted'])
       .is('removed_at', null)
-      .eq('is_demo', false)
       .gte('starts_at', fromDayIso)
     if (cErr || !Array.isArray(candidates) || candidates.length === 0) return false
     const rows = candidates as Array<{ id: string; space_id?: string | null }>
@@ -491,7 +486,7 @@ export async function listSeriesAnchors(ids: string[]): Promise<RepeatAnchorRow[
       .from('events')
       // `recurrence_rule` rides along (ADR-1299): the strip's chips and its computed future dates
       // both come from the anchor, and without it a fortnightly series would chip every week.
-      .select('id, starts_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled, status, visibility, removed_at, is_demo')
+      .select('id, starts_at, recurrence_type, recurrence_until, recurrence_rule, is_cancelled, status, visibility, removed_at')
       .in('id', want)
       .is('parent_event_id', null)
       .eq('is_cancelled', false)
@@ -509,7 +504,6 @@ export async function listSeriesAnchors(ids: string[]): Promise<RepeatAnchorRow[
       status: r.status,
       visibility: r.visibility,
       removed_at: r.removed_at,
-      is_demo: r.is_demo,
     }))
     return anchors.filter(seriesAnchorIsLive)
   } catch {
