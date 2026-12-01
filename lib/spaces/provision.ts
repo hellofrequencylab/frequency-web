@@ -24,6 +24,7 @@
 // `spaces` is not in the generated DB types yet, so the insert/uniqueness read reach the table
 // through the untyped admin client (ADR-246), exactly like lib/spaces/membership.ts.
 
+import { HOSTS_BETA_TAG, opensInHostsBeta } from '@/lib/core/launch-dates'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -317,6 +318,13 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
     { id: spaceId, name, slug, type, mode_variant: modeVariant ?? null, owner_profile_id: profileId, created_at: new Date().toISOString() },
     0,
   ).catch(() => {})
+
+  // THE HOSTS BETA (owner 2026-12-01): a Space opened while the Hosts Beta is open tags its owner. Best-effort and
+  // logged; a failed tag never blocks the Space.
+  if (opensInHostsBeta(new Date())) {
+    const { assignTag } = await import('@/lib/traits/tags')
+    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Hosts Beta owner'))
+  }
 
   // Seat the owner as a Space admin (an explicit membership row, alongside owner_profile_id).
   await addSpaceMember({ spaceId, profileId, role: 'admin', status: 'active' })
