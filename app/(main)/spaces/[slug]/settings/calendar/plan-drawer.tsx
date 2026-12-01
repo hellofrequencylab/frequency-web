@@ -33,6 +33,7 @@ import {
   acceptVeraChecklist,
   addPlanTodo,
   archiveSpacePlan,
+  deleteSpacePlan,
   attachEventToPlan,
   listPlanLinkableEvents,
   listPlanTodos,
@@ -58,6 +59,7 @@ import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
 import { ProjectDealSection } from './project-deal-section'
 import { ProjectScheduleFields } from './project-schedule-fields'
+import { askDeleteProject } from './project-delete-confirm'
 import { useThreadLive } from '@/components/threads/use-thread-live'
 import { threadTopic } from '@/lib/threads/subjects'
 import { markThreadRead } from '@/lib/threads/actions'
@@ -81,6 +83,7 @@ export function PlanDrawer({
   readOnly = false,
   sharedFrom = null,
   heldDates = [],
+  hasDeal = false,
 }: {
   slug: string
   plan: SpacePlan | null
@@ -99,6 +102,8 @@ export function PlanDrawer({
   /** The candidate dates of a Pencil, A, B, C (SCAN-1404): the host knows them from the calendar it
    *  already read, so the drawer offers "Keep this date" without a read of its own. */
   heldDates?: readonly PlanHeldDate[]
+  /** The project carries a deal: Delete then asks whether the deal goes too. */
+  hasDeal?: boolean
 }) {
   const [pending, start] = useTransition()
   // The manifest fields' values, keyed by manifest path, and the one repeat's rows. Both are built
@@ -481,13 +486,28 @@ export function PlanDrawer({
     if (!plan) return
     if (
       !window.confirm(
-        'Archive this project? Its penciled dates go with it. A date that already became an event keeps the event. There is no restore button yet, so if you change your mind, ask us and we can bring it back.',
+        'Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.',
       )
     )
       return
     setError(null)
     start(async () => {
       const res = await archiveSpacePlan(slug, plan.id)
+      if (isError(res)) setError(res.error)
+      else {
+        onArchived?.(plan.id)
+        onClose()
+      }
+    })
+  }
+
+  function remove() {
+    if (!plan) return
+    const asked = askDeleteProject(hasDeal)
+    if (!asked) return
+    setError(null)
+    start(async () => {
+      const res = await deleteSpacePlan(slug, plan.id, asked.withDeal)
       if (isError(res)) setError(res.error)
       else {
         onArchived?.(plan.id)
@@ -1058,9 +1078,16 @@ export function PlanDrawer({
           {/* The way out for a Plan started by mistake (HYG-120). Reversible in SQL, not yet in the
               UI, and the confirm says so rather than promising a restore button that does not exist. */}
           {!readOnly && (
-            <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
-              Archive project
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {!plan?.archivedAt && (
+                <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
+                  Archive project
+                </Button>
+              )}
+              <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={remove}>
+                Delete forever
+              </Button>
+            </div>
           )}
           <div className="flex gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={pending}>

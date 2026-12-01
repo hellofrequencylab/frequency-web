@@ -21,6 +21,7 @@ import {
 import { planStageTransition, type WorkflowStage } from '@/lib/calendar/workflow-board'
 import {
   archiveSpacePlanRows,
+  deleteSpacePlanRows,
   getPlanAnchorDayKey,
   getSpacePlan,
   insertPlaybook,
@@ -76,6 +77,8 @@ import { availabilityWindow, busyDayKeysFor } from '@/lib/calendar/availability'
 import { EVENT_MANIFEST } from '@/lib/studio/entities/event'
 import { buildVeraProposal } from '@/lib/calendar/vera-plan'
 import { createClient } from '@/lib/supabase/server'
+import { dealIdsByPlan } from '@/lib/crm/client-plan'
+import { deleteSpaceDeal } from '@/lib/crm/space-deal-writes'
 import { listPlanEventIds, setEventPlan } from '@/lib/events/plan-link'
 import { loadPlanAttendance } from '@/lib/events/event-stats'
 import { listPlanLinkableEventRows, listSpaceEventSpans } from '@/lib/calendar/admin-calendar'
@@ -235,7 +238,7 @@ export async function transitionPlanStage(
     actorProfileId: editor.profileId,
     actorSpaceId: editor.spaceId,
     kind: 'stage',
-    summary: stage === 'cancelled' ? 'Marked the Plan Cancelled.' : `Moved the Plan to ${planStageTransition(stage)?.label ?? stage}.`,
+    summary: stage === 'cancelled' ? 'Moved the project to Deferred.' : `Moved the Plan to ${planStageTransition(stage)?.label ?? stage}.`,
   })
   revalidate(slug)
   return ok()
@@ -302,6 +305,28 @@ export async function archiveSpacePlan(slug: string, planId: string): Promise<Ac
   const res = await archiveSpacePlanRows(editor.spaceId, planId)
   if ('error' in res) return fail(res.error)
   await recordPlanActivity({ planId, actorProfileId: editor.profileId, actorSpaceId: editor.spaceId, kind: 'field', summary: 'Archived the Plan.' })
+  revalidate(slug)
+  return ok()
+}
+
+/**
+ * Delete a project for good (owner 2026-12-01: "just delete a mutafucka and make it go away forever").
+ * Works on an open or a Deferred (archived) project alike. With `withDeal`, the deal the project carries
+ * is deleted from the pipeline too, through the Space deal gate; otherwise the deal stays and waits on
+ * the board as a deal with no project.
+ */
+export async function deleteSpacePlan(slug: string, planId: string, withDeal = false): Promise<ActionResult<void>> {
+  const editor = await editorPlan(slug, planId)
+  if ('error' in editor) return fail(editor.error)
+  const dealId = withDeal === true ? ((await dealIdsByPlan(editor.spaceId, { includeArchived: true }))[planId] ?? null) : null
+  const res = await deleteSpacePlanRows(editor.spaceId, planId)
+  if ('error' in res) return fail(res.error)
+  if (dealId) {
+    const gone = await deleteSpaceDeal(slug, dealId)
+    revalidate(slug)
+    if (isError(gone)) return fail('The project is deleted. Its deal is still in the pipeline: ' + gone.error)
+    return ok()
+  }
   revalidate(slug)
   return ok()
 }
