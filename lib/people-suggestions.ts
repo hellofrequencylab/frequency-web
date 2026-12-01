@@ -13,7 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 //   • anyone with ANY friendship row involving the viewer (pending either way,
 //     accepted, …) — they're already connected or already in motion
 //   • blocked pairs in either direction (blocked_users, ADR-036)
-//   • demo (`is_demo`), system (`is_system`) and inactive profiles
+//   • system (`is_system`) and inactive profiles
 //   • members who opted out of discovery — ghost_mode on, or discoverable_by
 //     outside ('community','connections'): the same tiers the near_misses RPC
 //     honours (ADR-186)
@@ -150,7 +150,6 @@ export async function getPeopleSuggestions(
     .in('id', candidateIds)
     .eq('is_active', true)
     .eq('is_system', false)
-    .eq('is_demo', false)
     .eq('ghost_mode', false)
     .in('discoverable_by', ['community', 'connections'])
 

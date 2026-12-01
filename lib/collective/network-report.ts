@@ -24,7 +24,7 @@ export async function readCollectiveNetworkReport(parentId: string, callerProfil
       const active = new Set<string>()
       for (let start = 0; start < profiles.length; start += 100) {
         const { data: real, error } = await createAdminClient().from('profiles').select('id')
-          .in('id', profiles.slice(start, start + 100)).eq('is_active', true).eq('is_demo', false).eq('is_system', false).limit(100)
+          .in('id', profiles.slice(start, start + 100)).eq('is_active', true).eq('is_system', false).limit(100)
         if (error || !real) throw new Error('report member profiles unreadable')
         for (const profile of real) active.add(profile.id)
       }
@@ -33,7 +33,7 @@ export async function readCollectiveNetworkReport(parentId: string, callerProfil
     events: async ids => {
       const joined = ids.join(',')
       const { data } = await completeEarningsRead(createAdminClient().from('events').select('id, space_id, host_space_id')
-        .or(`host_space_id.in.(${joined}),and(host_space_id.is.null,space_id.in.(${joined}))`).is('removed_at', null).eq('is_demo', false))
+        .or(`host_space_id.in.(${joined}),and(host_space_id.is.null,space_id.in.(${joined}))`).is('removed_at', null))
       return data as { id: string; space_id: string | null; host_space_id: string | null }[]
     },
     earnings: id => spaceEarningsSummary(id, undefined, true),

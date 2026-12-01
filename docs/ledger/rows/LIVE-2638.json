@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2638",
+  "title": "Actions, digests, discovery and analytics stop reading the demo column",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/channels/programs.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. Third of the demo removal rows (LIVE-2636 Demo Studio and cron, LIVE-2637 menu switch and Circle claim).\n\nBEFORE. 28 server readers outside the feed, events and directory paths filtered is_demo or refused demo profiles: the Chapter and Circle builder actions, Program blueprints, connections, the Crew store, the Dispatch audience, the FlowWeb outcome webhook, llms.txt and series SEO, Vera's read tools and onboarding, the standing report, the rail panels, analytics outcomes, device tag targets, the digest, the Collective network report, DM notices, region metrics, people suggestions, Space discovery and invites, campaigns, trait segments, This Week and the site flag toggles.\n\nFIX. Each read drops the is_demo filter, select column or refusal; a missing profile still refuses. Production holds no demo rows on these tables (2026-12-01), so nothing a member sees changes. Pins updated with the change (owner rule 2026-12-01): the Dispatch audience probe (SCAN-1047) drops its demo fixture row; the Collective report check (LIVE-766) drops the is_demo arm; programs, channel actions and DM notice tests drop their demo cases.\n\nNEXT. LIVE-2639 (events, circles, map, directory, search), LIVE-2640 (practices, listings, feed, cookie, demo_mode, DemoBadge), LIVE-2641 (the SQL).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2638-demo-reads-gone.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

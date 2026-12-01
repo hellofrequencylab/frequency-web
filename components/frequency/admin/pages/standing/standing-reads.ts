@@ -59,7 +59,7 @@ function toRow(p: ProfileRow, zaps: number | null): StandingRow {
 
 /** The people a Standing board may count: active, not a system account, not a demo profile. */
 function counted() {
-  return createAdminClient().from('profiles').select(COLS).eq('is_active', true).eq('is_system', false).eq('is_demo', false)
+  return createAdminClient().from('profiles').select(COLS).eq('is_active', true).eq('is_system', false)
 }
 
 /** The top `want` members by `column` (descending, above zero) who have not opted out of the board. */
@@ -97,7 +97,6 @@ export async function loadStandingReads(): Promise<StandingReads> {
           .select('id', { count: 'exact', head: true })
           .eq('is_active', true)
           .eq('is_system', false)
-          .eq('is_demo', false)
           .gt('current_streak', 0)
         if (error) throw error
         return count ?? 0

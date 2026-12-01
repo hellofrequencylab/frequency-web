@@ -176,7 +176,7 @@ async function readJourneyOutcomes(db: AdminDb): Promise<QuestOutcome[]> {
 export async function getOutcomeReport(db: AdminDb = createAdminClient()): Promise<OutcomeReport> {
   const [chRes, circlesRes, quests] = await Promise.all([
     db.rpc('challenge_outcomes'),
-    db.from('circles').select('name, member_count, member_cap, status, is_demo').eq('is_demo', false),
+    db.from('circles').select('name, member_count, member_cap, status'),
     readJourneyOutcomes(db),
   ])
 
