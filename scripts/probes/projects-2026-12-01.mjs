@@ -40,7 +40,7 @@ const PROBES = {
   },
   // Delete forever, Deferred instead of Cancelled, and a put-away deal never comes back as a new project
   // (owner 2026-12-01 22:55Z: "just delete a mutafucka and make it go away forever... Call it Deferred").
-  'LIVE-2651': () => {
+  'LIVE-2665': () => {
     const f = []
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
     const drawer = code(`${SETTINGS}/calendar/plan-drawer.tsx`)
