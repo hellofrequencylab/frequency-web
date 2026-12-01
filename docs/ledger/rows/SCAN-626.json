@@ -1,0 +1,13 @@
+{
+  "id": "SCAN-626",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');process.exit(fs.existsSync('app/(main)/circles/[slug]/claim-actions.ts')||fs.existsSync('components/circles/claim-circle.tsx')?1:0)\"",
+      "note": "Retired with demo content: the demo Circle claim and its undo stack were deleted, so the probe now fails if the claim action or its card comes back. Rewritten 2026-12-01 (LIVE-2636): the owner removed demo content and approved rewriting its pins (decision card, 20:18Z)."
+    }
+  },
+  "append": {
+    "detail": "\n\nUPDATE 2026-12-01 (LIVE-2636): the owner removed demo content, which deletes the demo Circle claim this row made undoable. The probe now pins that it stays gone."
+  }
+}

@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-12-01.** Demo content is being removed from Frequency (owner ruling). Demo Studio, the generator and the demo-decay cron are gone (LIVE-2636), and the account menu switch and the demo Circle claim (LIVE-2637); the, the `is_demo` reads and the columns follow. Status lives in [`docs/BUILD-BACKLOG.json`](BUILD-BACKLOG.json). This page is history.
+
 # Demo content system
 
 **What it is:** a self-contained, self-cleaning layer of seeded "Beta demo" content
