@@ -35,9 +35,9 @@ const SLUG = 'business-of-community'
 const JOURNEY_SLUG = 'the-business-of-community-101'
 const PATH = '/courses/business-of-community'
 const COURSE_NAME = 'The Business of Community 101'
-const TITLE = 'The Business of Community 101: free core training'
+const TITLE = 'The Business of Community 101: live core training'
 const DESCRIPTION =
-  'Frequency’s free four-week live workshop for anyone who gathers people. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.'
+  'Frequency’s four-week live workshop for anyone who gathers people, $398 or included with a Founding Year. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.'
 const IMAGE = '/brand/frequency/photos/boc-circle-dusk.jpg'
 const PUBLISHED = '2026-11-17'
 
@@ -78,7 +78,7 @@ export default async function BusinessOfCommunityPage() {
                 description: DESCRIPTION,
                 path: PATH,
                 image: IMAGE,
-                free: true,
+                free: false,
                 schedule: { duration: 'PT1H30M', repeatFrequency: 'Weekly', repeatCount: 4 },
               }),
         ]}

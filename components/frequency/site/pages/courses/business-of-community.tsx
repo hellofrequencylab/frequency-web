@@ -6,8 +6,8 @@
 //
 // Photos are Frequency's own gatherings (owner upload 2026-11-18), served through next/image (photoImg).
 // The week titles are the workshop's own names (owner 2026-11-18): The Engine, The Container, The
-// Gathering, The Exchange, each with its meeting under it. Every "Save your seat" opens the Week 1 event,
-// where the RSVP lives (owner 2026-11-17: the button went to the calendar, not the event).
+// Gathering, The Exchange, each with its meeting under it. Every "Book a call to join" opens the 15-minute creator call
+// (owner 2026-12-01: $398, sold by call until the house Space can take payments). It used to open the free Week 1 event.
 //
 // The questions are BOC_FAQ (lib/page-editor/templates/business-of-community.ts), the same list the
 // editor template carries, and they emit FAQPage JSON-LD here. Course and Breadcrumb come from the route.
@@ -21,10 +21,11 @@ import { CourseLeadForm } from './course-lead-form'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
+import { BOC_PRICE, BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
+import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
 import type { RunCopy } from '@/lib/courses/run-copy'
 
-const EVENT = '/events/business-of-community-pilot-session-1'
 const BUSINESS_HOURS = '/circles/business-hours'
 const JOURNEY_SLUG = 'the-business-of-community-101'
 const CERTIFY = `/courses/${JOURNEY_SLUG}/certify`
@@ -207,10 +208,10 @@ function Head({ label, title, children }: { label: string; title: ReactNode; chi
 
 function SaveSeat() {
   return (
-    <Link className="btn fq-iri-btn" href={EVENT}>
-      Save your seat
+    <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
+      Book a call to join
       <Arrow />
-    </Link>
+    </a>
   )
 }
 
@@ -232,13 +233,13 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
             </nav>
             <span className="boc-pill">
               <i aria-hidden="true" />
-              Free launch workshop · {run.starts}
+              Live workshop · {run.starts}
             </span>
             <h1 className="boc-h1">
               The Business of <em className="boc-s fq-iri-text">Community</em>
             </h1>
             <p className="boc-lede">
-              A free four-week live workshop for people who run communities of any kind. Learn the four meetings that keep
+              A four-week live workshop for people who run communities of any kind. Learn the four meetings that keep
               people coming back, keep the work off one person, and make the numbers add up.
             </p>
             <div className="ctas">
@@ -255,7 +256,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <img {...photoImg(p('guide-feargal'), '44px')} alt="Feargal Walsh" />
               </span>
               <p>
-                Led by <b>Daniel Tyack</b> and <b>Feargal Walsh</b>. Hosted by <b>Frequency</b>. Free for anyone, on Zoom.
+                Led by <b>Daniel Tyack</b> and <b>Feargal Walsh</b>. Hosted by <b>Frequency</b>. On Zoom. {BOC_PRICE_LINE}
               </p>
             </div>
           </div>
@@ -270,7 +271,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
             <div className="boc-run fq-panel">
               <div className="boc-run-t">
                 <b>{run.title}</b>
-                <span className="boc-chip boc-chip-g">Free</span>
+                <span className="boc-chip boc-chip-g">{BOC_PRICE}</span>
               </div>
               <div className="boc-dates">
                 {WEEKS.map((w, i) => (
@@ -482,14 +483,14 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               </>
             }
           >
-            The workshop is free for anyone and runs several times a year. Business Hours is the weekly Circle for Spaces on the
+            The workshop is {BOC_PRICE_LINE.replace(/\.$/, '')} and runs several times a year. Business Hours is the weekly Circle for Spaces on the
             Business plan.
           </Head>
           <div className="boc-ways">
             <article className="boc-way">
               <figure className="boc-way-ph">
                 <Img shot={{ src: p('beach-yoga'), alt: 'A yoga class in tree pose on the beach' }} sizes="(max-width: 980px) 90vw, 46vw" />
-                <span className="boc-chip boc-chip-g">Free</span>
+                <span className="boc-chip boc-chip-g">{BOC_PRICE}</span>
               </figure>
               <div className="boc-way-b">
                 <span className="boc-k">Live on Zoom · Runs several times a year</span>
@@ -590,7 +591,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
             </article>
           </div>
           <p className="boc-m boc-center">
-            Hosted by Frequency, a community collective for people who gather others. The workshop is part of Frequency’s free
+            Hosted by Frequency, a community collective for people who gather others. The workshop is part of Frequency’s
             core training.
           </p>
         </div>
@@ -675,7 +676,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
           <Img shot={{ src: p('group-hug'), alt: '' }} sizes="100vw" />
         </div>
         <div className="wrap boc-close-in">
-          <span className="boc-k">Free · Four weeks · {run.starts}</span>
+          <span className="boc-k">{BOC_PRICE} · Four weeks · {run.starts}</span>
           <h2 className="boc-h2 boc-close-h">
             Build a community people come <em className="boc-s">back</em> to.
           </h2>

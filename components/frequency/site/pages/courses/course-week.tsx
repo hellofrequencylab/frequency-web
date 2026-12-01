@@ -11,6 +11,11 @@ import { runLabel } from '@/lib/courses/run-format'
 import type { CourseView } from './course'
 import { ActionPanel, DetailBody, DirHero, DirPage, Fact, photo } from '../discover/dir-parts'
 import { CourseLeadForm } from './course-lead-form'
+import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
+
+/** The Business of Community is sold by a 15-minute call (owner 2026-12-01), so its Week 1 page books the call. */
+const BOC_SLUG = 'the-business-of-community-101'
 
 const KIND: Record<string, string> = {
   reading: 'Read',
@@ -25,7 +30,10 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
   const run = runLabel(v.sessions)
   const first = v.sessions[0]
   const minutes = part.steps.reduce((n, s) => n + (s.minutes ?? 0), 0)
-  const primary = first
+  const paidByCall = v.slug === BOC_SLUG
+  const primary = paidByCall
+    ? { href: CREATOR_CALL_URL, label: 'Book a call to join' }
+    : first
     ? { href: `/events/${first.slug}`, label: 'Save your seat' }
     : { href: v.startHref, label: 'Start the course free' }
   return (
@@ -70,7 +78,9 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
           <>
             <ActionPanel title={first ? 'Join the next Run' : 'Keep going'}>
               <p>
-                {first
+                {paidByCall
+                  ? `${run}, live on Zoom. ${BOC_PRICE_LINE} Book a 15-minute call and we will get you in.`
+                  : first
                   ? `${run}, live on Zoom. Free. Save your seat once and you’re in for every session.`
                   : 'The rest of the course is free on Frequency. Make an account and pick up where this leaves off.'}
               </p>
