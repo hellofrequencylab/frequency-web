@@ -14,7 +14,7 @@ status: published
 
 Most gatherings start as a maybe. Plans give your team a place to hold the date, keep notes and to-dos, and decide together before anything shows up for the public.
 
-Where to find it: open your Space, then **Manage**, then **Content & Programs**, then **Calendar**.
+Where to find it: open your Space, then **Manage**, then **Content**, then **Calendar**.
 
 ## Learn the three stages
 
