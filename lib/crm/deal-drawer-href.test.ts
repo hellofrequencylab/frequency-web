@@ -8,7 +8,8 @@ describe('dealDrawerHref (SCAN-1412)', () => {
     expect(href).toBe('/spaces/meld/settings/plans?kind=deals&deal=d1')
     // The Projects page reads the same address back.
     const q = new URLSearchParams(href.split('?')[1])
-    expect(projectsChip(q.get('kind'))).toBe('deals')
-    expect(plansPlaceHref('meld', { kind: 'deals', deal: 'd1' })).toBe(href)
+    // Deals are a kind of project now (owner 2026-12-01): the older chip word lands on the Deals kind.
+    expect(projectsChip(q.get('kind'))).toBe('clients')
+    expect(plansPlaceHref('meld', { kind: 'clients', deal: 'd1' })).toBe('/spaces/meld/settings/plans?kind=clients&deal=d1')
   })
 })
