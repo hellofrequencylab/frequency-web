@@ -2,11 +2,34 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getBetaGrace } from '@/lib/pricing/settings'
-import { betaGraceEndsAtMs } from '@/lib/pricing/beta'
+import { betaGraceEndsAtMs, collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_AT } from '@/lib/pricing/beta'
 import { mergeProfileMeta } from '@/lib/profiles/meta'
 import { offerEndsAtMs, readOperatorOffer, type OperatorOffer } from './operator-offer'
 
 // Server half of the timed Beta offer. See ./operator-offer.ts for the rules.
+//
+// ONE DEADLINE THROUGH THE FOUNDING CLOSE (owner card 2026-12-01, LIVE-2650): until the Founding offers close
+// (COLLECTIVE_FOUNDING_ENDS_AT, the end of January 31 Pacific) the only deadline is the one everyone shares.
+// No personal clock starts, a clock that already ran out takes nothing away at checkout, and the strip
+// counts down to that shared instant. Personal clocks matter again only after it.
+
+/** The shared Founding close as an instant. */
+export const FOUNDING_CLOSE_MS = Date.parse(COLLECTIVE_FOUNDING_ENDS_AT)
+
+/** Does this owner still have a Space on the free plan? The shared countdown is for them only: an owner who
+ *  already pays (or paid the Founding Year in cash) has nothing left to decide. Fail-quiet to false. */
+async function ownsFreeSpace(profileId: string): Promise<boolean> {
+  try {
+    const { data } = await createAdminClient()
+      .from('spaces')
+      .select('plan')
+      .eq('owner_profile_id', profileId)
+      .eq('status', 'active')
+    return (data ?? []).some((s) => ((s as { plan?: string | null }).plan ?? 'free') === 'free')
+  } catch {
+    return false
+  }
+}
 
 /** When the first full-screen offer is due: the owner has a Space and either added a real thing to it
  *  (an event or a contact) or 24 hours have passed since they created it. Fail-quiet: any read error
@@ -41,6 +64,8 @@ export async function startOperatorOffer(profileId: string): Promise<OperatorOff
   const meta = (data?.meta ?? {}) as Record<string, unknown>
   const existing = readOperatorOffer(meta, Date.now())
   if (existing.status !== 'none') return existing
+  // No personal clock while the shared Founding deadline is the one that counts.
+  if (collectiveFoundingOpen()) return existing
   const startedAtMs = Date.now()
   const betaEnds = betaGraceEndsAtMs((await getBetaGrace()).until)
   const endsAtMs = offerEndsAtMs(startedAtMs, betaEnds)
@@ -53,6 +78,8 @@ export async function startOperatorOffer(profileId: string): Promise<OperatorOff
 /** True when this person's offer has run out. Checkout reads it to stop charging the Beta price. */
 export async function operatorOfferClosed(profileId: string | null | undefined): Promise<boolean> {
   if (!profileId) return false
+  // Before the Founding close an expired clock takes nothing away: everyone gets the same Founding offers.
+  if (collectiveFoundingOpen()) return false
   try {
     const { data } = await createAdminClient().from('profiles').select('meta').eq('id', profileId).maybeSingle()
     return readOperatorOffer(data?.meta, Date.now()).status === 'expired'
@@ -70,6 +97,8 @@ export async function operatorOfferClosed(profileId: string | null | undefined):
  *  the result shown is identical; a member who operates nothing pays one cheap indexed read, in
  *  parallel, whose answer is discarded. Fail-quiet like offerIsDue: it never rejects. */
 export function prefetchOfferDue(profileId: string, meta: unknown): Promise<boolean> | null {
+  // Before the Founding close the question is "does this owner still have a free Space", one indexed read.
+  if (collectiveFoundingOpen()) return ownsFreeSpace(profileId)
   const offer = readOperatorOffer(meta, Date.now())
   if (offer.status !== 'none') return null
   return offerIsDue(profileId)
@@ -83,7 +112,11 @@ export async function offerBarState(
   operatesSpaces: boolean,
   /** The early read from `prefetchOfferDue`, when the caller started one. */
   dueP?: Promise<boolean> | null,
-): Promise<{ endsAtMs: number | null; pending: boolean } | null> {
+): Promise<{ endsAtMs: number | null; pending: boolean; shared?: boolean } | null> {
+  if (collectiveFoundingOpen()) {
+    if (!operatesSpaces) return null
+    return (await (dueP ?? ownsFreeSpace(profileId))) ? { endsAtMs: FOUNDING_CLOSE_MS, pending: false, shared: true } : null
+  }
   const offer = readOperatorOffer(meta, Date.now())
   if (offer.status === 'live') return { endsAtMs: offer.endsAtMs, pending: false }
   if (offer.status === 'expired' || !operatesSpaces) return null
