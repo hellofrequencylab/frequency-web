@@ -55,4 +55,11 @@ describe('vercel-ignore-build preview queue (HYG-166)', () => {
     expect(decideQueue({ ...preview, branchHead: null, prs: null }).skip).toBe(false)
     expect(decideQueue({ ...preview, branchHead: null, prs: [{ draft: false }] }).skip).toBe(false)
   })
+
+  it('builds the long-lived staging branch without a pull request, but still skips a superseded push (HYG-257)', () => {
+    expect(decideQueue({ ...preview, ref: 'staging', prs: [] }).skip).toBe(false)
+    expect(decideQueue({ ...preview, ref: 'staging', prs: [{ draft: true }] }).skip).toBe(false)
+    expect(decideQueue({ ...preview, ref: 'staging', prs: [], branchHead: 'bbb222' }).skip).toBe(true)
+    expect(decideQueue({ ...preview, ref: 'staging-ish', prs: [] }).skip).toBe(true)
+  })
 })
