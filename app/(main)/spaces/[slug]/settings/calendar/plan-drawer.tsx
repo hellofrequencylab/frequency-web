@@ -54,6 +54,7 @@ import { actorWords, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
+import { PlanCollaborators } from './plan-collaborators'
 import { useThreadLive } from '@/components/threads/use-thread-live'
 import { threadTopic } from '@/lib/threads/subjects'
 import { markThreadRead } from '@/lib/threads/actions'
@@ -539,6 +540,8 @@ export function PlanDrawer({
           )}
           {deepSettingsHref && <Link href={deepSettingsHref} className="inline-flex text-body-sm font-semibold text-primary-strong hover:underline">Open deep settings</Link>}
         </div>
+        {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
+        <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
 
         <SegmentedControl
           label="Project sections"
