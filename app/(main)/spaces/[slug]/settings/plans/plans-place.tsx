@@ -222,7 +222,7 @@ export function PlansPlace({
 
       {view === 'templates' ? (
         <section aria-label="Templates" className="space-y-4">
-          <p className="text-body-sm text-muted">A template is a Plan starter: a title and its to-dos, ready to run again.</p>
+          <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
           <PlanTemplates
             slug={slug}
             playbooks={playbooks}
