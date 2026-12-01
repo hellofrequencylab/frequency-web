@@ -1,6 +1,6 @@
 'use server'
 
-// THE CLIENT-CALLABLE LAUNCH ACTIONS (VLS-08). The launch box calls these. A 'use server' module exports only
+// THE CLIENT-CALLABLE LAUNCH ACTIONS (VLS-08). The launch pages call these. A 'use server' module exports only
 // async functions, so the rules stay in lib/launch/state.ts and the IO in lib/launch/store.ts; this is the
 // thin seam that adds the two gates every call needs: the launch is switched on (LAUNCH_SYSTEM_ENABLED) and
 // the caller is signed in. The row's owner policy is the real authorization: every write is made under the
@@ -8,6 +8,11 @@
 //
 // What is NOT here on purpose: publishing a step. A step is done when its real thing exists (done-checks.ts),
 // so a step's own server code records it. A client cannot claim it.
+//
+// Also NOT here: the actions the members shell itself calls (the header's launch box, the right rail's photo
+// "Skip for now"). They live in ./shell-actions.ts, because this file imports the code that makes a Space and its
+// starter website, and a server action file reachable from the (main) layout is carried by every function under
+// it (HYG-245). Nothing the (main) layout renders may import this file.
 
 import { clearPlanIntent } from '@/lib/create-space/plan-intent-io'
 import { redirect } from 'next/navigation'
@@ -18,6 +23,7 @@ import type { BeatKind } from './clock'
 import { buildLaunchDraft } from './buildout-io'
 import { inFlowHref } from './destination'
 import { launchSystemEnabled } from './enabled'
+import { OFF, RETRY, SIGN_IN, mine } from './gate'
 import { recordLaunchEvent } from './events'
 import { readCarry } from './carry'
 import { clearPendingLaunch, readPendingLaunch, writePendingLaunch } from './pending-io'
@@ -29,30 +35,11 @@ import { publishReview } from './review-io'
 import { parseSpotlightAnswers } from './spotlight-step'
 import { savePersonalSpotlight } from './personal-io'
 import { publishSpotlightStep } from './spotlight-io'
-import type { LaunchSnapshot } from './state'
-import { askHideSetup, confirmHideSetup, showSetupAgain } from './setup-hidden-io'
+import { showSetupAgain } from './setup-hidden-io'
 import * as store from './store'
 import { launchStepHref } from './steps'
 
 const PERSONAL_STEP = '/launch/personal'
-const OFF = 'The launch is not open yet.'
-const SIGN_IN = 'Sign in to keep going.'
-const GONE = 'There is no launch in progress.'
-const RETRY = 'We could not save that. Try again.'
-
-async function mine(): Promise<{ profileId: string; launch: LaunchSnapshot } | { error: string }> {
-  if (!launchSystemEnabled()) return { error: OFF }
-  const profileId = await getMyProfileId()
-  if (!profileId) return { error: SIGN_IN }
-  const launch = await store.getActiveLaunch(profileId)
-  return launch ? { profileId, launch } : { error: GONE }
-}
-
-export async function setMinimizedAction(minimized: boolean): Promise<ActionResult> {
-  const who = await mine()
-  if ('error' in who) return fail(who.error)
-  return (await store.setMinimized(who.launch, minimized === true)) ? ok() : fail(RETRY)
-}
 
 /** The clock's heartbeat (start, beat, stop). The open page sends one every 15 seconds while the person is working;
  *  the server adds the time since the last one, never more than 30 seconds, and returns the active milliseconds kept. */
@@ -62,27 +49,6 @@ export async function clockBeatAction(kind: BeatKind): Promise<ActionResult<{ ac
   if ('error' in who) return fail(who.error)
   const activeMs = await recordClockBeat(who.launch.id, who.profileId, kind)
   return activeMs === null ? fail(RETRY) : ok({ activeMs })
-}
-
-/** Cancel, call one. The launch stays active until the second call carries the typed word. */
-export async function requestCancelAction(): Promise<ActionResult> {
-  const who = await mine()
-  if ('error' in who) return fail(who.error)
-  return (await store.requestCancel(who.launch)) ? ok() : fail(RETRY)
-}
-
-/** Cancel, call two: the typed word, inside the window. */
-export async function confirmCancelAction(typed: string): Promise<ActionResult> {
-  const who = await mine()
-  if ('error' in who) return fail(who.error)
-  const res = await store.confirmCancel(who.launch, typed)
-  if (res.ok) {
-    await recordLaunchEvent(who.profileId, { type: 'launch_cancelled', launchId: who.launch.id })
-    return ok()
-  }
-  if (res.reason === 'wrong_word') return fail('Type STOP to end your launch.')
-  if (res.reason === 'expired' || res.reason === 'not_requested') return fail('Ask to stop again, then type STOP.')
-  return fail(GONE)
 }
 
 /** The restart card's button (a plain form action): begin again with the stopped launch's niche and starting
@@ -217,33 +183,6 @@ export async function publishReviewFormAction(formData: FormData): Promise<void>
   if (held) await clearPendingLaunch()
   await clearPlanIntent()
   redirect(PUBLISHED_HREF)
-}
-
-/** The "Skip for now" button on a photo item. A plain form post: it remembers the skip on the launch and lands back on
- *  the one launch page, where the photo stays on the list with an easy way to add one later. Never a gate. */
-export async function skipPhotoFormAction(formData: FormData): Promise<void> {
-  if (!launchSystemEnabled()) redirect('/')
-  const profileId = await getMyProfileId()
-  if (!profileId) redirect('/sign-in')
-  const launch = await store.getActiveLaunch(profileId)
-  if (launch) await store.skipPhotoItem(launch, String(formData.get('item') ?? ''))
-  redirect('/launch')
-}
-
-/** Hiding Finish setup, call one. Nothing is hidden yet: the server stamps the ask. */
-export async function askHideSetupAction(): Promise<ActionResult> {
-  if (!launchSystemEnabled()) return fail(OFF)
-  const profileId = await getMyProfileId()
-  if (!profileId) return fail(SIGN_IN)
-  return (await askHideSetup(profileId)) ? ok() : fail(RETRY)
-}
-
-/** Hiding Finish setup, call two: only counts when call one came in the last ten minutes. */
-export async function confirmHideSetupAction(): Promise<ActionResult> {
-  if (!launchSystemEnabled()) return fail(OFF)
-  const profileId = await getMyProfileId()
-  if (!profileId) return fail(SIGN_IN)
-  return (await confirmHideSetup(profileId)) ? ok() : fail('Ask to hide it again first, then confirm.')
 }
 
 /** Bring the Finish setup reminder back. Called from Settings. */

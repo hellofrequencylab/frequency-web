@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -1276,12 +1277,12 @@ export function BlockPill({
               <div className="px-2.5 py-2">
                 <p className="mb-1.5 text-meta text-text">Remove {label(type ?? id)} for good?</p>
                 <div className="flex gap-1.5">
-                  <button type="button" onClick={onConfirmDelete} className="rounded-md bg-danger px-2 py-1 text-2xs font-semibold text-on-danger">
+                  <Button type="button" onClick={onConfirmDelete} variant="danger" size="xs">
                     Remove
-                  </button>
-                  <button type="button" onClick={onCancelDelete} className="rounded-md border border-border px-2 py-1 text-2xs font-medium text-muted">
+                  </Button>
+                  <Button type="button" onClick={onCancelDelete} variant="secondary" size="xs">
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (

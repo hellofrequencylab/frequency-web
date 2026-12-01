@@ -15,26 +15,32 @@ import { Select } from '@/components/ui/select'
 import { HealthPill, StagePill } from '@/components/calendar-suite/suite-plan-bits'
 import type { SuiteTeamMember } from '@/components/calendar-suite/suite-types'
 import { isError } from '@/lib/action-result'
-import { clientStageLabel, type SpacePlan } from '@/lib/calendar/plans'
+import { CLIENT_STAGES, clientStageLabel, type SpacePlan } from '@/lib/calendar/plans'
+import { STAGES } from '@/lib/calendar/planner/board'
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
   PLAN_KIND_FILTERS,
-  boardFor,
   filterColumns,
-  splitClientCards,
   foldPastPencils,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
   plansView,
+  projectsChip,
   type PlanKindFilter,
+  type ProjectsChip,
   type PlansCard,
   type PlansColumn,
   type PlansView,
 } from '@/lib/calendar/plans-place'
+import { formatMoney } from '@/lib/crm/pipeline-core'
+import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
+import { DealDrawer } from './deal-drawer'
 import { PlanTemplates } from '../calendar/plan-templates'
-import { saveSpacePlan } from '../calendar/plan-actions'
+import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { setProjectOwner } from '../calendar/project-deal-actions'
+import { openSpaceClientPlan } from '../../crm/deal-actions'
 
 // PLANS, THE PLACE (SCAN-1403). One page for every Plan a Space is working: a Board by stage, a compact
 // List, and the Templates that start a Plan. The view, the kind chip and the open Plan all live in the
@@ -64,15 +70,19 @@ const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number
 function useUrlState(slug: string) {
   const params = useSearchParams()
   const view = plansView(params.get('view'))
-  const kind = planKindFilter(params.get('kind'))
+  const chip = projectsChip(params.get('kind'))
   const planId = params.get('plan')
-  const go = (next: { view?: PlansView; kind?: PlanKindFilter; plan?: string | null }, push = false) => {
-    const href = plansPlaceHref(slug, { view, kind, plan: planId, ...next })
-    // An opened Plan marks its entry, so closing it can step back off that entry (see closePlan).
-    if (push) window.history.pushState({ fqPlan: next.plan ?? null }, '', href)
-    else window.history.replaceState(window.history.state, '', href)
+  const dealId = params.get('deal')
+  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null }, push = false) => {
+    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, ...next })
+    // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
+    if (push) window.history.pushState({ fqPlan: next.plan ?? next.deal ?? null }, '', href)
+    // Never hand Next its own history state back: an entry marked as the router's own (`__NA`) is
+    // written to the address bar WITHOUT updating useSearchParams, so the drawer's Close and Archive
+    // left the project open (owner 2026-12-01). Our own marker is all this entry needs to carry.
+    else window.history.replaceState({ fqPlan: (window.history.state as { fqPlan?: string | null } | null)?.fqPlan ?? null }, '', href)
   }
-  return { view, kind, planId, go }
+  return { view, chip, planId, dealId, go }
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
@@ -118,7 +128,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
             <h2 id={titleId} className="text-display-h3">
               {children}
             </h2>
-            <p className="text-body-sm text-muted">Give it a name. Dates, to-dos and people come next, in the Plan itself.</p>
+            <p className="text-body-sm text-muted">Give it a name. Dates, to-dos and people come next, in the project itself.</p>
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-title`} className={labelClasses}>
@@ -154,22 +164,24 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
 export function PlansPlace({
   slug,
   columns,
-  clientColumns,
   kindById,
   plans,
   pencilByPlan,
   playbooks,
   team,
   heldByPlan = {},
+  deals = null,
 }: {
   slug: string
+  /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
+   *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
+   *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
+   *  project yet sits first on the board, in Not started, and opening it starts its project. Null without CRM. */
+  deals?: { list: ProjectDeal[]; stages: { id: string; name: string }[]; readOnly: boolean; dealByPlan: Record<string, string> } | null
   /** Each Pencil's candidate dates, for the drawer's Keep this date (SCAN-1404). */
   heldByPlan?: Record<string, PlanHeldDate[]>
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
   columns: PlansColumn[]
-  /** The client Plans in their own stages, Setup to Done (`buildClientBoard`, SCAN-1405). Drawn under
-   *  the Clients chip, and as their own board under All. */
-  clientColumns?: PlansColumn[]
   /** Each Plan's stored target kind, for the chips. */
   kindById: Record<string, string>
   /** This Space's Plans, open and recently cancelled, for the drawer. */
@@ -179,32 +191,61 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, kind, planId, go } = useUrlState(slug)
+  const { view, chip: kind, planId: planParam, dealId, go } = useUrlState(slug)
+  const [starting, startProject] = useTransition()
+  const [startError, setStartError] = useState<string | null>(null)
+  const dealByPlan = deals?.dealByPlan ?? {}
+  const planByDeal = new Map(Object.entries(dealByPlan).map(([p, d]) => [d, p] as const))
+  // A deal link (the calendar's close dates) opens the deal's own project when it has one.
+  const planId = planParam ?? (dealId ? (planByDeal.get(dealId) ?? null) : null)
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
-  // The Clients chip draws the client stages (SCAN-1405). All draws the event steps for every other
-  // Plan and the client stages as a second board below, so no live client Plan sits on an event step.
-  const { shown, clients } = splitClientCards(
-    filterColumns(boardFor(kind, { event: columns, client: clientColumns ?? columns }), kindById, kind),
-    kind === 'all' ? (clientColumns ?? []) : [],
-  )
-  const total = columns.reduce((n, c) => n + c.cards.length, 0)
-  const shownTotal = [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0)
+  // The deals with no project yet. They are projects waiting to start: first on the Deals board.
+  const looseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
+  const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
+  // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
+  const filterKinds = { ...kindById, ...Object.fromEntries(Object.keys(dealByPlan).map((id) => [id, 'client'])) }
+  const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
+  // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
+  // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
+  const shown = filterColumns(columns, filterKinds, kind)
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
+  const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
-  const onOpen = (id: string) => go({ plan: id }, true)
-  const closePlan = () => {
-    const state = window.history.state as { fqPlan?: string } | null
-    if (planId && state?.fqPlan === planId) window.history.back()
-    else go({ plan: null })
+  const onOpen = (id: string) => go({ plan: id, deal: null }, true)
+  // A deal with no project yet: start its project (the same one the deal page starts) and open it.
+  // Someone looking in read-only gets the deal's own drawer instead.
+  const onOpenDeal = (id: string) => {
+    if (deals?.readOnly) {
+      go({ deal: id, plan: null }, true)
+      return
+    }
+    setStartError(null)
+    startProject(async () => {
+      const res = await openSpaceClientPlan(slug, id)
+      if (isError(res)) {
+        setStartError(res.error)
+        return
+      }
+      router.push(plansPlaceHref(slug, { view, kind, plan: res.data.planId }), { scroll: false })
+    })
   }
+  const closeOpen = () => {
+    const state = window.history.state as { fqPlan?: string } | null
+    const openId = planParam ?? dealId
+    if (openId && state?.fqPlan === openId) window.history.back()
+    else go({ plan: null, deal: null })
+  }
+  const looseColumn = showLoose ? <LooseDealsColumn deals={looseDeals} stageName={stageName} onOpen={onOpenDeal} pending={starting} /> : null
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <SegmentedControl label="Plans views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
+        <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
-          <div role="group" aria-label="Kind of Plan" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -222,7 +263,7 @@ export function PlansPlace({
 
       {view === 'templates' ? (
         <section aria-label="Templates" className="space-y-4">
-          <p className="text-body-sm text-muted">A template is a Plan starter: a title and its to-dos, ready to run again.</p>
+          <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
           <PlanTemplates
             slug={slug}
             playbooks={playbooks}
@@ -242,14 +283,14 @@ export function PlansPlace({
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
-          title="No Plans yet"
-          description="A Plan holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
+          title="No projects yet"
+          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
         />
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={`No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} Plans right now`}
-          description="Try All to see every Plan."
+          title={kind === 'clients' ? 'No deals right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description="Try All to see every project."
           action={
             <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
               Show all
@@ -257,23 +298,37 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' ? (
-        <PlansList columns={[...shown, ...clients]} kindById={kindById} teamById={teamById} onOpen={onOpen} />
-      ) : (
         <div className="space-y-5">
-          <PlansBoard
+          <PlansList
             columns={shown}
-            label={kind === 'clients' ? 'Client Plans by stage' : 'Plans by stage'}
+            kindById={filterKinds}
             teamById={teamById}
             onOpen={onOpen}
+            extra={showLoose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
           />
-          {clients.length ? (
-            <section aria-label="Client Plans" className="space-y-3">
-              <h2 className="text-body-sm font-semibold text-text">Client Plans</h2>
-              <PlansBoard columns={clients} label="Client Plans by stage" teamById={teamById} onOpen={onOpen} />
-            </section>
-          ) : null}
         </div>
+      ) : (
+        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh() }} />
       )}
+
+      {startError ? (
+        <p role="alert" className="text-body-sm text-danger">
+          {startError}
+        </p>
+      ) : null}
+
+      {deals ? (
+        <DealDrawer
+          slug={slug}
+          deal={openDeal}
+          stages={deals.stages}
+          team={team}
+          readOnly={deals.readOnly}
+          onClose={closeOpen}
+          onSaved={() => router.refresh()}
+          onStartProject={openDeal && !deals.readOnly ? () => onOpenDeal(openDeal.id) : undefined}
+        />
+      ) : null}
 
       <PlanDrawer
         slug={slug}
@@ -281,12 +336,10 @@ export function PlansPlace({
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
         open={openPlan !== null}
-        onClose={closePlan}
+        onClose={closeOpen}
         onSaved={() => router.refresh()}
-        onArchived={() => {
-          closePlan()
-          router.refresh()
-        }}
+        // The drawer closes itself after an archive; closing here too would step Back twice.
+        onArchived={() => router.refresh()}
       />
     </div>
   )
@@ -298,18 +351,27 @@ function OwnerAvatar({ id, teamById }: { id: string | undefined; teamById: Reado
   return <Avatar src={m.avatarUrl} name={m.name} size="xs" />
 }
 
-function PlanCard({ card, teamById, onOpen }: { card: PlansCard; teamById: ReadonlyMap<string, SuiteTeamMember>; onOpen: (id: string) => void }) {
+type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void }
+
+// A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
+// move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
+// another stage, hands it to someone, or archives it, right on the board; Edit opens the full drawer.
+function PlanCard({ card, teamById, onOpen, quick }: { card: PlansCard; teamById: ReadonlyMap<string, SuiteTeamMember>; onOpen: (id: string) => void; quick?: CardQuick }) {
   const cancelled = card.stage === 'cancelled'
+  const [showQuick, setShowQuick] = useState(false)
+  const panelId = useId()
   return (
-    <li>
+    <li className={`rounded-card border bg-surface transition-colors ${showQuick ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}>
       <button
         type="button"
-        onClick={() => onOpen(card.id)}
-        className="group flex w-full flex-col gap-2 rounded-card border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong focus-visible:border-border-strong"
+        onClick={() => (quick ? setShowQuick((v) => !v) : onOpen(card.id))}
+        aria-expanded={quick ? showQuick : undefined}
+        aria-controls={quick && showQuick ? panelId : undefined}
+        className="group flex w-full flex-col gap-2 rounded-card p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="flex items-start justify-between gap-2">
           <span className={`min-w-0 text-body-sm font-semibold text-text ${cancelled ? 'line-through text-muted' : ''}`}>{card.title}</span>
-          <span className="shrink-0 text-meta text-subtle">{card.target}</span>
+          <span className="shrink-0 text-meta text-subtle">{card.clientStage && card.stage !== 'cancelled' ? `${card.target} · ${clientStageLabel(card.clientStage)}` : card.target}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <HealthPill health={card.health} />
@@ -327,7 +389,89 @@ function PlanCard({ card, teamById, onOpen }: { card: PlansCard; teamById: Reado
           </span>
         ) : null}
       </button>
+      {quick && showQuick ? (
+        <CardQuickPanel id={panelId} card={card} quick={quick} onEdit={() => onOpen(card.id)} onDone={() => setShowQuick(false)} />
+      ) : null}
     </li>
+  )
+}
+
+function CardQuickPanel({
+  id,
+  card,
+  quick,
+  onEdit,
+  onDone,
+}: {
+  id: string
+  card: PlansCard
+  quick: CardQuick
+  onEdit: () => void
+  onDone: () => void
+}) {
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const isDeal = card.clientStage !== null
+  const stageNow = isDeal && card.stage !== 'cancelled' ? (card.clientStage ?? '') : card.stage
+  // A deal moves through its own stages (or is called off); every other project through the board's.
+  const stageOptions = isDeal
+    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Cancelled' }]
+    : STAGES.map((s) => ({ value: s.key, label: s.label }))
+  const ownerNow = card.team[0] ?? ''
+  const ownerOptions = [{ value: '', label: 'Nobody' }, ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
+
+  const run = (work: () => Promise<{ error: string } | { data: unknown }>, after?: () => void) => {
+    setError(null)
+    start(async () => {
+      const res = await work()
+      if ('error' in res) {
+        setError(res.error)
+        return
+      }
+      after?.()
+      quick.onChanged()
+    })
+  }
+  const archive = () => {
+    if (!window.confirm('Archive this project? Its penciled dates go with it. A date that already became an event keeps the event.')) return
+    run(() => archiveSpacePlan(quick.slug, card.id), onDone)
+  }
+
+  return (
+    <div id={id} className="space-y-3 border-t border-border p-3" data-plan-card-quick>
+      <div className="grid gap-1">
+        <label htmlFor={`${id}-stage`} className={labelClasses}>Move to</label>
+        <Select
+          id={`${id}-stage`}
+          value={stageNow}
+          disabled={pending}
+          onChange={(e) => run(() => moveProjectStage(quick.slug, card.id, e.target.value))}
+          options={stageOptions}
+        />
+      </div>
+      <div className="grid gap-1">
+        <label htmlFor={`${id}-owner`} className={labelClasses}>Owner</label>
+        <Select
+          id={`${id}-owner`}
+          value={ownerNow}
+          disabled={pending}
+          onChange={(e) => run(() => setProjectOwner(quick.slug, card.id, e.target.value || null))}
+          options={ownerOptions}
+        />
+      </div>
+      {error ? <p role="alert" className="text-meta text-danger">{error}</p> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" onClick={onEdit} disabled={pending}>
+          Edit
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onDone} disabled={pending}>
+          Done
+        </Button>
+        <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending} className="ml-auto">
+          Archive
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -350,16 +494,24 @@ function PlansBoard({
   label,
   teamById,
   onOpen,
+  lead = null,
+  quick,
 }: {
   columns: PlansColumn[]
   label: string
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
+  /** The card's quick panel: a tap shows Move, Owner, Archive and Edit in place. Without it a tap opens the drawer. */
+  quick?: CardQuick
+  /** A column drawn before the stages: the deals with no project yet, on the Deals board. */
+  lead?: ReactNode
 }) {
-  // Five event columns or four client ones (SCAN-1405): the widest grid matches the board.
-  const wide = columns.length === 4 ? '2xl:grid-cols-4' : '2xl:grid-cols-5'
+  // Five event columns, or four deal stages plus the deals not started (SCAN-1405): the widest grid
+  // matches the board.
+  const wide = columns.length + (lead ? 1 : 0) === 4 ? '2xl:grid-cols-4' : '2xl:grid-cols-5'
   return (
     <div role="group" aria-label={label} className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${wide}`}>
+      {lead}
       {columns.map((col) => {
         const { live, passed } = foldPastPencils(col.cards)
         return (
@@ -376,14 +528,14 @@ function PlansBoard({
             {live.length ? (
               <ul className="space-y-2">
                 {live.map((card) => (
-                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} />
+                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} />
                 ))}
               </ul>
             ) : null}
             <PassedFold count={passed.length}>
               <ul className="space-y-2">
                 {passed.map((card) => (
-                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} />
+                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} />
                 ))}
               </ul>
             </PassedFold>
@@ -442,11 +594,14 @@ function PlansList({
   kindById,
   teamById,
   onOpen,
+  extra = null,
 }: {
   columns: PlansColumn[]
   kindById: Readonly<Record<string, string>>
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
+  /** More rows after the projects: the deals with no project yet. */
+  extra?: ReactNode
 }) {
   // A client Plan reads its own stage word (Setup, Launch, Running, Done), whichever column holds it.
   const rows = columns.flatMap((c) =>
@@ -463,15 +618,16 @@ function PlansList({
         aria-hidden
         className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
       >
-        <span>Plan</span>
+        <span>Project</span>
         <span>Kind</span>
         <span>Stage</span>
         <span>Owner</span>
         <span>Next date</span>
         <span>To-dos</span>
       </div>
-      <ul aria-label="Plans" className="divide-y divide-border">
+      <ul aria-label="Projects" className="divide-y divide-border">
         {live.map(row)}
+        {extra}
       </ul>
       {passed.length ? (
         <div className="border-t border-border p-3">
@@ -481,5 +637,79 @@ function PlansList({
         </div>
       ) : null}
     </div>
+  )
+}
+
+function LooseDealCard({ deal, stage, onOpen, pending }: { deal: ProjectDeal; stage: string; onOpen: (id: string) => void; pending: boolean }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(deal.id)}
+        disabled={pending}
+        className="flex w-full flex-col gap-2 rounded-card border border-dashed border-border bg-surface p-3 text-left transition-colors hover:border-border-strong focus-visible:border-border-strong disabled:opacity-60"
+      >
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0 text-body-sm font-semibold text-text">{deal.title}</span>
+          <span className="shrink-0 text-meta text-subtle">{formatMoney(deal.value, deal.currency)}</span>
+        </span>
+        <span className="text-meta text-muted">{[stage, deal.contactName].filter(Boolean).join(' · ')}</span>
+        <span className="text-meta text-muted">{dealTodoLine(deal.todos)}</span>
+        <span className="text-meta text-subtle">{deal.ownerName ?? 'No owner'}</span>
+      </button>
+    </li>
+  )
+}
+
+/** The deals with no project yet (owner 2026-12-01: "Deals are just a thing you can do with Projects"):
+ *  the first column of the Deals board. Opening one starts its project and opens it in the drawer. */
+function LooseDealsColumn({
+  deals,
+  stageName,
+  onOpen,
+  pending,
+}: {
+  deals: ProjectDeal[]
+  stageName: ReadonlyMap<string, string>
+  onOpen: (id: string) => void
+  pending: boolean
+}) {
+  return (
+    <section aria-label={`Not started, ${deals.length}`} className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-canvas p-3">
+      <header className="space-y-1">
+        <div className="flex items-center gap-2">
+          <h2 className="text-body-sm font-semibold text-text">Not started</h2>
+          <span className="ml-auto text-meta text-subtle">{deals.length}</span>
+        </div>
+        <p className="text-meta text-muted">Open one to start its project.</p>
+      </header>
+      <ul className="space-y-2">
+        {deals.map((d) => (
+          <LooseDealCard key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpen} pending={pending} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** A deal with no project yet, as a row of the List. */
+function LooseDealRow({ deal, stage, onOpen, pending }: { deal: ProjectDeal; stage: string; onOpen: (id: string) => void; pending: boolean }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(deal.id)}
+        disabled={pending}
+        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-canvas disabled:opacity-60 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]"
+      >
+        <span className="min-w-0 truncate text-body-sm font-semibold text-text">{deal.title}</span>
+        <span className="justify-self-end text-meta text-muted md:hidden">Not started</span>
+        <span className="hidden text-meta text-muted md:block">Deal</span>
+        <span className="hidden text-meta text-muted md:block">{stage || 'Not started'}</span>
+        <span aria-hidden className="hidden md:block" />
+        <span className="col-span-2 text-meta text-muted md:col-span-1">{formatMoney(deal.value, deal.currency)}</span>
+        <span className="hidden text-meta text-muted md:block">{deal.todos.length ? `${deal.todos.filter((t) => t.done).length}/${deal.todos.length}` : '0/0'}</span>
+      </button>
+    </li>
   )
 }

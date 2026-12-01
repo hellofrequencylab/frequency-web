@@ -90,15 +90,15 @@ export function CohostInviteBanner({
           {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
           Accept
         </Button>
-        <button
+        <Button
           type="button"
           onClick={decline}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3.5 py-2 text-meta font-semibold text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           <X className="h-3.5 w-3.5" />
           Decline
-        </button>
+        </Button>
         {error && <span className="text-meta text-danger">{error}</span>}
       </div>
     </div>

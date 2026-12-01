@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -119,19 +120,19 @@ export function MemberManager({ members, canManage }: { members: MemberItem[]; c
               until reactivated by an admin.
             </p>
             <div className="flex gap-2 justify-end">
-              <button
+              <Button
                 onClick={() => setConfirmId(null)}
-                className="rounded-control border border-border px-3 py-1.5 text-meta font-medium text-text hover:bg-surface-elevated transition-colors"
+                variant="secondary" size="xs"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 disabled={isPending}
                 onClick={() => handleDeactivate(confirmId)}
-                className="rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger hover:opacity-90 disabled:opacity-50 transition-colors"
+                variant="danger" size="xs"
               >
                 {isPending ? 'Deactivating...' : 'Deactivate'}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog>

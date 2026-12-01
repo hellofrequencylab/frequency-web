@@ -337,10 +337,10 @@ export function FqRailLayout({
       {/* The footer follows the rail grid (LIVE-1154): the sticky rails ride the window bottom while the page
           scrolls and their docks come to rest on its top edge; an open mega panel rises over them. */}
       {!edge && footer}
-      {/* A console route has no rails, so the right rail's foot tab (the Vera orb + the Vault) rides
-          the bottom-right corner on its own (owner, 2026-10-13: "should always have the chat / vera
-          button attached"). */}
-      {!takeover && isConsoleRoute(pathname) && right && <div className="fqm-console-dock">{right.tab}</div>}
+      {/* A console route has no rails and no Vault dock (owner, 2026-12-01: "we don't need the vault footer
+          menu on the console pages", LIVE-2633). The Vault is the member's own standing; the console is the
+          operator's desk. Vera stays one tap away: with no Frequency orb on screen, the Vera launcher's own
+          edge pill stands back up (components/vera/vera-launcher.tsx, the `.fqm-vera-btn` read). */}
       {tip && (
         <div
           className="fqm-tip"

@@ -118,7 +118,7 @@ const PROBES = {
     else {
       const p = code(PLANS_PAGE)
       if (!/Templates/.test(p)) f.push('the Plans page has no Templates view')
-      if (!/Start a plan/.test(p)) f.push('the Plans page has no "Start a plan" button')
+      if (!/Start a project/.test(p)) f.push('the Projects page has no "Start a project" button')
     }
     return f
   },

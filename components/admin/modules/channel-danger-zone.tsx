@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useEffect, useState, useTransition } from 'react'
 import { usePathname } from 'next/navigation'
 import {
@@ -89,32 +90,32 @@ export function ChannelDangerZone() {
             Set it live
           </button>
         ) : !confirmingArchive ? (
-          <button
+          <Button
             type="button"
             disabled={pending}
             onClick={() => setConfirmingArchive(true)}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-control border border-danger/40 bg-surface px-3 py-1.5 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-40"
+            variant="dangerOutline" size="xs" className="mt-2.5"
           >
             Archive Channel
-          </button>
+          </Button>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className="text-meta font-medium text-danger">Archive this Channel?</span>
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() => setActive(false)}
-              className="inline-flex items-center gap-1.5 rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+              variant="danger" size="xs"
             >
               Yes, archive it
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setConfirmingArchive(false)}
-              className="rounded-control px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:text-text"
+              variant="ghost" size="xs"
             >
               Keep it live
-            </button>
+            </Button>
           </div>
         )}
       </div>

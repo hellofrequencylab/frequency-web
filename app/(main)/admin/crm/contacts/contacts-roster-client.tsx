@@ -339,13 +339,14 @@ export function ContactsRosterClient({
 
           {hasMore && (
             <div className="flex justify-center">
-              <button
+              <Button
                 type="button"
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-control border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated"
+                variant="secondary"
+                size="sm"
               >
                 Load more contacts
-              </button>
+              </Button>
             </div>
           )}
           <p className="text-center text-2xs text-muted">

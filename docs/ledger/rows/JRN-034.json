@@ -1,0 +1,19 @@
+{
+  "id": "JRN-034",
+  "title": "Journeys are open to remix like open source: free ones by default, paid Space ones only when the owner opens them, Core Courses never, with credit and a creator ranking",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/journeys/remix-policy.ts",
+    "ref": "Owner 2026-12-01 (project thread Make Journeys open to remix): 'I want this to be an open source concept where people are encouraged to share and remix community content... Creators who contribute the best content get pushed to the top. Paid space journeys are non re mixable unless they set it to be. The core courses are not re mixable.'"
+  },
+  "detail": "ASKED 2026-12-01.\n\nBEFORE. forkPlan let any public Journey be remixed. A paid or tier-gated Journey remixed as its outline (SCAN-727), so paid Space Journeys were remixable against the new rule. Core Courses were refused on the server, but the Remix button still showed and did nothing. A remix carried fork_of but no page showed it, so the original creator got no credit. The library sorted by adopt_count and nothing ranked creators. Live: 14 public Journeys, 0 remixes.\n\nFIX. lib/journeys/remix-policy.ts remixModeFor is the one rule (off, outline, full): house programs off, paid off by default, free full, and an owner setting wins when one exists. getPlanRemixMode (lib/journey-plans.ts) reads it for the page and forkPlan; the Journey page shows Remix only when the mode is not off and never to the author. A remix's page says Remixed from <Journey> by <creator>, and a Journey with published remixes says how many. lib/journeys/creator-rank.ts scores each Journey (remix by another member 5, finish by another member 3, adopt 1, adopt of a remix 1); /journeys sorts the library by it and shows a Top creators row (house programs left out). AtAGlanceCard now shows the enrol control when Remix is absent (it used to hide both).\n\nNOT DONE HERE. The owner's remix switch (a stored setting on journey_plans, plus the control in the Journey settings) needs SQL and waits on the owner's picks on the thread's cards: what a paid Journey's remix copies, and whether a free Journey's creator can switch remix off.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-034.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

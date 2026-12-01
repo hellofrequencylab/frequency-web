@@ -12,6 +12,7 @@
 import { formatDateWeekday } from '@/lib/format-date'
 import { useEffect, useState, useTransition } from 'react'
 import { CalendarPlus, Link2, Plus, X, ExternalLink, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 import { isError } from '@/lib/action-result'
@@ -101,13 +102,15 @@ export function JourneyEventLink({
           </span>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 self-start rounded-control border border-border bg-canvas px-2.5 py-1.5 text-body-sm font-medium text-muted transition-colors hover:text-text"
+          variant="secondary"
+          size="sm"
+          className="self-start"
         >
           <CalendarPlus className="h-4 w-4" aria-hidden /> Link or create an event
-        </button>
+        </Button>
       )}
 
       <p className="text-2xs text-muted">Tie this Journey to an event so people know when to gather.</p>

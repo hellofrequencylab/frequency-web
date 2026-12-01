@@ -193,13 +193,13 @@ export function AwardDialog({
                   {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Award className="w-3.5 h-3.5" />}
                   Award
                 </Button>
-                <button
+                <Button
                   onClick={handleRevoke}
                   disabled={!selectedMember || !selectedAchievement || isPending}
-                  className="flex items-center justify-center gap-1.5 rounded-control border border-danger px-3 py-2 text-meta font-semibold text-danger hover:bg-danger-bg disabled:opacity-50 transition-colors"
+                  variant="dangerOutline" size="xs"
                 >
                   Revoke
-                </button>
+                </Button>
               </div>
             </>
           )}

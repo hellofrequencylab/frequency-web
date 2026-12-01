@@ -11,7 +11,7 @@ import { publishSpaceLanding, resetSpaceLanding } from '@/app/(main)/spaces/[slu
 import { ResponsiveEditor } from '@/components/page-editor/mobile/responsive-editor'
 import { SpaceEditorProvider } from '@/lib/page-editor/space-editor-context'
 import { DesktopEditor, useEditorDoc } from '@/components/page-editor/desktop/desktop-editor'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 // THE OPERATOR EDITOR for a Space's public PAGE (multi-page model). Reuses the shared Puck
@@ -136,15 +136,15 @@ function ResetButton({ slug, pageSlug }: { slug: string; pageSlug: string }) {
   return (
     <>
       {status === 'error' && error && <EditorError message={error} />}
-      <button
+      <Button
         type="button"
         onClick={handleReset}
         disabled={status === 'working'}
         title="Clear your saved version. The page reverts to its starting template"
-        className="inline-flex items-center px-3 py-1.5 text-body-sm font-medium text-danger hover:text-danger"
+        variant="dangerOutline" size="sm"
       >
         {status === 'working' ? 'Resetting…' : status === 'error' ? 'Retry reset' : 'Reset to template'}
-      </button>
+      </Button>
     </>
   )
 }

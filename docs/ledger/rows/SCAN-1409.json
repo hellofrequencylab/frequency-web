@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1409",
+  "title": "The console calls Plans Projects",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/admin/space-console.tsx",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"Call the tabs projects\"; card \"Projects and Deals together now\". ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: the place, its menu row, its page, its button and its drawer all said Plan, a word that also names membership plans and billing plans. Fix: say Project everywhere an owner reads it (menus, page title, Start a project, drawer buttons and notices). Code names (space_plans, plan_id, the plans route) stay.\n\nThe Space and Admin consoles, the Projects page and the project drawer say Projects.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1409",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

@@ -22,6 +22,7 @@ import { recordEngagementEvent } from '@/lib/engagement/events'
 import { recordStreakActivity, processGamificationEvent } from '@/lib/achievements'
 import { scaledPostReward } from './poster-quality'
 import { isValidClaim } from './claim-trust'
+import { isSameSeries, type SeriesKey } from './series-claim'
 import { resolveProfileLoomSpaceId, copyImageToLoom } from '@/lib/library/event-loom'
 import type { DomainSlug, EventDetails } from './types'
 
@@ -705,6 +706,67 @@ async function copyEventImagesToLoom(eventId: string, claimerProfileId: string):
   }
 }
 
+/** Hand the claimer every other unclaimed date of the claimed event's series. Same CAS as the claim itself. */
+async function claimSeriesSiblings(
+  admin: ReturnType<typeof db>,
+  ev: Record<string, unknown>,
+  claimerProfileId: string,
+): Promise<void> {
+  const claimed: SeriesKey = {
+    id: String(ev.id),
+    parentEventId: (ev.parent_event_id as string | null) ?? null,
+    title: (ev.title as string | null) ?? null,
+    postedBy: (ev.posted_by_profile_id as string | null) ?? null,
+    spaceId: (ev.space_id as string | null) ?? null,
+    organizerName: (ev.organizer_name as string | null) ?? null,
+  }
+  const anchor = claimed.parentEventId ?? claimed.id
+  const cols = 'id, parent_event_id, title, posted_by_profile_id, space_id, organizer_name, starts_at'
+  const [series, repeats] = await Promise.all([
+    admin
+      .from('events')
+      .select(cols)
+      .or(`id.eq.${anchor},parent_event_id.eq.${anchor}`)
+      .is('host_id', null)
+      .is('claimed_at', null)
+      .is('removed_at', null)
+      .eq('status', 'published'),
+    claimed.postedBy && claimed.title
+      ? admin
+          .from('events')
+          .select(cols)
+          .eq('posted_by_profile_id', claimed.postedBy)
+          .eq('title', claimed.title)
+          .is('host_id', null)
+          .is('claimed_at', null)
+          .is('removed_at', null)
+          .eq('status', 'published')
+      : Promise.resolve({ data: [] as unknown[] }),
+  ])
+  const now = new Date()
+  const ids = new Set<string>()
+  const rows = [...((series.data ?? []) as Record<string, unknown>[]), ...((repeats.data ?? []) as Record<string, unknown>[])]
+  for (const r of rows) {
+    const candidate = {
+      id: String(r.id),
+      parentEventId: (r.parent_event_id as string | null) ?? null,
+      title: (r.title as string | null) ?? null,
+      postedBy: (r.posted_by_profile_id as string | null) ?? null,
+      spaceId: (r.space_id as string | null) ?? null,
+      organizerName: (r.organizer_name as string | null) ?? null,
+      startsAt: (r.starts_at as string | null) ?? null,
+    }
+    if (isSameSeries(claimed, candidate, now)) ids.add(candidate.id)
+  }
+  if (ids.size === 0) return
+  await admin
+    .from('events')
+    .update({ host_id: claimerProfileId, claimed_at: new Date().toISOString() })
+    .in('id', [...ids])
+    .is('host_id', null)
+    .is('claimed_at', null)
+}
+
 /**
  * An organizer claims a posted, unclaimed event with its one-time token. They
  * become the host; the token is cleared. The POSTER (posted_by_profile_id), not
@@ -722,7 +784,9 @@ export async function claimEvent(
 
   const { data } = await admin
     .from('events')
-    .select('id, title, slug, host_id, claimed_at, removed_at, scope_type, scope_id, posted_by_profile_id, status')
+    .select(
+      'id, title, slug, host_id, claimed_at, removed_at, scope_type, scope_id, posted_by_profile_id, status, parent_event_id, space_id, organizer_name',
+    )
     .eq('claim_token', token)
     .eq('status', 'published')
     .maybeSingle()
@@ -747,6 +811,9 @@ export async function claimEvent(
     .is('host_id', null)
     .is('claimed_at', null)
   if (error) return null
+
+  // A claim takes the whole series, not one date (LIVE-2634). Best-effort: the claimed date is already theirs.
+  await claimSeriesSiblings(admin, ev, claimerProfileId).catch(() => {})
 
   // Circle-scoped events: make the claimer a member/host. Public town events have
   // no circle, so skip membership entirely.

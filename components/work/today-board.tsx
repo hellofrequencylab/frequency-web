@@ -14,14 +14,17 @@ import { Field, Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import { cn } from '@/lib/utils'
-import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTodo } from '@/lib/work/needs-you-core'
+import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTag, NeedsYouTodo } from '@/lib/work/needs-you-core'
 import { assignPlanTodo, setSpaceTaskDone } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
 import { addQuickItem } from '@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions'
+import { archiveNotice } from '@/app/(main)/inbox/actions'
 
-// TODAY, the client half (SCAN-1399). Draws the one needs-you model (lib/work/needs-you-core.ts) as
-// compact rows: the decisions first, then the to-dos by when they are due, then the ones nobody has.
-// Every write goes through the calendar's own to-do actions (tick off, claim, quick add), so Today is a
-// view over the same rows and never a second store. A write that fails puts the row back and says so.
+// TODAY, the client half (SCAN-1399; the one inbox, Phase 4 of the unified Projects plan). Draws the one
+// needs-you model (lib/work/needs-you-core.ts) as compact rows, in the plan's order: Overdue, Today,
+// Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up. Every write goes through the
+// existing actions (tick off, claim and quick add are the calendar's to-do actions; Done on a tag is the
+// Inbox's own Done), so Today is a view over the same rows and never a second store. A write that fails
+// puts the row back and says so.
 //
 // Styled by the console kit and semantic tokens only: Space themes never reach a console page.
 
@@ -30,6 +33,16 @@ const DECISION_ICON: Record<NeedsYouDecision['decision'], FqIconName> = {
   'pencil-ending': 'edit',
   'pencil-ended': 'clock',
   publish: 'event',
+  'project-overdue': 'clock',
+  blocked: 'flag',
+  'at-risk': 'flag',
+}
+
+const SECTION_TONE: Partial<Record<NeedsYouModel['sections'][number]['key'], 'warning' | 'primary'>> = {
+  overdue: 'warning',
+  today: 'primary',
+  tagged: 'primary',
+  decide: 'primary',
 }
 
 /** The primary "Add to-do" button with its small composer beneath it. Lives in the page head. */
@@ -142,6 +155,29 @@ function DecisionRow({ row, showSpace }: { row: NeedsYouDecision; showSpace: boo
       </div>
       <Button asChild variant="secondary" size="sm">
         <Link href={row.href}>{row.action}</Link>
+      </Button>
+    </li>
+  )
+}
+
+function TagRow({ row, showSpace, done, busy, onDone }: { row: NeedsYouTag; showSpace: boolean; done: boolean; busy: boolean; onDone: (row: NeedsYouTag) => void }) {
+  return (
+    <li className={cn('flex items-center gap-3 px-4 py-3 transition-opacity motion-reduce:transition-none', done && 'opacity-60')} data-today-row="tag">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary-bg text-primary-strong">
+        <FqIcon name="message" size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={row.href} className="block truncate text-body-sm font-semibold text-text hover:underline">
+          {row.title}
+        </Link>
+        <p className="truncate text-body-sm text-muted">
+          {row.sub}
+          {showSpace ? ` · ${row.space.name}` : null}
+        </p>
+      </div>
+      <span className="hidden shrink-0 text-body-sm tabular-nums text-muted sm:inline">{row.whenLabel}</span>
+      <Button type="button" variant="ghost" size="xs" disabled={busy || done} onClick={() => onDone(row)} aria-label={`Done: tag on ${row.title}`}>
+        Done
       </Button>
     </li>
   )
@@ -275,6 +311,22 @@ export function TodayBoard({
     })
   }
 
+  const onTagDone = (row: NeedsYouTag) => {
+    setError(null)
+    setDone((cur) => flip(cur, row.id, true))
+    start(async () => {
+      try {
+        const form = new FormData()
+        form.set('id', row.id)
+        await archiveNotice(form)
+        router.refresh()
+      } catch {
+        setDone((cur) => flip(cur, row.id, false))
+        setError('That tag could not be marked done. Try again.')
+      }
+    })
+  }
+
   const shown = model.sections.filter((s) => s.rows.length > 0)
 
   if (shown.length === 0) {
@@ -282,7 +334,7 @@ export function TodayBoard({
       <EmptyState
         variant="cleared"
         title="You're clear for today."
-        description="Nothing is waiting on you. New to-dos from your Plans and deals land here."
+        description="Nothing is waiting on you. To-dos and tags from your projects land here."
         action={
           emptyAction ? (
             <Button asChild variant="secondary" size="sm">
@@ -307,7 +359,7 @@ export function TodayBoard({
           title={
             <span className="inline-flex items-center gap-2">
               {section.title}
-              <Badge size="sm" tone={section.key === 'overdue' ? 'warning' : section.key === 'decide' ? 'primary' : 'neutral'}>
+              <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
                 {section.rows.length}
               </Badge>
             </span>
@@ -317,6 +369,8 @@ export function TodayBoard({
             {section.rows.map((row) =>
               row.kind === 'decision' ? (
                 <DecisionRow key={row.id} row={row} showSpace={showSpace} />
+              ) : row.kind === 'tag' ? (
+                <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
               ) : (
                 <TodoRow
                   key={row.id}

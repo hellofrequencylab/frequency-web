@@ -100,12 +100,10 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // menu above Home and first in the phone bar. Its page reads lib/work/needs-you.ts and gates itself like the
   // calendar does.
   const today: AdminNavItem = { key: 'today', label: 'Today', href: `${base}/settings/today`, icon: 'sun', phone: { label: 'Today', slot: 0 } }
-  // DEALS (owner 2026-11-30: "Add deals links to console. Make sure we have the primary version attached as
-  // well as versions for spaces."; the four places plan, ADR-1994): the Space's own pipeline (the space.crm
-  // catalog row's page) under Plans. The platform's own Deals sits under Today in the Admin menu.
-  // PLANS (SCAN-1403, the four places plan, ADR-1994): every Plan the Space is running, under Calendar.
-  const plans: AdminNavItem = { key: 'plans', label: 'Plans', href: `${base}/settings/plans`, icon: 'program' }
-  const deals: AdminNavItem = { key: 'deals', label: 'Deals', href: `${base}/crm`, icon: 'goal' }
+  // PROJECTS (SCAN-1403, ADR-2001): every project the Space is running, under Calendar. Deals are not a place
+  // of their own (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can do with
+  // Projects"): a deal is a project's deal details, worked from the same list and drawer.
+  const plans: AdminNavItem = { key: 'plans', label: 'Projects', href: `${base}/settings/plans`, icon: 'projects' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
@@ -114,7 +112,6 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
     tab.get('dashboard')!,
     calendar,
     plans,
-    deals,
     ...editorDoor,
     spotlight,
     row('resonance', NAV_GROUP.run),

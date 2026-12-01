@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2636",
+  "title": "Demo Studio, the demo generator, the nightly demo-decay cron and the rail's demo notice are removed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. First of the demo removal rows. The account menu's Demo content switch and the demo Circle claim follow in LIVE-2637.\n\nBEFORE. /admin/demo (Demo Studio) generated, managed and purged seeded is_demo content through lib/demo (engine, generator, AI palette, decay). /api/cron/demo-decay ran nightly at 03:15 UTC as one of the twenty monitored crons. A DemoNotice card sat at the top of both right rails. Production on 2026-12-01: demo_mode off, 0 demo profiles, circles, posts, events, practices, hubs, quests and listings, 4 demo store products.\n\nFIX. The console, lib/demo, the cron route and its vercel.json schedule, the CRON_MONITORED entry, the Studio leaf and the rail notice are deleted, with their allowlist lines in check-creates, check-vocab, check-ai-caller-attribution-two, slug-parity, adoption-baselines and the admin-client and parse-input baselines. Old /admin/demo links redirect to /admin.\n\nOWNER ACTION. The Healthchecks account still holds a demo-decay check; delete it so the stopped pings do not page.\n\nNEXT. LIVE-2637 (menu switch, demo Circle claim), LIVE-2638 (is_demo reads), LIVE-2639 (viewer cookie, demo_mode, DemoBadge), then LIVE-2640 (the SQL that deletes the rows and drops the columns).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2636-demo-studio-gone.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

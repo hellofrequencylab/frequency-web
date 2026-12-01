@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trophy } from 'lucide-react'
@@ -43,7 +44,7 @@ export function SeasonControl({
           (confirming ? (
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-meta text-muted">End the season for everyone?</span>
-              <button
+              <Button
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
@@ -55,24 +56,24 @@ export function SeasonControl({
                     }
                   })
                 }
-                className="rounded-control bg-danger text-on-danger px-3 py-1.5 text-body-sm font-semibold disabled:opacity-60"
+                variant="danger" size="sm"
               >
                 {pending ? 'Ending…' : 'Confirm end'}
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => setConfirming(false)}
-                className="rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text"
+                variant="secondary" size="sm"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
+            <Button
               onClick={() => setConfirming(true)}
-              className="rounded-control border border-border bg-surface px-3 py-1.5 text-body-sm font-medium text-text hover:border-danger hover:text-danger transition-colors"
+              variant="dangerOutline" size="sm"
             >
               End season &amp; start next
-            </button>
+            </Button>
           ))}
       </div>
       {err && <p className="mt-2 text-meta text-danger">{err}</p>}

@@ -919,14 +919,15 @@ function DetailDrawer({
             {/* A protected asset's url here is a signed one minted for this view (LIVE-577): it expires, so
                 it is not an address to copy into a page. */}
             {asset.url && !asset.isProtected && (
-              <button
+              <Button
                 type="button"
                 onClick={copyUrl}
-                className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-1.5 text-body-sm text-text hover:bg-surface-elevated"
+                variant="secondary"
+                size="sm"
               >
                 {copied ? <Check className="h-4 w-4 text-signal" /> : <Copy className="h-4 w-4" />}
                 {copied ? 'Copied' : 'Copy URL'}
-              </button>
+              </Button>
             )}
             {asset.url && (
               <a
@@ -1017,25 +1018,27 @@ function DetailDrawer({
                   {veraBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
                   {veraBusy ? 'Working…' : 'Tweak'}
                 </Button>
-                <button
+                <Button
                   type="button"
                   onClick={() => askVera('redraw')}
                   disabled={veraBusy || reviewing || !instruction.trim()}
                   title="Rebuild the whole graphic from scratch, for bigger changes"
-                  className="inline-flex items-center gap-1.5 rounded-card border border-border-strong px-3 py-1.5 text-body-sm font-semibold text-text hover:bg-surface-elevated disabled:opacity-70"
+                  variant="secondary"
+                  size="sm"
                 >
                   <RefreshCw className="h-4 w-4" /> Redraw
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void reviewCurrent()}
                   disabled={veraBusy || reviewing}
                   title="Vera renders it, looks at it, and fixes anything clearly broken"
-                  className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-1.5 text-body-sm text-text hover:bg-surface-elevated disabled:opacity-70"
+                  variant="secondary"
+                  size="sm"
                 >
                   {reviewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
                   {reviewing ? 'Checking…' : 'Check her work'}
-                </button>
+                </Button>
                 {safeOverride && (
                   <>
                     <button
@@ -1110,15 +1113,16 @@ function DetailDrawer({
           {canName && (hasHole || namingNote) && (
             <div data-loom-describe-with-vera>
               {hasHole && (
-                <button
+                <Button
                   type="button"
                   onClick={nameWithVera}
                   disabled={naming || pending}
-                  className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-1.5 text-body-sm text-muted hover:bg-surface-elevated disabled:opacity-50"
+                  variant="secondary"
+                  size="sm"
                 >
                   {naming ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
                   Describe with Vera
-                </button>
+                </Button>
               )}
               {namingNote && <p className="mt-2 text-body-sm text-signal-strong" role="status">{namingNote}</p>}
             </div>
@@ -1178,22 +1182,22 @@ function DetailDrawer({
             >
               {pending ? 'Saving…' : 'Save'}
             </Button>
-            <button
+            <Button
               type="button"
               onClick={archive}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-2 text-body-sm text-muted hover:bg-surface-elevated disabled:opacity-70"
+              variant="secondary" size="sm"
             >
               <Archive className="h-4 w-4" /> Archive
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => (confirmDelete ? remove() : setConfirmDelete(true))}
               disabled={pending}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-card border border-danger px-3 py-2 text-body-sm text-danger hover:bg-danger/10 disabled:opacity-70"
+              variant="dangerOutline" size="sm" className="ml-auto"
             >
               <Trash2 className="h-4 w-4" /> {confirmDelete ? 'Confirm delete' : 'Delete'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

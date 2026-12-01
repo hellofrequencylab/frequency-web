@@ -281,9 +281,9 @@ describe('every writer of a cached table expires its tag beside the write', () =
     expect(busts('app/(main)/admin/page-layout/app-actions.ts', 'appOverrides')).toBe(2)
   })
 
-  it('platform_flags: both writers bust, and a new writer must join this list', () => {
+  it('platform_flags: its one writer busts, and a new writer must join this list', () => {
     const writers = writersOf('platform_flags').sort()
-    expect(writers).toEqual(['app/(main)/admin/demo/actions.ts', 'lib/platform-flags.ts'])
+    expect(writers).toEqual(['lib/platform-flags.ts'])
     for (const w of writers) expect(busts(w, 'platformFlags'), w).toBeGreaterThanOrEqual(1)
   })
 })

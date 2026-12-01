@@ -11,6 +11,7 @@ import type { AppSurfaceKind } from '@/lib/apps/types'
 import { AppsRail } from '@/components/admin/library/apps-rail'
 import { AppsLane, type AppCard } from '@/components/admin/library/apps-lane'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // The Loom Studio Apps lane view (LP5b, docs/LOOM-PLATFORM.md §4). Rendered when ?lane=apps. Server
 // Component: it resolves the App catalog + previews (which reach the render layers), then hands plain
@@ -110,12 +111,13 @@ export async function AppsLaneView({
                 className="py-2 pl-9 pr-3"
               />
             </span>
-            <button
+            <Button
               type="submit"
-              className="rounded-card border border-border-strong px-4 py-2 text-body-sm font-semibold text-text hover:bg-surface-elevated"
+              variant="secondary"
+              size="sm"
             >
               Apply
-            </button>
+            </Button>
 
             <div className="ml-1 flex items-center rounded-card border border-border p-0.5">
               {APP_VIEWS.map(({ value, label, Icon }) => (

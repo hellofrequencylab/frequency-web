@@ -27,6 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { ImageIcon, ShieldQuestion, Sparkles, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { FieldError } from './field/field-control'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -122,14 +123,16 @@ function CoverCard({ cover, disabled }: { cover: SparkCoverOffer; disabled?: boo
           <span className="min-w-0 flex-1 text-meta text-muted">
             No {cover.label.toLowerCase()} yet. Vera can draw one, or you can add your own later.
           </span>
-          <button
+          <Button
             type="button"
             onClick={cover.onGenerate}
             disabled={disabled || cover.busy}
-            className="shrink-0 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+            variant="secondary"
+            size="xs"
+            className="shrink-0"
           >
             {cover.busy ? 'Drawing…' : 'Vera can draw one'}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -152,14 +155,16 @@ function QualityCard({ quality, disabled }: { quality: SparkQualityCheck; disabl
       <div className="flex flex-wrap items-center gap-2">
         <ShieldQuestion className="h-4 w-4 shrink-0 text-primary-strong" aria-hidden />
         <span className="min-w-0 flex-1 text-meta text-muted">Want a second read before this goes out?</span>
-        <button
+        <Button
           type="button"
           onClick={quality.onCheck}
           disabled={disabled || quality.busy}
-          className="shrink-0 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+          variant="secondary"
+          size="xs"
+          className="shrink-0"
         >
           {quality.busy ? 'Reading…' : v ? 'Read it again' : 'Check it over'}
-        </button>
+        </Button>
       </div>
 
       {v && (

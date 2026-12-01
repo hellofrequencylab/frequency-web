@@ -414,22 +414,22 @@ export function SpaceCirclesManager({
                         <Route className="h-3 w-3" />
                         Running {c.run.journeyTitle}
                       </span>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => endRun(c.run!.id, 'completed', c.name)}
                         disabled={pending}
-                        className="rounded-control border border-border px-2 py-1 text-2xs font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+                        variant="secondary" size="xs"
                       >
                         Finish
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => endRun(c.run!.id, 'cancelled', c.name)}
                         disabled={pending}
-                        className="rounded-control px-2 py-1 text-2xs font-medium text-muted transition-colors hover:text-danger disabled:opacity-40"
+                        variant="ghost" size="xs"
                       >
                         Cancel Run
-                      </button>
+                      </Button>
                     </>
                   ) : journeys.length > 0 ? (
                     <button

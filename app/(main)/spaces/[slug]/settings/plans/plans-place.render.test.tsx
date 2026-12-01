@@ -18,6 +18,11 @@ vi.mock('../calendar/plan-actions', () => ({
   saveSpacePlan: vi.fn(async () => ({ data: { id: 'new' } })),
   savePlaybook: vi.fn(async () => ({ data: undefined })),
   startPlanFromPlaybook: vi.fn(async () => ({ data: { id: 'from-book' } })),
+  moveProjectStage: vi.fn(async () => ({ data: undefined })),
+  archiveSpacePlan: vi.fn(async () => ({ data: undefined })),
+}))
+vi.mock('../calendar/project-deal-actions', () => ({
+  setProjectOwner: vi.fn(async () => ({ data: undefined })),
 }))
 vi.mock('../calendar/plan-drawer', () => ({
   PlanDrawer: ({ plan, open }: { plan: SpacePlan | null; open: boolean }) =>
@@ -84,7 +89,7 @@ function draw() {
 describe('the Plans page', () => {
   it('draws the Board by stage and folds a Pencil whose dates all passed', () => {
     draw()
-    const board = host.querySelector('[aria-label="Plans by stage"]')!
+    const board = host.querySelector('[aria-label="Projects by stage"]')!
     expect(board.querySelectorAll('section').length).toBe(5)
     const pencil = board.querySelector('section[aria-label^="Pencil"]')!
     expect(pencil.querySelector('details')!.textContent).toContain('1 Pencil whose dates passed')
@@ -102,7 +107,7 @@ describe('the Plans page', () => {
   it('lists compact rows with kind, stage, next date and to-dos done', () => {
     nav.search = 'view=list'
     draw()
-    const list = host.querySelector('ul[aria-label="Plans"]')!
+    const list = host.querySelector('ul[aria-label="Projects"]')!
     expect(list.textContent).toContain('Spring retreat')
     expect(list.textContent).toContain('Planning')
     expect(list.textContent).toContain('1/2')
@@ -121,9 +126,45 @@ describe('the Plans page', () => {
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())
+    // A tap shows the card's quick panel; only Edit opens the drawer (owner 2026-12-01).
+    expect(pushState).not.toHaveBeenCalled()
+    const edit = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Edit')!
+    act(() => edit.click())
     expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?plan=retreat')
     nav.search = 'plan=retreat'
     draw()
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
+  })
+
+  it('a card tap shows Move to, Owner, Edit and Archive in place, and Move to saves', async () => {
+    const actions = await import('../calendar/plan-actions')
+    draw()
+    const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
+    act(() => card.click())
+    expect(card.getAttribute('aria-expanded')).toBe('true')
+    const panel = host.querySelector('[data-plan-card-quick]')!
+    expect(panel.textContent).toContain('Move to')
+    expect(panel.textContent).toContain('Owner')
+    expect(panel.textContent).toContain('Archive')
+    const select = panel.querySelector('select')!
+    await act(async () => {
+      select.value = 'production'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(actions.moveProjectStage).toHaveBeenCalledWith('meld', 'retreat', 'production')
+    expect(nav.refresh).toHaveBeenCalled()
+  })
+
+  it('closing never hands Next its own history state back, so the drawer really closes', () => {
+    // Next marks its own entries `__NA`; a replaceState carrying that mark updates the address bar but
+    // not useSearchParams, which left the drawer open after Close or Archive (owner 2026-12-01).
+    window.history.replaceState({ __NA: true }, '', window.location.href)
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    nav.search = 'kind=all'
+    draw()
+    const chip = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Events')!
+    act(() => chip.click())
+    expect(replaceState).toHaveBeenCalled()
+    for (const [state] of replaceState.mock.calls) expect((state as { __NA?: boolean } | null)?.__NA).toBeUndefined()
   })
 })

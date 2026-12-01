@@ -33,6 +33,7 @@ import { splashTemplates } from '@/lib/library/splash-registry'
 import { IconsLaneView } from './icons-lane-view'
 import { SequenceLaneView } from './sequence-lane-view'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // Loom Studio — the admin surface for The Loom asset library. A full-width header (create +
 // context + search + sort + view mode) sits above two vertically-aligned columns: a folder rail
@@ -302,12 +303,13 @@ export default async function LoomStudioPage({
                   </option>
                 ))}
               </Select>
-              <button
+              <Button
                 type="submit"
-                className="rounded-card border border-border-strong px-4 py-2 text-body-sm font-semibold text-text hover:bg-surface-elevated"
+                variant="secondary"
+                size="sm"
               >
                 Apply
-              </button>
+              </Button>
 
               {/* View mode (links; cards is primary/default) */}
               <div className="ml-1 flex items-center rounded-card border border-border p-0.5">

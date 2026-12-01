@@ -20,6 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Compass, Lock, Palette } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/field'
 import { SEED_MOODS, type SeedMood } from '@/lib/studio/kernel/moods'
 import type { SteerCapabilities } from '@/lib/studio/kernel/manifest'
@@ -139,14 +140,16 @@ export function SparkSteer({
       )}
 
       {onRedraw && (
-        <button
+        <Button
           type="button"
           onClick={onRedraw}
           disabled={disabled || busy}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+          variant="secondary"
+          size="xs"
+          className="mt-4"
         >
           {busy ? 'Drafting…' : redrawLabel}
-        </button>
+        </Button>
       )}
     </div>
   )

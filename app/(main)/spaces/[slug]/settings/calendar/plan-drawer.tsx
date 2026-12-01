@@ -54,6 +54,9 @@ import { actorWords, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
+import { PlanCollaborators } from './plan-collaborators'
+import { PlanOwnerField } from './plan-owner-field'
+import { ProjectDealSection } from './project-deal-section'
 import { useThreadLive } from '@/components/threads/use-thread-live'
 import { threadTopic } from '@/lib/threads/subjects'
 import { markThreadRead } from '@/lib/threads/actions'
@@ -365,7 +368,7 @@ export function PlanDrawer({
               comments={comments}
               onChanged={() => refreshComments(plan.id)}
               people={assignees}
-              placeholder="A note on this to-do, for both teams."
+              placeholder="A note on this to-do. Type @ to tag someone."
             />
           </div>
         )}
@@ -477,7 +480,7 @@ export function PlanDrawer({
     if (!plan) return
     if (
       !window.confirm(
-        'Archive this Plan? Its penciled dates go with it. A date that already became an event keeps the event. There is no restore button yet, so if you change your mind, ask us and we can bring it back.',
+        'Archive this project? Its penciled dates go with it. A date that already became an event keeps the event. There is no restore button yet, so if you change your mind, ask us and we can bring it back.',
       )
     )
       return
@@ -516,7 +519,7 @@ export function PlanDrawer({
               </p>
             )}
           </div>
-          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this Plan">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this project">
             Close
           </Button>
         </header>
@@ -524,12 +527,12 @@ export function PlanDrawer({
         <div className="space-y-3" data-plan-production-summary>
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
             <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>
-            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{ownerName(plan.ownerProfileId, assignees)}</dd></div>
+            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
             <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>
             <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>
           </dl>
           {readinessFailed && (
-            <p className="text-body-sm text-muted">Readiness could not be checked. Close the Plan and open it again.</p>
+            <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}
           {gaps && gaps.length > 0 && (
             <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
@@ -539,9 +542,13 @@ export function PlanDrawer({
           )}
           {deepSettingsHref && <Link href={deepSettingsHref} className="inline-flex text-body-sm font-semibold text-primary-strong hover:underline">Open deep settings</Link>}
         </div>
+        {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
+        <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
+        {/* A deal is a thing a project can carry (owner 2026-12-01, ADR-2001): its stage, value and close here. */}
+        <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
 
         <SegmentedControl
-          label="Plan sections"
+          label="Project sections"
           value={tab}
           onChange={setTab}
           size="sm"
@@ -776,7 +783,7 @@ export function PlanDrawer({
               start(async () => {
                 const res = await runPlanAgain(slug, plan.id)
                 if (isError(res)) setError(res.error)
-                else setNotice(`New Plan started: "${res.data.title}". Find it on Workflow under Pencil.`)
+                else setNotice(`New project started: "${res.data.title}". Find it on Projects under Pencil.`)
               })
             }}
           >
@@ -834,7 +841,7 @@ export function PlanDrawer({
             be taken back. */}
         {!shareOpen && (
           <Button type="button" size="sm" variant="secondary" onClick={() => setShareOpen(true)} data-plan-share-open>
-            {shares.some((s) => isActiveShare(s.status)) ? `Share this Plan · ${shares.filter((s) => isActiveShare(s.status)).length}` : 'Share this Plan'}
+            {shares.some((s) => isActiveShare(s.status)) ? `Share this project · ${shares.filter((s) => isActiveShare(s.status)).length}` : 'Share this project'}
           </Button>
         )}
         <div className="grid gap-1" data-plan-shares hidden={!shareOpen}>
@@ -844,7 +851,7 @@ export function PlanDrawer({
           {shareChoices.length === 0 ? (
             <p className="text-meta text-muted">
               {shares.some((s) => isActiveShare(s.status))
-                ? 'Every Space you collaborate with already has this Plan.'
+                ? 'Every Space you collaborate with already has this project.'
                 : 'No Spaces to pick from yet. Collaborations are made on the Collaborators page; once one is accepted, that Space shows up here.'}
             </p>
           ) : (
@@ -901,7 +908,7 @@ export function PlanDrawer({
                           const res = await revokePlanShare(slug, share.id)
                           if (isError(res)) setError(res.error)
                           else {
-                            setNotice('Taken back. That Space no longer sees this Plan.')
+                            setNotice('Taken back. That Space no longer sees this project.')
                             await refreshShares(plan.id)
                           }
                         })
@@ -1007,7 +1014,7 @@ export function PlanDrawer({
             comments={comments}
             onChanged={() => refreshComments(plan.id)}
             people={assignees}
-            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team.` : 'A word for everyone working this Plan.'}
+            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
           />
         </div>
 
@@ -1015,7 +1022,7 @@ export function PlanDrawer({
             written by the door that did it, newest first. Read only by design: the record is a
             fact about what happened, never a sentence to edit. */}
         <div className="grid gap-1" data-plan-tab="history" hidden={tab !== 'history'}>
-        {activity.length === 0 && <p className="text-body-sm text-muted">Nothing has happened to this Plan yet.</p>}
+        {activity.length === 0 && <p className="text-body-sm text-muted">Nothing has happened to this project yet.</p>}
         {activity.length > 0 && (
           <div className="grid gap-1" data-plan-activity>
             <p className={labelClasses}>Activity</p>
@@ -1049,7 +1056,7 @@ export function PlanDrawer({
               UI, and the confirm says so rather than promising a restore button that does not exist. */}
           {!readOnly && (
             <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
-              Archive Plan
+              Archive project
             </Button>
           )}
           <div className="flex gap-2">
@@ -1058,7 +1065,7 @@ export function PlanDrawer({
             </Button>
             {!readOnly && (
               <Button type="submit" size="sm" disabled={pending}>
-                {pending ? 'Saving' : 'Save Plan'}
+                {pending ? 'Saving' : 'Save project'}
               </Button>
             )}
           </div>

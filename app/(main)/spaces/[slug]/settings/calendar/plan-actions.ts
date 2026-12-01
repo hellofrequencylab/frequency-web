@@ -8,6 +8,8 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import {
   CLIENT_STAGE_ONLY,
+  clientStage,
+  clientStageLabel,
   isClientPlan,
   nextClientStageWrite,
   parseHoldUntilInput,
@@ -52,6 +54,7 @@ import { mapPlanCommentRow, orderThread, parseCommentBody, type PlanCommentView 
 import { listPlanActivityRows, recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { latestActivity, mapPlanActivityRow, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { notifyPlanMentions, notifyPlanMoment, planMentionTargets } from '@/lib/calendar/plan-notify'
+import { newlyMentioned } from '@/lib/calendar/plan-notify-core'
 import { mentionedProfileIds } from '@/lib/mentions/references'
 import { mapPlanShareRow, parseShareAnswer, shareOptions, type PlanShareView } from '@/lib/calendar/plan-shares'
 import { listAcceptedCollaborations } from '@/lib/spaces/collaborations'
@@ -187,8 +190,16 @@ export async function editPlanText(
     patch.notes = parsed.data.notes
   }
   if (Object.keys(patch).length === 0) return fail('There was nothing to change.')
+  // The notes as they stood, so a tag that was already there tells nobody a second time (SCAN-1416).
+  const before = patch.notes !== undefined ? await getSpacePlan(editor.spaceId, planId) : null
   const res = await updateSpacePlan(editor.spaceId, planId, patch)
   if ('error' in res) return fail(res.error)
+  if (patch.notes) {
+    // A tag with @ in the project's own notes reaches the person tagged, the same as one in a comment.
+    const tagged = newlyMentioned(mentionedProfileIds(before?.notes ?? ''), mentionedProfileIds(patch.notes))
+    const targets = await planMentionTargets({ planId, hostSpaceId: editor.spaceId, actorProfileId: editor.profileId, profileIds: tagged })
+    await notifyPlanMentions({ planId, planTitle: res.data.title, actorProfileId: editor.profileId, taskId: null, body: patch.notes, targets, hostSpaceId: editor.spaceId, inNotes: true })
+  }
   await recordPlanActivity({
     planId,
     actorProfileId: editor.profileId,
@@ -228,6 +239,31 @@ export async function transitionPlanStage(
   })
   revalidate(slug)
   return ok()
+}
+
+/** The board card's Move to (owner 2026-12-01: move a project "without it fully opening"). A deal moves
+ *  through its own stages, and can still be called off; every other project through the board's, by the
+ *  same transition the drawer uses. The project must be this Space's own (`editorPlan`). */
+export async function moveProjectStage(slug: string, planId: string, rawStage: unknown): Promise<ActionResult<void>> {
+  const editor = await editorPlan(slug, planId)
+  if ('error' in editor) return fail(editor.error)
+  if (typeof rawStage !== 'string') return fail('Choose a stage.')
+  if (rawStage !== 'cancelled' && isClientPlan(await getSpacePlan(editor.spaceId, planId))) {
+    const next = clientStage(rawStage)
+    if (!next) return fail('Choose one of the deal stages.')
+    const moved = await setClientPlanStageRow(editor.spaceId, planId, next)
+    if ('error' in moved) return fail(moved.error)
+    await recordPlanActivity({
+      planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.spaceId,
+      kind: 'stage',
+      summary: `Moved the Plan to ${clientStageLabel(next)}.`,
+    })
+    revalidate(slug)
+    return ok()
+  }
+  return transitionPlanStage(slug, planId, rawStage as WorkflowStage)
 }
 
 /**
@@ -840,7 +876,7 @@ export async function postPlanComment(
   // by id first, then the notice goes; whoever was told by name is not told again below.
   const targets = await planMentionTargets({ planId, hostSpaceId: side.hostSpaceId, actorProfileId: side.profileId, profileIds: mentionedProfileIds(parsed.body) })
   await recordCommentMentions({ commentId: res.id, spaceId: side.spaceId, authorProfileId: side.profileId, profileIds: [...targets.keys()] })
-  const told = await notifyPlanMentions({ planId, planTitle: side.planTitle, actorProfileId: side.profileId, taskId: task, body: parsed.body, targets })
+  const told = await notifyPlanMentions({ planId, planTitle: side.planTitle, actorProfileId: side.profileId, taskId: task, body: parsed.body, targets , hostSpaceId: side.hostSpaceId })
   // The other team's editors, and the person a to-do was handed to, hear about it (LIVE-545).
   await notifyPlanMoment({ event: 'plan.comment', planId, planTitle: side.planTitle, hostSpaceId: side.hostSpaceId, authorSpaceId: side.spaceId, actorProfileId: side.profileId, taskId: task, body: parsed.body, skipProfileIds: told })
   return ok({ id: res.id })

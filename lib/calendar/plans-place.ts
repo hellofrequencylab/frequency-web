@@ -4,11 +4,11 @@
 // lib/calendar/planner/board.ts `buildBoard`, so this page, the calendar's Kanban and its List never
 // disagree about a Plan's stage, health or next date.
 
-import type { buildBoard, buildClientBoard } from './planner/board'
+import type { buildBoard } from './planner/board'
 import type { SpacePlan } from './plans'
 
-/** A column of the event board (Pencil to Cancelled) or of the client board (Setup to Done, SCAN-1405). */
-export type PlansColumn = ReturnType<typeof buildBoard>[number] | ReturnType<typeof buildClientBoard>[number]
+/** A column of the one project board (Pencil to Cancelled). Deals sit on it too (owner 2026-12-01). */
+export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
 const PLANS_VIEWS = ['board', 'list', 'templates'] as const
@@ -28,11 +28,20 @@ export const PLAN_KIND_FILTERS = [
   { key: 'all', label: 'All', targets: null },
   { key: 'events', label: 'Events', targets: ['event'] },
   { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
-  { key: 'clients', label: 'Clients', targets: ['client'] },
+  { key: 'clients', label: 'Deals', targets: ['client'] },
   { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']
+
+/** Every chip the Projects page can keep. Deals are a kind of project (owner 2026-12-01: "Deals are just a
+ *  thing you can do with Projects"), so there is no chip outside the Plan kinds any more. */
+export type ProjectsChip = PlanKindFilter
+
+/** The chip a link asked for, else All. An older link's `?kind=deals` lands on the Deals kind. */
+export function projectsChip(raw: string | null | undefined): ProjectsChip {
+  return raw === 'deals' ? 'clients' : planKindFilter(raw)
+}
 
 /** The chip a link asked for, else All. */
 export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
@@ -61,12 +70,6 @@ export function foldPastPencils(cards: readonly PlansCard[]): { live: PlansCard[
   return { live, passed }
 }
 
-/** The board a chip draws (SCAN-1405): the Clients chip draws the client stages, Setup, Launch,
- *  Running and Done; every other chip draws the event steps. */
-export function boardFor<C>(filter: PlanKindFilter, boards: { event: C; client: C }): C {
-  return filter === 'clients' ? boards.client : boards.event
-}
-
 /** The columns with only the cards whose Plan the chip keeps. `kindById` is each Plan's target kind. */
 export function filterColumns<C extends PlansColumn>(
   columns: readonly C[],
@@ -76,31 +79,17 @@ export function filterColumns<C extends PlansColumn>(
   return columns.map((col) => ({ ...col, cards: col.cards.filter((c) => matchesPlanKind(kindById[c.id], filter)) }))
 }
 
-/**
- * Take the live client Plans off the event board when they get a board of their own (SCAN-1405).
- * `clientColumns` is that board (empty when it is not drawn, and then nothing moves). A client Plan
- * that was called off stays in the event board's Cancelled column, which is where the client board
- * leaves it.
- */
-export function splitClientCards<C extends PlansColumn, K extends PlansColumn>(
-  columns: readonly C[],
-  clientColumns: readonly K[],
-): { shown: C[]; clients: K[] } {
-  const onClientBoard = new Set(clientColumns.flatMap((c) => c.cards.map((card) => card.id)))
-  if (onClientBoard.size === 0) return { shown: [...columns], clients: [] }
-  return {
-    shown: columns.map((col) => ({ ...col, cards: col.cards.filter((card) => !onClientBoard.has(card.id)) })),
-    clients: [...clientColumns],
-  }
-}
-
 /** The Plans page's own address with a view, a chip and an open Plan, leaving out the defaults so the
  *  plain link stays plain. */
-export function plansPlaceHref(slug: string, opts: { view?: PlansView; kind?: PlanKindFilter; plan?: string | null } = {}): string {
+export function plansPlaceHref(
+  slug: string,
+  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null } = {},
+): string {
   const q = new URLSearchParams()
   if (opts.view && opts.view !== 'board') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   if (opts.plan) q.set('plan', opts.plan)
+  if (opts.deal) q.set('deal', opts.deal)
   const s = q.toString()
   return `/spaces/${slug}/settings/plans${s ? `?${s}` : ''}`
 }

@@ -58,14 +58,16 @@ vi.mock('./entitlements', () => ({
 // addSpaceMember is the seat seam (spied so we can assert the invitee is seated at the invite's role
 // + active). isSpaceRole stays REAL so the row-mapper's fail-closed behaviour is exercised. The spy is
 // created via vi.hoisted so the (hoisted) vi.mock factory can close over it.
-const { addSpaceMember } = vi.hoisted(() => ({
+const { addSpaceMember, existing } = vi.hoisted(() => ({
   addSpaceMember: vi.fn<(...args: unknown[]) => Promise<{ id: string } | null>>(async () => ({
     id: 'm1',
   })),
+  // The invitee's current membership row at the Space, if any (acceptInvite reads it).
+  existing: { row: null as { role: string; status: string } | null },
 }))
 vi.mock('./membership', async () => {
   const actual = await vi.importActual<typeof import('./membership')>('./membership')
-  return { ...actual, addSpaceMember }
+  return { ...actual, addSpaceMember, getSpaceMembership: async () => existing.row }
 })
 
 // ── A chainable admin-client mock backed by an in-memory invites store ──────────────────────────
@@ -183,6 +185,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 import {
   normalizeEmail,
   normalizeInviteRole,
+  acceptedInviteRole,
   generateInviteToken,
   inviteAcceptUrl,
   isExpired,
@@ -214,6 +217,7 @@ function seedInvite(partial: Partial<InviteRow> = {}): InviteRow {
 }
 
 beforeEach(() => {
+  existing.row = null
   db.invites = []
   db.updates = []
   currentProfileId = 'owner-0000-4000-a000-0000000ownr'
@@ -240,6 +244,14 @@ describe('pure helpers (fail-closed)', () => {
     expect(normalizeEmail('two @spaces.com')).toBeNull()
     expect(normalizeEmail('')).toBeNull()
     expect(normalizeEmail(42)).toBeNull()
+  })
+
+  it('acceptedInviteRole only ever raises a role', () => {
+    expect(acceptedInviteRole(null, 'editor')).toBe('editor')
+    expect(acceptedInviteRole({ role: 'viewer', status: 'active' }, 'editor')).toBe('editor')
+    expect(acceptedInviteRole({ role: 'admin', status: 'active' }, 'editor')).toBe('admin')
+    expect(acceptedInviteRole({ role: 'moderator', status: 'active' }, 'admin')).toBe('admin')
+    expect(acceptedInviteRole({ role: 'admin', status: 'suspended' }, 'editor')).toBe('editor')
   })
 
   it('normalizeInviteRole defaults unknowns to editor', () => {
@@ -421,6 +433,15 @@ describe('acceptInvite — seats the authenticated invitee, fail-closed otherwis
       }),
     )
     expect(db.invites.find((r) => r.id === 'acc')?.status).toBe('accepted')
+  })
+
+  it('never lowers the role of someone already active on the team (owner 2026-12-01)', async () => {
+    seedInvite({ id: 'acc2', token: 'admin-token', role: 'editor', expires_at: FUTURE })
+    currentProfileId = 'invitee-000-4000-a000-00000invtee'
+    existing.row = { role: 'admin', status: 'active' }
+    const result = await acceptInvite('admin-token')
+    expect(isError(result)).toBe(false)
+    expect(addSpaceMember).toHaveBeenCalledWith(expect.objectContaining({ role: 'admin', status: 'active' }))
   })
 
   it('rejects an anonymous caller (no seat)', async () => {

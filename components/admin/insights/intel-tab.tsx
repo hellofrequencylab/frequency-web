@@ -12,6 +12,7 @@ import type { InterestDemand, GeoRow, GrowthWeek, ContentRow, LeaderRow } from '
 import { getAcquisitionRollup } from '@/lib/attribution/rollup'
 import type { ChannelRollupRow } from '@/lib/attribution/rollup'
 import { runAcquisitionBackfill } from '@/app/(main)/admin/insights/actions'
+import { Button } from '@/components/ui/button'
 import {
   projectGrowth,
   demandGaps,
@@ -159,12 +160,13 @@ async function IntelContent() {
         description={`How members first reached us (first-touch). ${acq.attributed} of ${acq.totalMembers} attributed (${Math.round(acq.coverage * 100)}% coverage).`}
         actions={
           <form action={runAcquisitionBackfill}>
-            <button
+            <Button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated motion-reduce:transition-none"
+              variant="secondary"
+              size="xs"
             >
               <Compass className="h-3.5 w-3.5" aria-hidden /> Backfill from referrals + beta
-            </button>
+            </Button>
           </form>
         }
       >

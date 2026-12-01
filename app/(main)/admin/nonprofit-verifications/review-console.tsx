@@ -11,7 +11,7 @@ import { Check, Loader2, X } from 'lucide-react'
 import { Field, Textarea, fieldClasses } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
 import { approveNonprofitVerification, rejectNonprofitVerification } from './actions'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 
 export function ReviewConsole({ id }: { id: string }) {
   const router = useRouter()
@@ -51,14 +51,14 @@ export function ReviewConsole({ id }: { id: string }) {
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Check className="h-3.5 w-3.5" aria-hidden />}
             Approve and grant Non Profit
           </button>
-          <button
+          <Button
             type="button"
             onClick={() => setRejecting(true)}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated disabled:opacity-60"
+            variant="dangerOutline" size="xs"
           >
             <X className="h-3.5 w-3.5" aria-hidden /> Reject
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -73,23 +73,23 @@ export function ReviewConsole({ id }: { id: string }) {
             />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               onClick={reject}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-control bg-danger px-3 py-1.5 text-meta font-bold text-on-danger transition-colors hover:opacity-90 disabled:opacity-60"
+              variant="danger" size="xs"
             >
               {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <X className="h-3.5 w-3.5" aria-hidden />}
               Confirm reject
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setRejecting(false)}
               disabled={pending}
-              className="inline-flex items-center rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated disabled:opacity-60"
+              variant="secondary" size="xs"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}

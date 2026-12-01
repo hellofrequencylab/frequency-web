@@ -271,18 +271,14 @@ export function EventEditClient({
                 : 'Cancelling notifies members and marks the event as cancelled.'}
             </p>
           </div>
-          <button
+          <Button
             type="button"
             onClick={handleCancel}
             disabled={isCancelPending}
-            className={`shrink-0 rounded-control border px-4 py-2 text-body-sm font-semibold transition-colors disabled:opacity-50 ${
-              event.is_cancelled
-                ? 'border-success text-success hover:bg-success-bg'
-                : 'border-danger text-danger hover:bg-danger-bg'
-            }`}
+            variant={event.is_cancelled ? 'successOutline' : 'dangerOutline'} size="sm" className="shrink-0"
           >
             {isCancelPending ? '…' : event.is_cancelled ? 'Reinstate' : 'Cancel event'}
-          </button>
+          </Button>
         </div>
         <DangerModal
           open={confirmCancelOpen}
@@ -303,14 +299,14 @@ export function EventEditClient({
                 ticket on them.{series.truncated ? ' The series is long; you may need to run it twice.' : ''}
               </p>
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => setConfirmSeriesOpen(true)}
               disabled={isCancelPending}
-              className="shrink-0 rounded-control border border-danger px-4 py-2 text-body-sm font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-50"
+              variant="dangerOutline" size="sm" className="shrink-0"
             >
               Cancel {series.cancellable} remaining dates
-            </button>
+            </Button>
             <DangerModal
               open={confirmSeriesOpen}
               onClose={() => setConfirmSeriesOpen(false)}
@@ -405,16 +401,18 @@ function TierManager({
           </p>
         </div>
         {!adding && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setAdding(true)
               setEditingId(null)
             }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted hover:bg-surface-elevated transition-colors"
+            variant="secondary"
+            size="xs"
+            className="shrink-0"
           >
             <Plus className="h-3.5 w-3.5" /> Add tier
-          </button>
+          </Button>
         )}
       </div>
 
@@ -472,25 +470,27 @@ function TierManager({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       setEditingId(t.id)
                       setAdding(false)
                     }}
                     disabled={isPending}
-                    className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-muted hover:bg-surface-elevated transition-colors disabled:opacity-50"
+                    variant="secondary"
+                    size="xs"
                   >
                     <Pencil className="h-3 w-3" /> Edit
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => run(() => setTicketTierActive(t.id, eventId, slug, !t.active))}
                     disabled={isPending}
-                    className="rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-muted hover:bg-surface-elevated transition-colors disabled:opacity-50"
+                    variant="secondary"
+                    size="xs"
                   >
                     {t.active ? 'Retire' : 'Reactivate'}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ),
@@ -685,14 +685,15 @@ function TierForm({
         >
           {initial ? 'Save tier' : 'Add tier'}
         </Button>
-        <button
+        <Button
           type="button"
           onClick={onCancel}
           disabled={disabled}
-          className="inline-flex items-center gap-1 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-muted hover:bg-surface transition-colors disabled:opacity-50"
+          variant="secondary"
+          size="sm"
         >
           <X className="h-3.5 w-3.5" /> Cancel
-        </button>
+        </Button>
       </div>
     </form>
   )

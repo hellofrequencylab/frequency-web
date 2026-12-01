@@ -1,6 +1,6 @@
 'use client'
 
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { FolderPlus, Plus, Trash2 } from 'lucide-react'
 import type { ResolvedItem, ResolvedMenu } from '@/lib/menus/types'
@@ -737,24 +737,26 @@ function CategoryHeader({
           />
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={onAddItem}
             disabled={isPending}
-            className="flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="xs"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Link
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={onAddSub}
             disabled={isPending}
-            className="flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+            variant="secondary"
+            size="xs"
           >
             <FolderPlus className="h-3.5 w-3.5" aria-hidden />
             Sub-group
-          </button>
+          </Button>
           <button
             type="button"
             onClick={onDelete}

@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trash2, Loader2 } from 'lucide-react'
@@ -80,13 +81,13 @@ export function DangerDelete({
       {err && <p className="mt-1.5 text-meta font-medium text-danger">{err}</p>}
       <div className="mt-2.5">
         {!confirming ? (
-          <button
+          <Button
             type="button"
             onClick={() => setConfirming(true)}
-            className="inline-flex items-center gap-1.5 rounded-control border border-danger/40 px-3 py-1.5 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg/40"
+            variant="dangerOutline" size="xs"
           >
             <Trash2 className="h-3.5 w-3.5" /> Delete {entity}
-          </button>
+          </Button>
         ) : (
           <div className="space-y-2">
             <span className="block text-meta font-medium text-danger">This can’t be undone.</span>
@@ -107,22 +108,22 @@ export function DangerDelete({
               </label>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={run}
                 disabled={pending || !matched}
-                className="inline-flex items-center gap-1.5 rounded-control bg-danger px-3 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+                variant="danger" size="xs"
               >
                 {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                 {confirmLabel ?? 'Yes, delete'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={reset}
-                className="rounded-control px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:text-text"
+                variant="ghost" size="xs"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}

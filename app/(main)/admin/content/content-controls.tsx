@@ -11,6 +11,7 @@ import { Star, Check, X, Trash2 } from 'lucide-react'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { Select } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import {
   setJourneyStatusAction,
   setJourneyOfficialAction,
@@ -126,24 +127,24 @@ function ReviewButtons({
 
   return (
     <span className="inline-flex items-center gap-1">
-      <button
+      <Button
         type="button"
         onClick={() => run('approved')}
         disabled={pending}
         title="Approve"
-        className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-semibold text-success transition-colors hover:bg-success/10 disabled:opacity-50"
+        variant="successOutline" size="xs"
       >
         <Check className="h-3.5 w-3.5" /> Approve
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => run('rejected')}
         disabled={pending}
         title="Reject"
-        className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-50"
+        variant="dangerOutline" size="xs"
       >
         <X className="h-3.5 w-3.5" /> Reject
-      </button>
+      </Button>
       {error && <span className="text-meta text-danger">{error}</span>}
     </span>
   )
@@ -160,7 +161,7 @@ export function JourneyRestoreButton({ id }: { id: string }) {
   const [pending, start] = useTransition()
   const router = useRouter()
   return (
-    <button
+    <Button
       type="button"
       onClick={() =>
         start(async () => {
@@ -170,10 +171,11 @@ export function JourneyRestoreButton({ id }: { id: string }) {
       }
       disabled={pending}
       title="Restore to approved"
-      className="rounded-control border border-border px-2 py-1 text-meta font-semibold text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-50"
+      variant="secondary"
+      size="xs"
     >
       Restore
-    </button>
+    </Button>
   )
 }
 

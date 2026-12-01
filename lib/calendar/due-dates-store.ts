@@ -1,7 +1,7 @@
 import 'server-only'
 import { getDealTitles, listOpenDealCloseDates } from '@/lib/crm/pipeline'
-import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
-import { dealHref } from '@/lib/crm/deal-href'
+import { getSpaceById } from '@/lib/spaces/store'
+import { dealDrawerHref } from '@/lib/crm/deal-href'
 import { listTasksWithShared } from './shared-tasks'
 import { dealClosesInWindow, dueTasksInWindow, type PlanDueTask } from './due-dates'
 import type { CalendarEvent } from './item'
@@ -42,9 +42,11 @@ async function listDealCloseItems(spaceId: string, fromDay: string, toDay: strin
   try {
     const closes = await listOpenDealCloseDates(spaceId, fromDay, toDay)
     if (closes.length === 0) return []
-    const [space, rootId] = await Promise.all([getSpaceById(spaceId), loadRootSpaceId()])
+    // A close date opens the deal's side drawer on the Projects page (SCAN-1412), the same drawer the
+    // Projects page opens, with the full deal one link inside it.
+    const space = await getSpaceById(spaceId)
     return dealClosesInWindow(
-      closes.map((d) => ({ id: d.id, title: d.title, expectedCloseDate: d.expectedCloseDate, href: space ? dealHref(d.id, space, rootId ?? null) : null })),
+      closes.map((d) => ({ id: d.id, title: d.title, expectedCloseDate: d.expectedCloseDate, href: space ? dealDrawerHref(d.id, space.slug) : null })),
       fromDay,
       toDay,
     )
@@ -57,9 +59,9 @@ async function listDealCloseItems(spaceId: string, fromDay: string, toDay: strin
 async function readDealLinks(spaceId: string, ids: string[]): Promise<Map<string, { title: string; href: string }>> {
   const out = new Map<string, { title: string; href: string }>()
   try {
-    const [space, rootId, titles] = await Promise.all([getSpaceById(spaceId), loadRootSpaceId(), getDealTitles(ids, spaceId)])
+    const [space, titles] = await Promise.all([getSpaceById(spaceId), getDealTitles(ids, spaceId)])
     if (!space) return out
-    for (const [id, title] of titles) out.set(id, { title, href: dealHref(id, space, rootId ?? null) })
+    for (const [id, title] of titles) out.set(id, { title, href: dealDrawerHref(id, space.slug) })
   } catch {
     // The chip still paints as a follow-up; it just cannot name or open its deal.
   }

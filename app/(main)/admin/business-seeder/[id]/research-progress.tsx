@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, ShieldCheck, CheckCircle2, RefreshCw, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 // The LIVE research progress panel for a business import that is still working (status 'researching' /
 // 'intake'). It replaces the old static "refresh in a moment" copy, which was the real bug the operator
@@ -134,14 +135,16 @@ export function ResearchProgress({
             This runs in the background. You can safely leave this page or keep working, and your reviewed
             draft will be waiting here when it is ready. This page updates itself.
           </p>
-          <button
+          <Button
             type="button"
             onClick={() => router.refresh()}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated"
+            variant="secondary"
+            size="xs"
+            className="shrink-0"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             Check now
-          </button>
+          </Button>
         </div>
       </div>
     </div>

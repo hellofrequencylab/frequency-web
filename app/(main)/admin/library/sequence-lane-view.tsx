@@ -8,6 +8,7 @@ import { DEFAULT_ONBOARDING_SEQUENCE } from '@/lib/onboarding/default-sequence'
 import { PERSONAS, isPersonaId } from '@/lib/onboarding/personas'
 import { SequenceEditor, NewSequenceButton } from './sequence-editor'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // The Loom Studio "Onboarding flows" lane (docs/LOOM-PLATFORM.md §3). Rendered when ?lane=sequence.
 // A Server Component: it lists the managed onboarding flows (library_assets kind='sequence') and, with
@@ -79,9 +80,9 @@ export async function SequenceLaneView({ q = '', editId = '' }: { q?: string; ed
               placeholder="Search flows…"
               className="min-w-[180px] flex-1 px-3 py-2 sm:max-w-xs sm:flex-none"
             />
-            <button type="submit" className="rounded-card border border-border-strong px-4 py-2 text-body-sm font-semibold text-text hover:bg-surface-elevated">
+            <Button type="submit" variant="secondary" size="sm">
               Apply
-            </button>
+            </Button>
           </form>
         </div>
 

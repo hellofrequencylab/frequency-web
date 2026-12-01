@@ -24,7 +24,7 @@ it('renders the course home', async () => {
     'div',
     { className: 'ap-main', style: { maxWidth: 1200, margin: '0 auto', padding: '32px 24px' } },
     createElement(JourneyCourseBody, {
-      slug: 'x', title: f.plan.title, summary: f.plan.summary, eyebrow: 'Creator Lab · Course', tree: f.tree, locks, unit: 'week', cycle: null,
+      slug: 'x', title: f.plan.title, summary: f.plan.summary, eyebrow: 'Creator Lab · Core Course', tree: f.tree, locks, unit: 'week', cycle: null,
       anchorLessonId: null, phaseFocusById: f.phaseFocusById, pillarByLesson: {}, phaseEvents: {}, kickoff: null,
       runLine: start ? 'Your Run runs Jan 7 through Feb 4.' : null,
       actions: [btn('Manage'), btn('Set a price'), btn('Sales page'), btn('Share')],

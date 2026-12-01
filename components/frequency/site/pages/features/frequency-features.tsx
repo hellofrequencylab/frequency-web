@@ -22,7 +22,7 @@ import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import { FEATURE_FALLBACK, ROUTES } from '@/lib/frequency/site-nav'
 import { SITE } from '../shared/links'
 import { aura, photo, photoBg, photoImg } from '../shared/parts'
-import { featureCount, PEOPLE, SPACES, type Half } from './features-data'
+import { FEATURE_SCROLL_OFFSET, featureCount, PEOPLE, SPACES, type Half } from './features-data'
 import { FeaturesMotion } from './features-motion'
 
 // HOLD THE LINKED JOB'S PHOTO FROM THE TOP OF THE PAGE (SCAN-1265). The /the-quest redirect lands on #f-zaps and
@@ -39,6 +39,9 @@ const scriptJson = (v: unknown) =>
 // the 828w file, not 1200w). Past 2x a photo looks the same on a phone and costs about 40 percent more bytes,
 // and on the slow-phone measure the linked photo is bandwidth-bound, so those bytes are the LCP (SCAN-1265).
 const JOB_PHOTO_SIZES = '(max-width: 900px) and (min-resolution: 2.5dppx) 67vw, (max-width: 900px) 100vw, 33vw'
+// The same cap for a half's cover, which is the full width at every size: without it a 390px phone at 3x
+// fetches the 1200w file for a photo it may never scroll to, on the same link as the linked job's photo.
+const COVER_PHOTO_SIZES = '(max-width: 900px) and (min-resolution: 2.5dppx) 67vw, 100vw'
 function linkedPhotoPreloadScript(): string {
   // One srcset template plus each photo's encoded path, so the script stays near 1 KB instead of nine full
   // srcsets (~1 KB each). The template is checked against every real srcset on the server; if the image
@@ -127,7 +130,7 @@ function HalfSection({ half, label }: { half: Half; label: string }) {
     <section className={`half half-${half.id === 'people' ? 'p' : 'e'}`} id={half.id} data-screen-label={label}>
       <div className="tour-cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- the cover sizes its own img (object-fit cover) */}
-        <img loading="lazy" decoding="async" {...photoImg(cover.src, '100vw')} alt={cover.alt} />
+        <img loading="lazy" decoding="async" {...photoImg(cover.src, COVER_PHOTO_SIZES)} alt={cover.alt} />
         <div className="tour-scrim" />
         <div className="fq-grain" />
         <div className="wrap">
@@ -252,10 +255,18 @@ export function FrequencyFeatures() {
         // hash change after load and the scroll offset.
         // The linked job's photo is switched to eager by a script beside that photo (see HalfSection), not here:
         // this script sits after both halves, too late on a slow link to start the request in time.
+        // SCROLL TO IT HERE TOO, NOT AT THE END OF THE DOCUMENT (SCAN-1265). The browser's own jump to the hash
+        // waits until the whole document has been parsed, and the tail of this document (the page data React
+        // hydrates from) shares a slow link with every script. Until it arrived the visitor sat on the hero,
+        // and the linked photo, already downloaded, was off screen and could not paint. Both halves are laid
+        // out by now (this script waits for the stylesheets), so the place is known. The offset is the one
+        // FeaturesMotion scrolls to after hydration (and the one `.ft` scroll-margin gives the browser's own jump),
+        // so the page does not move a second time. When the page streams in behind a Suspense boundary the
+        // feature is not laid out yet as this runs (`offsetParent` is null inside React's hidden segment), so
+        // it waits a frame at a time, two seconds at most, for the boundary to be revealed.
         <script
           dangerouslySetInnerHTML={{
-            __html:
-              "(function(){try{var h=location.hash;if(h.indexOf('#f-')!==0)return;var d=document.getElementById(h.slice(1));if(d&&d.tagName==='DETAILS')d.open=true}catch(e){}})()",
+            __html: `(function(){try{var h=location.hash;if(h.indexOf('#f-')!==0)return;var d=document.getElementById(h.slice(1));if(!d||d.tagName!=='DETAILS')return;d.open=true;var n=0,go=function(){try{if(d.offsetParent)window.scrollTo(0,d.getBoundingClientRect().top+window.pageYOffset-${FEATURE_SCROLL_OFFSET});else if(n++<120)requestAnimationFrame(go)}catch(e){}};go()}catch(e){}})()`,
           }}
         />
       }

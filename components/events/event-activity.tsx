@@ -353,14 +353,16 @@ export function EventActivity({
                 disabled={pending}
                 className="min-w-0 flex-1 text-meta"
               />
-              <button
+              <Button
                 type="button"
                 onClick={applyGif}
                 disabled={pending}
-                className="shrink-0 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-40"
+                variant="secondary"
+                size="xs"
+                className="shrink-0"
               >
                 Add
-              </button>
+              </Button>
             </div>
           )}
 

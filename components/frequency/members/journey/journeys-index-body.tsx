@@ -3,10 +3,11 @@ import { MemberHead } from '@/components/frequency/members/shared/member-head'
 import { FqIcon } from '@/components/frequency/icon'
 import { FqFindField } from '@/components/frequency/members/shared/kit-tools'
 import { MembersBody, SerifTail } from '@/components/frequency/members/shared/members-body'
-import { phStyle } from '@/components/frequency/members/shared/avatar'
+import { FqAvatar, phStyle } from '@/components/frequency/members/shared/avatar'
 import { NewJourneyButton } from '@/components/studio/journey/new-journey-button'
-import type { JourneyPlan } from '@/lib/journey-plans'
+import type { JourneyPlan, LibraryCreator } from '@/lib/journey-plans'
 import type { MemberJourneyProgress } from '@/lib/journeys/progress'
+import { CORE_COURSE_LABEL, LIBRARY_HREF, LIBRARY_NAME } from '@/lib/courses/tracks'
 import { peopleLine } from './journey-side'
 
 // THE JOURNEYS INDEX under Frequency. The reference has no index screen (Journey.html is one Journey),
@@ -16,18 +17,24 @@ import { peopleLine } from './journey-side'
 //   keep going    the Journeys this member is on, each with its real progress and next lesson
 //   two ways in   build your own (the Studio), or this season's Quest (My Quest)       [journeys-start]
 //   yours         the Journeys this member built, to manage                            [journeys-mine]
-//   library       every public Journey but the member's own                            [journeys-library]
+//   core courses  Creator Lab: Frequency's own courses, taught by members, each with a Core Course badge.
+//                 Its own shelf ahead of the library, so the community's Journeys and Frequency's training
+//                 never mix (owner 2026-12-01). Not a layout module: an operator cannot hide the door.
+//   library       every public Journey but the member's own and the Core Courses, best   [journeys-library]
+//                 first, led by the Top creators row (owner 2026-12-01: open source remixing,
+//                 lib/journeys/creator-rank.ts)
 //
 // The three bracketed sections are the route's layout modules, so the order and visibility an
 // operator set in Settings -> Page -> Layout still apply (visibleModuleOrder).
 
-function planCard(p: JourneyPlan, mine: boolean) {
+function planCard(p: JourneyPlan, mine: boolean, core = false) {
   const href = mine && p.visibility === 'private' ? `/journeys/${p.slug}/edit` : `/journeys/${p.slug}`
   const status = mine ? (p.visibility === 'public' ? 'In the library' : p.visibility === 'unlisted' ? 'Unlisted' : 'Draft') : null
   return (
     <Link key={p.id} className="card mc-jcard" href={href}>
-      <span className="ph mc-jcard-ph" style={phStyle(p.cover_image)} aria-hidden>
+      <span className="ph mc-jcard-ph" style={phStyle(p.cover_image)}>
         {!p.cover_image && <FqIcon name="lesson" />}
+        {core && <span className="tag glass fqm-corner">{CORE_COURSE_LABEL}</span>}
       </span>
       <span className="stack mc-gap-6 mc-jcard-body">
         <span className="t1">{p.title}</span>
@@ -36,6 +43,14 @@ function planCard(p: JourneyPlan, mine: boolean) {
       </span>
     </Link>
   )
+}
+
+/** "3 Journeys · remixed 4 times": what a creator has shared and how far it travelled. */
+function creatorLine(c: LibraryCreator): string {
+  const parts = [`${c.journeys} ${c.journeys === 1 ? 'Journey' : 'Journeys'}`]
+  if (c.remixes > 0) parts.push(`remixed ${c.remixes} ${c.remixes === 1 ? 'time' : 'times'}`)
+  else if (c.finishes > 0) parts.push(`${c.finishes} finished`)
+  return parts.join(' · ')
 }
 
 export function JourneysIndexBody({
@@ -47,7 +62,9 @@ export function JourneysIndexBody({
   order,
   progress,
   mine: allMine,
+  courses: allCourses = [],
   library: allLibrary,
+  topCreators = [],
   query = '',
 }: {
   title: string
@@ -60,7 +77,12 @@ export function JourneysIndexBody({
   order: string[]
   progress: MemberJourneyProgress[]
   mine: JourneyPlan[] | null
+  /** Creator Lab's Core Courses (lib/courses/tracks isCourse), drawn on their own shelf. */
+  courses?: JourneyPlan[]
+  /** The community's public Journeys, Core Courses already taken out. */
   library: JourneyPlan[]
+  /** The creators whose Journeys people remix, finish and start the most, best first. */
+  topCreators?: LibraryCreator[]
   /** The search box's text (?q=), already trimmed. Narrows Keep going, Yours and the library. */
   query?: string
 }) {
@@ -68,6 +90,7 @@ export function JourneysIndexBody({
   const matches = (...text: (string | null | undefined)[]) => !needle || text.some((t) => t?.toLowerCase().includes(needle))
   const mine = allMine ? allMine.filter((p) => matches(p.title, p.summary)) : null
   const library = allLibrary.filter((p) => matches(p.title, p.summary))
+  const courses = allCourses.filter((p) => matches(p.title, p.summary))
   const progressAll = progress.filter((j) => matches(j.title))
   const active = progressAll.filter((j) => !j.complete || j.ongoing)
   const finished = progressAll.filter((j) => j.complete && !j.ongoing)
@@ -116,6 +139,23 @@ export function JourneysIndexBody({
             {library.length} {library.length === 1 ? 'Journey' : 'Journeys'} from the community
           </span>
         </div>
+        {!needle && topCreators.length > 0 && (
+          <div className="panel stack mc-bottom-24" aria-label="Top creators">
+            <span className="k">Top creators</span>
+            <span className="t2">Share a Journey, let people remix it, and watch it grow. The creators people build on most lead the way.</span>
+            <div className="row wrap">
+              {topCreators.map((c) => (
+                <Link key={c.authorId} className="row" href={`/people/${c.handle}`}>
+                  <FqAvatar url={c.avatarUrl} name={c.displayName} size="s" />
+                  <span className="stack">
+                    <span className="t1">{c.displayName}</span>
+                    <span className="t2">{creatorLine(c)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         {library.length === 0 ? (
           <div className="empty">
             <p className="why">{needle ? `No Journeys match “${query}”. Try fewer words.` : 'The library is just getting started. Build a journey and share it to be the first.'}</p>
@@ -201,6 +241,25 @@ export function JourneysIndexBody({
               ))}
             </p>
           )}
+        </section>
+      )}
+
+      {courses.length > 0 && (
+        <section className="sec" aria-label={`${LIBRARY_NAME} Core Courses`}>
+          <div className="sec-h">
+            <span className="stack">
+              <span className="k">{LIBRARY_NAME}</span>
+              <span className="h2">Core Courses</span>
+            </span>
+            <Link className="meta" href={LIBRARY_HREF}>
+              See all of {LIBRARY_NAME}
+            </Link>
+          </div>
+          <p className="t2 mc-bottom-24">
+            Training from Frequency, taught by Frequency members. Build the business side of your community, get
+            more self-reliant, and start something worth showing up for.
+          </p>
+          <div className="g3">{courses.map((p) => planCard(p, false, true))}</div>
         </section>
       )}
 
