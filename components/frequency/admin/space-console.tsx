@@ -13,6 +13,9 @@ import { loadLaunchBox } from '@/lib/launch/box'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
 import type { FqIconName } from '@/components/frequency/icon'
 import { AdminShell } from './admin-shell'
+import { FrequencyAdminConsole } from './admin-console'
+import { isStaff } from '@/lib/core/roles'
+import { getStaffMember } from '@/lib/staff'
 import type { AdminNavItem } from './nav-model'
 
 // THE SPACE CONSOLE IN THE FREQUENCY SHELL (/spaces/<slug>/manage, /crm and /settings under
@@ -127,7 +130,21 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
   const caller = await getCallerProfile()
   if (!caller) return children
   const space = await getVisibleSpaceBySlug(slug, caller.id)
-  if (!space || !isConsoleSpaceType(space.type)) return children
+  if (!space) return children
+  // THE FREQUENCY ROOT SPACE IS RUN FROM THE ADMIN CONSOLE (owner 2026-11-30: "Console pages must stay inside
+  // the console"). Its Calendar and Plans are the Admin console's Calendar and Plans rows (/admin/calendar and
+  // /admin/plans open them), so platform staff see those pages in the Admin console's frame, with the row lit.
+  // Without this the root Space, which has no Space console of its own, drew them bare.
+  if (space.type === 'root') {
+    if (!isStaff(caller.webRole)) return children
+    const staff = await getStaffMember().catch(() => null)
+    return (
+      <FrequencyAdminConsole profileId={caller.id} role={caller.community_role} webRole={caller.webRole} staffRole={staff?.role ?? null} rootSlug={space.slug}>
+        {children}
+      </FrequencyAdminConsole>
+    )
+  }
+  if (!isConsoleSpaceType(space.type)) return children
   const { canManage, staffViewing } = await resolveSpaceManageAccess(space, caller.id, caller.webRole)
   if (!canManage && !staffViewing) return children
 
