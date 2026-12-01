@@ -493,12 +493,22 @@ export function PlanDrawer({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} ariaLabelledBy="plan-drawer-title" className="max-w-lg">
-      <form onSubmit={save} className="space-y-4 rounded-card border border-border bg-surface p-6 lift-3">
-        <div className="space-y-3" data-plan-production-summary>
-          <div>
+    // ONE PLAN, ONE SIDE DRAWER (owner 2026-12-01: "this view is trash and only scrolls this far"). The
+    // Plan opens as a full-height drawer on the right, full width on a phone: the title stays pinned at
+    // the top, the body scrolls on its own all the way down, and Save sits pinned at the bottom, so no
+    // part of a long Plan is ever out of reach behind the page's own scroll.
+    <Dialog
+      open={open}
+      onClose={onClose}
+      align="drawer"
+      ariaLabelledBy="plan-drawer-title"
+      className="flex w-full max-w-xl flex-col bg-surface shadow-pop"
+    >
+      <form onSubmit={save} className="flex min-h-0 flex-1 flex-col" data-plan-drawer>
+        <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <div className="min-w-0">
             <p className="text-meta font-semibold uppercase tracking-wide text-muted">{SPACE_PLAN_MANIFEST.label}</p>
-            <h2 id="plan-drawer-title" className="text-lead font-bold text-text">{plan.title}</h2>
+            <h2 id="plan-drawer-title" className="break-words text-lead font-bold text-text">{plan.title}</h2>
             <p className="text-meta text-muted">{planSubtitle(planTargetDef(plan.targetKind).label, values.stage || plan.stage)}</p>
             {readOnly && (
               <p className="text-meta text-muted" data-plan-shared-from>
@@ -506,6 +516,12 @@ export function PlanDrawer({
               </p>
             )}
           </div>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this Plan">
+            Close
+          </Button>
+        </header>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4" data-plan-drawer-body>
+        <div className="space-y-3" data-plan-production-summary>
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
             <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>
             <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{ownerName(plan.ownerProfileId, assignees)}</dd></div>
@@ -622,7 +638,7 @@ export function PlanDrawer({
                   <li className="flex justify-between gap-2"><span>Your Space</span><span className="text-muted">Host</span></li>
                   {shares.filter((sh) => isActiveShare(sh.status)).map((sh) => (
                     <li key={sh.id} className="flex justify-between gap-2" data-plan-space={sh.status}>
-                      <span>{sh.guestName ?? 'A Space you no longer collaborate with'}</span>
+                      <span>{sh.guestName ?? 'A Space that left'}</span>
                       <span className="text-muted">{sh.status === 'accepted' ? 'Co-host' : 'Invited'}</span>
                     </li>
                   ))}
@@ -869,7 +885,7 @@ export function PlanDrawer({
               {shares.map((share) => (
                 <li key={share.id} className="flex items-center justify-between gap-2" data-plan-share={share.status}>
                   <span>
-                    {share.guestName ?? 'A Space you no longer collaborate with'}
+                    {share.guestName ?? 'A Space that left'}
                     <span className="text-muted"> {`· ${shareStateWords(share.status)}`}</span>
                   </span>
                   {isActiveShare(share.status) && (
@@ -1015,6 +1031,9 @@ export function PlanDrawer({
         )}
         </div>
 
+        </div>
+
+        <footer className="space-y-2 border-t border-border bg-surface px-5 py-3">
         {notice && (
           <p role="status" className="text-body-sm text-text" data-plan-notice>
             {notice}
@@ -1044,6 +1063,7 @@ export function PlanDrawer({
             )}
           </div>
         </div>
+        </footer>
       </form>
     </Dialog>
   )
