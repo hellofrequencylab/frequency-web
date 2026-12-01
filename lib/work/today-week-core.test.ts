@@ -31,6 +31,7 @@ function model(rows: NeedsYouTodo[]): NeedsYouModel {
       { key: 'later', title: 'Later', rows: rows.slice(1) },
     ],
     counts: { overdue: 0, today: 0, tagged: 0, waiting: 0, unscheduled: 0, decide: 0, soon: 0, total: 0 },
+    unclaimed: 0,
     summary: '',
     today: '2026-12-01',
   }
