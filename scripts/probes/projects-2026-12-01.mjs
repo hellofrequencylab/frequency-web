@@ -27,7 +27,7 @@ const PROBES = {
     return f
   },
   // Close and Archive really close the drawer, and a card tap shows its quick panel with Edit (owner 2026-12-01).
-  'SCAN-1425': () => {
+  'SCAN-1428': () => {
     const f = []
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
     if (/replaceState\(window\.history\.state/.test(place)) f.push('the page hands Next its own history state back, so Close leaves the drawer open')

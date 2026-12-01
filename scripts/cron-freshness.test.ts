@@ -346,7 +346,8 @@ describe('the floor', () => {
     // 42 since 2026-11-12: quiet-reengage (LIVE-2265).
     // 43 since 2026-11-17: connect-resync (LIVE-2328).
     // 44 since 2026-11-30: hunt-outbox (FH-031V).
-    expect(jobs.length).toBe(44)
+    // 45 since 2026-12-01: today-digest (SCAN-1425).
+    expect(jobs.length).toBe(45)
     expect(jobs.length).toBeGreaterThan(MIN_JOBS)
   })
 })

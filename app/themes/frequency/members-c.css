@@ -133,7 +133,7 @@
 [data-design="frequency"] [data-kit="members"] .mc-bottom-24{margin-bottom:24px}
 [data-design="frequency"] [data-kit="members"] .mc-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 [data-design="frequency"] [data-kit="members"] .card.mc-jcard{display:flex;flex-direction:column}
-[data-design="frequency"] [data-kit="members"] .mc-jcard-ph{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;color:var(--fq-text-faint)}
+[data-design="frequency"] [data-kit="members"] .mc-jcard-ph{display:flex;position:relative;align-items:center;justify-content:center;aspect-ratio:16/10;color:var(--fq-text-faint)}
 [data-design="frequency"] [data-kit="members"] .mc-jcard-ph .fq-icon{width:28px;height:28px}
 [data-design="frequency"] [data-kit="members"] .mc-jcard-body{padding:18px 20px 20px}
 [data-design="frequency"] [data-kit="members"] .list>[aria-disabled="true"]{cursor:default}

@@ -1,0 +1,19 @@
+{
+  "id": "JRN-029",
+  "title": "Frequency's Core Courses get their own door, their own shelf on Journeys, and a Core Course badge",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/courses/tracks.ts",
+    "ref": "Owner 2026-12-01 (project thread Build a Frequency core course library): courses from Frequency, taught by Frequency members, as training for businesses coming in, branded as core courses with separate categorization when people navigate. Decision card: \"Creator Lab, with a Core Course badge\"."
+  },
+  "detail": "BEFORE. Creator Lab (/courses, named 2026-11-18) held The Business of Community 101 and the four Hosting courses, but no member menu linked to it, nothing marked a course as Frequency's own training, and /journeys mixed the courses into the community library under The Quest (Mind, Body, Spirit).\n\nFIX. lib/courses/tracks.ts adds CORE_COURSE_LABEL ('Core Course') and LIBRARY_HREF. The member menu gets a Creator Lab card in Community (in place of the Business Spaces card, which already leads the People and places column) and a Creator Lab row in the rail foot work menu (members); the site map lists it under Community. /journeys draws a Creator Lab Core Courses shelf (each card badged Core Course, a See all link to /courses) ahead of the layout modules, and the community library no longer lists them (isCourse). /courses cards lead with the Core Course badge and the hero names them as taught by Frequency members.\n\nThe lesson page eyebrow for a Frequency course now reads 'Creator Lab · Core Course'; JRN-020's pin moved with it on the owner's tap (2026-12-01, \"Yes, rewrite the check\").\n\nKEPT. Pricing untouched: the house Space has no payout account, so its Sell panel cannot take money yet; pricing is the owner's call.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-029.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
