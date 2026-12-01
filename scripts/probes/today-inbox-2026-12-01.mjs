@@ -32,7 +32,7 @@ const PROBES = {
   },
   // One morning digest: a daily cron sends each teammate their own Today (email and push) behind a switch,
   // built from the one needs-you model, and the separate overdue push stands down while it is on.
-  'SCAN-1417': () => {
+  'SCAN-1425': () => {
     const f = []
     const crons = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8')).crons ?? []
     if (!crons.some((c) => c.path === '/api/cron/today-digest')) f.push('no daily today-digest cron in vercel.json')
