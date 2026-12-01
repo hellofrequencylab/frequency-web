@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useSyncExternalStore } from 'react'
-import { formatRemaining } from '@/lib/offers/operator-offer'
+import { formatRemaining, WELCOME_OFFER } from '@/lib/offers/operator-offer'
 
 // THE OFFER COUNTDOWN. A strip under the header that keeps counting after the full-screen offer is
 // closed. It reads the clock through a store (not in render) and shows nothing on the server pass, so
@@ -23,7 +23,7 @@ export function OfferBar({
   href,
   endsAtMs,
   pending,
-  label = 'Your Beta offer ends in',
+  label = `Your welcome offer, ${WELCOME_OFFER.line}, ends in`,
 }: {
   href: string
   endsAtMs: number | null
