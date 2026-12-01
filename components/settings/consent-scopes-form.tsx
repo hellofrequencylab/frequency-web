@@ -64,7 +64,7 @@ export function ConsentScopesForm({ initial }: { initial: ConsentScopeState }) {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-body-sm font-bold tracking-tight text-text">Privacy & consent</h2>
+        <h2 className="text-body-sm font-bold tracking-tight text-text">Consent</h2>
         <p className="mt-1 text-body-sm text-muted">
           These control how we may use your account. Each choice is logged with a timestamp, so
           there&apos;s always a clear record of what you agreed to.

@@ -5,7 +5,7 @@ category: getting-started
 order: 13
 group: Your account
 published: 2026-06-03
-updated: 2026-11-18
+updated: 2026-12-01
 audience: member
 featureKeys: [settings, notifications]
 keywords: [account, preferences, change name, change photo, dark mode, privacy, billing, ghost mode]
@@ -16,7 +16,7 @@ Looking for a switch and not sure where it lives? Settings is one page with a li
 
 ## Find it
 
-- Tap your photo at the top right and choose **Settings**. The same menu has **Appearance** and **Plan & billing**, which open Settings on that section.
+- Tap your photo at the top right and choose **Settings**.
 - Or open the **You** tab at the foot of the left rail and choose **Account**.
 - On a phone, tap **Menu** and scroll to **Settings**.
 
@@ -24,16 +24,13 @@ Not sure which section holds something? Type it into **Search settings** at the 
 
 ## Know the sections
 
-- **Account.** Your name, the email you sign in with, and **About you**. **Change photo** and the link under the form open the full profile editor, where your handle, photo, links, and Spotlight page live. Further down: the members you have blocked, **Download my data**, **Erase your saved drafts**, and **Delete your account**. See [Blocking and deleting your account](/help/getting-started/safety-and-account).
+- **Account.** Who you are signed in as, with **Edit profile** for your name, photo, handle, links, and Spotlight page. Below that: your sign-in and password, your standing, and your data.
 - **Notifications.** What you hear about and how it reaches you, plus a mute for a single Circle or Space. See [Notifications](/help/getting-started/notifications).
-- **Privacy.** Who can find you and how much they see. Details below.
-- **Location.** Your home base, and whether nearby shows where you are right now.
-- **Feed.** How far your feed reaches, and whether posts carry a short reason for showing up.
-- **Membership.** Your Frequency plan and payment, then the Spaces you belong to, where you can open one or leave it. See [What membership includes and how the Vault works](/help/membership/the-vault) and [Your Space memberships](/help/membership/your-space-memberships).
-- **Appearance.** **Light**, **Dark**, or **System**, which follows your device. If more than one palette is on offer, you pick that here too. The menu under your photo has the same switches under **Look**.
-- **Install the app.** Put Frequency on your home screen. See [Install the app](/help/getting-started/install-the-app).
+- **Privacy.** Who can find you, your location, matching, what Frequency may use, and who you have blocked. Details below.
+- **Plan and billing.** Your Frequency plan and payment, then the Spaces you belong to, where you can open one or leave it. See [What membership includes and how the Vault works](/help/membership/the-vault) and [Your Space memberships](/help/membership/your-space-memberships).
+- **Preferences.** How far your feed reaches, **Light**, **Dark**, or **System**, and putting Frequency on your home screen. See [Install the app](/help/getting-started/install-the-app).
 
-Most sections save as you change them. The Account form has its own **Save** button.
+Switches save as you change them. Your name, photo, and bio save from the profile editor.
 
 ## Decide who can find you
 
@@ -49,14 +46,22 @@ Frequency helps you find people nearby, and you are always in control of how vis
 
 ## Set your home base and live location
 
-Under **Location**:
+Under **Privacy**, in **Location**:
 
 - **Home base.** The area that powers what is near you. Tap **Change** to update it in the profile editor.
 - **Live location.** Optional and off by default. It shares your current spot instead of your home city, handy when traveling. It updates when the app captures it, not continuously, and your precision setting still applies. Full details in [Your location & being found nearby](/help/connecting/your-location).
 
+## Choose what Frequency may use
+
+Under **Privacy**, in **Consent**: separate switches for **Marketing email**, **Vera's memory**, and **Product analytics**. All yours to turn off any time.
+
+## Manage your data
+
+Under **Account**, in **Your data**: **Download my data**, **Erase your saved drafts**, and **Delete your account**. The members you have blocked are under **Privacy**. See [Blocking and deleting your account](/help/getting-started/safety-and-account).
+
 ## Shape your feed
 
-Under **Feed**:
+Under **Preferences**, in **Feed**:
 
 - **Feed reach.** How far the **Nearby** lens casts by default. When your area is quiet it widens on its own.
 - **Show why I see things.** A short reason on picks and posts, like From your Circle or Near you.
@@ -70,7 +75,6 @@ Under **Notifications** you decide what Frequency sends and where. Nothing here 
 - **Notifications on this device.** Push needs one tap on **Turn on notifications**, on each device.
 - **Text messages.** Texts have their own card, with a verified number and quiet hours. If it says coming soon, texts are not open yet.
 - **Mute a Circle or Space.** One switch per place you belong to. You stay a member and see everything when you open the app. Confirmations, reminders, and cancellation notices for events you RSVP'd to still reach you.
-- **Privacy & consent.** Separate switches for **Marketing email**, **Vera's memory**, and **Product analytics**. All yours to turn off any time.
 
 Account and security email, like a password reset or a receipt, always sends.
 

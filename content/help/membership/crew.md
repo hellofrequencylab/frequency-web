@@ -51,7 +51,7 @@ A few rules:
 
 ## Change or stop Crew
 
-Open your avatar menu and choose **Plan & billing**. Your current plan is there, with **Manage subscription** to change or cancel it.
+Open your avatar menu, choose **Settings**, then **Plan and billing**. Your current plan is there, with **Manage subscription** to change or cancel it.
 
 Nothing you have earned or made depends on Crew. If you stop, everything you built stays yours. A full allowance only means the next new thing waits.
 

@@ -15,11 +15,10 @@ Frequency helps you find community near you, and that only works if you trust ho
 
 ## Find the controls
 
-Open your avatar menu and choose **Settings**. Location lives in three panes:
+Open your avatar menu and choose **Settings**. Location lives in two sections:
 
-- **Privacy**: who can find you and how precisely you are shown.
-- **Location**: your home base and live location.
-- **Feed**: how far your feed reaches.
+- **Privacy**: who can find you, how precisely you are shown, and, under **Location**, your home base and live location.
+- **Preferences**: under **Feed**, how far your feed reaches.
 
 Changes save as you make them.
 
@@ -42,11 +41,11 @@ Still in **Privacy**, **Location precision others see** sets the most anyone can
 
 ## Set your home base
 
-In **Settings**, under **Location**, **Home base** is the place that powers what is near you. If it says "Not set yet", tap **Set your home base**. Nearby features need it.
+In **Settings**, under **Privacy**, **Home base** is the place that powers what is near you. If it says "Not set yet", tap **Set your home base**. Nearby features need it.
 
 ## Share live location (optional)
 
-By default, "near you" means near your home base. If you are traveling, or at a festival and want to find your people there, turn on **Live location** in the **Location** pane. The fine print, the same way the app says it:
+By default, "near you" means near your home base. If you are traveling, or at a festival and want to find your people there, turn on **Live location** under **Privacy**. The fine print, the same way the app says it:
 
 - **It is not a tracker.** Your position updates when the app captures it, not continuously. Treat it as "roughly where I was".
 - **Still not exact.** Your precision setting applies exactly the same. Others see the fuzzed area or city you chose.
@@ -56,7 +55,7 @@ By default, "near you" means near your home base. If you are traveling, or at a 
 
 ## Set how far your feed reaches
 
-In **Settings**, under **Feed**, **Feed reach** sets how far your Nearby feed casts. It is a starting point. When your area is quiet, Frequency widens it so you still see something.
+In **Settings**, under **Preferences**, **Feed reach** sets how far your Nearby feed casts. It is a starting point. When your area is quiet, Frequency widens it so you still see something.
 
 ## Turn on Resonance matching (optional)
 

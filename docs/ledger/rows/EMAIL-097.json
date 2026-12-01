@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-097",
+  "title": "The Sunday digest stops repeating the nearby events members got on Thursday",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/cron/weekly-digest/route.ts",
+    "ref": "Funnel and email review 2026-12-01 (digest row); owner launch gameplan 2026-12-01 (few emails), approved 22:40Z"
+  },
+  "detail": "BEFORE. The Sunday digest led with 'On near you this week', and the Thursday 'This week in' email lists the same region's events, so a North County member got the same events twice in four days.\n\nFIX. Before sending, the digest reads the member's Thursday claim (this-week:<profile>:<ISO week> in cron_run_markers). If it is there, the nearby list is left out (lib/digest-nearby.ts withoutRepeatedNearby), and a member with nothing of their own left (no dispatches, upcoming RSVPs or go-again) gets no digest that week. A failed read logs cron.weekly_digest.this_week_read_failed and keeps the old behaviour.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-097.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

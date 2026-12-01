@@ -180,6 +180,10 @@ const ALLOWLIST: Readonly<Record<string, string>> = {
   '/admin/support': 'conditional janitor Bug Alert pill, not navigation',
   // A redirect, not a surface: /people forwards to /network (Members), which the menu carries.
   '/people': 'redirects to /network (Members, Community menu)',
+  // A redirect, not a surface: /settings/billing forwards to the Plan and billing tab of /settings
+  // (kept for Stripe return URLs), which the avatar menu's Settings row carries (SCAN-1441, owner
+  // 2026-12-01: "5 tabs as proposed", which drops the second avatar door into the same page).
+  '/settings/billing': 'redirects to /settings#plan (Settings, avatar menu)',
   // Being merged by the cuts pass: The Lab into /vision and The Quest page into /features, both on
   // the website row (FQ_SITE_LINKS).
   '/help/the-quest': 'DAWN-only target of the merged /the-quest link (ADR-1747); under Frequency the same link goes to /features#f-zaps, which the website row carries',

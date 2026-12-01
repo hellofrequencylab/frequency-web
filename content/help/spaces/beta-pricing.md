@@ -31,7 +31,7 @@ Two things are easy to mix up:
 
 Where to find it, for a Space: open **Manage**, then **Profile & Settings**, then **Plan and billing**. Only the Space owner can change the plan there.
 
-For your personal membership, open your avatar menu and pick **Plan & billing**.
+For your personal membership, open your avatar menu, pick **Settings**, then **Plan and billing**.
 
 ## Questions
 

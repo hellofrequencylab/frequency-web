@@ -29,7 +29,7 @@ You pick. Crew is contribute what you want: any monthly amount at or above the f
 
 ### What if I stop?
 
-Nothing you've earned goes away, and nothing free gets taken from you. You can stop any time: open your avatar menu, choose **Plan & billing**, then **Manage subscription**.
+Nothing you've earned goes away, and nothing free gets taken from you. You can stop any time: open your avatar menu, choose **Settings**, then **Plan and billing**, then **Manage subscription**.
 
 ## Related
 
