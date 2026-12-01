@@ -18,6 +18,7 @@ import { ArrowLeftRight, LayoutTemplate, Loader2 } from 'lucide-react'
 import { LoomPicker, type LoomAssetPick } from '@/components/loom/loom-picker'
 import type { AssetSwapResult, AssetUsageResult } from '@/lib/library/usage'
 import { getLibraryAssetUsage, swapLibraryAssetEverywhere } from './usage-actions'
+import { Button } from '@/components/ui/button'
 
 export function usageHeadline(result: AssetUsageResult): string {
   if (!result.ok) return 'Could not check where this is used.'
@@ -110,15 +111,16 @@ export function AssetUsagePanel({ assetId, kind }: { assetId: string; kind?: str
                 ))}
               </ul>
               <div className="mt-3">
-                <button
+                <Button
                   type="button"
                   disabled={swapping}
                   onClick={() => setPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-border px-3 py-1.5 text-body-sm text-text hover:bg-surface-elevated disabled:opacity-60"
+                  variant="secondary"
+                  size="sm"
                 >
                   {swapping ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ArrowLeftRight className="h-4 w-4" aria-hidden />}
                   {swapping ? 'Swapping…' : 'Swap everywhere'}
-                </button>
+                </Button>
                 <p className="mt-1 text-2xs text-muted">
                   Every place above gets the asset you pick instead of this one. Swap back to undo.
                 </p>
