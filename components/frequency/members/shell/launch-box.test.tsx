@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import type { LaunchBoxView } from '@/lib/launch/box-state'
 
 const mocks = vi.hoisted(() => ({ minimize: vi.fn(), request: vi.fn(), confirm: vi.fn(), refresh: vi.fn(), askHide: vi.fn(), confirmHide: vi.fn() }))
-vi.mock('@/lib/launch/actions', () => ({ setMinimizedAction: mocks.minimize, requestCancelAction: mocks.request, confirmCancelAction: mocks.confirm, askHideSetupAction: mocks.askHide, confirmHideSetupAction: mocks.confirmHide }))
+vi.mock('@/lib/launch/shell-actions', () => ({ setMinimizedAction: mocks.minimize, requestCancelAction: mocks.request, confirmCancelAction: mocks.confirm, askHideSetupAction: mocks.askHide, confirmHideSetupAction: mocks.confirmHide }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
 import { LaunchPill, LaunchSheet } from './launch-box'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
