@@ -63,14 +63,6 @@ const ALLOWLIST = new Map([
     'app/discover/events/_data.ts',
     'the event hub catalog NECESSARILY spells vocabulary values (that is its job); rule C checks it key-for-key in both directions, which is stronger than rule A',
   ],
-  [
-    'lib/demo/engine.ts',
-    'demo fixture: default channel trio + slug-keyed flavour map consume canonical keys as sample data (ADR-887 known debt; not a picker source)',
-  ],
-  [
-    'app/(main)/admin/demo/studio/studio-wizard.tsx',
-    'demo wizard: default channel selection is three canonical keys used as a value, not a vocabulary',
-  ],
 ])
 
 // ── Rule B: the known pickers + write gates, and what each must import. Adding a NEW picker

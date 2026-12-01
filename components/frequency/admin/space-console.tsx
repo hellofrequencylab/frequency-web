@@ -103,7 +103,7 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   // PROJECTS (SCAN-1403, ADR-2001): every project the Space is running, under Calendar. Deals are not a place
   // of their own (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can do with
   // Projects"): a deal is a project's deal details, worked from the same list and drawer.
-  const plans: AdminNavItem = { key: 'plans', label: 'Projects', href: `${base}/settings/plans`, icon: 'program' }
+  const plans: AdminNavItem = { key: 'plans', label: 'Projects', href: `${base}/settings/plans`, icon: 'projects' }
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []

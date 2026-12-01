@@ -174,8 +174,8 @@ describe('the monitored set (CRON_MONITORED / CRON_UNMONITORED)', () => {
     }
   })
 
-  it('the twenty monitored jobs are the twenty checks the account holds, money and irreversible commitments first (OWN-005)', () => {
-    expect(CRON_MONITORED).toHaveLength(20)
+  it('the nineteen monitored jobs are the nineteen checks the account holds, money and irreversible commitments first (OWN-005)', () => {
+    expect(CRON_MONITORED).toHaveLength(19) // demo-decay left with demo content (LIVE-2636)
     expect(CRON_MONITORED[0]).toBe('process-queue')
     expect(CRON_MONITORED).toContain('billing-renewals')
     expect(CRON_MONITORED).toContain('referral-release')

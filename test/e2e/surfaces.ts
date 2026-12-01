@@ -1273,12 +1273,6 @@ export const VISUAL_MASK_SITES: readonly {
   },
   {
     value: 'rail-panel',
-    file: 'components/sidebar/demo-notice.tsx',
-    kind: 'live',
-    why: 'Two live headcounts, and the panel comes and goes with the demo flag.',
-  },
-  {
-    value: 'rail-panel',
     file: 'components/sidebar/rail-panels.tsx',
     kind: 'live',
     why: 'PanelSkeleton, so a capture that lands mid-stream paints the same box.',
