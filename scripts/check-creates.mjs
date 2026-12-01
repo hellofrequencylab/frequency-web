@@ -187,10 +187,6 @@ export const ENTITY_WRITES = new Map([
   ['lib/circles/events.ts::generateCircleEvents', { role: 'materialize', entity: 'event', why: 'Mints the occurrence Events for a Circle whose own create was already governed.' }],
   ['lib/journeys/runs.ts::scheduleKickoff', { role: 'materialize', entity: 'event', why: 'The kickoff Event a Journey run schedules for itself.' }],
   ['lib/journeys/runs.ts::setPhaseEvent', { role: 'materialize', entity: 'event', why: 'The phase touchpoint Event a Journey run schedules for itself.' }],
-
-  // ── Fixtures. Demo data behind the janitor console. ────────────────────────────────────────
-  ['lib/demo/generate.ts::addDemoCircle', { role: 'fixture', entity: 'circle + event', why: 'Demo generator behind /admin/demo.' }],
-  ['lib/demo/engine.ts::commitPlan', { role: 'fixture', entity: 'circle + event + journey', why: 'Demo Studio seeder behind /admin/demo/studio.' }],
 ])
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -273,10 +269,6 @@ export const NOT_PROPOSE_AND_CONFIRM = new Map([
   [
     'app/(main)/circles/remix-actions.ts::remixTemplateAction',
     'COPY. Remixing an existing template is not a drafted proposal: the template the member picked IS the thing they reviewed.',
-  ],
-  [
-    'app/(main)/admin/demo/actions.ts::addCircle',
-    'FIXTURE. Demo data behind the janitor console. Auditing it would pollute the very log the autonomy ladder is read from.',
   ],
 ])
 

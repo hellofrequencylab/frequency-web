@@ -495,7 +495,7 @@ describe('the real tree', () => {
     // 27 cron routes gate inside a local `handler` re-exported through withCronHeartbeat, and
     // app/u/scan gates inside a file-local helper both methods call. If either arm regressed, those
     // 28 routes would go red at once — which is a loud failure, but this pins WHY they are green.
-    const cron = readFileSync('app/api/cron/demo-decay/route.ts', 'utf8')
+    const cron = readFileSync('app/api/cron/billing-renewals/route.ts', 'utf8')
     expect(handlerExports(maskLiterals(cron))[0].kind).toBe('wrapped:handler')
     expect(gateSoundness(cron).problems).toEqual([])
 
