@@ -90,6 +90,21 @@ const PROBES = {
     if (/SharedRollup/.test(code('components/calendar-suite/suite-rail.tsx'))) f.push('the rail still lists a Shared with Spaces roll-up')
     return f
   },
+  // One way to add: the rail's button and the P key open the same card a click on a day opens, and
+  // the bar in the header says Search.
+  'SCAN-1455': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (!/onAdd=\{openAdd\}/.test(suite) || /onPencil=/.test(suite)) f.push('the rail button opens a sheet of its own instead of the add card')
+    if (!/action\.type === 'pencil'\) openAdd\(\)/.test(suite)) f.push('the P key opens a sheet of its own instead of the add card')
+    const rail = code('components/calendar-suite/suite-rail.tsx')
+    if (/>Pencil it in</.test(rail)) f.push('the rail button still says Pencil it in')
+    const quick = code('components/calendar-suite/suite-quick.tsx')
+    if (!/type="date"/.test(quick)) f.push('the add card cannot change its day')
+    if (!/More dates and a template/.test(quick)) f.push('the add card has no door to the full sheet, or still says playbook')
+    if (/Ask Vera or search/.test(code('components/calendar-suite/suite-header.tsx'))) f.push('the header bar still says "Ask Vera or search"')
+    return f
+  },
 }
 
 const id = process.argv[2]
