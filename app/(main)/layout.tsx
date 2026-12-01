@@ -11,6 +11,7 @@ import { AnnouncementBar } from '@/components/layout/announcement-bar'
 import { OfferBar } from '@/components/offers/offer-bar'
 import { offerBarState, prefetchOfferDue } from '@/lib/offers/operator-offer-server'
 import { offerBarDisplayState } from '@/lib/offers/offer-bar-policy'
+import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { matchPublicTwin } from '@/lib/nav/public-twin'
 import { getPublicCircles, getTopicalChannels } from '@/lib/discover'
 import { isSafeRoute, adminScopeFor } from '@/lib/layout/page-chrome'
@@ -436,7 +437,12 @@ export default async function MainLayout({
   const offerState = previewingDown ? null : await offerBarState(profile.id, profile.meta, operatesSpaces, offerDueP)
   const offerDisplayState = offerBarDisplayState(offerState)
   const offerBanner = offerDisplayState ? (
-    <OfferBar href="/offer" endsAtMs={offerDisplayState.endsAtMs} pending={offerDisplayState.pending} />
+    <OfferBar
+      href="/offer"
+      endsAtMs={offerDisplayState.endsAtMs}
+      pending={offerDisplayState.pending}
+      label={offerDisplayState.shared ? `Founding Year pricing ends ${COLLECTIVE_FOUNDING_ENDS_LABEL} (Pacific). Time left` : undefined}
+    />
   ) : null
 
   // MY FREQUENCY — the rail's disclosure (you, and what you run). One React-cached read, itself
