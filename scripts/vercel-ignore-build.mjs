@@ -75,7 +75,7 @@ export function decide(files) {
  * the branch is gone, null when unknown); `prs` is the branch's open pull requests as
  * [{ draft }], or null when unknown. Production never skips here.
  */
-export function decideQueue({ env, sha, branchHead, prs, ref }) {
+export function decideQueue({ env, sha, branchHead, prs, ref = '' }) {
   if (env !== 'preview') return { skip: false, reason: 'not a preview; queue rules do not apply' }
   if (branchHead === '') return { skip: true, reason: 'the branch no longer exists; skipping' }
   if (branchHead && sha && branchHead !== sha) {
