@@ -279,19 +279,19 @@ export function DeleteItemButton({ id, name }: { id: string; name: string }) {
   if (confirming) {
     return (
       <div className="flex items-center gap-1">
-        <button
+        <Button
           onClick={handleDelete}
           disabled={pending}
-          className="rounded px-2 py-1 text-meta font-semibold text-danger bg-danger-bg hover:bg-danger-bg/80 disabled:opacity-50 transition-colors"
+          variant="danger" size="xs"
         >
           {pending ? <Loader2 className="w-3 h-3 animate-spin inline" /> : 'Delete'}
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => setConfirming(false)}
-          className="rounded px-2 py-1 text-meta text-subtle hover:text-muted transition-colors"
+          variant="ghost" size="xs"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     )
   }

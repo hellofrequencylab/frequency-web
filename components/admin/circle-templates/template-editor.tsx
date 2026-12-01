@@ -339,14 +339,14 @@ export function TemplateEditor({ template }: { template: CircleTemplate }) {
                     ))}
                   </Select>
                 </div>
-                <button
+                <Button
                   type="button"
                   onClick={() => removeCallout(i)}
                   aria-label="Remove callout"
-                  className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg"
+                  variant="dangerOutline" size="xs" className="ml-auto"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove
-                </button>
+                </Button>
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`callout.${i}.title`}>Title</Label>

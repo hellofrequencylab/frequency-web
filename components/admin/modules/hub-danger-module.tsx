@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
 import { useEffect, useState, useTransition } from 'react'
 import { usePathname } from 'next/navigation'
 import { Archive } from 'lucide-react'
@@ -72,13 +73,13 @@ export function HubDangerModule() {
           {alreadyArchived || done ? (
             <p className="text-body-sm font-medium text-text">This hub is archived.</p>
           ) : !armed ? (
-            <button
+            <Button
               type="button"
               onClick={() => setArmed(true)}
-              className="inline-flex items-center gap-1.5 rounded-control border border-danger/40 bg-surface px-4 py-2 text-meta font-semibold text-danger transition-colors hover:bg-danger/10"
+              variant="dangerOutline" size="xs"
             >
               <Archive className="h-3.5 w-3.5" /> Archive this hub
-            </button>
+            </Button>
           ) : (
             <div className="space-y-3">
               <p className="text-meta text-muted">
@@ -86,22 +87,22 @@ export function HubDangerModule() {
                 it back from the full admin editor later.
               </p>
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={handleArchive}
                   disabled={pending}
-                  className="inline-flex items-center gap-1.5 rounded-control bg-danger px-4 py-2 text-meta font-semibold text-on-danger transition-colors hover:bg-danger/90 disabled:opacity-40"
+                  variant="danger" size="xs"
                 >
                   {pending ? 'Archiving…' : 'Yes, archive it'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => setArmed(false)}
                   disabled={pending}
-                  className="rounded-control px-3 py-2 text-meta font-medium text-muted transition-colors hover:text-text disabled:opacity-40"
+                  variant="ghost" size="xs"
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           )}

@@ -33,14 +33,14 @@ export function ShareApprovalControls({ shareId }: { shareId: string }) {
   return (
     <div className="flex items-center gap-2">
       {error && <span className="text-meta text-danger">{error}</span>}
-      <button
+      <Button
         type="button"
         onClick={() => act('decline')}
         disabled={pending}
-        className="rounded-control px-2.5 py-1.5 text-meta font-medium text-muted transition-colors hover:text-text disabled:opacity-40"
+        variant="ghost" size="xs"
       >
         Decline
-      </button>
+      </Button>
       <Button
         size="sm"
         type="button"

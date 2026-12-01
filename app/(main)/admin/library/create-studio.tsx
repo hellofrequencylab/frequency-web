@@ -10,7 +10,7 @@ import { generateWithRecraft, listBrandStyles, deleteBrandStyle } from './recraf
 import { describeGeneratedAssets } from '@/lib/library/describe-generated'
 import type { BrandStyle } from '@/lib/library/styles'
 import { Input, Textarea } from '@/components/ui/field'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 
@@ -346,15 +346,15 @@ export function CreateStudio({ recraftEnabled }: { recraftEnabled: boolean }) {
                   createBrandStyle + listBrandStyles were wired with no way back. Two-step
                   confirm mirrors the asset drawer's Delete / Confirm delete (loom-grid). */}
               {styleId && (
-                <button
+                <Button
                   type="button"
                   onClick={() => (confirmForget ? forgetStyle() : setConfirmForget(true))}
                   disabled={busy}
                   title="Forget this trained style. Art it already made stays in the library."
-                  className="inline-flex items-center gap-1.5 rounded-card border border-danger px-3 py-1.5 text-body-sm text-danger hover:bg-danger/10 disabled:opacity-70"
+                  variant="dangerOutline" size="sm"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden /> {confirmForget ? 'Confirm forget' : 'Forget'}
-                </button>
+                </Button>
               )}
             </>
           )}

@@ -605,14 +605,14 @@ export function PracticeBuilder(props: PracticeBuilderProps) {
       {/* Danger zone — delete your own practice (owner-or-admin, re-checked server-side). */}
       <div className="mt-6 border-t border-border pt-4">
         <p className={capsLabel('text-2xs font-semibold text-muted')}>Danger zone</p>
-        <button
+        <Button
           type="button"
           onClick={() => setConfirmDelete(true)}
           disabled={deleting}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-danger/30 px-3 py-2 text-body-sm font-medium text-danger transition-colors hover:bg-danger-bg/40 disabled:opacity-60"
+          variant="dangerOutline" size="sm" className="mt-2"
         >
           <Trash2 className="h-4 w-4" /> Delete this practice
-        </button>
+        </Button>
         <p className="mt-1.5 text-2xs text-muted">Removes it from the library, with its logs and adoptions. This cannot be undone.</p>
       </div>
 

@@ -168,13 +168,13 @@ export function SpaceImagePopup({
               Use this photo
             </Button>
             {assetRefUrl(currentValue) && (
-              <button
+              <Button
                 type="button"
                 onClick={clear}
-                className="flex items-center justify-center gap-1.5 rounded-control px-3 py-2 text-body-sm font-medium text-danger transition-colors hover:bg-danger-bg"
+                variant="dangerOutline" size="sm"
               >
                 <Trash2 className="h-4 w-4" aria-hidden /> Remove photo
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -386,15 +386,15 @@ function CurrentPlacement({
           )}
         </p>
       </div>
-      <button
+      <Button
         type="button"
         onClick={onClear}
         disabled={pending}
         aria-label={live ? 'Remove from this Space or Circle' : 'Cancel request'}
-        className="shrink-0 rounded-control px-2 py-1 text-meta font-medium text-subtle transition-colors hover:text-danger disabled:opacity-40"
+        variant="ghost" size="xs" className="shrink-0"
       >
         {live ? 'Remove' : 'Cancel'}
-      </button>
+      </Button>
     </div>
   )
 }

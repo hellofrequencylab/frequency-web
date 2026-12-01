@@ -112,14 +112,14 @@ export function EventHostOfferField({ eventId, slug }: { eventId: string; slug: 
                 >
                   {pending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />} Accept hosting
                 </Button>
-                <button
+                <Button
                   type="button"
                   disabled={pending}
                   onClick={() => void run(() => declineEventHostTransfer(offer.id))}
-                  className="rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                  variant="secondary" size="xs"
                 >
                   Decline
-                </button>
+                </Button>
               </div>
             </>
           ) : (
