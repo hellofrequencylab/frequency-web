@@ -94,7 +94,7 @@ export async function createAndPublishDispatch(fd: FormData) {
       let profileIds: string[] = []
       if (isGlobal) {
         const profiles = await readAudiencePages((after) => {
-          const q = admin.from('profiles').select('id').eq('is_active', true).eq('is_demo', false)
+          const q = admin.from('profiles').select('id').eq('is_active', true)
             .order('id').limit(AUDIENCE_PAGE_SIZE)
           return after ? q.gt('id', after) : q
         })

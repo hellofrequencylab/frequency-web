@@ -192,7 +192,7 @@ export async function loadMemberSnapshots(): Promise<MemberSnapshot[]> {
     // Without it, seeded demo/system profiles that carry tags/traits inflate segment counts and, via
     // resolveSegmentProfileIds, get targeted by activation + campaign sends. (ADR-069.)
     readAllSnapshotRows('profiles', (from, to) =>
-      client.from('profiles').select('id').eq('is_demo', false).eq('is_system', false).order('id').range(from, to)),
+      client.from('profiles').select('id').eq('is_system', false).order('id').range(from, to)),
   ])
 
   const real = new Set(realRows.map((r) => (r as { id: string }).id))
@@ -233,7 +233,6 @@ async function loadMemberDirectory(): Promise<Map<string, MemberRef>> {
   const { data } = await db()
     .from('profiles')
     .select('id, display_name, handle')
-    .eq('is_demo', false)
     .eq('is_system', false)
   const dir = new Map<string, MemberRef>()
   for (const r of (data ?? []) as Array<{ id: string; display_name: string; handle: string }>) {

@@ -197,7 +197,7 @@ async function statsSection(): Promise<string[]> {
     // Members: the directory's own gate — active, non-system, non-demo profiles.
     headCount(() =>
       admin.from('profiles').select('*', { head: true, count: 'exact' })
-        .eq('is_active', true).eq('is_system', false).eq('is_demo', false),
+        .eq('is_active', true).eq('is_system', false),
     ),
     // Live Circles: forming or active (not archived/inactive/draft), excluding demo.
     headCount(() =>
@@ -205,13 +205,13 @@ async function statsSection(): Promise<string[]> {
       // UNLISTED room. A listed Circle counts whatever its access mode, matching
       // public_active_circle_count.
       admin.from('circles').select('*', { head: true, count: 'exact' })
-        .in('status', ['forming', 'active']).eq('is_demo', false)
+        .in('status', ['forming', 'active'])
         .eq('unlisted', false),
     ),
     // Practices in the public library, excluding demo seeds.
     headCount(() =>
       admin.from('practices').select('*', { head: true, count: 'exact' })
-        .eq('is_public', true).eq('is_demo', false),
+        .eq('is_public', true),
     ),
     // Upcoming public Events, counted as SERIES rather than rows (ADR-897). Recurrence is
     // materialised, so a head count charged one weekly cowork series nine "gatherings" and a daily

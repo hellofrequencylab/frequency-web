@@ -114,11 +114,11 @@ export async function startChapterAction(
   const admin = createAdminClient()
   const { data } = await admin
     .from('profiles')
-    .select('id, is_demo')
+    .select('id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
-  const me = data as { id: string; is_demo?: boolean } | null
-  if (!me || me.is_demo) throw new Error('Only real members can start a Chapter.')
+  const me = data as { id: string } | null
+  if (!me) throw new Error('Only real members can start a Chapter.')
 
   await assertCanCreate('circle.create')
 

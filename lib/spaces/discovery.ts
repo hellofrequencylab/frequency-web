@@ -970,7 +970,6 @@ export const listNetworkedSpaceProfileTabs = cache(async (): Promise<SpaceProfil
             .eq('is_cancelled', false)
             .in('visibility', ['public', 'unlisted'])
             .is('removed_at', null)
-            .eq('is_demo', false)
             .gte('starts_at', fromDayIso)
             .in('space_id', groupIds),
         'events',

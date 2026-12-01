@@ -15,7 +15,6 @@ async function suggestCircle(interest?: unknown): Promise<string> {
   let q = db()
     .from('circles')
     .select('name, slug, neighborhood, member_count, about')
-    .eq('is_demo', false)
     // Only a live circle (forming or active): never archived, draft, or turned off.
     .in('status', [...LISTABLE_CIRCLE_STATUS])
     // 🔴 Admin client = no RLS (ADR-1015). A suggestion is a discovery surface with a friendlier
@@ -41,7 +40,6 @@ async function findHost(topic?: unknown): Promise<string> {
   let q = db()
     .from('circles')
     .select('name, host_id, profiles:host_id (display_name)')
-    .eq('is_demo', false)
     .not('host_id', 'is', null)
     // Only the host of a live circle (forming or active).
     .in('status', [...LISTABLE_CIRCLE_STATUS])

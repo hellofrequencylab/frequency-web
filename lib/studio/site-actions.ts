@@ -34,14 +34,14 @@ export const SITE_ACTIONS: Record<SiteActionKey, SiteActionDef> = {
   set_flag: {
     key: 'set_flag',
     label: 'Set a platform flag',
-    description: 'Toggle an allow-listed platform flag (e.g. AI on/off, demo content). Reversible; audited.',
+    description: 'Toggle an allow-listed platform flag (e.g. AI on/off). Reversible; audited.',
     minRole: 'admin',
     reversible: true,
   },
 }
 
 /** Flags the Studio is permitted to toggle — a deliberately small, reversible set. */
-const TOGGLEABLE_FLAGS = ['ai_enabled', 'demo_mode'] as const
+const TOGGLEABLE_FLAGS = ['ai_enabled'] as const
 type ToggleableFlag = (typeof TOGGLEABLE_FLAGS)[number]
 
 export function isSiteAction(key: unknown): key is SiteActionKey {
