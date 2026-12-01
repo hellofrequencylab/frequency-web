@@ -13,7 +13,7 @@
 //   AVATAR        FQ_ACCOUNT_MENU (at most 8, Sign out included): personal and account. The about and
 //                 policy pages ride under it as a small text row (FQ_ABOUT_LINKS), not as items.
 //   RAIL FOOT     FQ_WORK_MENU (at most 5): Your Spaces (each Space into its console), Create,
-//                 Leadership (host tools), Admin console (staff). Your Spaces and Create are lifted to
+//                 Creator Lab (the Core Courses), Leadership (host tools), Admin console (staff). Your Spaces and Create are lifted to
 //                 the rail's top by liftTopGroups (owner, 2026-11-17). One link per console: each console
 //                 owns its own sub-navigation.
 //   HUBS          HUB_LINKS: hub route → the long-tail children that hub page renders (hubLinks()).
@@ -91,7 +91,9 @@ export const FQ_NAV: readonly FqNavSection[] = [
     ],
     cards: [
       { kicker: 'Forming now', title: 'Find your Circle', href: '/circles', photo: 'day-meditation-circle.jpg' },
-      { kicker: 'Business Spaces', title: 'Studios, cafés and non profits near you', href: '/spaces/directory', photo: 'gathering-03.jpg' },
+      // Creator Lab, Frequency's Core Courses, gets its own door apart from community Journeys (owner,
+      // 2026-12-01). Business Spaces still leads the People and places column.
+      { kicker: 'Creator Lab', title: 'Core Courses from Frequency, taught by members', href: '/courses', photo: 'boc-circle-dusk.jpg' },
     ],
     foot: 'Build circles, not walls.',
     footCta: 'Find your Circle',
@@ -272,6 +274,7 @@ export const FQ_WORK_MENU: readonly FqMenuRow[] = [
   { group: 'Create', label: 'New event', href: '/events/new', icon: 'event', navKey: 'events', gate: 'member' },
   { group: 'Create', label: 'New Circle', href: '/circles/new', icon: 'circle', navKey: 'circles', gate: 'member' },
   { group: 'Create', label: 'List a product', href: '/market/sell', icon: 'tag', navKey: 'maker', gate: 'member' },
+  { group: 'Creator Lab', label: 'Creator Lab', href: '/courses', icon: 'lesson', gate: 'member' },
   { group: 'Leadership', label: 'Leadership', href: '/lead', icon: 'standing', navKey: 'lead' },
   { group: 'Admin console', label: 'Admin console', href: '/admin', icon: 'shield', navKey: 'admin-home' },
 ]
@@ -280,6 +283,7 @@ export const FQ_WORK_MENU: readonly FqMenuRow[] = [
 export const FQ_WORK_GROUP_ICON: Readonly<Record<string, FqIconName>> = {
   'Your Spaces': 'space',
   Create: 'plus',
+  'Creator Lab': 'lesson',
   Leadership: 'standing',
   'Admin console': 'shield',
 }
