@@ -233,8 +233,9 @@ export function ProfileForm({
     <form onSubmit={handleSave} className="space-y-6">
 
       {/* ── Header / cover image — the ONE shared header control (upload/browse via the Loom picker,
-          with the same drag-to-focus preview every header uses). Scoped to your own uploads. ──────── */}
-      <div>
+          with the same drag-to-focus preview every header uses). Scoped to your own uploads. The
+          profile's "Change banner" button deep-links here (#header-image). ──────── */}
+      <div id="header-image" className="scroll-mt-24">
         {/* HeaderImageField is a composite (picker + drag-to-focus), not a labelable control, so
             this is a heading. A <label> here would point at nothing. */}
         <p className={lbl}>Header image</p>
