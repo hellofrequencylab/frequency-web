@@ -245,7 +245,7 @@ export async function proxy(request: NextRequest) {
   // is refused while signed out, and every address reads event pages through a rate window. `user` is the
   // VERIFIED session from getClaims above, so a forged auth cookie earns no member window.
   const eventGuard = await guardEventRequest(request, pathname, user !== null)
-  if (eventGuard) return eventGuard
+  if (eventGuard) return new NextResponse(eventGuard.body, { status: eventGuard.status, headers: eventGuard.headers })
 
   // The ACCOUNT MARKER (owner, 2026-09-11: "user cannot change to dark until they have an account").
   //
