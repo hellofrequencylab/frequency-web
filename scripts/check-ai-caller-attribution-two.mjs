@@ -1,4 +1,4 @@
-// LIVE1349 retires the social-fuel model call; the 18 remaining callers retain all attribution guards.
+// LIVE1349 retires the social-fuel model call; the 17 remaining callers (LIVE-2636 deleted the demo palette) retain all attribution guards.
 // LIVE890: actual migrated feature dispatch plus an AST inventory of every migrated caller.
 import './check-ai-accounting-preparation.mjs'
 import assert from 'node:assert/strict'
@@ -13,7 +13,6 @@ const paths = [
   "lib/crm/brief.ts",
   "lib/crm/import/ai.ts",
   "lib/dashboard/person-band.ts",
-  "lib/demo/ai-palette.ts",
   "lib/importer/extract/run.ts",
   "lib/importer/reframe/demographic.ts",
   "lib/importer/verify/refute.ts",
@@ -42,8 +41,8 @@ for (const path of paths) {
   }
   visit(source); assert.ok(localCalls > 0, `${path} has no inventoried completion`)
 }
-assert.equal(paths.length, 18)
-assert.equal(calls, 21)
+assert.equal(paths.length, 17)
+assert.equal(calls, 20)
 // Importer prose replacement was retired; both entrypoints delegate only writing questions, each exactly once, through
 // a coaching seam. compose.ts ("rewrite this block") may use Vera's coachTool seam instead of writingCoach (owner
 // approval 2026-11-18). Every seam used is then held to the same bar as the inventory above: each completion carries

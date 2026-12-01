@@ -86,28 +86,25 @@ interface ManageCounts {
   pages: number
   themes: number
   spaces: number
-  demoMembers: number
   audit: number
 }
 
-const EMPTY: ManageCounts = { pages: 0, themes: 0, spaces: 0, demoMembers: 0, audit: 0 }
+const EMPTY: ManageCounts = { pages: 0, themes: 0, spaces: 0, audit: 0 }
 
 async function load(): Promise<ManageCounts> {
   try {
     const admin = createAdminClient()
     const weekAgo = new Date(new Date().getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
-    const [pagesC, themesC, spacesC, demoMembersC, auditC] = await Promise.all([
+    const [pagesC, themesC, spacesC, auditC] = await Promise.all([
       admin.from('pages').select('id', { count: 'exact', head: true }),
       admin.from('themes').select('id', { count: 'exact', head: true }),
       admin.from('spaces').select('id', { count: 'exact', head: true }),
-      admin.from('profiles').select('id', { count: 'exact', head: true }).eq('is_demo', true),
       admin.from('admin_audit_log').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo),
     ])
     return {
       pages: pagesC.count ?? 0,
       themes: themesC.count ?? 0,
       spaces: spacesC.count ?? 0,
-      demoMembers: demoMembersC.count ?? 0,
       audit: auditC.count ?? 0,
     }
   } catch {
@@ -126,7 +123,6 @@ export async function OperationsManage() {
     { leaf: 'appearance', stat: `${c.themes}`, statLabel: 'themes' },
     { leaf: 'spaces', stat: `${c.spaces}`, statLabel: 'spaces' },
     { leaf: 'page-layout', stat: '', statLabel: 'Manage' },
-    { leaf: 'demo', stat: `${c.demoMembers}`, statLabel: 'demo members' },
     { leaf: 'audit', stat: `${c.audit}`, statLabel: 'entries · 7d' },
   ]
 

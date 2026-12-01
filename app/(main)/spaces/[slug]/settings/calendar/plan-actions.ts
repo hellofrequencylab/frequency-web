@@ -8,6 +8,8 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import {
   CLIENT_STAGE_ONLY,
+  clientStage,
+  clientStageLabel,
   isClientPlan,
   nextClientStageWrite,
   parseHoldUntilInput,
@@ -237,6 +239,31 @@ export async function transitionPlanStage(
   })
   revalidate(slug)
   return ok()
+}
+
+/** The board card's Move to (owner 2026-12-01: move a project "without it fully opening"). A deal moves
+ *  through its own stages, and can still be called off; every other project through the board's, by the
+ *  same transition the drawer uses. The project must be this Space's own (`editorPlan`). */
+export async function moveProjectStage(slug: string, planId: string, rawStage: unknown): Promise<ActionResult<void>> {
+  const editor = await editorPlan(slug, planId)
+  if ('error' in editor) return fail(editor.error)
+  if (typeof rawStage !== 'string') return fail('Choose a stage.')
+  if (rawStage !== 'cancelled' && isClientPlan(await getSpacePlan(editor.spaceId, planId))) {
+    const next = clientStage(rawStage)
+    if (!next) return fail('Choose one of the deal stages.')
+    const moved = await setClientPlanStageRow(editor.spaceId, planId, next)
+    if ('error' in moved) return fail(moved.error)
+    await recordPlanActivity({
+      planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.spaceId,
+      kind: 'stage',
+      summary: `Moved the Plan to ${clientStageLabel(next)}.`,
+    })
+    revalidate(slug)
+    return ok()
+  }
+  return transitionPlanStage(slug, planId, rawStage as WorkflowStage)
 }
 
 /**

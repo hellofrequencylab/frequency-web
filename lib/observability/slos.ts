@@ -208,7 +208,6 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
       'event-occurrences',
       'refresh-traits',
       'enforce-retention',
-      'demo-decay',
       'embed-practices',
       'summarize-vera-memory',
       'billing-renewals',
@@ -412,7 +411,6 @@ export const CRON_MONITORED: readonly string[] = [
   'nurture',
   'conversation-batches',
   'weekly-digest',
-  'demo-decay',
 ]
 
 /** Jobs that deliberately have no monitor. Silence is chosen here, one line each. */

@@ -197,8 +197,6 @@ describe('4. the remaining private copies are a frozen list (fails on a new one 
     'components/studio/spark/spark-doors.tsx',
     'lib/ai/autodoc.ts',
     'lib/crm/import/map.ts',
-    'lib/demo/engine.ts',
-    'lib/demo/generate.ts',
     'lib/email-studio/loom-actions.ts',
     'lib/funnels/resolve.ts',
     'lib/importer/excerpt.ts',
