@@ -1395,7 +1395,6 @@
         "components/cards/*.tsx",
         "**/*.{test,spec}.tsx",
         "app/(main)/admin/appearance/row-actions.tsx",
-        "app/(main)/admin/demo/grow-network.tsx",
         "app/(main)/admin/page-layout/apps/app-override-row.tsx",
         "app/(main)/admin/segments/segment-row-actions.tsx",
         "app/(main)/admin/walkthroughs/row-actions.tsx",
@@ -1409,7 +1408,6 @@
       ],
       "excludeReasons": {
         "app/(main)/admin/appearance/row-actions.tsx": "An action cluster, not a row: only IconButton/IconLink controls for the Theme Studio list. The row itself belongs to the table that renders it.",
-        "app/(main)/admin/demo/grow-network.tsx": "A pure filename false positive: the include glob is *row*.tsx and \"grow\" contains \"row\". The file is two demo-seeding form panels and has no row in it.",
         "app/(main)/admin/page-layout/apps/app-override-row.tsx": "A settings row of FORM CONTROLS (shown checkbox, order input, min-role select, reset) with autosave state. RowCard renders content zones, not a control strip.",
         "app/(main)/admin/segments/segment-row-actions.tsx": "An action cluster: an edit link plus a delete confirm modal for a segments-index row the table owns.",
         "app/(main)/admin/walkthroughs/row-actions.tsx": "An action cluster: the on/off switch plus Edit, Duplicate and Delete, alongside two standalone header buttons.",
@@ -1423,11 +1421,11 @@
       },
       "baseline": 0,
       "frozen": {
-        "at": "2026-08-17",
+        "at": "2026-12-01",
         "value": 0,
         "direction": "rebased",
-        "basis": "ffc42394aad3",
-        "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob ending slash-star no longer opens a block comment running to the next JSDoc close. Over app+components+lib that had blanked 121627 characters of real markup in 101 files. This class counts 0 and counted 0 both before and after, on the committed tree and in the worktree; only the fingerprint moves.",
+        "basis": "4dbbe6476cf0",
+        "reason": "The Demo Studio console (app/(main)/admin/demo/grow-network.tsx) was deleted with demo content (LIVE-2636, owner 2026-12-01), so its filename false-positive exclusion went with it. Value unchanged at 0.",
         "from": 0
       },
       "history": [
@@ -1458,6 +1456,13 @@
           "to": 0,
           "direction": "rebased",
           "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob ending slash-star no longer opens a block comment running to the next JSDoc close. Over app+components+lib that had blanked 121627 characters of real markup in 101 files. This class counts 0 and counted 0 both before and after, on the committed tree and in the worktree; only the fingerprint moves."
+        },
+        {
+          "at": "2026-12-01",
+          "from": 0,
+          "to": 0,
+          "direction": "rebased",
+          "reason": "The Demo Studio console (app/(main)/admin/demo/grow-network.tsx) was deleted with demo content (LIVE-2636, owner 2026-12-01), so its filename false-positive exclusion went with it. Value unchanged at 0."
         }
       ]
     },

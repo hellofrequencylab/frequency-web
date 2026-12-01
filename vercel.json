@@ -92,10 +92,6 @@
       "schedule": "0 15 * * 4"
     },
     {
-      "path": "/api/cron/demo-decay",
-      "schedule": "15 3 * * *"
-    },
-    {
       "path": "/api/cron/process-queue",
       "schedule": "*/2 * * * *"
     },

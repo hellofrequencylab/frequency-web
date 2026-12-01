@@ -13,7 +13,6 @@ const paths = [
   "lib/crm/brief.ts",
   "lib/crm/import/ai.ts",
   "lib/dashboard/person-band.ts",
-  "lib/demo/ai-palette.ts",
   "lib/importer/extract/run.ts",
   "lib/importer/reframe/demographic.ts",
   "lib/importer/verify/refute.ts",
