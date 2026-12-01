@@ -8,6 +8,7 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
+import { notifyPlanMoment } from '@/lib/calendar/plan-notify'
 import { getSpacePlan, updateSpacePlan } from '@/lib/calendar/plans-store'
 import { assigneeChoicesForPlan } from '@/lib/calendar/shared-tasks'
 import { getDeal, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
@@ -106,6 +107,18 @@ export async function setProjectOwner(slug: string, planId: string, rawProfileId
     kind: 'field',
     summary: owner ? `Made ${name} the owner.` : 'Took the owner off.',
   })
+  // The new owner hears about it at once (owner ruling 2026-12-01: tags and hand-overs at once). Never
+  // throws, and skips the person who made themself the owner.
+  if (owner && owner !== editor.plan.ownerProfileId) {
+    await notifyPlanMoment({
+      event: 'plan.owner',
+      planId,
+      planTitle: editor.plan.title,
+      hostSpaceId: editor.space.id,
+      actorProfileId: editor.profileId,
+      ownerProfileId: owner,
+    })
+  }
   revalidatePath(`/spaces/${slug}/settings/plans`)
   return ok()
 }
