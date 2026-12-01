@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2634",
+  "title": "A claim link hands the organizer every upcoming date of their event, not just the one the link points to",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/event-drafts.ts",
+    "ref": "Owner 2026-12-01 (project thread Audit circles, spaces, programs and events): \"Any other unclaimed event that was previously associated with their calendar should be assigned to @frequency as an event they found. The aim is to get a claim link and have them create a profile.\""
+  },
+  "detail": "FOUND 2026-12-01 while handing 132 The Group calendar dates (23 events) to @frequency as found events with claim links. claimEvent transferred only the row whose token was used, so an organizer claiming a weekly meetup got one date and the rest stayed host-less. Most of these were posted as separate dates, not one recurring series.\n\nFIX. After the claim's own compare-and-set, claimEvent hands the claimer every other unclaimed, live date of the same series: the recurring anchor and its occurrences, or repeats the same poster listed one by one (same title, Space and organizer text, still ahead). The rule is the pure isSameSeries in lib/events/series-claim.ts (test beside it); the title arm never fires without a poster. The poster bonus and notices still fire once, for the claimed date. Best-effort: a sibling miss never fails the claim.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2634-claim-takes-series.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

@@ -28,6 +28,18 @@ const PROBES = {
     if (/'Save Plan'|Archive Plan|Share this Plan/.test(drawer)) f.push('the drawer still says Save Plan, Archive Plan or Share this Plan')
     return f
   },
+  // Deals are projects too: the Projects page shows a Space's deals and opens one in the side drawer.
+  'SCAN-1410': () => {
+    const f = []
+    const page = code(`${SETTINGS}/plans/page.tsx`)
+    if (!/getDeals\(space\.id\)/.test(page) || !/deals=\{deals\}/.test(page)) f.push('the Projects page does not read or hand on the Space deals')
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (!/DEALS_CHIP/.test(place) || !/<DealDrawer/.test(place)) f.push('the Projects page has no Deals chip or no deal drawer')
+    const drawer = code(`${SETTINGS}/plans/deal-drawer.tsx`)
+    if (!/align="drawer"/.test(drawer)) f.push('a deal does not open in a side drawer')
+    if (!/toggleSpaceDealTask\(/.test(drawer) || !/moveSpaceDeal\(/.test(drawer)) f.push('the deal drawer cannot tick a to-do or move the stage')
+    return f
+  },
 }
 
 const id = process.argv[2]
