@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+// The Calendar and Today simplify pass (owner 2026-12-01: "fully simplify and clarify"; the audit is
+// https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4 and its four cards were all answered that day). One
+// probe per row: `node scripts/probes/calendar-today-simplify-2026-12-01.mjs <ID>`. Each reads the code a
+// teammate runs through and exits 1 (FAIL) while the clutter its row names still stands.
+import { existsSync, readFileSync } from 'node:fs'
+
+const root = new URL('../../', import.meta.url)
+const has = (p) => existsSync(new URL(p, root))
+const code = (p) =>
+  (has(p) ? readFileSync(new URL(p, root), 'utf8') : '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+
+const PROBES = {
+  // Today draws three sections (Do now, Decide, Later), Later is folded, and a to-do nobody has is one
+  // line on Mine instead of a row under Decide.
+  'SCAN-1450': () => {
+    const f = []
+    const core = code('lib/work/needs-you-core.ts')
+    if (!/NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey\[\] = \['now', 'decide', 'later'\]/.test(core)) f.push('Today does not draw exactly Do now, Decide and Later')
+    for (const old of ['Tagged me', 'Waiting on others', 'Not scheduled yet', 'Coming up']) {
+      if (new RegExp(`: '${old}'`).test(core)) f.push(`Today still has a "${old}" heading`)
+    }
+    if (/rows\.decide\.push\(todo\)/.test(core)) f.push('a to-do nobody has still sits under Decide')
+    if (!/unclaimed \+= 1/.test(core)) f.push('the to-dos nobody has are not counted')
+    const board = code('components/work/today-board.tsx')
+    if (!/<details[^>]*data-today-later/.test(board)) f.push('Later is not folded')
+    if (!/data-today-unclaimed/.test(board)) f.push('Mine has no line for the to-dos nobody has')
+    if (!/\['now', 'decide'\]/.test(code('lib/work/today-digest-core.ts'))) f.push('the morning digest does not mirror Do now and Decide')
+    return f
+  },
+}
+
+const id = process.argv[2]
+const probe = PROBES[id]
+if (!probe) {
+  console.error(`no probe for ${id ?? '(none)'}; known: ${Object.keys(PROBES).join(', ')}`)
+  process.exit(2)
+}
+const fails = probe()
+if (fails.length) {
+  console.log(`FAIL ${id}\n- ${fails.join('\n- ')}`)
+  process.exit(1)
+}
+console.log(`PASS ${id}`)

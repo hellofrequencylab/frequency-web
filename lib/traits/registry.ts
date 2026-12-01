@@ -143,6 +143,14 @@ export const TRAIT_REGISTRY: readonly TraitDef[] = [
     systemManaged: true,
   },
   {
+    key: 'beta_hosts',
+    label: 'Beta · Hosts Beta',
+    description: 'Opened a Space during the Hosts Beta (December 1 to 31, 2026, Pacific). Stamped when the Space is created.',
+    kind: 'tag', category: 'marketing', type: 'boolean',
+    pii: 'none', freshness: 'static', retentionDays: null, owner: 'marketing',
+    systemManaged: true,
+  },
+  {
     key: 'beta_community_builders',
     label: 'Beta · Community Builders',
     description: 'Arrived through the Community Builders funnel — building an ongoing community with memberships, The Quest, and real-world return.',

@@ -42,8 +42,9 @@ const row: NeedsYouTodo = {
   space,
 }
 const model: NeedsYouModel = {
-  sections: [{ key: 'unscheduled', title: 'Not scheduled yet', rows: [row] }],
+  sections: [{ key: 'later', title: 'Later', rows: [row] }],
   counts: { overdue: 0, today: 0, tagged: 0, waiting: 0, unscheduled: 1, decide: 0, soon: 0, total: 1 },
+  unclaimed: 0,
   summary: '1 not scheduled yet',
   today: '2026-12-01',
 }

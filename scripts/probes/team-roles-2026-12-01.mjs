@@ -21,13 +21,13 @@ const PROBES = {
     if (!/<RoleHint role=\{role\}/.test(code('components/spaces/invite-form.tsx'))) f.push('the invite picker does not say what the picked role can do')
     return f
   },
-  // Today (Everyone) and Projects show each teammate's open to-dos and planned hours this week, with a flag past a week.
+  // Today (Everyone) shows each teammate's (Projects dropped its copy, owner 2026-12-01, SCAN-1436)
+  // Today (Everyone) shows each teammate's open to-dos and planned hours this week, with a flag past a week.
   'SCAN-1419': () => {
     const f = []
     if (!/export function buildWorkload\(/.test(code('lib/work/workload-core.ts'))) f.push('there is no workload model')
     if (!/WEEK_CAPACITY_MINUTES/.test(code('components/work/workload-strip.tsx'))) f.push('the workload strip does not flag anyone past a week')
     if (!/<WorkloadStrip /.test(code('app/(main)/spaces/[slug]/settings/today/page.tsx'))) f.push('Today does not show the team workload')
-    if (!/<WorkloadStrip /.test(code('app/(main)/spaces/[slug]/settings/plans/page.tsx'))) f.push('Projects does not show the team workload')
     return f
   },
 }

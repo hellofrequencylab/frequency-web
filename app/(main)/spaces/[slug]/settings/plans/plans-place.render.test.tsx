@@ -20,6 +20,7 @@ vi.mock('../calendar/plan-actions', () => ({
   startPlanFromPlaybook: vi.fn(async () => ({ data: { id: 'from-book' } })),
   moveProjectStage: vi.fn(async () => ({ data: undefined })),
   archiveSpacePlan: vi.fn(async () => ({ data: undefined })),
+  deleteSpacePlan: vi.fn(async () => ({ data: undefined })),
 }))
 vi.mock('../calendar/project-deal-actions', () => ({
   setProjectOwner: vi.fn(async () => ({ data: undefined })),
@@ -98,7 +99,7 @@ describe('the Plans page', () => {
   })
 
   it('keeps only the kind the chip names', () => {
-    nav.search = 'kind=upkeep'
+    nav.search = 'kind=other'
     draw()
     expect(host.textContent).toContain('Fix the roof')
     expect(host.textContent).not.toContain('Spring retreat')
@@ -153,6 +154,22 @@ describe('the Plans page', () => {
     })
     expect(actions.moveProjectStage).toHaveBeenCalledWith('meld', 'retreat', 'production')
     expect(nav.refresh).toHaveBeenCalled()
+  })
+
+  it('Delete on the card asks once, then deletes the project for good', async () => {
+    const actions = await import('../calendar/plan-actions')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    draw()
+    const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
+    act(() => card.click())
+    const panel = host.querySelector('[data-plan-card-quick]')!
+    const del = Array.from(panel.querySelectorAll('button')).find((b) => b.textContent === 'Delete')!
+    await act(async () => del.click())
+    // No deal on this project, so there is no second question.
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(confirm.mock.calls[0][0]).toContain('cannot be undone')
+    expect(actions.deleteSpacePlan).toHaveBeenCalledWith('meld', 'retreat', false)
+    confirm.mockRestore()
   })
 
   it('closing never hands Next its own history state back, so the drawer really closes', () => {

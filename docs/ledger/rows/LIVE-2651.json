@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2651",
+  "title": "A claimed found event opens a creator lead, tells the team, and offers a 15-minute call with Daniel",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/claim-concierge.ts",
+    "ref": "Owner 2026-12-01 (project thread Plan the claim-to-paid creator funnel), decision cards: after a claim the creator sees 'Book a 15-minute call with Daniel'; every claim sends a notice; gameplan approved 22:40Z"
+  },
+  "detail": "BEFORE. 218 found events are published and unclaimed (82 upcoming); 4 claims ever, the last on 2026-10-30. A claim changed host_id and showed one line ('It is yours...'). Nobody heard about it and the organizer had no next step.\n\nFIX. claimEvent (lib/events/event-drafts.ts) hands every claim to onEventClaimed (lib/events/claim-concierge.ts), best-effort after the claim lands: the claimer becomes a contact on the root Space (door 'event', label 'Claimed a found event', metadata.source 'event_claim'), an open deal on Frequency's pipeline (reused when the same organizer already has one), and the root Space's active team admins get a 'crm_event_claim' bell plus an email to reach them within the hour. Both event templates now show the freshly claimed host one next step, 'Book a 15-minute call with Daniel', which opens the 15-minute 'Frequency creator call' service on the Daniel Tyack Space (lib/events/creator-call.ts, service created 2026-12-01).\n\nNEXT (separate rows): Vera writes the claimer within minutes, offers times, books and follows up on her own for scheduling, with money questions handed to a person (owner ruling 2026-12-01 22:40Z, this lane only).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2651-claim-call.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

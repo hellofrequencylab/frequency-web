@@ -115,9 +115,9 @@ describe('the Timeline view', () => {
   })
 
   it('keeps only the kind the chip names', () => {
-    nav.search = 'view=timeline&kind=features'
+    nav.search = 'view=timeline&kind=events'
     draw()
-    expect(rowNames()).toEqual(['Site launch, due Thu, Dec 31, Deferred'])
+    expect(rowNames()).toEqual(['Spring retreat, due Sun, Jan 10, Active'])
     expect(host.querySelector('section[aria-label="No dates yet"]')).toBeNull()
   })
 

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  gatesDayFromGraceUntil,
+  graceUntilFromGatesDay,
   BETA_PRICING_ENDS_AT,
   COLLECTIVE_FOUNDING_ENDS_AT,
   COLLECTIVE_FOUNDING_ENDS_LABEL,
@@ -136,5 +138,26 @@ describe('foundingOpenFor (ADR-1760: a per-item Founding intro that outlives the
     expect(foundingOpenForPlan('business', false)).toBe(false)
     expect(foundingOpenForPlan('network', false)).toBe(false)
     expect(foundingOpenForPlan('free', false)).toBe(false)
+  })
+})
+
+describe('the admin gates-start day is read in Pacific', () => {
+  it('saves a picked day as the instant it starts at midnight Pacific (standard time)', () => {
+    expect(graceUntilFromGatesDay('2027-02-01')).toBe('2027-02-01T08:00:00.000Z')
+  })
+  it('follows daylight time', () => {
+    expect(graceUntilFromGatesDay('2027-07-01')).toBe('2027-07-01T07:00:00.000Z')
+  })
+  it('passes a full instant and blank through untouched', () => {
+    expect(graceUntilFromGatesDay('2027-02-01T08:00:00Z')).toBe('2027-02-01T08:00:00Z')
+    expect(graceUntilFromGatesDay('  ')).toBe('')
+  })
+  it('round-trips: the stored instant shows as the same day, so a re-save changes nothing', () => {
+    expect(gatesDayFromGraceUntil('2027-02-01T08:00:00Z')).toBe('2027-02-01')
+    expect(graceUntilFromGatesDay(gatesDayFromGraceUntil('2027-02-01T08:00:00Z'))).toBe('2027-02-01T08:00:00.000Z')
+  })
+  it('shows a legacy bare date as stored and blank as blank', () => {
+    expect(gatesDayFromGraceUntil('2027-01-31')).toBe('2027-01-31')
+    expect(gatesDayFromGraceUntil(null)).toBe('')
   })
 })

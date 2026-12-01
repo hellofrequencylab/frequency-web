@@ -30,6 +30,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { appUrl } from './stripe'
 import { asFoundingYearPlan, FOUNDING_YEAR, foundingYearCents, isFoundingYearMetadata } from './founding-year'
 import { SPACE_PLAN_LABEL, type SpacePlan } from '@/lib/pricing/plans'
+import { CONTACT_EMAIL } from '@/lib/site'
 import {
   displayNameFor,
   notifyEarner,
@@ -244,11 +245,14 @@ export async function sendSpacePlanReceipt(opts: {
         ],
         closing: [
           fyPlan
-            ? `Your Founding Year is paid. It renews on February 1, 2028 at $${FOUNDING_YEAR.renewalCents[fyPlan] / 100} a year until you cancel it.`
+            ? `Your Founding Year is paid through ${FOUNDING_YEAR.yearEndsLabel}. It then renews at $${FOUNDING_YEAR.renewalCents[fyPlan] / 100} a year until you cancel it.`
             : trialing
               ? 'Billing starts when the trial ends. Cancel before then and nothing is charged.'
               : 'It renews on its own until you cancel it.',
           'Everything about the plan, including cancelling, is in Plan and billing for this Space.',
+          // The one next step (EMAIL-095): a person, not a tour. The sender is a no-reply address, so it names
+          // the inbox a person reads.
+          `Want a hand getting set up? Write to ${CONTACT_EMAIL} and we will find 15 minutes for a call.`,
         ],
         actionLabel: 'Open Plan and billing',
         actionUrl: `${appUrl()}/spaces/${space.slug}/settings/billing`,

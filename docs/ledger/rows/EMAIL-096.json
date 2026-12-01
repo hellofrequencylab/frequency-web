@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-096",
+  "title": "A new Space owner gets one onboarding email on day 1 with a 15-minute call, not four",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/marketing/operator-emails.ts",
+    "ref": "Owner launch gameplan 2026-12-01 (creator-led, few emails, sales calls); approved 2026-12-01 22:40Z"
+  },
+  "detail": "BEFORE. A new Space owner got four onboarding emails (day 0 at creation, then day 1, 3 and 7) plus the 'You're live' note on launch, on top of the campaign plan. The owner's gameplan is creator-led with few emails and direct calls.\n\nFIX. OPERATOR_SEND_DAYS = [1]: the daily run sends only day 1, and provisioning no longer sends day 0. Day 1 carries the Crew line (PLAN_STORY.crewSpace) and offers a 15-minute call on Daniel's Space (service 'Frequency creator call', /spaces/danieltyack/book?service=480bf0fe-...). Day 0, 3 and 7 copy stays for the stock catalog, unsent. Test pins updated in lib/marketing/operator-emails.test.ts and operator-lifecycle.test.ts to the new cadence.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-096.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

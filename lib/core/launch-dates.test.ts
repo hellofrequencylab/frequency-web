@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BETA_ENDS_LABEL } from './beta-notices'
-import { BETA_PHASES, FOUNDING_MEMBER_COPY, LAUNCH_ON, betaPhaseOn } from './launch-dates'
+import { BETA_PHASES, FOUNDING_MEMBER_COPY, LAUNCH_ON, betaPhaseOn, opensInHostsBeta, pacificDay } from './launch-dates'
 import { FOUNDER_BADGE_ENDS_LABEL } from '@/lib/pricing/beta'
 
 describe('launch campaign dates', () => {
@@ -30,5 +30,18 @@ describe('launch campaign dates', () => {
   })
   it('phase copy has no dashes', () => {
     for (const p of BETA_PHASES) expect(`${p.name} ${p.focus} ${p.endsLabel}`).not.toMatch(/[–—]/)
+  })
+})
+
+describe('the Hosts Beta tag window (LIVE-2646)', () => {
+  it('reads the Pacific day, not the UTC one', () => {
+    expect(pacificDay(new Date('2026-12-01T07:59:00Z'))).toBe('2026-11-30')
+    expect(pacificDay(new Date('2026-12-01T08:00:00Z'))).toBe('2026-12-01')
+  })
+  it('counts December, Pacific, and nothing else', () => {
+    expect(opensInHostsBeta(new Date('2026-12-01T07:59:00Z'))).toBe(false)
+    expect(opensInHostsBeta(new Date('2026-12-01T08:00:00Z'))).toBe(true)
+    expect(opensInHostsBeta(new Date('2027-01-01T07:59:00Z'))).toBe(true)
+    expect(opensInHostsBeta(new Date('2027-01-01T08:00:00Z'))).toBe(false)
   })
 })

@@ -137,7 +137,9 @@ describe('notifyPromotedSeat: a member seat', () => {
     expect(emailsEnqueued).toHaveLength(1)
     const mail = emailsEnqueued[0]
     expect(mail.to).toBe('ada@example.com')
-    expect(String(mail.subject)).toContain(PROMOTED_SEAT_LINE)
+    // EMAIL-095: the subject is short ("You're in: <title>"); the full line opens the body.
+    expect(String(mail.subject)).toContain("You're in:")
+    expect(String(mail.text)).toContain(PROMOTED_SEAT_LINE)
     expect(String(mail.subject)).toContain('Sunrise Paddle')
     expect(String(mail.text)).toContain('https://frequencylocal.com/events/sunrise-paddle')
     expect(String(mail.html)).toContain('/events/sunrise-paddle')

@@ -23,7 +23,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   { kind: 'launched_welcome', label: 'You are live', trigger: 'Launch completed', audience: 'space_owner', rank: 1, file: 'lib/launch/launched-email.ts' },
   { kind: 'create_space_draft', label: 'Draft reminder (1h, 1d, 3d)', trigger: 'Saved a Create a Space draft and stopped', audience: 'lead', rank: 2, file: 'lib/create-space/draft-recovery-email.ts' },
   { kind: 'feature_draft', label: 'Quick builder draft reminder (1h, 1d, 3d)', trigger: 'Asked for the sign-in link on a quick builder and never opened it', audience: 'lead', rank: 2, file: 'lib/feature-builder/draft-reminder-email.ts' },
-  { kind: 'operator_lifecycle', label: 'New Space owner (day 1, 3, 7)', trigger: 'Days since the Space opened', audience: 'space_owner', rank: 2, file: 'lib/marketing/operator-emails.ts' },
+  { kind: 'operator_lifecycle', label: 'New Space owner (day 1)', trigger: 'Days since the Space opened', audience: 'space_owner', rank: 2, file: 'lib/marketing/operator-emails.ts' },
   { kind: 'signup_recovery', label: 'Finish setting up your account', trigger: 'Left the sign-up cold for 24 hours', audience: 'lead', rank: 3, file: 'lib/crm/signup-lead-recovery.ts' },
   { kind: 'nurture_step', label: 'Persona nurture step', trigger: 'Time since a /start lead was captured', audience: 'lead', rank: 3, file: 'lib/nurture/runner.ts' },
   { kind: 'booking_follow_up', label: 'Thanks after a session', trigger: 'Two hours after a booked session ends', audience: 'guest', rank: 2, file: 'lib/spaces/booking-notify.ts' },

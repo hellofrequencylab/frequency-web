@@ -22,8 +22,9 @@ import { archiveNotice } from '@/app/(main)/inbox/actions'
 import { TodayWeek, type WeekHands } from './today-week'
 
 // TODAY, the client half (SCAN-1399; the one inbox, Phase 4 of the unified Projects plan). Draws the one
-// needs-you model (lib/work/needs-you-core.ts) as compact rows, in the plan's order: Overdue, Today,
-// Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up. Every write goes through the
+// needs-you model (lib/work/needs-you-core.ts) as compact rows in three sections (owner 2026-12-01, the
+// simplify audit): Do now, Decide, and Later, which stays folded until it is opened. To-dos nobody has
+// are one line on Mine that opens Everyone, where each can be claimed. Every write goes through the
 // existing actions (tick off, claim and quick add are the calendar's to-do actions; Done on a tag is the
 // Inbox's own Done), so Today is a view over the same rows and never a second store. A write that fails
 // puts the row back and says so. Beside the list on a wide screen sits the coming week (today-week.tsx):
@@ -43,9 +44,7 @@ const DECISION_ICON: Record<NeedsYouDecision['decision'], FqIconName> = {
 }
 
 const SECTION_TONE: Partial<Record<NeedsYouModel['sections'][number]['key'], 'warning' | 'primary'>> = {
-  overdue: 'warning',
-  today: 'primary',
-  tagged: 'primary',
+  now: 'primary',
   decide: 'primary',
 }
 
@@ -327,6 +326,7 @@ export function TodayBoard({
   canEdit,
   showSpace = false,
   emptyAction,
+  unclaimedHref,
 }: {
   model: NeedsYouModel
   viewerId: string | null
@@ -335,6 +335,8 @@ export function TodayBoard({
   /** The Console's Today names each row's Space. */
   showSpace?: boolean
   emptyAction?: { href: string; label: string }
+  /** On Mine: where the to-dos nobody has are listed (Everyone). Absent on Everyone, which lists them. */
+  unclaimedHref?: string
 }) {
   const router = useRouter()
   const [busy, start] = useTransition()
@@ -461,9 +463,20 @@ export function TodayBoard({
   }
 
   const shown = model.sections.filter((s) => s.rows.length > 0)
+  // One quiet line for the to-dos nobody has: they are handed out on Everyone, never stacked under Decide.
+  const unclaimed =
+    unclaimedHref && model.unclaimed > 0 ? (
+      <p className="text-body-sm text-muted" data-today-unclaimed>
+        {model.unclaimed === 1 ? '1 to-do nobody has yet.' : `${model.unclaimed} to-dos nobody has yet.`}{' '}
+        <Link href={unclaimedHref} className="font-semibold text-text hover:underline">
+          Hand them out
+        </Link>
+      </p>
+    ) : null
 
   if (shown.length === 0) {
     return (
+      <div className="flex flex-col gap-4">
       <EmptyState
         variant="cleared"
         title="You're clear for today."
@@ -476,8 +489,44 @@ export function TodayBoard({
           ) : undefined
         }
       />
+      {unclaimed}
+      </div>
     )
   }
+
+  const rowsOf = (section: NeedsYouModel['sections'][number]) => (
+    <ul className="card divide-y divide-border" data-today-section={section.key} aria-label={section.title}>
+      {section.rows.map((row) =>
+        row.kind === 'decision' ? (
+          <DecisionRow key={row.id} row={row} showSpace={showSpace} />
+        ) : row.kind === 'tag' ? (
+          <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
+        ) : (
+          <TodoRow
+            key={row.id}
+            row={row}
+            showSpace={showSpace}
+            canEdit={canEdit}
+            done={done.has(row.id)}
+            claimedByMe={claimed.has(row.id)}
+            busy={busy}
+            onDone={onDone}
+            onClaim={onClaim}
+            viewer={viewer}
+            plan={canPlanTodo(row, canEdit) && model.today ? { today: model.today, place: placeOf(row), dragProps: dragProps(row), onPlan } : undefined}
+          />
+        ),
+      )}
+    </ul>
+  )
+  const headOf = (section: NeedsYouModel['sections'][number]) => (
+    <span className="inline-flex items-center gap-2">
+      {section.title}
+      <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
+        {section.rows.length}
+      </Badge>
+    </span>
+  )
 
   const list = (
     <div className="flex min-w-0 flex-col gap-6" data-today-board>
@@ -494,43 +543,24 @@ export function TodayBoard({
           </Button>
         </p>
       ) : null}
-      {shown.map((section) => (
-        <AdminFrameSection
-          key={section.key}
-          title={
-            <span className="inline-flex items-center gap-2">
-              {section.title}
-              <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
-                {section.rows.length}
-              </Badge>
-            </span>
-          }
-        >
-          <ul className="card divide-y divide-border" data-today-section={section.key} aria-label={section.title}>
-            {section.rows.map((row) =>
-              row.kind === 'decision' ? (
-                <DecisionRow key={row.id} row={row} showSpace={showSpace} />
-              ) : row.kind === 'tag' ? (
-                <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
-              ) : (
-                <TodoRow
-                  key={row.id}
-                  row={row}
-                  showSpace={showSpace}
-                  canEdit={canEdit}
-                  done={done.has(row.id)}
-                  claimedByMe={claimed.has(row.id)}
-                  busy={busy}
-                  onDone={onDone}
-                  onClaim={onClaim}
-                  viewer={viewer}
-                  plan={canPlanTodo(row, canEdit) && model.today ? { today: model.today, place: placeOf(row), dragProps: dragProps(row), onPlan } : undefined}
-                />
-              ),
-            )}
-          </ul>
-        </AdminFrameSection>
-      ))}
+      {shown.map((section) =>
+        section.key === 'later' ? (
+          // Later stays folded: what is coming up, what has no day yet and what waits on someone else are
+          // one click away and never crowd what needs doing now.
+          <details key={section.key} className="group flex flex-col" data-today-later>
+            <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-text [&::-webkit-details-marker]:hidden">
+              <FqIcon name="chevron" size={16} className="shrink-0 text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+              <h2 className="h3">{headOf(section)}</h2>
+            </summary>
+            <div className="mt-3">{rowsOf(section)}</div>
+          </details>
+        ) : (
+          <AdminFrameSection key={section.key} title={headOf(section)}>
+            {rowsOf(section)}
+          </AdminFrameSection>
+        ),
+      )}
+      {unclaimed}
     </div>
   )
 

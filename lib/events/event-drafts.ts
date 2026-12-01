@@ -23,6 +23,7 @@ import { recordStreakActivity, processGamificationEvent } from '@/lib/achievemen
 import { scaledPostReward } from './poster-quality'
 import { isValidClaim } from './claim-trust'
 import { isSameSeries, type SeriesKey } from './series-claim'
+import { onEventClaimed } from './claim-concierge'
 import { resolveProfileLoomSpaceId, copyImageToLoom } from '@/lib/library/event-loom'
 import type { DomainSlug, EventDetails } from './types'
 
@@ -883,6 +884,10 @@ export async function claimEvent(
     actorProfileId: claimerProfileId,
     context: { eventId, slug, kind: 'event_claim', valid: claimValid, reason: claimReason, claimerProfileId },
   }).catch(() => {})
+
+  // A claimed event is a warm creator lead (LIVE-2651): open it on Frequency's pipeline and tell the
+  // team. Best-effort inside the helper; it never fails the claim.
+  await onEventClaimed({ eventId, title: (ev.title as string) ?? null, slug, claimerProfileId }).catch(() => {})
 
   return { slug }
 }

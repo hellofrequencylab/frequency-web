@@ -250,6 +250,40 @@ export async function archiveSpacePlanRows(
 }
 
 /**
+ * Delete a Plan for good (owner 2026-12-01: "just delete a mutafucka and make it go away forever").
+ * The same date rules as archiving run first: live pencilled dates go, a date that became an event is
+ * unlinked and keeps its event, and a removed date stays the tombstone it was (its plan_id falls to
+ * null with the row). Then the row itself is deleted, which cascades its to-dos, people, shares,
+ * comments and activity. There is no undo: the confirm in the UI says so.
+ */
+export async function deleteSpacePlanRows(
+  spaceId: string,
+  planId: string,
+): Promise<{ data: true } | { error: string }> {
+  const client = await db()
+  const dropped = await client
+    .from('space_calendar_entries')
+    .delete()
+    .eq('space_id', spaceId)
+    .eq('plan_id', planId)
+    .is('published_event_id', null)
+    .is('removed_at', null)
+  if (dropped.error) return planIoFailed('delete_entries', 'The project could not be deleted.', dropped.error)
+  const unlinked = await client
+    .from('space_calendar_entries')
+    .update({ plan_id: null })
+    .eq('space_id', spaceId)
+    .eq('plan_id', planId)
+    .is('removed_at', null)
+  if (unlinked.error) return planIoFailed('delete_unlink', 'The project could not be deleted.', unlinked.error)
+  const gone = await client.from('space_plans').delete().eq('space_id', spaceId).eq('id', planId).select('id')
+  if (gone.error) return planIoFailed('delete', 'The project could not be deleted.', gone.error)
+  // A policy refusal deletes nothing and says nothing: count it as the failure it is.
+  if (!gone.data?.length) return planIoFailed('delete_none', 'The project could not be deleted.', null)
+  return { data: true }
+}
+
+/**
  * Move a client Plan to another client stage (SCAN-1405). A plain column write, never the
  * `transition_space_plan_stage` RPC: that one mirrors an event step onto the Plan's pencilled dates,
  * and a client stage has no event step to mirror. Scoped to the Space AND to `target_kind = 'client'`,

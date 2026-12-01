@@ -305,7 +305,7 @@ export async function sendScanIntroEmail(params: {
   const { to, recipientName, inviterName, joinUrl, unsubscribeUrl } = params
   await enqueueEmail({
     to,
-    subject: `${inviterName} invited you to join The Quest`,
+    subject: `${inviterName} invited you to Frequency`,
     headers: {
       'List-Unsubscribe':      `<${unsubscribeUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -335,15 +335,14 @@ function scanIntroHtml({ recipientName, inviterName, joinUrl, unsubscribeUrl }: 
   return emailShell(`
     <h1 data-fq="fq-h1" style="${h1Style}">${hey}</h1>
     <p data-fq="fq-p" style="${pStyle}">
-      <strong>${who}</strong> invited you to join <strong>The Quest</strong>. Hopefully they
-      told you a little about our mission to create and connect community.
+      <strong>${who}</strong> invited you to Frequency, where people nearby find local groups and
+      events and get to know each other.
     </p>
     <p data-fq="fq-p" style="${pStyle}">
-      We won't send a bunch of marketing emails, but we're happy to send you Quest reminders on your
-      Journey once you're in.
+      Joining is free, and you choose which emails you get.
     </p>
     <p style="margin:0 0 28px;">
-      ${emailButton(`Join us here`, `${joinUrl}`)}
+      ${emailButton(`Join free`, `${joinUrl}`)}
     </p>
     <p data-fq="fq-p" style="${pStyle}margin-bottom:8px;">Frequency™</p>
     <p data-fq="fq-muted" style="${pStyle}font-size:13px;color:${palette.textMuted};">
@@ -360,11 +359,11 @@ function scanIntroText({ recipientName, inviterName, joinUrl, unsubscribeUrl }: 
   const hey = recipientName ? `Hey ${recipientName}` : 'Hey'
   return `${hey}
 
-${who} invited you to join The Quest. Hopefully they told you a little about our mission to create and connect community.
+${who} invited you to Frequency, where people nearby find local groups and events and get to know each other.
 
-We won't send a bunch of marketing emails, but we're happy to send you Quest reminders on your Journey once you're in.
+Joining is free, and you choose which emails you get.
 
-Join us here: ${joinUrl}
+Join free: ${joinUrl}
 
 Frequency™
 
@@ -502,7 +501,7 @@ export async function sendThisWeekEmail(params: {
       to,
       subject: rendered.subject,
       headers: listUnsubscribeHeaders(unsubscribeUrl),
-      html:    emailShell(rendered.bodyHtml),
+      html:    emailShell(rendered.bodyHtml, undefined, { preheader: `What's happening in ${regionName} over the next seven days.` }),
       text:    rendered.text,
     },
     { lane: 'bulk', dedupeKey },
@@ -1041,7 +1040,7 @@ export async function sendGuestEventReminderEmail(params: {
         said yes to.
       </p>
       <p style="margin:0 0 8px;">
-        ${emailButton(`Add this ticket to an account`, `${claimUrl}`)}
+        <a href="${claimUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Add this ticket to an account</a>
       </p>` : ''
 
   const footerHtml = held === 'ticket'
@@ -1148,7 +1147,7 @@ export async function sendMadeItEmail(params: {
       <p data-fq="fq-p" style="${pStyle}">${escapeHtml(friendLine ?? '')}<br><a href="${next.shareUrl}" style="color:${palette.emailPrimaryStrong};overflow-wrap:anywhere;word-break:break-all;">${escapeHtml(next.shareUrl)}</a></p>` : ''}${offer ? `
       <hr data-fq="fq-rule" style="${dividerStyle}">
       <p data-fq="fq-p" style="${pStyle}">${escapeHtml(offer)}</p>
-      ${emailButton(`Set up your account`, `${joinUrl}`)}` : ''}
+      <p style="margin:0 0 8px;"><a href="${joinUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Set up your account</a></p>` : ''}
       <hr data-fq="fq-rule" style="${dividerStyle}">
       <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">${escapeHtml(footer)}${unsubscribeUrl ? ` <a href="${unsubscribeUrl}" style="color:${palette.textMuted};">Unsubscribe from event emails</a>` : ''}</p>
     `, { text: escapeHtml(footer), unsubscribe: !joinUrl }),
@@ -1577,7 +1576,7 @@ export function buildBookingFollowUpEmail(params: BookingFollowUpEmailParams): E
       ${params.note ? `<p data-fq="fq-p" style="${pStyle}">${escapeHtml(params.note)}</p>` : ''}
       ${emailButton(`Book again`, `${params.bookAgainUrl}`)}
       <p data-fq="fq-p" style="${pStyle}">${escapeHtml(ask)}</p>
-      ${emailButton(`Leave a review`, `${params.reviewUrl}`)}
+      <p data-fq="fq-p" style="${pStyle}"><a href="${params.reviewUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Leave a review</a></p>
       <p data-fq="fq-p" style="${pStyle}">Not for you? <a href="${params.unsubscribeUrl}">Stop these follow-ups</a>.</p>
     `),
     text: `${subject}
@@ -2142,12 +2141,12 @@ export async function sendCredentialEmail(params: {
         ? `${who}a reviewer read your Community Book and signed off. You’re Certified in ${course}.`
         : `${who}you came to every live session. You’ve Attended ${course}.`
       : `${who}a reviewer read your Community Book for ${course} and sent it back with a note.`
-  const subject = label ? `You’re ${label.toLowerCase()}: ${courseTitle}` : `Your Community Book for ${courseTitle}`
+  const subject = level === 'certified' ? `You’re certified: ${courseTitle}` : level === 'attended' ? `You attended ${courseTitle}` : `Your Community Book for ${courseTitle}`
   const lead = leadFor(name ? `${escapeHtml(name)}, ` : '', escapeHtml(courseTitle))
   const leadText = leadFor(name ? `${name}, ` : '', courseTitle)
   const html = emailShell(
     `
-    <h1 data-fq="fq-h1" style="${h1Style}">${label ? `You’re ${label.toLowerCase()}.` : 'One more pass.'}</h1>
+    <h1 data-fq="fq-h1" style="${h1Style}">${level === 'certified' ? 'You’re certified.' : level === 'attended' ? 'You attended every session.' : 'One more pass.'}</h1>
     <p data-fq="fq-p" style="${pStyle}">${lead}</p>
     ${note ? `<p data-fq="fq-p" style="${pStyle}"><strong>The note:</strong> ${escapeHtml(note)}</p>` : ''}
     ${
@@ -2161,7 +2160,7 @@ export async function sendCredentialEmail(params: {
     { text: `You are receiving this because of your work in ${escapeHtml(courseTitle)} on Frequency.`, unsubscribe: false },
   )
   const text = [
-    label ? `You’re ${label.toLowerCase()}.` : 'One more pass.',
+    level === 'certified' ? 'You’re certified.' : level === 'attended' ? 'You attended every session.' : 'One more pass.',
     '',
     leadText,
     ...(note ? ['', `The note: ${note}`] : []),
@@ -2587,10 +2586,9 @@ function welcomeHtml({ displayName, inviterName }: { displayName: string; invite
     <h1 data-fq="fq-h1" style="${h1Style}">You're in, <span style="font-family:${emailType.serif};font-style:italic;font-weight:400;letter-spacing:-0.02em;">${name}.</span></h1>
     ${inviter ? `<p data-fq="fq-soft" style="${EMAIL_SOFT}margin:0 0 20px;font-family:${emailType.sans};font-size:15px;line-height:1.5;color:${palette.emailHeading};">${inviter} invited you in. Find them in your people and say hi when you're settled.</p>` : ''}
     <p data-fq="fq-p" style="${pStyle}">
-      You're in. Your profile is live and the whole place is yours to explore.
-      Here's where to start.
+      It's hard to meet people as an adult. The easiest start is one thing near you this week.
     </p>
-    ${emailButton(`Open your feed`, `${BASE_URL}/feed`)}
+    ${emailButton(`Find something this week`, `${BASE_URL}/events`)}
 
     <hr data-fq="fq-rule" style="${dividerStyle}">
 
@@ -2611,15 +2609,15 @@ function welcomeHtml({ displayName, inviterName }: { displayName: string; invite
       <a href="${BASE_URL}/codes" style="${link}">your codes</a>.
     </p>
     <p data-fq="fq-p" style="${pStyle}">See you out there.</p>
-  `)
+  `, undefined, { preheader: 'Groups and events near you, and one easy place to start.' })
 }
 
 function welcomeText({ displayName, inviterName }: { displayName: string; inviterName?: string | null }): string {
   return `Welcome to Frequency, ${displayName}.
 ${inviterName ? `\n${inviterName} invited you in. Find them in your people and say hi when you're settled.\n` : ''}
-You're in. Your profile is live and the whole place is yours to explore.
+It's hard to meet people as an adult. The easiest start is one thing near you this week.
 
-Open your feed: ${BASE_URL}/feed
+Find something this week: ${BASE_URL}/events
 
 Find your people:
 - Circles (find a group around something you want to do): ${BASE_URL}/circles
@@ -2817,7 +2815,7 @@ function digestHtml({ recipientName, dispatches, upcomingEvents, nearbyEvents = 
   return emailShell(`
     ${emailKicker(`Your week`)}
     <h1 data-fq="fq-h1" style="${h1Style}">Hi ${recipientName},</h1>
-    <p data-fq="fq-p" style="${pStyle}">Here's what's happening in your community this week.</p>
+    <p data-fq="fq-p" style="${pStyle}">Here's what's happening near you and what you said yes to this week.</p>
     ${nearbyHtml}
     ${statusHtml}
     ${goAgainHtml}
@@ -3089,7 +3087,7 @@ function guestRsvpConfirmationHtml({
       The link works until the gathering ends.
     </p>
     <p style="margin:0 0 8px;">
-      ${emailButton(`Manage your spot`, `${seatUrl}`)}
+      <a href="${seatUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Manage your spot</a>
     </p>
   ` : ''
 
@@ -3107,7 +3105,7 @@ function guestRsvpConfirmationHtml({
       RSVP becomes part of your account, along with anything else you have said yes to.
     </p>
     <p style="margin:0 0 8px;">
-      ${emailButton(`Set up your account`, `${signUpUrl}`)}
+      <a href="${signUpUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Set up your account</a>
     </p>
     <hr data-fq="fq-rule" style="${dividerStyle}">
     <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">
@@ -3244,7 +3242,7 @@ function ticketReceiptHtml(
       said yes to.
     </p>
     <p style="margin:0 0 8px;">
-      ${emailButton(`Add this ticket to an account`, `${who.claimUrl}`)}
+      <a href="${who.claimUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Add this ticket to an account</a>
     </p>` : ''
 
   // THE SHELL'S FOOTER, not a second one in the body (ADR-1376). This line used to print inside

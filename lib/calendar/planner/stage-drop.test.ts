@@ -38,10 +38,10 @@ describe('planStageDrop', () => {
   it('lets a Plan jump any number of stages', () => {
     expect(planStageDrop(plan('pencil'), 'production', OWN)).toMatchObject({ kind: 'ready', move: { write: { stage: 'production' } } })
   })
-  it('cancels, says the dates stay struck through, and undoes to the stage it left', () => {
+  it('defers, and undoes to the stage it left', () => {
     expect(planStageDrop(plan('planning'), 'cancelled', OWN)).toMatchObject({
       kind: 'ready',
-      move: { write: { stage: 'cancelled' }, undo: { stage: 'plan' }, line: 'Cancelled Supper club. It stays on the team calendar, struck through.' },
+      move: { write: { stage: 'cancelled' }, undo: { stage: 'plan' }, line: 'Deferred Supper club. Drag it back when it is on again.' },
     })
   })
   it('brings a cancelled Plan back from its column', () => {
