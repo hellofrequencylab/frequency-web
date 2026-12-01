@@ -1400,6 +1400,7 @@ lib/vera-dispatch.ts
 lib/verification/attendance.ts
 lib/walkthroughs.ts
 lib/walkthroughs/progress.ts
+lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts

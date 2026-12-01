@@ -16,6 +16,10 @@
       "schedule": "0 13 * * *"
     },
     {
+      "path": "/api/cron/today-digest",
+      "schedule": "0 14 * * *"
+    },
+    {
       "path": "/api/cron/nurture",
       "schedule": "*/15 * * * *"
     },
