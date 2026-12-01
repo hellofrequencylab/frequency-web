@@ -10,8 +10,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 
 // Claim a starter TEMPLATE → your own practice, via a short Vera-guided wizard
-// (ADR-116). Mirrors the demo-circle claim (components/circles/claim-circle.tsx):
-// a prominent button opens a modal: (1) your goal + schedule, (2) separate coaching
+// (ADR-116). A prominent button opens a modal: (1) your goal + schedule, (2) separate coaching
 // questions while the author edits the original template fields,
 // (3) Claim → creates your private, adopted copy and drops you on it.
 

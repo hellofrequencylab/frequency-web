@@ -30,6 +30,15 @@ const PROBES = {
     if (!/<TagRow\b/.test(board) || !/archiveNotice\(/.test(board)) f.push('a tag on Today cannot be read or marked done')
     return f
   },
+  // A to-do left on an archived project no longer shows on Today (or in the digest, which reads the same
+  // model): the model skips a to-do whose project the Space does not hold, unless it was shared in.
+  'SCAN-1429': () => {
+    const f = []
+    const core = code('lib/work/needs-you-core.ts')
+    if (!/if \(t\.planId && !planTitle\.has\(t\.planId\) && !t\.sharedFrom\) continue/.test(core)) f.push('a to-do on an archived project still shows on Today')
+    if (!/drops to-dos on an archived project/.test(code('lib/work/needs-you-core.test.ts'))) f.push('no test pins it')
+    return f
+  },
   // One morning digest: a daily cron sends each teammate their own Today (email and push) behind a switch,
   // built from the one needs-you model, and the separate overdue push stands down while it is on.
   'SCAN-1425': () => {
