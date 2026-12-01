@@ -13,7 +13,7 @@ import { bandSegments } from './planner/week-layout'
 import { isProjectOverdue, projectDay, projectStatus, PROJECT_STATUS_LABELS, type ProjectStatus } from './project-status'
 
 /** What a project carries for its days. Both SpacePlan and the calendar's own Plan record fit. */
-export interface DatedProject {
+interface DatedProject {
   id: string
   title: string
   startOn?: string | null
@@ -135,7 +135,7 @@ export function laneCount(bars: readonly Pick<ProjectBar, 'lane'>[]): number {
 /** This week and the twelve after it. */
 export const TIMELINE_WEEKS = 13
 
-export interface TimelineRange {
+interface TimelineRange {
   /** First day of this week (lib/calendar/week-start.ts decides which weekday). */
   start: string
   /** Last day drawn. */
