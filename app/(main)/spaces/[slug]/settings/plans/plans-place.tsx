@@ -23,6 +23,7 @@ import {
   filterColumns,
   splitClientCards,
   foldPastPencils,
+  matchesPlanKind,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -38,6 +39,8 @@ import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
+import { PlansTimeline } from './plans-timeline'
+import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { saveSpacePlan } from '../calendar/plan-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
@@ -51,6 +54,7 @@ import { makeProjectADeal } from '../calendar/project-deal-actions'
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
   { value: 'board', label: 'Board' },
   { value: 'list', label: 'List' },
+  { value: 'timeline', label: 'Timeline' },
   { value: 'templates', label: 'Templates' },
 ]
 
@@ -181,8 +185,12 @@ export function PlansPlace({
   team,
   heldByPlan = {},
   deals = null,
+  todayKey,
 }: {
   slug: string
+  /** Today in the Space's zone (YYYY-MM-DD), for the Timeline and its Overdue flag. Absent reads the
+   *  viewer's own clock in the home zone. */
+  todayKey?: string
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
@@ -228,6 +236,12 @@ export function PlansPlace({
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
   const shownTotal = [...shown, ...clients].reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
+  // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
+  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind)) : []
+  const typeLabel = (p: SpacePlan) => {
+    const k = filterKinds[p.id] ?? p.targetKind
+    return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
+  }
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
   const onOpen = (id: string) => go({ plan: id, deal: null }, true)
@@ -313,6 +327,8 @@ export function PlansPlace({
             </Button>
           }
         />
+      ) : view === 'timeline' ? (
+        <PlansTimeline plans={timelinePlans} todayKey={todayKey ?? dayKeyIn(null)} teamById={teamById} typeLabel={typeLabel} onOpen={onOpen} />
       ) : view === 'list' ? (
         <div className="space-y-5">
           <PlansList

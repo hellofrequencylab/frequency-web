@@ -546,6 +546,27 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-tg-cell[data-drop], .cal-tg-col[data-drop] { background-color: color-mix(in oklab, var(--color-cal-works) 9%, transparent); box-shadow: inset 0 0 0 1.5px var(--cal-select); }
 .cal-tg-band { z-index: 1; margin: 1px 3px; min-width: 0; }
 .cal-suite[data-dragging] .cal-tg-allday .cal-chip { pointer-events: none; }
+/* PROJECTS ON THE CALENDAR (SCAN-1414): a bar from a project's start day to its due day, on the Month (a
+   strip over the week) and in the Week's all-day row. Works violet edge; Overdue in the danger tone with
+   the word; a Done project steps back. */
+.cal-suite { --cal-pbar-h: 22px; }
+.cal-week[data-pbars] { grid-template-rows: auto 1fr; }
+.cal-pbars { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 3px 0 1px; background: var(--fq-surface-glass); }
+.cal-pbar { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--cal-pbar-h); margin: 0 3px; padding: 2px 8px; border-radius: 3px; border: 1px solid color-mix(in oklab, var(--color-cal-works) 55%, transparent); border-left-width: 3px; background: color-mix(in oklab, var(--color-cal-works) 14%, var(--fq-surface-card)); color: var(--fq-text-strong); text-align: left; cursor: pointer; font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); }
+.cal-pbar[data-starts] { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.cal-pbar[data-ends] { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+.cal-pbar:not([data-starts]) { margin-left: 0; border-left-width: 0; }
+.cal-pbar:not([data-ends]) { margin-right: 0; border-right-width: 0; }
+.cal-pbar:hover { background: color-mix(in oklab, var(--color-cal-works) 24%, var(--fq-surface-card)); }
+.cal-pbar:focus-visible { outline: 2px solid var(--cal-select); outline-offset: 1px; }
+.cal-pbar[data-selected] { box-shadow: 0 0 0 2px var(--cal-select); }
+.cal-pbar[data-status="at_risk"] { border-color: color-mix(in oklab, var(--fq-warning) 60%, transparent); }
+.cal-pbar[data-status="blocked"] { border-color: color-mix(in oklab, var(--fq-danger) 45%, transparent); }
+.cal-pbar[data-overdue] { border-color: var(--fq-danger); background: color-mix(in oklab, var(--fq-danger) 12%, var(--fq-surface-card)); }
+.cal-pbar[data-done] { border-color: var(--fq-border-hair); background: var(--fq-surface-glass); color: var(--fq-text-faint); }
+.cal-pbar[data-done] .cal-pbar-t { text-decoration: line-through; }
+.cal-pbar-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-pbar-flag { flex: none; font: 600 11px/1 var(--fq-font-sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--fq-danger); }
 .cal-tg-body { position: relative; }
 .cal-tg-hours { display: block; z-index: 5; }
 .cal-tg-hour { position: absolute; right: 8px; transform: translateY(-50%); font: 500 11px/1 var(--fq-font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--fq-text-faint); white-space: nowrap; }
