@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1412",
+  "title": "A deal on the calendar opens the same project drawer, and notes say how to tag someone",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/due-dates-store.ts",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"seamless interplay between the calendar and projects / to do, with assignable and tagable users\". ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: a Plan chip and a Plan to-do on the calendar already open the one Plan drawer (?plan=), and @tags with notices already work in a project's Talk and in each to-do's notes (LIVE-2524), but a deal's close date and a deal follow-up on the calendar left for the full deal page, and nothing told a person they could tag with @. Fix: dealDrawerHref (the Projects page with ?kind=deals&deal=) for the calendar's deal chips, and both note boxes say \"Type @ to tag someone\".\n\nA deal on the calendar opens the project drawer, and the note boxes say how to tag someone.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-calendar-2026-12-01.mjs SCAN-1412",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

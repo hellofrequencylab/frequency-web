@@ -365,7 +365,7 @@ export function PlanDrawer({
               comments={comments}
               onChanged={() => refreshComments(plan.id)}
               people={assignees}
-              placeholder="A note on this to-do, for both teams."
+              placeholder="A note on this to-do. Type @ to tag someone."
             />
           </div>
         )}
@@ -1007,7 +1007,7 @@ export function PlanDrawer({
             comments={comments}
             onChanged={() => refreshComments(plan.id)}
             people={assignees}
-            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team.` : 'A word for everyone working this project.'}
+            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
           />
         </div>
 
