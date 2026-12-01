@@ -133,7 +133,7 @@ function DealForm({
     <form onSubmit={save} className="flex min-h-0 flex-1 flex-col" data-deal-drawer>
       <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div className="min-w-0">
-          <p className="text-meta font-semibold uppercase tracking-wide text-muted">Deal</p>
+          <p className="eyebrow text-muted">Deal</p>
           <h2 id="deal-drawer-title" className="break-words text-lead font-bold text-text">{deal.title}</h2>
           <p className="text-meta text-muted">
             {[deal.contactName, formatMoney(deal.value, deal.currency)].filter(Boolean).join(' · ')}
