@@ -115,7 +115,7 @@ export async function MembersBody({ slug }: { slug: string }) {
   // suspended teammate still resolves and shows in the roster.
   const { data: profileData } = await createAdminClient()
     .from('profiles')
-    .select('id, handle, display_name, avatar_url, is_demo')
+    .select('id, handle, display_name, avatar_url')
     .in('id', profileIds.length > 0 ? profileIds : ['00000000-0000-0000-0000-000000000000'])
     .eq('is_active', true)
 
@@ -132,7 +132,6 @@ export async function MembersBody({ slug }: { slug: string }) {
           handle: p.handle as string,
           displayName: p.display_name as string,
           avatarUrl: (p.avatar_url as string | null) ?? null,
-          isDemo: (p as { is_demo?: boolean }).is_demo ?? false,
           isOwner: f.isOwner,
           role: f.role,
           status: f.status,
@@ -198,7 +197,6 @@ export async function MembersBody({ slug }: { slug: string }) {
                 handle={r.handle}
                 displayName={r.displayName}
                 avatarUrl={r.avatarUrl}
-                isDemo={r.isDemo}
                 meta={
                   <span className="font-medium text-primary-strong">
                     {r.isOwner ? 'Owner' : ROLE_LABEL[r.role] ?? 'Member'}

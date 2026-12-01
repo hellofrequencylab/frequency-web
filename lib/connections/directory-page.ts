@@ -38,8 +38,6 @@ export function isDirectoryRole(role: string | undefined | null): boolean {
 
 /** The filters one listing read applies, already resolved from the URL. */
 export type DirectoryScope = {
-  /** Demo content is hidden (global demo mode off, or the viewer turned beta content off). */
-  hideDemo?: boolean
   /** Nexus region ids resolved from the `region` name. */
   regionIds?: readonly string[] | null
   /** Only these profile ids (the Circle / City membership resolution, or the nearby lead). */
@@ -69,7 +67,6 @@ export interface DirectoryQuery<Q> {
 export function scopeDirectoryQuery<Q extends DirectoryQuery<Q>>(q: Q, scope: DirectoryScope): Q {
   // The listing gate: active, "Show me in the Community directory" on, not ghosting.
   let out = q.eq('is_active', true).eq('directory_visible', true).eq('ghost_mode', false)
-  if (scope.hideDemo) out = out.eq('is_demo', false)
   if (scope.regionIds) out = out.in('nexus_region_id', scope.regionIds)
   if (scope.onlyIds) out = out.in('id', scope.onlyIds)
   if (scope.excludeIds && scope.excludeIds.length > 0) {

@@ -13,7 +13,7 @@ it('saved metadata wins over URL focus; absent metadata preserves URL fragment, 
   expect(html).toContain('av xl mc-photo dimmed'); expect(html).toContain('aria-label="Test Person"')
   expect(renderToStaticMarkup(<ProfilePhoto src={null} name="Test Person" initials="TP" />)).toContain('>TP</span>')
 })
-it('actual profile page forwards existing loaded metadata and demo flag, without a new read', () => {
+it('actual profile page forwards existing loaded metadata, without a new read', () => {
   const source = readFileSync('app/(main)/people/[handle]/page.tsx', 'utf8')
-  expect(source).toContain('focus={readProfileAvatarFocusWithFallback(profile.meta, profile.avatar_url)} dimmed={isDemo}')
+  expect(source).toContain('focus={readProfileAvatarFocusWithFallback(profile.meta, profile.avatar_url)} />')
 })

@@ -327,7 +327,7 @@ export const loadCircleShell = cache(async (slug: string): Promise<CircleShell |
     const { data: rawCircle } = await admin
       .from('circles')
       .select(
-        `id, name, slug, about, image_url, type, member_count, member_cap, status, is_demo, resonance_public,
+        `id, name, slug, about, image_url, type, member_count, member_cap, status, resonance_public,
          latitude, longitude, neighborhood, city, sidebar_order, theme, access, space_id, host_id, unlisted,
          host:profiles!host_id ( id, display_name, handle, avatar_url ),
          space:spaces!space_id ( slug, name, brand_name, type, cover_image_url, brand_logo_url ),

@@ -3,7 +3,6 @@ import Image from 'next/image'
 import { Users, MapPin, Globe, Sparkles } from 'lucide-react'
 import { JoinCircleButton } from '@/components/circles/join-circle-button'
 import { EntityCard } from '@/components/cards/entity-card'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { FeaturedBadge } from '@/components/ui/featured-badge'
 import { StarterBadge } from '@/components/ui/starter-badge'
 import { TemplateHeaderArt } from '@/components/circles/template-art'
@@ -23,8 +22,6 @@ export type CircleCardData = {
   /** Precomputed "Neighborhood · Nexus" line, or the interest for online circles. */
   context?: string | null
   imageUrl?: string | null
-  /** Beta demo circle — badge it and let it recede behind real circles. */
-  isDemo?: boolean
   /** Operator-Featured (circles.featured_at) — badge it as a curated pick. */
   isFeatured?: boolean
   /** A virtual Starter Circle (a staff blueprint surfaced near the viewer). Links
@@ -75,13 +72,11 @@ export function CircleCard({ circle, isMember }: { circle: CircleCardData; isMem
   return (
     <EntityCard
       href={href}
-      dimmed={circle.isDemo}
       badge={
-        circle.isStarter || circle.isFeatured || circle.isDemo || closed ? (
+        circle.isStarter || circle.isFeatured || closed ? (
           <span className="flex shrink-0 items-center gap-1.5">
             {circle.isStarter && <StarterBadge />}
             {circle.isFeatured && <FeaturedBadge />}
-            {circle.isDemo && <DemoBadge />}
             {/* `text-muted`, NOT `text-subtle`: subtle at text-2xs is sub-AA by construction, which
                 is what the subtle-tiny-type ratchet exists to catch. It caught this one. */}
             {closed && access && (

@@ -1,7 +1,6 @@
 import Image from 'next/image'
 import { MapPin, Users, Globe, Calendar, Repeat, Ticket, Navigation } from 'lucide-react'
 import { EntityCard } from '@/components/cards/entity-card'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { FeaturedBadge } from '@/components/ui/featured-badge'
 import { formatWhen, type EventRow } from '@/app/(main)/events/index-data'
 import { recurrenceLineFor } from '@/lib/events/recurrence'
@@ -151,10 +150,9 @@ export function EventCard({
       title={event.title}
       description={blurb}
       badge={
-        (event.featured_at || event.is_demo || warm) ? (
+        (event.featured_at || warm) ? (
           <span className="flex shrink-0 items-center gap-1.5">
             {event.featured_at && <FeaturedBadge />}
-            {event.is_demo && <DemoBadge />}
             {warm}
           </span>
         ) : undefined

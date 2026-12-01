@@ -175,7 +175,7 @@ describe('/search?tab=people consults the predicate', () => {
   })
 
   it('SELECTS the privacy columns by the shared constant', () => {
-    expect(PAGE).toContain('community_role, is_demo, ' + INTERP + '`')
+    expect(PAGE).toContain('community_role, ' + INTERP + '`')
   })
 
   it('filters BEFORE the +1 truncation probe, so a hidden row never advertises "more"', () => {

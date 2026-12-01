@@ -26,7 +26,7 @@ vi.mock('@/lib/calendar/public-month', () => ({spaceEventRowsToItems: async (row
 const { loadCollectiveNetworkWindow, listPublicCollectiveMembers } = await import('./network-store')
 const parent: NetworkParent = {id:'parent',slug:'network',status:'active',plan:'collective',networkConnected:true,ownerProfileId:'owner'}
 const child = {id:'child',slug:'child',name:'Child',brand_name:null,brand_logo_url:null,parent_id:'parent',owner_profile_id:'owner',status:'active',visibility:'network',network_connected:true,type:'community'}
-const event = (id:string,space_id:string,changes:Record<string,unknown>={}) => ({id,slug:id,title:id,space_id,host_space_id:null,status:'published',visibility:'public',removed_at:null,is_demo:false,starts_at:'2026-10-10T19:00:00Z',is_cancelled:false,...changes})
+const event = (id:string,space_id:string,changes:Record<string,unknown>={}) => ({id,slug:id,title:id,space_id,host_space_id:null,status:'published',visibility:'public',removed_at:null,starts_at:'2026-10-10T19:00:00Z',is_cancelled:false,...changes})
 beforeEach(()=>{state.tables={spaces:[{...child}],events:[],event_space_shares:[]};state.calls=[];state.error=false;state.failPage=false})
 describe('Collective calendar composes the real public event reader',()=>{
   it('never reads owned feeds for private, suspended, disconnected or cross-tenant children',async()=>{
@@ -37,7 +37,7 @@ describe('Collective calendar composes the real public event reader',()=>{
     expect(requested).toEqual(['parent','child'])
   })
   it('filters event visibility in owned and accepted-share branches, dedupes a shared event, and preserves cancellations only as context',async()=>{
-    state.tables.events=[event('live','child'),event('cancelled','child',{is_cancelled:true}),event('private','child',{visibility:'private'}),event('draft','child',{status:'draft'}),event('demo','child',{is_demo:true}),event('removed','child',{removed_at:'2026-10-01'}),event('outside','child',{starts_at:'2026-11-10T19:00:00Z'}),event('private-home','secret')]
+    state.tables.events=[event('live','child'),event('cancelled','child',{is_cancelled:true}),event('private','child',{visibility:'private'}),event('draft','child',{status:'draft'}),event('removed','child',{removed_at:'2026-10-01'}),event('outside','child',{starts_at:'2026-11-10T19:00:00Z'}),event('private-home','secret')]
     state.tables.spaces.push({...child,id:'secret',visibility:'private'})
     state.tables.event_space_shares=[{event_id:'live',space_id:'parent',status:'accepted'},{event_id:'private',space_id:'parent',status:'accepted'},{event_id:'private-home',space_id:'parent',status:'accepted'}]
     const result=await loadCollectiveNetworkWindow(parent,'Parent','2026-10-01','2026-11-01')
