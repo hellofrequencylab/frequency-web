@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2624",
+  "title": "Website editor: a full-width heading moves sideways, and dropping it under the next line swaps the two",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-12-01",
+  "source": {
+    "file": "lib/sites/editor/layout.ts",
+    "ref": "Live check of LIVE-2623 in the owner's editor on danieltyack.com, 2026-12-01: the hero stays put now, but the heading would not move right and a drop below the lead pushed the lead under the button."
+  },
+  "detail": "A heading that already spans the row could not move sideways at all, so a drag to the right did nothing. It now gives up columns on the far side, down to half the grid. A sibling the drop lands on takes the row the moved element left when it fits there, so dragging the hero heading below its line swaps the two instead of pushing the line under the button and leaving an empty row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2624.mjs",
+    "note": "Fails on main: a 12-column heading dragged 2 columns right stays at column 1, and the lead is pushed to row 4. Passes once wide elements narrow to move and a landed-on sibling takes the vacated row."
+  }
+}
