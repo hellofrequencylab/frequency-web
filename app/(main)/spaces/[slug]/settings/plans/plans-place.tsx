@@ -23,6 +23,7 @@ import {
   filterColumns,
   foldPastPencils,
   matchesPlanKind,
+  matchesProjectSearch,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -73,11 +74,7 @@ const START_KINDS = [
 
 const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number]['value']>> = {
   events: 'event',
-  programs: 'program',
-  upkeep: 'maintenance',
   clients: 'client',
-  features: 'feature',
-  general: 'general',
 }
 
 function useUrlState(slug: string) {
@@ -214,13 +211,17 @@ export function PlansPlace({
   const { view, chip: kind, planId: planParam, dealId, go } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
+  // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
+  const [search, setSearch] = useState('')
+  const searchId = useId()
   const dealByPlan = deals?.dealByPlan ?? {}
   const planByDeal = new Map(Object.entries(dealByPlan).map(([p, d]) => [d, p] as const))
   // A deal link (the calendar's close dates) opens the deal's own project when it has one.
   const planId = planParam ?? (dealId ? (planByDeal.get(dealId) ?? null) : null)
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
   // The deals with no project yet. They are projects waiting to start: first on the Deals board.
-  const looseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const allLooseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const looseDeals = allLooseDeals.filter((d) => matchesProjectSearch(d.title, search))
   const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
   const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
   // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
@@ -228,12 +229,12 @@ export function PlansPlace({
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
-  const shown = filterColumns(columns, filterKinds, kind)
-  const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
+  const shown = filterColumns(columns, filterKinds, kind).map((col) => ({ ...col, cards: col.cards.filter((c) => matchesProjectSearch(c.title, search)) }))
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
-  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind)) : []
+  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind) && matchesProjectSearch(p.title, search)) : []
   const typeLabel = (p: SpacePlan) => {
     const k = filterKinds[p.id] ?? p.targetKind
     return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
@@ -271,6 +272,7 @@ export function PlansPlace({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
@@ -283,6 +285,13 @@ export function PlansPlace({
                 {f.label}
               </button>
             ))}
+          </div>
+            <div className="md:w-56">
+              <label htmlFor={searchId} className="sr-only">
+                Search projects
+              </label>
+              <Input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" />
+            </div>
           </div>
         ) : null}
       </div>
@@ -315,10 +324,18 @@ export function PlansPlace({
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={kind === 'clients' ? 'No deals right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
-          description="Try All to see every project."
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'other' ? 'No other projects right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description={search.trim() ? 'Try a shorter word, or clear the search.' : 'Try All to see every project.'}
           action={
-            <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearch('')
+                go({ kind: 'all' })
+              }}
+            >
               Show all
             </Button>
           }

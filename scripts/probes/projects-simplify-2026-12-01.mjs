@@ -26,6 +26,17 @@ const PROBES = {
     if (!/<WorkloadStrip /.test(code('app/(main)/spaces/[slug]/settings/today/page.tsx'))) f.push('Today lost the team workload')
     return f
   },
+  // Four type chips (All, Events, Deals, Other) and a search box, in place of seven chips.
+  'SCAN-1437': () => {
+    const f = []
+    const model = code('lib/calendar/plans-place.ts')
+    const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
+    if (labels.join(', ') !== 'All, Events, Deals, Other') f.push(`the chips read ${labels.join(', ')}, not All, Events, Deals, Other`)
+    if (!/RETIRED_CHIPS\.includes/.test(model)) f.push('a link to a retired chip no longer lands under Other')
+    const place = code(PLACE)
+    if (!/type="search"/.test(place) || !/matchesProjectSearch\(c\.title, search\)/.test(place)) f.push('Projects has no search box that narrows the list by title')
+    return f
+  },
 }
 
 const id = process.argv[2]
