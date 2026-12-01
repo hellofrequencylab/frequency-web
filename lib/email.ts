@@ -501,7 +501,7 @@ export async function sendThisWeekEmail(params: {
       to,
       subject: rendered.subject,
       headers: listUnsubscribeHeaders(unsubscribeUrl),
-      html:    emailShell(rendered.bodyHtml, undefined, { preheader: `What's on in ${regionName} over the next seven days.` }),
+      html:    emailShell(rendered.bodyHtml, undefined, { preheader: `What's happening in ${regionName} over the next seven days.` }),
       text:    rendered.text,
     },
     { lane: 'bulk', dedupeKey },
@@ -2815,7 +2815,7 @@ function digestHtml({ recipientName, dispatches, upcomingEvents, nearbyEvents = 
   return emailShell(`
     ${emailKicker(`Your week`)}
     <h1 data-fq="fq-h1" style="${h1Style}">Hi ${recipientName},</h1>
-    <p data-fq="fq-p" style="${pStyle}">Here's what's on near you and what you said yes to this week.</p>
+    <p data-fq="fq-p" style="${pStyle}">Here's what's happening near you and what you said yes to this week.</p>
     ${nearbyHtml}
     ${statusHtml}
     ${goAgainHtml}

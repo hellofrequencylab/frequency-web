@@ -11,7 +11,7 @@ if (email.includes('Open your feed')) bad.push('the welcome button still opens a
 if (!email.includes("preheader: 'Groups and events near you, and one easy place to start.'")) bad.push('the welcome has no preheader')
 if (email.includes('You’re ${label.toLowerCase()}')) bad.push('the credential still renders "You\'re attended"')
 if (email.includes("Here's what's happening in your community this week.")) bad.push('the digest still uses community as filler')
-if (!email.includes("preheader: `What's on in ${regionName} over the next seven days.`")) bad.push('the This week email has no preheader')
+if (!email.includes("preheader: `What's happening in ${regionName} over the next seven days.`")) bad.push('the This week email has no preheader')
 for (const b of ['Manage your spot', 'Set up your account', 'Add this ticket to an account', 'Leave a review']) {
   if (email.includes(`emailButton(\`${b}\``)) bad.push(`"${b}" is still a second button`)
 }
