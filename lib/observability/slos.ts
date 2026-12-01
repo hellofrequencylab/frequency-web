@@ -180,8 +180,8 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'every 15 min',
     freshByMinutes: 30,
-    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders'],
-    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022)',
+    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders', 'hunt-outbox'],
+    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022) + the Hunt finish notices (FH-031V)',
   },
   {
     group: 'every 30 min',
@@ -451,6 +451,9 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   // still works. When a check frees up, the owner creates a `space-inbox-verify` check and this entry
   // moves to CRON_MONITORED.
   { job: 'space-inbox-verify', reason: 'finishes Space inbox address setup (EMAIL-022); a missed run delays verified by one interval and the next run reads the same rows, and no check is free on the 20-check plan' },
+  // FH-031V: unmonitored only because the 20-check plan is full, and dark until Hunts are switched on.
+  // A missed run leaves finish notices pending 15 minutes longer; the next run leases the same rows.
+  { job: 'hunt-outbox', reason: 'sends the Hunt finish notices (FH-031V); a missed run delays them by one interval and the next run leases the same rows, and no check is free on the 20-check plan' },
   { job: 'this-week', reason: 'the Thursday "This week in <region>" email (LIVE-806); a missed week is a quiet inbox the next Thursday fills from live Events, and no check is free on the 20-check plan' },
 ]
 

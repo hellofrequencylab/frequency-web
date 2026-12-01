@@ -8,14 +8,15 @@
  * aggregate (`finaleBroadcastAggregate`), which route health already counts. The payload carries ids
  * only, never a name or an address: the sender reads those when it sends.
  *
- * Nothing here sends. The in-app and email senders drain these rows; the email's words are the owner's
- * to approve before any sender is switched on.
+ * Nothing here sends. The in-app and email senders (lib/hunts/finale-send.ts, run by app/api/cron/hunt-outbox)
+ * drain these rows; the owner approved their words on 2026-11-30.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { semanticKey } from './outbox'
 import { finaleBroadcastAggregate, parseFinale } from './rally-finale'
 
-const FINALE_NOTICE_CONSUMERS = ['finale_inapp', 'finale_email'] as const
+export const FINALE_NOTICE_CONSUMERS = ['finale_inapp', 'finale_email'] as const
+export type FinaleNoticeConsumer = (typeof FINALE_NOTICE_CONSUMERS)[number]
 const FINALE_NOTICE_EVENT_TYPE = 'hunt.finale.finished'
 
 type FinishedRun = { huntId: string; runId: string; versionId: string; profileId: string | null }

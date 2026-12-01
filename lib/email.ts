@@ -1745,6 +1745,49 @@ Unsubscribe from mention emails: ${unsubscribeUrl}
   }
 }
 
+// ── A Hunt finish (FH-031V) ────────────────────────────────────────────────────
+// Owner ruling 2026-11-30: finishers are told once, in app and by email. Words approved by the owner
+// on the same day (decision card "Approve as written"). Built, not sent: the Hunt outbox worker hands
+// it to the notification router on the `lifecycle` category, so the member's own switch decides.
+
+interface HuntFinishedEmailParams {
+  to: string
+  recipientProfileId: string
+  trailTitle: string
+  eventTitle: string
+}
+
+export function huntFinishedSubject(trailTitle: string): string {
+  return `You finished ${trailTitle}`
+}
+
+export function buildHuntFinishedEmail(params: HuntFinishedEmailParams): EmailPayload {
+  const { to, recipientProfileId, trailTitle, eventTitle } = params
+  const unsubscribeUrl = buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipientProfileId, category: 'lifecycle' })
+  const profileUrl = `${BASE_URL}/profile`
+  const subject = huntFinishedSubject(trailTitle)
+  const body = `You made it. Every stop on ${trailTitle} is yours, and you closed it out at ${eventTitle}. Your badge is waiting on your profile. Thanks for walking it with us.`
+  return {
+    to,
+    subject,
+    headers: listUnsubscribeHeaders(unsubscribeUrl),
+    html: emailShell(`
+      ${emailKicker('Hunts')}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(subject)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">${escapeHtml(body)}</p>
+      ${emailButton('See my profile', profileUrl)}
+    `),
+    text: `${subject}
+
+${body}
+
+See my profile: ${profileUrl}
+
+Unsubscribe from these emails: ${unsubscribeUrl}
+`,
+  }
+}
+
 // ── A Plan share, offered or answered (PROG-CAL7 Together, LIVE-545) ──────────
 // Built, not sent: the notification router transports it on the `lifecycle` category once the
 // approver's own switch and the suppression list have been read; lib/calendar/plan-notify.ts is
