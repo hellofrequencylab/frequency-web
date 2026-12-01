@@ -33,7 +33,13 @@ export function CalendarDoors({ doors, initial = null }: { doors: readonly Calen
   const door = doors.find((d) => d.key === open && !d.href) ?? null
 
   return (
-    <nav aria-label="More for this calendar" className="flex flex-wrap items-center gap-x-1 gap-y-2" data-calendar-doors>
+    // Anchored as one bar under the calendar, not loose buttons on the page (owner 2026-12-01).
+    <nav
+      aria-label="More for this calendar"
+      className="flex flex-wrap items-center gap-x-1 gap-y-2 rounded-card border border-border bg-surface px-3 py-2"
+      data-calendar-doors
+    >
+      <span className="mr-2 text-meta font-semibold uppercase tracking-wide text-muted">Also here</span>
       {doors.map((d) => {
         const count = d.count ? <span className="ml-1.5 text-meta font-normal text-subtle tabular-nums">{d.count}</span> : null
         return d.href ? (
