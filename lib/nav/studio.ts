@@ -204,7 +204,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // management"): the Frequency root Space's own calendar and Plans, opened from the Admin console.
   { id: 'calendar', href: '/admin/calendar', label: 'Calendar', desc: "Frequency's own team calendar: events, Pencils, Plans and private dates, with Team and Public views.", icon: 'CalendarDays', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
-  { id: 'plans', href: '/admin/plans', label: 'Plans', desc: "Frequency's own Plans: every project by stage, with its dates and to-dos.", icon: 'ClipboardList', min: 'admin',
+  { id: 'plans', href: '/admin/plans', label: 'Projects', desc: "Frequency's own projects and deals: every one by stage, with its dates and to-dos.", icon: 'ClipboardList', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   // DEALS (owner 2026-11-30: "Add deals links to console", the four places plan, ADR-1994): the platform's
   // own pipeline sits under Today, as each Space console's Deals row sits beside its Today.

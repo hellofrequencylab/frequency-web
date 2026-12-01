@@ -519,9 +519,13 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
 - **Planning** (stage 2) = the date is decided and the team is putting it together (stage `planning`).
   The candidate dates are settled first: a date that is one of several cannot leave Pencil until one is
   kept.
-- **Plan** (the object, PROG-CAL2, not a stage) = the working record behind one or more events on their way: notes, links,
-  files, tasks, people. One Plan may hold many dates and many events. Co-host Spaces may work a Plan
-  through an accepted collaboration. Verb: **"Start a plan"**. **Collision guard:** the lowercase
+- **Project** (the object, PROG-CAL2, not a stage; ADR-2001 renamed it from "Plan") = the working
+  record behind something on its way: notes, links, files, to-dos, people. One project may hold many
+  dates and many events. Co-host Spaces may work a project through an accepted collaboration. The
+  console place is **Projects**; Deals are a kind of project there (ADR-2001). Verb: **"Start a
+  project"**. Lowercase in a sentence ("this project"), capital only as a label or heading. The code
+  keeps `space_plans`, `plan_id` and the `plans` route. Older canon text below that says "Plan" for
+  this object means a project. **Collision guard:** the lowercase
   word "plan" is also the membership **plans page** (ADR-1374) and a member's own plans in prose.
   Capital-P Plan is the planning object only, and on a membership surface the word stays lowercase and
   never names this object.

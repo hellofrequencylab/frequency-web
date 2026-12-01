@@ -118,7 +118,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
             <h2 id={titleId} className="text-display-h3">
               {children}
             </h2>
-            <p className="text-body-sm text-muted">Give it a name. Dates, to-dos and people come next, in the Plan itself.</p>
+            <p className="text-body-sm text-muted">Give it a name. Dates, to-dos and people come next, in the project itself.</p>
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-title`} className={labelClasses}>
@@ -202,9 +202,9 @@ export function PlansPlace({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <SegmentedControl label="Plans views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
+        <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
-          <div role="group" aria-label="Kind of Plan" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -242,14 +242,14 @@ export function PlansPlace({
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
-          title="No Plans yet"
-          description="A Plan holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
+          title="No projects yet"
+          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
         />
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={`No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} Plans right now`}
-          description="Try All to see every Plan."
+          title={`No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description="Try All to see every project."
           action={
             <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
               Show all
@@ -262,14 +262,14 @@ export function PlansPlace({
         <div className="space-y-5">
           <PlansBoard
             columns={shown}
-            label={kind === 'clients' ? 'Client Plans by stage' : 'Plans by stage'}
+            label={kind === 'clients' ? 'Client projects by stage' : 'Projects by stage'}
             teamById={teamById}
             onOpen={onOpen}
           />
           {clients.length ? (
-            <section aria-label="Client Plans" className="space-y-3">
-              <h2 className="text-body-sm font-semibold text-text">Client Plans</h2>
-              <PlansBoard columns={clients} label="Client Plans by stage" teamById={teamById} onOpen={onOpen} />
+            <section aria-label="Client projects" className="space-y-3">
+              <h2 className="text-body-sm font-semibold text-text">Client projects</h2>
+              <PlansBoard columns={clients} label="Client projects by stage" teamById={teamById} onOpen={onOpen} />
             </section>
           ) : null}
         </div>
@@ -463,14 +463,14 @@ function PlansList({
         aria-hidden
         className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
       >
-        <span>Plan</span>
+        <span>Project</span>
         <span>Kind</span>
         <span>Stage</span>
         <span>Owner</span>
         <span>Next date</span>
         <span>To-dos</span>
       </div>
-      <ul aria-label="Plans" className="divide-y divide-border">
+      <ul aria-label="Projects" className="divide-y divide-border">
         {live.map(row)}
       </ul>
       {passed.length ? (
