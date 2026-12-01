@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { buildBoard } from '@/lib/calendar/planner/board'
+import { statusBoard } from '@/lib/calendar/project-status-board'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import type { SpacePlan } from '@/lib/calendar/plans'
 
@@ -24,6 +25,7 @@ vi.mock('../calendar/plan-actions', () => ({
 }))
 vi.mock('../calendar/project-deal-actions', () => ({
   setProjectOwner: vi.fn(async () => ({ data: undefined })),
+  setProjectStatus: vi.fn(async () => ({ data: undefined })),
 }))
 vi.mock('../calendar/plan-drawer', () => ({
   PlanDrawer: ({ plan, open }: { plan: SpacePlan | null; open: boolean }) =>
@@ -76,7 +78,7 @@ function draw() {
     root.render(
       <PlansPlace
         slug="meld"
-        columns={buildBoard(data, today, 's')}
+        columns={statusBoard(buildBoard(data, today, 's'), [], today)}
         kindById={kindById}
         plans={plans}
         pencilByPlan={{}}
@@ -88,13 +90,13 @@ function draw() {
 }
 
 describe('the Plans page', () => {
-  it('draws the Board by stage and folds a Pencil whose dates all passed', () => {
+  it('draws the Board by status (Active, Deferred, Done) and folds a Pencil whose dates all passed', () => {
     draw()
-    const board = host.querySelector('[aria-label="Projects by stage"]')!
-    expect(board.querySelectorAll('section').length).toBe(5)
-    const pencil = board.querySelector('section[aria-label^="Pencil"]')!
-    expect(pencil.querySelector('details')!.textContent).toContain('1 Pencil whose dates passed')
-    expect(pencil.querySelector('details')!.textContent).toContain('Autumn maybe')
+    const board = host.querySelector('[aria-label="Projects by status"]')!
+    expect(Array.from(board.querySelectorAll('section h2')).map((h) => h.textContent)).toEqual(['Active', 'Deferred', 'Done'])
+    const active = board.querySelector('section[aria-label^="Active"]')!
+    expect(active.querySelector('details')!.textContent).toContain('1 Pencil whose dates passed')
+    expect(active.querySelector('details')!.textContent).toContain('Autumn maybe')
     expect(host.textContent).toContain('1 of 2 to-dos')
   })
 
@@ -105,12 +107,12 @@ describe('the Plans page', () => {
     expect(host.textContent).not.toContain('Spring retreat')
   })
 
-  it('lists compact rows with kind, stage, next date and to-dos done', () => {
+  it('lists compact rows with kind, status, next date and to-dos done', () => {
     nav.search = 'view=list'
     draw()
     const list = host.querySelector('ul[aria-label="Projects"]')!
     expect(list.textContent).toContain('Spring retreat')
-    expect(list.textContent).toContain('Planning')
+    expect(list.textContent).toContain('Active')
     expect(list.textContent).toContain('1/2')
   })
 
@@ -137,22 +139,24 @@ describe('the Plans page', () => {
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
   })
 
-  it('a card tap shows Move to, Owner, Edit and Archive in place, and Move to saves', async () => {
-    const actions = await import('../calendar/plan-actions')
+  it('a card tap shows Status, Owner, Edit and Delete in place, and Status saves', async () => {
+    const actions = await import('../calendar/project-deal-actions')
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())
     expect(card.getAttribute('aria-expanded')).toBe('true')
     const panel = host.querySelector('[data-plan-card-quick]')!
-    expect(panel.textContent).toContain('Move to')
+    expect(panel.textContent).toContain('Status')
     expect(panel.textContent).toContain('Owner')
-    expect(panel.textContent).toContain('Archive')
+    expect(panel.textContent).toContain('Delete')
+    expect(panel.textContent).not.toContain('Archive')
     const select = panel.querySelector('select')!
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Active', 'Deferred', 'Done'])
     await act(async () => {
-      select.value = 'production'
+      select.value = 'deferred'
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    expect(actions.moveProjectStage).toHaveBeenCalledWith('meld', 'retreat', 'production')
+    expect(actions.setProjectStatus).toHaveBeenCalledWith('meld', 'retreat', 'deferred')
     expect(nav.refresh).toHaveBeenCalled()
   })
 

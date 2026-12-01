@@ -144,7 +144,9 @@ export async function setProjectSchedule(
   if (!PROJECT_STATUSES.includes(raw.status as ProjectStatus)) return fail('Pick a status from the list.')
   const status = raw.status as ProjectStatus
   const before = editor.plan
-  const res = await updateSpacePlan(editor.space.id, planId, { start_on: start.ok, due_on: due.ok, status })
+  // A project put away (archived) comes back to the board when it is set Active or Done (LIVE-2653).
+  const unarchive = before.archivedAt && status !== 'deferred' ? { archived_at: null } : {}
+  const res = await updateSpacePlan(editor.space.id, planId, { start_on: start.ok, due_on: due.ok, status, ...unarchive })
   if ('error' in res) return fail(GONE)
   const changed: string[] = []
   if ((before.startOn ?? null) !== start.ok) changed.push(start.ok ? `start to ${start.ok}` : 'start cleared')
@@ -157,6 +159,31 @@ export async function setProjectSchedule(
       actorSpaceId: editor.space.id,
       kind: 'field',
       summary: `Set ${changed.join(', ')}.`,
+    })
+  }
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  revalidatePath(`/spaces/${slug}/settings/calendar`)
+  return ok()
+}
+
+/** Set a project's status from its board card (owner 2026-12-01 23:01Z: Active, Deferred or Done;
+ *  LIVE-2653). A project put away (archived) comes back when it is set Active or Done. */
+export async function setProjectStatus(slug: string, planId: string, raw: unknown): Promise<ActionResult<void>> {
+  const editor = await resolveProjectEditor(slug, planId)
+  if (!editor) return fail(DENIED)
+  if (!PROJECT_STATUSES.includes(raw as ProjectStatus)) return fail('Pick a status from the list.')
+  const status = raw as ProjectStatus
+  const before = editor.plan
+  const unarchive = before.archivedAt && status !== 'deferred' ? { archived_at: null } : {}
+  const res = await updateSpacePlan(editor.space.id, planId, { status, ...unarchive })
+  if ('error' in res) return fail(GONE)
+  if ((before.status ?? 'active') !== status || unarchive.archived_at === null) {
+    await recordPlanActivity({
+      planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.space.id,
+      kind: 'field',
+      summary: `Set status to ${PROJECT_STATUS_LABELS[status]}.`,
     })
   }
   revalidatePath(`/spaces/${slug}/settings/plans`)

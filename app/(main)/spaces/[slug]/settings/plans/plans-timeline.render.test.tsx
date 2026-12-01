@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { buildBoard } from '@/lib/calendar/planner/board'
+import { statusBoard } from '@/lib/calendar/project-status-board'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import type { SpacePlan } from '@/lib/calendar/plans'
 
@@ -66,7 +67,7 @@ function draw() {
     root.render(
       <PlansPlace
         slug="meld"
-        columns={buildBoard(data, today, 's')}
+        columns={statusBoard(buildBoard(data, today, 's'), [], today)}
         kindById={kindById}
         plans={plans}
         pencilByPlan={{}}

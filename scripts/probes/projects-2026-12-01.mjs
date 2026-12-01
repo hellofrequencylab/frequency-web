@@ -21,9 +21,21 @@ const PROBES = {
     const f = []
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
     if (/Deals by stage|clientColumns|splitClientCards|boardFor\(/.test(place)) f.push('the Projects page still draws a second Deals board')
-    if (!/label="Projects by stage"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
+    if (!/label="Projects by (?:stage|status)"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
     if (/buildClientBoard/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the page still builds a client board')
     if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
+    return f
+  },
+  // The board's columns are the project's status, Active, Deferred and Done, and a card's menu sets it
+  // (owner 2026-12-01 23:01Z).
+  'LIVE-2653': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (!/statusBoard\(buildBoard\(/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the board still groups projects by stage')
+    if (!/key: 'active', label: 'Active'[\s\S]*key: 'deferred', label: 'Deferred'[\s\S]*key: 'done', label: 'Done'/.test(code('lib/calendar/project-status-board.ts'))) f.push('the columns are not Active, Deferred and Done')
+    if (!/setProjectStatus\(quick\.slug, card\.id/.test(place)) f.push('a card cannot set its status in place')
+    if (/moveProjectStage\(/.test(place)) f.push('the card still moves by stage')
+    if (!/export async function setProjectStatus/.test(code(`${SETTINGS}/calendar/project-deal-actions.ts`))) f.push('there is no status action')
     return f
   },
   // Delete forever, Deferred instead of Cancelled, and a put-away deal never comes back as a new project

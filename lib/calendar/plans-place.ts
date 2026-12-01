@@ -4,11 +4,12 @@
 // lib/calendar/planner/board.ts `buildBoard`, so this page, the calendar's Kanban and its List never
 // disagree about a Plan's stage, health or next date.
 
-import type { buildBoard } from './planner/board'
 import type { SpacePlan } from './plans'
+import type { StatusColumn } from './project-status-board'
 
-/** A column of the one project board (Pencil to Cancelled). Deals sit on it too (owner 2026-12-01). */
-export type PlansColumn = ReturnType<typeof buildBoard>[number]
+/** A column of the one project board: Active, Deferred or Done (owner 2026-12-01 23:01Z, LIVE-2653).
+ *  Deals sit on it too. */
+export type PlansColumn = StatusColumn
 export type PlansCard = PlansColumn['cards'][number]
 
 const PLANS_VIEWS = ['board', 'list', 'timeline', 'templates'] as const
@@ -65,15 +66,15 @@ export function planKindLabel(targetKind: string | null | undefined): string {
 
 /** A column split into the cards that lead it and the Pencils whose dates all passed (SCAN-1340), which
  *  fold away under the column so the live work leads. Order inside each half is kept. */
-export function foldPastPencils(cards: readonly PlansCard[]): { live: PlansCard[]; passed: PlansCard[] } {
-  const live: PlansCard[] = []
-  const passed: PlansCard[] = []
+export function foldPastPencils<C extends Pick<PlansCard, 'health'>>(cards: readonly C[]): { live: C[]; passed: C[] } {
+  const live: C[] = []
+  const passed: C[] = []
   for (const c of cards) (c.health.key === 'date-passed' ? passed : live).push(c)
   return { live, passed }
 }
 
 /** The columns with only the cards whose Plan the chip keeps. `kindById` is each Plan's target kind. */
-export function filterColumns<C extends PlansColumn>(
+export function filterColumns<C extends { cards: readonly { id: string }[] }>(
   columns: readonly C[],
   kindById: Readonly<Record<string, string>>,
   filter: PlanKindFilter,
