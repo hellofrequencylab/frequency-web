@@ -22,7 +22,7 @@ export const STAGES: readonly StageDef[] = [
   { key: 'planning', label: 'Planning', hint: 'It is happening. The team is putting it together.' },
   { key: 'production', label: 'Production', hint: 'Ready to run. Publish when you want people to see it.' },
   { key: 'event', label: 'Published', hint: 'On your public calendar. People can RSVP.' },
-  { key: 'cancelled', label: 'Cancelled', hint: 'Drop a Plan here to call it off. Its dates stay on the team calendar, struck through.' },
+  { key: 'cancelled', label: 'Deferred', hint: 'Put off for now. Drop a project here to set it aside; drag it back when it is on again.' },
 ]
 
 /** The stage's label, or the raw key for an unknown one. */
@@ -34,7 +34,7 @@ type HealthKey = 'on-track' | 'overdue' | 'holding' | 'hold-lapsed' | 'needs-dat
 
 export interface Health {
   key: HealthKey
-  /** "On track", "2 overdue", "Holding", "Hold lapsed", "Needs a date" or "Cancelled". */
+  /** "On track", "2 overdue", "Holding", "Hold lapsed", "Needs a date" or "Deferred". */
   label: string
   fg: string
   bg: string
@@ -68,8 +68,8 @@ export function planStats(
   const done = todos.filter((t) => t.done).length
   const late = todos.filter((t) => !t.done && t.due && t.due < today).length
   let health: Health
-  // A Plan that was called off is Cancelled even with no dates left (putting a Plan away drops them).
-  if (plan.stage === 'cancelled') health = { key: 'cancelled', label: 'Cancelled', ...HEALTH_TONES.holding }
+  // A Plan that was called off is Deferred even with no dates left (putting a Plan away drops them).
+  if (plan.stage === 'cancelled') health = { key: 'cancelled', label: 'Deferred', ...HEALTH_TONES.holding }
   else if (!items.length) health = { key: 'needs-date', label: 'Needs a date', ...HEALTH_TONES.needsDate }
   // Every candidate date went by with none picked (SCAN-1340): pick a new date or let it go.
   else if (isPastPencil(plan.stage, items.map((i) => i.date), today)) health = { key: 'date-passed', label: 'Date passed', ...HEALTH_TONES.needsDate }

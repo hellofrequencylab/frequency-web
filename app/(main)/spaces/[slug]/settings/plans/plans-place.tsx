@@ -41,7 +41,8 @@ import { DealDrawer } from './deal-drawer'
 import { PlansTimeline } from './plans-timeline'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
-import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { archiveSpacePlan, deleteSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { askDeleteProject } from '../calendar/project-delete-confirm'
 import { setProjectOwner } from '../calendar/project-deal-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
 import { makeProjectADeal } from '../calendar/project-deal-actions'
@@ -336,7 +337,7 @@ export function PlansPlace({
           />
         </div>
       ) : (
-        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh() }} />
+        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
       )}
 
       {startError ? (
@@ -363,6 +364,7 @@ export function PlansPlace({
         plan={openPlan}
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
+        hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
         open={openPlan !== null}
         onClose={closeOpen}
         onSaved={() => router.refresh()}
@@ -379,7 +381,7 @@ function OwnerAvatar({ id, teamById }: { id: string | undefined; teamById: Reado
   return <Avatar src={m.avatarUrl} name={m.name} size="xs" />
 }
 
-type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void }
+type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void; dealByPlan: Readonly<Record<string, string>> }
 
 // A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
 // move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
@@ -443,7 +445,7 @@ function CardQuickPanel({
   const stageNow = isDeal && card.stage !== 'cancelled' ? (card.clientStage ?? '') : card.stage
   // A deal moves through its own stages (or is called off); every other project through the board's.
   const stageOptions = isDeal
-    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Cancelled' }]
+    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Deferred' }]
     : STAGES.map((s) => ({ value: s.key, label: s.label }))
   const ownerNow = card.team[0] ?? ''
   const ownerOptions = [{ value: '', label: 'Nobody' }, ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
@@ -461,8 +463,13 @@ function CardQuickPanel({
     })
   }
   const archive = () => {
-    if (!window.confirm('Archive this project? Its penciled dates go with it. A date that already became an event keeps the event.')) return
+    if (!window.confirm('Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.')) return
     run(() => archiveSpacePlan(quick.slug, card.id), onDone)
+  }
+  const remove = () => {
+    const asked = askDeleteProject(Boolean(quick.dealByPlan[card.id]))
+    if (!asked) return
+    run(() => deleteSpacePlan(quick.slug, card.id, asked.withDeal), onDone)
   }
 
   return (
@@ -495,9 +502,16 @@ function CardQuickPanel({
         <Button type="button" size="sm" variant="ghost" onClick={onDone} disabled={pending}>
           Done
         </Button>
-        <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending} className="ml-auto">
-          Archive
-        </Button>
+        <span className="ml-auto flex flex-wrap gap-2">
+          {card.stage !== 'cancelled' ? (
+            <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending}>
+              Archive
+            </Button>
+          ) : null}
+          <Button type="button" size="sm" variant="dangerOutline" onClick={remove} disabled={pending}>
+            Delete
+          </Button>
+        </span>
       </div>
     </div>
   )

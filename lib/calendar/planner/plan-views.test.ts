@@ -38,8 +38,8 @@ describe('a Plan that was put away', () => {
     ])
   })
 
-  it('reads Cancelled, not Needs a date, when it has no dates left', () => {
+  it('reads Deferred, not Needs a date, when it has no dates left', () => {
     const plan: PlannerPlan = { id: 'p', title: 'Dance night', stage: 'cancelled', target: 'Event', team: [], spaces: [] }
-    expect(planStats(plan, { items: [], tasks: [] }, '2026-10-21').health.label).toBe('Cancelled')
+    expect(planStats(plan, { items: [], tasks: [] }, '2026-10-21').health.label).toBe('Deferred')
   })
 })

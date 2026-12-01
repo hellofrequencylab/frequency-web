@@ -434,7 +434,7 @@ async function applyOne(slug: string, editor: Editor, change: VeraChange): Promi
       const res = await transitionPlanStage(slug, change.planId, change.stage)
       if ('error' in res) return { error: res.error }
       const label = planStageTransition(change.stage)?.label ?? change.stage
-      const message = change.stage === 'cancelled' ? `Marked "${plan.title}" Cancelled.` : `Set "${plan.title}" to ${label}.`
+      const message = change.stage === 'cancelled' ? `Moved "${plan.title}" to Deferred.` : `Set "${plan.title}" to ${label}.`
       return { message, before: was ? { kind: 'stage', stage: was } : null }
     }
     case 'retitle': {

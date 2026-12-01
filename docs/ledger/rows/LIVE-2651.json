@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2651",
+  "title": "A project can be deleted for good, the put-away column reads Deferred, and an archived deal project no longer comes back as a new one",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 22:55Z on the Projects Timeline: \"I want to be able to just delete a mutafucka and make it go away forever along with cancelled / archived. Let's not do a cancelled category. Call it Deferred.\" ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: there was no way to delete a project, only archive it. Archiving a deal's project dropped it from dealIdsByPlan, so the deal came back as a loose card, and a tap on that card started one more project for the same deal (four Awesome Possum projects in production). Fix: deleteSpacePlan (plans-store deleteSpacePlanRows: live penciled dates go, event dates unlink, then the row is deleted and its to-dos, people, shares, comments and activity cascade), on the card quick panel and in the drawer as Delete forever, open or Deferred alike; a project with a deal asks a second question and can delete the deal too. A loose deal's drawer gets Delete deal. The Projects page counts archived projects as their deal's project. The Cancelled column, health pill, stage-drop line and activity line read Deferred.\n\nDelete removes a project for good, and Deferred replaces Cancelled.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs LIVE-2651",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

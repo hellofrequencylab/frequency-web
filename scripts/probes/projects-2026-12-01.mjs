@@ -26,6 +26,21 @@ const PROBES = {
     if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
     return f
   },
+  // Delete forever, Deferred instead of Cancelled, and a put-away deal never comes back as a new project
+  // (owner 2026-12-01 22:55Z: "just delete a mutafucka and make it go away forever... Call it Deferred").
+  'LIVE-2651': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    const drawer = code(`${SETTINGS}/calendar/plan-drawer.tsx`)
+    if (!/export async function deleteSpacePlan/.test(code(`${SETTINGS}/calendar/plan-actions.ts`))) f.push('there is no delete action for a project')
+    if (!/from\('space_plans'\)\.delete\(\)/.test(code('lib/calendar/plans-store.ts'))) f.push('nothing deletes the project row')
+    if (!/deleteSpacePlan\(quick\.slug/.test(place)) f.push('the card quick panel has no Delete')
+    if (!/Delete forever/.test(drawer)) f.push('the drawer has no Delete forever')
+    if (!/deleteSpaceDeal\(slug, deal\.id\)/.test(code(`${SETTINGS}/plans/deal-drawer.tsx`))) f.push('a deal with no project cannot be deleted from the board')
+    if (/label: 'Cancelled'/.test(code('lib/calendar/planner/board.ts')) || /label: 'Cancelled'/.test(place)) f.push('the board still says Cancelled')
+    if (!/dealIdsByPlan\(space\.id, \{ includeArchived: true \}\)/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('an archived deal project lets its deal come back as a loose card')
+    return f
+  },
   // Close and Archive really close the drawer, and a card tap shows its quick panel with Edit (owner 2026-12-01).
   'SCAN-1428': () => {
     const f = []
@@ -73,7 +88,7 @@ const PROBES = {
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
     if (/DealsBoard|DEALS_CHIP/.test(place)) f.push('the Projects page still draws a separate Deals board or chip')
     if (!/dealByPlan/.test(place) || !/openSpaceClientPlan\(/.test(place)) f.push('a deal is not shown once on its project, or opening one does not start its project')
-    if (!/dealIdsByPlan\(space\.id\)/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the Projects page does not read which project carries which deal')
+    if (!/dealIdsByPlan\(space\.id[,)]/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the Projects page does not read which project carries which deal')
     const drawer = code(`${SETTINGS}/calendar/plan-drawer.tsx`)
     if (!/<ProjectDealSection/.test(drawer)) f.push('the project drawer has no Deal section')
     if (!/<PlanOwnerField/.test(drawer)) f.push('the project drawer cannot change the owner')

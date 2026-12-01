@@ -89,7 +89,7 @@ export default async function SpacePlansPage({
   const canUseCrm = loaded ? await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan) : false
   let deals = null
   if (loaded && canUseCrm) {
-    const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id), dealIdsByPlan(space.id)])
+    const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id), dealIdsByPlan(space.id, { includeArchived: true })])
     // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
     const rootId = space.type === 'root' ? space.id : null
     if (stages.length > 0) {
