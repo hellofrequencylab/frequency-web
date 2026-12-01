@@ -477,7 +477,7 @@ export function PlanDrawer({
     if (!plan) return
     if (
       !window.confirm(
-        'Archive this Plan? Its penciled dates go with it. A date that already became an event keeps the event. There is no restore button yet, so if you change your mind, ask us and we can bring it back.',
+        'Archive this project? Its penciled dates go with it. A date that already became an event keeps the event. There is no restore button yet, so if you change your mind, ask us and we can bring it back.',
       )
     )
       return
@@ -516,7 +516,7 @@ export function PlanDrawer({
               </p>
             )}
           </div>
-          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this Plan">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this project">
             Close
           </Button>
         </header>
@@ -529,7 +529,7 @@ export function PlanDrawer({
             <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>
           </dl>
           {readinessFailed && (
-            <p className="text-body-sm text-muted">Readiness could not be checked. Close the Plan and open it again.</p>
+            <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}
           {gaps && gaps.length > 0 && (
             <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
@@ -541,7 +541,7 @@ export function PlanDrawer({
         </div>
 
         <SegmentedControl
-          label="Plan sections"
+          label="Project sections"
           value={tab}
           onChange={setTab}
           size="sm"
@@ -776,7 +776,7 @@ export function PlanDrawer({
               start(async () => {
                 const res = await runPlanAgain(slug, plan.id)
                 if (isError(res)) setError(res.error)
-                else setNotice(`New Plan started: "${res.data.title}". Find it on Workflow under Pencil.`)
+                else setNotice(`New project started: "${res.data.title}". Find it on Projects under Pencil.`)
               })
             }}
           >
@@ -834,7 +834,7 @@ export function PlanDrawer({
             be taken back. */}
         {!shareOpen && (
           <Button type="button" size="sm" variant="secondary" onClick={() => setShareOpen(true)} data-plan-share-open>
-            {shares.some((s) => isActiveShare(s.status)) ? `Share this Plan · ${shares.filter((s) => isActiveShare(s.status)).length}` : 'Share this Plan'}
+            {shares.some((s) => isActiveShare(s.status)) ? `Share this project · ${shares.filter((s) => isActiveShare(s.status)).length}` : 'Share this project'}
           </Button>
         )}
         <div className="grid gap-1" data-plan-shares hidden={!shareOpen}>
@@ -844,7 +844,7 @@ export function PlanDrawer({
           {shareChoices.length === 0 ? (
             <p className="text-meta text-muted">
               {shares.some((s) => isActiveShare(s.status))
-                ? 'Every Space you collaborate with already has this Plan.'
+                ? 'Every Space you collaborate with already has this project.'
                 : 'No Spaces to pick from yet. Collaborations are made on the Collaborators page; once one is accepted, that Space shows up here.'}
             </p>
           ) : (
@@ -901,7 +901,7 @@ export function PlanDrawer({
                           const res = await revokePlanShare(slug, share.id)
                           if (isError(res)) setError(res.error)
                           else {
-                            setNotice('Taken back. That Space no longer sees this Plan.')
+                            setNotice('Taken back. That Space no longer sees this project.')
                             await refreshShares(plan.id)
                           }
                         })
@@ -1007,7 +1007,7 @@ export function PlanDrawer({
             comments={comments}
             onChanged={() => refreshComments(plan.id)}
             people={assignees}
-            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team.` : 'A word for everyone working this Plan.'}
+            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team.` : 'A word for everyone working this project.'}
           />
         </div>
 
@@ -1015,7 +1015,7 @@ export function PlanDrawer({
             written by the door that did it, newest first. Read only by design: the record is a
             fact about what happened, never a sentence to edit. */}
         <div className="grid gap-1" data-plan-tab="history" hidden={tab !== 'history'}>
-        {activity.length === 0 && <p className="text-body-sm text-muted">Nothing has happened to this Plan yet.</p>}
+        {activity.length === 0 && <p className="text-body-sm text-muted">Nothing has happened to this project yet.</p>}
         {activity.length > 0 && (
           <div className="grid gap-1" data-plan-activity>
             <p className={labelClasses}>Activity</p>
@@ -1049,7 +1049,7 @@ export function PlanDrawer({
               UI, and the confirm says so rather than promising a restore button that does not exist. */}
           {!readOnly && (
             <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
-              Archive Plan
+              Archive project
             </Button>
           )}
           <div className="flex gap-2">
@@ -1058,7 +1058,7 @@ export function PlanDrawer({
             </Button>
             {!readOnly && (
               <Button type="submit" size="sm" disabled={pending}>
-                {pending ? 'Saving' : 'Save Plan'}
+                {pending ? 'Saving' : 'Save project'}
               </Button>
             )}
           </div>

@@ -126,7 +126,7 @@ export default async function SpaceCalendarConsolePage({
             body: <SpaceTodosPanel slug={space.slug} tasks={todos} viewerId={viewerProfileId} />,
           },
           // A link to the Plans place, never a drawer: a Plan opens in the calendar's own Plan sheet.
-          { key: 'plans' as const, label: 'Plans', count: (loaded?.plans ?? []).length, href: `/spaces/${space.slug}/settings/plans` },
+          { key: 'plans' as const, label: 'Projects', count: (loaded?.plans ?? []).length, href: `/spaces/${space.slug}/settings/plans` },
         ]
       : []),
     ...(sharedCount || initialDoor === 'shared'

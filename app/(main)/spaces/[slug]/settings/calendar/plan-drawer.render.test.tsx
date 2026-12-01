@@ -249,7 +249,7 @@ describe('PlanDrawer: Run it again and Share wait for their round trip and say w
     expect(rows[1].querySelector('button')).toBeNull()
     // No collaborator is left to offer it to, and the text says why rather than showing an empty picker.
     expect(document.querySelector('#plan-share')).toBeNull()
-    expect(document.querySelector('[data-plan-shares]')?.textContent).toContain('already has this Plan')
+    expect(document.querySelector('[data-plan-shares]')?.textContent).toContain('already has this project')
     await act(async () => rows[0].querySelector('button')!.click())
     await flush()
     expect(mocks.revokePlanShare).toHaveBeenCalledWith('lab', 's1')
@@ -264,8 +264,8 @@ describe('PlanDrawer: a Plan shared with this Space opens read only', () => {
     await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} readOnly sharedFrom="The Green Room" />)
     await flush()
     expect(document.querySelector('[data-plan-shared-from]')?.textContent).toContain('Shared with you by The Green Room')
-    expect(button('Save Plan')).toBeUndefined()
-    expect(button('Archive Plan')).toBeUndefined()
+    expect(button('Save project')).toBeUndefined()
+    expect(button('Archive project')).toBeUndefined()
     expect(button('Share')).toBeUndefined()
     expect(document.querySelector('[aria-label="New to-do"]')).toBeNull()
     expect(button('Run it again')).toBeUndefined()
@@ -299,7 +299,7 @@ describe('PlanDrawer: the Images group comes from the manifest, through the Loom
 
   it('saves the reference, not the url, so the Loom can still find the Plan', async () => {
     await mount(<PlanDrawer slug="lab" plan={withImage} open onClose={() => {}} />)
-    await act(async () => button('Save Plan').click())
+    await act(async () => button('Save project').click())
     await flush()
     expect(mocks.saveSpacePlan).toHaveBeenCalledWith('lab', 'plan-1', expect.objectContaining({ files: [IMAGE] }))
   })
@@ -309,7 +309,7 @@ describe('PlanDrawer: the Images group comes from the manifest, through the Loom
     // is not a cosmetic bug: the Images group would have edited the links and saved nothing.
     const both: SpacePlan = { ...withImage, links: [{ url: 'https://example.com/venue', label: 'Venue' }] }
     await mount(<PlanDrawer slug="lab" plan={both} open onClose={() => {}} />)
-    await act(async () => button('Save Plan').click())
+    await act(async () => button('Save project').click())
     await flush()
     expect(mocks.saveSpacePlan).toHaveBeenCalledWith(
       'lab',

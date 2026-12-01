@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2633",
+  "title": "Console pages no longer carry the Vault footer dock: the Admin console and a Space's manage, CRM and settings pages show no streak, Zaps and Gems pill",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/rail-layout.tsx",
+    "ref": "Owner 2026-12-01 (project thread Remove vault footer from console pages): \"we don't need the vault footer menu on the console pages\", screenshot of /spaces/heart-on-fire/settings/calendar"
+  },
+  "detail": "FOUND 2026-12-01 by the owner on /spaces/heart-on-fire/settings/calendar. A console route runs the member shell in edge mode with no rails, and rail-layout.tsx re-mounted the right rail's foot tab (the Vera orb plus the Vault's streak, Zaps and Gems) as a fixed bottom-right corner dock (.fqm-console-dock, owner 2026-10-13). On the console it sat over the calendar and carried the member's own standing on the operator's desk.\n\nFIX. rail-layout.tsx no longer mounts the corner dock, and the .fqm-console-dock styles are gone from members-shell.css. Member pages keep the Vault tab at the foot of the right rail. Vera stays reachable on the console: with no .fqm-vera-btn on screen, the Vera launcher's own edge pill shows (components/vera/vera-launcher.tsx). Guard test components/frequency/members/shell/console-no-vault.test.ts; the dock-footer.test.ts pin on the corner dock's lift is retired by the owner's phrase.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2633-console-no-vault.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
