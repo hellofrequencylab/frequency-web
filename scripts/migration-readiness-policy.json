@@ -7975,6 +7975,13 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "8a25773ea8abf6a324abb9f774de4c2ab171df77f7ef4f6dcb9a8fe951570f78",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "supabase/tests/space_plan_members.test.sql",
           "status": "added",
           "sha256": "7670e438017ec4cdc4fae20bfbb4c2dfee4a118f5611a804c8ced565f0ef97dd",
