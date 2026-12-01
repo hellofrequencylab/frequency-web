@@ -11,6 +11,7 @@ import { Star, Check, X, Trash2 } from 'lucide-react'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { Select } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import {
   setJourneyStatusAction,
   setJourneyOfficialAction,
@@ -160,7 +161,7 @@ export function JourneyRestoreButton({ id }: { id: string }) {
   const [pending, start] = useTransition()
   const router = useRouter()
   return (
-    <button
+    <Button
       type="button"
       onClick={() =>
         start(async () => {
@@ -170,10 +171,11 @@ export function JourneyRestoreButton({ id }: { id: string }) {
       }
       disabled={pending}
       title="Restore to approved"
-      className="rounded-control border border-border px-2 py-1 text-meta font-semibold text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-50"
+      variant="secondary"
+      size="xs"
     >
       Restore
-    </button>
+    </Button>
   )
 }
 
