@@ -4,13 +4,16 @@
 import { isAssetRef, type AssetRef } from '@/lib/library/asset-ref'
 import { calendarPresentation, entryStage, type CalendarPresentation, type EntryStage } from './registry'
 import { withReturnPath } from '@/lib/events/return-path'
+import { projectStatus, type ProjectStatus } from './project-status'
 
 export const PLAN_STAGES = ['pencil', 'plan', 'production'] as const
 export type PlanStage = (typeof PLAN_STAGES)[number]
 
-// 'client' is a client project opened from a pipeline deal (SCAN-1388). Like maintenance it has no
-// Studio to open: the Plan IS the work. Its link back to the deal lives in lib/crm/client-plan.ts.
-export const PLAN_TARGETS = ['event', 'journey', 'program', 'maintenance', 'client'] as const
+// 'client' is a client project opened from a pipeline deal (SCAN-1388), shown as a Deal. Like maintenance
+// it has no Studio to open: the Plan IS the work. Its link back to the deal lives in lib/crm/client-plan.ts.
+// 'feature' (a feature request) and 'general' (a plain project) arrived with migration 20270346900000
+// (owner 2026-12-01: "Deals can be a type of project. Event can be another. Feature Request another").
+export const PLAN_TARGETS = ['event', 'journey', 'program', 'maintenance', 'client', 'feature', 'general'] as const
 type PlanTargetKind = (typeof PLAN_TARGETS)[number]
 
 /**
@@ -89,12 +92,17 @@ export interface SpacePlan {
   /** The day a Pencil hold lapses (yyyy-mm-dd), or null when the Plan holds nothing. Optional so a
    *  Plan built before the calendar suite migration still satisfies the type. */
   holdUntil?: string | null
+  /** The project's start and due days (YYYY-MM-DD) and the owner's status (SCAN-1414). Optional so a
+   *  Plan built by hand elsewhere still fits; Overdue is derived (lib/calendar/project-status.ts). */
+  startOn?: string | null
+  dueOn?: string | null
+  status?: ProjectStatus
   createdAt: string
   updatedAt: string
 }
 
 export const PLAN_COLS =
-  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, created_at, updated_at'
+  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, created_at, updated_at'
 
 export interface PlanInput {
   title: string
@@ -335,6 +343,9 @@ export function mapPlanRow(r: {
   created_by: string | null
   archived_at: string | null
   hold_until?: string | null
+  start_on?: string | null
+  due_on?: string | null
+  status?: string | null
   created_at: string
   updated_at: string
 }): SpacePlan {
@@ -353,6 +364,9 @@ export function mapPlanRow(r: {
     createdBy: r.created_by,
     archivedAt: r.archived_at,
     holdUntil: normalizeHoldUntil(r.hold_until),
+    startOn: normalizeHoldUntil(r.start_on),
+    dueOn: normalizeHoldUntil(r.due_on),
+    status: projectStatus(r.status),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }
@@ -425,8 +439,11 @@ export const PLAN_TARGET_DEFS: readonly PlanTargetDef[] = [
     createHref: ({ spaceSlug, planId }) => `/spaces/${spaceSlug}/settings/program?plan=${planId}`,
   },
   { kind: 'maintenance', label: 'Maintenance', createHref: null },
-  // A Client Plan is started from its deal (lib/crm/client-plan.ts), never from a Studio.
-  { kind: 'client', label: 'Client', createHref: null },
+  // A Client Plan is started from its deal (lib/crm/client-plan.ts), never from a Studio. Shown as a Deal
+  // (owner 2026-12-01: "Deals can be a type of project").
+  { kind: 'client', label: 'Deal', createHref: null },
+  { kind: 'feature', label: 'Feature request', createHref: null },
+  { kind: 'general', label: 'General', createHref: null },
 ]
 
 export function planTargetDef(kind: string | null | undefined): PlanTargetDef {

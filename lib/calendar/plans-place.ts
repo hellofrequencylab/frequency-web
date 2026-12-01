@@ -30,6 +30,8 @@ export const PLAN_KIND_FILTERS = [
   { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
   { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
+  { key: 'features', label: 'Feature requests', targets: ['feature'] },
+  { key: 'general', label: 'General', targets: ['general'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']

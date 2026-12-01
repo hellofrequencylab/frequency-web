@@ -57,6 +57,7 @@ import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
 import { ProjectDealSection } from './project-deal-section'
+import { ProjectScheduleFields } from './project-schedule-fields'
 import { useThreadLive } from '@/components/threads/use-thread-live'
 import { threadTopic } from '@/lib/threads/subjects'
 import { markThreadRead } from '@/lib/threads/actions'
@@ -531,6 +532,8 @@ export function PlanDrawer({
             <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>
             <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>
           </dl>
+          {/* The project's days and the owner's status, with the automatic Overdue flag (SCAN-1414). */}
+          <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
           {readinessFailed && (
             <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}

@@ -41,6 +41,7 @@ import { DealDrawer } from './deal-drawer'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { saveSpacePlan } from '../calendar/plan-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
+import { makeProjectADeal } from '../calendar/project-deal-actions'
 
 // PLANS, THE PLACE (SCAN-1403). One page for every Plan a Space is working: a Board by stage, a compact
 // List, and the Templates that start a Plan. The view, the kind chip and the open Plan all live in the
@@ -54,8 +55,13 @@ const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
 ]
 
 /** The kinds a new Plan can be started as here. A Client Plan starts from its deal (lib/crm/client-plan.ts). */
+// Every type a project can be (owner 2026-12-01: "Deals can be a type of project. Event can be another.
+// Feature Request another"). A Deal also opens its deal in the pipeline when the Space runs one.
 const START_KINDS = [
+  { value: 'general', label: 'General' },
   { value: 'event', label: 'Event' },
+  { value: 'client', label: 'Deal' },
+  { value: 'feature', label: 'Feature request' },
   { value: 'program', label: 'Program' },
   { value: 'journey', label: 'Journey' },
   { value: 'maintenance', label: 'Upkeep' },
@@ -65,6 +71,9 @@ const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number
   events: 'event',
   programs: 'program',
   upkeep: 'maintenance',
+  clients: 'client',
+  features: 'feature',
+  general: 'general',
 }
 
 function useUrlState(slug: string) {
@@ -94,7 +103,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
   const [pending, start] = useTransition()
 
   const openDialog = () => {
-    setTargetKind(START_KIND_FOR[planKindFilter(params.get('kind'))] ?? 'event')
+    setTargetKind(START_KIND_FOR[planKindFilter(params.get('kind'))] ?? 'general')
     setError(null)
     setOpen(true)
   }
@@ -106,6 +115,9 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
         setError(res.error)
         return
       }
+      // A Deal gets its deal in the pipeline straight away. Where the Space runs no pipeline this
+      // fails quietly and the drawer's Deal section offers it again.
+      if (targetKind === 'client') await makeProjectADeal(slug, res.data.id).catch(() => null)
       setOpen(false)
       setTitle('')
       const view = plansView(params.get('view'))

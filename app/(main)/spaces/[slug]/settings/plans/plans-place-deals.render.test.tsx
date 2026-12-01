@@ -86,9 +86,9 @@ const chips = () => Array.from(host.querySelectorAll('[aria-label="Kind of proje
 describe('deals on the Projects page', () => {
   it('has no Deals tab of its own: Deals is one of the project kinds', () => {
     draw()
-    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep'])
+    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep', 'Feature requests', 'General'])
     draw(null)
-    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep'])
+    expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep', 'Feature requests', 'General'])
   })
 
   it('shows a deal with no project as Not started on the Deals board under All', () => {
