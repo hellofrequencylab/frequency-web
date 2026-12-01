@@ -29,6 +29,7 @@ export function DealDrawer({
   readOnly = false,
   onClose,
   onSaved,
+  onStartProject,
 }: {
   slug: string
   deal: ProjectDeal | null
@@ -37,6 +38,8 @@ export function DealDrawer({
   readOnly?: boolean
   onClose: () => void
   onSaved: () => void
+  /** Start this deal's project and open it (owner 2026-12-01: "Deals are just a thing you can do with Projects"). */
+  onStartProject?: () => void
 }) {
   return (
     <Dialog
@@ -47,7 +50,7 @@ export function DealDrawer({
       className="flex w-full max-w-xl flex-col bg-surface shadow-pop"
     >
       {/* Keyed by the deal, so opening another deal starts from its own values. */}
-      {deal ? <DealForm key={deal.id} slug={slug} deal={deal} stages={stages} team={team} readOnly={readOnly} onClose={onClose} onSaved={onSaved} /> : null}
+      {deal ? <DealForm key={deal.id} slug={slug} deal={deal} stages={stages} team={team} readOnly={readOnly} onClose={onClose} onSaved={onSaved} onStartProject={onStartProject} /> : null}
     </Dialog>
   )
 }
@@ -60,6 +63,7 @@ function DealForm({
   readOnly,
   onClose,
   onSaved,
+  onStartProject,
 }: {
   slug: string
   deal: ProjectDeal
@@ -68,6 +72,7 @@ function DealForm({
   readOnly: boolean
   onClose: () => void
   onSaved: () => void
+  onStartProject?: () => void
 }) {
   const [stageId, setStageId] = useState(deal.stageId ?? stages[0]?.id ?? '')
   const [ownerId, setOwnerId] = useState(deal.ownerId ?? '')
@@ -187,6 +192,15 @@ function DealForm({
             </ul>
           )}
         </section>
+
+        {onStartProject && !readOnly ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-dashed border-border px-3 py-2">
+            <p className="text-body-sm text-muted">This deal has no project yet. Its project holds the to-dos, people, notes and dates.</p>
+            <Button type="button" variant="secondary" size="sm" onClick={onStartProject} disabled={pending}>
+              Open as a project
+            </Button>
+          </div>
+        ) : null}
 
         <Link href={deal.href} className="inline-flex text-body-sm font-semibold text-primary-strong hover:underline">
           Open the full deal: notes, timeline and client project

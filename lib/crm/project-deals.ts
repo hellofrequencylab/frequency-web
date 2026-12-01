@@ -26,7 +26,7 @@ export type ProjectDeal = {
   href: string
 }
 
-export type DealColumn = { key: string; label: string; kind: StageKind; deals: ProjectDeal[] }
+type DealColumn = { key: string; label: string; kind: StageKind; deals: ProjectDeal[] }
 
 /** How long a won or lost deal stays on the board after it closes. */
 const CLOSED_DEAL_DAYS = 30

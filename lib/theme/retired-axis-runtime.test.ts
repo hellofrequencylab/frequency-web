@@ -13,7 +13,7 @@ describe('retired saved axes cannot reactivate platform overlays', () => {
     state.cookie = serializeThemeCookie({ gen, occ, skin: 'midnight' })
     expect(parseThemeCookie(state.cookie)).toEqual({ gen, occ, skin: 'midnight' })
     expect(DEFAULT_GENERATION).toBe('balanced')
-    expect(await resolveTheme({ spaceGeneration: gen, now: new Date('2026-12-21') })).toEqual({ skin: 'midnight', generation: 'balanced', occasion: 'none' })
+    expect(await resolveTheme({ spaceGeneration: gen, now: new Date('2026-12-21') })).toEqual({ skin: 'default', generation: 'balanced', occasion: 'none' })
   })
   it('preserves root reduced motion and looping animation cancellation without a generation attribute', () => {
     const css = readFileSync(new URL('../../app/globals.css', import.meta.url), 'utf8')

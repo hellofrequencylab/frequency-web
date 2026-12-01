@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1413",
+  "title": "Deals are a kind of project: no Deals tab, a deal shows once on its project, and the drawer carries the deal and the owner",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"I told you to roll everything into Projects. Deals are just a thing you can do with Projects\" and \"Consolidate everything into Projects. Deals can be a type of project.\" ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: SCAN-1410 kept Deals as its own tab in both consoles and drew a separate Deals board and chip on the Projects page, and the project drawer showed the owner without a way to change it. Fix: the Deals rows leave the Space and Admin console menus; the client kind reads Deals and is the one Deals filter; a deal with a project (space_plans.deal_id) shows once, as that project, and a deal link opens that project; a deal with no project waits in Not started on the Deals board and opening it starts its project (openSpaceClientPlan); the project drawer gets a Deal section (stage, value, close date, Make this a deal) and an Owner picker. No SQL. Next: the Feature request and General types, and every deal as a project.\n\nDeals are a kind of project, worked from the one Projects list and drawer.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1413",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
