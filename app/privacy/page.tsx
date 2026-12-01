@@ -177,8 +177,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Download your data:</strong> Go to{' '}
-          <Link href="/settings#account">
-            Settings, Account and privacy
+          <Link href="/settings#data">
+            Settings, Privacy, Your data
           </Link>{' '}
           and choose Download my data. You get one file with what is keyed to you, including your
           profile, posts, the messages you sent, RSVPs, memberships, practice history, the contacts
@@ -186,8 +186,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Delete your account:</strong> Go to{' '}
-          <Link href="/settings#account">
-            Settings, Account and privacy
+          <Link href="/settings#data">
+            Settings, Privacy, Your data
           </Link>
           , type DELETE, and choose Delete account. It happens right away and cannot be undone. If
           you own a Space on a paid plan, that plan ends, and the page names it before you confirm.

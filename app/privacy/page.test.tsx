@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
 // ── The privacy policy says what the product does (LIVE-724, ADR-1642) ───────────────────────────
 //
 // Until 2026-09-29 the policy told members to email for a data export or an account deletion,
-// though both are self-serve in Settings, Account and privacy, and it named five of the vendors the
+// though both are self-serve in Settings, Privacy, Your data, and it named five of the vendors the
 // code sends member data to. These pin the rendered page, not the source: the rights paragraphs link
 // the real section, no paragraph sends an export or a deletion to email, and each processor is named.
 // The backlog probe for LIVE-724 derives the processor list from the code itself.
@@ -23,8 +23,8 @@ const paragraphs = html.split('<p').slice(1)
 
 describe('privacy policy', () => {
   it('links the self-serve download and delete section of Settings', () => {
-    const toAccount = html.match(/href="\/settings#account"/g) ?? []
-    expect(toAccount.length).toBeGreaterThanOrEqual(2)
+    const toData = html.match(/href="\/settings#data"/g) ?? []
+    expect(toData.length).toBeGreaterThanOrEqual(2)
     expect(html).toContain('Download my data')
     expect(html).toContain('Delete account')
   })

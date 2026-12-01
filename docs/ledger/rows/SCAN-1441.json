@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1441",
+  "title": "Member Settings is five tabs with one place to edit your profile",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/settings/settings-body.tsx",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Approve the member Settings cut from 8 tabs to 5?' answered '5 tabs as proposed'"
+  },
+  "detail": "ASKED 2026-12-01. Owner: 'a full audit of all of our systems ... anything with settings. The aim is to fully simplify and clarify.' The audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found member Settings had 8 tabs, three of them holding one or two controls, two things called Privacy on two tabs, name and bio editable in two places, and two avatar menu rows landing on the same page.\n\nFIX. Five tabs: Account (who you are signed in as, one Edit profile door, sign-in and password, your standing), Notifications, Privacy (who can find you, Location, Matching, Consent, Your data), Plan and billing (was Membership), Preferences (Feed, Appearance, Install the app). The consent switches moved from Notifications to Privacy; blocked people, download and delete moved from Account to Privacy. The Account tab no longer edits name and bio: /settings/profile is the one editor. Two Feed rows that were not settings (an 'Always on' note and a link to Appearance) are gone. The avatar menu's 'Plan & billing' row is gone; Settings is the one door. No setting, form or server action was removed.\n\nDEEP LINKS. Every old anchor (#account, #connections, #location, #feed, #appearance, #install, #plan, #billing, #memberships, #payouts, #notifications, #profile) still opens the tab that now holds it and scrolls to its group. /settings/billing stays as the Stripe return redirect. The privacy policy and the account.privacy rail link now point at #data.\n\nPINS REWRITTEN (owner's standing rule 2026-12-01: a requested change updates the pins it breaks, listed in the PR): app/privacy/page.test.tsx (#account to #data), lib/admin/entity-surface-hrefs.test.ts (account.privacy to #data).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1441.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
