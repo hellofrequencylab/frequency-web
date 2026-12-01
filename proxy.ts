@@ -15,7 +15,7 @@ import { shouldWriteMarker } from '@/lib/nav/marker-cookie'
 import { frontDoorRedirect } from '@/lib/nav/front-door'
 import { anonFeedInShell, anonFeedRoute } from '@/lib/nav/anon-feed'
 import { SITE_DESIGN } from '@/lib/theme/design'
-import { referralsEnabled } from '@/lib/platform-flags'
+import { referralsEnabled, staffMfaRequiredFlag } from '@/lib/platform-flags'
 import { isFunnelSplashPath } from '@/lib/funnels/definitions'
 import { supabaseUrl, supabaseAnonKey } from '@/lib/supabase/env'
 import { ACCOUNT_COOKIE } from '@/lib/theme/mode'
@@ -235,7 +235,9 @@ export async function proxy(request: NextRequest) {
       pathname,
       isServerAction: request.headers.has('next-action'),
       aal: (user as { aal?: unknown } | null)?.aal,
-    })
+    }) &&
+    // Read only on the refusal path, so the flag costs nothing on every other request.
+    (await staffMfaRequiredFlag())
   ) {
     return new NextResponse('Two-step code required', { status: 403 })
   }
