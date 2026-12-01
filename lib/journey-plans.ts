@@ -21,6 +21,8 @@ import { acceptedCrossListingSubjects } from '@/lib/collective/cross-listing-sto
 // module that reaches this file now breaks the build instead of quietly shipping the database to a
 // phone. The pure `meeting` helpers live in lib/journeys/meeting.ts so a client CAN import them.
 import { HOUSE_SPACE_SLUG, isHouseProgram } from '@/lib/courses/tracks'
+import { remixModeFor, type RemixMode } from '@/lib/journeys/remix-policy'
+import { rankCreators, sortByScore, type CreatorRank, type JourneySignals } from '@/lib/journeys/creator-rank'
 import 'server-only'
 import { listReadFailClosed } from '@/lib/discover'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -310,6 +312,73 @@ export async function listPublicPlans(): Promise<JourneyPlan[]> {
     .order('adopt_count', { ascending: false })
     .order('published_at', { ascending: false })
   return (data as JourneyPlan[] | null) ?? []
+}
+
+/** One creator on the "Top creators" row of the library. */
+export interface LibraryCreator extends CreatorRank {
+  handle: string
+  displayName: string
+  avatarUrl: string | null
+}
+
+/** The open library's ranking (owner 2026-12-01, lib/journeys/creator-rank.ts): the plans reordered
+ *  by score and the top creators. Signals are gathered for the given public plans only. House
+ *  programs (Core Courses, Frequency's own Journeys) are left out of the creator ranking: the row
+ *  celebrates the community. Self-remixes and self-finishes never count. Best-effort: a failed read
+ *  returns the plans in their incoming order and no creators, never an error page. */
+export async function getLibraryRanking<T extends JourneyPlan>(plans: readonly T[]): Promise<{ plans: T[]; creators: LibraryCreator[] }> {
+  if (plans.length === 0) return { plans: [], creators: [] }
+  try {
+    const client = db()
+    const ids = plans.map((p) => p.id)
+    const authorOf = new Map(plans.map((p) => [p.id, p.author_id]))
+    const [{ data: house }, { data: done }, { data: remixRows }] = await Promise.all([
+      client.from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle(),
+      client.from('journey_plan_adoptions').select('plan_id, profile_id').in('plan_id', ids).not('completed_at', 'is', null).limit(20000),
+      client.from('journey_plans').select('fork_of, author_id, adopt_count').in('fork_of', ids).eq('visibility', 'public').neq('status', 'rejected').limit(5000),
+    ])
+    const houseId = (house as { id: string } | null)?.id ?? null
+    const finishes = new Map<string, number>()
+    for (const r of (done ?? []) as { plan_id: string; profile_id: string }[]) {
+      if (r.profile_id === authorOf.get(r.plan_id)) continue
+      finishes.set(r.plan_id, (finishes.get(r.plan_id) ?? 0) + 1)
+    }
+    const remixes = new Map<string, { n: number; adopts: number }>()
+    for (const r of (remixRows ?? []) as { fork_of: string; author_id: string | null; adopt_count: number | null }[]) {
+      if (r.author_id && r.author_id === authorOf.get(r.fork_of)) continue
+      const m = remixes.get(r.fork_of) ?? { n: 0, adopts: 0 }
+      m.n += 1
+      m.adopts += r.adopt_count ?? 0
+      remixes.set(r.fork_of, m)
+    }
+    const signals: JourneySignals[] = plans.map((p) => ({
+      planId: p.id,
+      authorId: p.author_id,
+      adopts: p.adopt_count ?? 0,
+      finishes: finishes.get(p.id) ?? 0,
+      remixes: remixes.get(p.id)?.n ?? 0,
+      remixAdopts: remixes.get(p.id)?.adopts ?? 0,
+    }))
+    const community = signals.filter((s) => {
+      const p = plans.find((x) => x.id === s.planId)!
+      return !isHouseProgram({ ...p, category: p.category ?? null }, houseId)
+    })
+    const ranked = rankCreators(community, 6)
+    const { data: people } = ranked.length
+      ? await client.from('profiles').select('id, handle, display_name, avatar_url').in('id', ranked.map((r) => r.authorId)).eq('is_active', true)
+      : { data: [] }
+    const byId = new Map(((people ?? []) as { id: string; handle: string | null; display_name: string | null; avatar_url: string | null }[]).map((p) => [p.id, p]))
+    const creators: LibraryCreator[] = []
+    for (const r of ranked) {
+      const p = byId.get(r.authorId)
+      if (!p?.handle) continue
+      creators.push({ ...r, handle: p.handle, displayName: p.display_name ?? p.handle, avatarUrl: p.avatar_url })
+    }
+    return { plans: sortByScore(plans, signals), creators }
+  } catch (err) {
+    log.warn('journeys.library_ranking_failed', { error: err instanceof Error ? err.message : String(err) })
+    return { plans: [...plans], creators: [] }
+  }
 }
 
 // --- Public (anon) discover reads ------------------------------------------
@@ -1312,9 +1381,51 @@ async function planIsPaywalled(client: SupabaseClient, planId: string, spaceTier
   return (count ?? 0) > 0
 }
 
+/** How this Journey may be remixed (lib/journeys/remix-policy.ts). House programs (Core Courses and
+ *  Frequency's own Journeys, owner 2026-11-18) are never remixed; a paid Space Journey is closed
+ *  unless its owner opened it; everything else is open. The house Space is read here rather than
+ *  through lib/courses/library, which imports this module. FAIL-SAFE: planIsPaywalled reads a
+ *  failed product lookup as paid, so an error closes remix rather than opening a paid Journey. */
+export async function getPlanRemixMode(
+  plan: Pick<JourneyPlan, 'id' | 'space_id' | 'official' | 'category' | 'space_tier_id'> & { remix_mode?: string | null },
+  client: SupabaseClient = db(),
+): Promise<RemixMode> {
+  const { data: house } = await client.from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle()
+  const houseId = (house as { id: string } | null)?.id ?? null
+  if (isHouseProgram({ ...plan, category: plan.category ?? null }, houseId)) return 'off'
+  const paid = await planIsPaywalled(client, plan.id, plan.space_tier_id)
+  return remixModeFor({ house: false, paid, setting: plan.remix_mode ?? null })
+}
+
+/** The credit a remix carries: the Journey it came from and who made it. Null when this is not a
+ *  remix. `source` is null when the original is gone or no longer public, so the line can still say
+ *  it is a remix without linking somewhere the reader cannot open. */
+export async function getRemixCredit(
+  forkOf: string | null,
+): Promise<{ source: { slug: string; title: string; author: PlanAuthor | null } | null } | null> {
+  if (!forkOf) return null
+  const { data } = await db().from('journey_plans').select('slug, title, author_id, visibility, status').eq('id', forkOf).maybeSingle()
+  const row = data as { slug: string; title: string; author_id: string | null; visibility: PlanVisibility; status: PlanStatus | null } | null
+  if (!row || row.visibility !== 'public' || row.status === 'rejected') return { source: null }
+  return { source: { slug: row.slug, title: row.title, author: await getPlanAuthor(row.author_id) } }
+}
+
+/** How many PUBLIC remixes this Journey has (published to the library, not rejected). The raw
+ *  forked_count also counts private drafts nobody shipped, so the page and the ranking read this. */
+export async function countPublicRemixes(planId: string): Promise<number> {
+  const { count } = await db()
+    .from('journey_plans')
+    .select('id', { count: 'exact', head: true })
+    .eq('fork_of', planId)
+    .eq('visibility', 'public')
+    .neq('status', 'rejected')
+  return count ?? 0
+}
+
 /** Fork (remix) a PUBLIC plan into a new private plan owned by the caller, copying its whole
- *  block tree (copyItemTree) and recording lineage (fork_of + source forked_count). A priced or
- *  tier-gated source forks as structure + titles only, never bodies or media (SCAN-727). Returns
+ *  block tree (copyItemTree) and recording lineage (fork_of + source forked_count). Refused when
+ *  getPlanRemixMode says 'off' (a Core Course, or a paid Journey its owner has not opened); an
+ *  'outline' remix copies structure + titles only, never bodies or media (SCAN-727). Returns
  *  null when the source is not public or the copy did not fully land, so the caller never
  *  redirects to a broken fork. */
 export async function forkPlan(profileId: string, planId: string): Promise<JourneyPlan | null> {
@@ -1322,12 +1433,11 @@ export async function forkPlan(profileId: string, planId: string): Promise<Journ
   const { data: srcRow } = await client.from('journey_plans').select(PLAN_COLS).eq('id', planId).maybeSingle()
   const src = srcRow as JourneyPlan | null
   if (!src || src.visibility !== 'public') return null
-  // House programs are never remixed (owner 2026-11-18, lib/courses/tracks.ts isHouseProgram). The house
-  // Space is read here rather than through lib/courses/library, which imports this module.
-  const { data: house } = await client.from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle()
-  if (isHouseProgram({ ...src, category: src.category ?? null }, (house as { id: string } | null)?.id ?? null)) return null
-
-  const includeBodies = !(await planIsPaywalled(client, planId, src.space_tier_id))
+  // One rule for the button and the copy (lib/journeys/remix-policy.ts): Core Courses never, paid
+  // Space Journeys only when their owner opens them, free and community Journeys by default.
+  const mode = await getPlanRemixMode(src, client)
+  if (mode === 'off') return null
+  const includeBodies = mode === 'full'
 
   const { data: forkRow } = await client
     .from('journey_plans')

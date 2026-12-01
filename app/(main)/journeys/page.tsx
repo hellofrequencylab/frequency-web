@@ -1,7 +1,7 @@
 import { canCreate } from '@/lib/core/load-capabilities'
 import { resolvePageContent, pageContentMetadata } from '@/lib/page-content'
 import { getMyProfileId } from '@/lib/auth'
-import { getMyPlans, listPublicPlans } from '@/lib/journey-plans'
+import { getLibraryRanking, getMyPlans, listPublicPlans } from '@/lib/journey-plans'
 import { getMemberJourneyProgress } from '@/lib/journeys/progress'
 import { JourneysIndexBody } from '@/components/frequency/members/journey/journeys-index-body'
 import { visibleModuleOrder } from '@/components/frequency/members/shared/module-order'
@@ -46,6 +46,9 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
     profileId ? getMyPlans(profileId) : Promise.resolve(null),
     listPublicPlans(),
   ])
+  // The open library, best first (owner 2026-12-01): Journeys people remix, finish and start rise, and
+  // the creators behind them lead the row (lib/journeys/creator-rank.ts).
+  const ranking = await getLibraryRanking(library)
   return (
     <JourneysIndexBody
       title={title}
@@ -56,7 +59,8 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
       order={order}
       progress={progress}
       mine={mine}
-      library={library.filter((p) => p.author_id !== profileId)}
+      library={ranking.plans.filter((p) => p.author_id !== profileId)}
+      topCreators={ranking.creators}
       query={query}
     />
   )
