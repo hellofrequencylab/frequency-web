@@ -20,7 +20,9 @@ import {
   type SpacePlanKey,
 } from './pricing-keys'
 import { itemKeyForCatalogKey, readLockedPriceId } from './space-subscription-items'
-import { operatorOfferClosed } from '@/lib/offers/operator-offer-server'
+import { operatorOfferClosed, operatorOfferLive } from '@/lib/offers/operator-offer-server'
+import { WELCOME_OFFER, welcomeSessionExpiresAt } from '@/lib/offers/operator-offer'
+import { ensureWelcomeCoupon } from './welcome-coupon'
 import { foundingOpenFor, isBetaPricingActive, loadoutChargeArm, loadoutChargePriceKey, networkFoundingOpen } from '@/lib/pricing/beta'
 import { spaceHasBetaPriceGrant } from './space-beta-grant'
 import { receiptEmailFor } from './receipt-address'
@@ -380,6 +382,22 @@ export async function createSpaceLoadoutCheckout(
     }
   }
 
+  // THE WELCOME OFFER (owner cards 2026-12-01, LIVE-2660): after the Founding close, an owner whose 7-day
+  // clock is live gets 10% off the first year of Business or Collective, as a server-applied coupon. Never
+  // stacked: not on a locked price, a private beta grant, a Founding Year or a Network coupon. Read last so
+  // every one of those has already had its say.
+  const welcome =
+    WELCOME_OFFER.plans.includes(loadout.plan) && !baseLocked && !hasBetaGrant && !foundingYear && !networkCoupon
+      ? await operatorOfferLive(space.owner_profile_id)
+      : null
+  let welcomeCoupon: string | null = null
+  if (welcome) {
+    welcomeCoupon = await ensureWelcomeCoupon()
+    // The discount was promised on screen: refuse rather than sell without it (logged in ensureWelcomeCoupon).
+    if (!welcomeCoupon) return null
+  }
+  const sessionCoupon = networkCoupon ?? welcomeCoupon
+
   const plan = asSpacePlan(loadout.plan)
   const metadata: Record<string, string> = {
     kind: 'space_plan',
@@ -387,6 +405,7 @@ export async function createSpaceLoadoutCheckout(
     plan,
     billing_interval: interval,
     ...(foundingYear ? { [FOUNDING_YEAR_METADATA_KEY]: FOUNDING_YEAR.metadataValue } : {}),
+    ...(welcomeCoupon ? { welcome_offer: WELCOME_OFFER.couponId } : {}),
     ...(await checkoutGaMetadata()),
   }
 
@@ -455,7 +474,10 @@ export async function createSpaceLoadoutCheckout(
       successUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}/settings/billing?plan=upgraded&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}/settings/billing`,
     }),
-    ...(networkCoupon ? { discounts: [{ coupon: networkCoupon }] } : { allow_promotion_codes: true }),
+    ...(sessionCoupon ? { discounts: [{ coupon: sessionCoupon }] } : { allow_promotion_codes: true }),
+    // A welcome-offer session never outlives the clock by more than Stripe's 30-minute minimum, so an open
+    // tab cannot carry the discount past the deadline the owner was shown.
+    ...(welcome ? { expires_at: welcomeSessionExpiresAt(welcome.endsAtMs, Date.now()) } : {}),
   })
   // 🔴 TRAP 1 (docs/CHECKOUT.md §3): `!session.url` is TRUE FOR EVERY ELEMENTS SESSION. Ask the
   // resolver, never the URL.
@@ -493,3 +515,4 @@ export async function recordSpacePlanFromSessionId(sessionId: string): Promise<b
   await recordFoundingYearFromSession(session)
   return true
 }
+

@@ -13,7 +13,6 @@ export type CircleDetail = {
   member_count: number
   member_cap: number
   status: string
-  is_demo: boolean
   resonance_public: boolean
   latitude: number | null
   longitude: number | null

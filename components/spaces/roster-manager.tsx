@@ -8,7 +8,6 @@ import { Loader2, Trash2, UserMinus, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { isError } from '@/lib/action-result'
@@ -39,7 +38,6 @@ export interface RosterRow {
   handle: string
   displayName: string
   avatarUrl: string | null
-  isDemo: boolean
   /** The owner reports 'Owner'; a member reports their ladder role. */
   isOwner: boolean
   role: SpaceRole
@@ -310,7 +308,6 @@ export function RosterManager({
                     className="inline-flex items-center gap-1.5 truncate text-body-sm font-semibold text-text transition-colors hover:text-primary-strong"
                   >
                     {row.displayName}
-                    {row.isDemo && <DemoBadge />}
                   </Link>
                   <p className="truncate text-meta text-muted">
                     @{row.handle}

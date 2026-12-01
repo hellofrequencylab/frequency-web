@@ -46,7 +46,6 @@ type Row = {
   is_active: boolean
   directory_visible: boolean
   ghost_mode: boolean
-  is_demo: boolean
   community_role: string | null
   entity_types: string[] | null
   last_seen_at: string | null
@@ -89,7 +88,6 @@ function community(n: number): Row[] {
     is_active: true,
     directory_visible: true,
     ghost_mode: false,
-    is_demo: false,
     community_role: i % 7 === 0 ? 'host' : null,
     entity_types: i % 5 === 0 ? ['breathwork'] : null,
     last_seen_at: null,
@@ -159,10 +157,10 @@ describe('scopeDirectoryQuery: every filter runs in the query', () => {
     expect(q.calls).toContainEqual(['gte', 'last_seen_at', new Date(1_000_000_000 - ONLINE_MS).toISOString()])
   })
 
-  it('applies the demo gate, the region ids, and the id include / exclude lists', () => {
+  it('applies the region ids and the id include / exclude lists, and no demo gate', () => {
     const q = recorder()
-    scopeDirectoryQuery(q, { hideDemo: true, regionIds: ['r1'], onlyIds: ['a', 'b'], excludeIds: ['c', 'd'] })
-    expect(q.calls).toContainEqual(['eq', 'is_demo', false])
+    scopeDirectoryQuery(q, { regionIds: ['r1'], onlyIds: ['a', 'b'], excludeIds: ['c', 'd'] })
+    expect(q.calls.some((c) => c.includes('is_demo'))).toBe(false)
     expect(q.calls).toContainEqual(['in', 'nexus_region_id', ['r1']])
     expect(q.calls).toContainEqual(['in', 'id', ['a', 'b']])
     expect(q.calls).toContainEqual(['not', 'id', 'in', '(c,d)'])

@@ -31,7 +31,7 @@ import { FreeSpotlightButton } from '@/components/marketing/free-spotlight-butto
 import '@/app/themes/active/site-pages-a'
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { BETA_ENDS_DAY_LABEL, opensInHostsBeta } from '@/lib/core/launch-dates'
 import { homeFaq } from '@/lib/marketing/quick-answers'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { getActiveCircleCount, getRankedSpaces, getWhatsOn, type SiteEvent } from '../shared/data'
@@ -49,6 +49,12 @@ const SIG = 'Gather like it matters.'
 /** The shared beta label keeps the pill, band and closer on the same date. */
 const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 const BETA_CTA = 'Join the beta'
+
+/** The host path's button (owner 2026-12-01, Hosts Beta "Real but light"): it opens the Space builder, and
+ *  names the Hosts Beta while that phase is open. Read at revalidation, hourly. */
+function hostsBetaCta(): string {
+  return opensInHostsBeta(new Date()) ? 'Join the Hosts Beta' : 'Open your Space'
+}
 
 /** The fold's floating photos: [file, data-d depth, position + size]. Verbatim from the design. */
 const FOLD_PHOTOS: [string, number, CSSProperties][] = [
@@ -256,13 +262,13 @@ export async function FrequencyHome() {
               </div>
               <div className="pdw r">
                 <span className="pdg" />
-                <Link className="pd r" href={SITE.join}>
+                <Link className="pd r" href={SITE.createSpace}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop, sized by .pd img */}
                   <img loading="lazy" decoding="async" {...photoImg(photo('gathering-07.jpg'))} alt="" />
                   <span className="dk">Path two</span>
                   <b>I want to host an experience.</b>
                   <span className="dp">Studios, cafés, clubs and hosts. Share your next gathering and invite people along.</span>
-                  <span className="dg">{BETA_CTA} →</span>
+                  <span className="dg">{hostsBetaCta()} →</span>
                 </Link>
               </div>
             </div>

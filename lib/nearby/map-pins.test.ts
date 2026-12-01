@@ -60,12 +60,10 @@ describe('the map filters events on every axis the table carries', () => {
     expect(SRC).toContain(`upcomingEventFloor } from '@/lib/events/upcoming-floor'`)
   })
 
-  it('keeps seeded demo events off the map, exactly as the circle layer does', () => {
-    // Every other event read in the app carries this (lib/events/store.ts filters it on all four
-    // of its queries). A map is the one surface that would put a fictional gathering on a real
-    // street corner, and no demo event is upcoming TODAY, which is precisely why the filter has to
-    // be asserted now rather than after one is seeded. Both layers, so neither can lose it alone.
-    expect(SRC.split(`.eq('is_demo', false)`).length - 1).toBeGreaterThanOrEqual(2)
+  it('reads no demo column: demo content was removed (2026-12-01)', () => {
+    // The map used to drop demo rows on both layers. The demo system and its is_demo columns are
+    // gone, so neither layer may read one again.
+    expect(SRC).not.toContain('is_demo')
   })
 
   it('SELECTS hide_address, because the pin now depends on it', () => {
@@ -113,10 +111,6 @@ describe('the map respects both Circle privacy axes (ADR-1015)', () => {
 
   it('maps only forming or active circles, never a draft or an archived one', () => {
     expect(SRC).toContain(`.in('status', ['forming', 'active'])`)
-  })
-
-  it('keeps demo circles off the map', () => {
-    expect(SRC).toContain(`.eq('is_demo', false)`)
   })
 
   it('does NOT filter on access, and that is deliberate', () => {
@@ -243,7 +237,7 @@ function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): 
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
-/** A published, public, upcoming, geocoded, address-visible, non-demo event: the plain shape. */
+/** A published, public, upcoming, geocoded, address-visible event: the plain shape. */
 const okEvent = (over: Row = {}): Row => ({
   id: 'e-1',
   slug: 'sunrise-swim',
@@ -261,14 +255,13 @@ const okEvent = (over: Row = {}): Row => ({
   removed_at: null,
   is_cancelled: false,
   hide_address: false,
-  is_demo: false,
   recurrence_type: 'none',
   recurrence_until: null,
   parent_event_id: null,
   ...over,
 })
 
-/** A LISTED, active, non-demo circle with public coordinates. */
+/** A LISTED, active circle with public coordinates. */
 const okCircle = (over: Row = {}): Row => ({
   id: 'c-1',
   slug: 'ventura-breathwork',
@@ -281,7 +274,6 @@ const okCircle = (over: Row = {}): Row => ({
   image_url: null,
   unlisted: false,
   status: 'active',
-  is_demo: false,
   ...over,
 })
 
@@ -350,7 +342,6 @@ describe('events: the shape that earns a pin', () => {
     ['a moderator-REMOVED event', { removed_at: PAST }],
     ['a CANCELLED event', { is_cancelled: true }],
     ['a PAST event', { starts_at: PAST }],
-    ['a DEMO event', { is_demo: true }],
     ['an event that was never geocoded', { geog: null }],
   ]
 
@@ -526,7 +517,6 @@ describe('circles: the listed set, and only the listed set', () => {
     ['an UNLISTED circle', { unlisted: true }],
     ['a DRAFT circle', { status: 'draft' }],
     ['an ARCHIVED circle', { status: 'archived' }],
-    ['a DEMO circle', { is_demo: true }],
     ['a circle with no public latitude', { latitude: null }],
     ['a circle with no public longitude', { longitude: null }],
   ]

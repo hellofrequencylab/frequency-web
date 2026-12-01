@@ -15,8 +15,7 @@ import { getTemplateById } from '@/lib/circles/templates-data'
 import { seedSisterCircle, sisterCircleOffer } from '@/lib/circles/sister'
 import { listSpaceEventCreatorIds } from '@/lib/events/placement'
 
-/** The signed-in REAL member's profile id. Demo profiles cannot remix (mirrors
- *  the claim guard). */
+/** The signed-in member's profile id. */
 async function callerProfileId(): Promise<string> {
   const supabase = await createClient()
   const {
@@ -24,9 +23,9 @@ async function callerProfileId(): Promise<string> {
   } = await supabase.auth.getUser()
   if (!user) throw new Error('Please sign in to remix a Circle.')
   const admin = createAdminClient()
-  const { data } = await admin.from('profiles').select('id, is_demo').eq('auth_user_id', user.id).maybeSingle()
-  const me = data as { id: string; is_demo?: boolean } | null
-  if (!me || me.is_demo) throw new Error('Only real members can remix a Circle.')
+  const { data } = await admin.from('profiles').select('id').eq('auth_user_id', user.id).maybeSingle()
+  const me = data as { id: string } | null
+  if (!me) throw new Error('Only real members can remix a Circle.')
   return me.id
 }
 

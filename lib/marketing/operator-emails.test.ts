@@ -63,3 +63,25 @@ describe('buildOperatorEmail with a next step', () => {
     expect(buildOperatorEmail({ day: 1, focus: 'general', ...base, next: { ...next, href: 'https://evil.example' } }).text).not.toContain('Next up')
   })
 })
+
+describe('welcome offer line (LIVE-2660)', () => {
+  const base = {
+    focus: 'general' as const,
+    to: 'owner@example.com',
+    greetingName: 'Sam',
+    spaceName: 'Tide Studio',
+    spaceSlug: 'tide-studio',
+    baseUrl: 'https://frequencylocal.com',
+  }
+  it('adds one dated line on day 1, 3 and 7 while the clock is live', () => {
+    for (const day of [1, 3, 7] as const) {
+      const m = buildOperatorEmail({ ...base, day, welcomeEndsLabel: 'Feb 9, 2027, 2:14 PM' })
+      expect(m.text).toContain('Your welcome offer is still open: 10% off your first year of Business or Collective')
+      expect(m.text).toContain('Feb 9, 2027, 2:14 PM Pacific')
+    }
+  })
+  it('never adds it on day 0 or without a live clock', () => {
+    expect(buildOperatorEmail({ ...base, day: 0, welcomeEndsLabel: 'Feb 9, 2027, 2:14 PM' }).text).not.toContain('welcome offer')
+    expect(buildOperatorEmail({ ...base, day: 3 }).text).not.toContain('welcome offer')
+  })
+})

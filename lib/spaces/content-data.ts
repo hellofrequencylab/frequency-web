@@ -118,7 +118,6 @@ export type SpaceEventItem = {
    *  no completed Connect account, and a "Get tickets" button in that gap is a promise the event
    *  page then refuses with TICKETS_NOT_READY. Absent reads as NOT on sale, fail-closed. */
   ticketsOnSale?: boolean
-  isDemo?: boolean
   /** True when the event was called off (events.is_cancelled). The upcoming list drops cancelled
    *  events before they reach a block, so a block that still sees one must paint it as cancelled
    *  (grey, struck through), never as live. */
@@ -697,7 +696,6 @@ export async function getSpaceUpcomingEvents(spaceId: string): Promise<SpaceEven
         priceLabel,
         ticketsMode,
         ticketsOnSale,
-        isDemo: e.is_demo === true,
         isCancelled: e.is_cancelled === true,
         ...seriesFields(e),
       }
