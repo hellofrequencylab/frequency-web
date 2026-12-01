@@ -69,7 +69,8 @@ export function measureElementPlacements(items: { key: string; left: number; top
     const bottom = item.top + item.height
     const rowSpan = Math.max(1, starts.filter((start, index) => index >= rowIndex && start < bottom - tolerance).length)
     const column = Math.min(12, Math.max(1, Math.round(item.left / step) + 1))
-    const span = Math.min(13 - column, Math.max(1, Math.round((item.width + gap) / step)))
+    // Never narrower than drawn (LIVE-2623): a heading that fills its line would wrap if its span rounded down.
+    const span = Math.min(13 - column, Math.max(1, Math.ceil((item.width + gap) / step - 0.02)))
     result[item.key] = { column, span, row: Math.min(100, rowIndex + 1), ...(rowSpan > 1 ? { rowSpan: Math.min(100, rowSpan) } : {}) }
   }
   return result

@@ -43,6 +43,14 @@ describe('named element layout', () => {
     expect(css.indexOf(':where([data-el-group])>*')).toBeLessThan(css.indexOf('[data-el="title"]{'))
   })
 
+  it('keeps a tall root\'s content where it sat: rows pack to the stored side, and to the top by default (LIVE-2623)', () => {
+    expect(namedPlacementCss('.s.s', { title: { column: 1, span: 6, row: 1 } })).toContain('align-items:start;align-content:start}')
+    expect(namedPlacementCss('.s.s', { title: { column: 1, span: 6, row: 1 } }, 'end')).toContain('align-content:end}')
+    expect(namedPlacementCss('.s.s', { title: { column: 1, span: 6, row: 1 } }, 'sideways')).toContain('align-content:start}')
+    const css = sectionNamedPlacementCss('.s.s', { desktop: { elementAlign: 'end', placements: { title: { column: 1, span: 6, row: 1 } } }, phone: { placements: { title: { column: 1, span: 12, row: 1 } } } })
+    expect(css.match(/align-content:end/g)?.length).toBe(2)
+  })
+
   it('holds desktop from 601 up, and leaves phone to the block until a phone placement is set', () => {
     const desktop = { placements: { title: { column: 1, span: 6, row: 1 } } }
     const css = sectionNamedPlacementCss('.s.s', { desktop })
