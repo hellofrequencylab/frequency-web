@@ -1,0 +1,19 @@
+{
+  "id": "SEC-049",
+  "title": "Event pages and feeds are hard to copy in bulk: scraping tools refused, a hidden trap link, and per-address rate windows, while search and AI engines keep full access",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/security/event-scrape-guard.ts",
+    "ref": "Owner 2026-12-01 (project thread Block scraping of Frequency events): make it hard for anybody to scrape events, without any blocker that hurts search, SEO or GEO"
+  },
+  "detail": "ASKED 2026-12-01. Owner: 'Make it impossible for anybody or any AI to scrape events', then, on the decision card: 'Frequency needs to be mega indexable for search, SEO and GEO. Don't do any blockers that would fuck that up, but make it hard for anybody to just scrape events.'\n\nBEFORE. Every event page and the public .ics feeds answered any client at any rate. A plain python-requests loop could copy every event; nothing noticed.\n\nFIX. proxy.ts runs guardEventRequest (lib/security/event-scrape-guard.ts) on event pages (/events, /events/<slug>, /events/calendar, /discover/events, a Space's Events and Calendar tabs) and public feeds (master, Space, course, run and per-event .ics). Layers: (1) self-announced scraping tools (python-requests, Scrapy, curl, Go, Java, node-fetch, HTTrack, ...) get a 403 on pages, never on feeds, so calendar apps keep polling; (2) a hidden trap link (/events/_all: hidden, aria-hidden, tabIndex -1, plain <a> so the router never prefetches it) on the listing and every event page, disallowed for every robot in robots.ts; an address that fetches it is marked in Upstash for 24 hours and refused on event pages and feeds while signed out; (3) per-address Upstash rate windows: signed out 150 per hour and 500 per day, signed-in members 600 per hour, known search and AI engines 3000 per hour, feeds 40 per hour signed out. Router prefetches are not counted. Fails open when Upstash is missing or erroring.\n\nNOT DONE, BY THE OWNER'S RULING. No search engine or AI answer engine (Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, CCBot, ...) is refused or walled in robots.txt; JSON-LD, the sitemap and llms.txt are unchanged. The Vercel firewall could not be read from the project's Vercel connection (firewall access denied), so no firewall rule was added.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sec-049-event-scrape-guard.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

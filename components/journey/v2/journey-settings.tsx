@@ -10,6 +10,7 @@ import { capsLabel } from '@/components/ui/caps-label'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Globe, Lock, Link2, Award, CalendarClock, Gem, PartyPopper, Trophy, Sparkles, RefreshCw, Repeat, Video, MapPin, Users, Clock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { HeaderImageField } from '@/components/ui/header-image-field'
 import { isError, type ActionResult } from '@/lib/action-result'
@@ -792,15 +793,16 @@ export function VeraRankPanel({
         </ul>
       )}
       {!approved && (
-        <button
+        <Button
           type="button"
           onClick={onResubmit}
           disabled={reviewing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+          variant="secondary"
+          size="sm"
         >
           <RefreshCw className={`h-4 w-4 ${reviewing ? 'animate-spin' : ''}`} aria-hidden />
           {reviewing ? 'Vera is reviewing' : 'Revise and submit for review'}
-        </button>
+        </Button>
       )}
     </div>
   )

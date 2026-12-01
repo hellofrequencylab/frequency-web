@@ -115,9 +115,9 @@ export function JourneyComposer({ slug, isEmpty }: { slug: string; isEmpty: bool
             <button type="button" disabled={pending} onClick={framework} className={buttonClasses('primarySoft', 'sm')}>
               <Compass className="h-4 w-4" /> Start from the recommended framework
             </button>
-            <button type="button" disabled={pending} onClick={shape} className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text hover:bg-surface-elevated disabled:opacity-60">
+            <Button type="button" disabled={pending} onClick={shape} variant="secondary" size="sm">
               <LayoutTemplate className="h-4 w-4" /> Start with the shape
-            </button>
+            </Button>
           </div>
           <div className="mt-4">
             <p className={capsLabel('text-2xs font-semibold text-muted')}>Areas to consider</p>

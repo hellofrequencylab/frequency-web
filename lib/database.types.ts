@@ -20198,6 +20198,49 @@ export type Database = {
           },
         ]
       }
+      space_plan_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          plan_id: string
+          profile_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          plan_id: string
+          profile_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          plan_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_plan_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_plan_members_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "space_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_plan_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       space_plan_comments: {
         Row: {
           author_profile_id: string | null

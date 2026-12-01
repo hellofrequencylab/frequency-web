@@ -7,6 +7,7 @@ import {
 } from '@/lib/library/splash-registry'
 import { SplashRail } from '@/components/admin/library/splash-rail'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 import {
   SplashLane,
   type SplashTemplateCard,
@@ -158,12 +159,13 @@ export async function SplashLaneView({
                 className="py-2 pl-9 pr-3"
               />
             </span>
-            <button
+            <Button
               type="submit"
-              className="rounded-card border border-border-strong px-4 py-2 text-body-sm font-semibold text-text hover:bg-surface-elevated"
+              variant="secondary"
+              size="sm"
             >
               Apply
-            </button>
+            </Button>
 
             <div className="ml-1 flex items-center rounded-card border border-border p-0.5">
               {SPLASH_VIEWS.map(({ value, label, Icon }) => (

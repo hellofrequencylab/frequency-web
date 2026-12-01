@@ -1,7 +1,7 @@
 'use client'
 
 import { formatDateShort } from '@/lib/format-date'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 // Host flow for circle-task assignment (BUILD-LIST P4.7): create a task scoped
 // to a circle you host, see who claimed what, release a stalled claim, or
 // remove a task. Server actions re-check circle.assignTask on every write —
@@ -111,14 +111,15 @@ function NewCircleTaskForm({
           <Check className="w-3.5 h-3.5" />
           {isPending ? 'Creating…' : 'Create task'}
         </button>
-        <button
+        <Button
           type="button"
           onClick={onDone}
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border px-4 py-2 text-meta font-medium text-muted hover:bg-surface-elevated transition-colors"
+          variant="secondary"
+          size="sm"
         >
           <X className="w-3.5 h-3.5" /> Cancel
-        </button>
+        </Button>
         {error && <span className="text-meta text-danger">{error}</span>}
       </div>
     </form>

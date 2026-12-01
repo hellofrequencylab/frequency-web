@@ -40,6 +40,16 @@ const PROBES = {
     if (!/toggleSpaceDealTask\(/.test(drawer) || !/moveSpaceDeal\(/.test(drawer)) f.push('the deal drawer cannot tick a to-do or move the stage')
     return f
   },
+  // Collaborators: a project lists the people working it, and the team that runs it adds or removes them.
+  'SCAN-1411': () => {
+    const f = []
+    if (!has('supabase/migrations/20270346710000_space_plan_members.sql')) f.push('there is no space_plan_members migration')
+    if (!/space_plan_members:/.test(code('lib/database.types.ts'))) f.push('lib/database.types.ts has no space_plan_members')
+    if (!/<PlanCollaborators/.test(code(`${SETTINGS}/calendar/plan-drawer.tsx`))) f.push('the project drawer shows no collaborators')
+    const actions = code(`${SETTINGS}/calendar/collaborator-actions.ts`)
+    if (!/assigneeChoicesForPlan\(/.test(actions) || !/export async function setPlanCollaborator/.test(actions)) f.push('there is no gated write to add or remove a collaborator')
+    return f
+  },
 }
 
 const id = process.argv[2]

@@ -552,13 +552,14 @@ export function NodeForm({
                 />
               </Field>
             </div>
-            <button
+            <Button
               type="button"
               onClick={useMyLocation}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+              variant="secondary"
+              size="xs"
             >
               <MapPin className="h-3 w-3" /> Use my current location
-            </button>
+            </Button>
           </div>
         )}
       </div>
