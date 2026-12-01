@@ -5,6 +5,7 @@
 // writes its anchor into the URL so it can be shared. Renders nothing.
 
 import { useEffect } from 'react'
+import { FEATURE_SCROLL_OFFSET } from './features-data'
 
 export function FeaturesMotion() {
   useEffect(() => {
@@ -14,7 +15,7 @@ export function FeaturesMotion() {
       const d = document.getElementById(h.slice(1))
       if (!(d instanceof HTMLDetailsElement)) return
       d.open = true
-      window.setTimeout(() => window.scrollTo({ top: d.getBoundingClientRect().top + window.scrollY - 170 }), 60)
+      window.setTimeout(() => window.scrollTo({ top: d.getBoundingClientRect().top + window.scrollY - FEATURE_SCROLL_OFFSET }), 60)
     }
     openFromHash()
     window.addEventListener('hashchange', openFromHash)
