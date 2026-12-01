@@ -178,7 +178,6 @@ const ANCHOR = {
   city: 'Ojai',
   hide_address: true,
   join_mode: 'tickets',
-  is_demo: false,
   geog: '0101000020E610000071602816AE525DC085D9BA8A7B844040',
   details: { specialInstructions: 'Door code 1234' },
 }

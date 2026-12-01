@@ -47,7 +47,7 @@ export function resolveProductImage(ref: string): string {
 }
 
 const PRODUCT_COLS =
-  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, product_kind, vertical, title, description, images, price_cents, currency, stock, category, status, booking_space_id, journey_plan_id, condition, market_published, tags, metadata, is_demo, created_at, updated_at'
+  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, product_kind, vertical, title, description, images, price_cents, currency, stock, category, status, booking_space_id, journey_plan_id, condition, market_published, tags, metadata, created_at, updated_at'
 
 function rowToProduct(r: Record<string, unknown>): CommerceProduct {
   return {
@@ -73,7 +73,6 @@ function rowToProduct(r: Record<string, unknown>): CommerceProduct {
     marketPublished: !!r.market_published,
     tags: (r.tags as string[]) ?? [],
     metadata: (r.metadata as Record<string, unknown>) ?? {},
-    isDemo: !!r.is_demo,
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   }

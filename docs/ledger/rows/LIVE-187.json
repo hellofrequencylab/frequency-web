@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-187",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const s=require(\"fs\").readFileSync(\"app/sitemap.ts\",\"utf8\");process.exit(/isDemo|is_demo/.test(s)?1:0)'",
+      "note": "Retired with demo content (owner, 2026-12-01, LIVE-2641): the four demo store products are deleted with the is_demo column, so the sitemap carries no demo filter. The probe now fails if a demo field comes back into the crawl surface."
+    }
+  },
+  "append": {
+    "detail": "\n\nUPDATE 2026-12-01 (LIVE-2641): demo content was removed at the owner's request; the SQL in LIVE-2642 deletes the four demo store products this row kept out of the sitemap, so the filter is gone and the probe pins that it stays gone."
+  }
+}

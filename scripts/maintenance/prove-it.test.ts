@@ -42,12 +42,11 @@ describe('the query reads each number from a record money and the game cannot to
     expect(PROVE_IT_QUERY).toMatch(/c\.status in \('forming', 'active'\)/)
   })
 
-  it('counts a gathering as held only when it was published, not cancelled, not removed, not demo, and the date passed', () => {
+  it('counts a gathering as held only when it was published, not cancelled, not removed, and the date passed', () => {
     for (const clause of [
       "e.status = 'published'",
       'coalesce(e.is_cancelled, false) = false',
       'e.removed_at is null',
-      'not e.is_demo',
       'e.starts_at < now()',
       `make_interval(days => ${WINDOW_DAYS})`,
     ]) {

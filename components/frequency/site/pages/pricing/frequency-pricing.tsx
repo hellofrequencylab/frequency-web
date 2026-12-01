@@ -29,6 +29,9 @@ import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
 import { ROUTES } from '@/lib/frequency/site-nav'
+import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
+import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
+import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { splitPrice } from './split-price'
 import { PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import type { CalcModel } from './calculator-model'
@@ -58,6 +61,74 @@ const PHOTOS = {
   faq: '/brand/frequency/photos/gathering-14.jpg',
   faqAlt: 'A small group sitting on blankets on the beach in a loose circle around a gong',
 }
+
+/** The public Founding Year offer (owner 2026-12-01: "Public Founding section on /pricing"). Every figure is
+ *  read from FOUNDING_YEAR; the page passes it only while the offer sells and a seat is left. */
+export interface FoundingSectionView {
+  /** Seats left of the 150, or null when the count could not be read (the line is then left out). */
+  seatsLeft: number | null
+}
+
+function dollarsFromCents(cents: number): string {
+  return `$${(cents / 100).toLocaleString('en-US')}`
+}
+
+function FoundingSection({ seatsLeft }: FoundingSectionView) {
+  const biz = FOUNDING_YEAR.priceCents.business
+  const months = Math.round(biz / FOUNDING_YEAR.monthlyRateCents.business)
+  const seats =
+    seatsLeft === null
+      ? `There are ${FOUNDING_YEAR.seatCap} numbered Founder seats.`
+      : `${seatsLeft} of ${FOUNDING_YEAR.seatCap} numbered Founder seats are left.`
+  const common = [
+    `Your paid year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. The beta stays free until then.`,
+    `No finder's fee on any sale through ${FOUNDING_YEAR.yearEndsLabel}.`,
+  ]
+  const cards: PlanCardView[] = [
+    {
+      name: 'Business Founding Year',
+      who: `${months} months of Business, for a full year.`,
+      price: `${dollarsFromCents(biz)}/yr`,
+      anchor: null,
+      points: [...common, `Then ${dollarsFromCents(FOUNDING_YEAR.renewalCents.business)} a year.`],
+      cta: { label: 'Claim a Business seat', href: foundingStartHref('business') },
+      featured: true,
+      hue: HUES[0]!,
+    },
+    {
+      name: 'Collective Founding Year',
+      who: 'Up to 10 partner Spaces under one hub, at the Founding rate.',
+      price: `${dollarsFromCents(FOUNDING_YEAR.priceCents.collective)}/yr`,
+      anchor: null,
+      points: [...common, `Then ${dollarsFromCents(FOUNDING_YEAR.renewalCents.collective)} a year, for as long as you keep the plan.`],
+      cta: { label: 'Claim a Collective seat', href: foundingStartHref('collective') },
+      hue: HUES[1 % HUES.length]!,
+    },
+  ]
+  return (
+    <section className="sec pb-sec" id="founding" data-screen-label="01b Founding Year">
+      <div className="wrap">
+        <div className="sh">
+          <div className="label">
+            <b>Founding Year</b>Pay once, before February 1
+          </div>
+          <h2 className="h-l">Lock in your first year at the Founding price.</h2>
+          <p className="pb-note">{`Pay for the year now and you hold a Founder seat. ${seats} The offer closes at the end of ${FOUNDING_CLOSES_LABEL}, or sooner if the seats run out. You pay today, with no trial.`}</p>
+        </div>
+        <div className="pb-row">
+          <div className="pb-plans n2">
+            {cards.map((c) => (
+              <PlanCard key={c.name} view={c} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** The last day a Founding Year can be bought, as people read it (the sale closes when the paid year starts). */
+const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 
 const COUNT_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
 
@@ -201,6 +272,7 @@ export function FrequencyPricing({
   yearlyNote,
   calculator,
   addOns,
+  founding = null,
 }: {
   members: Offering[]
   spaces: Offering[]
@@ -213,6 +285,8 @@ export function FrequencyPricing({
   calculator: CalcModel
   /** Every add-on and included extra with its price (lib/pricing/pricing-addons.ts). */
   addOns: AddOnGroups
+  /** The Founding Year offer, or null once it no longer sells. */
+  founding?: FoundingSectionView | null
 }) {
   const planCount = COUNT_WORD[spaces.length] ?? String(spaces.length)
   // The matrix columns are the Space offerings: each header carries its price, and the featured plan's
@@ -249,6 +323,8 @@ export function FrequencyPricing({
           </div>
         </div>
       </section>
+
+      {founding && <FoundingSection seatsLeft={founding.seatsLeft} />}
 
       <PlanPeriodScope>
         <section className="sec pb-sec" id="people" data-screen-label="02b For people">

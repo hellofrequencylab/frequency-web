@@ -120,7 +120,7 @@ async function geocode(query: string): Promise<{ lat: number; lng: number } | nu
 async function main() {
   const rows = (await rest(
     'events?select=id,slug,title,starts_at,venue_name,street,city,region,postal_code,country,location,parent_event_id' +
-      '&geog=is.null&attendance_mode=neq.online&is_demo=is.false&is_cancelled=is.false' +
+      '&geog=is.null&attendance_mode=neq.online&is_cancelled=is.false' +
       '&status=eq.published&removed_at=is.null&order=parent_event_id.nullsfirst,starts_at',
   )) as EventRow[]
 
