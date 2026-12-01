@@ -12,7 +12,7 @@ import { isError } from '@/lib/action-result'
 import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { shortDateLabel } from '@/lib/calendar/short-date'
-import { updateSpaceDeal, toggleSpaceDealTask } from '../../crm/deal-actions'
+import { deleteSpaceDeal, updateSpaceDeal, toggleSpaceDealTask } from '../../crm/deal-actions'
 import { moveSpaceDeal } from '../../crm/stage-actions'
 
 // ONE DEAL, THE PROJECT DRAWER (SCAN-1410, ADR-2001). A deal on the Projects page opens in the same
@@ -121,6 +121,23 @@ function DealForm({
     })
   }
 
+  // A deal that should not be on the board at all goes for good (owner 2026-12-01: "just delete a
+  // mutafucka and make it go away forever").
+  const remove = () => {
+    if (!window.confirm('Delete this deal forever? Its notes and timeline go with it. This cannot be undone.')) return
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      const res = await deleteSpaceDeal(slug, deal.id)
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      onSaved()
+      onClose()
+    })
+  }
+
   const toggle = (taskId: string, done: boolean) => {
     setTodos((list) => list.map((t) => (t.id === taskId ? { ...t, done } : t)))
     start(async () => {
@@ -218,7 +235,12 @@ function DealForm({
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {!readOnly && (
+            <Button type="button" variant="dangerOutline" size="sm" onClick={remove} disabled={pending} className="mr-auto">
+              Delete deal
+            </Button>
+          )}
           <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={pending}>
             Close
           </Button>

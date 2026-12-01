@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1437",
+  "title": "Projects filters with four chips (All, Events, Deals, Other) and a search box instead of seven chips",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/plans-place.ts",
+    "ref": "Projects simplify audit (owner 2026-12-01: \"fully simplify and clarify\"), change 4."
+  },
+  "detail": "FOUND 2026-12-01: the Projects page showed seven type chips (All, Events, Programs, Deals, Upkeep, Feature requests, General) while the 14 live projects in production used three types, and there was no way to find a project by name. Fix: four chips; Program, Journey, Upkeep, Feature request and General sit under Other and each row still reads its own type in the Type column. An older link to a retired chip (?kind=upkeep) lands on Other. A search box beside the chips narrows the Board, the List and the Timeline by title. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-simplify-2026-12-01.mjs SCAN-1437",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

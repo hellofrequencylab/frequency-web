@@ -8,7 +8,7 @@ import { enqueueEmail, listUnsubscribeHeaders } from '@/lib/email'
 import { buildUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { reserveLifecycleSend, releaseLifecycleSend } from '@/lib/lifecycle/cap-io'
-import { buildOperatorEmail, operatorFocus, OPERATOR_DAYS, type OperatorDay } from '@/lib/marketing/operator-emails'
+import { buildOperatorEmail, operatorFocus, OPERATOR_SEND_DAYS, type OperatorDay } from '@/lib/marketing/operator-emails'
 import { loadInventory } from '@/lib/launch/inventory-io'
 import { nextBestStep, type NextBestStep } from '@/lib/launch/next-best-step'
 import { log } from '@/lib/log'
@@ -53,8 +53,8 @@ function welcomeEndsLabelFor(meta: unknown, now: number): string | null {
 
 /** The one email due for a Space of this age, or null. Pure. */
 export function operatorDayDue(ageDays: number): OperatorDay | null {
-  for (const day of [...OPERATOR_DAYS].reverse()) {
-    if (day === 0) continue // day 0 is sent when the Space is created, not by the daily run
+  for (const day of [...OPERATOR_SEND_DAYS].reverse()) {
+    if (day === 0) continue // day 0 never comes from the daily run
     if (ageDays >= day && ageDays < day + GRACE_DAYS) return day
   }
   return null
@@ -135,7 +135,7 @@ export async function sendOperatorLifecycle(
   opts: { limit: number; now?: Date },
 ): Promise<OperatorLifecycleResult> {
   const now = opts.now ?? new Date()
-  const since = new Date(now.getTime() - (Math.max(...OPERATOR_DAYS) + GRACE_DAYS) * DAY_MS).toISOString()
+  const since = new Date(now.getTime() - (Math.max(...OPERATOR_SEND_DAYS) + GRACE_DAYS) * DAY_MS).toISOString()
   const result: OperatorLifecycleResult = { sent: 0, skipped: 0, failed: 0 }
   const { data, error } = await admin
     .from('spaces')

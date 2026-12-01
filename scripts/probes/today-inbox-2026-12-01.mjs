@@ -18,10 +18,11 @@ const PROBES = {
   'SCAN-1414': () => {
     const f = []
     const core = code('lib/work/needs-you-core.ts')
-    for (const title of ['Overdue', 'Today', 'Tagged me', 'Waiting on others', 'Not scheduled yet', 'Decide']) {
+    // Three sections over the plan's seven buckets since SCAN-1450 (owner 2026-12-01: "Three: Do now, Decide, Later").
+    for (const title of ['Do now', 'Decide', 'Later']) {
       if (!new RegExp(`: '${title}'`).test(core)) f.push(`Today has no "${title}" section`)
     }
-    if (!/\['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide'/.test(core)) f.push('the sections are not in the plan order')
+    if (!/\['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide'/.test(core)) f.push('the buckets are not in the plan order')
     if (!/plansPlaceHref\(slug, \{ plan: planId \}\)/.test(core)) f.push('a project row does not open the Projects drawer')
     if (!/isProjectOverdue/.test(core) || !/'blocked'/.test(core) || !/'at-risk'/.test(core)) f.push('a late, blocked or at-risk project does not show on Today')
     const load = code('lib/work/needs-you.ts')

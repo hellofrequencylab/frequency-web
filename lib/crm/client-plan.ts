@@ -228,14 +228,14 @@ export async function openClientPlanForDeal(input: {
  * once, on its project, and to open a deal link on its project. Keyed by the Space id the page's own gate
  * resolved. FAIL-SAFE: an error logs one line and reads as "no project has a deal".
  */
-export async function dealIdsByPlan(spaceId: string): Promise<Record<string, string>> {
+export async function dealIdsByPlan(spaceId: string, opts: { includeArchived?: boolean } = {}): Promise<Record<string, string>> {
   try {
-    const { data, error } = await createAdminClient()
-      .from('space_plans')
-      .select('id, deal_id')
-      .eq('space_id', spaceId)
-      .is('archived_at', null)
-      .not('deal_id', 'is', null)
+    let q = createAdminClient().from('space_plans').select('id, deal_id').eq('space_id', spaceId)
+    // The Projects page counts a Deferred (archived) project as its deal's project too, so a deal put
+    // away with its project does not come back as a loose deal card (and a tap on that card used to
+    // start one more project for the same deal).
+    if (!opts.includeArchived) q = q.is('archived_at', null)
+    const { data, error } = await q.not('deal_id', 'is', null)
     if (error) {
       failed('plan_deals', spaceId, error)
       return {}

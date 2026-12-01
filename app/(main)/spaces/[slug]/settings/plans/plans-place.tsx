@@ -23,6 +23,7 @@ import {
   filterColumns,
   foldPastPencils,
   matchesPlanKind,
+  matchesProjectSearch,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -41,7 +42,8 @@ import { DealDrawer } from './deal-drawer'
 import { PlansTimeline } from './plans-timeline'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
-import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { archiveSpacePlan, deleteSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { askDeleteProject } from '../calendar/project-delete-confirm'
 import { setProjectOwner } from '../calendar/project-deal-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
 import { makeProjectADeal } from '../calendar/project-deal-actions'
@@ -73,11 +75,7 @@ const START_KINDS = [
 
 const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number]['value']>> = {
   events: 'event',
-  programs: 'program',
-  upkeep: 'maintenance',
   clients: 'client',
-  features: 'feature',
-  general: 'general',
 }
 
 function useUrlState(slug: string) {
@@ -154,7 +152,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-kind`} className={labelClasses}>
-              Kind
+              Type
             </label>
             <Select id={`${titleId}-kind`} value={targetKind} onChange={(e) => setTargetKind(e.target.value)} options={START_KINDS} />
           </div>
@@ -214,13 +212,17 @@ export function PlansPlace({
   const { view, chip: kind, planId: planParam, dealId, go } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
+  // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
+  const [search, setSearch] = useState('')
+  const searchId = useId()
   const dealByPlan = deals?.dealByPlan ?? {}
   const planByDeal = new Map(Object.entries(dealByPlan).map(([p, d]) => [d, p] as const))
   // A deal link (the calendar's close dates) opens the deal's own project when it has one.
   const planId = planParam ?? (dealId ? (planByDeal.get(dealId) ?? null) : null)
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
   // The deals with no project yet. They are projects waiting to start: first on the Deals board.
-  const looseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const allLooseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const looseDeals = allLooseDeals.filter((d) => matchesProjectSearch(d.title, search))
   const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
   const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
   // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
@@ -228,12 +230,12 @@ export function PlansPlace({
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
-  const shown = filterColumns(columns, filterKinds, kind)
-  const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
+  const shown = filterColumns(columns, filterKinds, kind).map((col) => ({ ...col, cards: col.cards.filter((c) => matchesProjectSearch(c.title, search)) }))
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
-  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind)) : []
+  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind) && matchesProjectSearch(p.title, search)) : []
   const typeLabel = (p: SpacePlan) => {
     const k = filterKinds[p.id] ?? p.targetKind
     return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
@@ -271,7 +273,8 @@ export function PlansPlace({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
-          <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -283,6 +286,13 @@ export function PlansPlace({
                 {f.label}
               </button>
             ))}
+          </div>
+            <div className="md:w-56">
+              <label htmlFor={searchId} className="sr-only">
+                Search projects
+              </label>
+              <Input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" />
+            </div>
           </div>
         ) : null}
       </div>
@@ -315,10 +325,18 @@ export function PlansPlace({
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={kind === 'clients' ? 'No deals right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
-          description="Try All to see every project."
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'other' ? 'No other projects right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description={search.trim() ? 'Try a shorter word, or clear the search.' : 'Try All to see every project.'}
           action={
-            <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearch('')
+                go({ kind: 'all' })
+              }}
+            >
               Show all
             </Button>
           }
@@ -336,7 +354,7 @@ export function PlansPlace({
           />
         </div>
       ) : (
-        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh() }} />
+        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
       )}
 
       {startError ? (
@@ -363,6 +381,7 @@ export function PlansPlace({
         plan={openPlan}
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
+        hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
         open={openPlan !== null}
         onClose={closeOpen}
         onSaved={() => router.refresh()}
@@ -379,7 +398,7 @@ function OwnerAvatar({ id, teamById }: { id: string | undefined; teamById: Reado
   return <Avatar src={m.avatarUrl} name={m.name} size="xs" />
 }
 
-type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void }
+type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void; dealByPlan: Readonly<Record<string, string>> }
 
 // A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
 // move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
@@ -443,7 +462,7 @@ function CardQuickPanel({
   const stageNow = isDeal && card.stage !== 'cancelled' ? (card.clientStage ?? '') : card.stage
   // A deal moves through its own stages (or is called off); every other project through the board's.
   const stageOptions = isDeal
-    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Cancelled' }]
+    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Deferred' }]
     : STAGES.map((s) => ({ value: s.key, label: s.label }))
   const ownerNow = card.team[0] ?? ''
   const ownerOptions = [{ value: '', label: 'Nobody' }, ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
@@ -461,8 +480,13 @@ function CardQuickPanel({
     })
   }
   const archive = () => {
-    if (!window.confirm('Archive this project? Its penciled dates go with it. A date that already became an event keeps the event.')) return
+    if (!window.confirm('Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.')) return
     run(() => archiveSpacePlan(quick.slug, card.id), onDone)
+  }
+  const remove = () => {
+    const asked = askDeleteProject(Boolean(quick.dealByPlan[card.id]))
+    if (!asked) return
+    run(() => deleteSpacePlan(quick.slug, card.id, asked.withDeal), onDone)
   }
 
   return (
@@ -495,9 +519,16 @@ function CardQuickPanel({
         <Button type="button" size="sm" variant="ghost" onClick={onDone} disabled={pending}>
           Done
         </Button>
-        <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending} className="ml-auto">
-          Archive
-        </Button>
+        <span className="ml-auto flex flex-wrap gap-2">
+          {card.stage !== 'cancelled' ? (
+            <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending}>
+              Archive
+            </Button>
+          ) : null}
+          <Button type="button" size="sm" variant="dangerOutline" onClick={remove} disabled={pending}>
+            Delete
+          </Button>
+        </span>
       </div>
     </div>
   )
@@ -647,7 +678,7 @@ function PlansList({
         className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
       >
         <span>Project</span>
-        <span>Kind</span>
+        <span>Type</span>
         <span>Stage</span>
         <span>Owner</span>
         <span>Next date</span>

@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-095",
+  "title": "First-touch and plan emails read right for a local launch: welcome, invite, receipts, waitlist, preheaders",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/email.ts",
+    "ref": "Funnel and email review 2026-12-01 (/mnt/project-files/funnels/email-review-code-2026-12-01.md, fix-now items); owner approved the fine-tune gameplan 2026-12-01 22:40Z"
+  },
+  "detail": "BEFORE. The member welcome opened a generic line and sent a day-0 member to an empty feed, with no preheader. The scan invite asked a stranger to 'join The Quest'. Credential emails said 'You're attended'. The plan receipt typed 'February 1, 2028' instead of reading FOUNDING_YEAR. Renewal notices said 'the crew' (a membership name). The trial-ending notice never stated the charge. The waitlist email rendered 'Hi Sam, A spot opened up'. Guest RSVP, ticket, made-it and booking follow-up emails stacked two or three buttons. The launched email opened with an invented claim. The This week, owner onboarding and trial-ending emails had no preheader.\n\nFIX. Welcome: pain-point opener, one button to /events, preheader. Scan invite: 'X invited you to Frequency', plain description, 'Join free'. Credential: 'You attended'. Receipt: date from FOUNDING_YEAR.yearEndsLabel plus one next step (write to the contact inbox for a 15-minute call). Renewal: 'the Frequency team'. Trial ending: the amount read from the Stripe subscription items (trialAmountLabel), omitted when unreadable. Waitlist: sentence break and a short subject. Secondary buttons became text links. Launched email claim removed. Preheaders added. The operator day-0 payout line was kept: it is pinned on purpose because a free Space cannot take money even with payouts connected.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-095.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

@@ -42,8 +42,8 @@ describe('the morning digest', () => {
     )
     const d = buildTodayDigest(m, { quietNotes: 2, baseUrl: BASE, todayUrl: `${BASE}/spaces/royal-temple/settings/today` })!
     expect(d.subject).toBe('Today: 1 overdue, 1 due today, 1 tag')
-    expect(d.lead).toBe('Morning. You have 1 overdue, 1 due today, 1 tag, 1 waiting on others and 2 new project notes.')
-    expect(d.count).toBe(4)
+    expect(d.lead).toBe('Morning. You have 1 overdue, 1 due today, 1 tag and 2 new project notes.')
+    expect(d.count).toBe(3)
     expect(d.html).toContain(`${BASE}/spaces/royal-temple/settings/plans?plan=p1`)
     expect(d.text).toContain('- Call the venue (Solstice gathering · was due Nov 29)')
     expect(d.text).toContain('Leo tagged you: can you check the date?')

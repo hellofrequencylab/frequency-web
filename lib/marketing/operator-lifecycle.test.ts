@@ -65,22 +65,21 @@ beforeEach(() => {
 })
 
 describe('operatorDayDue', () => {
-  it('is due in the day after day 1, 3 and 7, and nothing between', () => {
+  // EMAIL-096 (owner gameplan 2026-12-01): one onboarding email, on day 1. Day 3 and 7 no longer send.
+  it('is due only in the day after day 1', () => {
     expect(operatorDayDue(0.5)).toBeNull()
     expect(operatorDayDue(1.2)).toBe(1)
     expect(operatorDayDue(2.1)).toBeNull()
-    expect(operatorDayDue(3.5)).toBe(3)
-    expect(operatorDayDue(4.2)).toBeNull()
-    expect(operatorDayDue(7.1)).toBe(7)
-    expect(operatorDayDue(8.5)).toBeNull()
+    expect(operatorDayDue(3.5)).toBeNull()
+    expect(operatorDayDue(7.1)).toBeNull()
   })
 })
 
 describe('sendOperatorLifecycle', () => {
   it('sends one email per due Space, keyed on the Space and the day', async () => {
-    const r = await sendOperatorLifecycle(admin([space('a', 1.1), space('b', 4), space('c', 3.2)]), { limit: 50, now: NOW })
+    const r = await sendOperatorLifecycle(admin([space('a', 1.1), space('b', 4), space('c', 1.4)]), { limit: 50, now: NOW })
     expect(r).toEqual({ sent: 2, skipped: 1, failed: 0 })
-    expect(state.enqueued.map((e) => e.key)).toEqual(['operator_lifecycle:a:1', 'operator_lifecycle:c:3'])
+    expect(state.enqueued.map((e) => e.key)).toEqual(['operator_lifecycle:a:1', 'operator_lifecycle:c:1'])
     expect(state.enqueued[0].to).toBe('sam@example.com')
     // EMAIL-063: one-click unsubscribe on lifecycle mail, no sign-in needed.
     expect(state.enqueued[0].headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
@@ -138,8 +137,8 @@ describe('smart days (next best step)', () => {
 
   it('falls back to the fixed copy when the inventory read fails', async () => {
     state.inventory = undefined
-    await sendOperatorLifecycle(admin([space('a', 3.2)]), { limit: 50, now: NOW })
-    expect(state.enqueued[0].subject).toBe('Three days in. Invite your regulars.')
+    await sendOperatorLifecycle(admin([space('a', 1.2)]), { limit: 50, now: NOW })
+    expect(state.enqueued[0].subject).toBe('Make your page yours.')
   })
 })
 

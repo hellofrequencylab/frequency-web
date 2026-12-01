@@ -20,7 +20,9 @@ import {
   type CatalogItemKey,
 } from '@/lib/billing/pricing-keys'
 import type { SpacePlan } from './plans'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { BETA_ENDS_DAY_LABEL, pacificDay } from '@/lib/core/launch-dates'
+import { HOME_TZ } from '@/lib/time/home-zone'
+import { wallClockInstant } from '@/lib/time/wall-clock'
 
 /** The instant the beta window closes. Owner-editable: moving this one constant shifts the whole
  *  auto-revert (checkout price + every pricing surface).
@@ -286,6 +288,27 @@ export function betaGraceEndsAtMs(until: string | null | undefined): number | nu
   const iso = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00.000Z` : raw
   const ms = Date.parse(iso)
   return Number.isFinite(ms) ? ms : null
+}
+
+/** THE ADMIN GATES-START DAY, read in the home zone (owner 2026-12-01: the beta ends at midnight Pacific on
+ *  Jan 31, so the row holds 2027-02-01T08:00:00Z). The admin picker names the first ENFORCED day; this turns
+ *  that day into the instant it starts at 00:00 Pacific, so a re-save can never pull the window back to
+ *  midnight UTC (4 PM Pacific the day before). A full instant passes through untouched; blank is blank. PURE. */
+export function graceUntilFromGatesDay(day: string): string {
+  const raw = day.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
+  const ms = wallClockInstant(`${raw}T00:00`, HOME_TZ)
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : raw
+}
+
+/** The gates-start day a stored `until` names, in the home zone, for the admin picker and readout. A bare
+ *  date is shown as stored. '' when blank or unparseable. PURE. */
+export function gatesDayFromGraceUntil(until: string | null | undefined): string {
+  const raw = (until ?? '').trim()
+  if (!raw) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
+  const ms = Date.parse(raw)
+  return Number.isFinite(ms) ? pacificDay(new Date(ms)) : ''
 }
 
 /** Is the beta grace window still open at `now`? PURE.
