@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { adminMfaBypassed, stepUpPath } from '@/lib/auth/mfa-policy'
+import { staffMfaRequiredFlag } from '@/lib/platform-flags'
 
-// TWO-STEP CODES FOR STAFF (SEC-046, owner ruling 2026-11-26: "Required for admins").
+// TWO-STEP CODES FOR STAFF (SEC-046). Owner ruling 2026-11-30: OFF by default, an admin setting
+// (platform_settings.staff_mfa_required, toggled at /admin/roles) turns it back on. When on:
 //
 // A password, a magic link or a Google sign-in is ONE factor. Anyone who reaches /admin, or who passes a
 // staff gate in an action, must ALSO have proved a code from an authenticator app in this session
@@ -34,6 +36,7 @@ export async function requireStaffAal2(
   opts: { next?: string; mode?: 'redirect' | 'throw' } = {},
 ): Promise<void> {
   if (adminMfaBypassed()) return
+  if (!(await staffMfaRequiredFlag())) return
   const supabase = await createClient()
   const claims = ((await supabase.auth.getClaims()).data?.claims ?? null) as ClaimsLike | null
   if (claims?.aal === 'aal2') return

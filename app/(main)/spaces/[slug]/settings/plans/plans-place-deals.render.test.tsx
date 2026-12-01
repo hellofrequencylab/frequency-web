@@ -91,10 +91,12 @@ describe('deals on the Projects page', () => {
     expect(chips()).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep', 'Feature requests', 'General'])
   })
 
-  it('shows a deal with no project as Not started on the Deals board under All', () => {
+  // Owner 2026-12-01, "One board for everything": no second Deals board; a deal with no project leads the
+  // one project board as Not started.
+  it('shows a deal with no project as Not started on the one project board under All', () => {
     draw()
-    expect(host.querySelector('[aria-label="Projects by stage"]')).not.toBeNull()
-    const board = host.querySelector('[aria-label="Deals by stage"]')!
+    expect(host.querySelector('[aria-label="Deals by stage"]')).toBeNull()
+    const board = host.querySelector('[aria-label="Projects by stage"]')!
     const loose = board.querySelector('section[aria-label^="Not started"]')!
     expect(loose.textContent).toContain('Wellness retreat booking')
     expect(loose.textContent).toContain('Talking')

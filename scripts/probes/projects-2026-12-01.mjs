@@ -15,6 +15,28 @@ const code = (p) =>
 const SETTINGS = 'app/(main)/spaces/[slug]/settings'
 
 const PROBES = {
+  // One board for everything (owner 2026-12-01): deals sit on the one project board in the column their own
+  // stage matches, and there is no second Deals board.
+  'SCAN-1421': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/Deals by stage|clientColumns|splitClientCards|boardFor\(/.test(place)) f.push('the Projects page still draws a second Deals board')
+    if (!/label="Projects by stage"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
+    if (/buildClientBoard/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the page still builds a client board')
+    if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
+    return f
+  },
+  // Close and Archive really close the drawer, and a card tap shows its quick panel with Edit (owner 2026-12-01).
+  'SCAN-1428': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/replaceState\(window\.history\.state/.test(place)) f.push('the page hands Next its own history state back, so Close leaves the drawer open')
+    if (/onArchived=\{\(\) => \{\s*closeOpen\(\)/.test(place)) f.push('Archive closes the drawer twice')
+    if (!/data-plan-card-quick/.test(place) || !/>\s*Edit\s*</.test(place)) f.push('a card tap does not show the quick panel with Edit')
+    if (!/export async function moveProjectStage/.test(code(`${SETTINGS}/calendar/plan-actions.ts`))) f.push('there is no Move to action for a card')
+    if (!/key: 'plans', label: 'Projects', href: [^,]+, icon: 'projects'/.test(code('components/frequency/admin/space-console.tsx'))) f.push('the Projects menu item still uses the old icon')
+    return f
+  },
   // The console calls the place Projects: the Space and Admin menus, the page, its button and the drawer.
   'SCAN-1409': () => {
     const f = []

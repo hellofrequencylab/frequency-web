@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1430",
+  "title": "Drag a to-do from Today onto a time on the week",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/work/today-week.tsx",
+    "ref": "Owner 2026-12-01 (\"Let's keep everything moving\"), Phase 4 of the unified Projects, Calendar and Team plan (https://claude.ai/artifact/AXYDFLGcDdcFp7jjoxbAWB): \"Drag from Today onto a time on Week\"."
+  },
+  "detail": "FOUND 2026-12-01: Phase 4 shipped Today's sections and the morning digest (SCAN-1414, SCAN-1425) but a to-do on Today could not be planned onto a time: the only way was to leave for the calendar and find it again. Fix: on a wide screen the coming seven days sit beside Today's list as a time grid (7 AM to 9 PM, plus an all-day strip). Drag a to-do onto an hour (top half on the hour, bottom half half past) or onto a day; it moves at once, saves through the calendar's own moveSpaceTodo (so the calendar's Week shows the same block), says where it went with Undo, and goes back if the write is refused. On a phone or the keyboard each row's Plan button sets the day and time. A to-do on another Space's shared Plan, or a viewer who can only read, cannot move it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/today-inbox-2026-12-01.mjs SCAN-1430",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

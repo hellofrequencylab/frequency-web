@@ -1,0 +1,116 @@
+# Nightly production database backup to storage the owners hold, OUTSIDE Supabase (HYG-258).
+#
+# WHY. Every copy of production lives inside one Supabase account today (Dashboard backups and
+# PITR are Supabase's own). A locked account, a billing failure or a deleted project would take
+# the backups with it. This writes an encrypted full dump to an S3-compatible bucket (Cloudflare
+# R2 free tier fits) every night, so the data can be restored into any Postgres 17.
+#
+# PUBLIC REPO. Workflow logs are public, so: the dump never touches the runner's logs, it is
+# encrypted with `age` to a PUBLIC key before upload (only the holder of the private key, kept
+# offline in a password manager, can read it), and nothing is uploaded as a GitHub artifact.
+#
+# SETUP (owner, once). Settings > Environments > New environment `db-backup`, with:
+#   Deployment branches: Selected, `main` only (a branch cannot rename itself into the secrets).
+#   Secrets:
+#     BACKUP_DB_URL         Session pooler URI (IPv4; GitHub runners have no IPv6). Ideally a
+#                           read-only role, not postgres.
+#     BACKUP_AGE_PUBLIC_KEY `age1...` from `age-keygen` (keep the private key OFF GitHub).
+#     BACKUP_S3_ENDPOINT    e.g. https://<account-id>.r2.cloudflarestorage.com
+#     BACKUP_S3_BUCKET      e.g. frequency-db-backups
+#     BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY  (an R2 token scoped to that bucket,
+#                           Object Read & Write)
+#   Then set the repository variable BACKUP_ENABLED=true. Retention: a bucket lifecycle rule
+#   (e.g. delete after 30 days), not this file.
+#
+# FAIL LOUD. Until BACKUP_ENABLED is set the job writes a warning and a summary line and passes,
+# so the nightly run is not red before setup. Once it is set, any missing secret, failed dump,
+# suspiciously small file or failed upload fails the run, and GitHub emails the repo admins.
+#
+# RESTORE. Download the .sql.gz.age, then:
+#   age -d -i key.txt dump.sql.gz.age | gunzip | psql "$TARGET_DB_URL"
+# Restore into an EMPTY database (a new Supabase project or any Postgres 17 with the same
+# extensions: postgis, vector, pg_trgm, btree_gist, pgcrypto).
+name: db-backup
+
+on:
+  schedule:
+    - cron: '17 10 * * *' # 10:17 UTC, about 2-3 AM Pacific, off the hour
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: db-backup
+    steps:
+      - name: Check setup
+        id: gate
+        env:
+          ENABLED: ${{ vars.BACKUP_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::warning::db-backup is not armed: set the BACKUP_ENABLED repository variable after the db-backup environment secrets (see the header of this file)."
+            echo "db-backup skipped: not armed (BACKUP_ENABLED unset). Production has NO off-Supabase backup." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require every secret
+        if: steps.gate.outputs.run == 'true'
+        env:
+          A: ${{ secrets.BACKUP_DB_URL }}
+          B: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          C: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          D: ${{ secrets.BACKUP_S3_BUCKET }}
+          E: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          F: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: |
+          missing=0
+          for v in A B C D E F; do [ -n "${!v}" ] || missing=1; done
+          if [ "$missing" = 1 ]; then echo "::error::db-backup is armed but a db-backup environment secret is empty."; exit 1; fi
+
+      - name: Install age
+        if: steps.gate.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+
+      - name: Dump, compress, encrypt
+        if: steps.gate.outputs.run == 'true'
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          # pg_dump must be at least the server's major (supabase/config.toml: 17). The official
+          # image avoids depending on whatever client the runner image happens to ship.
+          docker run --rm -e PGURL="$BACKUP_DB_URL" postgres:17 \
+            sh -c 'pg_dump "$PGURL" --no-owner --no-privileges --quote-all-identifiers --schema=public --schema=auth --schema=storage --schema=supabase_migrations' \
+            | gzip -9 \
+            | age -r "$BACKUP_AGE_PUBLIC_KEY" > dump.sql.gz.age
+          size=$(stat -c %s dump.sql.gz.age)
+          echo "Encrypted dump: $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          # A dump of this schema alone compresses to well over 100 KB; anything smaller means the
+          # dump stopped early, which pipefail alone may not catch through docker.
+          if [ "$size" -lt 100000 ]; then echo "::error::dump is only $size bytes; refusing to treat it as a backup."; exit 1; fi
+
+      - name: Upload
+        if: steps.gate.outputs.run == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          key="prod/$(date -u +%Y/%m/frequency-prod-%Y%m%dT%H%MZ).sql.gz.age"
+          aws s3 cp dump.sql.gz.age "s3://$BUCKET/$key" --endpoint-url "$ENDPOINT" --only-show-errors
+          echo "Uploaded s3://$BUCKET/$key" >> "$GITHUB_STEP_SUMMARY"
+          rm -f dump.sql.gz.age

@@ -1,0 +1,19 @@
+{
+  "id": "HYG-257",
+  "title": "The long-lived staging branch builds on Vercel without a pull request",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "scripts/vercel-ignore-build.mjs",
+    "ref": "Staging environment setup, 2026-12-01: a `staging` branch has no PR, so HYG-167 would skip every push to it"
+  },
+  "detail": "FOUND 2026-12-01. A staging environment (staging.frequencylocal.com, Preview env vars pointed at a separate staging Supabase project) needs a long-lived `staging` branch that Vercel builds on every push. The HYG-167 rule skips any preview whose branch has no open, non-draft pull request, so that branch would never build. decideQueue now takes the branch ref and builds the current head of any branch in ALWAYS_BUILD_BRANCHES (only `staging`) regardless of pull requests. A superseded push to staging still skips, production rules are unchanged, and the --probe fixtures plus scripts/vercel-ignore-build.test.ts cover both halves.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/vercel-ignore-build.mjs --probe"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

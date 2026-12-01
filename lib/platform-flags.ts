@@ -62,23 +62,6 @@ export const aiEnabledFlag = cache(async (): Promise<boolean> => {
   }
 })
 
-// Whether any seeded demo content actually exists right now (an `is_demo` row in
-// the headline tables). The Beta demo toggle is pointless when there's nothing to
-// hide/show, so the header hides it when this is false. Cheap existence probes;
-// defaults TRUE on error so a transient DB hiccup never wrongly hides the control.
-export const demoContentExists = cache(async (): Promise<boolean> => {
-  try {
-    const admin = createAdminClient()
-    const [profiles, circles] = await Promise.all([
-      admin.from('profiles').select('id', { head: true, count: 'exact' }).eq('is_demo', true),
-      admin.from('circles').select('id', { head: true, count: 'exact' }).eq('is_demo', true),
-    ])
-    return (profiles.count ?? 0) > 0 || (circles.count ?? 0) > 0
-  } catch {
-    return true
-  }
-})
-
 // Host payouts master switch (platform_flags.host_payouts_enabled) — gates the
 // Connect marketplace (tips, event tickets, future store/membership payouts).
 // Defaults to FALSE on any read failure: payments stay OFF until an operator turns
@@ -134,6 +117,26 @@ export const referralsEnabled = cache(async (): Promise<boolean> => {
       .eq('key', 'referrals_enabled')
       .maybeSingle()
     return data?.value ?? true
+  } catch {
+    return true
+  }
+})
+
+// Staff two-step codes switch (platform_settings.staff_mfa_required, SEC-046). 'true' = staff must pass an
+// authenticator code before /admin (lib/auth/mfa.ts, proxy.ts). OFF when the row is missing (owner ruling
+// 2026-11-30), so it needs no seed migration; the /admin/roles toggle upserts the row. A READ ERROR fails
+// to ON, so a DB hiccup never silently drops the requirement while an operator has it switched on.
+export const STAFF_MFA_REQUIRED_KEY = 'staff_mfa_required'
+
+export const staffMfaRequiredFlag = cache(async (): Promise<boolean> => {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('platform_settings')
+      .select('value')
+      .eq('key', STAFF_MFA_REQUIRED_KEY)
+      .maybeSingle()
+    if (error) return true
+    return data?.value === 'true'
   } catch {
     return true
   }

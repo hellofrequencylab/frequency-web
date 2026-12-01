@@ -1,0 +1,115 @@
+// THE MORNING DIGEST, the pure half (Phase 4 of the unified Projects, Calendar and Team plan; owner ruling
+// 2026-12-01: tags and hand-overs arrive at once, everything else rolls into one morning digest). One email
+// and one push a day per teammate: their own Today (lib/work/needs-you-core.ts, Mine), plus how many quiet
+// project notes came in since yesterday. It reads the same model Today draws, never a second list, so the
+// email and the page always agree. lib/work/today-digest.ts does the reads and the sends.
+//
+// PURE: no IO, no clock. Copy follows docs/CONTENT-VOICE.md: plain, warm, no dashes.
+
+import { emailButton, emailKicker } from '@/lib/email'
+import { palette } from '@/lib/theme/palette'
+import type { NeedsYouModel } from './needs-you-core'
+
+/** The sections the digest carries, in Today's order. Coming up stays on the page: the digest is today. */
+const DIGEST_SECTIONS = ['overdue', 'today', 'tagged', 'waiting', 'decide'] as const
+
+/** Rows shown per section before "and N more". */
+const ROWS_PER_SECTION = 5
+
+interface TodayDigest {
+  subject: string
+  /** The push line, and the email's opening line. */
+  lead: string
+  html: string
+  text: string
+  /** Rows the digest names, across its sections. */
+  count: number
+}
+
+interface DigestRowView {
+  title: string
+  sub: string
+  href: string
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** One row as the digest words it: the title and the plain line under it. PURE. */
+function rowView(row: NeedsYouModel['sections'][number]['rows'][number]): DigestRowView {
+  if (row.kind === 'todo') {
+    const bits = [row.parent?.title, row.dueLabel ? (row.overdue ? `was due ${row.dueLabel}` : `due ${row.dueLabel}`) : null, row.assignee && !row.mine ? `with ${row.assignee.name}` : null]
+    if (!row.assignee) bits.push('nobody has this yet')
+    return { title: row.title, sub: bits.filter(Boolean).join(' · '), href: row.href }
+  }
+  return { title: row.title, sub: row.sub, href: row.href }
+}
+
+/** The plain lead line: "2 overdue, 1 due today and 1 tag." Empty when nothing waits. PURE. */
+export function digestLead(counts: NeedsYouModel['counts'], quietNotes: number): string {
+  const parts: string[] = []
+  if (counts.overdue) parts.push(`${counts.overdue} overdue`)
+  if (counts.today) parts.push(`${counts.today} due today`)
+  if (counts.tagged) parts.push(plural(counts.tagged, 'tag', 'tags'))
+  if (counts.decide) parts.push(`${counts.decide} to decide`)
+  if (counts.waiting) parts.push(`${counts.waiting} waiting on others`)
+  if (quietNotes) parts.push(plural(quietNotes, 'new project note', 'new project notes'))
+  if (!parts.length) return ''
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+  return `Morning. You have ${list}.`
+}
+
+/**
+ * Compose one person's digest from their Today. Null when nothing in it needs them today and no quiet
+ * note came in (a hollow digest is never sent). `todayUrl` is absolute; row links are made absolute
+ * against `baseUrl`. PURE.
+ */
+export function buildTodayDigest(model: NeedsYouModel, opts: { quietNotes: number; baseUrl: string; todayUrl: string }): TodayDigest | null {
+  const lead = digestLead(model.counts, opts.quietNotes)
+  if (!lead) return null
+  const abs = (href: string) => (/^https?:\/\//.test(href) ? href : `${opts.baseUrl}${href}`)
+
+  const htmlParts: string[] = [emailKicker('Today'), `<p data-fq="fq-p" style="font-size:16px;color:${palette.text};line-height:1.6;margin:0 0 20px;">${escapeHtml(lead)}</p>`]
+  const textParts: string[] = [lead, '']
+  let count = 0
+
+  for (const key of DIGEST_SECTIONS) {
+    const section = model.sections.find((s) => s.key === key)
+    if (!section || section.rows.length === 0) continue
+    const shown = section.rows.slice(0, ROWS_PER_SECTION).map(rowView)
+    const more = section.rows.length - shown.length
+    count += section.rows.length
+    htmlParts.push(
+      `<p data-fq="fq-muted" style="margin:20px 0 8px;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:${palette.textMuted};">${escapeHtml(section.title)}</p>`,
+      ...shown.map(
+        (r) => `
+    <div style="border-left:3px solid ${palette.emailBorderStrong};padding:2px 0 2px 14px;margin:0 0 12px;">
+      <p data-fq="fq-p" style="margin:0 0 2px;font-size:15px;font-weight:700;"><a href="${escapeHtml(abs(r.href))}" style="color:${palette.text};text-decoration:none;">${escapeHtml(r.title)}</a></p>
+      ${r.sub ? `<p data-fq="fq-muted" style="margin:0;font-size:14px;color:${palette.textMuted};line-height:1.5;">${escapeHtml(r.sub)}</p>` : ''}
+    </div>`,
+      ),
+      more > 0 ? `<p data-fq="fq-muted" style="margin:0 0 12px;font-size:13px;color:${palette.textMuted};">And ${more} more on Today.</p>` : '',
+    )
+    textParts.push(section.title.toUpperCase(), ...shown.map((r) => `- ${r.title}${r.sub ? ` (${r.sub})` : ''}`))
+    if (more > 0) textParts.push(`And ${more} more on Today.`)
+    textParts.push('')
+  }
+
+  if (opts.quietNotes) {
+    const line = `${plural(opts.quietNotes, 'note', 'notes')} came in on your projects since yesterday. They are in your Inbox.`
+    htmlParts.push(`<p data-fq="fq-muted" style="margin:16px 0 0;font-size:14px;color:${palette.textMuted};">${escapeHtml(line)}</p>`)
+    textParts.push(line, '')
+  }
+
+  htmlParts.push(emailButton('Open Today', opts.todayUrl))
+  textParts.push(`Open Today: ${opts.todayUrl}`)
+
+  const head = [model.counts.overdue ? `${model.counts.overdue} overdue` : null, model.counts.today ? `${model.counts.today} due today` : null, model.counts.tagged ? plural(model.counts.tagged, 'tag', 'tags') : null].filter(Boolean)
+  const subject = head.length ? `Today: ${head.join(', ')}` : 'Today: what needs you'
+  return { subject, lead, html: htmlParts.filter(Boolean).join('\n'), text: `${textParts.join('\n')}\n`, count }
+}

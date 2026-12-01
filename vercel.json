@@ -16,6 +16,10 @@
       "schedule": "0 13 * * *"
     },
     {
+      "path": "/api/cron/today-digest",
+      "schedule": "0 14 * * *"
+    },
+    {
       "path": "/api/cron/nurture",
       "schedule": "*/15 * * * *"
     },
@@ -90,10 +94,6 @@
     {
       "path": "/api/cron/this-week",
       "schedule": "0 15 * * 4"
-    },
-    {
-      "path": "/api/cron/demo-decay",
-      "schedule": "15 3 * * *"
     },
     {
       "path": "/api/cron/process-queue",

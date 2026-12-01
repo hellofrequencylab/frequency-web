@@ -1,0 +1,18 @@
+{
+  "id": "HYG-258",
+  "title": "Production has a nightly encrypted backup outside Supabase",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": ".github/workflows/db-backup.yml",
+    "ref": "Supabase portability audit, 2026-11-27: every backup of production lives inside the one Supabase account"
+  },
+  "detail": "FOUND 2026-11-27. Supabase's own backups and PITR sit in the same account as the database, so a locked account, billing failure or deleted project loses them too. .github/workflows/db-backup.yml dumps public, auth, storage and supabase_migrations nightly with pg_dump 17, gzips, encrypts to an age public key (the repo is public, so nothing readable touches logs or artifacts) and uploads to an S3-compatible bucket the owners hold (Cloudflare R2 free tier). It refuses a dump under 100 KB. Unarmed until the owner creates the db-backup environment (main only) with its six secrets and sets BACKUP_ENABLED=true; until then each run warns in its summary. Close when one armed run has uploaded and a restore into an empty Postgres 17 has been tried once. The probe passes once docs/RUNBOOKS.md records a line `HYG-258 restore drill passed: YYYY-MM-DD` after the first armed upload has been restored into an empty Postgres 17.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'const fs=require(\"fs\");const w=fs.readFileSync(\".github/workflows/db-backup.yml\",\"utf8\");const r=fs.readFileSync(\"docs/RUNBOOKS.md\",\"utf8\");process.exit(w.includes(\"age -r\")&&/HYG-258 restore drill passed: 20\\d\\d-\\d\\d-\\d\\d/.test(r)?0:1)'"
+  },
+  "wave": "W7"
+}

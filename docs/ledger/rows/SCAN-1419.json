@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1419",
+  "title": "Today and Projects show each teammate's open to-dos and planned hours this week, and flag anyone past a full week",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/work/workload-strip.tsx",
+    "ref": "Projects, Calendar and Team plan Phase 5 (owner 2026-12-01: \"Do the cohesive system overhaul\"): a workload strip on Today and Projects, nobody carries more than their week holds without a warning."
+  },
+  "detail": "FOUND 2026-12-01: to-dos carry an owner (crm_tasks.assignee_profile_id) and an estimate (est_minutes), but no surface added them up per person, so nobody could see who was overloaded. Fix: lib/work/workload-core.ts builds one row per teammate (getSpaceTeam, plus any guest holding a to-do here) with open to-dos, overdue, this week (the same overdue plus next seven days window Today uses, in the Space zone) and planned hours; past 40 hours the row is flagged. components/work/workload-strip.tsx loads itself under Suspense on Today (Everyone) and on Projects. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/team-roles-2026-12-01.mjs SCAN-1419",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

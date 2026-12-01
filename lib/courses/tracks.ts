@@ -65,6 +65,13 @@ export const COURSE_HUB = { path: '/how-to-build-community', label: 'How to buil
 /** The library's name (owner 2026-11-18): Frequency's training library is Creator Lab. */
 export const LIBRARY_NAME = 'Creator Lab'
 
+/** The badge every Creator Lab course wears (owner 2026-12-01: "Creator Lab, with a Core Course badge"). It
+ *  sets Frequency's own training, taught by Frequency members, apart from the community's Journeys. */
+export const CORE_COURSE_LABEL = 'Core Course'
+
+/** Where a member finds the library: the public /courses page, which reads the same for a signed-in member. */
+export const LIBRARY_HREF = '/courses'
+
 /** The minimal shape these rules read, so a test can pass a literal rather than a whole JourneyPlan. */
 export interface CourseCandidate {
   slug: string

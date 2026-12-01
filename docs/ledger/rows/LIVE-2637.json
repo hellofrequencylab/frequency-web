@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2637",
+  "title": "The account menu's Demo content switch and the demo Circle claim are removed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/account-tools.tsx",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the demo content setting from the menu and the entire demo content functionality"
+  },
+  "detail": "ASKED 2026-12-01. Second of the demo removal rows (LIVE-2636 took Demo Studio and the cron).\n\nBEFORE. The avatar menu's account tools carried a Demo content switch (DemoToggle) fed by the fq_hide_demo cookie through the (main) layout. A demo Circle showed a claim card (ClaimCircle, claim-actions.ts with its undo stack, SCAN-626) to signed-in viewers.\n\nFIX. DemoToggle, ClaimCircle and the claim actions are deleted; account tools no longer take demoHidden and render nothing when there is no context to switch and no view-as; the Circle layout drops the card and its practice-library read. Pins rewritten (owner's card, 2026-12-01): HYG-195's account-wiring probe drops its DemoToggle assertion; SCAN-626's probe now pins that the claim stays gone; claim-actions.test.ts is deleted with the action.\n\nNEXT. LIVE-2638 (is_demo reads), LIVE-2639 (cookie, demo_mode, DemoBadge), LIVE-2640 (the SQL).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2637-demo-switch-and-claim-gone.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

@@ -4,11 +4,11 @@
 // lib/calendar/planner/board.ts `buildBoard`, so this page, the calendar's Kanban and its List never
 // disagree about a Plan's stage, health or next date.
 
-import type { buildBoard, buildClientBoard } from './planner/board'
+import type { buildBoard } from './planner/board'
 import type { SpacePlan } from './plans'
 
-/** A column of the event board (Pencil to Cancelled) or of the client board (Setup to Done, SCAN-1405). */
-export type PlansColumn = ReturnType<typeof buildBoard>[number] | ReturnType<typeof buildClientBoard>[number]
+/** A column of the one project board (Pencil to Cancelled). Deals sit on it too (owner 2026-12-01). */
+export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
 const PLANS_VIEWS = ['board', 'list', 'timeline', 'templates'] as const
@@ -72,12 +72,6 @@ export function foldPastPencils(cards: readonly PlansCard[]): { live: PlansCard[
   return { live, passed }
 }
 
-/** The board a chip draws (SCAN-1405): the Clients chip draws the client stages, Setup, Launch,
- *  Running and Done; every other chip draws the event steps. */
-export function boardFor<C>(filter: PlanKindFilter, boards: { event: C; client: C }): C {
-  return filter === 'clients' ? boards.client : boards.event
-}
-
 /** The columns with only the cards whose Plan the chip keeps. `kindById` is each Plan's target kind. */
 export function filterColumns<C extends PlansColumn>(
   columns: readonly C[],
@@ -85,24 +79,6 @@ export function filterColumns<C extends PlansColumn>(
   filter: PlanKindFilter,
 ): C[] {
   return columns.map((col) => ({ ...col, cards: col.cards.filter((c) => matchesPlanKind(kindById[c.id], filter)) }))
-}
-
-/**
- * Take the live client Plans off the event board when they get a board of their own (SCAN-1405).
- * `clientColumns` is that board (empty when it is not drawn, and then nothing moves). A client Plan
- * that was called off stays in the event board's Cancelled column, which is where the client board
- * leaves it.
- */
-export function splitClientCards<C extends PlansColumn, K extends PlansColumn>(
-  columns: readonly C[],
-  clientColumns: readonly K[],
-): { shown: C[]; clients: K[] } {
-  const onClientBoard = new Set(clientColumns.flatMap((c) => c.cards.map((card) => card.id)))
-  if (onClientBoard.size === 0) return { shown: [...columns], clients: [] }
-  return {
-    shown: columns.map((col) => ({ ...col, cards: col.cards.filter((card) => !onClientBoard.has(card.id)) })),
-    clients: [...clientColumns],
-  }
 }
 
 /** The Plans page's own address with a view, a chip and an open Plan, leaving out the defaults so the

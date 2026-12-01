@@ -40,6 +40,7 @@ export type NotificationEvent =
   | 'plan.hold_warning'
   | 'plan.hold_released'
   | 'plan.todo_overdue'
+  | 'today.digest'
   | 'hunt.finished_inapp'
   | 'hunt.finished_email'
   | 'order.shipped'
@@ -104,6 +105,9 @@ export interface NotificationContexts {
   'plan.hold_warning': { title: string; body: string; url: string; tag: string }
   'plan.hold_released': { title: string; body: string; url: string; tag: string }
   'plan.todo_overdue': { title: string; body: string; url: string; tag: string }
+  /** The morning digest (Phase 4, owner ruling 2026-12-01): one push a day with the person's own Today.
+   *  lib/work/today-digest.ts authors the copy; the email half rides the outbox beside it. `lifecycle`. */
+  'today.digest': { title: string; body: string; url: string; tag: string }
   'hunt.finished_inapp': { profileId: string; trailTitle: string }
   'hunt.finished_email': { email: EmailPayload }
   /** The seller marked a buyer's order shipped (LIVE-606, ADR-1575). The caller
@@ -398,6 +402,14 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
   },
   'plan.todo_overdue': {
     event: 'plan.todo_overdue',
+    category: 'lifecycle',
+    channels: ['push'],
+    render: (ctx) => ({
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+    }),
+  },
+  'today.digest': {
+    event: 'today.digest',
     category: 'lifecycle',
     channels: ['push'],
     render: (ctx) => ({

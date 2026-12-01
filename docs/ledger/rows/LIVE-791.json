@@ -1,0 +1,10 @@
+{
+  "id": "LIVE-791",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const r=(p)=>{try{return fs.readFileSync(p,\"utf8\")}catch{return \"\"}};const fail=(m)=>{console.error(m);process.exit(1)};if(!r(\"lib/ai/voice.ts\").includes(\"Who you\\u2019re writing for\")&&!r(\"lib/ai/voice.ts\").includes(\"Who you\"+String.fromCharCode(39)+\"re writing for\"))fail(\"VOICE_PRIMER has no audience block, so no AI prompt knows its reader\");if(/revolution and you say so/i.test(r(\"lib/ai/vera/agent-claude.ts\")))fail(\"Vera system prompt still says this is a revolution\");if(!/withVoice\\(\\s*DRAFT_SYSTEM/.test(r(\"app/(main)/admin/support/actions.ts\")))fail(\"support reply drafts are written without withVoice\")'",
+      "note": "Fails while VOICE_PRIMER lacks the audience block, Vera's prompt says revolution, or the support draft or demo palette prompt skip withVoice. Rewritten 2026-12-01 (LIVE-2636): the owner removed demo content and approved rewriting its pins (decision card, 20:18Z)."
+    }
+  }
+}

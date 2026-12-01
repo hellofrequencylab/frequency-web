@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useTransition, type DragEvent, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { AdminFrameSection } from '@/components/frequency/admin/admin-page-frame'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
@@ -14,14 +14,21 @@ import { Field, Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import { cn } from '@/lib/utils'
-import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTodo } from '@/lib/work/needs-you-core'
-import { assignPlanTodo, setSpaceTaskDone } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
+import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTag, NeedsYouTodo } from '@/lib/work/needs-you-core'
+import { canPlanTodo, planLine, type WeekPlace } from '@/lib/work/today-week-core'
+import { assignPlanTodo, moveSpaceTodo, setSpaceTaskDone } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
 import { addQuickItem } from '@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions'
+import { archiveNotice } from '@/app/(main)/inbox/actions'
+import { TodayWeek, type WeekHands } from './today-week'
 
-// TODAY, the client half (SCAN-1399). Draws the one needs-you model (lib/work/needs-you-core.ts) as
-// compact rows: the decisions first, then the to-dos by when they are due, then the ones nobody has.
-// Every write goes through the calendar's own to-do actions (tick off, claim, quick add), so Today is a
-// view over the same rows and never a second store. A write that fails puts the row back and says so.
+// TODAY, the client half (SCAN-1399; the one inbox, Phase 4 of the unified Projects plan). Draws the one
+// needs-you model (lib/work/needs-you-core.ts) as compact rows, in the plan's order: Overdue, Today,
+// Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up. Every write goes through the
+// existing actions (tick off, claim and quick add are the calendar's to-do actions; Done on a tag is the
+// Inbox's own Done), so Today is a view over the same rows and never a second store. A write that fails
+// puts the row back and says so. Beside the list on a wide screen sits the coming week (today-week.tsx):
+// drag a to-do onto a time to plan it, through the calendar's own moveSpaceTodo. Each row's Plan button
+// does the same with a day and a time, for a phone and the keyboard.
 //
 // Styled by the console kit and semantic tokens only: Space themes never reach a console page.
 
@@ -30,6 +37,16 @@ const DECISION_ICON: Record<NeedsYouDecision['decision'], FqIconName> = {
   'pencil-ending': 'edit',
   'pencil-ended': 'clock',
   publish: 'event',
+  'project-overdue': 'clock',
+  blocked: 'flag',
+  'at-risk': 'flag',
+}
+
+const SECTION_TONE: Partial<Record<NeedsYouModel['sections'][number]['key'], 'warning' | 'primary'>> = {
+  overdue: 'warning',
+  today: 'primary',
+  tagged: 'primary',
+  decide: 'primary',
 }
 
 /** The primary "Add to-do" button with its small composer beneath it. Lives in the page head. */
@@ -147,6 +164,85 @@ function DecisionRow({ row, showSpace }: { row: NeedsYouDecision; showSpace: boo
   )
 }
 
+function TagRow({ row, showSpace, done, busy, onDone }: { row: NeedsYouTag; showSpace: boolean; done: boolean; busy: boolean; onDone: (row: NeedsYouTag) => void }) {
+  return (
+    <li className={cn('flex items-center gap-3 px-4 py-3 transition-opacity motion-reduce:transition-none', done && 'opacity-60')} data-today-row="tag">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary-bg text-primary-strong">
+        <FqIcon name="message" size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={row.href} className="block truncate text-body-sm font-semibold text-text hover:underline">
+          {row.title}
+        </Link>
+        <p className="truncate text-body-sm text-muted">
+          {row.sub}
+          {showSpace ? ` · ${row.space.name}` : null}
+        </p>
+      </div>
+      <span className="hidden shrink-0 text-body-sm tabular-nums text-muted sm:inline">{row.whenLabel}</span>
+      <Button type="button" variant="ghost" size="xs" disabled={busy || done} onClick={() => onDone(row)} aria-label={`Done: tag on ${row.title}`}>
+        Done
+      </Button>
+    </li>
+  )
+}
+
+/** The keyboard and phone path to the Week: pick a day and, if you like, a time. */
+function PlanButton({ row, today, place, busy, onPlan }: { row: NeedsYouTodo; today: string; place: WeekPlace; busy: boolean; onPlan: (row: NeedsYouTodo, day: string | null, startMin: number | null) => void }) {
+  const [open, setOpen] = useState(false)
+  const [day, setDay] = useState(place.due ?? today)
+  const [time, setTime] = useState(place.startMin == null ? '' : `${String(Math.floor(place.startMin / 60)).padStart(2, '0')}:${String(place.startMin % 60).padStart(2, '0')}`)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!day) return
+    const [h, m] = time.split(':').map(Number)
+    setOpen(false)
+    onPlan(row, day, time && Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null)
+  }
+
+  return (
+    <div ref={box} className="relative shrink-0">
+      <Button type="button" variant="ghost" size="xs" disabled={busy} aria-expanded={open} aria-label={`Plan: ${row.title}`} title="Plan a day and time" onClick={() => setOpen((v) => !v)}>
+        <FqIcon name="clock" size={14} />
+      </Button>
+      {open ? (
+        <form onSubmit={submit} className="card absolute right-0 top-full z-20 mt-2 flex w-64 flex-col gap-3 p-4 shadow-pop" data-today-plan>
+          <Field label="Day">
+            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
+          </Field>
+          <Field label="Time" hint="Leave it empty for all day.">
+            <Input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" disabled={!day}>
+              Plan it
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  )
+}
+
 function TodoRow({
   row,
   showSpace,
@@ -157,6 +253,7 @@ function TodoRow({
   onDone,
   onClaim,
   viewer,
+  plan,
 }: {
   row: NeedsYouTodo
   showSpace: boolean
@@ -167,6 +264,8 @@ function TodoRow({
   onDone: (row: NeedsYouTodo, done: boolean) => void
   onClaim: (row: NeedsYouTodo) => void
   viewer: { name: string; avatarUrl: string | null }
+  /** Set when this to-do can be planned on the Week: its place, the drag, and the Plan button's write. */
+  plan?: { today: string; place: WeekPlace; dragProps: Record<string, unknown>; onPlan: (row: NeedsYouTodo, day: string | null, startMin: number | null) => void }
 }) {
   const context = [
     row.parent ? (
@@ -178,7 +277,11 @@ function TodoRow({
     showSpace ? <span key="sp">{row.space.name}</span> : null,
   ].filter(Boolean)
   return (
-    <li className={cn('flex items-center gap-3 px-4 py-3 transition-opacity motion-reduce:transition-none', done && 'opacity-60')} data-today-row="todo">
+    <li
+      {...(plan?.dragProps ?? {})}
+      className={cn('flex items-center gap-3 px-4 py-3 transition-opacity motion-reduce:transition-none', done && 'opacity-60', plan && 'xl:cursor-grab')}
+      data-today-row="todo"
+    >
       {canEdit ? (
         <Checkbox checked={done} disabled={busy} onChange={(e) => onDone(row, e.target.checked)} aria-label={`Done: ${row.title}`} />
       ) : (
@@ -211,6 +314,7 @@ function TodoRow({
           Claim
         </Button>
       ) : null}
+      {plan && !done ? <PlanButton row={row} today={plan.today} place={plan.place} busy={busy} onPlan={plan.onPlan} /> : null}
     </li>
   )
 }
@@ -237,6 +341,11 @@ export function TodayBoard({
   const [done, setDone] = useState<ReadonlySet<string>>(new Set())
   const [claimed, setClaimed] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+  // Where a planned to-do now sits, until the server's answer redraws the page; and the last move's line.
+  const [moves, setMoves] = useState<Readonly<Record<string, WeekPlace>>>({})
+  const [planned, setPlanned] = useState<{ line: string; undo: () => void } | null>(null)
+  const inHand = useRef<NeedsYouTodo | null>(null)
+  const [dragging, setDragging] = useState(false)
 
   const flip = (set: ReadonlySet<string>, id: string, on: boolean) => {
     const next = new Set(set)
@@ -275,6 +384,82 @@ export function TodayBoard({
     })
   }
 
+  // The latest moves, for a write started from an older render (Undo runs after the move it undoes).
+  const movesNow = useRef(moves)
+  useEffect(() => {
+    movesNow.current = moves
+  })
+  const placeOf = (row: NeedsYouTodo): WeekPlace => moves[row.id] ?? { due: row.due, startMin: row.startMin }
+
+  const onPlan = (row: NeedsYouTodo, day: string | null, startMin: number | null) => {
+    const before = movesNow.current[row.id] ?? { due: row.due, startMin: row.startMin }
+    if (before.due === day && before.startMin === startMin) return
+    setError(null)
+    setPlanned(null)
+    setMoves((cur) => ({ ...cur, [row.id]: { due: day, startMin } }))
+    start(async () => {
+      const res = await moveSpaceTodo(row.space.slug, row.id, day, startMin)
+      if (isError(res)) {
+        // Put it back where it was: the grid must never show a move that did not land.
+        setMoves((cur) => ({ ...cur, [row.id]: before }))
+        setError(res.error)
+        return
+      }
+      setPlanned({ line: planLine(day, startMin), undo: () => onPlan(row, before.due, before.startMin) })
+      router.refresh()
+    })
+  }
+
+  const dragProps = (row: NeedsYouTodo): Record<string, unknown> =>
+    canPlanTodo(row, canEdit)
+      ? {
+          draggable: true,
+          onDragStart: (e: DragEvent<HTMLElement>) => {
+            inHand.current = row
+            e.dataTransfer.effectAllowed = 'move'
+            // Some text, because a drag with an empty payload is cancelled on the spot in Firefox.
+            try {
+              e.dataTransfer.setData('text/plain', row.title)
+            } catch {
+              // The to-do in hand is in the ref either way.
+            }
+            // After the browser has taken the drag image: re-rendering mid-start can cancel the drag.
+            setTimeout(() => inHand.current && setDragging(true), 0)
+          },
+          onDragEnd: () => {
+            inHand.current = null
+            setDragging(false)
+          },
+        }
+      : {}
+
+  const hands: WeekHands = {
+    dragProps,
+    dragging,
+    onDrop: (day, startMin) => {
+      const row = inHand.current
+      inHand.current = null
+      setDragging(false)
+      if (row) onPlan(row, day, startMin)
+    },
+  }
+
+  const onTagDone = (row: NeedsYouTag) => {
+    setError(null)
+    setDone((cur) => flip(cur, row.id, true))
+    start(async () => {
+      try {
+        const form = new FormData()
+        form.set('id', row.id)
+        await archiveNotice(form)
+        router.refresh()
+      } catch {
+        setDone((cur) => flip(cur, row.id, false))
+        setError('That tag could not be marked done. Try again.')
+      }
+    })
+  }
+
   const shown = model.sections.filter((s) => s.rows.length > 0)
 
   if (shown.length === 0) {
@@ -282,7 +467,7 @@ export function TodayBoard({
       <EmptyState
         variant="cleared"
         title="You're clear for today."
-        description="Nothing is waiting on you. New to-dos from your Plans and deals land here."
+        description="Nothing is waiting on you. To-dos and tags from your projects land here."
         action={
           emptyAction ? (
             <Button asChild variant="secondary" size="sm">
@@ -294,11 +479,19 @@ export function TodayBoard({
     )
   }
 
-  return (
-    <div className="flex flex-col gap-6" data-today-board>
+  const list = (
+    <div className="flex min-w-0 flex-col gap-6" data-today-board>
       {error ? (
         <p role="alert" className="text-body-sm text-danger">
           {error}
+        </p>
+      ) : null}
+      {planned ? (
+        <p role="status" className="flex items-center gap-2 text-body-sm text-muted">
+          {planned.line}
+          <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={planned.undo}>
+            Undo
+          </Button>
         </p>
       ) : null}
       {shown.map((section) => (
@@ -307,7 +500,7 @@ export function TodayBoard({
           title={
             <span className="inline-flex items-center gap-2">
               {section.title}
-              <Badge size="sm" tone={section.key === 'overdue' ? 'warning' : section.key === 'decide' ? 'primary' : 'neutral'}>
+              <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
                 {section.rows.length}
               </Badge>
             </span>
@@ -317,6 +510,8 @@ export function TodayBoard({
             {section.rows.map((row) =>
               row.kind === 'decision' ? (
                 <DecisionRow key={row.id} row={row} showSpace={showSpace} />
+              ) : row.kind === 'tag' ? (
+                <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
               ) : (
                 <TodoRow
                   key={row.id}
@@ -329,12 +524,24 @@ export function TodayBoard({
                   onDone={onDone}
                   onClaim={onClaim}
                   viewer={viewer}
+                  plan={canPlanTodo(row, canEdit) && model.today ? { today: model.today, place: placeOf(row), dragProps: dragProps(row), onPlan } : undefined}
                 />
               ),
             )}
           </ul>
         </AdminFrameSection>
       ))}
+    </div>
+  )
+
+  if (!model.today) return list
+  // Wide screens: the list and the week side by side, the week held in view while the list scrolls.
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:items-start">
+      {list}
+      <aside className="hidden xl:sticky xl:top-4 xl:block">
+        <TodayWeek model={model} moves={moves} done={done} hands={hands} />
+      </aside>
     </div>
   )
 }

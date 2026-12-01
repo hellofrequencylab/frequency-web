@@ -1,7 +1,7 @@
 // Starter Circles — the Remix lifecycle: adopt a blueprint into a private draft,
 // then publish it as a completely original live Circle. Server-only (admin
 // client; the action layer enforces authz). Mirrors the create + claim flows
-// (app/(main)/admin/actions.ts createCircle, circles/[slug]/claim-actions.ts).
+// (app/(main)/admin/actions.ts createCircle).
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { slugify } from '@/lib/utils'

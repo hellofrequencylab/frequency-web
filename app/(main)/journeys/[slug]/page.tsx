@@ -7,7 +7,7 @@ import { ShareImageProvider } from '@/modules/qr'
 import { QrShareDropdown } from '@/modules/qr'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getJourneyCapabilities } from '@/lib/core/load-capabilities'
-import { getJourneyView, getPlan, getPlanAuthor, listJourneyCoHostSpaces, getCompletedLessonIds, listPublicJourneys } from '@/lib/journey-plans'
+import { getJourneyView, getPlan, getPlanAuthor, listJourneyCoHostSpaces, getCompletedLessonIds, listPublicJourneys, getPlanRemixMode, getRemixCredit, countPublicRemixes } from '@/lib/journey-plans'
 import { listJourneyGuides } from '@/lib/journeys/guides'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { cadenceUnit } from '@/lib/journeys/schedule'
@@ -217,9 +217,14 @@ export default async function JourneyPlanPage({
   // into JourneyBody's cover (LIVE-2365). Only none/shadow/fade and a strict hex color are honored.
   const completed = docked && profileId ? [...(await getCompletedLessonIds(profileId, plan.id))] : []
   const tree = buildJourneyTree(itemsToBlocks(items), completed)
-  const [publicJourneys, friends] = await Promise.all([
+  // OPEN SOURCE REMIXING (owner 2026-12-01): the Remix button shows only when this Journey is open to
+  // remix (lib/journeys/remix-policy.ts), and a remix carries a credit line back to its original.
+  const [publicJourneys, friends, remixMode, remixCredit, remixCount] = await Promise.all([
     listPublicJourneys(),
     profileId ? listFriendsOnJourney(profileId, plan.id) : Promise.resolve([]),
+    plan.visibility === 'public' && profileId ? getPlanRemixMode(plan) : Promise.resolve('off' as const),
+    getRemixCredit(plan.fork_of),
+    plan.visibility === 'public' ? countPublicRemixes(plan.id) : Promise.resolve(0),
   ])
   const more = publicJourneys
     .filter((j) => j.id !== plan.id)
@@ -249,7 +254,7 @@ export default async function JourneyPlanPage({
     </>
   )
   const credits =
-    host || author || coHosts.length > 0 ? (
+    host || author || coHosts.length > 0 || remixCredit || remixCount > 0 ? (
       <span className="stack mc-gap-6">
         {host ? (
           <Link className="t2" href={`/spaces/${host.slug}`}>
@@ -278,6 +283,27 @@ export default async function JourneyPlanPage({
             Co-hosted with {s.name}
           </Link>
         ))}
+        {remixCredit && (
+          <span className="t2">
+            {remixCredit.source ? (
+              <>
+                Remixed from <Link href={`/journeys/${remixCredit.source.slug}`}>{remixCredit.source.title}</Link>
+                {remixCredit.source.author && (
+                  <>
+                    {' '}by <Link href={`/people/${remixCredit.source.author.handle}`}>{remixCredit.source.author.displayName}</Link>
+                  </>
+                )}
+              </>
+            ) : (
+              'A remix of another Journey'
+            )}
+          </span>
+        )}
+        {remixCount > 0 && (
+          <span className="t2">
+            Remixed {remixCount} {remixCount === 1 ? 'time' : 'times'} by the community
+          </span>
+        )}
       </span>
     ) : null
   return (
@@ -313,7 +339,7 @@ export default async function JourneyPlanPage({
                 isAuthor={isAuthor}
                 progress={null}
                 enrollAction={adoptPlanAction}
-                forkAction={forkPlanAction}
+                forkAction={remixMode !== 'off' && !isAuthor ? forkPlanAction : undefined}
                 offer={offer}
                 buyControl={buyControl}
                 tierGate={tierGate}

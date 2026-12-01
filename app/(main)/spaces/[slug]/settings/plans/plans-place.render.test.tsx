@@ -18,6 +18,11 @@ vi.mock('../calendar/plan-actions', () => ({
   saveSpacePlan: vi.fn(async () => ({ data: { id: 'new' } })),
   savePlaybook: vi.fn(async () => ({ data: undefined })),
   startPlanFromPlaybook: vi.fn(async () => ({ data: { id: 'from-book' } })),
+  moveProjectStage: vi.fn(async () => ({ data: undefined })),
+  archiveSpacePlan: vi.fn(async () => ({ data: undefined })),
+}))
+vi.mock('../calendar/project-deal-actions', () => ({
+  setProjectOwner: vi.fn(async () => ({ data: undefined })),
 }))
 vi.mock('../calendar/plan-drawer', () => ({
   PlanDrawer: ({ plan, open }: { plan: SpacePlan | null; open: boolean }) =>
@@ -121,9 +126,45 @@ describe('the Plans page', () => {
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())
+    // A tap shows the card's quick panel; only Edit opens the drawer (owner 2026-12-01).
+    expect(pushState).not.toHaveBeenCalled()
+    const edit = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Edit')!
+    act(() => edit.click())
     expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?plan=retreat')
     nav.search = 'plan=retreat'
     draw()
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
+  })
+
+  it('a card tap shows Move to, Owner, Edit and Archive in place, and Move to saves', async () => {
+    const actions = await import('../calendar/plan-actions')
+    draw()
+    const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
+    act(() => card.click())
+    expect(card.getAttribute('aria-expanded')).toBe('true')
+    const panel = host.querySelector('[data-plan-card-quick]')!
+    expect(panel.textContent).toContain('Move to')
+    expect(panel.textContent).toContain('Owner')
+    expect(panel.textContent).toContain('Archive')
+    const select = panel.querySelector('select')!
+    await act(async () => {
+      select.value = 'production'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(actions.moveProjectStage).toHaveBeenCalledWith('meld', 'retreat', 'production')
+    expect(nav.refresh).toHaveBeenCalled()
+  })
+
+  it('closing never hands Next its own history state back, so the drawer really closes', () => {
+    // Next marks its own entries `__NA`; a replaceState carrying that mark updates the address bar but
+    // not useSearchParams, which left the drawer open after Close or Archive (owner 2026-12-01).
+    window.history.replaceState({ __NA: true }, '', window.location.href)
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    nav.search = 'kind=all'
+    draw()
+    const chip = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Events')!
+    act(() => chip.click())
+    expect(replaceState).toHaveBeenCalled()
+    for (const [state] of replaceState.mock.calls) expect((state as { __NA?: boolean } | null)?.__NA).toBeUndefined()
   })
 })

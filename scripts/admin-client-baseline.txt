@@ -483,9 +483,6 @@ app/(main)/admin/crew-tasks/page.tsx
 app/(main)/admin/crm/actions.ts
 app/(main)/admin/crm/conversations/actions.ts
 app/(main)/admin/crm/member-summaries.ts
-app/(main)/admin/demo/actions.ts
-app/(main)/admin/demo/page.tsx
-app/(main)/admin/demo/studio/actions.ts
 app/(main)/admin/dispatches/page.tsx
 app/(main)/admin/email-studio/actions.ts
 app/(main)/admin/events/[id]/page.tsx
@@ -556,7 +553,6 @@ app/(main)/channels/page.tsx
 app/(main)/checkin-actions.ts
 app/(main)/circles/[slug]/(circle)/members/actions.ts
 app/(main)/circles/[slug]/(circle)/tab-facts.ts
-app/(main)/circles/[slug]/claim-actions.ts
 app/(main)/circles/[slug]/edit/page.tsx
 app/(main)/circles/[slug]/manage/events-actions.ts
 app/(main)/circles/[slug]/manage/events-section.tsx
@@ -748,7 +744,6 @@ components/people/directory-facets.tsx
 components/people/people-suggestions.tsx
 components/presence/actions.ts
 components/push/actions.ts
-components/sidebar/demo-notice.tsx
 components/sidebar/rail-panels.tsx
 components/sidebar/right-sidebar.tsx
 components/sites/editor/editor-page.tsx
@@ -1014,9 +1009,6 @@ lib/crm/tasks.ts
 lib/crm/upgrade-signal.ts
 lib/crm/welcome-io.ts
 lib/dashboard/scores.ts
-lib/demo/decay.ts
-lib/demo/engine.ts
-lib/demo/generate.ts
 lib/devices/badges.ts
 lib/devices/relay-store.ts
 lib/devices/space-tags.ts
@@ -1400,6 +1392,7 @@ lib/vera-dispatch.ts
 lib/verification/attendance.ts
 lib/walkthroughs.ts
 lib/walkthroughs/progress.ts
+lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts

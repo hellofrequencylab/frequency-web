@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1428",
+  "title": "The project drawer's Close and Archive close it, and a tap on a board card shows Move to, Owner, Archive and Edit in place",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-01 12:51 PM on the Projects page: icon, quick card panel with an Edit button, unable to archive or close the window. ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: Close and Archive in the project drawer left it open. The page's address writer passed window.history.state back to replaceState; Next marks its own entries __NA and skips syncing useSearchParams for them, so the URL lost ?plan= but the page still read it. Archive also closed twice (onArchived and onClose). Fix: replaceState carries only our fqPlan marker; onArchived only refreshes. A tap on a board card now opens a quick panel (Move to, Owner, Archive, Done) and Edit opens the drawer; moveProjectStage moves a deal through its own stages and every other project through the board's. The Projects menu item gets a board glyph (projects, in the hand-kept sprite).\n\nClose closes, and a card can be moved without opening it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1428",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

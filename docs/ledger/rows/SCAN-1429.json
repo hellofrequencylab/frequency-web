@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1429",
+  "title": "To-dos on an archived project drop off Today and the morning digest",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/work/needs-you-core.ts",
+    "ref": "Live check of Today 2026-12-01 (owner card \"Browser 1 (3c44b54d)\"), follow-up to SCAN-1414."
+  },
+  "detail": "FOUND 2026-12-01: on the Frequency Space's Today, an archived copy of the Awesome Possum project left its open to-dos behind, so each one showed twice: once under the live project and once with no project name. The loader reads only live projects, but the to-dos were read without that filter. Fix: the one needs-you model skips an open to-do whose project this Space does not hold, unless it was shared in from another Space's project. Today and the morning digest read the same model, so both drop them.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/today-inbox-2026-12-01.mjs SCAN-1429",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

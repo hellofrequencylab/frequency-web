@@ -1,10 +1,12 @@
 import { canCreate } from '@/lib/core/load-capabilities'
 import { resolvePageContent, pageContentMetadata } from '@/lib/page-content'
 import { getMyProfileId } from '@/lib/auth'
-import { getMyPlans, listPublicPlans } from '@/lib/journey-plans'
+import { getLibraryRanking, getMyPlans, listPublicPlans } from '@/lib/journey-plans'
 import { getMemberJourneyProgress } from '@/lib/journeys/progress'
 import { JourneysIndexBody } from '@/components/frequency/members/journey/journeys-index-body'
 import { visibleModuleOrder } from '@/components/frequency/members/shared/module-order'
+import { houseSpaceId } from '@/lib/courses/library'
+import { isCourse } from '@/lib/courses/tracks'
 
 // The Journeys browse + build page. Module-driven (ADR-270/294): the page resolves its
 // operator-editable header (ADR-180) and composes the IndexTemplate chrome, then renders
@@ -40,12 +42,18 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
   // Any signed-in member may build (FIRST ONE FREE, ADR-920); signed-out gets a sign-in door.
   const canBuildJourney = await canCreate('journey.create')
   const profileId = await getMyProfileId()
-  const [order, progress, mine, library] = await Promise.all([
+  const [order, progress, mine, library, hq] = await Promise.all([
     visibleModuleOrder('/journeys'),
     profileId ? getMemberJourneyProgress(profileId, { activeOnly: false }) : Promise.resolve([]),
     profileId ? getMyPlans(profileId) : Promise.resolve(null),
     listPublicPlans(),
+    houseSpaceId(),
   ])
+  // Creator Lab's Core Courses ride their own shelf, so they leave the community library (owner 2026-12-01).
+  const core = (p: (typeof library)[number]) => isCourse({ ...p, category: p.category ?? null }, hq)
+  // The open library, best first (owner 2026-12-01): Journeys people remix, finish and start rise, and
+  // the creators behind them lead the row (lib/journeys/creator-rank.ts).
+  const ranking = await getLibraryRanking(library.filter((p) => !core(p)))
   return (
     <JourneysIndexBody
       title={title}
@@ -56,7 +64,9 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
       order={order}
       progress={progress}
       mine={mine}
-      library={library.filter((p) => p.author_id !== profileId)}
+      courses={library.filter(core)}
+      library={ranking.plans.filter((p) => p.author_id !== profileId)}
+      topCreators={ranking.creators}
       query={query}
     />
   )

@@ -11,8 +11,7 @@ import {
   planPublishLag,
   planStageLabel,
 } from './plans'
-import { boardFor, splitClientCards } from './plans-place'
-import { buildBoard, buildClientBoard } from './planner/board'
+import { buildBoard } from './planner/board'
 import { adaptCalendar } from './planner/adapters'
 import { needsYou } from './planner/needs-you'
 import type { PlannerData, PlannerPlan } from './planner/types'
@@ -97,35 +96,21 @@ const plan = (o: Partial<PlannerPlan> & { id: string }): PlannerPlan => ({
 })
 const data = (plans: PlannerPlan[]): PlannerData => ({ items: [], tasks: [], plans })
 
-describe('the client board', () => {
+// Owner 2026-12-01, "One board for everything": deals sit on the one project board, in the column
+// their own stage matches, and carry that stage on the card.
+describe('deals on the one board', () => {
   const d = data([
     plan({ id: 'gala', stage: 'production' }),
-    plan({ id: 'possum', target: 'Client', targetKind: 'client', clientStage: 'client_launch' }),
-    plan({ id: 'otter', target: 'Client', targetKind: 'client' }),
-    plan({ id: 'gone', target: 'Client', targetKind: 'client', clientStage: 'client_running', stage: 'cancelled' }),
+    plan({ id: 'possum', stage: 'production', target: 'Deal', targetKind: 'client', clientStage: 'client_launch' }),
+    plan({ id: 'otter', target: 'Deal', targetKind: 'client' }),
+    plan({ id: 'gone', target: 'Deal', targetKind: 'client', clientStage: 'client_running', stage: 'cancelled' }),
   ])
 
-  it('draws four client columns holding only the live client Plans', () => {
-    const cols = buildClientBoard(d, today, 's')
-    expect(cols.map((c) => c.label)).toEqual(['Setup', 'Launch', 'Running', 'Done'])
-    expect(cols.map((c) => c.cards.map((x) => x.id))).toEqual([['otter'], ['possum'], [], []])
-    expect(cols[1].cards[0].clientStage).toBe('client_launch')
-  })
-
-  it('takes the live client Plans off the event board when they have their own', () => {
-    const { shown, clients } = splitClientCards(buildBoard(d, today, 's'), buildClientBoard(d, today, 's'))
-    const ids = shown.flatMap((c) => c.cards.map((x) => x.id))
-    expect(ids).toContain('gala')
-    expect(ids).toContain('gone')
-    expect(ids).not.toContain('possum')
-    expect(clients).toHaveLength(4)
-    expect(splitClientCards(buildBoard(d, today, 's'), []).shown.flatMap((c) => c.cards)).toHaveLength(4)
-  })
-
-  it('draws the client board under the Clients chip only', () => {
-    expect(boardFor('clients', { event: 'e', client: 'c' })).toBe('c')
-    expect(boardFor('all', { event: 'e', client: 'c' })).toBe('e')
-    expect(boardFor('events', { event: 'e', client: 'c' })).toBe('e')
+  it('puts every project, deals included, on the same columns', () => {
+    const cols = buildBoard(d, today, 's')
+    const where = Object.fromEntries(cols.flatMap((c) => c.cards.map((x) => [x.id, c.key])))
+    expect(where).toEqual({ gala: 'production', possum: 'production', otter: 'planning', gone: 'cancelled' })
+    expect(cols.flatMap((c) => c.cards).find((x) => x.id === 'possum')?.clientStage).toBe('client_launch')
   })
 })
 
@@ -142,11 +127,11 @@ describe('needs you', () => {
 })
 
 describe('the planner adapter', () => {
-  it('never moves a client Plan onto an event step, and carries its client stage', () => {
+  it('puts a client Plan in the column its own stage matches, and carries its client stage', () => {
     const client = mapPlanRow(row({ stage: 'client_running' }))
     const archived = mapPlanRow(row({ id: 'p2', archived_at: '2026-11-29T00:00:00Z' }))
     const { plans } = adaptCalendar({ ownSpaceId: 's', events: [], plans: [client, archived], todos: [] })
-    expect(plans[0]).toMatchObject({ stage: 'planning', targetKind: 'client', clientStage: 'client_running' })
+    expect(plans[0]).toMatchObject({ stage: 'production', targetKind: 'client', clientStage: 'client_running' })
     expect(plans[1].stage).toBe('cancelled')
   })
 })

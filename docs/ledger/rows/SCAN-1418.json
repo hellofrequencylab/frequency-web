@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1418",
+  "title": "Accepting a team invite never lowers anyone's role, and the role picker says what each role does",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/invites.ts",
+    "ref": "Owner 2026-12-01 (decision card, Projects, Calendar and Team plan Phase 5): new teammates join as Editor, whoever invites them can raise the role, current Admins keep theirs."
+  },
+  "detail": "FOUND 2026-12-01: invites already default to Editor (normalizeInviteRole, both pickers start at Editor), but acceptInvite upserted space_members at the invite's role, so an Admin who opened an Editor invite to the same Space was quietly demoted. Production: 50 of 51 active team rows are Admin across 42 Spaces, nearly all owners. Fix: acceptedInviteRole keeps the higher of the current active role and the invite's, so an invite only ever raises. The invite pickers now say in one line what the picked role can do (Member, Editor, Moderator, Admin), matching the real gates in lib/spaces/entitlements.ts and the function defaults. No SQL, nobody's stored role changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/team-roles-2026-12-01.mjs SCAN-1418",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
