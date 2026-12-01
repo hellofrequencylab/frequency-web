@@ -3,7 +3,8 @@
 // (owner 2026-12-01: "Creator Lab, with a Core Course badge").
 //   1. The member menu has its own Creator Lab door to /courses (a Community card and a rail-foot row).
 //   2. The Journeys index draws the Core Courses on their own shelf and takes them out of the community library.
-//   3. Every course card, on /journeys and on /courses, wears the Core Course badge.
+//   3. Every course card, on /journeys and on /courses, wears the Core Course badge, and the lesson page says
+//      "Creator Lab · Core Course".
 import { readFileSync } from 'node:fs'
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const fails = []
@@ -17,6 +18,7 @@ if (!/courses=\{library\.filter\(core\)\}/.test(page) || !/!core\(p\)/.test(page
 const body = read('components/frequency/members/journey/journeys-index-body.tsx')
 if (!/\{CORE_COURSE_LABEL\}/.test(body) || !/Core Courses/.test(body)) fails.push('the Journeys index has no badged Core Courses shelf')
 if (!/tags=\{\[CORE_COURSE_LABEL/.test(read('components/frequency/site/pages/courses/courses.tsx'))) fails.push('/courses cards carry no Core Course badge')
+if (!read('app/(main)/journeys/[slug]/learn/page.tsx').includes("'Creator Lab · Core Course'")) fails.push('the lesson page does not name a Frequency course a Core Course')
 if (fails.length) {
   console.error(`JRN-029 failing:\n- ${fails.join('\n- ')}`)
   process.exit(1)
