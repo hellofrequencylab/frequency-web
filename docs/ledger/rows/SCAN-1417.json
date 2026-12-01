@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1417",
+  "title": "One morning digest: each teammate gets their own Today by email and push, behind a switch",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/work/today-digest.ts",
+    "ref": "Owner 2026-12-01 (\"Do the cohesive system overhaul\"), Phase 4 of the unified Projects, Calendar and Team plan (https://claude.ai/artifact/AXYDFLGcDdcFp7jjoxbAWB). Notices card 2026-12-01 19:48Z: tags and hand-overs at once, everything else rolls into one morning digest."
+  },
+  "detail": "FOUND 2026-12-01: there was no morning digest. A quiet project note pushed on its own or not at all, the overdue to-do push came per Space, and nothing told a teammate in the morning what Today holds. Fix: a daily cron (today-digest, 14:00 UTC) sends each teammate of an active Space their own Today (Mine) by email and push: overdue, due today, tags, waiting on others, to decide, and how many quiet project notes came in since yesterday. It reads the one needs-you model, goes through the send gate and outbox, is logged once a day as today_digest (outside the member cap like the owner brief), and sends nothing when nothing needs the person. Behind TODAY_DIGEST_ENABLED (docs/RUNBOOKS.md Morning digest); while on, the calendar-holds overdue push stands down so there is one morning note.\n\nA daily digest of each person's Today ships behind a switch, and the separate overdue push stands down while it is on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/today-inbox-2026-12-01.mjs SCAN-1417",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

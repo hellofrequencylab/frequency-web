@@ -30,6 +30,23 @@ const PROBES = {
     if (!/<TagRow\b/.test(board) || !/archiveNotice\(/.test(board)) f.push('a tag on Today cannot be read or marked done')
     return f
   },
+  // One morning digest: a daily cron sends each teammate their own Today (email and push) behind a switch,
+  // built from the one needs-you model, and the separate overdue push stands down while it is on.
+  'SCAN-1417': () => {
+    const f = []
+    const crons = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8')).crons ?? []
+    if (!crons.some((c) => c.path === '/api/cron/today-digest')) f.push('no daily today-digest cron in vercel.json')
+    const route = code('app/api/cron/today-digest/route.ts')
+    if (!/todayDigestEnabled\(\)/.test(route) || !/runTodayDigests\(/.test(route)) f.push('the cron does not run the digest behind its switch')
+    const send = code('lib/work/today-digest.ts')
+    if (!/buildNeedsYou\(/.test(send)) f.push('the digest does not read the one needs-you model')
+    if (!/routeNotification\('today\.digest'/.test(send) || !/enqueueEmail\(/.test(send)) f.push('the digest sends no push or no email')
+    if (!/resolveSendGate\(/.test(send) || !/kind: 'today_digest'/.test(send)) f.push('the digest skips the send gate or the once-a-day log')
+    if (!/envFlag\('TODAY_DIGEST_ENABLED'\)\) await nudgeOverdue/.test(code('lib/calendar/hold-lapse.ts'))) f.push('the overdue push still fires beside the digest')
+    if (!/^TODAY_DIGEST_ENABLED=$/m.test(has('.env.example') ? readFileSync(new URL('.env.example', root), 'utf8') : '')) f.push('.env.example does not list TODAY_DIGEST_ENABLED')
+    if (!/## Morning digest/.test(code('docs/RUNBOOKS.md'))) f.push('docs/RUNBOOKS.md has no Morning digest gate')
+    return f
+  },
 }
 
 const id = process.argv[2]
