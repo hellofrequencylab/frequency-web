@@ -7982,6 +7982,13 @@
           "headMode": "100644"
         },
         {
+          "file": "supabase/migrations/20270346710000_space_plan_members.sql",
+          "status": "added",
+          "sha256": "ea66edafaf966af04f01618c7baa25d3af85878ed387ab023cd2ef6a8d8896f0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
           "file": "supabase/tests/space_plan_members.test.sql",
           "status": "added",
           "sha256": "7670e438017ec4cdc4fae20bfbb4c2dfee4a118f5611a804c8ced565f0ef97dd",
