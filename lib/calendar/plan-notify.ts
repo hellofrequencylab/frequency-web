@@ -13,7 +13,11 @@ import {
   calendarSettingsPath,
   planAssignCopy,
   planCommentCopy,
+  planDrawerPath,
+  planMemberCopy,
   planMentionCopy,
+  planNotesMentionCopy,
+  planOwnerCopy,
   planShareCopy,
   recipientsWithoutActor,
   type PlanShareMoment,
@@ -67,6 +71,24 @@ type PlanMomentInput =
       assigneeProfileId: string
       todoTitle: string
     }
+  | {
+      /** Someone was put on the project as a collaborator (SCAN-1416). */
+      event: 'plan.member'
+      planId: string
+      planTitle: string
+      hostSpaceId: string
+      actorProfileId: string
+      memberProfileId: string
+    }
+  | {
+      /** Someone was made the project's owner (SCAN-1416). */
+      event: 'plan.owner'
+      planId: string
+      planTitle: string
+      hostSpaceId: string
+      actorProfileId: string
+      ownerProfileId: string
+    }
 
 interface PlanMomentResult {
   recipients: number
@@ -84,6 +106,10 @@ export async function notifyPlanMoment(input: PlanMomentInput): Promise<PlanMome
         return await notifyComment(input, out)
       case 'plan.assign':
         return await notifyAssign(input, out)
+      case 'plan.member':
+        return await notifyPutOn(input, input.memberProfileId, 'member', out)
+      case 'plan.owner':
+        return await notifyPutOn(input, input.ownerProfileId, 'owner', out)
     }
   } catch (err) {
     log.warn('calendar.plan_notify.failed', { event: input.event, plan_id: input.planId, error: err instanceof Error ? err.message : String(err) })
@@ -142,14 +168,11 @@ async function notifyComment(input: Extract<PlanMomentInput, { event: 'plan.comm
     for (const profileId of editors) {
       if (sent.has(profileId)) continue
       sent.add(profileId)
-      const routed = await routeNotification(
-        'plan.comment',
-        { profileId, subject: { subjectType: 'space', subjectId: space.id } },
-        { ...copy, url: calendarSettingsPath(space.slug), tag },
-      )
+      // NOT AT ONCE (owner 2026-12-01, SCAN-1416): a comment that neither tags you nor sits on your
+      // to-do is news, not a call on you. It writes the bell and Inbox row only, and the morning
+      // digest gathers it; a tag and a hand-over still buzz at once.
       await routeNotification('plan.bell', { profileId, subject: { subjectType: 'space', subjectId: space.id } }, bell)
       out.recipients += 1
-      out.enqueued += routed.enqueuedCount
     }
   }
   // A note under a to-do reaches the person it was handed to, whichever side they sit on.
@@ -159,7 +182,7 @@ async function notifyComment(input: Extract<PlanMomentInput, { event: 'plan.comm
       const routed = await routeNotification(
         'plan.comment',
         { profileId: todo.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } },
-        { ...copy, url: calendarSettingsPath(home.slug), tag },
+        { ...copy, url: planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId), tag },
       )
       await routeNotification('plan.bell', { profileId: todo.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } }, bell)
       out.recipients += 1
@@ -180,13 +203,49 @@ async function notifyAssign(input: Extract<PlanMomentInput, { event: 'plan.assig
   const routed = await routeNotification(
     'plan.assign',
     { profileId: input.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } },
-    { ...copy, url: calendarSettingsPath(home.slug), tag: `plan-assign:${input.planId}` },
+    { ...copy, url: planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId), tag: `plan-assign:${input.planId}` },
   )
   // The bell and Inbox row (LIVE-2526): a hand-over is Priority there.
   await routeNotification(
     'plan.bell',
     { profileId: input.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } },
     { kind: 'plan_assign', planId: input.planId, actorId: input.actorProfileId, body: `handed you "${input.todoTitle}" on "${input.planTitle}"` },
+  )
+  out.recipients = 1
+  out.enqueued = routed.enqueuedCount
+  return out
+}
+
+/**
+ * PUT ON A PROJECT (SCAN-1416): added as a collaborator, or made its owner. One push and one Priority
+ * bell row to that person, on the team they work the project from. Nobody is told about their own act,
+ * and someone on neither team is told nothing, so a notice never tells a stranger a project exists.
+ * Being taken off, or losing the owner seat, is silent: it asks nothing of the person.
+ */
+async function notifyPutOn(
+  input: { planId: string; planTitle: string; hostSpaceId: string; actorProfileId: string },
+  profileId: string,
+  as: 'member' | 'owner',
+  out: PlanMomentResult,
+): Promise<PlanMomentResult> {
+  if (profileId === input.actorProfileId) return out
+  const shares = await listPlanShareRows(input.planId)
+  const guestIds = shares.filter((s) => s.status === 'accepted').map((s) => s.guest_space_id)
+  const home = await teamOf(profileId, [input.hostSpaceId, ...guestIds])
+  if (!home) return out
+  const actor = await recipientFor(input.actorProfileId)
+  const name = actor?.name ?? 'Someone on the team'
+  const copy = as === 'owner' ? planOwnerCopy(name, input.planTitle) : planMemberCopy(name, input.planTitle)
+  const subject = { subjectType: 'space' as const, subjectId: home.id }
+  const routed = await routeNotification(
+    'plan.assign',
+    { profileId, subject },
+    { ...copy, url: planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId), tag: `plan-${as}:${input.planId}` },
+  )
+  await routeNotification(
+    'plan.bell',
+    { profileId, subject },
+    { kind: 'plan_assign', planId: input.planId, actorId: input.actorProfileId, body: as === 'owner' ? `made you the owner of "${input.planTitle}"` : `added you to "${input.planTitle}"` },
   )
   out.recipients = 1
   out.enqueued = routed.enqueuedCount
@@ -229,22 +288,28 @@ export async function notifyPlanMentions(input: {
   taskId: string | null
   body: string
   targets: ReadonlyMap<string, { id: string; slug: string }>
+  /** The Space that runs the project, so each link opens the drawer where that person works it. */
+  hostSpaceId?: string
+  /** The tag sits in the project's own notes, not in a comment (SCAN-1416). */
+  inNotes?: boolean
 }): Promise<string[]> {
   const told: string[] = []
   if (input.targets.size === 0) return told
   try {
     const author = await recipientFor(input.actorProfileId)
     const todo = input.taskId ? await getTaskInPlans(input.taskId, [input.planId]) : null
-    const copy = planMentionCopy(author?.name ?? 'Someone on the Plan', input.planTitle, todo?.title ?? null, input.body)
+    const copy = input.inNotes
+      ? planNotesMentionCopy(author?.name ?? 'Someone on the team', input.planTitle, input.body)
+      : planMentionCopy(author?.name ?? 'Someone on the Plan', input.planTitle, todo?.title ?? null, input.body)
     for (const [profileId, home] of input.targets) {
-      const path = `${calendarSettingsPath(home.slug)}?plan=${input.planId}`
+      const path = planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId)
       await routeLadder(
         'item.mention',
         { profileId, subject: { subjectType: 'space', subjectId: home.id } },
         {
           ...copy,
           url: path,
-          tag: `plan-mention:${input.planId}:${input.taskId ?? 'plan'}`,
+          tag: `plan-mention:${input.planId}:${input.inNotes ? 'notes' : (input.taskId ?? 'plan')}`,
           actorId: input.actorProfileId,
           referenceType: 'plan',
           referenceId: input.planId,
@@ -266,12 +331,12 @@ export async function notifyPlanMentions(input: {
  */
 export async function planHrefForViewer(planId: string, profileId: string | null): Promise<string | null> {
   const home = await planTeamForViewer(planId, profileId)
-  return home ? `${calendarSettingsPath(home.slug)}?plan=${planId}` : null
+  return home ? planDrawerPath(home.slug, planId, home.runsIt) : null
 }
 
 /** The team this person works a Plan from: the host Space first, then an accepted guest. Null when
  *  they are on neither. Also the side a reply by email is written from (EMAIL-090). */
-export async function planTeamForViewer(planId: string, profileId: string | null): Promise<{ id: string; slug: string } | null> {
+export async function planTeamForViewer(planId: string, profileId: string | null): Promise<{ id: string; slug: string; runsIt: boolean } | null> {
   if (!profileId) return null
   try {
     const admin = createAdminClient()
@@ -280,7 +345,8 @@ export async function planTeamForViewer(planId: string, profileId: string | null
     if (!hostSpaceId) return null
     const { data: shares } = await admin.from('space_plan_shares').select('guest_space_id, status').eq('plan_id', planId)
     const guests = ((shares ?? []) as { guest_space_id: string; status: string }[]).filter((s) => s.status === 'accepted').map((s) => s.guest_space_id)
-    return await teamOf(profileId, [hostSpaceId, ...guests])
+    const home = await teamOf(profileId, [hostSpaceId, ...guests])
+    return home ? { ...home, runsIt: home.id === hostSpaceId } : null
   } catch (err) {
     log.warn('calendar.plan_notify.plan_href_failed', { plan_id: planId, error: err instanceof Error ? err.message : String(err) })
     return null
