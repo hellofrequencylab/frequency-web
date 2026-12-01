@@ -20,7 +20,8 @@ import { loadNeedsYou, type NeedsYouWho } from '@/lib/work/needs-you'
 // to-do actions. Rows open the Plan drawer or the deal, where the rest of the work lives.
 //
 // Gated exactly like its sibling, the Calendar console: a manager, or staff previewing (read only), and
-// the `events` function, because every to-do action here is gated on it too.
+// the `events` function, because every to-do action here is gated on it too. The console's whole width,
+// because on a wide screen the coming week sits beside the list (components/work/today-week.tsx).
 
 export const metadata = { title: 'Today' }
 
@@ -82,6 +83,7 @@ export default async function SpaceTodayPage({
       eyebrow={brandName}
       title="Today"
       description={model.summary || "You're clear for today."}
+      consoleMeasure="full"
       actions={canEdit ? <AddTodoButton spaces={model.spaces} /> : undefined}
     >
       <div className="flex flex-col gap-6">
