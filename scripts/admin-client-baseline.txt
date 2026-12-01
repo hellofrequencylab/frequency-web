@@ -1,468 +1,468 @@
-#
-#
-#
-#
-#
-#
-#
-#
-#
-#
-#
-#                                     CALLER through getSpaceCapabilities before it answers
-#                                     all: the caller is Stripe, and it must write an enrolment
-#                                     as lib/journeys/publish-gate.ts beside it, and it re-gates the
-#                                     can read the gate; fail-closed still needs the lookup.
-#                                     checkJourneySell on every action before it touches anything
-#                                     refuse a guest or the wrong tier. A session client cannot
-#                                     see another member's row, and a guest has no session that
-#                                     the viewer's space_memberships row so both enrol doors can
-#                                 canEditProfile itself before it writes
-#                                 earned against; a caller must not be able to edit its own audit
-#       Decides which tabs exist, so it must answer "is there anything here for THIS viewer"
-#       Re-resolves getCircleCapabilities against the live circle and returns null without
-#       Reads zap_transactions for members of one circle, behind the CALLER's gate: the page
-#       assignable rungs, so a client asking to mint an owner is rejected before the read.
-#       before the shell renders. Its event read carries the full predicate — status=published,
-#       changing the number the member is measured against.
-#       circle.editSettings, before any journey data is read. The gate is the first thing it
-#       denominator per member, so it cannot be scoped by the circle's own RLS without
-#       does, not a filter on the way out.
-#       enforce the last-owner guard — the row a non-member cannot see under RLS, which is
-#       every request and refuses without circle.manageRoles. It must read circles.host_id to
-#       exactly the row the guard depends on. Fails closed on any role outside the three
-#       is_cancelled=false, removed_at is null — plus an insider-aware `visibility` list, so a
-#       members-only event grows the Events tab only for someone on the roster. Getting this
-#       renders rows only for circle members. The effort index is deliberately a WHOLE-LIFE
-#       setCircleMemberRole re-resolves the caller's capabilities against the LIVE circle on
-#       wrong leaks by TAB COUNT rather than by row, which is why it is stated here.
-#   anon + authenticated by 20270218000000). It is the seat pool AND the access record, so every
-#   app/(main)/admin/content/journeys/credential-actions.ts: a Frequency reviewer (authorizeAction admin or community staff) reads the holder's email to send the decision.
-#   app/(main)/circles/[slug]/(circle)/members/actions.ts
-#   app/(main)/circles/[slug]/(circle)/tab-facts.ts
-#   app/(main)/journeys/[slug]/sell-actions.ts  archives + activates the product row; gated by
+# OVERHAUL (Frequency design, PR #3434): each Frequency body below re-reads what its DAWN counterpart already reads under service role; none returns a row the DAWN page would not.
 #   app/(main)/messages/inbox-data.ts: peer presence (profiles.last_seen_at), moved verbatim out of DAWN app/(main)/messages/page.tsx, which no longer imports the client.
 #   app/(main)/search/search-data.ts: people/posts/events search moved out of DAWN app/(main)/search/page.tsx (directory-visibility, public-only filters kept); Circles now read under the session.
-#   app/(marketing)/courses/[slug]/calendar.ics/route.ts: the same public, published, uncancelled sessions the course page lists, as one calendar file. Writes nothing.
-#   be asked with the service role. A session client cannot count a table it cannot see, and
-#   components/admin/modules/circle-journey-run-actions.ts
 #   components/frequency/admin/pages/moderation/moderation-reads.ts: resolved reports narrowed by scopeReportsToViewer, the DAWN components/widgets/admin/admin-moderation-queue.tsx scoping; Blocked is platform-moderator only.
 #   components/frequency/admin/pages/space-reads.ts: manage-gated Space aggregates (check-ins, follows, paid memberships), as DAWN lib/events/event-stats.ts, lib/spaces/follows.ts, lib/commerce/seller-audience.ts; other members' rows RLS cannot serve.
 #   components/frequency/admin/pages/standing/standing-reads.ts: requireAdmin platform standing over profiles, the DAWN app/(main)/crew/leaderboard/page.tsx read; opt-outs never named.
-#   components/frequency/members/circle/circle-nudges.tsx: hands the admin client to loadMatesAtRisk (components/widgets/leaderboard/leaderboard-consistency.tsx, already on this list) scoped to one circle the viewer belongs to; the nudge itself still goes through nudgeStreakMate's own checks.
 #   components/frequency/members/crew/crew-body.tsx: the viewer's Circle board, the DAWN app/(main)/crew/leaderboard/page.tsx read; profiles RLS is in-region only, so co-members' rows need the bypass.
 #   components/frequency/members/settings/feed-why-actions.ts: writes one key of the caller's own profiles.meta via mergeProfileMeta, as DAWN app/(main)/crew/leaderboard/actions.ts does for the opt-out.
+#   lib/circles/next-meetups.ts: next published event of the viewer's own Circles, the DAWN app/(main)/circles/[slug]/(circle)/tab-facts.ts query.
+#   lib/feed/frequency-home.ts, lib/feed/frequency-rail.ts: friends' RSVPs/streaks and Circle-mates' standing (profiles RLS is in-region only), as DAWN lib/feed/feed-people.ts and the crew leaderboard read them.
+#   lib/journeys/friends-on-journey.ts: accepted friends (blocks dropped) enrolled in one Journey, cross-user enrolment rows RLS does not serve; as DAWN lib/feed/feed-people.ts names friends.
+#   lib/profile/in-person.ts: count-only check-in/met/tenure numbers on a profile, the stats DAWN app/(main)/people/[handle]/page.tsx reads; practice counts owner-only.
+# ADR-1743: lib/events/public-venue.ts reads one PUBLIC published event's venue columns (revoked from anon by SCAN-209) for its JSON-LD, drops every venue column on the server when hide_address is not explicitly false, and writes nothing.
+# SCAN-867: lib/events/public-join-door.ts reads one public event's tiers, capacity and booking window for the signed-out RSVP and ticket forms on the ISR share page (a session client would void the cache). It writes nothing and returns only what the member page already shows a signed-out visitor.
+# EMAIL-022: the Space inbox address module provisions and routes mail from the Resend webhook and the settings action after their own authorization (owner guard on the action, signed webhook on inbound); it reads and writes only space_inbox_addresses and the conversation rows it opens, under service role because no member session exists on the inbound path.
+# EMAIL-013: trusted compose authorizes the conversation; inbound webhook verifies signature then alias HMAC/live Space mapping before service lookup. Quarantine stores fingerprints only.
+# LIVE-902: the Space brand a conversation email wears is read at the batch flush (a cron with no session) and at compose after the caller authorized the Space; it reads five public branding columns of one spaces row and writes nothing.
+# LIVE-2235: app/(main)/admin/growth/flowweb-metrics/route.ts is a requireAdmin (marketing read) CSV of four per-region counts for FlowWeb; it reads published events and last-seen profiles across every region (profiles RLS is in-region only), writes nothing, and returns totals only.
+# LIVE-766: private Collective owner report revalidates parent plan and same-owner attachment before bounded member/event/finance reads.
+# FH-043: lib/hunts/team-store.ts reads the caller's own team membership (hunt_teams, hunt_team_members and the team run's hunt_progress are service role only, no policy) after the action derived the profile, returns a member count and never a roster, and writes only through the hunt_team_* commands, which check the roster again under their own locks.
+# FH-044: lib/hunts/edition-store.ts releases an edition after authorizeHuntAction (owner or admin), reads a run only for its own subject and old grants only for the profile the action derived, and reads the legacy Regulars and QR campaign rows (select only) to start an unpublished draft: it writes hunts, hunt_versions and hunt_mission_placements and never a legacy table, a run, a claim or a grant.
+# LIVE-2345: lib/how/private-readers.ts reads only the anonymous how.* rows in engagement_events (actor null, written by /api/how/beacon) for the requireAdmin (marketing read) Private pages report; it writes nothing.
+# JOURNEY GUIDES (owner 2026-11-17, JRN-015): journey_plan_guides is service role only (RLS on, no policy).
+#   lib/journeys/guides.ts, app/(main)/spaces/[slug]/journeys/guide-actions.ts: read a Journey's guides; writes behind the Space steward check in the action.
+# check:admin-client baseline — every file allowed to import the RLS-bypassing service-role
+# client (lib/supabase/admin.ts). Frozen by the tenancy-walls ratchet (ADR-923): a new
+# importer fails CI unless added here in the same PR; converge files onto the session
+# client and regenerate with `node scripts/check-admin-client.mjs --update` so this list
+# only shrinks. Do not add entries by hand without a reason the reviewer can see.
+# Website editing uses the host-bound admin-pass cookie rather than a Frequency session.
+# editor-page rechecks the current owner/member capability before reading private drafts.
+# authorization rechecks the host/pass/current membership before every CAS save or site-scoped
+# presence operation; both RPCs and the presence table deny browser-role access in SQL.
+# SCAN-827: lib/spaces/private-state.ts reads space_private_state (website drafts and the
+# Executive Overview). The table revokes browser roles and has RLS on with no policies, so a
+# session client cannot see it. Callers already re-check manager or host-bound editor access.
+# Shared Loom image upload pipeline accepts already-authorized owner/Space identity.
+# Frequency picker and host-bound website media actions resolve permission before
+# calling it; Storage upload, library insertion and failure cleanup share one path.
+#
+# EMAIL-021: audience-readiness.ts receives only an action-authorized Space id; campaign action
+# checks current canEditProfile/staff-read permission before service reads. Queries scope contact
+# candidates, Space/global suppression and Space/topic preference rows; only aggregate counts leave
+# this reader. Private suppression/preferences cannot be exposed through member RLS just for preview.
+# EMAIL-011: email-identity-registry.ts is a server-only management/worker boundary.
+# Registry SQL denies browser-role writes so callers cannot self-attest provider verification.
+# Management derives getMyProfileId(), matches current spaces.owner_profile_id, requires paid
+# custom-identity capability for creation, and scopes domain/identity queries to the same Space.
+# Owner revocation remains available after downgrade. Creating a draft identity does not authorize
+# sending: trusted worker resolution scopes the selected identity/domain to its Space, rechecks
+# current plan/capability and paused state, and verifies the exact domain directly with Resend.
+# This declaration permits only this reviewed importer; SQL replay/RLS and worker integration
+# remain OPEN acceptance gates, not waived by the service boundary declaration.
+#
+# EMAIL-012: email-domain-onboarding.ts is a server-only owner-authorized provisioning boundary.
+# Every setup/check/sender action reaches the EMAIL-011 current-owner guard, requiring paid capability
+# except explicit Frequency reset. Domain provisioning verifies a Space/owner/domain/operation/nonce
+# signed TXT proof before the service-only lease RPC or any provider create; recovery reuses saved
+# provider identity and persists only the same tenant/domain. Default sender writes require fresh
+# provider readiness and same-Space identity resolution; worker reads select the scoped future default.
+# Operation secrets deny all browser access; this importer declaration does not waive SQL/pilot proof.
+#
+# LIVE-883: lib/ai/accounting.ts uses service-role-only atomic reservation/settlement RPCs.
+# Global and feature aggregates must span Spaces; ai_budget_reservations intentionally denies
+# all member access. This boundary reads/writes accounting attribution, never prompts or tenant content.
+#
+# Added 2026-08-11 (ADR-986..999). Four files, each the ONLY path to a table that is
+# deliberately unreachable any other way:
+#   lib/events/seed/store.ts   event_intake — RLS enabled, ZERO policies, service-role only
+#   lib/studio/steer-store.ts  studio_steer — same posture; holds an author private note to Vera
+#   lib/ai/vera/create-entity.ts  writes the agent_actions audit trail the autonomy ladder is
+#                                 earned against; a caller must not be able to edit its own audit
+#   lib/loom/cover-actions.ts     files a generated cover into library_assets, re-gating
+#                                 canEditProfile itself before it writes
+# The session client cannot reach a zero-policy table by construction, so converging these is
+# not a matter of effort: it would mean giving those tables client-readable policies.
+# lib/billing/founder-seats.ts (added 2026-11-25, LIVE-2542): counts the Founder seats, a public number
+# (N of 150) computed over every Space's founding_members row. founding_members is service-role only
+# (lib/founding/status.ts) and the count is cross-tenant by nature; only the count and the caller's own
+# Space's seat number ever leave this file.
+# lib/billing/founding-year-record.ts (added 2026-11-25, LIVE-2541): writes the Space's founding_members row
+# when a Founding Year is PAID. The caller is the Stripe webhook (no session) or the on-page settle, which
+# re-fetches the session from Stripe; founding_members is reached only through the service role everywhere
+# (lib/founding/status.ts). The Space id comes from the verified Stripe session metadata, never the browser.
+# lib/billing/bundle-seats.ts (added 2026-08-12, ADR-370): the Stripe webhook seating branch for the
+# Household / Circle bundle. There is no session to run under — the caller is Stripe, and the write is
+# apply_bundle_seating_atomic, a SECURITY DEFINER function granted to service_role ONLY (migration
+# 20270225000000 revokes anon + authenticated). Converging it onto the session client is not possible
+# by construction. Same posture as lib/billing/bundle-checkout.ts directly above.
+# lib/billing/bundle-invites.ts (added 2026-08-12, ADR-370): the post-purchase seat invites for the
+# Household / Circle bundle. household_bundle_invites is RLS-on with ZERO policies (deny-all, see
+# scripts/rls-deny-all.txt) and the two seat writes are SECURITY DEFINER functions granted to
+# service_role ONLY (migration 20270226000100 revokes anon + authenticated on both the table and the
+# functions), so the session client cannot reach any of it by construction. Every read and write here
+# is bound to the caller's own profile id, re-resolved from the session by the action layer.
+# studio_draft is RLS-on-no-policy (zero policies, grants revoked from anon/authenticated), so the
+# session client cannot reach it at all: staged wizard answers are unfinished writing and the table
+# is deliberately unreachable except through this one owner-scoped file. Every query filters on a
+# session-derived profile_id, which IS the access control (ADR-1001, mirrors lib/studio/steer-store.ts).
+#
+# Added 2026-08-12 (ADR-1014, ADR-1016). Two files, each re-gating authorisation ITSELF
+# before it acts, which is why the bypass is the safe shape rather than the lazy one:
+#   app/(main)/circles/[slug]/(circle)/members/actions.ts
+#       setCircleMemberRole re-resolves the caller's capabilities against the LIVE circle on
+#       every request and refuses without circle.manageRoles. It must read circles.host_id to
+#       enforce the last-owner guard — the row a non-member cannot see under RLS, which is
+#       exactly the row the guard depends on. Fails closed on any role outside the three
+#       assignable rungs, so a client asking to mint an owner is rejected before the read.
+#   lib/circles/effort-board.ts
+#       Reads zap_transactions for members of one circle, behind the CALLER's gate: the page
+#       renders rows only for circle members. The effort index is deliberately a WHOLE-LIFE
+#       denominator per member, so it cannot be scoped by the circle's own RLS without
+#       changing the number the member is measured against.
+#
+# Added 2026-08-12 (the Circle five-tab restructure). Two files, both in the circle detail
+# path that already runs on the service-role client (loadCircleShell), and both applying the
+# visibility rules BY HAND because the bypass makes RLS invisible to them:
+#   app/(main)/circles/[slug]/(circle)/tab-facts.ts
+#       Decides which tabs exist, so it must answer "is there anything here for THIS viewer"
+#       before the shell renders. Its event read carries the full predicate — status=published,
+#       is_cancelled=false, removed_at is null — plus an insider-aware `visibility` list, so a
+#       members-only event grows the Events tab only for someone on the roster. Getting this
+#       wrong leaks by TAB COUNT rather than by row, which is why it is stated here.
+#   components/admin/modules/circle-journey-run-actions.ts
+#       Re-resolves getCircleCapabilities against the live circle and returns null without
+#       circle.editSettings, before any journey data is read. The gate is the first thing it
+#       does, not a filter on the way out.
+#
+# lib/events/guest-rsvp-email.ts (added 2026-08-13): composes the confirmation email for a
+# SIGNED-OUT guest RSVP (20270303000000). The bypass is the reason the module exists: it must read
+# whether the seat landed as `going` or `waitlist`, and the reader is anon — event_rsvps' SELECT
+# policy grants a row to its own profile or to a host, and a guest is neither, so under RLS this
+# read returns nothing. Converging it onto the session client would mean giving anon a policy that
+# lets it read RSVP rows by email, which is precisely the address oracle capture_guest_rsvp was
+# shaped to avoid. Quarantined here rather than left in the server action so the action itself stays
+# on the session client: capture_guest_rsvp is granted to anon and reachable over PostgREST, so the
+# action is not a security boundary and must hold no power the SQL is not already assuming. The
+# status reaches the email body only, never the HTTP response.
+#
+# Added 2026-08-17 (LIVE-022). NOT a real service-role import: the string the ratchet matches sits
+# inside a template literal — BARE_ROUTE, the fixture route handler this test feeds to the classifier
+# to prove check:authz says NO to an ungated privileged endpoint. The fixture has to depict a real
+# RLS bypass or it would not exercise the arm it exists for. The ratchet reads text, so it cannot see
+# the backticks; declaring it here is the sanctioned path the guard's own message points at.
+#   scripts/check-authz-guards.test.ts
+#
+# Added 2026-08-17 (ADR-1061, the private per-Space beta price grant). Reads spaces.beta_price_grant
+# during checkout price resolution, on the same code path and for the same reason as its sibling
+# readLockedPriceId in lib/billing/space-subscription-items.ts:259, which also takes the service role:
+# resolveLoadoutPriceId runs before a Stripe session exists, deciding what to CHARGE, and must read the
+# Space's billing state regardless of who is holding the session. A session-client read here would make
+# the price depend on the viewer, which is the one thing a price must never do.
+#   lib/billing/space-beta-grant.ts
+#
+# lib/events/going-counts.ts (added 2026-08-25, SCAN-303): NOT a new RLS bypass. It is the going-count read lifted verbatim out of app/(main)/events/index-data.ts, which already ran it on the service-role client, so the surface is unchanged and the file count moved by one. The bypass is load-bearing: the /events catalog shows social proof for events across every circle a viewer is not a member of, and event_rsvps is readable under RLS only to the RSVPing profile and the host, so a session-client count returns 0 for exactly the rows the listing exists to merchandise. It reads ONE column (event_id) for ids the loader already assembled, returns only integers, and never surfaces who is going. Its .test.ts sits here too because it mocks the same module.
+# lib/events/tier-prices.ts (added 2026-08-25, SCAN-211): NOT a new RLS bypass, and the same case as going-counts.ts directly above. It is the ticket-tier price read lifted verbatim out of app/(main)/events/index-data.ts AND out of lib/spaces/content-data.ts, which ran a second copy of it -- both already on the service-role client, so the surface SHRANK by one read while the file count moved by one. The bypass is load-bearing: the /events catalog and a Space's card both price events across circles the viewer is not a member of, and event_ticket_types is not readable under RLS to a non-member, so a session-client read returns nothing for exactly the rows the listing exists to merchandise. It reads five price columns for ids the loader already assembled and returns only aggregates -- a count, a floor in cents, a boolean -- never a tier's name, inventory, member-gating or identity.
+# lib/billing/crew-grants.ts (added 2026-09-09, LIVE-223): the Crew entitlement grant engine. Two reasons the bypass is load-bearing. (1) It is called from the Stripe webhook reconcile and from fire-and-forget membership lifecycle paths, where there is no session to run under -- the caller is Stripe. (2) public.entitlement_grants deliberately has NO insert/update/delete policy: a caller-role write to it is a self-grant by definition, which is the exact thing the row exists to prevent. Its one session-shaped read ("do I hold a grant?") is covered by a self-read policy, but the resolver runs inside getViewerHats for a profile id, not an auth.uid(), so it reads on the same handle as the writes.
+# lib/spaces/member-segment-audience.ts (added 2026-09-10, LIVE-293): NOT a new RLS bypass, and NOT a new read. It is the member-audience email pairing lifted out of app/(main)/spaces/[slug]/messages/broadcast-actions.ts (deleted in the same change, and removed from this list two lines of diff away), so the file count is flat and the surface is unchanged. The bypass is load-bearing and cannot converge: the read is CROSS-TENANT BY DESIGN. Resolving a tier / circle / event audience for a TENANT Space needs those members' addresses, and under per-space contact tenancy (ADR-624) those live on the ROOT space's contact rows, which a tenant Space's session client cannot see by construction -- that is the tenancy wall working. It reads exactly two columns (profile_id, email) for profile ids the segment resolver already assembled, behind the caller's canEditProfile gate, and emits an address only when the SENDING Space already holds a contact of its own for it (ADR-863), so nothing new is disclosed to the operator.
+# lib/events/guest-ticket-email.ts (added 2026-09-14): composes the ticket receipt for a SIGNED-OUT
+# guest purchase (20270345003400), and is the exact sibling of lib/events/guest-rsvp-email.ts above
+# with one difference that makes the bypass unavoidable rather than merely load-bearing: the caller
+# is STRIPE. recordTicketFromSession runs inside a webhook, so there is no session client to prefer
+# and no cookie to run under, the same posture as lib/billing/bundle-seats.ts. It reads the event's
+# title, start time and location to put them in the message, and events' SELECT policy does not hand
+# those to anon for an unlisted or circle-scoped event. Quarantined in its own module, exactly as the
+# RSVP mail was, so lib/billing/tickets.ts is not where the elevated read lives and the blast radius
+# is one function: it reads a fixed column list for ONE event id the settle already holds, and what
+# it reads reaches the email body only, never an HTTP response. The address it sends to is the one
+# on the session Stripe signed, never one a reader supplied.
+# lib/events/member-ticket-email.ts (added 2026-09-14, LIVE-316): the MEMBER half of the ticket receipt,
+# the exact sibling of lib/events/guest-ticket-email.ts directly above and under the same posture: the
+# caller is STRIPE (recordTicketFromSession inside the webhook), so there is no session client and no
+# cookie to run under. It reads the same fixed event columns for the one event id the settle holds,
+# plus the tier name, the Circle name, the buyer's profile and the account address through
+# auth.admin.getUserById (auth.users is not readable any other way). Quarantined in its own module so
+# lib/billing/tickets.ts is not where the elevated read lives; what it reads reaches the email body
+# only, gated by resolveSendGate, and the hidden-venue rule is held to the guest rule.
+# app/api/cron/onboarding-throughput/route.ts (added 2026-09-14, LIVE-311): the nightly reading of
+# who is stuck BEHIND the admission gate (ADR-1324 found nine accounts there for up to eleven weeks,
+# found only by a member texting). READ-ONLY, and the bypass cannot converge for two reasons. (1)
+# `last_sign_in_at` lives on auth.users, which only the admin auth API reads; there is no column on
+# profiles and no session-readable view of it. (2) The caller is Vercel Cron, so there is no session
+# to run under, and the gate's inputs (profiles.meta and the economy columns) are needed for EVERY
+# active member, not the caller. It reports profile ids only, never an email or an auth id, and
+# writes nothing.
+# app/api/cron/storage-backup/route.ts (added 2026-09-29, HYG-144, ADR-1693): the nightly copy of
+# Storage files to Cloudflare R2. The caller is Vercel Cron, so there is no session. It must read
+# EVERY bucket, the private ones included, which only the service role can sign a url for; the
+# listing RPC backup_storage_objects_since is granted to service_role only (a member must not learn
+# private object paths); and the cursor is one platform_settings row, a table with no client
+# policies. It writes that one row and nothing else in the database. Inert (no client created)
+# until the four R2 variables are set.
+# app/api/cron/event-followups/route.ts (added 2026-10-06, LIVE-802, ADR-1720): the hourly
+# post-gathering follow-up. The caller is Vercel Cron, so there is no session, and it must read the
+# guest RSVPs and ticket buyers of EVERY host's events, which RLS limits to that host. READ-ONLY: it
+# reads fixed event, RSVP and ticket columns for events that ended 2 to 26 hours ago and writes
+# nothing; the one email per guest goes through the queue, gated by suppression.
+# app/api/events/made-it/route.ts (added 2026-10-06, LIVE-803, ADR-1720): the Yes button on "Did
+# you make it?". It is opened from an email, often by a guest with no account, so there is no
+# session. The HMAC token over the one seat (an RSVP or a guest ticket) is the credential and is
+# verified before anything is read; it then reads that seat's event and owner and the event slug,
+# and records one self-reported attendance. It reads nothing else and writes no table directly.
+# app/(main)/events/[slug]/manage/attendance-actions.ts (added 2026-09-14, PROG-GD4): the host's
+# attendance mark on a seat row (event_rsvps / event_tickets attended_at + attended_by). Same
+# posture as manage/actions.ts directly beside it: the caller is re-gated as host, cohost or staff
+# through lib/events/host-gate + lib/events/cohosts BEFORE the write, and the write is bound to the
+# (event, seat) pair. It cannot converge onto the session client because the seat a host marks is
+# not the host's own row: a guest RSVP and a guest ticket have no profile at all, so no session
+# policy on either table could reach them for an update. Writes the two columns and nothing else.
+# app/(main)/events/[slug]/event-member-page.tsx (moved 2026-09-19, SCAN-636): NOT a new RLS
+# bypass. The signed-in event body was lifted out of app/(main)/events/[slug]/page.tsx so the
+# public share URL can ISR; the service-role reads (RSVP, tickets, host tools) moved with it.
+# The public page no longer imports the admin client. File count is flat.
+# lib/library/proof-object.ts (added 2026-09-29, LIVE-580, ADR-1623): writes and removes the stored
+# proof of a protected Loom image in library-private, a bucket with NO storage policy for anon or
+# authenticated by decision (20270345009550, ADR-1595): service role is the only way in. Called from
+# the Studio-gated protect action and lazily from proofLibraryAssetUrl, which is already listed.
+# lib/library/download-door.ts (added 2026-09-29, LIVE-578, ADR-1596): the Loom download door. It
+# reads one library_assets row (RLS deny-all), signs a one-minute url from library-private (no
+# storage policy names that bucket, by decision), and inserts into library_downloads, whose only
+# writer is the service role (no insert policy, insert revoked from authenticated). The route
+# establishes the caller first and the door applies the asset's download policy before any of it.
+# lib/library/asset-urls.ts (added 2026-09-19, HYG-068): batched `select id, url` for the six
+# column-backed image companions. library_assets is RLS deny-all (scripts/rls-deny-all.txt),
+# so a session client cannot refresh a cached url. Same posture as lib/library/resolve-refs.ts
+# (PROG-D2): fail-open to the cache, one query, no writes.
+# lib/library/hybrid-search.ts (added 2026-09-29, LIVE-586): the Studio's Most relevant sort, split
+# out of lib/library/embeddings.ts (already listed) with the cosine-only matcher it replaces. It
+# calls search_library_assets, which is EXECUTE-revoked from anon and authenticated and granted to
+# service_role only, over library_assets, which is RLS deny-all (scripts/rls-deny-all.txt). Reads
+# only; hydrates through store.ts. The file count for lib/library is +1, the matcher count is flat.
+# lib/billing/ticket-sale-notify.ts (added 2026-09-15, LIVE-345): the HOST's side of a ticket sale,
+# the exact sibling of lib/billing/tips-notify.ts already in this list and under the identical
+# posture: the caller is STRIPE. It runs from recordTicketFromSession inside the webhook, so there
+# is no session client to prefer and no cookie to run under, and there is no candidate session
+# anyway -- the person it writes for is the HOST, who is not the person who just bought anything.
+# Four reads and one write, all bounded by ids the settled row already holds: the event's title,
+# slug and host resolution; the hosting Space's owner (the payee, ADR-819); the buyer's display
+# name; the tier's name. It writes ONE `notifications` row, which has no insert policy for anybody.
+# The host's account address comes through lib/profiles/account-email, because auth.users is not
+# readable any other way. Quarantined in its own module for the same reason the two ticket receipt
+# modules are, so lib/billing/tickets.ts is not where the elevated reads live, and what it reads
+# reaches a bell body and an email body only, never an HTTP response.
+# lib/billing/receipt-email.ts + donation-receipt.ts + subscription-receipt.ts + tip-receipt.ts +
+# lib/commerce/order-receipt.ts (added 2026-09-15, LIVE-344): the PAYER's side of the four money
+# loops that told nobody anything, plus the one seam they all compose through. Identical posture to
+# lib/billing/ticket-sale-notify.ts above and lib/billing/tips-notify.ts before it, and for the same
+# reason rather than by analogy: THE CALLER IS STRIPE. Every one of them runs from a recorder inside
+# app/api/webhooks/stripe/route.ts -- recordCommerceOrderFromSession, recordSpaceDonationFromSession,
+# recordTipFromSession, routeSpaceSubscription, recordMembershipDuesFromInvoice -- so there is no
+# session client to prefer, no cookie to run under, and no candidate session to borrow: the webhook
+# has no browser on the other end. A receipt that ran under RLS would be a receipt that could not be
+# sent, because the buyer is not signed in at the moment their money lands and a signed-out donor has
+# no profile row at all.
+# Each read is bounded by ids the settled row already holds (the order and its owner, the Space and
+# its ask, the tip's two parties, the tier, the invoice's subscription), and the only writes are
+# `notifications` rows, which have no insert policy for anybody. Account addresses come through
+# lib/profiles/account-email, because auth.users is not readable any other way. receipt-email.ts is
+# the single compose-and-send seam; the four per-loop modules hold only the facts their own loop
+# knows, which is what keeps this entry five narrow files instead of one wide one.
+# Added 2026-09-15 (ADR-1372, member benefits): lib/spaces/benefits-store.ts. The sibling of
+# lib/spaces/memberships.ts, which is on this list for the same reason and reads the same subsystem.
+# Added 2026-09-20 (ADR-1472, LIVE-423): lib/spaces/my-memberships.ts. space_memberships
+# is owner-shaped RLS; the member list is the caller's own rows. Same posture as
+# lib/spaces/memberships.ts.
+# Added 2026-09-19 (LIVE-420, ADR-1471): lib/spaces/member-directory.ts. space_memberships is
+# RLS-on with owner-shaped policies; the People tab must list the whole active roster to an
+# active member. A session client cannot see another member's row. The app-layer gate is the
+# door (active member or manager; ROOT never; waitlist omitted; ghost mode hidden).
+# Migration 20270345004800_space_member_benefits.sql enables RLS on space_member_benefits,
+# space_tier_benefits and space_benefit_redemptions with ZERO client policies, deliberately and
+# identically to space_memberships: the gated server actions ARE the access model, so a client key
+# reaching these tables gets nothing rather than a policy to probe. All three are declared
+# `internal` in scripts/table-grants.txt (LIVE-351), so their browser grants are revoked outright.
+# Converging this onto the session client is not an effort question, it would mean giving pricing
+# rules and a redemption ledger client-readable policies. The write re-gates canEditProfile plus the
+# per-Space memberships function gate before it touches a row.
+# Added 2026-09-17 (ADR-1397, selling a Journey). Five files, and the reason is one table:
+#                                     CALLER through getSpaceCapabilities before it answers
+#                                     all: the caller is Stripe, and it must write an enrolment
+#                                     as lib/journeys/publish-gate.ts beside it, and it re-gates the
+#                                     checkJourneySell on every action before it touches anything
+#   anon + authenticated by 20270218000000). It is the seat pool AND the access record, so every
+#   app/(main)/journeys/[slug]/sell-actions.ts  archives + activates the product row; gated by
+#   be asked with the service role. A session client cannot count a table it cannot see, and
 #   converging these would mean giving the enrolment roster client-readable policies, which is the
 #   journey_enrollments is RLS-ON with ZERO policies (migration 20260621000000; grants revoked from
-#   lib/ai/vera/create-entity.ts  writes the agent_actions audit trail the autonomy ladder is
-#   lib/billing/space-beta-grant.ts
-#   lib/circles/circle-weeks.ts: per-week "did this circle meet quorum" over members' practice_logs for the Stats weeks strip. Reads profile_id and day only, returns booleans per week, never who practiced.
-#   lib/circles/effort-board.ts
-#   lib/circles/next-meetups.ts: next published event of the viewer's own Circles, the DAWN app/(main)/circles/[slug]/(circle)/tab-facts.ts query.
-#   lib/circles/page-facts.ts: the meetup "going" count and (only when the circle shows faces) first names of members going, the viewer's own RSVP, and the count of members who practiced this week; event_rsvps and practice_logs are RLS-readable only to their owner, the same case as lib/events/going-counts.ts. Circle meeting text, agreements and channel names are public circle fields. Writes nothing.
 #   lib/commerce/journey-fulfilment.ts  runs from the Stripe webhook, where there is NO session at
-#   lib/courses/course-context.ts: a public course's guides (display name and handle), its host Space's name, and its upcoming public event dates. Writes nothing.
-#   lib/courses/credentials.ts: course_credentials and community_book_submissions. Public reads are one credential by id (display name, course, date); writes run for the session's own profile, a reviewer the action authorized, or the follow-up cron.
-#   lib/events/seed/store.ts   event_intake — RLS enabled, ZERO policies, service-role only
-#   lib/feed/frequency-home.ts, lib/feed/frequency-rail.ts: friends' RSVPs/streaks and Circle-mates' standing (profiles RLS is in-region only), as DAWN lib/feed/feed-people.ts and the crew leaderboard read them.
 #   lib/journeys/free-enrol-gate.ts   the same count at the free door, plus the price lookup
-#   lib/journeys/friends-on-journey.ts: accepted friends (blocks dropped) enrolled in one Journey, cross-user enrolment rows RLS does not serve; as DAWN lib/feed/feed-people.ts names friends.
-#   lib/journeys/guides.ts, app/(main)/spaces/[slug]/journeys/guide-actions.ts: read a Journey's guides; writes behind the Space steward check in the action.
 #   lib/journeys/paid.ts              counts live enrolments against enroll_cap for the seat line
 #   lib/journeys/sell-gate.ts         reads journey_plans to resolve the owning Space; same posture
 #   lib/journeys/tier-gate.ts         LIVE-411 / ADR-1470: reads journey_plans.space_tier_id and
-#   lib/loom/cover-actions.ts     files a generated cover into library_assets, re-gating
-#   lib/profile/in-person.ts: count-only check-in/met/tenure numbers on a profile, the stats DAWN app/(main)/people/[handle]/page.tsx reads; practice counts owner-only.
-#   lib/studio/steer-store.ts  studio_steer — same posture; holds an author private note to Vera
+#                                     the viewer's space_memberships row so both enrol doors can
+#                                     refuse a guest or the wrong tier. A session client cannot
+#                                     see another member's row, and a guest has no session that
+#                                     can read the gate; fail-closed still needs the lookup.
 #   opposite of what selling access needs.
 #   question this feature asks -- how many seats are left, are you in, put this buyer in -- has to
-#   scripts/check-authz-guards.test.ts
-# (N of 150) computed over every Space's founding_members row. founding_members is service-role only
-# (PROG-D2): fail-open to the cache, one query, no writes.
-# (event, seat) pair. It cannot converge onto the session client because the seat a host marks is
-# (lib/events/ticket-eligibility.ts). getConnectReadyMap, which does the profiles half, is itself
-# (lib/founding/status.ts) and the count is cross-tenant by nature; only the count and the caller's own
-# (lib/founding/status.ts). The Space id comes from the verified Stripe session metadata, never the browser.
-# (loadSeriesCancelPlan, directly below) does, and that reason is the whole point of the row: a warning
-# /admin/calendar). They are served on the Space's own domain, where no Frequency session exists, so access is
-# 20270225000000 revokes anon + authenticated). Converging it onto the session client is not possible
-# ADR-1743: lib/events/public-venue.ts reads one PUBLIC published event's venue columns (revoked from anon by SCAN-209) for its JSON-LD, drops every venue column on the server when hide_address is not explicitly false, and writes nothing.
-# Added 2026-08-11 (ADR-986..999). Four files, each the ONLY path to a table that is
-# Added 2026-08-12 (ADR-1014, ADR-1016). Two files, each re-gating authorisation ITSELF
-# Added 2026-08-12 (the Circle five-tab restructure). Two files, both in the circle detail
-# Added 2026-08-17 (ADR-1061, the private per-Space beta price grant). Reads spaces.beta_price_grant
-# Added 2026-08-17 (LIVE-022). NOT a real service-role import: the string the ratchet matches sits
-# Added 2026-09-15 (ADR-1372, member benefits): lib/spaces/benefits-store.ts. The sibling of
-# Added 2026-09-17 (ADR-1397, selling a Journey). Five files, and the reason is one table:
-# Added 2026-09-19 (LIVE-420, ADR-1471): lib/spaces/member-directory.ts. space_memberships is
 # Added 2026-09-20 (ADR-1470, LIVE-422). lib/spaces/completion-analytics.ts reads
-# Added 2026-09-20 (ADR-1472, LIVE-423): lib/spaces/my-memberships.ts. space_memberships
-# Added 2026-10-06 (LIVE-749, ADR-1709, owner approved on the pricing thread decision card): lib/spaces/counted-meters.ts.
-# COURSE CREDENTIALS (owner 2026-11-18, JRN-019). Both tables are service role only (RLS on, no policy).
-# COURSE PAGES (owner 2026-11-18, JRN-017). Each read here is public data, behind isFrequencyCourse.
-# CROSS-MEMBER BY DESIGN: a guest saying yes to an event cannot read the other RSVPs under RLS, so a session-client
-# Converging this onto the session client is not an effort question, it would mean giving pricing
-# Count caps are enforced where a booking, tier, collaborator, Journey seat or RSVP is written, and the counts are
-# Deleting the ANCHOR of a materialised event series cascades to every other date (events.parent_event_id
-# EMAIL-011: email-identity-registry.ts is a server-only management/worker boundary.
-# EMAIL-012: email-domain-onboarding.ts is a server-only owner-authorized provisioning boundary.
-# EMAIL-013: trusted compose authorizes the conversation; inbound webhook verifies signature then alias HMAC/live Space mapping before service lookup. Quarantine stores fingerprints only.
-# EMAIL-021: audience-readiness.ts receives only an action-authorized Space id; campaign action
-# EMAIL-022: the Space inbox address module provisions and routes mail from the Resend webhook and the settings action after their own authorization (owner guard on the action, signed webhook on inbound); it reads and writes only space_inbox_addresses and the conversation rows it opens, under service role because no member session exists on the inbound path.
-# EMAIL-092: lib/calendar/time-vote-guest.ts serves the signed Find a time email link to someone with no account, so there is no session; it verifies the link first and touches only that link's Plan's live candidate dates and that link's email address's votes.
-# EMAIL-093: lib/calendar/time-confirm.ts reads members' email addresses (auth.users) to send the confirmed date's calendar invite, the lib/calendar/plan-notify.ts recipient seam; the date itself is kept on the caller's session.
-# EVERY bucket, the private ones included, which only the service role can sign a url for; the
-# Each read is bounded by ids the settled row already holds (the order and its owner, the Space and
-# Every setup/check/sender action reaches the EMAIL-011 current-owner guard, requiring paid capability
-# Executive Overview). The table revokes browser roles and has RLS on with no policies, so a
-# FH-043: lib/hunts/team-store.ts reads the caller's own team membership (hunt_teams, hunt_team_members and the team run's hunt_progress are service role only, no policy) after the action derived the profile, returns a member count and never a roster, and writes only through the hunt_team_* commands, which check the roster again under their own locks.
-# FH-044: lib/hunts/edition-store.ts releases an edition after authorizeHuntAction (owner or admin), reads a run only for its own subject and old grants only for the profile the action derived, and reads the legacy Regulars and QR campaign rows (select only) to start an unpublished draft: it writes hunts, hunt_versions and hunt_mission_placements and never a legacy table, a run, a claim or a grant.
-# Four reads and one write, all bounded by ids the settled row already holds: the event's title,
-# Frequency picker and host-bound website media actions resolve permission before
-# Global and feature aggregates must span Spaces; ai_budget_reservations intentionally denies
-# Household / Circle bundle. There is no session to run under — the caller is Stripe, and the write is
-# Household / Circle bundle. household_bundle_invites is RLS-on with ZERO policies (deny-all, see
+# journey_enrollments (RLS-on, zero policies, same reason as the Journey sell files
+# above) and space_memberships (same reason as lib/spaces/memberships.ts). Home
+# already gated the caller. A session client cannot count enrollments it cannot see.
+# lib/events/plan-link.ts (added 2026-09-21, PROG-CAL3): the ONE authority for events.plan_id, the
+# Plan a Production came from (ADR-1386). It does not widen anything: the write it performs was
+# already happening on the service-role client inside createEvent's insert, with a UUID-SHAPE test
+# as its only guard. Lifting it here ADDS the authorization that was missing -- the Plan is read
+# through the CALLER'S OWN session (getSpacePlan, so RLS on space_plans decides) and must belong to
+# the Space the event is hosted by, and the event is required to be on that same Space before a
+# column is touched. The bypass is load-bearing for the same reason the insert's own note gives:
+# live RLS on `events` carries a restrictive pair (`can_write_space_content` on the root arm) that
+# no ordinary host satisfies, so a session-client update of one column would fail for everyone but
+# platform staff. It writes `plan_id` and nothing else.
+#
+# lib/events/payout-readiness.ts (added 2026-09-21, EVT-PRICE-HONESTY): the BATCHED payout-readiness
+# read behind the buyer-facing price rule. NOT a new RLS bypass in substance: it resolves the same two
+# facts app/(main)/events/admin-actions.ts and lib/billing/tickets.ts already resolve on the service-role
+# client before a sale -- the hosting space's owner (ADR-819) and that profile's mirrored Stripe
+# capability flags -- and it resolves them for a PAGE of events in two reads instead of one pair per
+# card. The bypass is load-bearing on both halves: /events and a Space's card merchandise events across
+# circles the viewer is not a member of (the same case as going-counts.ts and tier-prices.ts above), and
+# profiles.stripe_charges_enabled / stripe_payouts_enabled are not readable under RLS to anyone but the
+# owning profile, so a session-client read returns nothing for exactly the rows the listing exists to
+# merchandise -- and 'nothing' fails closed into 'no price', which would blank the price on every card.
 # It returns ONE BOOLEAN PER EVENT ID and never surfaces an account id, a display name, or which of the
-# JOURNEY GUIDES (owner 2026-11-17, JRN-015): journey_plan_guides is service role only (RLS on, no policy).
+# two flags is missing: a stranger is never told anything about the host's account state
+# (lib/events/ticket-eligibility.ts). getConnectReadyMap, which does the profiles half, is itself
+# already a service-role read in lib/billing/connect.ts.
+# lib/events/deletion.ts (added 2026-09-28, LIVE-535): the count behind the event delete warning.
+# Deleting the ANCHOR of a materialised event series cascades to every other date (events.parent_event_id
+# is ON DELETE CASCADE) and to the RSVPs, tickets and check-ins under each of them, so deleteEvent now
+# refuses that press unless it is asked for by name and the operator has been shown the number. This file
+# counts the dates. It runs on the service role for the SAME reason its sibling lib/events/cancellation.ts
+# (loadSeriesCancelPlan, directly below) does, and that reason is the whole point of the row: a warning
+# that UNDERCOUNTS is worse than no warning. A child date the caller cannot SEE is still a child date the
+# cascade DELETES, and the listing policies hide private, unlisted and draft occurrences, so a
+# policy-filtered count would quietly report a smaller number than the statement destroys. The caller is
+# authorized before this is ever reached (event.editSettings, re-resolved in the action), nothing here
+# writes, and nothing leaves it but integers.
+# lib/commerce/transfers.ts (added 2026-09-29, LIVE-622): the split-order transfer ledger. The table it
+# writes (commerce_order_transfers) is service role only by design, RLS on with no policy and revoked
+# from anon and authenticated, like financial_transactions, and its callers have no session to run
+# under: the Stripe webhook (the settle, transfer.created, transfer.reversed) and the reconcile-transfers
+# cron. Nothing here is reachable from a request a member makes, and nothing leaves it but counts and
+# log lines; a seller's read of their share (LIVE-624) is authorized before it reaches this module.
+# lib/commerce/transfer-retry.ts (added 2026-09-29, LIVE-624): the operator's retry of one transfer of a
+# split order. It reads and writes the same service-role-only ledger as lib/commerce/transfers.ts (RLS on,
+# no policy), so there is no member session to run under. Its one caller is retryOrderTransferAction,
+# which checks the caller is platform staff (requireOperator) first; its one write lifts a stuck row's
+# attempts to one under the ceiling, compare-and-set, and the payment itself goes through transfers.ts.
+# lib/commerce/split-refund.ts (added 2026-09-29, LIVE-623): the pro rata reversal of a split order's
+# seller transfers on a refund or a lost dispute. It writes the same service-role-only table as
+# lib/commerce/transfers.ts (commerce_order_transfers) and reads commerce_orders by id or PaymentIntent;
+# its callers are the refund recorder (already authorized as the order's seller or an operator), the
+# Stripe webhook (charge.refunded, charge.dispute.closed) and the reconcile-transfers cron, none of
+# which has a member session to run under. Nothing leaves it but counts and log lines.
+# lib/sites/domain-renewals.ts (added 2026-10-08, LIVE-786): the authenticated billing-renewals cron
+# reconciles service-role-only space_domain_purchases (RLS enabled, no client policies or grants).
+# No member session exists for this worker. It uses period-bound compare-and-set claims, preserves
+# uncertain payment/order attempts for review, and rechecks Stripe refund history before recovery.
+# The cron authorizes CRON_SECRET before calling it; no registrant contact details leave the worker.
+# lib/sites/domain-purchase.ts (added 2026-10-06, LIVE-781): settles a paid domain purchase. It writes
+# space_domain_purchases, which is RLS on with ZERO policies and both client roles revoked because the row
+# holds the registrant's contact details until the Vercel order is placed. Its callers are the Stripe
+# webhook (no member session) and the on-page confirmation, where Stripe is the authority: it re-fetches the
+# session and acts only on a paid domain_purchase. The claim is a single conditional update, so a retry buys
+# nothing twice.
+# lib/sites/menswork-data.ts (added 2026-10-07, LIVE-863): the Space website's live program data for a
+# Menswork site (circle meeting text, circle host names and photos, Journey week titles). The website is
+# rendered cached and anonymous on the Space's own domain, so there is no member session to read under, and
+# the session client would make every site page dynamic. It reads only what the public Space page already
+# shows: the circles come from listPublicSpaceCircles and the Journeys from listJourneyPlansForSpace with
+# publishedOnly, and the admin reads are keyed to those ids. It writes nothing.
+# lib/sites/site-admin.ts (added 2026-10-07, LIVE-864): the Space website's own admin pages (/admin/overview,
+# /admin/calendar). They are served on the Space's own domain, where no Frequency session exists, so access is
+# a signed pass the console mints for a manager; siteAdminAllowed re-checks that pass and the person's role on
+# every view before anything else is read. The one admin read here is the Space owner's display name and
+# photo (already public on the Space page). It writes nothing.
+# app/(main)/partners/[slug]/loyalty-actions.ts (added 2026-10-06, LIVE-710): a member claims a
+# partner loyalty card at the counter. partner_redemptions has no member write policy (every row is
+# written by the capture path or this action after its own checks), so the claim insert runs as the
+# service role: the offer must be a live loyalty card at an active partner and the caller must hold
+# the visits for it. It writes one row for the caller and reads only the caller's own taps.
+# Added 2026-10-06 (LIVE-749, ADR-1709, owner approved on the pricing thread decision card): lib/spaces/counted-meters.ts.
+# Count caps are enforced where a booking, tier, collaborator, Journey seat or RSVP is written, and the counts are
+# CROSS-MEMBER BY DESIGN: a guest saying yes to an event cannot read the other RSVPs under RLS, so a session-client
+# count reads low and the cap never refuses. It reads head counts, a plan's space_id and a host's membership_tier
+# only, returns an allow/deny verdict, and discloses no row to the caller.
+# app/(main)/spaces/[slug]/manage/spotlight/actions.ts (added 2026-10-07, LIVE-851): the Space Spotlight
+# editor's save and publish. The same posture as manage/layout/actions.ts beside it: the caller is re-gated
+# with resolveSpaceManageAccess(...).canManage, and the write touches only spaces.preferences.spotlight of
+# that one Space (the preferences column has no member write policy).
+# app/(main)/spaces/[slug]/manage/leadership/actions.ts (added 2026-10-07, LIVE-862): the Leadership page's
+# executive overview save. The same posture as manage/spotlight/actions.ts: the caller is re-gated with
+# resolveSpaceManageAccess(...).canManage, and the write touches only spaces.preferences.programOverview of
+# that one Space (the preferences column has no member write policy).
+# lib/spaces/spotlight-clicks.ts (added 2026-10-07, LIVE-856): Spotlight Link card press counts.
+# space_spotlight_clicks is internal (RLS on, no policy, revoked from anon and authenticated), so only the
+# service role reaches it: the anonymous beacon writes one identity-free row after checking the Space's
+# Spotlight is published, and the console reads counts only after resolveSpaceManageAccess(...).canManage.
+# lib/spotlight/link-clicks.ts (added 2026-11-02, LIVE-1954): personal Spotlight link press counts. member_spotlight_link_clicks is
+# internal (RLS on, no policy), so only the service role reaches it: the anonymous beacon writes one identity-free row after
+# checking the profile's Spotlight is published and the link is on the page; the editor reads counts for the signed-in owner only.
+# LIVE-763: owner-authenticated cross-Space attachment and service-only locking RPCs;
+# both owners are checked in the transaction, and no browser gains table writes.
+# LIVE-763: read-time member-plan resolution and owner-gated management projection;
+# only same-owner attached children inherit, without exposing private siblings publicly.
+# LIVE-763: owner-authenticated billing reservation/reconciliation against the service-only
+# subscription ledger; verifies live subscription ownership before any Stripe mutation.
+# LIVE-765: consent-based cross-Space listings use a service-only relation. Owner actions
+# authenticate both sides, and accepted reads recheck lifecycle, privacy and consent owners.
+# LIVE-764: public Collective directory projection over same-owner children; filters active,
+# public, network-connected Spaces before reusing existing public event access readers.
+# lib/loyalty/store.ts + lib/loyalty/visit.ts (added 2026-10-19, LIVE-940): Regulars. The three loyalty tables are service-role only (internal): the store reads are scoped to one Space or the caller, every write runs behind the owner gate, and the visit writer is reached only from the capture pipeline after the signed-code check.
+# lib/loyalty/hunt-store.ts + lib/loyalty/hunts-visit.ts (added 2026-10-19, LIVE-942): Regulars hunts. The three hunt tables are service-role only (internal): the public read is one live hunt by slug and shows only what its page prints, the owner reads and every write run behind the same loyalty owner gate, and the progress writer is reached only from the capture pipeline after the stamp landed.
+# lib/devices/store.ts (added 2026-10-19, LIVE-1125): counter scanners. scanner_devices and member_cards are
+# service-role only (no browser role), and the device side has no Frequency session at all: a scanner
+# authenticates with its own credential. Every device read is pinned to the device's space_id; every owner
+# read and write runs behind scannerOwnerGate (canEditProfile and the check-in function).
+# lib/devices/relay-store.ts (added 2026-10-19, LIVE-1155): internet relay. device_relay_settings is service-role
+# only. The device side reads its own row, pinned by the device credential; every member read and write first asks
+# public.relay_manageable_devices(caller), the same rule the realtime.messages policy applies at join.
+# lib/devices/space-tags.ts (added 2026-10-20, LIVE-1182): Space check-in placards. space_tags is service-role
+# only, and the CyberUnicorn portal is a cross-tenant platform staff surface (any Space). Every read and write runs
+# behind consoleStaffGate (web_role admin or janitor); the check-in poll reads one node's captures since a write.
+# lib/devices/tag-actions.ts, lib/devices/tag-targets.ts (added 2026-10-22, LIVE-1272): CyberUnicorn tags for any
+# page. qr_codes and qr_scans are service-role only, and the portal is the same cross-tenant staff surface. Every
+# action runs behind consoleStaffGate; the page search keeps universal search's public filters (no private Space,
+# draft event, private Journey or unlisted Circle is offered).
+# app/(public)/card/[token]/page.tsx + lib/member-cards/swap.ts (added 2026-10-22, LIVE-1282): member card faces. The
+# face page is reached by a stranger holding an opaque card token, with no session: it reads one card owner's
+# opted-in public fields (name, photo, vCard title, and phone/email/links only when the face switched them on).
+# swap.ts writes the consent-given Swap contacts row into the resolved card owner's own network_contacts (owner_id
+# pinned from the server-side token lookup, never the form), or a sealed Space lead through lead-capture.ts.
+# lib/member-cards/store.ts + lib/member-cards/rewards.ts (added 2026-10-22, LIVE-1282): card_faces, card_taps and
+# member_cards are service-role only. store.ts scopes every read and write to the signed-in member's own profile id
+# or runs behind the Space owner gate (loyaltyOwnerGate); the tap lookup reads one card by its token hash.
+# rewards.ts calls card_meet() and the capped award_zaps_atomic for the two members of one verified tap.
+# lib/member-cards/staff-actions.ts (added 2026-11-06, CARD-STAFF-LINK): the CyberUnicorn console's Card links box. card_faces is service-role only; every call runs behind consoleStaffGate (platform staff) and writes only mode and link_url for the named member.
 # LIVE-1347: lib/ai/discovery-guidance-store.ts serves a strict-secret cron and stores only public guidance digests/status in the service-role-only platform_settings key. It has no user/tenant query or session-authorized surface.
+# lib/notifications/inapp.ts (added 2026-10-26, SCAN-1151): the 'inapp' outbox handler that writes the bell row. The caller is the QUEUE DRAIN (lib/queue/handlers.ts, run by the process-queue cron), so there is no session client to prefer and no cookie to run under. The row is addressed to ANOTHER member than whoever triggered it, and `notifications` has no insert policy for anybody. It writes exactly one `notifications` row from ids the router already gated (inapp_<category> switch, suppression, per-subject mute) and reads nothing.
+# lib/crm/client-plan.ts (added 2026-11-28, SCAN-1388): the link between a pipeline deal and its Client Plan. crm_deals has RLS on and no client policy (lib/crm/pipeline.ts writes it with the admin client everywhere), and a Site Admin working the Frequency pipeline is not always a member of the Space the deal sits in, so the session client cannot start the Plan. Every call is behind the platform Pipeline's own staff gate (authorizeAction 'admin' in app/(main)/admin/crm/client-plan-actions.ts). It reads one deal by id, reads and inserts one space_plans row keyed to that deal and scoped to the deal's own space_id, and resolves that Space's slug. It lists nothing and takes no Space id from the request.
+# lib/crm/frameworks.ts (added 2026-11-28, SCAN-1389): fills a deal's Client Plan from the Space's framework. Same reason and same gate as lib/crm/client-plan.ts above (crm_deals and crm_tasks have RLS on and no client policy; the caller is the platform Pipeline's staff gate or markDealWon). It reads and seeds one space_plan_playbooks row for the deal's own Space, saves that row's role holders scoped by id and space_id, checks one Plan for existing to-dos, and writes to-dos through lib/crm/tasks.ts createTask. No Space id comes from the request.
+# lib/crm/space-deal-writes.ts (added 2026-11-29, SCAN-1407): a Space deal page's own writes (edit, delete, log activity, toggle a to-do, start the client Plan). Same reason as lib/crm/client-plan.ts above: crm_deals, crm_activities and crm_tasks have RLS on and no client policy, so the session client cannot write them. Every export runs the Space pipeline's own gate first (resolveStageManagerAccess: manage the Space and hold its crm function, the check moveSpaceDeal and createSpaceDeal in app/(main)/spaces/[slug]/crm/actions.ts run), reads the deal by id AND space_id, and filters every UPDATE and DELETE by space_id. No Space id comes from the request; the slug resolves it.
 # LIVE-1510 (the Circle page, new Circles design): three reads that the member session cannot serve, all behind the circle page's own member gate, all aggregate or already-visible-to-members. NOT a wider surface than the DAWN circle tab-facts / feed it replaces.
+#   lib/circles/page-facts.ts: the meetup "going" count and (only when the circle shows faces) first names of members going, the viewer's own RSVP, and the count of members who practiced this week; event_rsvps and practice_logs are RLS-readable only to their owner, the same case as lib/events/going-counts.ts. Circle meeting text, agreements and channel names are public circle fields. Writes nothing.
+#   lib/circles/circle-weeks.ts: per-week "did this circle meet quorum" over members' practice_logs for the Stats weeks strip. Reads profile_id and day only, returns booleans per week, never who practiced.
+#   components/frequency/members/circle/circle-nudges.tsx: hands the admin client to loadMatesAtRisk (components/widgets/leaderboard/leaderboard-consistency.tsx, already on this list) scoped to one circle the viewer belongs to; the nudge itself still goes through nudgeStreakMate's own checks.
+# lib/spaces/community-wall.ts (added 2026-11-03, LIVE-2077, ADR-1938): NOT a new read surface. It resolves the VIEWER'S OWN standing on one Space wall (owner, team, member, follower) from space_members, space_memberships and space_follows, so reply and high-five writes, which sit on crew-plus policies, can be gated by the owner's followers_interact setting. Rows RLS cannot serve: a follower or a team seat cannot read other tenants' roster tables. It returns one enum for one (profile, Space) pair, never a row, and fails closed to "no interaction" on any error. Reading the wall itself and posting to it run under the session client and RLS. 2026-11-09 (LIVE-2095): it also owns the wall's service-role writes behind the console's canModerateWall gate (space_wall_bans has no member write policy; reports has no Space-team policy; post_poll_options has no member insert policy), so the three app files that call them stay on the session client.
 # LIVE-2080 (ADR-1938): lib/circles/retired-space-circle.ts reads one ARCHIVED Space Circle's Space slug and type so its old /circles and /discover URLs 308 to the Space Community page; it must find the archived row for a signed-out visitor whatever the circle's access setting, and the read returns only a path to a public page. Writes nothing.
-# LIVE-2235: app/(main)/admin/growth/flowweb-metrics/route.ts is a requireAdmin (marketing read) CSV of four per-region counts for FlowWeb; it reads published events and last-seen profiles across every region (profiles RLS is in-region only), writes nothing, and returns totals only.
 # LIVE-2255: app/api/webhooks/flowweb-outcomes/route.ts is an HMAC-signed (FLOWWEB_OUTCOMES_SECRET, 5 minute window, 401 without the secret) read-only pull of counts per utm_campaign and utm_content; no name, email or profile id leaves.
 # LIVE-2255: lib/onboarding/region-metrics-load.ts reads published events and last-seen profiles across every region (profiles RLS is in-region only) for the staff CSV and the signed outcomes pull, and returns totals only.
 # LIVE-2256: lib/flowweb/crm-io.ts writes FlowWeb's leads into the root Space CRM (one contact, one conversation, one message per draft step) only after /api/webhooks/flowweb-crm has verified FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) and the FLOWWEB_CRM_ENABLED switch; no member session exists on that path.
 # LIVE-2257: app/api/webhooks/flowweb-link/route.ts inserts one managed url code in qr_codes (RLS denies clients, as the /q resolver and the Link Generator) only after FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) verifies, and only for an https page on this site carrying utm_source=flowweb; no member session exists on that path.
-# LIVE-2345: lib/how/private-readers.ts reads only the anonymous how.* rows in engagement_events (actor null, written by /api/how/beacon) for the requireAdmin (marketing read) Private pages report; it writes nothing.
 # LIVE-2354: lib/courses/library.ts reads the house Space's id (one public spaces row by slug) and which public Journeys an active product sells (commerce_products.journey_plan_id), for the ISR /courses page, the same reads lib/journeys/paid.ts and listPublicJourneys make under service role. It writes nothing and returns only what /discover/journeys already shows.
-# LIVE-2531: lib/calendar/time-vote-notify.ts writes ONE notifications row to a Plan's lead after the caller's own session proved the Plan and the vote; the recipient is another member, so no session can insert it (the lib/notifications/inapp.ts seam).
-# LIVE-763: owner-authenticated billing reservation/reconciliation against the service-only
-# LIVE-763: owner-authenticated cross-Space attachment and service-only locking RPCs;
-# LIVE-763: read-time member-plan resolution and owner-gated management projection;
-# LIVE-764: public Collective directory projection over same-owner children; filters active,
-# LIVE-765: consent-based cross-Space listings use a service-only relation. Owner actions
-# LIVE-766: private Collective owner report revalidates parent plan and same-owner attachment before bounded member/event/finance reads.
-# LIVE-883: lib/ai/accounting.ts uses service-role-only atomic reservation/settlement RPCs.
-# LIVE-902: the Space brand a conversation email wears is read at the batch flush (a cron with no session) and at compose after the caller authorized the Space; it reads five public branding columns of one spaces row and writes nothing.
-# Management derives getMyProfileId(), matches current spaces.owner_profile_id, requires paid
-# Menswork site (circle meeting text, circle host names and photos, Journey week titles). The website is
-# Migration 20270345004800_space_member_benefits.sql enables RLS on space_member_benefits,
-# No member session exists for this worker. It uses period-bound compare-and-set claims, preserves
-# OVERHAUL (Frequency design, PR #3434): each Frequency body below re-reads what its DAWN counterpart already reads under service role; none returns a row the DAWN page would not.
-# Operation secrets deny all browser access; this importer declaration does not waive SQL/pilot proof.
-# Owner revocation remains available after downgrade. Creating a draft identity does not authorize
+# COURSE CREDENTIALS (owner 2026-11-18, JRN-019). Both tables are service role only (RLS on, no policy).
+#   lib/courses/credentials.ts: course_credentials and community_book_submissions. Public reads are one credential by id (display name, course, date); writes run for the session's own profile, a reviewer the action authorized, or the follow-up cron.
+#   app/(main)/admin/content/journeys/credential-actions.ts: a Frequency reviewer (authorizeAction admin or community staff) reads the holder's email to send the decision.
+# COURSE PAGES (owner 2026-11-18, JRN-017). Each read here is public data, behind isFrequencyCourse.
+#   lib/courses/course-context.ts: a public course's guides (display name and handle), its host Space's name, and its upcoming public event dates. Writes nothing.
+#   app/(marketing)/courses/[slug]/calendar.ics/route.ts: the same public, published, uncancelled sessions the course page lists, as one calendar file. Writes nothing.
 # PROG-E5: lib/spaces/profile-draft-write.ts calls save_space_profile_draft (service role only) after the canvas and Space page builder actions ran resolveSpaceManageAccess; the function checks manage access for the actor again and writes only spaces.preferences.profileLayoutDraft and its revision counter. Not a new bypass of a tenant table: it replaces the whole-blob preferences update both actions already made on the service-role client. Its test mocks the same module.
-# Plan a Production came from (ADR-1386). It does not widen anything: the write it performs was
-# RLS bypass or it would not exercise the arm it exists for. The ratchet reads text, so it cannot see
-# RLS-on with owner-shaped policies; the People tab must list the whole active roster to an
-# RSVP mail was, so lib/billing/tickets.ts is not where the elevated read lives and the blast radius
-# Registry SQL denies browser-role writes so callers cannot self-attest provider verification.
+# LIVE-2531: lib/calendar/time-vote-notify.ts writes ONE notifications row to a Plan's lead after the caller's own session proved the Plan and the vote; the recipient is another member, so no session can insert it (the lib/notifications/inapp.ts seam).
+# EMAIL-092: lib/calendar/time-vote-guest.ts serves the signed Find a time email link to someone with no account, so there is no session; it verifies the link first and touches only that link's Plan's live candidate dates and that link's email address's votes.
+# EMAIL-093: lib/calendar/time-confirm.ts reads members' email addresses (auth.users) to send the confirmed date's calendar invite, the lib/calendar/plan-notify.ts recipient seam; the date itself is kept on the caller's session.
 # SCAN-1361: lib/auth/first-account.ts runs once at sign-in for the caller's own new profile (id read by auth_user_id on the session): first-touch acquisition into meta, the guarded free-to-crew beta comp (membership_tier is not member-writable), as the /join induction and lib/attribution/acquisition.ts already do under service role.
-# SCAN-827: lib/spaces/private-state.ts reads space_private_state (website drafts and the
-# SCAN-867: lib/events/public-join-door.ts reads one public event's tiers, capacity and booking window for the signed-out RSVP and ticket forms on the ISR share page (a session client would void the cache). It writes nothing and returns only what the member page already shows a signed-out visitor.
-# SIGNED-OUT guest RSVP (20270303000000). The bypass is the reason the module exists: it must read
-# Shared Loom image upload pipeline accepts already-authorized owner/Space identity.
-# Space's billing state regardless of who is holding the session. A session-client read here would make
-# Space's seat number ever leave this file.
-# Spotlight is published, and the console reads counts only after resolveSpaceManageAccess(...).canManage.
-# Storage files to Cloudflare R2. The caller is Vercel Cron, so there is no session. It must read
-# Stripe webhook (charge.refunded, charge.dispute.closed) and the reconcile-transfers cron, none of
-# The cron authorizes CRON_SECRET before calling it; no registrant contact details leave the worker.
-# The host's account address comes through lib/profiles/account-email, because auth.users is not
-# The public page no longer imports the admin client. File count is flat.
-# The session client cannot reach a zero-policy table by construction, so converging these is
-# This declaration permits only this reviewed importer; SQL replay/RLS and worker integration
-# Website editing uses the host-bound admin-pass cookie rather than a Frequency session.
-# `internal` in scripts/table-grants.txt (LIVE-351), so their browser grants are revoked outright.
-# `last_sign_in_at` lives on auth.users, which only the admin auth API reads; there is no column on
-# `notifications` rows, which have no insert policy for anybody. Account addresses come through
-# a signed pass the console mints for a manager; siteAdminAllowed re-checks that pass and the person's role on
-# above) and space_memberships (same reason as lib/spaces/memberships.ts). Home
-# action is not a security boundary and must hold no power the SQL is not already assuming. The
-# action runs behind consoleStaffGate; the page search keeps universal search's public filters (no private Space,
-# active member, not the caller. It reports profile ids only, never an email or an auth id, and
-# active member. A session client cannot see another member's row. The app-layer gate is the
-# all member access. This boundary reads/writes accounting attribution, never prompts or tenant content.
-# already a service-role read in lib/billing/connect.ts.
-# already gated the caller. A session client cannot count enrollments it cannot see.
-# already happening on the service-role client inside createEvent's insert, with a UUID-SHAPE test
-# and no cookie to run under, the same posture as lib/billing/bundle-seats.ts. It reads the event's
-# and records one self-reported attendance. It reads nothing else and writes no table directly.
-# anyway -- the person it writes for is the HOST, who is not the person who just bought anything.
-# app/(main)/events/[slug]/event-member-page.tsx (moved 2026-09-19, SCAN-636): NOT a new RLS
-# app/(main)/events/[slug]/manage/attendance-actions.ts (added 2026-09-14, PROG-GD4): the host's
-# app/(main)/partners/[slug]/loyalty-actions.ts (added 2026-10-06, LIVE-710): a member claims a
-# app/(main)/spaces/[slug]/manage/leadership/actions.ts (added 2026-10-07, LIVE-862): the Leadership page's
-# app/(main)/spaces/[slug]/manage/spotlight/actions.ts (added 2026-10-07, LIVE-851): the Space Spotlight
-# app/(public)/card/[token]/page.tsx + lib/member-cards/swap.ts (added 2026-10-22, LIVE-1282): member card faces. The
-# app/api/cron/event-followups/route.ts (added 2026-10-06, LIVE-802, ADR-1720): the hourly
-# app/api/cron/onboarding-throughput/route.ts (added 2026-09-14, LIVE-311): the nightly reading of
-# app/api/cron/storage-backup/route.ts (added 2026-09-29, HYG-144, ADR-1693): the nightly copy of
-# app/api/events/made-it/route.ts (added 2026-10-06, LIVE-803, ADR-1720): the Yes button on "Did
-# app/api/webhooks/stripe/route.ts -- recordCommerceOrderFromSession, recordSpaceDonationFromSession,
-# apply_bundle_seating_atomic, a SECURITY DEFINER function granted to service_role ONLY (migration
-# as its only guard. Lifting it here ADDS the authorization that was missing -- the Plan is read
-# attempts to one under the ceiling, compare-and-set, and the payment itself goes through transfers.ts.
-# attendance mark on a seat row (event_rsvps / event_tickets attended_at + attended_by). Same
-# auth.admin.getUserById (auth.users is not readable any other way). Quarantined in its own module so
-# authenticate both sides, and accepted reads recheck lifecycle, privacy and consent owners.
-# authenticated by decision (20270345009550, ADR-1595): service role is the only way in. Called from
-# authenticates with its own credential. Every device read is pinned to the device's space_id; every owner
-# authorization rechecks the host/pass/current membership before every CAS save or site-scoped
-# authorized before this is ever reached (event.editSettings, re-resolved in the action), nothing here
-# before it acts, which is why the bypass is the safe shape rather than the lazy one:
-# behind consoleStaffGate (web_role admin or janitor); the check-in poll reads one node's captures since a write.
-# both owners are checked in the transaction, and no browser gains table writes.
-# by construction. Same posture as lib/billing/bundle-checkout.ts directly above.
-# bypass. The signed-in event body was lifted out of app/(main)/events/[slug]/page.tsx so the
-# caller is STRIPE (recordTicketFromSession inside the webhook), so there is no session client and no
-# calling it; Storage upload, library insertion and failure cleanup share one path.
-# calls search_library_assets, which is EXECUTE-revoked from anon and authenticated and granted to
-# candidates, Space/global suppression and Space/topic preference rows; only aggregate counts leave
-# capability flags -- and it resolves them for a PAGE of events in two reads instead of one pair per
-# card. The bypass is load-bearing on both halves: /events and a Space's card merchandise events across
-# cascade DELETES, and the listing policies hide private, unlisted and draft occurrences, so a
-# check:admin-client baseline — every file allowed to import the RLS-bypassing service-role
-# checking the profile's Spotlight is published and the link is on the page; the editor reads counts for the signed-in owner only.
-# checks current canEditProfile/staff-read permission before service reads. Queries scope contact
-# circles the viewer is not a member of (the same case as going-counts.ts and tier-prices.ts above), and
-# client (lib/supabase/admin.ts). Frozen by the tenancy-walls ratchet (ADR-923): a new
-# client and regenerate with `node scripts/check-admin-client.mjs --update` so this list
-# client before a sale -- the hosting space's owner (ADR-819) and that profile's mirrored Stripe
-# column is touched. The bypass is load-bearing for the same reason the insert's own note gives:
-# column-backed image companions. library_assets is RLS deny-all (scripts/rls-deny-all.txt),
-# cookie to run under. It reads the same fixed event columns for the one event id the settle holds,
-# count reads low and the cap never refuses. It reads head counts, a plan's space_id and a host's membership_tier
-# counts the dates. It runs on the service role for the SAME reason its sibling lib/events/cancellation.ts
-# cron. Nothing here is reachable from a request a member makes, and nothing leaves it but counts and
-# current plan/capability and paused state, and verifies the exact domain directly with Resend.
-# custom-identity capability for creation, and scopes domain/identity queries to the same Space.
-# deliberately unreachable any other way:
-# door (active member or manager; ROOT never; waitlist omitted; ghost mode hidden).
-# draft event, private Journey or unlisted Circle is offered).
-# during checkout price resolution, on the same code path and for the same reason as its sibling
-# editor's save and publish. The same posture as manage/layout/actions.ts beside it: the caller is re-gated
-# editor-page rechecks the current owner/member capability before reading private drafts.
-# establishes the caller first and the door applies the asset's download policy before any of it.
-# every view before anything else is read. The one admin read here is the Space owner's display name and
-# except explicit Frequency reset. Domain provisioning verifies a Space/owner/domain/operation/nonce
-# executive overview save. The same posture as manage/spotlight/actions.ts: the caller is re-gated with
-# face page is reached by a stranger holding an opaque card token, with no session: it reads one card owner's
-# facts app/(main)/events/admin-actions.ts and lib/billing/tickets.ts already resolve on the service-role
-# found only by a member texting). READ-ONLY, and the bypass cannot converge for two reasons. (1)
-# from anon and authenticated, like financial_transactions, and its callers have no session to run
-# functions), so the session client cannot reach any of it by construction. Every read and write here
-# guest RSVPs and ticket buyers of EVERY host's events, which RLS limits to that host. READ-ONLY: it
-# guest purchase (20270345003400), and is the exact sibling of lib/events/guest-rsvp-email.ts above
-# has no browser on the other end. A receipt that ran under RLS would be a receipt that could not be
-# holds the registrant's contact details until the Vercel order is placed. Its callers are the Stripe
-# identically to space_memberships: the gated server actions ARE the access model, so a client key
-# importer fails CI unless added here in the same PR; converge files onto the session
-# inside a template literal — BARE_ROUTE, the fixture route handler this test feeds to the classifier
-# internal (RLS on, no policy), so only the service role reaches it: the anonymous beacon writes one identity-free row after
-# is ON DELETE CASCADE) and to the RSVPs, tickets and check-ins under each of them, so deleteEvent now
-# is STRIPE. recordTicketFromSession runs inside a webhook, so there is no session client to prefer
-# is bound to the caller's own profile id, re-resolved from the session by the action layer.
-# is deliberately unreachable except through this one owner-scoped file. Every query filters on a
-# is no session client to prefer and no cookie to run under, and there is no candidate session
-# is one function: it reads a fixed column list for ONE event id the settle already holds, and what
-# is owner-shaped RLS; the member list is the caller's own rows. Same posture as
-# it reads reaches the email body only, never an HTTP response. The address it sends to is the one
-# its ask, the tip's two parties, the tier, the invoice's subscription), and the only writes are
-# its callers are the refund recorder (already authorized as the order's seller or an operator), the
-# journey_enrollments (RLS-on, zero policies, same reason as the Journey sell files
-# knows, which is what keeps this entry five narrow files instead of one wide one.
-# lets it read RSVP rows by email, which is precisely the address oracle capture_guest_rsvp was
-# lib/billing/bundle-invites.ts (added 2026-08-12, ADR-370): the post-purchase seat invites for the
-# lib/billing/bundle-seats.ts (added 2026-08-12, ADR-370): the Stripe webhook seating branch for the
-# lib/billing/crew-grants.ts (added 2026-09-09, LIVE-223): the Crew entitlement grant engine. Two reasons the bypass is load-bearing. (1) It is called from the Stripe webhook reconcile and from fire-and-forget membership lifecycle paths, where there is no session to run under -- the caller is Stripe. (2) public.entitlement_grants deliberately has NO insert/update/delete policy: a caller-role write to it is a self-grant by definition, which is the exact thing the row exists to prevent. Its one session-shaped read ("do I hold a grant?") is covered by a self-read policy, but the resolver runs inside getViewerHats for a profile id, not an auth.uid(), so it reads on the same handle as the writes.
-# lib/billing/founder-seats.ts (added 2026-11-25, LIVE-2542): counts the Founder seats, a public number
-# lib/billing/founding-year-record.ts (added 2026-11-25, LIVE-2541): writes the Space's founding_members row
-# lib/billing/receipt-email.ts + donation-receipt.ts + subscription-receipt.ts + tip-receipt.ts +
-# lib/billing/ticket-sale-notify.ts (added 2026-09-15, LIVE-345): the HOST's side of a ticket sale,
-# lib/billing/ticket-sale-notify.ts above and lib/billing/tips-notify.ts before it, and for the same
-# lib/billing/tickets.ts is not where the elevated read lives; what it reads reaches the email body
-# lib/commerce/order-receipt.ts (added 2026-09-15, LIVE-344): the PAYER's side of the four money
-# lib/commerce/split-refund.ts (added 2026-09-29, LIVE-623): the pro rata reversal of a split order's
-# lib/commerce/transfer-retry.ts (added 2026-09-29, LIVE-624): the operator's retry of one transfer of a
-# lib/commerce/transfers.ts (added 2026-09-29, LIVE-622): the split-order transfer ledger. The table it
-# lib/commerce/transfers.ts (commerce_order_transfers) and reads commerce_orders by id or PaymentIntent;
-# lib/crm/client-plan.ts (added 2026-11-28, SCAN-1388): the link between a pipeline deal and its Client Plan. crm_deals has RLS on and no client policy (lib/crm/pipeline.ts writes it with the admin client everywhere), and a Site Admin working the Frequency pipeline is not always a member of the Space the deal sits in, so the session client cannot start the Plan. Every call is behind the platform Pipeline's own staff gate (authorizeAction 'admin' in app/(main)/admin/crm/client-plan-actions.ts). It reads one deal by id, reads and inserts one space_plans row keyed to that deal and scoped to the deal's own space_id, and resolves that Space's slug. It lists nothing and takes no Space id from the request.
-# lib/crm/frameworks.ts (added 2026-11-28, SCAN-1389): fills a deal's Client Plan from the Space's framework. Same reason and same gate as lib/crm/client-plan.ts above (crm_deals and crm_tasks have RLS on and no client policy; the caller is the platform Pipeline's staff gate or markDealWon). It reads and seeds one space_plan_playbooks row for the deal's own Space, saves that row's role holders scoped by id and space_id, checks one Plan for existing to-dos, and writes to-dos through lib/crm/tasks.ts createTask. No Space id comes from the request.
-# lib/crm/space-deal-writes.ts (added 2026-11-29, SCAN-1407): a Space deal page's own writes (edit, delete, log activity, toggle a to-do, start the client Plan). Same reason as lib/crm/client-plan.ts above: crm_deals, crm_activities and crm_tasks have RLS on and no client policy, so the session client cannot write them. Every export runs the Space pipeline's own gate first (resolveStageManagerAccess: manage the Space and hold its crm function, the check moveSpaceDeal and createSpaceDeal in app/(main)/spaces/[slug]/crm/actions.ts run), reads the deal by id AND space_id, and filters every UPDATE and DELETE by space_id. No Space id comes from the request; the slug resolves it.
-# lib/devices/relay-store.ts (added 2026-10-19, LIVE-1155): internet relay. device_relay_settings is service-role
-# lib/devices/space-tags.ts (added 2026-10-20, LIVE-1182): Space check-in placards. space_tags is service-role
-# lib/devices/store.ts (added 2026-10-19, LIVE-1125): counter scanners. scanner_devices and member_cards are
-# lib/devices/tag-actions.ts, lib/devices/tag-targets.ts (added 2026-10-22, LIVE-1272): CyberUnicorn tags for any
-# lib/events/deletion.ts (added 2026-09-28, LIVE-535): the count behind the event delete warning.
-# lib/events/going-counts.ts (added 2026-08-25, SCAN-303): NOT a new RLS bypass. It is the going-count read lifted verbatim out of app/(main)/events/index-data.ts, which already ran it on the service-role client, so the surface is unchanged and the file count moved by one. The bypass is load-bearing: the /events catalog shows social proof for events across every circle a viewer is not a member of, and event_rsvps is readable under RLS only to the RSVPing profile and the host, so a session-client count returns 0 for exactly the rows the listing exists to merchandise. It reads ONE column (event_id) for ids the loader already assembled, returns only integers, and never surfaces who is going. Its .test.ts sits here too because it mocks the same module.
-# lib/events/guest-rsvp-email.ts (added 2026-08-13): composes the confirmation email for a
-# lib/events/guest-ticket-email.ts (added 2026-09-14): composes the ticket receipt for a SIGNED-OUT
-# lib/events/member-ticket-email.ts (added 2026-09-14, LIVE-316): the MEMBER half of the ticket receipt,
-# lib/events/payout-readiness.ts (added 2026-09-21, EVT-PRICE-HONESTY): the BATCHED payout-readiness
-# lib/events/plan-link.ts (added 2026-09-21, PROG-CAL3): the ONE authority for events.plan_id, the
-# lib/events/tier-prices.ts (added 2026-08-25, SCAN-211): NOT a new RLS bypass, and the same case as going-counts.ts directly above. It is the ticket-tier price read lifted verbatim out of app/(main)/events/index-data.ts AND out of lib/spaces/content-data.ts, which ran a second copy of it -- both already on the service-role client, so the surface SHRANK by one read while the file count moved by one. The bypass is load-bearing: the /events catalog and a Space's card both price events across circles the viewer is not a member of, and event_ticket_types is not readable under RLS to a non-member, so a session-client read returns nothing for exactly the rows the listing exists to merchandise. It reads five price columns for ids the loader already assembled and returns only aggregates -- a count, a floor in cents, a boolean -- never a tier's name, inventory, member-gating or identity.
-# lib/library/asset-urls.ts (added 2026-09-19, HYG-068): batched `select id, url` for the six
-# lib/library/download-door.ts (added 2026-09-29, LIVE-578, ADR-1596): the Loom download door. It
-# lib/library/hybrid-search.ts (added 2026-09-29, LIVE-586): the Studio's Most relevant sort, split
-# lib/library/proof-object.ts (added 2026-09-29, LIVE-580, ADR-1623): writes and removes the stored
-# lib/loyalty/hunt-store.ts + lib/loyalty/hunts-visit.ts (added 2026-10-19, LIVE-942): Regulars hunts. The three hunt tables are service-role only (internal): the public read is one live hunt by slug and shows only what its page prints, the owner reads and every write run behind the same loyalty owner gate, and the progress writer is reached only from the capture pipeline after the stamp landed.
-# lib/loyalty/store.ts + lib/loyalty/visit.ts (added 2026-10-19, LIVE-940): Regulars. The three loyalty tables are service-role only (internal): the store reads are scoped to one Space or the caller, every write runs behind the owner gate, and the visit writer is reached only from the capture pipeline after the signed-code check.
-# lib/member-cards/staff-actions.ts (added 2026-11-06, CARD-STAFF-LINK): the CyberUnicorn console's Card links box. card_faces is service-role only; every call runs behind consoleStaffGate (platform staff) and writes only mode and link_url for the named member.
-# lib/member-cards/store.ts + lib/member-cards/rewards.ts (added 2026-10-22, LIVE-1282): card_faces, card_taps and
-# lib/notifications/inapp.ts (added 2026-10-26, SCAN-1151): the 'inapp' outbox handler that writes the bell row. The caller is the QUEUE DRAIN (lib/queue/handlers.ts, run by the process-queue cron), so there is no session client to prefer and no cookie to run under. The row is addressed to ANOTHER member than whoever triggered it, and `notifications` has no insert policy for anybody. It writes exactly one `notifications` row from ids the router already gated (inapp_<category> switch, suppression, per-subject mute) and reads nothing.
-# lib/profiles/account-email, because auth.users is not readable any other way. receipt-email.ts is
-# lib/sites/domain-purchase.ts (added 2026-10-06, LIVE-781): settles a paid domain purchase. It writes
-# lib/sites/domain-renewals.ts (added 2026-10-08, LIVE-786): the authenticated billing-renewals cron
-# lib/sites/menswork-data.ts (added 2026-10-07, LIVE-863): the Space website's live program data for a
-# lib/sites/site-admin.ts (added 2026-10-07, LIVE-864): the Space website's own admin pages (/admin/overview,
-# lib/spaces/community-wall.ts (added 2026-11-03, LIVE-2077, ADR-1938): NOT a new read surface. It resolves the VIEWER'S OWN standing on one Space wall (owner, team, member, follower) from space_members, space_memberships and space_follows, so reply and high-five writes, which sit on crew-plus policies, can be gated by the owner's followers_interact setting. Rows RLS cannot serve: a follower or a team seat cannot read other tenants' roster tables. It returns one enum for one (profile, Space) pair, never a row, and fails closed to "no interaction" on any error. Reading the wall itself and posting to it run under the session client and RLS. 2026-11-09 (LIVE-2095): it also owns the wall's service-role writes behind the console's canModerateWall gate (space_wall_bans has no member write policy; reports has no Space-team policy; post_poll_options has no member insert policy), so the three app files that call them stay on the session client.
-# lib/spaces/member-segment-audience.ts (added 2026-09-10, LIVE-293): NOT a new RLS bypass, and NOT a new read. It is the member-audience email pairing lifted out of app/(main)/spaces/[slug]/messages/broadcast-actions.ts (deleted in the same change, and removed from this list two lines of diff away), so the file count is flat and the surface is unchanged. The bypass is load-bearing and cannot converge: the read is CROSS-TENANT BY DESIGN. Resolving a tier / circle / event audience for a TENANT Space needs those members' addresses, and under per-space contact tenancy (ADR-624) those live on the ROOT space's contact rows, which a tenant Space's session client cannot see by construction -- that is the tenancy wall working. It reads exactly two columns (profile_id, email) for profile ids the segment resolver already assembled, behind the caller's canEditProfile gate, and emits an address only when the SENDING Space already holds a contact of its own for it (ADR-863), so nothing new is disclosed to the operator.
-# lib/spaces/memberships.ts, which is on this list for the same reason and reads the same subsystem.
-# lib/spaces/memberships.ts.
-# lib/spaces/spotlight-clicks.ts (added 2026-10-07, LIVE-856): Spotlight Link card press counts.
-# lib/spotlight/link-clicks.ts (added 2026-11-02, LIVE-1954): personal Spotlight link press counts. member_spotlight_link_clicks is
-# listing RPC backup_storage_objects_since is granted to service_role only (a member must not learn
-# live RLS on `events` carries a restrictive pair (`can_write_space_content` on the root arm) that
-# log lines; a seller's read of their share (LIVE-624) is authorized before it reaches this module.
-# loops that told nobody anything, plus the one seam they all compose through. Identical posture to
-# member_cards are service-role only. store.ts scopes every read and write to the signed-in member's own profile id
-# merchandise -- and 'nothing' fails closed into 'no price', which would blank the price on every card.
-# modules are, so lib/billing/tickets.ts is not where the elevated reads live, and what it reads
-# name; the tier's name. It writes ONE `notifications` row, which has no insert policy for anybody.
-# no ordinary host satisfies, so a session-client update of one column would fail for everyone but
-# no policy), so there is no member session to run under. Its one caller is retryOrderTransferAction,
-# no profile row at all.
-# not a matter of effort: it would mean giving those tables client-readable policies.
-# not the host's own row: a guest RSVP and a guest ticket have no profile at all, so no session
-# nothing twice.
-# nothing; the one email per guest goes through the queue, gated by suppression.
-# on the session Stripe signed, never one a reader supplied.
-# on the session client: capture_guest_rsvp is granted to anon and reachable over PostgREST, so the
-# only same-owner attached children inherit, without exposing private siblings publicly.
-# only shrinks. Do not add entries by hand without a reason the reviewer can see.
-# only, and the CyberUnicorn portal is a cross-tenant platform staff surface (any Space). Every read and write runs
-# only, gated by resolveSendGate, and the hidden-venue rule is held to the guest rule.
-# only, returns an allow/deny verdict, and discloses no row to the caller.
-# only. The device side reads its own row, pinned by the device credential; every member read and write first asks
-# only; hydrates through store.ts. The file count for lib/library is +1, the matcher count is flat.
-# opted-in public fields (name, photo, vCard title, and phone/email/links only when the face switched them on).
-# or runs behind the Space owner gate (loyaltyOwnerGate); the tap lookup reads one card by its token hash.
-# out of lib/library/embeddings.ts (already listed) with the cosine-only matcher it replaces. It
-# owning profile, so a session-client read returns nothing for exactly the rows the listing exists to
-# page. qr_codes and qr_scans are service-role only, and the portal is the same cross-tenant staff surface. Every
-# partner loyalty card at the counter. partner_redemptions has no member write policy (every row is
-# path that already runs on the service-role client (loadCircleShell), and both applying the
-# per-Space memberships function gate before it touches a row.
-# photo (already public on the Space page). It writes nothing.
-# pinned from the server-side token lookup, never the form), or a sealed Space lead through lead-capture.ts.
-# platform staff. It writes `plan_id` and nothing else.
-# plus the tier name, the Circle name, the buyer's profile and the account address through
-# policies. It writes that one row and nothing else in the database. Inert (no client created)
-# policy grants a row to its own profile or to a host, and a guest is neither, so under RLS this
-# policy on either table could reach them for an update. Writes the two columns and nothing else.
-# policy-filtered count would quietly report a smaller number than the statement destroys. The caller is
-# post-gathering follow-up. The caller is Vercel Cron, so there is no session, and it must read the
-# posture as manage/actions.ts directly beside it: the caller is re-gated as host, cohost or staff
-# posture: the caller is STRIPE. It runs from recordTicketFromSession inside the webhook, so there
-# presence operation; both RPCs and the presence table deny browser-role access in SQL.
-# private object paths); and the cursor is one platform_settings row, a table with no client
-# profiles and no session-readable view of it. (2) The caller is Vercel Cron, so there is no session
-# profiles.stripe_charges_enabled / stripe_payouts_enabled are not readable under RLS to anyone but the
-# proof of a protected Loom image in library-private, a bucket with NO storage policy for anon or
-# provider identity and persists only the same tenant/domain. Default sender writes require fresh
-# provider readiness and same-Space identity resolution; worker reads select the scoped future default.
-# public share URL can ISR; the service-role reads (RSVP, tickets, host tools) moved with it.
-# public, network-connected Spaces before reusing existing public event access readers.
-# public.relay_manageable_devices(caller), the same rule the realtime.messages policy applies at join.
-# publishedOnly, and the admin reads are keyed to those ids. It writes nothing.
-# re-fetches the session from Stripe; founding_members is reached only through the service role everywhere
-# reaches a bell body and an email body only, never an HTTP response.
-# reaching these tables gets nothing rather than a policy to probe. All three are declared
-# read and write runs behind scannerOwnerGate (canEditProfile and the check-in function).
-# read behind the buyer-facing price rule. NOT a new RLS bypass in substance: it resolves the same two
-# read returns nothing. Converging it onto the session client would mean giving anon a policy that
-# readLockedPriceId in lib/billing/space-subscription-items.ts:259, which also takes the service role:
-# readable any other way. Quarantined in its own module for the same reason the two ticket receipt
-# reads fixed event, RSVP and ticket columns for events that ended 2 to 26 hours ago and writes
-# reads one library_assets row (RLS deny-all), signs a one-minute url from library-private (no
-# reason rather than by analogy: THE CALLER IS STRIPE. Every one of them runs from a recorder inside
-# reconciles service-role-only space_domain_purchases (RLS enabled, no client policies or grants).
-# recordTipFromSession, routeSpaceSubscription, recordMembershipDuesFromInvoice -- so there is no
-# refuses that press unless it is asked for by name and the operator has been shown the number. This file
-# remain OPEN acceptance gates, not waived by the service boundary declaration.
-# rendered cached and anonymous on the Space's own domain, so there is no member session to read under, and
-# resolveLoadoutPriceId runs before a Stripe session exists, deciding what to CHARGE, and must read the
-# resolveSpaceManageAccess(...).canManage, and the write touches only spaces.preferences.programOverview of
-# rewards.ts calls card_meet() and the capped award_zaps_atomic for the two members of one verified tap.
-# rules and a redemption ledger client-readable policies. The write re-gates canEditProfile plus the
-# scripts/rls-deny-all.txt) and the two seat writes are SECURITY DEFINER functions granted to
-# seller transfers on a refund or a lost dispute. It writes the same service-role-only table as
-# sending: trusted worker resolution scopes the selected identity/domain to its Space, rechecks
-# sent, because the buyer is not signed in at the moment their money lands and a signed-out donor has
-# service role reaches it: the anonymous beacon writes one identity-free row after checking the Space's
-# service role: the offer must be a live loyalty card at an active partner and the caller must hold
-# service-role only (no browser role), and the device side has no Frequency session at all: a scanner
-# service_role ONLY (migration 20270226000100 revokes anon + authenticated on both the table and the
-# service_role only, over library_assets, which is RLS deny-all (scripts/rls-deny-all.txt). Reads
-# session and acts only on a paid domain_purchase. The claim is a single conditional update, so a retry buys
-# session client cannot reach it at all: staged wizard answers are unfinished writing and the table
-# session client cannot see it. Callers already re-check manager or host-bound editor access.
-# session client to prefer, no cookie to run under, and no candidate session to borrow: the webhook
-# session-derived profile_id, which IS the access control (ADR-1001, mirrors lib/studio/steer-store.ts).
-# session. The HMAC token over the one seat (an RSVP or a guest ticket) is the credential and is
-# shaped to avoid. Quarantined here rather than left in the server action so the action itself stays
-# shows: the circles come from listPublicSpaceCircles and the Journeys from listJourneyPlansForSpace with
-# signed TXT proof before the service-only lease RPC or any provider create; recovery reuses saved
-# slug and host resolution; the hosting Space's owner (the payee, ADR-819); the buyer's display
-# so a session client cannot refresh a cached url. Same posture as lib/library/resolve-refs.ts
-# space_domain_purchases, which is RLS on with ZERO policies and both client roles revoked because the row
-# space_spotlight_clicks is internal (RLS on, no policy, revoked from anon and authenticated), so only the
-# space_tier_benefits and space_benefit_redemptions with ZERO client policies, deliberately and
-# split order. It reads and writes the same service-role-only ledger as lib/commerce/transfers.ts (RLS on,
-# status reaches the email body only, never the HTTP response.
-# storage policy names that bucket, by decision), and inserts into library_downloads, whose only
-# studio_draft is RLS-on-no-policy (zero policies, grants revoked from anon/authenticated), so the
-# subscription ledger; verifies live subscription ownership before any Stripe mutation.
-# swap.ts writes the consent-given Swap contacts row into the resolved card owner's own network_contacts (owner_id
-# that UNDERCOUNTS is worse than no warning. A child date the caller cannot SEE is still a child date the
-# that one Space (the preferences column has no member write policy).
-# that one Space (the preferences column has no member write policy).
-# the Space the event is hosted by, and the event is required to be on that same Space before a
-# the Studio-gated protect action and lazily from proofLibraryAssetUrl, which is already listed.
-# the backticks; declaring it here is the sanctioned path the guard's own message points at.
-# the exact sibling of lib/billing/tips-notify.ts already in this list and under the identical
-# the exact sibling of lib/events/guest-ticket-email.ts directly above and under the same posture: the
-# the price depend on the viewer, which is the one thing a price must never do.
-# the session client would make every site page dynamic. It reads only what the public Space page already
-# the single compose-and-send seam; the four per-loop modules hold only the facts their own loop
-# the visits for it. It writes one row for the caller and reads only the caller's own taps.
-# this reader. Private suppression/preferences cannot be exposed through member RLS just for preview.
-# those to anon for an unlisted or circle-scoped event. Quarantined in its own module, exactly as the
-# through lib/events/host-gate + lib/events/cohosts BEFORE the write, and the write is bound to the
-# through the CALLER'S OWN session (getSpacePlan, so RLS on space_plans decides) and must belong to
-# title, start time and location to put them in the message, and events' SELECT policy does not hand
-# to prove check:authz says NO to an ungated privileged endpoint. The fixture has to depict a real
-# to run under, and the gate's inputs (profiles.meta and the economy columns) are needed for EVERY
-# two flags is missing: a stranger is never told anything about the host's account state
-# uncertain payment/order attempts for review, and rechecks Stripe refund history before recovery.
-# under: the Stripe webhook (the settle, transfer.created, transfer.reversed) and the reconcile-transfers
-# until the four R2 variables are set.
-# verified before anything is read; it then reads that seat's event and owner and the event slug,
-# visibility rules BY HAND because the bypass makes RLS invisible to them:
-# webhook (no member session) and the on-page confirmation, where Stripe is the authority: it re-fetches the
-# when a Founding Year is PAID. The caller is the Stripe webhook (no session) or the on-page settle, which
-# whether the seat landed as `going` or `waitlist`, and the reader is anon — event_rsvps' SELECT
-# which checks the caller is platform staff (requireOperator) first; its one write lifts a stuck row's
-# which has a member session to run under. Nothing leaves it but counts and log lines.
-# who is stuck BEHIND the admission gate (ADR-1324 found nine accounts there for up to eleven weeks,
-# with one difference that makes the bypass unavoidable rather than merely load-bearing: the caller
-# with resolveSpaceManageAccess(...).canManage, and the write touches only spaces.preferences.spotlight of
-# writer is the service role (no insert policy, insert revoked from authenticated). The route
-# writes (commerce_order_transfers) is service role only by design, RLS on with no policy and revoked
-# writes nothing.
-# writes, and nothing leaves it but integers.
-# written by the capture path or this action after its own checks), so the claim insert runs as the
-# you make it?". It is opened from an email, often by a guest with no account, so there is no
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
