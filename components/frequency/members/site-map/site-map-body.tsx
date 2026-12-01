@@ -76,6 +76,7 @@ export const SITE_MAP: SiteMapColumn[] = [
       { label: "What's happening", href: '/events/calendar' },
       { label: 'New event', href: '/events/new' },
       { label: 'Channels', href: '/channels' },
+      { label: 'Creator Lab', href: '/courses' },
       { label: 'Members', href: '/network', gate: MEMBER },
       { label: 'People', href: '/people', gate: MEMBER },
       { label: 'Friends', href: '/network/friends' },

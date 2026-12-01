@@ -9,7 +9,16 @@ import { incomingFromRow } from '@/lib/calendar/plan-shares'
 import { listTasksWithShared } from '@/lib/calendar/shared-tasks'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { consoleSpaces } from './rollup'
-import { buildNeedsYou, type NeedsYouInput, type NeedsYouModel, type NeedsYouPerson, type NeedsYouSpace, type NeedsYouSpaceInput, type NeedsYouWho } from './needs-you-core'
+import {
+  buildNeedsYou,
+  type NeedsYouInput,
+  type NeedsYouModel,
+  type NeedsYouPerson,
+  type NeedsYouSpace,
+  type NeedsYouSpaceInput,
+  type NeedsYouTagInput,
+  type NeedsYouWho,
+} from './needs-you-core'
 
 // WHAT NEEDS YOU, the read half (SCAN-1399). One loader for every Today: one Space (the Space console)
 // or every Space the viewer runs (the Console). The pure grouping, wording and counting is
@@ -52,8 +61,43 @@ async function readDealTitles(spaceId: string, ids: readonly string[]): Promise<
   }
 }
 
+/** How far back an unread tag still counts as waiting on you. */
+const TAG_WINDOW_DAYS = 30
+
+/**
+ * The viewer's unread tags on projects (Tagged me). On the session: notifications carries the "users
+ * read own" policy, so this reads only the viewer's rows, and a tag marked done (archived) or read in the
+ * Inbox has left. Fails safe to none, with one log line.
+ */
+async function readTags(viewerId: string, now: Date): Promise<NeedsYouTagInput[]> {
+  try {
+    const since = new Date(now.getTime() - TAG_WINDOW_DAYS * 86_400_000).toISOString()
+    const db = await createClient()
+    const { data, error } = await db
+      .from('notifications')
+      .select('id, reference_id, actor_id, body, created_at, snoozed_until')
+      .eq('recipient_id', viewerId)
+      .eq('type', 'mention')
+      .eq('reference_type', 'plan')
+      .is('read_at', null)
+      .is('archived_at', null)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(50)
+    if (error) {
+      log.warn('work.needs_you.tags_failed', { db_error: error.message })
+      return []
+    }
+    // A tag snoozed in the Inbox stays out of Today until it comes back.
+    return (data ?? []).flatMap((n) => (n.reference_id && !(n.snoozed_until && Date.parse(n.snoozed_until) > now.getTime()) ? [{ id: n.id, planId: n.reference_id, actorId: n.actor_id, body: n.body, createdAt: n.created_at ?? now.toISOString() }] : []))
+  } catch (err) {
+    log.warn('work.needs_you.tags_failed', { error: err instanceof Error ? err.message : String(err) })
+    return []
+  }
+}
+
 /** Everything one Space feeds the model. */
-async function readSpace(space: ScopedSpace, now: Date): Promise<{ input: NeedsYouSpaceInput; team: NeedsYouPerson[] }> {
+async function readSpace(space: ScopedSpace, now: Date, tags: readonly NeedsYouTagInput[]): Promise<{ input: NeedsYouSpaceInput; team: NeedsYouPerson[] }> {
   const [plans, tasks, shareRows, pencilDays, team] = await Promise.all([
     listSpacePlans(space.id),
     listTasksWithShared(space.id).catch(() => []),
@@ -79,6 +123,7 @@ async function readSpace(space: ScopedSpace, now: Date): Promise<{ input: NeedsY
       pencilDays,
       publishedPlanIds: published.filter((id): id is string => !!id),
       dealTitles,
+      tags,
     },
     team: team.map((m) => ({ id: m.profileId, name: m.name, avatarUrl: m.avatarUrl })),
   }
@@ -98,7 +143,8 @@ export async function loadNeedsYou(opts: {
   const now = opts.now ?? new Date()
   const { spaces, rootId } =
     'space' in opts.scope ? { spaces: [opts.scope.space], rootId: await loadRootSpaceId() } : await consoleSpaces(opts.viewerId, opts.scope.includeRoot ?? false)
-  const read = await Promise.all(spaces.map((s) => readSpace(s, now)))
+  const tags = await readTags(opts.viewerId, now)
+  const read = await Promise.all(spaces.map((s) => readSpace(s, now, tags)))
   const people: Record<string, NeedsYouPerson> = {}
   for (const r of read) for (const p of r.team) people[p.id] ??= p
   if (opts.viewer) people[opts.viewer.id] = opts.viewer

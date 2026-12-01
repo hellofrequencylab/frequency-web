@@ -1,9 +1,10 @@
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getCallerProfile } from '@/lib/auth'
-import { buildBoard, buildClientBoard } from '@/lib/calendar/planner/board'
+import { buildBoard } from '@/lib/calendar/planner/board'
 import { openingMonth } from '@/lib/calendar/open-month'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
 import { consoleBack } from '@/lib/spaces/console-back'
@@ -14,12 +15,14 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { getDeals, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
 import { dealHref } from '@/lib/crm/deal-href'
-import { buildDealColumns, projectDeals } from '@/lib/crm/project-deals'
+import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
+import { dealIdsByPlan } from '@/lib/crm/client-plan'
+import { WorkloadStrip } from '@/components/work/workload-strip'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
-// PLANS, ITS OWN PLACE (SCAN-1403, four places plan, ADR-1994). One of the four places a Space team works
-// in (Today, Calendar, Plans, Deals): every Plan the Space is working, on a Board by stage or a compact
+// PROJECTS, ITS OWN PLACE (SCAN-1403, ADR-1994, ADR-2001). One of the places a Space team works in (Today,
+// Calendar, Projects). Deals are a kind of project, not a place (owner 2026-12-01): every Plan the Space is working, on a Board by stage or a compact
 // List, filtered by kind, with the Templates that start one. Same shell and the same gate as the Calendar
 // console (settings/calendar/page.tsx): a manager of the Space, or staff looking in, and the `events`
 // function. The rows come from the one loader the calendar reads (lib/calendar/team-suite.ts), so a Plan's
@@ -69,8 +72,6 @@ export default async function SpacePlansPage({
   const ownIds = new Set(ownPlans.map((p) => p.id))
   const ownData = loaded ? { ...loaded.suite.data, plans: loaded.suite.data.plans.filter((p) => ownIds.has(p.id)) } : null
   const columns = loaded && ownData ? buildBoard(ownData, loaded.suite.todayKey, space.id) : []
-  // Client Plans in their own stages, Setup to Done (SCAN-1405), for the Clients chip.
-  const clientColumns = loaded && ownData ? buildClientBoard(ownData, loaded.suite.todayKey, space.id) : []
   const kindById = Object.fromEntries(ownPlans.map((p) => [p.id, p.targetKind]))
   // Each Pencil's candidate dates (Option A, B...), so the drawer can keep one (SCAN-1404).
   const heldByPlan: Record<string, PlanHeldDate[]> = {}
@@ -80,22 +81,24 @@ export default async function SpacePlansPage({
   }
   for (const list of Object.values(heldByPlan)) list.sort((a, b) => a.option.localeCompare(b.option))
 
-  // DEALS ARE PROJECTS TOO (SCAN-1410, ADR-2001). Where this Space runs CRM, its deals sit on this page
-  // under their own chip and below the Plans under All, and open in the same side drawer. The rows are
-  // the CRM's own (getDeals, getStages, getSpaceTasks), read with this Space's id; writes go through the
-  // Space deal actions, which re-check the gate. Without CRM there is no Deals chip at all.
+  // DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can do
+  // with Projects"; ADR-2001). Where this Space runs CRM, its current deals come in with the projects that
+  // carry them (space_plans.deal_id): a deal with a project shows once, as that project; a deal without one
+  // waits first on the Deals board. The rows are the CRM's own (getDeals, getStages, getSpaceTasks), read
+  // with this Space's id; writes go through the Space deal actions, which re-check the gate.
   const canUseCrm = loaded ? await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan) : false
   let deals = null
   if (loaded && canUseCrm) {
-    const [crmDeals, stages, tasks] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id)])
+    const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id), dealIdsByPlan(space.id)])
     // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
     const rootId = space.type === 'root' ? space.id : null
     if (stages.length > 0) {
-      const list = projectDeals(crmDeals, tasks, (id) => dealHref(id, space, rootId))
+      const list = projectDeals(crmDeals, tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now))
       deals = {
-        columns: buildDealColumns(stages, list, now),
-        stages: stages.map((s) => ({ id: s.id, name: s.name })),
+        list,
+        stages: [...stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
         readOnly: !caps.canEditProfile,
+        dealByPlan,
       }
     }
   }
@@ -126,10 +129,16 @@ export default async function SpacePlansPage({
           description="You can look at the calendar and its events. The Projects, their to-dos and the Templates stay with the people who run this Space."
         />
       ) : (
+        <>
+        {/* Team this week (Phase 5): who carries what, loaded on its own so the board never waits. */}
+        <div className="mb-6 empty:hidden">
+          <Suspense fallback={null}>
+            <WorkloadStrip space={space} />
+          </Suspense>
+        </div>
         <PlansPlace
           slug={space.slug}
           columns={columns}
-          clientColumns={clientColumns}
           kindById={kindById}
           plans={ownPlans}
           pencilByPlan={loaded.pencilByPlan}
@@ -138,6 +147,7 @@ export default async function SpacePlansPage({
           heldByPlan={heldByPlan}
           deals={deals}
         />
+        </>
       )}
     </ConsoleFocusTemplate>
   )

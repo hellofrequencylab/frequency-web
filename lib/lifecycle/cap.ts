@@ -17,7 +17,7 @@ const MARKETING_WEEKLY_CAP = 1
 /** SCAN-1364 (Daniel, 2026-11-28, "Daily, outside the cap"): kinds that are logged in lifecycle_send_log, so they show in
  *  the send history and dedupe on their key, but are never held and never count toward anyone's daily or weekly cap.
  *  Vera's owner brief is a daily work report for people who run a Space, not a nudge. */
-export const CAP_EXEMPT_KINDS: ReadonlySet<string> = new Set(['owner_brief'])
+export const CAP_EXEMPT_KINDS: ReadonlySet<string> = new Set(['owner_brief', 'today_digest'])
 
 interface RecentSend {
   kind: string

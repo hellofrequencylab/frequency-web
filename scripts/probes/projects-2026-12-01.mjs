@@ -15,6 +15,17 @@ const code = (p) =>
 const SETTINGS = 'app/(main)/spaces/[slug]/settings'
 
 const PROBES = {
+  // One board for everything (owner 2026-12-01): deals sit on the one project board in the column their own
+  // stage matches, and there is no second Deals board.
+  'SCAN-1421': () => {
+    const f = []
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/Deals by stage|clientColumns|splitClientCards|boardFor\(/.test(place)) f.push('the Projects page still draws a second Deals board')
+    if (!/label="Projects by stage"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
+    if (/buildClientBoard/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the page still builds a client board')
+    if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
+    return f
+  },
   // The console calls the place Projects: the Space and Admin menus, the page, its button and the drawer.
   'SCAN-1409': () => {
     const f = []
@@ -34,10 +45,29 @@ const PROBES = {
     const page = code(`${SETTINGS}/plans/page.tsx`)
     if (!/getDeals\(space\.id\)/.test(page) || !/deals=\{deals\}/.test(page)) f.push('the Projects page does not read or hand on the Space deals')
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
-    if (!/DEALS_CHIP/.test(place) || !/<DealDrawer/.test(place)) f.push('the Projects page has no Deals chip or no deal drawer')
+    // Deals became a kind of project (owner 2026-12-01, SCAN-1413): the Deals kind chip, not a chip of its own.
+    if (!/label: 'Deals', targets: \['client'\]/.test(code('lib/calendar/plans-place.ts')) || !/<DealDrawer/.test(place)) f.push('the Projects page has no Deals kind or no deal drawer')
     const drawer = code(`${SETTINGS}/plans/deal-drawer.tsx`)
     if (!/align="drawer"/.test(drawer)) f.push('a deal does not open in a side drawer')
     if (!/toggleSpaceDealTask\(/.test(drawer) || !/moveSpaceDeal\(/.test(drawer)) f.push('the deal drawer cannot tick a to-do or move the stage')
+    return f
+  },
+  // Deals are a kind of project (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you
+  // can do with Projects"): no Deals tab in either console, no separate Deals board, a deal shows once on its
+  // project, the drawer carries the deal and picks the owner.
+  'SCAN-1413': () => {
+    const f = []
+    if (/key: 'deals'/.test(code('components/frequency/admin/space-console.tsx'))) f.push('the Space console still has a Deals tab')
+    if (/key: 'deals'/.test(code('components/frequency/admin/admin-console.tsx'))) f.push('the Admin console still has a Deals tab')
+    const place = code(`${SETTINGS}/plans/plans-place.tsx`)
+    if (/DealsBoard|DEALS_CHIP/.test(place)) f.push('the Projects page still draws a separate Deals board or chip')
+    if (!/dealByPlan/.test(place) || !/openSpaceClientPlan\(/.test(place)) f.push('a deal is not shown once on its project, or opening one does not start its project')
+    if (!/dealIdsByPlan\(space\.id\)/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the Projects page does not read which project carries which deal')
+    const drawer = code(`${SETTINGS}/calendar/plan-drawer.tsx`)
+    if (!/<ProjectDealSection/.test(drawer)) f.push('the project drawer has no Deal section')
+    if (!/<PlanOwnerField/.test(drawer)) f.push('the project drawer cannot change the owner')
+    const actions = code(`${SETTINGS}/calendar/project-deal-actions.ts`)
+    if (!/export async function makeProjectADeal/.test(actions) || !/export async function setProjectOwner/.test(actions)) f.push('there is no gated write to make a project a deal or set its owner')
     return f
   },
   // Collaborators: a project lists the people working it, and the team that runs it adds or removes them.

@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { SegmentedLinks } from '@/components/ui/segmented-control'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { AddTodoButton, TodayBoard } from '@/components/work/today-board'
+import { WorkloadStrip } from '@/components/work/workload-strip'
 import { getCachedViewerProfile, getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -91,6 +93,12 @@ export default async function SpaceTodayPage({
             { href: `${base}?who=everyone`, label: 'Everyone' },
           ]}
         />
+        {/* Team this week (Phase 5): on Everyone, who carries what before the list itself. */}
+        {who === 'everyone' ? (
+          <Suspense fallback={null}>
+            <WorkloadStrip space={space} />
+          </Suspense>
+        ) : null}
         <TodayBoard
           model={model}
           viewerId={viewerProfileId}
