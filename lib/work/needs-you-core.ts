@@ -173,11 +173,11 @@ const SECTION_TITLE: Record<NeedsYouSectionKey, string> = {
   soon: 'Coming up',
 }
 
-export const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide', 'soon']
+const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide', 'soon']
 
 /** Where a project row opens: its drawer on the Projects page (Phase 4, 2026-12-01). A loose to-do with
  *  no project opens the calendar. PURE. */
-export function projectHref(slug: string, planId: string | null | undefined): string {
+function projectHref(slug: string, planId: string | null | undefined): string {
   return planId ? plansPlaceHref(slug, { plan: planId }) : planHref(slug, null)
 }
 
@@ -205,7 +205,7 @@ export function dueSection(due: string | null, today: string): 'overdue' | 'toda
 }
 
 /** A project's status as its owner picked it, or null when unset or unknown. PURE. */
-export function projectStatus(raw: string | null | undefined): ProjectStatus | null {
+function projectStatus(raw: string | null | undefined): ProjectStatus | null {
   return raw === 'on_track' || raw === 'at_risk' || raw === 'blocked' || raw === 'done' ? raw : null
 }
 
