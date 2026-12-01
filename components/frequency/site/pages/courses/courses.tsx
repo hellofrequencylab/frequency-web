@@ -2,12 +2,12 @@
 // with the directory pieces every /discover index shares (dir-parts: the .phero hero, the labelled .sh head,
 // the .g3 card grid), so the library reads like the rest of the public site. Server component, no client JS.
 //
-// Every card links to the course's ONE home (courseHref) and states the same facts in the same order: format
-// (live or self-paced), length, certificate. Never /journeys/*: that is the member route, robots.ts disallows it.
+// Every card wears the Core Course badge (owner 2026-12-01), links to the course's ONE home (courseHref) and
+// states the same facts in the same order: format (live or self-paced), length, certificate. Never /journeys/*: that is the member route, robots.ts disallows it.
 
 import Link from 'next/link'
 import type { CourseCard } from '@/lib/courses/library'
-import { COURSE_HUB, courseHref, LIBRARY_NAME, type CourseTrack } from '@/lib/courses/tracks'
+import { CORE_COURSE_LABEL, COURSE_HUB, courseHref, LIBRARY_NAME, type CourseTrack } from '@/lib/courses/tracks'
 import { formatMinutes } from '@/components/journey/discovery-widgets'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import { count, DirCard, DirEmpty, DirGrid, DirHero, DirPage, DirSection, photo } from '../discover/dir-parts'
@@ -37,7 +37,7 @@ export function FrequencyCourses({ shelves }: { shelves: { track: CourseTrack; c
             {LIBRARY_NAME}. Free training for people <em className="fq-iri-text">who gather others.</em>
           </>
         }
-        lede="Live workshops and short self-paced courses from Frequency. The business side of community, and the craft of holding a room. Every course tells you who it’s for, when it runs and how long it takes before you start, and the first part of each one is free to read."
+        lede="Frequency’s Core Courses, taught by Frequency members. Live workshops and short self-paced courses on the business side of community, standing on your own two feet, and the craft of holding a room. Every course tells you who it’s for, when it runs and how long it takes before you start, and the first part of each one is free to read."
       >
         <Link className="btn fq-iri-btn" href="/courses/business-of-community">
           The Business of Community
@@ -76,7 +76,7 @@ export function FrequencyCourses({ shelves }: { shelves: { track: CourseTrack; c
                     href={courseHref(c.slug)}
                     icon="lesson"
                     image={c.cover}
-                    tags={[c.free && 'Free', c.nextRun ? 'Live' : 'Self-paced', c.certificate && 'Certificate']}
+                    tags={[CORE_COURSE_LABEL, c.free && 'Free', c.nextRun ? 'Live' : 'Self-paced', c.certificate && 'Certificate']}
                     title={c.title}
                     body={c.summary}
                     meta={[c.nextRun && `Next Run ${runStart(c.nextRun)}`, c.weeks > 0 && count(c.weeks, one, many), formatMinutes(c.minutes)]}
