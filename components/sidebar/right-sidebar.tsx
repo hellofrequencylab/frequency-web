@@ -10,7 +10,6 @@ import { getSpendableBalance } from '@/lib/store/balance'
 import { resolveMemberDay } from '@/lib/member-day'
 import { freezeTokensFrom, frozenDaysFrom, streakDayRun } from '@/lib/practice-streak'
 import { getCurrentSeason } from '@/lib/seasons'
-import { DemoNotice } from '@/components/sidebar/demo-notice'
 import { pageRailPanels, isQuestSurface, spaceSlugFromPath } from '@/lib/layout/rail-panels'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import type { Space } from '@/lib/spaces/types'
@@ -406,17 +405,6 @@ export default async function RightSidebar({ profileId, role }: RightSidebarProp
             never blocks the rail. */}
         <Suspense fallback={null}>
           <InvitePanel profileId={profileId} />
-        </Suspense>
-        {/* Site-wide demo notice — pinned ABOVE the Quest box when demo content is
-            present (it self-hides otherwise). */}
-        {/* Its OWN boundary, same spelling as its neighbours. It is an async server component that
-            reads the demo flag, the viewer's preference and two profile counts, and mounted bare its
-            nearest boundary was the layout's whole-rail one — so the rail's first paint waited on the
-            demo flag. `fallback={null}`, not a skeleton: it renders nothing for almost every viewer,
-            and a grey card that resolves to nothing reads as a broken load (the rule this file already
-            states for ControlCenterPanel below). */}
-        <Suspense fallback={null}>
-          <DemoNotice />
         </Suspense>
         {/* Quest control center: the next onboarding/setup step ONLY (when live). The game
             numbers moved to the Vault dock (three-docks law — nothing is offered twice), so

@@ -368,7 +368,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
 
   // ═══════════════ PLATFORM ═══════════════
   // §5b: Menu · Pages · Page layout · Theme · Spaces · Market · Payments · Pricing ·
-  // Vera · Insights · Demo · Audit
+  // Vera · Insights · Audit
   { id: 'menu', href: '/admin/menu', label: 'Menu manager', desc: 'Order and hide the one shared nav menu; set who reaches each item.', icon: 'Menu', min: 'janitor',
     world: 'platform', worldLabel: 'Menu', worldOrder: 0,
     adminNav: { section: 'operations', heading: 'Configuration' } },
@@ -411,15 +411,12 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'insights', href: '/admin/insights', label: 'Insights', desc: 'All analytics in one place: the read, engagement, outcomes, marketing intel, expansion, and finances.', icon: 'Sparkles', min: 'janitor', staffDomain: 'insights', staffLevel: 'read',
     world: 'platform', worldLabel: 'Insights', worldOrder: 9,
     adminNav: { section: 'vera-ai' } },
-  { id: 'demo', href: '/admin/demo', label: 'Demo Studio', desc: 'Generate, manage, and purge seeded demo content.', icon: 'Sparkles', min: 'janitor',
-    world: 'platform', worldLabel: 'Demo', worldOrder: 10,
-    adminNav: { section: 'operations', heading: 'Configuration' } },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
   // business's URLs and returns a reviewed, seeded Space. A janitor operator tool that WRITES
-  // Spaces, so it sits beside Demo Studio in the platform/System world. Its page gates
+  // Spaces, so it sits in the platform/System world. Its page gates
   // structure:write (requireStaffCap), and every seeded Space defaults to an unlisted demo.
   // NOTE: registered here (STUDIO_LEAVES), not in ADMIN_MODULES — a top-level /admin operator
-  // PAGE is a Studio leaf, exactly like Demo Studio; ADMIN_MODULES is the scope-attached page
+  // PAGE is a Studio leaf; ADMIN_MODULES is the scope-attached page
   // RAIL (its 'global' rows are personal account surfaces, the wrong home for an operator page).
   // Contract-clean: STUDIO_LEAVES is not a *_MODULES catalog, so check:menu is satisfied (ADR).
   { id: 'business-seeder', href: '/admin/business-seeder', label: 'Business Seeder', desc: 'Paste a business’s URLs and get a reviewed, seeded Space.', icon: 'Building2', min: 'admin', staffDomain: 'structure',
@@ -592,7 +589,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
       { heading: 'Site', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'roles' }, { leaf: 'sms' }, { leaf: 'nonprofit-verifications' }] },
-      { heading: 'Tools', leaves: [{ leaf: 'demo' }, { leaf: 'business-seeder' }, { leaf: 'listing-seeder' }, { leaf: 'event-seeder' }, { leaf: 'audit' }] },
+      { heading: 'Tools', leaves: [{ leaf: 'business-seeder' }, { leaf: 'listing-seeder' }, { leaf: 'event-seeder' }, { leaf: 'audit' }] },
     ],
   },
 ]

@@ -38,7 +38,6 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import type { DockData } from '@/components/sidebar/game-stats-dock'
-import { DemoNotice } from '@/components/sidebar/demo-notice'
 import { InvitePanel, PagePanels, SignaturePanel, type CommunityRole } from '@/components/sidebar/right-sidebar'
 import { buildGoals, plannedDays, weekPlanCount } from '@/lib/feed/frequency-rail-core'
 import { loadLocalBoard, loadPeopleToKnow, loadRailOnboarding, loadYourWeek } from '@/lib/feed/frequency-rail'
@@ -223,9 +222,6 @@ async function PeoplePanel({ profileId }: { profileId: string }) {
 export function FrequencyRightRail({ profileId, role, pathname, stats }: FrequencyRightRailProps) {
   return (
     <div className="fqm-r-stack">
-      <Suspense fallback={null}>
-        <DemoNotice />
-      </Suspense>
       <Suspense fallback={null}>
         <GetStartedPanel profileId={profileId} />
       </Suspense>

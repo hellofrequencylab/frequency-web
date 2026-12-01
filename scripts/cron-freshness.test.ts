@@ -347,7 +347,8 @@ describe('the floor', () => {
     // 43 since 2026-11-17: connect-resync (LIVE-2328).
     // 44 since 2026-11-30: hunt-outbox (FH-031V).
     // 45 since 2026-12-01: today-digest (SCAN-1425).
-    expect(jobs.length).toBe(45)
+    // 44 since 2026-12-01: demo-decay left with demo content (LIVE-2636).
+    expect(jobs.length).toBe(44)
     expect(jobs.length).toBeGreaterThan(MIN_JOBS)
   })
 })
@@ -374,11 +375,11 @@ describe('the live tree', () => {
     expect(out).toContain('Fresh-by')
   })
 
-  it('every scheduled cron is declared monitored or opted out, and the monitored set is the twenty checks that exist', () => {
+  it('every scheduled cron is declared monitored or opted out, and the monitored set is the nineteen checks that exist', () => {
     const a = assess(readModel(), {})
     expect(a.undeclared.map((j) => j.job)).toEqual([])
     expect(a.declaredNotScheduled).toEqual([])
-    expect(a.monitored).toHaveLength(20)
+    expect(a.monitored).toHaveLength(19)
     expect(a.monitored.length + a.optedOut.length).toBe(a.jobs.length)
     for (const j of a.optedOut) expect(j.monitoring.reason, j.job).toBeTruthy()
   })

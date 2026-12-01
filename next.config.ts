@@ -715,7 +715,8 @@ const nextConfig: NextConfig = {
       { source: '/admin/work', destination: '/admin/today', permanent: false },
       { source: '/admin/crm/playbooks', destination: '/admin/crm/intelligence', permanent: false },
       { source: '/admin/crm/today', destination: '/admin/crm/intelligence', permanent: false },
-      { source: '/admin/demo/studio', destination: '/admin/demo', permanent: false },
+      // Demo Studio retired with demo content (owner, 2026-12-01): old links land on the console home.
+      { source: '/admin/demo/:path*', destination: '/admin', permanent: false },
       { source: '/admin/marketing/campaigns', destination: '/admin/crm/marketing', permanent: false },
       // Exact source only: messaging/ still has live actions.ts, control-panel/, funnels/ and new/.
       { source: '/admin/marketing/messaging', destination: '/admin/crm/marketing', permanent: false },
