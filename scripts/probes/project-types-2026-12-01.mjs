@@ -10,7 +10,7 @@ const read = (p) => (existsSync(new URL(p, root)) ? readFileSync(new URL(p, root
 const PROBES = {
   // The table takes the new types, the dates and the status, every open deal gets its project, and the
   // app has one pure reading of status and Overdue.
-  'SCAN-1414': () => {
+  'SCAN-1417': () => {
     const f = []
     const sql = read('supabase/migrations/20270346900000_project_types_dates_status.sql')
     if (!/'client', 'feature', 'general'/.test(sql)) f.push('the type check does not take feature and general')

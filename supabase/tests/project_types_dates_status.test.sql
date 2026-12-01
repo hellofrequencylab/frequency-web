@@ -1,4 +1,4 @@
--- pgTAP guard for project types, dates and status (SCAN-1414, migration 20270346900000, ADR-2001).
+-- pgTAP guard for project types, dates and status (SCAN-1417, migration 20270346900000, ADR-2001).
 --
 -- A project can be a feature request or a plain project as well as the older types, and nothing made
 -- up. Every project carries status on_track by default and takes only the four owner-picked values.

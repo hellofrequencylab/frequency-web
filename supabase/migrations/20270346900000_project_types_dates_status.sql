@@ -1,5 +1,5 @@
 -- PROJECTS ARE ONE THING (owner 2026-12-01: "Consolidate everything into Projects. Deals can be a type
--- of project. Event can be another. Feature Request another"; ADR-2001, SCAN-1414).
+-- of project. Event can be another. Feature Request another"; ADR-2001, SCAN-1417).
 -- A Project is a row of space_plans and its type is `target_kind`. This migration does three things,
 -- all additive, all on the existing table (a later need is a value on an existing column or one more
 -- column, never a new table):

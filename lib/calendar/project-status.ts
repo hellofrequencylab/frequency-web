@@ -1,5 +1,5 @@
 // PROJECT STATUS AND DATES (owner 2026-12-01: the owner picks On track, At risk, Blocked or Done, plus an
-// automatic Overdue flag; ADR-2001, SCAN-1414). PURE: no IO, safe on the client and the server.
+// automatic Overdue flag; ADR-2001, SCAN-1417). PURE: no IO, safe on the client and the server.
 // The columns live on space_plans (start_on, due_on, status; migration 20270346900000). Overdue is
 // never stored: a project is overdue when its due day has passed and it is not Done.
 
