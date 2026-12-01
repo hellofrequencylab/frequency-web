@@ -15,8 +15,9 @@ import {
 
 describe('the kind chips', () => {
   // Owner 2026-12-01: "Deals are just a thing you can do with Projects": the client kind reads Deals.
-  it('read All, Events, Programs, Deals, Upkeep', () => {
-    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep'])
+  // Owner 2026-12-01: "Deals can be a type of project. Event can be another. Feature Request another."
+  it('read All, Events, Programs, Deals, Upkeep, Feature requests, General', () => {
+    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'Events', 'Programs', 'Deals', 'Upkeep', 'Feature requests', 'General'])
   })
 
   it('put every stored target kind under exactly one chip besides All', () => {

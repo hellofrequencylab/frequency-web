@@ -9,22 +9,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { REPEAT_ITEM_SELF, type EntityManifest } from '../kernel/manifest'
-import { PLAN_STAGES, PLAN_TARGETS, planStageLabel } from '@/lib/calendar/plans'
+import { PLAN_STAGES, PLAN_TARGETS, planStageLabel, planTargetDef } from '@/lib/calendar/plans'
 
 // The stage WORD is the calendar registry's, through planStageLabel: the picker in this drawer and
 // the chip on the grid are the same stage, so they are the same word (LIVE-470).
 const STAGE_OPTIONS = PLAN_STAGES.map((value) => ({ value, label: planStageLabel(value) }))
 
+// Each type's word comes from its one definition (lib/calendar/plans.ts PLAN_TARGET_DEFS), so a new type
+// never shows under another's name. Maintenance keeps its own word here.
 const TARGET_OPTIONS = PLAN_TARGETS.map((value) => ({
   value,
-  label:
-    value === 'event'
-      ? 'Event'
-      : value === 'journey'
-        ? 'Journey'
-        : value === 'program'
-          ? 'Program'
-          : 'Maintenance',
+  label: value === 'maintenance' ? 'Maintenance' : planTargetDef(value).label,
 }))
 
 export const SPACE_PLAN_MANIFEST: EntityManifest = {

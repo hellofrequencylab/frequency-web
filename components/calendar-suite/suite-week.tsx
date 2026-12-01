@@ -20,6 +20,8 @@ import {
   visibleHourRange,
 } from '@/lib/calendar/planner/week-layout'
 import { PartnerRing } from './suite-chip'
+import { SuiteProjectBar } from './suite-project-bar'
+import { calendarProjectSpans, laneCount, projectBarsIn } from '@/lib/calendar/project-bars'
 import { isEmptyClick, type QuickAnchor, type SuiteContext, type SuiteSelection } from './suite-types'
 import type { SuiteDnd } from './use-suite-dnd'
 
@@ -85,7 +87,7 @@ export function SuiteWeek({
   dnd: SuiteDnd
   /** "PDT", printed in the corner of the grid. */
   zoneShort: string
-  onSelect: (ref: { kind: 'item' | 'todo'; id: string }) => void
+  onSelect: (ref: { kind: 'item' | 'todo' | 'plan'; id: string }) => void
   /** A column head's date tile opens that day. Absent on the Day view. */
   onOpenDay?: (day: string) => void
   /** A click on empty time, or on a day's all-day cell, asks for a quick add there. */
@@ -162,8 +164,15 @@ export function SuiteWeek({
     [dayKeys, data],
   )
   const bandRows = bands.reduce((n, b) => Math.max(n, b.row + 1), 0)
+  // PROJECTS (SCAN-1414): each live project with a due day, as a bar from its start to its due day, in
+  // lanes under the dated bands and over the to-dos. Works off in Show hides them with the rest.
+  const projectBars = useMemo(
+    () => (data.hidden?.works ? [] : projectBarsIn(calendarProjectSpans(data.plans, ctx.today), start, days)),
+    [data.hidden?.works, data.plans, ctx.today, start, days],
+  )
+  const projectRows = laneCount(projectBars)
   const dueDepth = dueRows.reduce((n, r) => Math.max(n, r.length), 0)
-  const allDayRows = Math.max(1, bandRows + dueDepth)
+  const allDayRows = Math.max(1, bandRows + projectRows + dueDepth)
   const liveById = useMemo(() => new Map(live.map((i) => [i.id, i])), [live])
 
   // Where a dragged card would land, drawn as a ghost with its time.
@@ -284,6 +293,15 @@ export function SuiteWeek({
                   </button>
                 )
               })}
+              {projectBars.map((b) => (
+                <SuiteProjectBar
+                  key={`plan:${b.id}`}
+                  bar={b}
+                  selected={sel?.kind === 'plan' && sel.id === b.id}
+                  onOpen={(id) => onSelect({ kind: 'plan', id })}
+                  style={{ gridColumn: `${b.startCol + 2} / ${b.endCol + 3}`, gridRow: bandRows + b.lane + 1, zIndex: 1 }}
+                />
+              ))}
               {dueRows.flatMap((list, col) =>
                 list.map((t, k) => (
                   <button
@@ -298,7 +316,7 @@ export function SuiteWeek({
                     title={`To-do · ${t.title}`}
                     style={{
                       gridColumn: col + 2,
-                      gridRow: bandRows + k + 1,
+                      gridRow: bandRows + projectRows + k + 1,
                       background: t.done ? 'var(--bg-sunken)' : KINDS.todo.bg,
                       border: KINDS.todo.bd,
                       color: t.done ? 'var(--text-faint)' : KINDS.todo.fg,

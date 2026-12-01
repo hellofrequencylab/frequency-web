@@ -11,7 +11,7 @@ import type { SpacePlan } from './plans'
 export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
-const PLANS_VIEWS = ['board', 'list', 'templates'] as const
+const PLANS_VIEWS = ['board', 'list', 'timeline', 'templates'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
 /** The view a link asked for, else the Board. */
@@ -30,6 +30,8 @@ export const PLAN_KIND_FILTERS = [
   { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
   { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
+  { key: 'features', label: 'Feature requests', targets: ['feature'] },
+  { key: 'general', label: 'General', targets: ['general'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']

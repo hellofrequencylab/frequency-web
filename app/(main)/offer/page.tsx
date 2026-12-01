@@ -8,6 +8,7 @@ import { BETA_ENDS_LABEL } from '@/lib/core/beta-notices'
 import { BillingBody } from '../spaces/[slug]/settings/billing/billing-body'
 import { StatCard } from '@/components/ui/stat-card'
 import { FOUNDING_YEAR, founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
+import { collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 
 // THE BETA OFFER, full page. Reached automatically once a new Space owner has built something, and from
 // the countdown strip afterwards. Opening it starts the person's clock (once, ever); the plan ladder
@@ -35,14 +36,20 @@ export default async function OfferPage({ searchParams }: { searchParams: Promis
   const space = mine.find((s) => s.slug === requested) ?? mine[0]
   if (!space) redirect('/spaces/new')
 
-  const offer = await startOperatorOffer(caller.id)
-  if (offer.status !== 'live') redirect(`/spaces/${space.slug}/settings/billing`)
+  // Before the Founding close the page is open to every owner and the deadline is the shared one
+  // (owner 2026-12-01): no personal clock starts here. After it, the personal clock decides.
+  const sharedDeadline = collectiveFoundingOpen()
+  const offer = sharedDeadline ? null : await startOperatorOffer(caller.id)
+  if (offer && offer.status !== 'live') redirect(`/spaces/${space.slug}/settings/billing`)
 
   // THE FOUNDER SEATS (LIVE-2542, owner 2026-11-23: "150, numbered and visible"). Both reads fail safe to
   // null, which hides the count rather than printing a number we could not read.
   const [taken, mySeat] = await Promise.all([founderSeatsTaken(), founderSeatFor(space.id)])
 
-  const endsLabel = new Date(offer.endsAtMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: HOME_TZ })
+  const endsLabel =
+    offer && offer.status === 'live'
+      ? new Date(offer.endsAtMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: HOME_TZ })
+      : `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027 at 11:59 PM`
 
   return (
     <FocusTemplate

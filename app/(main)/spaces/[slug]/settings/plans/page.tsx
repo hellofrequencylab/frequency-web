@@ -146,6 +146,7 @@ export default async function SpacePlansPage({
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
+          todayKey={loaded.suite.todayKey}
         />
         </>
       )}
