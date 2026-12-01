@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1450",
+  "title": "Today reads as three sections: Do now, Decide, Later",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/work/needs-you-core.ts",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): cards \"Three: Do now, Decide, Later\" and \"Build them all\"."
+  },
+  "detail": "FOUND 2026-12-01: Today drew seven sections (Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up) over 65 open to-dos held by one person, so three headings were almost always empty, and 16 to-dos nobody has sat under Decide on top of the real decisions. Fix: every row is still sorted into the same seven buckets (the counts, the summary line and the digest lead still say what is late and what is due), and the page draws three sections over them: Do now (overdue, due today, tags), Decide (decisions only) and Later (coming up, not scheduled yet, waiting on others), folded until opened. A to-do nobody has is counted; Mine shows one line that opens Everyone, where each sits by its day with a Claim button. The morning digest (still off) mirrors Do now and Decide and no longer counts waiting on others. Pins updated for this ask: scripts/probes/today-inbox-2026-12-01.mjs SCAN-1414 (section titles), lib/work/needs-you-core.test.ts, lib/work/today-digest-core.test.ts, lib/work/today-week-core.test.ts, components/work/today-week.render.test.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1450",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

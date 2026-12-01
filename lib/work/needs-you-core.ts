@@ -3,12 +3,16 @@
 // is the one model they read. Today in the Space console renders it; the Console's Today renders the same
 // thing over every Space you are on; the morning digest (lib/work/today-digest.ts) mails it.
 //
-// TODAY AS THE ONE INBOX (Phase 4 of the unified Projects plan, 2026-12-01). The sections, in the plan's
-// order: Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide, then Coming up (the
-// dated to-dos after today, so nothing handed to you drops off the page). A to-do nobody has is a
-// decision (claim it or hand it over), so it sits under Decide. A project's own status reads here too:
-// an owner's project past its due day and not Done is Overdue (the automatic flag), and one its owner
-// marked At risk or Blocked waits under Decide.
+// TODAY IN THREE SECTIONS (owner 2026-12-01, the simplify audit: "Three: Do now, Decide, Later"). Seven
+// headings sat over one person's list and three of them were almost always empty. Every row is still
+// sorted into one of seven buckets (overdue, today, tagged, waiting, unscheduled, decide, soon), and the
+// counts still name each bucket, so the summary line and the morning digest say what is late and what is
+// due. The page draws three sections over them: Do now (overdue, due today, tags), Decide, and Later
+// (coming up, not scheduled yet, waiting on others), so nothing handed to you drops off the page.
+// Decide holds decisions only: a to-do nobody has is counted (`unclaimed`) and listed by its day under
+// Everyone, where it can be claimed, so sixteen ownerless to-dos never bury a co-host offer. A project's own
+// status reads here too: an owner's project past its due day and not Done is overdue (the automatic
+// flag), and one its owner marked At risk or Blocked waits under Decide.
 //
 // No second store. The rows are the same Plans (space_plans), Plan shares and to-dos (crm_tasks: Plan
 // to-dos and deal to-dos alike) the calendar writes. Which Plans wait on a decision is the calendar's own
@@ -34,7 +38,11 @@ const PENCIL_SOON_DAYS = 7
 
 export type NeedsYouWho = 'mine' | 'everyone'
 
-type NeedsYouSectionKey = 'overdue' | 'today' | 'tagged' | 'waiting' | 'unscheduled' | 'decide' | 'soon'
+/** The seven buckets a row is sorted into. The counts name each one. */
+type NeedsYouBucket = 'overdue' | 'today' | 'tagged' | 'waiting' | 'unscheduled' | 'decide' | 'soon'
+
+/** The three sections the page draws. */
+type NeedsYouSectionKey = 'now' | 'decide' | 'later'
 
 /** The project status an owner picks (Phase 2). Overdue is never picked: it is worked out from the due day. */
 type ProjectStatus = 'on_track' | 'at_risk' | 'blocked' | 'done'
@@ -160,26 +168,34 @@ interface NeedsYouSection {
 }
 
 export interface NeedsYouModel {
-  /** Every section in order, empty ones included, so a caller can count any of them. */
+  /** The three sections in order, empty ones included. */
   sections: NeedsYouSection[]
-  counts: Record<NeedsYouSectionKey, number> & { total: number }
+  /** How many rows sit in each bucket, and in all. */
+  counts: Record<NeedsYouBucket, number> & { total: number }
+  /** Open to-dos nobody has. Everyone lists them by their day with a Claim button; Mine only counts them. */
+  unclaimed: number
   /** One plain line: "3 overdue · 1 due today · 2 tags · 4 to decide". Empty when nothing is waiting. */
   summary: string
   /** The viewer's day key (the first Space's zone), where the Week strip on Today starts. Empty with no Space. */
   today: string
 }
 
+const NEEDS_YOU_BUCKETS: readonly NeedsYouBucket[] = ['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide', 'soon']
+
+const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['now', 'decide', 'later']
+
 const SECTION_TITLE: Record<NeedsYouSectionKey, string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  tagged: 'Tagged me',
-  waiting: 'Waiting on others',
-  unscheduled: 'Not scheduled yet',
+  now: 'Do now',
   decide: 'Decide',
-  soon: 'Coming up',
+  later: 'Later',
 }
 
-const NEEDS_YOU_SECTIONS: readonly NeedsYouSectionKey[] = ['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide', 'soon']
+/** Which buckets each section holds, in the order their rows print. */
+const SECTION_BUCKETS: Record<NeedsYouSectionKey, readonly NeedsYouBucket[]> = {
+  now: ['overdue', 'today', 'tagged'],
+  decide: ['decide'],
+  later: ['soon', 'unscheduled', 'waiting'],
+}
 
 /** Where a project row opens: its drawer on the Projects page (Phase 4, 2026-12-01). A loose to-do with
  *  no project opens the calendar. PURE. */
@@ -202,7 +218,7 @@ export function dueLabel(due: string, today: string): string {
   return monthDayLabel(due)
 }
 
-/** Which date section a to-do with someone on it falls in. PURE. */
+/** Which date bucket a to-do with someone on it falls in. PURE. */
 export function dueSection(due: string | null, today: string): 'overdue' | 'today' | 'unscheduled' | 'soon' {
   if (!due) return 'unscheduled'
   if (due < today) return 'overdue'
@@ -422,7 +438,7 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /** The one plain line under the title. Empty when nothing waits. PURE. */
-export function needsYouSummary(counts: Record<NeedsYouSectionKey, number>): string {
+export function needsYouSummary(counts: Record<NeedsYouBucket, number>): string {
   const parts: string[] = []
   if (counts.overdue) parts.push(`${counts.overdue} overdue`)
   if (counts.today) parts.push(`${counts.today} due today`)
@@ -437,18 +453,21 @@ export function needsYouSummary(counts: Record<NeedsYouSectionKey, number>): str
 }
 
 /**
- * THE MODEL. Overdue, Today, Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up.
+ * THE MODEL. Do now, Decide, Later, over the seven buckets.
  * Mine keeps the viewer's own to-dos and projects; Everyone keeps everyone's. Decisions (a Space's are
- * its team's) and to-dos nobody has show either way, under Decide. Waiting on others is Mine only: the
- * open to-dos the viewer handed out, or that sit on a project they own, with someone else on them.
+ * its team's) show either way, under Decide. A to-do nobody has is counted, and listed by its day under
+ * Everyone only. Waiting on others is Mine only: the
+ * open to-dos the viewer handed out, or that sit on a project they own, with someone else on them. They
+ * close Later, after what is coming up and what has no day yet.
  * Done and snoozed to-dos are left out. A to-do read twice (a shared Plan's to-do seen from both Spaces)
  * is kept once. PURE.
  */
 export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who: NeedsYouWho = 'mine'): NeedsYouModel {
-  const rows = Object.fromEntries(NEEDS_YOU_SECTIONS.map((k) => [k, [] as NeedsYouRow[]])) as Record<NeedsYouSectionKey, NeedsYouRow[]>
+  const rows = Object.fromEntries(NEEDS_YOU_BUCKETS.map((k) => [k, [] as NeedsYouRow[]])) as Record<NeedsYouBucket, NeedsYouRow[]>
   const seen = new Set<string>()
   const seenTag = new Set<string>()
   const people = input.people ?? {}
+  let unclaimed = 0
 
   for (const s of input.spaces) {
     rows.decide.push(...spaceDecisions(s))
@@ -488,23 +507,24 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
         estMinutes: t.estMinutes ?? null,
         space: s.space,
       }
-      if (!t.assigneeProfileId) rows.decide.push(todo)
-      else if (who === 'everyone' || todo.mine) rows[dueSection(due, s.today)].push(todo)
-      else if (viewerId && (t.createdBy === viewerId || (t.planId && planOwner.get(t.planId) === viewerId))) rows.waiting.push(todo)
+      if (!t.assigneeProfileId) unclaimed += 1
+      if (who === 'everyone' || todo.mine) rows[dueSection(due, s.today)].push(todo)
+      else if (t.assigneeProfileId && viewerId && (t.createdBy === viewerId || (t.planId && planOwner.get(t.planId) === viewerId))) rows.waiting.push(todo)
     }
   }
 
   const decideOrder = (r: NeedsYouRow): number => (r.kind === 'decision' ? DECISION_ORDER[r.decision] : 10)
-  rows.decide.sort((a, b) => decideOrder(a) - decideOrder(b) || (a.kind === 'todo' && b.kind === 'todo' ? byDue(a, b) : a.title.localeCompare(b.title)))
+  rows.decide.sort((a, b) => decideOrder(a) - decideOrder(b) || a.title.localeCompare(b.title))
   const todoFirst = (a: NeedsYouRow, b: NeedsYouRow) =>
     a.kind === 'todo' && b.kind === 'todo' ? byDue(a, b) : a.kind === 'decision' && b.kind !== 'decision' ? -1 : b.kind === 'decision' && a.kind !== 'decision' ? 1 : a.title.localeCompare(b.title)
   for (const key of ['overdue', 'today', 'waiting', 'unscheduled', 'soon'] as const) rows[key].sort(todoFirst)
 
-  const counts = Object.fromEntries(NEEDS_YOU_SECTIONS.map((k) => [k, rows[k].length])) as Record<NeedsYouSectionKey, number>
-  const total = NEEDS_YOU_SECTIONS.reduce((n, k) => n + counts[k], 0)
+  const counts = Object.fromEntries(NEEDS_YOU_BUCKETS.map((k) => [k, rows[k].length])) as Record<NeedsYouBucket, number>
+  const total = NEEDS_YOU_BUCKETS.reduce((n, k) => n + counts[k], 0)
   return {
-    sections: NEEDS_YOU_SECTIONS.map((key) => ({ key, title: SECTION_TITLE[key], rows: rows[key] })),
+    sections: NEEDS_YOU_SECTIONS.map((key) => ({ key, title: SECTION_TITLE[key], rows: SECTION_BUCKETS[key].flatMap((b) => rows[b]) })),
     counts: { ...counts, total },
+    unclaimed,
     summary: needsYouSummary(counts),
     today: input.spaces[0]?.today ?? '',
   }
