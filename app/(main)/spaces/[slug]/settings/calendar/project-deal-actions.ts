@@ -123,8 +123,8 @@ export async function setProjectOwner(slug: string, planId: string, rawProfileId
   return ok()
 }
 
-/** The project's start day, due day and the owner's status (owner 2026-12-01: On track, At risk, Blocked
- *  or Done, plus an automatic Overdue that is never stored; SCAN-1417). Empty clears a day. */
+/** The project's start day, due day and status (owner 2026-12-01 23:01Z: Active, Deferred or Done, plus an
+ *  automatic Overdue that is never stored; LIVE-2652). Empty clears a day. */
 export async function setProjectSchedule(
   slug: string,
   planId: string,
@@ -149,7 +149,7 @@ export async function setProjectSchedule(
   const changed: string[] = []
   if ((before.startOn ?? null) !== start.ok) changed.push(start.ok ? `start to ${start.ok}` : 'start cleared')
   if ((before.dueOn ?? null) !== due.ok) changed.push(due.ok ? `due to ${due.ok}` : 'due day cleared')
-  if ((before.status ?? 'on_track') !== status) changed.push(`status to ${PROJECT_STATUS_LABELS[status]}`)
+  if ((before.status ?? 'active') !== status) changed.push(`status to ${PROJECT_STATUS_LABELS[status]}`)
   if (changed.length) {
     await recordPlanActivity({
       planId,
