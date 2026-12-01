@@ -22,8 +22,6 @@ import { PeopleSuggestions } from '@/components/people/people-suggestions'
 import { OnlineMembersCard, CommunityStatsCard } from '@/components/people/community-sidebar'
 import { formatDistance } from '@/lib/geocode'
 import { isEndorsed } from '@/lib/season-ranks'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import type { ProfileIdentity } from '@/lib/types/profile'
 import { searchVisibleLeads, type LeadHit } from '@/lib/crm/people-search'
 import { connectionsOwnerId } from '@/lib/connections/access'
@@ -56,7 +54,6 @@ type Profile = ProfileIdentity & {
   community_role: CommunityRole
   is_system: boolean | null
   last_seen_at: string | null
-  is_demo: boolean
   membership_tier: string | null
   is_founding_member: boolean | null
   entity_types: string[] | null
@@ -92,7 +89,7 @@ type NearbyCircle = CircleCardData & { distanceLabel: string }
 // `.range()`, so a member anywhere in the community can be found and reached. It used to be the
 // first 500 profiles by name, filtered here, which made everyone past the 500th unfindable.
 // The card columns, with the four privacy columns selected by the shared constant.
-const CARD_SELECT = `id, display_name, handle, avatar_url, community_role, is_system, last_seen_at, is_demo, entity_types, membership_tier, is_founding_member, ${DIRECTORY_VISIBILITY_COLUMNS}, nexus_regions!nexus_region_id ( name )` as const
+const CARD_SELECT = `id, display_name, handle, avatar_url, community_role, is_system, last_seen_at, entity_types, membership_tier, is_founding_member, ${DIRECTORY_VISIBILITY_COLUMNS}, nexus_regions!nexus_region_id ( name )` as const
 
 // The facet vocabulary (Topic / Role options, the Most popular place) is still read from a bounded
 // sample: PostgREST has no DISTINCT or GROUP BY, and these only choose which OPTIONS to offer. The
@@ -141,7 +138,7 @@ export default async function CommunityPage({
 
   // Kick the independent reads off immediately and await each at its point of use, so the
   // round-trips OVERLAP without reordering any downstream logic: the page header, the viewer
-  // profile (id + name + proximity home), the connection settings, the steward id, the demo gate,
+  // profile (id + name + proximity home), the connection settings, the steward id,
   // the circle vocabulary and the region resolution. The member cards themselves are read inside
   // their own Suspense boundary below, so none of this waits on them.
   const contentPromise = resolvePageContent('/network', CONTENT_FALLBACK)
@@ -155,8 +152,6 @@ export default async function CommunityPage({
   // described at the membersNear call below, so the read is gone with the coupling.
   const settingsPromise = getConnectionSettings()
   const stewardPromise = connectionsOwnerId()
-  // Demo content: hidden when global demo_mode is off OR the member turned beta content off.
-  const hideDemoPromise = (async () => !(await demoModeEnabled()) || (await viewerHidesDemo()))()
   // The circle vocabulary (circles power the city → members resolution and the City facet).
   const circlesPromise = admin
     .from('circles')
@@ -175,13 +170,12 @@ export default async function CommunityPage({
   // embed), so it answers to no policy. That is why "Show me in the Members directory" and
   // Ghost mode were once decorative here: the only enforcer of those columns was the members_near
   // RPC, which this page consults for BANDING, not for the listing. So each read is scoped by
-  // scopeDirectoryQuery (active, directory_visible, not ghosting, the demo gate), selects the four
+  // scopeDirectoryQuery (active, directory_visible, not ghosting), selects the four
   // privacy columns by the shared constant, and passes every row it returns through the shared
   // predicate before anything renders or is counted (ADR-1203). Vera (is_system) is FULLY VISIBLE
   // by owner decision (ADR-231 update): she gets a member card like anyone else; her chip reads
   // Moderator.
-  const hideDemo = await hideDemoPromise
-  const baseScope: DirectoryScope = { hideDemo }
+  const baseScope: DirectoryScope = {}
   // Total members: an exact count of the listable community.
   const totalPromise = scopeDirectoryQuery(
     admin.from('profiles').select('id', { count: 'exact', head: true }),
@@ -457,8 +451,7 @@ export default async function CommunityPage({
           the header / filter row above, so both halves line up against the divider. */}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          {/* Nearby real circles — only when a place is searched. Demo circles are
-              excluded by the circles_near RPC, so this is "real circles only". */}
+          {/* Nearby circles — only when a place is searched. */}
           {nearParam && (
             <div className="mb-8">
               <SectionHeader
@@ -691,7 +684,6 @@ async function DirectoryListing({
             role={p.is_system ? 'moderator' : ((p.community_role ?? 'member') as CommunityRole)}
             location={p.nexus_regions?.name ?? null}
             online={isOnline(p.last_seen_at)}
-            isDemo={p.is_demo}
             band={bandByProfileId.get(p.id)}
             crew={isEndorsed(p.membership_tier)}
             founding={!!p.is_founding_member}

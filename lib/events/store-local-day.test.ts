@@ -27,7 +27,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from(table:
 import { listSpaceCalendarEvents, spaceHasPublicUpcomingEvents } from './store'
 const A = 'aaaaaaaa-0000-4000-a000-000000000001'
 const B = 'bbbbbbbb-0000-4000-a000-000000000002'
-const event = (id: string, starts_at: string, patch: Record<string, unknown> = {}) => ({ id, slug: id, title: id, starts_at, time_zone: 'America/Los_Angeles', space_id: A, host_space_id: null, status: 'published', visibility: 'public', is_cancelled: false, removed_at: null, is_demo: false, ...patch })
+const event = (id: string, starts_at: string, patch: Record<string, unknown> = {}) => ({ id, slug: id, title: id, starts_at, time_zone: 'America/Los_Angeles', space_id: A, host_space_id: null, status: 'published', visibility: 'public', is_cancelled: false, removed_at: null, ...patch })
 beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-08-21T02:00:00Z'))
   state.calls = []; state.failZone = false
@@ -77,11 +77,11 @@ it('retains event gates, accepted shares, away-home walling and cancelled paint 
   state.tables.spaces.push({ id: home, visibility: 'network', status: 'active' }, { id: walled, visibility: 'private', status: 'active' })
   const shared = 'eeeeeeee-0000-4000-a000-000000000005'
   const hosted = 'ffffffff-0000-4000-a000-000000000006'
-  state.tables.events = [event(shared, '2026-08-20T20:00:00Z', { space_id: home }), event(hosted, '2026-08-20T21:00:00Z', { space_id: home, host_space_id: A }), event('walled', '2026-08-20T22:00:00Z', { space_id: walled, host_space_id: A }), ...[{ visibility: 'private' }, { status: 'draft' }, { removed_at: '2026-08-20T00:00:00Z' }, { is_demo: true }, { is_cancelled: true }].map((patch, index) => event(`hidden-${index}`, '2026-08-20T19:00:00Z', patch))]
+  state.tables.events = [event(shared, '2026-08-20T20:00:00Z', { space_id: home }), event(hosted, '2026-08-20T21:00:00Z', { space_id: home, host_space_id: A }), event('walled', '2026-08-20T22:00:00Z', { space_id: walled, host_space_id: A }), ...[{ visibility: 'private' }, { status: 'draft' }, { removed_at: '2026-08-20T00:00:00Z' }, { is_cancelled: true }].map((patch, index) => event(`hidden-${index}`, '2026-08-20T19:00:00Z', patch))]
   state.tables.event_space_shares = [{ space_id: A, event_id: shared, status: 'accepted' }]
   expect((await listSpaceCalendarEvents(A)).map(row => row.id)).toEqual([shared, hosted])
   expect(await spaceHasPublicUpcomingEvents(A)).toBe(true)
-  expect((await listSpaceCalendarEvents(A, { paintCancelled: true })).map(row => row.id)).toEqual(['hidden-4', shared, hosted])
+  expect((await listSpaceCalendarEvents(A, { paintCancelled: true })).map(row => row.id)).toEqual(['hidden-3', shared, hosted])
   state.tables.events = state.tables.events.filter(row => row.id === 'walled' || String(row.id).startsWith('hidden-'))
   expect(await spaceHasPublicUpcomingEvents(A)).toBe(false)
 })

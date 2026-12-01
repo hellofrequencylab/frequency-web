@@ -1,7 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { LISTABLE_CIRCLE_STATUS } from '@/lib/circles/visibility'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { milesBetween } from '@/lib/feed/home-rank'
 
 // CIRCLES TO EXPLORE (LIVE-1022). The Feed's "go and look" band: up to three live, listed Circles the
@@ -27,14 +25,13 @@ export async function loadCirclesToExplore(args: {
   const limit = args.limit ?? 3
   try {
     const supabase = await createClient()
-    let q = supabase
+    const q = supabase
       .from('circles')
       .select('id, slug, name, about, image_url, member_count, neighborhood, latitude, longitude')
       .in('status', [...LISTABLE_CIRCLE_STATUS])
       .eq('unlisted', false)
       .order('member_count', { ascending: false })
       .limit(80)
-    if (!(await demoModeEnabled()) || (await viewerHidesDemo())) q = q.eq('is_demo', false)
     const { data, error } = await q
     if (error || !data) return []
     const mine = new Set(args.mine)

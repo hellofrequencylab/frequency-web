@@ -2,7 +2,6 @@ import Image from 'next/image'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { EntityCard } from '@/components/cards/entity-card'
-import { DemoBadge } from '@/components/ui/demo-badge'
 
 // The one "person" card — Friends, Directory, and any people list render through
 // this so a person reads identically everywhere. It wraps EntityCard with a round
@@ -22,7 +21,6 @@ export function PersonCard({
   meta,
   action,
   footer,
-  isDemo = false,
 }: {
   handle: string
   displayName: string
@@ -40,14 +38,10 @@ export function PersonCard({
    *  which renders it OUTSIDE the profile link — the only place a `<select>` or a form can
    *  live on a card whose whole body is an anchor. */
   footer?: React.ReactNode
-  /** Beta demo profile — badge it and grey it back behind real members. */
-  isDemo?: boolean
 }) {
   return (
     <EntityCard
       href={`/people/${handle}`}
-      badge={isDemo ? <DemoBadge /> : undefined}
-      dimmed={isDemo}
       anchor={
         <div className="relative">
           {avatarUrl ? (
