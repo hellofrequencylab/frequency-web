@@ -15,7 +15,7 @@ let traitRows: unknown[] = [
   { profile_id: 'p-real', trait_key: 'rfm_score', value_num: 52, value_text: null, value_bool: null },
   { profile_id: 'p-demo', trait_key: 'rfm_score', value_num: 99, value_text: null, value_bool: null },
 ]
-// profiles.select('id').eq('is_demo', false).eq('is_system', false) — the query already filters, so the
+// profiles.select('id').eq('is_system', false) — the query already filters, so the
 // mock returns ONLY the real profile (p-demo / p-system are excluded by the DB).
 let realProfiles: unknown[] = [{ id: 'p-real' }]
 let failTable: string | null = null

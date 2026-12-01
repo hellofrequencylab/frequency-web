@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ user: true, host: 'owner', save: vi.fn(), coach: vi.fn(async () => ({ name: 'Invented name', card: 'Invented prose', questions: ['Who is this for?'] })) }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: state.user ? { id: 'auth-owner' } : null } }) } }) }))
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'owner', is_demo: false } }) }) }) }) }) }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'owner' } }) }) }) }) }) }))
 vi.mock('@/lib/circles/draft', () => ({ getCircleDraft: async () => ({ id: 'circle-a', name: 'Human name', about: 'Human prose', primaryPillar: null, hostId: state.host }), saveCircleDraft: state.save, createBlankCircleDraft: vi.fn() }))
 vi.mock('@/lib/ai/circle-compose', () => ({ composeCircleSection: state.coach }))
 vi.mock('@/lib/ai/circle-edit', () => ({ planCircleEdit: state.coach }))

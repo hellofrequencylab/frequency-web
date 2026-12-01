@@ -727,15 +727,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       "store products",
       "walkCommercePages further (COMMERCE_SITEMAP_MAX_PAGES in app/sitemap.ts)",
     )
-      // DEMO rows never enter the crawl (LIVE-187). Measured on production 2026-09-06: all four
-      // platform-owned `is_demo` store products are `status='active'` and carry picsum placeholder
-      // art, so the sitemap was advertising four commerce URLs whose declared IMAGE is stock filler
-      // presented as product photography — and a sitemap-declared image is a representation claim,
-      // not decoration. The fix is here rather than in `listShopProducts` deliberately: that reader
-      // also feeds the /store storefront, and whether demo dressing shows in the shop is a product
-      // decision this file does not get to make. The filter drops the whole row, not just its image,
-      // because a demo product is a thin page with or without a picture.
-      .filter((p) => !p.isDemo)
       .map((p) => ({
         url: `${SITE_URL}/store/${p.id}`,
         ...((p.updatedAt) ? { lastModified: new Date(p.updatedAt) } : {}),
