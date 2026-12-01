@@ -26,7 +26,7 @@ describe('circleRoleFromStoredValue', () => {
   })
 
   it('FAILS CLOSED on every community_role value the ladder does not use', () => {
-    // 'crew' is the retired rung older rows may still hold;
+    // 'crew' is the retired rung the demo generator still writes (lib/demo/engine.ts);
     // 'mentor' outranks 'guide' on the global ladder, and would be the natural escalation
     // if this read were a `>=` comparison rather than an explicit allowlist.
     for (const value of ['crew', 'mentor', 'admin', 'janitor']) {
