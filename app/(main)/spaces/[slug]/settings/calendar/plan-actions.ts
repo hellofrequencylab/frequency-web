@@ -34,6 +34,7 @@ import {
   getPlanShareRow,
   insertPlanShare,
   listPlanShareRows,
+  listShareGuestNames,
   listSharedPlanIds,
   listPlansSharedWith,
   revokePlanShareRow,
@@ -629,7 +630,10 @@ export async function listPlanShares(
   if (!plan) return fail('That Plan is not on this calendar.')
   const collaborators = await acceptedCollaborators(editor.spaceId)
   const names = new Map(collaborators.map((c) => [c.id, c.name]))
-  const shares = (await listPlanShareRows(planId)).map((row) => mapPlanShareRow(row, names.get(row.guest_space_id) ?? null))
+  const rows = await listPlanShareRows(planId)
+  const unnamed = rows.map((row) => row.guest_space_id).filter((id) => !names.has(id))
+  if (unnamed.length) for (const [id, name] of await listShareGuestNames(unnamed)) names.set(id, name)
+  const shares = rows.map((row) => mapPlanShareRow(row, names.get(row.guest_space_id) ?? null))
   return ok({ options: shareOptions(collaborators, shares), shares })
 }
 
