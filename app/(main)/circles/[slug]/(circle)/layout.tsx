@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { Settings } from 'lucide-react'
@@ -25,8 +24,6 @@ import {
   readCircleCoverFocus,
   readCircleHeroHeight,
 } from '@/lib/circles/hero'
-import { ClaimCircle } from '@/components/circles/claim-circle'
-import { listPublicPractices } from '@/lib/practices'
 import { circleEventInsider, loadCircleContentFacts, loadCircleUpcomingEvents } from './tab-facts'
 import { sisterCircleOffer } from '@/lib/circles/sister'
 import { SisterCirclePrompt } from '@/components/circles/sister-circle-prompt'
@@ -186,8 +183,8 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 // is a single Promise.all:
 //   round 1 — the Circle itself + the viewer's profile id (both request-memoized).
 //   round 2 — capabilities, the viewer's Crew hat, and the three tab-content facts, in parallel.
-// Everything that is not identity streams behind its own <Suspense>: the demo-claim card (which
-// reads the whole practice library) and the tab body below, whose skeleton lives in loading.tsx.
+// Everything that is not identity streams behind its own <Suspense>: the tab body below, whose
+// skeleton lives in loading.tsx.
 // The tab-content facts stay INLINE and are the one deliberate exception: the strip is navigation,
 // and navigation that pops in after the page paints moves the content under the reader's cursor.
 // They are three light reads that overlap with the capability resolution, and each one is memoized
@@ -365,11 +362,6 @@ export default async function CircleDetailLayout({
             </div>
           )}
           {user && <CircleHandoffBanner circleId={circle.id} />}
-          {circle.is_demo && user && (
-            <Suspense fallback={null}>
-              <DemoClaimCard circleId={circle.id} name={circle.name} about={circle.about} />
-            </Suspense>
-          )}
         </>
       }
       coverImage={hero.coverImage}
@@ -500,27 +492,4 @@ export default async function CircleDetailLayout({
     </FqCircleShell>
   )
   return circleShell
-}
-
-// The demo-claim card's practice picker needs the whole public practice library. Only a claimable
-// demo circle seen by a signed-in viewer ever pays for that read, and now it pays for it BEHIND a
-// Suspense boundary instead of in front of the header (PAGE-FRAMEWORK §5.3).
-async function DemoClaimCard({
-  circleId,
-  name,
-  about,
-}: {
-  circleId: string
-  name: string
-  about: string | null
-}) {
-  const practices = await listPublicPractices()
-  return (
-    <ClaimCircle
-      circleId={circleId}
-      name={name}
-      about={about}
-      practices={practices.map((p) => ({ id: p.id, title: p.title }))}
-    />
-  )
 }

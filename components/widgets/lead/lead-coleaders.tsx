@@ -19,7 +19,7 @@ import { getLedCircles } from '@/app/(main)/lead/load-led-circles'
 // value (host/crew/guide/mentor) marks a member who helps lead THIS circle — the same field the
 // circle page renders as its in-circle role badge (CircleMembersList). The host is stored both
 // on circles.host_id AND as a membership with volunteer_role='host' (lib/circles/draft.ts,
-// claim-actions.ts). So a "co-leader" is a membership for a led circle whose volunteer_role is a
+// the create flow). So a "co-leader" is a membership for a led circle whose volunteer_role is a
 // leadership role, excluding the viewer themself.
 //
 // Self-fetching RSC scoped to the caller via getCallerProfile; getLedCircles is request-cached so
