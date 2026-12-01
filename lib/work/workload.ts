@@ -1,5 +1,5 @@
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { log } from '@/lib/log'
 import { listTasks } from '@/lib/crm/tasks'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
@@ -11,7 +11,7 @@ import { buildWorkload, type WorkloadModel, type WorkloadPerson } from './worklo
 //
 // Reads the Space's own to-dos (the same crm_tasks rows Today and the calendar read, through the same
 // store) and the Space's team (getSpaceTeam: the active editors, moderators and admins). Anyone outside
-// the team who holds an open to-do here gets their name read from profiles. Fails safe to an empty
+// the team who holds an open to-do here gets their name read from profiles, on the session. Fails safe to an empty
 // model with a log line.
 //
 // authz-delegated: the caller proves the viewer may manage the Space (Today and Projects run
@@ -22,7 +22,8 @@ export * from './workload-core'
 async function readPeople(ids: readonly string[]): Promise<Record<string, WorkloadPerson>> {
   if (ids.length === 0) return {}
   try {
-    const { data, error } = await createAdminClient()
+    // On the session: a name and avatar are what any signed-in member may read.
+    const { data, error } = await (await createClient())
       .from('profiles')
       .select('id, display_name, handle, avatar_url')
       .in('id', [...ids].slice(0, 200))
