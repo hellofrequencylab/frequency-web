@@ -11,6 +11,10 @@ import { setActiveSpace } from '@/lib/spaces/active-space'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
+import { getDeals, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
+import { dealHref } from '@/lib/crm/deal-href'
+import { buildDealColumns, projectDeals } from '@/lib/crm/project-deals'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
@@ -76,6 +80,26 @@ export default async function SpacePlansPage({
   }
   for (const list of Object.values(heldByPlan)) list.sort((a, b) => a.option.localeCompare(b.option))
 
+  // DEALS ARE PROJECTS TOO (SCAN-1410, ADR-2001). Where this Space runs CRM, its deals sit on this page
+  // under their own chip and below the Plans under All, and open in the same side drawer. The rows are
+  // the CRM's own (getDeals, getStages, getSpaceTasks), read with this Space's id; writes go through the
+  // Space deal actions, which re-check the gate. Without CRM there is no Deals chip at all.
+  const canUseCrm = loaded ? await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan) : false
+  let deals = null
+  if (loaded && canUseCrm) {
+    const [crmDeals, stages, tasks] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id)])
+    // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
+    const rootId = space.type === 'root' ? space.id : null
+    if (stages.length > 0) {
+      const list = projectDeals(crmDeals, tasks, (id) => dealHref(id, space, rootId))
+      deals = {
+        columns: buildDealColumns(stages, list, now),
+        stages: stages.map((s) => ({ id: s.id, name: s.name })),
+        readOnly: !caps.canEditProfile,
+      }
+    }
+  }
+
   return (
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'programs')}
@@ -112,6 +136,7 @@ export default async function SpacePlansPage({
           playbooks={loaded.playbooks}
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
+          deals={deals}
         />
       )}
     </ConsoleFocusTemplate>
