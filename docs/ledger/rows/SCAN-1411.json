@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1411",
+  "title": "A project lists its collaborators, and its team adds or removes them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-collaborators.tsx",
+    "ref": "Owner 2026-12-01 (project thread: Simplify Projects, Calendar and To-dos): \"Assignable tasks, owners, collaborators, notes etc.\"; card \"Projects and Deals together now\". ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: a project had one owner and one assignee per to-do, and no way to say who else was working it. Fix: space_plan_members (migration 20270346710000, RLS through the plan host and share helpers; pgTAP supabase/tests/space_plan_members.test.sql), a Collaborators row in the project drawer, and gated actions (collaborator-actions.ts) that offer only the two-team list a to-do is handed from and write the project's history. Reads are fail-safe, so the code can land before the migration is applied.\n\nThe project drawer lists the people on a project and the team that runs it adds or removes them.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs SCAN-1411",
+    "note": "Passes once the consequence in the title holds. The table is live only after the migration is applied."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
