@@ -57,7 +57,7 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
-  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'program' },
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects' },
 ]
 
 /** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
