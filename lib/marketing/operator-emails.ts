@@ -206,7 +206,7 @@ const SMART: Partial<Record<OperatorDay, { subject: string; lead: string }>> = {
 }
 
 /** The one welcome-offer line a day 1, 3 or 7 email carries while the owner's clock is live. PURE. */
-export function welcomeOfferLine(endsLabel: string): string {
+function welcomeOfferLine(endsLabel: string): string {
   return `Your welcome offer is still open: ${WELCOME_OFFER.line}, taken off at checkout. It closes ${endsLabel} Pacific.`
 }
 

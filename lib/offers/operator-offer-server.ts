@@ -13,7 +13,7 @@ import { offerEndsAtMs, readOperatorOffer, type OperatorOffer } from './operator
 // counts down to that shared instant. Personal clocks matter again only after it.
 
 /** The shared Founding close as an instant. */
-export const FOUNDING_CLOSE_MS = Date.parse(COLLECTIVE_FOUNDING_ENDS_AT)
+const FOUNDING_CLOSE_MS = Date.parse(COLLECTIVE_FOUNDING_ENDS_AT)
 
 /** Does this owner still have a Space on the free plan? The shared countdown is for them only: an owner who
  *  already pays (or paid the Founding Year in cash) has nothing left to decide. Fail-quiet to false. */

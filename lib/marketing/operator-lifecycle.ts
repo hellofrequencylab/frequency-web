@@ -45,7 +45,7 @@ type OperatorSpaceRow = {
 }
 
 /** The live welcome clock's end in Pacific, or null when none is running. Pure. */
-export function welcomeEndsLabelFor(meta: unknown, now: number): string | null {
+function welcomeEndsLabelFor(meta: unknown, now: number): string | null {
   const offer = readOperatorOffer(meta, now)
   if (offer.status !== 'live') return null
   return new Date(offer.endsAtMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: HOME_TZ })
