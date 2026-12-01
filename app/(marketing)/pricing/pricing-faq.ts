@@ -11,6 +11,7 @@ import {
 } from '@/lib/pricing/pricing-grid'
 import { MISSION_FRAMING, PLAN_STORY, paidWalls } from '@/lib/pricing/pricing-page'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
+import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 
@@ -60,7 +61,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       ? [
           {
             q: 'What is the Founding Year offer?',
-            a: `Founding Year is a paid first-year offer. It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027. Check /pricing for current availability, eligibility and catalog pricing.`,
+            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
           },
         ]
       : []

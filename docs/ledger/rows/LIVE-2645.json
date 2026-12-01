@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2645",
+  "title": "The Founding Year is sold in public on /pricing, and its buttons work for visitors and members",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-01 (project thread Audit the beta launch plan and funnel), decision card: Public Founding section on /pricing"
+  },
+  "detail": "FOUND 2026-12-01 (beta launch audit, read live). Public /pricing showed Business at $490 a year with a 14-day trial and never named the $441 Business or $990 Collective Founding Year, the 150 Founder seats or the February 1 start. Its FAQ and the Collective note told readers to check /pricing, on /pricing. The only place the offer and the seat count showed was /offer, which needs a session, a Space and a live 72-hour clock; five of the six launch email drafts link there.\n\nFIX. /pricing renders a Founding Year section (#founding) under the hero while foundingYearOpen() and a seat is left: two cards read from FOUNDING_YEAR (price, renewal, paid year, no finder's fee) and the seats left from founderSeatsTaken() at revalidation. Its buttons go to /pricing/founding/<plan> (lib/pricing/founding-links.ts): a visitor or a member with no Space starts one with the plan named (the launch ends on billing, SCAN-1362), an owner goes to their Space's plan page, several Spaces go to the picker. No sign-in wall first, no clock started; utm tags ride through. The FAQ answer now states the offer, and FOUNDING_RATE_NOTE drops its self-reference.\n\nNEXT. The five price email drafts point at /pricing#founding (data edit, Daniel approves the sends). The clock that withdraws the Founding price is the offer countdown thread's (owner ruled 2026-12-01: no personal clock during the beta).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2645-public-founding-section.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

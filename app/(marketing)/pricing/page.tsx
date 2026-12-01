@@ -25,6 +25,8 @@ import { calculatorModel } from '@/components/frequency/site/pages/pricing/calcu
 import { FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
 import { pricingFaq } from './pricing-faq'
+import { founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
+import { founderSeatsTaken } from '@/lib/billing/founder-seats'
 
 // EVERY figure on this page is READ, never written. Prices, the yearly deal, the trial length, the
 // per-tier take-rate, the add-on and seat amounts, and every cell of the comparison grid come from
@@ -199,6 +201,14 @@ export default async function PricingPage() {
   }
 
   const faq = pricingFaq(input)
+  // THE FOUNDING YEAR, IN PUBLIC (owner 2026-12-01, beta launch audit). Shown while it sells and a Founder
+  // seat is left; the seat count is read at revalidation, and an unreadable count keeps the section up
+  // without a number, the same way the checkout keeps selling.
+  const taken = foundingYearOpen() ? await founderSeatsTaken() : null
+  const founding =
+    foundingYearOpen() && (taken === null || founderSeatsLeft(taken) > 0)
+      ? { seatsLeft: taken === null ? null : founderSeatsLeft(taken) }
+      : null
   return (
     <>
       {/* The breadcrumb is the trail the design's hero shows: Home / For spaces / Pricing. */}
@@ -220,6 +230,7 @@ export default async function PricingPage() {
         yearlyNote={annualDiscountNote(input.values)}
         calculator={calculatorModel(members, spaces, input.catalog, annualDiscountNote(input.values))}
         addOns={pricingAddOns(input)}
+        founding={founding}
       />
     </>
   )

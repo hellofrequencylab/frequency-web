@@ -1,0 +1,22 @@
+// WHERE A FOUNDING YEAR BUTTON GOES (owner 2026-12-01, beta launch audit card: "Public Founding section on
+// /pricing"). The Founding section on /pricing and the launch emails link to /pricing/founding/<plan>. A
+// visitor or a member with no Space starts a Space with the plan named (the launch ends on its billing page,
+// SCAN-1362); an owner goes straight to their Space's plan page, where Yearly is the Founding Year. Unlike
+// /offer, nothing here needs a session first, and nothing starts a clock. PURE: no React, no IO, no money.
+import type { FoundingYearPlan } from '@/lib/billing/founding-year'
+
+/** The button's own href: always the redirect route, so the ISR page never needs to know who is looking. */
+export function foundingStartHref(plan: FoundingYearPlan): string {
+  return `/pricing/founding/${plan}`
+}
+
+/** Resolve the destination for one person. */
+export function resolveFoundingStart(
+  plan: FoundingYearPlan,
+  viewer: { signedIn: boolean; spaceSlugs: readonly string[] },
+): string {
+  const slugs = viewer.signedIn ? viewer.spaceSlugs : []
+  if (slugs.length === 0) return `/spaces/new?plan=${plan}`
+  if (slugs.length > 1) return '/spaces/operating'
+  return `/spaces/${slugs[0]}/settings/billing`
+}
