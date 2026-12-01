@@ -456,6 +456,9 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
     const planOwner = new Map(s.plans.map((p) => [p.id, p.ownerProfileId]))
     for (const t of s.tasks) {
       if (t.status !== 'open' || seen.has(t.id)) continue
+      // A to-do on a project that is archived (or gone) left with its project. Only a to-do shared in from
+      // another Space's project may name a project this Space does not hold.
+      if (t.planId && !planTitle.has(t.planId) && !t.sharedFrom) continue
       seen.add(t.id)
       const due = t.dueAt ? t.dueAt.slice(0, 10) : null
       const deal = !t.planId && t.dealId ? t.dealId : null
