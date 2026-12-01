@@ -5,7 +5,7 @@
 --   1. on_track, at_risk and blocked all become active. Production had every live project on the
 --      default on_track when this was written, so nothing an owner chose is lost.
 --   2. A project that was put away (archived_at set) and is not done becomes deferred: the board's
---      old Cancelled column is Deferred now (LIVE-2651), and this keeps the two reads the same.
+--      old Cancelled column is Deferred now (LIVE-2665), and this keeps the two reads the same.
 --   3. The default is active and the check takes only the three words. Overdue is still never
 --      stored: the app derives it from due_on < today and status = 'active'.
 --
