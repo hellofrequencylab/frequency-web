@@ -154,7 +154,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-kind`} className={labelClasses}>
-              Kind
+              Type
             </label>
             <Select id={`${titleId}-kind`} value={targetKind} onChange={(e) => setTargetKind(e.target.value)} options={START_KINDS} />
           </div>
@@ -271,7 +271,7 @@ export function PlansPlace({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
         {view !== 'templates' ? (
-          <div role="group" aria-label="Kind of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -647,7 +647,7 @@ function PlansList({
         className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
       >
         <span>Project</span>
-        <span>Kind</span>
+        <span>Type</span>
         <span>Stage</span>
         <span>Owner</span>
         <span>Next date</span>

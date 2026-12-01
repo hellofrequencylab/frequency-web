@@ -81,7 +81,7 @@ function draw(withDeals: typeof deals | null = deals) {
     ),
   )
 }
-const chips = () => Array.from(host.querySelectorAll('[aria-label="Kind of project"] button')).map((b) => b.textContent)
+const chips = () => Array.from(host.querySelectorAll('[aria-label="Type of project"] button')).map((b) => b.textContent)
 
 describe('deals on the Projects page', () => {
   it('has no Deals tab of its own: Deals is one of the project kinds', () => {
