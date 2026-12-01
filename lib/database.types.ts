@@ -20461,6 +20461,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deal_id: string | null
+          due_on: string | null
           files: Json
           hold_until: string | null
           id: string
@@ -20470,6 +20471,8 @@ export type Database = {
           playbook_id: string | null
           space_id: string
           stage: string
+          start_on: string | null
+          status: string
           target_kind: string
           title: string
           updated_at: string
@@ -20480,6 +20483,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deal_id?: string | null
+          due_on?: string | null
           files?: Json
           hold_until?: string | null
           id?: string
@@ -20489,6 +20493,8 @@ export type Database = {
           playbook_id?: string | null
           space_id: string
           stage?: string
+          start_on?: string | null
+          status?: string
           target_kind?: string
           title: string
           updated_at?: string
@@ -20499,6 +20505,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deal_id?: string | null
+          due_on?: string | null
           files?: Json
           hold_until?: string | null
           id?: string
@@ -20508,6 +20515,8 @@ export type Database = {
           playbook_id?: string | null
           space_id?: string
           stage?: string
+          start_on?: string | null
+          status?: string
           target_kind?: string
           title?: string
           updated_at?: string

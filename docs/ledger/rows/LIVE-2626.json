@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2626",
+  "title": "Website editor: pull the line under a lifted heading up into the gap",
+  "lane": "live",
+  "priority": "P0",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "closed": "2026-12-01",
+  "source": {
+    "file": "components/sites/editor/element-handles.ts",
+    "ref": "Owner report with screenshot, 2026-12-01 1:58 PM Pacific: \"titel worked but not subtitle\". Follows LIVE-2625."
+  },
+  "detail": "After LIVE-2625 the Services hero heading could be pulled up, leaving open space under it. The line under the heading still snapped by rows, so pulling it up swapped it with the heading instead of raising it into that space. In a section whose content sits at the bottom, pulling an element up now takes space from the gap above it (the lift of the row above) and keeps it under the element, so the line rises while the heading and the button stay put. Pulling it back down gives the space back to the gap. A pull past the gap, or a row with no gap above it, moves by rows as before; the arrow keys do the same by a row step.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2626.mjs",
+    "note": "Fails on main: there is no shareGap, so an upward pull on a line under a lifted heading only changes rows. Passes once a pull moves space from the gap above to under the line."
+  }
+}

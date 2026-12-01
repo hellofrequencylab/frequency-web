@@ -140,6 +140,42 @@ export function attachElementHandles({ section, layoutRoot, placements, align: s
     if (had > 0 && dy > 0) return dy < had ? keep({ ...initial, column: next.column, span: next.span }, had - dy) : keep(next, 0)
     return next
   }
+  /**
+   * Shared space between rows (LIVE-2626). Once the heading is lifted, the space under it belongs to the gap between it and the next
+   * row, so pulling that next line up takes space from the gap and keeps it under the line instead: the line rises, the heading and
+   * everything below stay put. Pulling a lifted line back down gives the space back to the gap above it. A pull past the gap, or a
+   * row with no gap above it, moves by rows as before. Only in a section that draws its content at the bottom.
+   */
+  const shareGap = (base: Placements, key: string, next: ElementPlacement, dy: number): Placements | null => {
+    if (align !== 'end' || dy === 0) return null
+    const initial = base[key]
+    const end = (p: ElementPlacement) => p.row + (p.rowSpan ?? 1) - 1
+    const ends = Object.entries(base).filter(([k, p]) => k !== key && end(p) < initial.row).map(([, p]) => end(p))
+    if (!ends.length) return null
+    const aboveRow = Math.max(...ends)
+    const above = Object.keys(base).filter((k) => k !== key && end(base[k]) === aboveRow)
+    const withLift = (p: ElementPlacement, lift: number): ElementPlacement => {
+      const result: ElementPlacement = { ...p }
+      delete result.lift
+      return lift > 0 ? { ...result, lift: Math.round(lift) } : result
+    }
+    const stay = { ...initial, column: next.column, span: next.span }
+    const had = initial.lift ?? 0
+    const gap = Math.max(0, ...above.map((k) => base[k].lift ?? 0))
+    const result: Placements = { ...base }
+    if (dy < 0 && gap > 0 && -dy <= gap + 24) {
+      const d = Math.min(-dy, gap)
+      result[key] = withLift(stay, had + d)
+      for (const k of above) result[k] = withLift(base[k], Math.max(0, (base[k].lift ?? 0) - d))
+      return result
+    }
+    if (dy > 0 && had > 0 && dy < had) {
+      result[key] = withLift(stay, had - dy)
+      for (const k of above) result[k] = withLift(base[k], (base[k].lift ?? 0) + dy)
+      return result
+    }
+    return null
+  }
   const frame = (controls: HTMLElement, node: HTMLElement) => {
     const r = node.getBoundingClientRect(), root = layoutRoot.getBoundingClientRect()
     controls.style.left = `${r.left - root.left - layoutRoot.clientLeft}px`; controls.style.top = `${r.top - root.top - layoutRoot.clientTop}px`
@@ -193,7 +229,9 @@ export function attachElementHandles({ section, layoutRoot, placements, align: s
         const dy = (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0) * (resize ? 8 : step)
         let next = dragElementPlacement(initial, dx, dy, unit, step, resize, initial.height ?? node.getBoundingClientRect().height)
         if (!resize) next = lifted(initial, next, base, dy, measureRoom())
-        if (!sameJson(next, initial)) onPlace(placeElementWithoutOverlap(base, key, next))
+        const shared = resize ? null : shareGap(base, key, next, dy)
+        if (shared) onPlace(shared)
+        else if (!sameJson(next, initial)) onPlace(placeElementWithoutOverlap(base, key, next))
       }
       button.addEventListener('keydown', keyboard)
       cleanup.push(() => button.removeEventListener('keydown', keyboard))
@@ -246,7 +284,9 @@ export function attachElementHandles({ section, layoutRoot, placements, align: s
           doc.getSelection()?.removeAllRanges()
           next = dragElementPlacement(initial, e.clientX - event.clientX, e.clientY - event.clientY, unit, step, resize, initial.height ?? initialHeight)
           if (!resize) next = lifted(initial, next, base, e.clientY - event.clientY, room)
-          resolved = placeElementWithoutOverlap(base, key, next)
+          const shared = resize ? null : shareGap(base, key, next, e.clientY - event.clientY)
+          if (shared) next = shared[key]
+          resolved = shared ?? placeElementWithoutOverlap(base, key, next)
           paint(resolved)
           if (typeof resolved[key].height === 'number') node.style.minHeight = `${resolved[key].height}px`
           for (const c of allControls) { const owner = elements.find((el) => el.dataset.el === c.dataset.element); if (owner) frame(c, owner) }

@@ -39,6 +39,20 @@ const PROBES = {
     if (!/drops to-dos on an archived project/.test(code('lib/work/needs-you-core.test.ts'))) f.push('no test pins it')
     return f
   },
+  // Drag from Today onto a time on the week: Today draws the coming week beside its list, a to-do can be
+  // picked up, and a drop writes through the calendar's own to-do move (one store, never a copy).
+  'SCAN-1430': () => {
+    const f = []
+    const week = code('components/work/today-week.tsx')
+    if (!/onDragOver=/.test(week) || !/onDrop=/.test(week) || !/slotMinute\(/.test(week)) f.push('the week beside Today takes no drop on a time')
+    const board = code('components/work/today-board.tsx')
+    if (!/<TodayWeek\b/.test(board)) f.push('Today does not show the week')
+    if (!/draggable: true/.test(board)) f.push('a to-do on Today cannot be picked up')
+    if (!/moveSpaceTodo\(row\.space\.slug, row\.id, day, startMin\)/.test(board)) f.push('a drop does not save through the calendar’s to-do move')
+    if (!/<PlanButton\b/.test(board)) f.push('a phone or keyboard has no way to plan a to-do onto a time')
+    if (!/startMin: due && t\.startMinute != null/.test(code('lib/work/needs-you-core.ts'))) f.push('Today does not know when a to-do is planned')
+    return f
+  },
   // One morning digest: a daily cron sends each teammate their own Today (email and push) behind a switch,
   // built from the one needs-you model, and the separate overdue push stands down while it is on.
   'SCAN-1425': () => {
