@@ -139,20 +139,21 @@ export const referralsEnabled = cache(async (): Promise<boolean> => {
   }
 })
 
-// Staff two-step codes switch (platform_flags.staff_mfa_required, SEC-046). When ON, staff must pass an
-// authenticator code before /admin (lib/auth/mfa.ts, proxy.ts). Default OFF on a missing row (owner
-// ruling 2026-11-30), but a READ ERROR fails to ON, so a DB hiccup never silently drops the requirement
-// while an operator has it switched on. Toggled from /admin/roles.
+// Staff two-step codes switch (platform_settings.staff_mfa_required, SEC-046). 'true' = staff must pass an
+// authenticator code before /admin (lib/auth/mfa.ts, proxy.ts). OFF when the row is missing (owner ruling
+// 2026-11-30), so it needs no seed migration; the /admin/roles toggle upserts the row. A READ ERROR fails
+// to ON, so a DB hiccup never silently drops the requirement while an operator has it switched on.
+export const STAFF_MFA_REQUIRED_KEY = 'staff_mfa_required'
+
 export const staffMfaRequiredFlag = cache(async (): Promise<boolean> => {
   try {
-    const admin = createAdminClient()
-    const { data, error } = await admin
-      .from('platform_flags')
+    const { data, error } = await createAdminClient()
+      .from('platform_settings')
       .select('value')
-      .eq('key', 'staff_mfa_required')
+      .eq('key', STAFF_MFA_REQUIRED_KEY)
       .maybeSingle()
     if (error) return true
-    return data?.value ?? false
+    return data?.value === 'true'
   } catch {
     return true
   }

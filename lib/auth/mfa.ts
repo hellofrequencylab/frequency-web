@@ -4,7 +4,7 @@ import { adminMfaBypassed, stepUpPath } from '@/lib/auth/mfa-policy'
 import { staffMfaRequiredFlag } from '@/lib/platform-flags'
 
 // TWO-STEP CODES FOR STAFF (SEC-046). Owner ruling 2026-11-30: OFF by default, an admin setting
-// (platform_flags.staff_mfa_required, toggled at /admin/roles) turns it back on. When on:
+// (platform_settings.staff_mfa_required, toggled at /admin/roles) turns it back on. When on:
 //
 // A password, a magic link or a Google sign-in is ONE factor. Anyone who reaches /admin, or who passes a
 // staff gate in an action, must ALSO have proved a code from an authenticator app in this session

@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { Toggle } from '@/components/admin/toggle'
 import { setStaffMfaRequired } from './security-actions'
 
-// The on/off switch for staff two-step codes (platform_flags.staff_mfa_required). Autosaves and
+// The on/off switch for staff two-step codes (platform_settings.staff_mfa_required). Autosaves and
 // reverts on error, like the other Settings toggles (ADR-233 §5).
 export function StaffMfaToggle({ required }: { required: boolean }) {
   const [on, setOn] = useState(required)
