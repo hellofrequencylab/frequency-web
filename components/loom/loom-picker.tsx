@@ -10,8 +10,7 @@
 // re-authorizes server-side, and uploads run service-role (so they never hit the browser-session RLS
 // trap). Drop it in anywhere: it resolves the caller's scopes itself, so the host needs no config.
 
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import dynamic from 'next/dynamic'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { useLoomPickerActions } from './picker-actions-context'
 import { renditionUrl } from '@/lib/library/rendition-url'
 import { Dialog } from '@/components/ui/dialog'
@@ -43,7 +42,8 @@ const FALLBACK_CONFIG: LoomPickerConfig = {
 
 // Airwaves in every Loom (LIVE-2683): the Recordings tab, loaded only when it opens so an image picker
 // never pays for the upload client.
-const LoomRecordingsView = dynamic(() => import('./loom-recordings-view'), { ssr: false })
+// React.lazy, not next/dynamic: node probes load this module outside Next (BLD-214E).
+const LoomRecordingsView = lazy(() => import('./loom-recordings-view'))
 
 type View = 'images' | 'icons' | 'elements' | 'tags' | 'recordings'
 
@@ -407,12 +407,14 @@ export function LoomPicker({
           </aside>
 
           {activeView === 'recordings' ? (
-            <LoomRecordingsView
-              key={scope}
-              scope={scope}
-              pickable={recordingsPickable}
-              onPick={(rec) => pick(rec.url, rec.assetId, null)}
-            />
+            <Suspense fallback={<div className="flex flex-1 items-center justify-center p-6"><Loader2 className="h-4 w-4 animate-spin text-subtle" aria-hidden /></div>}>
+              <LoomRecordingsView
+                key={scope}
+                scope={scope}
+                pickable={recordingsPickable}
+                onPick={(rec) => pick(rec.url, rec.assetId, null)}
+              />
+            </Suspense>
           ) : (
           /* Main: upload box + grid (or tag list). min-h-0 so the grid body's own overflow-y-auto scrolls
               inside the full-height mobile sheet instead of overflowing the clipped card. */
