@@ -1,4 +1,5 @@
 import { stagingJobInventory } from './lib/staging-job-inventory.mjs'
+import { mainQuietSince } from './lib/migration-main-quiet.mjs'
 // PR readiness only. The isolated PR-target workflow checks out the fresh main Git blob;
 // it executes no candidate code and accepts no caller-supplied ledger or approval JSON.
 // Main pushes continue through the unchanged strict check-migrations.mjs path.
@@ -19,7 +20,7 @@ export function evaluateReadiness(facts, policy) {
   const base = rows(facts.baseRows, true), head = rows(facts.headRows, true), live = rows(facts.liveRows, false)
   if (!base || !head || !live) return fail('unknown_or_malformed_inventory')
   if (facts.event !== 'pull_request') return sameNames(head, live) ? { ok: true, status: 'strict_parity' } : fail('strict_main_parity')
-  if (!facts.currentBase || facts.baseSha !== facts.currentBase || !facts.sameRepository || facts.baseBranch !== 'main' || facts.headSha !== facts.currentHead) return fail('unknown_or_moving_base_head')
+  if (!facts.currentBase || (facts.baseSha !== facts.currentBase && facts.mainQuietSinceBase !== true) || !facts.sameRepository || facts.baseBranch !== 'main' || facts.headSha !== facts.currentHead) return fail('unknown_or_moving_base_head')
   if (!sameNames(base, live)) return fail('base_live_drift')
   for (const [v, b] of base) {
     const h = head.get(v)
@@ -147,8 +148,10 @@ export async function collectReadiness({ env, event, git, api, ledger, collector
   // reports not_applicable above and can sit on any older base while main moves.
   checkedOutBase()
   collectorIsBases()
-  // Only a PR that adds SQL must sit on the current main tip (and the workflow run must be that tip's).
-  requireFact(baseSha === mainSha && env.GITHUB_SHA === baseSha, 'stale or moving event/base/head')
+  // A PR that adds SQL must sit on main as it stands for migrations: main may have moved forward since the base,
+  // but only with changes that cannot alter production SQL or this proof (lib/migration-main-quiet.mjs).
+  const quiet = mainTip => mainQuietSince(api, REPOSITORY, baseSha, mainTip)
+  requireFact(await quiet(mainSha) && (env.GITHUB_SHA === baseSha || await quiet(env.GITHUB_SHA)), 'stale or moving event/base/head')
   const paths = reviewedChanges.map(change => change.file)
   const baseModes = gitModes(git, baseSha, paths), headModes = gitModes(git, headSha, paths)
   for (const change of reviewedChanges) { change.baseMode = baseModes.get(change.file) ?? '000000'; change.headMode = headModes.get(change.file) ?? '000000' }
@@ -163,7 +166,7 @@ export async function collectReadiness({ env, event, git, api, ledger, collector
   if (baseInventory.size === headInventory.size) {
     const [finalPr, finalMain, finalLedger] = await Promise.all([readPr(), readMain(), ledger()])
     const finalRows = rows(finalLedger, false)
-    requireFact(finalRows && sameNames(baseInventory, finalRows) && finalPr.state === 'open' && !finalPr.draft && finalPr.base.ref === 'main' && finalPr.head.repo?.full_name === REPOSITORY && finalPr.head.sha === headSha && finalPr.base.sha === baseSha && finalMain.commit.sha === baseSha, 'branch or ledger moved during strict comparison')
+    requireFact(finalRows && sameNames(baseInventory, finalRows) && finalPr.state === 'open' && !finalPr.draft && finalPr.base.ref === 'main' && finalPr.head.repo?.full_name === REPOSITORY && finalPr.head.sha === headSha && finalPr.base.sha === baseSha && await quiet(finalMain.commit.sha), 'branch or ledger moved during strict comparison')
     return { ok: true, status: 'strict_parity', proof: { baseSha, headSha, collectorSha256 } }
   }
   const policyDocument = JSON.parse(String(blob(baseSha, POLICY_PATH)))
@@ -195,8 +198,8 @@ export async function collectReadiness({ env, event, git, api, ledger, collector
   requireFact(latest?.id === run.id && latest.run_attempt === run.run_attempt && latest.status === 'completed' && latest.conclusion === 'success', 'staging changed during proof collection')
   const firstLive = rows(liveRows, false), currentLive = rows(currentLiveRows, false)
   requireFact(firstLive && currentLive && sameNames(firstLive, currentLive), 'production ledger moved during proof collection')
-  requireFact(currentPr.state === 'open' && !currentPr.draft && currentPr.base.ref === 'main' && currentPr.head.repo?.full_name === REPOSITORY && currentPr.head.sha === headSha && currentPr.base.sha === baseSha && currentMain.commit.sha === baseSha, 'PR moved during proof collection')
-  const decision = evaluateReadiness({ event: 'pull_request', repository: REPOSITORY, sameRepository: true, baseBranch: 'main', baseSha, currentBase: currentMain.commit.sha, headSha, currentHead: currentPr.head.sha, baseRows, headRows, liveRows, migrationChanges: reviewedChanges.filter(c => c.file.startsWith('supabase/migrations/')), reviewedChanges, staging }, { trustedMainSnapshot: true, baseSha, registrations: registration.migrations, reviewedChanges: registration.reviewedChanges, requiredSteps: registration.requiredSteps, orderingExceptions: registration.orderingExceptions })
+  requireFact(currentPr.state === 'open' && !currentPr.draft && currentPr.base.ref === 'main' && currentPr.head.repo?.full_name === REPOSITORY && currentPr.head.sha === headSha && currentPr.base.sha === baseSha && await quiet(currentMain.commit.sha), 'PR moved during proof collection')
+  const decision = evaluateReadiness({ event: 'pull_request', repository: REPOSITORY, sameRepository: true, baseBranch: 'main', baseSha, currentBase: currentMain.commit.sha, mainQuietSinceBase: true, headSha, currentHead: currentPr.head.sha, baseRows, headRows, liveRows, migrationChanges: reviewedChanges.filter(c => c.file.startsWith('supabase/migrations/')), reviewedChanges, staging }, { trustedMainSnapshot: true, baseSha, registrations: registration.migrations, reviewedChanges: registration.reviewedChanges, requiredSteps: registration.requiredSteps, orderingExceptions: registration.orderingExceptions })
   return { ...decision, proof: { baseSha, headSha, collectorSha256, policySha256: hashBytes(blob(baseSha, POLICY_PATH)), registrationSha256: hashBytes(JSON.stringify(registration)), stagingRunId: run.id, stagingAttempt: run.run_attempt, workflowSha256: registration.workflowSha256 } }
 }
 
