@@ -124,7 +124,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Make a free Spotlight: your name, one line about what you do and your links on one page. Share it in your bio, on a card or with a QR code.',
     shareTitle: 'Make a free Spotlight on Frequency',
     headline: 'Your own page, live in 3 minutes.',
-    lede: 'One link for your bio, your card and your QR code: your name, what you do and where to find you. Free, and yours to keep.',
+    lede: 'Five links in your bio and nobody clicks? Teachers, healers and makers in North County: one link with your name, what you do and where to find you. Free.',
     crumbs: [{ name: 'Free Spotlight', path: '/free-spotlight' }],
   },
   launchWebsite: {
