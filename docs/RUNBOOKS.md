@@ -1131,6 +1131,18 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 **Off:** blank the variable; held sends go out on their next run.
 
 
+## Partner split
+
+`PARTNER_SPLIT_PAUSED` (LIVE-2667, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
+
+**Gate before relying on it:** both partners' accounts show `transfers: active` (a partner who is not ready is skipped and paid by the reconcile-transfers cron on the first pass after they are). The platform webhook destination is subscribed to `invoice.paid`, `checkout.session.completed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
+
+**Watch:** `partner_split.transferred` / `partner_split.reversed` (info), `partner_split.waiting_for_account` (info: a half is queued), `partner_split.settle_failed` (error). In Stripe, search payments for `metadata['partner_split']:'1'`.
+
+**Refunds and chargebacks:** each half is reversed pro rata on `charge.refunded` and `charge.dispute.created`, and paid out again on a won dispute. The cron keeps settling tagged payments until 2027-05-15.
+
+**Off:** set `PARTNER_SPLIT_PAUSED=1` and redeploy. Nothing is tagged or moved until it is blank again. A payment that came in while paused is not tagged; to include it, add metadata `partner_split=1` to its PaymentIntent in Stripe and the next cron pass splits it.
+
 ## Card fee pass-through
 
 `CARD_FEE_PASS_THROUGH_FROM` (LIVE-2420, owner ruling 2026-11-18, [ADR-1978](DECISIONS.md)). Every seller checkout is a Stripe destination charge, so Stripe takes its card fee from Frequency's balance, not the seller's. Blank: the application fee is Frequency's fee alone, as before, and Frequency pays the card fee on every sale. Set to a full ISO timestamp with a zone (`2027-02-01T08:00:00Z`): from that instant tickets, shop orders, memberships, donations and tips add the standard card rate (2.9% + 30c, `lib/billing/processing-fee.ts`) to the application fee, and the sale and tip emails state the card fee and what reaches the seller. `platform_fee_cents` stays Frequency's fee only. Anything that is not a full timestamp with a zone (`1`, `true`, a bare date) reads as off.
