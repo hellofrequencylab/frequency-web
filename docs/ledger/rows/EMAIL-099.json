@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-099",
+  "title": "A website Subscribe form is a list signup: the subscriber hears they are on the list and the owner hears they subscribed",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/contact-form-actions.ts",
+    "ref": "Owner request 2026-12-02 (Daniel): Toni subscribed to her own House of Fates letter; check the website email settings and list integration"
+  },
+  "detail": "BEFORE. Every website letter form (Midnight, Temple, Designer, Free Human, Network kit) posts through the contact door with the opt-in ticked and no message. Prod check 2026-12-02 00:52Z: the contact landed in House of Fates' list as subscribed (good) and both emails were delivered, but the subscriber got 'Thanks for writing to House of Fates ... they will reply to you by email', the owner got '<email> messaged House of Fates ... They did not leave a message', and a deal opened in the pipeline for a newsletter signup.\n\nFIX. submitContactForm treats opted in with no message as a signup: touchpoint label 'Website signup', no deal, the owner's bell and email say '<who> subscribed', and the visitor's receipt reads 'You are on the <Space> list' with a per-Space one-click unsubscribe link. A message with or without the opt-in behaves exactly as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-099.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
