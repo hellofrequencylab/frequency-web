@@ -1,5 +1,6 @@
 // Imported only by main's metadata-only pull_request_target evaluator. No candidate execution.
 import { createHash } from 'node:crypto'
+import { mainQuietSince } from './lib/migration-main-quiet.mjs'
 const repo = 'hellofrequencylab/frequency-web'
 const sha = /^[a-f0-9]{40}$/, digest = /^[a-f0-9]{64}$/
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -27,7 +28,9 @@ export async function publishReadiness({ env, event, api, git, publisherSha256, 
   const sources = Object.fromEntries(files.map(file => [file, hash(git(['show', `${binding.base}:${file}`], true))]))
   requireFact(digest.test(publisherSha256 ?? '') && sources[files[1]] === publisherSha256, 'publisher differs from trusted main')
   // A no-SQL result needs only the exact head; a SQL result also needs the PR's base to still be current main.
-  const current = async (needsCurrentMain = false) => { const value = await read(); requireFact(value.head === binding.head && value.base === binding.base && (!needsCurrentMain || value.main === binding.base), 'binding moved'); return value }
+  // "Current" means main has gained nothing migration-relevant since the base (lib/migration-main-quiet.mjs).
+  const quiet = mainTip => mainQuietSince(api, repo, binding.base, mainTip)
+  const current = async (needsCurrentMain = false) => { const value = await read(); requireFact(value.head === binding.head && value.base === binding.base && (!needsCurrentMain || await quiet(value.main)), 'binding moved'); return value }
   const details = `https://github.com/${repo}/actions/runs/${env.GITHUB_RUN_ID}`
   const externalId = `migration-readiness:${env.GITHUB_RUN_ID}:${env.GITHUB_RUN_ATTEMPT}:${event.number}:${binding.base}:${binding.head}`
   await current()
@@ -40,7 +43,7 @@ export async function publishReadiness({ env, event, api, git, publisherSha256, 
   try {
     const result = await evaluate()
     requireFact(result?.ok === true && ['not_applicable', 'strict_parity', 'registered_pending_apply'].includes(result.status), 'evaluation refused')
-    requireFact(result.status === 'not_applicable' || env.GITHUB_SHA === binding.base, 'current main checkout required for SQL PRs')
+    requireFact(result.status === 'not_applicable' || env.GITHUB_SHA === binding.base || await quiet(env.GITHUB_SHA), 'current main checkout required for SQL PRs')
     const proof = result.proof
     requireFact(proof?.baseSha === binding.base && proof.headSha === binding.head && proof.collectorSha256 === sources[files[0]], 'unbound evaluator result')
     if (result.status === 'registered_pending_apply') requireFact(proof.policySha256 === sources[files[3]] && digest.test(proof.registrationSha256 ?? '') && digest.test(proof.workflowSha256 ?? '') && Number.isSafeInteger(proof.stagingRunId) && proof.stagingRunId > 0 && Number.isSafeInteger(proof.stagingAttempt) && proof.stagingAttempt > 0, 'incomplete registered staging proof')
