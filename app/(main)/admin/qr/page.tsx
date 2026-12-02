@@ -1,10 +1,9 @@
 import { huntSwitchOn } from '@/lib/hunts/flags'
-import Link from 'next/link'
-import { QrCode, ChartNoAxesColumn } from 'lucide-react'
+import { QrCode } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AdminTemplate } from '@/components/templates'
-import { buttonClasses } from '@/components/ui/button'
 import { shortLinkUrl } from '@/lib/qr/links'
 import { signedNodeUrl } from '@/lib/qr/node-code'
 import { renderStyledQrSvg } from '@/lib/qr/render-styled'
@@ -348,15 +347,11 @@ export default async function QrStudioPage() {
     <AdminTemplate
       title="QR Studio"
       icon={QrCode}
-      eyebrow="Platform"
+      eyebrow="Growth"
       width="wide"
       description="Generate, design, and track every code. Member profile codes, dynamic links, check-in codes, and campaigns. Codes are dynamic; edit or retire them without reprinting."
-      actions={
-        <Link href="/admin/qr/stats" className={buttonClasses('secondary', 'sm')}>
-          <ChartNoAxesColumn className="h-3.5 w-3.5" /> View stats
-        </Link>
-      }
     >
+      <AdminFamilyTabs page="/admin/qr" />
       <QrStudioDashboard
         qrConfig={qrConfig}
         nodeProps={{ initialNodes, partners: partners ?? [] }}
