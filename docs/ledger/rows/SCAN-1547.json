@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1547",
+  "title": "The admin Seasons page shows two h1 headings, the page title and the live season band",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/admin/content/seasons/page.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit, signed-in pass). /admin/content/seasons renders AdminTemplate title=\"Seasons\" (an h1) and then EntityHeader for the live season, which also renders its title as an h1 (components/admin/entity-header.tsx). It is the only page that puts EntityHeader inside AdminTemplate, so the fix is local: give EntityHeader a heading level option (default h1) and pass h2 here, or render the season band without EntityHeader's h1.\n\nPROBE. Passes when EntityHeader can render below h1 and the Seasons page uses that.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1547-seasons-one-h1.mjs"
+  },
+  "wave": "W7"
+}
