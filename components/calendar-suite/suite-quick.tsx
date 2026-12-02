@@ -21,10 +21,10 @@ const KINDS: { value: AddKind; label: string }[] = [
   { value: 'todo', label: 'To-do' },
 ]
 const CARD_W = 340
-const CARD_H = 290
+const CARD_H = 340
 
 export function SuiteQuick({
-  day,
+  day: firstDay,
   startMin,
   x,
   y,
@@ -42,11 +42,13 @@ export function SuiteQuick({
   box: { width: number; height: number }
   /** Returns a sentence when it failed, or null when it went through. */
   onAdd: (input: { kind: QuickKind; title: string; day: string; startMin: number | null; onlyMe?: boolean }) => Promise<string | null>
-  /** Opens the full sheet on this day. The typed title comes along. */
-  onMore: (title: string) => void
+  /** Opens the full sheet on the chosen day. The typed title comes along. */
+  onMore: (title: string, day: string) => void
   onClose: () => void
 }) {
   const [title, setTitle] = useState('')
+  // The day can be changed in the card, so the Add button needs no day picked first (SCAN-1455).
+  const [day, setDay] = useState(firstDay)
   const [kind, setKind] = useState<AddKind>('pencil')
   // Busy for the whole day: nothing else can be planned on it.
   const [wholeDay, setWholeDay] = useState(false)
@@ -103,14 +105,15 @@ export function SuiteQuick({
           </>
         ) : null}
         <p className="cal-serif">{when}</p>
+        <Input type="date" value={day} aria-label="Day" onChange={(e) => e.target.value && setDay(e.target.value)} />
         {error ? (
           <p className="cal-form-err" role="alert">
             {error}
           </p>
         ) : null}
         <div className="cal-quick-foot">
-          <button type="button" className="cal-plink" onClick={() => onMore(title.trim())}>
-            More dates and a playbook
+          <button type="button" className="cal-plink" onClick={() => onMore(title.trim(), day)}>
+            More dates and a template
           </button>
           <Button type="submit" size="sm" disabled={!title.trim()} loading={busy}>
             Add
