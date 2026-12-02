@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2827",
+  "title": "Loneliness guide keeps every answer, drops the fluff and stacked buttons, and ends on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/loneliness.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; search articles keep their substance; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 06c5cd5f: true. No published 'loneliness' document exists in production, so the spec is the page. It opened on a five-sentence intro that restated the answer and listed the page's contents, carried a pricing aside ('never takes a cut of your own bookings') inside the help beat with its own button, a second stacked button row in the last beat, the room-imagery line 'how full the room is', and closed on 'Join free and find your room'.\n\nAudience: the only search article with real traffic (beacon 17 sessions in 60 days; GA4's 55 views are mostly bots), and organic search converts best of any channel. So every question H2, answer, the three HowTo steps and all twelve FAQ answers stay. Cut: the intro to its point, one paragraph of repetition, the pricing aside, the help beat's button, the second button row. The help beat now names what meets across North County (yoga, breathwork, sound baths, dance nights, hikes, circles). One outcome line is softened ('can become a friend'). The close is the one paid step: Join Crew to /pricing. No price, fee or percentage is typed and nothing promises to fix loneliness. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/loneliness-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 06c5cd5f (close is the free beta CTA; pricing aside and stacked buttons present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

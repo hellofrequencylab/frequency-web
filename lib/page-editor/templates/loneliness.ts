@@ -53,6 +53,12 @@ import { articleTemplate, type ArticleSpec } from '@/lib/page-editor/templates/a
 //   · FAQPage    — the Accordion block, from the twelve Q&A in `faq` below.
 //   · Breadcrumb — still the route's own <JsonLd>.
 //
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2827): a search article keeps its substance (every question H2,
+// the answers, the steps, the FAQ) and loses only fluff, repetition and stacked CTAs. The intro is cut to
+// its point, the pricing aside and the second button rows are gone, the help beat names what meets in North
+// County, "how full the room is" is gone (room imagery), and the close is the one paid step: Join Crew to
+// /pricing. No price, fee or percentage is typed, and nothing promises to fix loneliness.
+//
 // Images: all five real-gathering photos (the multimodal AIO signal, §8b, and the
 // E-E-A-T proof, §8e) are still ON the page — the hero photo plus four media beats.
 // The three the coded Article node carried are still fed to it by the route.
@@ -83,7 +89,7 @@ export const spec: ArticleSpec = {
   answer:
     'High-functioning loneliness is feeling alone while your outer life looks fine. You hold down a job, keep plans, and answer texts, and you still have no one who really knows how your week went.',
   intro:
-    'The function is real. So is the loneliness. They sit next to each other, which is exactly why it is so easy to miss and so hard to say out loud. Nothing on the surface looks wrong. The fix is not trying harder at your life. It is a few people you keep showing up for, in a place you keep coming back to. This page covers all of it: what the feeling is, why the old third places thinned out, why the feed makes it worse, and the small, real thing to reach for instead.',
+    'The function is real. So is the loneliness. They sit side by side, which is why it is so easy to miss. What helps is rarely trying harder at your life. It is a few people you keep showing up for, in a place you keep coming back to.',
   openingBeat: {
     kind: 'statement',
     text: 'A full phone is not the same as someone to call on a Tuesday.',
@@ -102,8 +108,8 @@ export const spec: ArticleSpec = {
     {
       question: 'Can you be lonely but not alone?',
       answer:
-        'Yes. You can be surrounded all day and still feel unseen, because loneliness is about being known, not about how full the room is.',
-      body: 'This is the part that makes people feel a little crazy. By every visible measure you are connected: coworkers, group chats, a busy weekend. And the ache is still there, because none of it adds up to one person who knows the unedited version of your week. Being lonely in a crowd is not a contradiction. It is the most common kind there is.',
+        'Yes. You can be surrounded all day and still feel unseen, because loneliness is about being known, not about how many people are around you.',
+      body: 'By every visible measure you are connected: coworkers, group chats, a busy weekend. The ache is still there, because none of it adds up to one person who knows the unedited version of your week. Being lonely in a crowd is not a contradiction.',
     },
     {
       question: 'Why do I feel lonely when I have friends?',
@@ -177,7 +183,7 @@ export const spec: ArticleSpec = {
       question: 'How do I actually feel less alone?',
       answer:
         'Pick one thing that meets on a schedule and go back to it more than once. Familiarity does the slow work that effort cannot.',
-      body: 'The instinct is to fix this with a big push: download three apps, say yes to everything, force it. The thing that actually moves the needle is much smaller and much more boring. Find a group that meets on a regular rhythm, show up, then show up again. The second time is when a stranger starts to become a familiar face, and the fifth time is when a familiar face starts to become a friend.',
+      body: 'The instinct is a big push: download three apps, say yes to everything, force it. What tends to work is smaller and more boring. Find a group that meets on a regular rhythm, show up, then show up again. The second time a stranger starts to become a familiar face, and over a few more, a familiar face can become a friend.',
       beats: [
         {
           kind: 'statement',
@@ -192,10 +198,8 @@ export const spec: ArticleSpec = {
           title: 'A few real people, a standing time',
           kicker:
             'The opposite of lonely is not a crowd. It is a standing plan with the same faces.',
-          body: 'Frequency is built to help every community effort near you succeed. A Circle is a small group around something you care about that meets on a set rhythm, so the same handful of people keep ending up in the same room. A walk, a supper table, a book, a sit. That regular run-in is the thing that turns strangers into regulars, and it is a modern third place you do not have to own a building to have.\n\nYou do not have to be interesting or outgoing. You do not have to arrive with friends. You pick what you practice, find a few people near you, and come back. Joining is free, and Frequency never takes a cut of your own bookings; you can see exactly how that works on the [pricing page](/pricing).',
+          body: 'A Circle is a small group around something you care about that meets on a set rhythm, so the same handful of people keep running into each other. A walk, a supper table, a book, a sit. It is a modern third place you do not have to own a building to have.\n\nAcross North County there are yoga classes, breathwork and sound baths, dance nights, hikes and circles to try. You do not have to be outgoing or arrive with friends. Pick one, go, and come back. Joining is free.',
           side: 'left',
-          ctaLabel: 'See how the community works',
-          ctaHref: '/the-community',
         },
         {
           kind: 'media',
@@ -207,10 +211,7 @@ export const spec: ArticleSpec = {
             'You do not have to fix your whole life this week. You have to walk into one room.',
           body: "The easiest first step is to look at what is already happening near you: the Circles meeting this week, the events you could just walk into. Pick one that meets again, go once, and go back. Nothing more than that.\n\nNew to town and starting from zero? The [new-city guide](/friendship-as-an-adult) is the same idea aimed at week one. Always wired and can't switch off? Start with [five quiet minutes on the breathing timer](/mindless).",
           side: 'right',
-          links: [
-            { label: "See what's happening near you", href: '/discover', variant: 'primary' },
-            { label: 'How the community works', href: '/the-community', variant: 'secondary' },
-          ],
+          links: [{ label: "See what's happening near you", href: '/discover', variant: 'primary' }],
         },
       ],
     },
@@ -291,9 +292,13 @@ export const spec: ArticleSpec = {
     },
   ],
 
+  // The one paid step (owner 2026-12-02): Crew, to /pricing, which reads the catalog. The free path is the
+  // hero's door to what's happening.
   close: {
     heading: 'The opposite of lonely is a standing plan.',
-    body: 'Frequency turns a screen full of strangers into a few people who expect you on Thursday. Join free and find your room.',
+    body: 'Crew is pay what you want. It keeps Frequency independent and gives you the tools to start a Circle of your own.',
+    ctaLabel: 'Join Crew',
+    ctaHref: '/pricing',
   },
 }
 
