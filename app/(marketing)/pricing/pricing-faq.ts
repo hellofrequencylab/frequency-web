@@ -156,3 +156,23 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
   ]
 }
+
+/** The eight questions the page shows (owner 2026-12-02, the three-plan strip-down: "super simple"). The
+ *  rest stay in pricingFaq for the help center to draw on; the page and its FAQPage schema carry only these,
+ *  in this order. A question missing from the model (Founding after it closes) is simply left out. */
+const FRONT_QUESTIONS = [
+  'How does Frequency pricing work?',
+  'What does Crew get me?',
+  'Do I need Crew to open a Space?',
+  'How do selling fees work?',
+  'What is the Founding Year offer?',
+  'Collective or Network: which one is mine?',
+  'What happens if I downgrade?',
+  'Can I leave and take my people with me?',
+] as const
+
+/** The questions /pricing shows, in FRONT_QUESTIONS order. PURE. */
+export function pricingFaqFront(input: PricingGridInput): { q: string; a: string }[] {
+  const all = new Map(pricingFaq(input).map((f) => [f.q, f]))
+  return FRONT_QUESTIONS.map((q) => all.get(q)).filter((f): f is { q: string; a: string } => Boolean(f))
+}

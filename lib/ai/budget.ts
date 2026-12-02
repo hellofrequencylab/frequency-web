@@ -119,6 +119,7 @@ export const FEATURE_DAILY_CAP_USD: Record<string, number> = {
   'vera-dispatch': 2,          // Journey/prompt dispatch copy (Haiku; per-send, budget-gated)
   'studio': 2,                 // Studio recommendation drafting (Haiku; operator-facing)
   'studio-winback': 1,         // lapsed-member win-back draft (Haiku; low-volume, human-approved)
+  'deal-email': 1,             // Vera drafts a first email on a deal from its project drawer; a person edits and sends it (Sonnet; operator-triggered, LIVE ask 2026-12-02)
   'loom-illustration': 3,      // Vera draws a new Loom card as inline SVG (Sonnet; operator-facing, one-shot)
   'library-search': 1,         // semantic search over the Loom (free gte-small embeddings; cap is a safety net)
   'library-tag': 1,            // Vera names an unnamed Loom image: tags, alt, a category (Haiku vision; ~$0.003/image, the nightly tag-library cron + the Studio drawer, LIVE-587)

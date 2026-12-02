@@ -1,8 +1,13 @@
 // The Business of Community offer, in one small module so the pricing page and the course pages read the same line
 // without pulling the editor template in. Owner ruling 2026-12-01: $398 on its own, included with a Founding Year
-// paid by December 31, and sold by a 15-minute call until the house Space can take payments.
+// paid by December 31. Owner 2026-12-02: sold through a Stripe Payment Link on the Frequency account (the house Space
+// has no payout account yet); the 15-minute call stays beside it for people who want to talk first.
 
 export const BOC_PRICE = '$398'
+
+/** The live Stripe Payment Link for the course ($398, product "The Business of Community 101"). Its metadata carries
+ *  partner_split=1, so the webhook books each sale into the interim partner split (lib/billing/partner-split.ts). */
+export const BOC_PAYMENT_LINK = 'https://buy.stripe.com/5kQeVfe9s3Vm3o7gD98so00'
 
 /** The Journey behind the course. Its Week 1 page and its preview email sell by call, not by a free seat. */
 export const BOC_JOURNEY_SLUG = 'the-business-of-community-101'

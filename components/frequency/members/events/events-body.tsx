@@ -527,7 +527,7 @@ export function FqEventsBody({
                 ) : null}
               </div>
             ) : (
-              shown.map((e) => <FqEventCard key={e.id} e={e} data={data} />)
+              shown.map((e, i) => <FqEventCard key={e.id} e={e} data={data} first={i < 3} />)
             )}
           </div>
           {sortedEvents.length > shown.length && (
