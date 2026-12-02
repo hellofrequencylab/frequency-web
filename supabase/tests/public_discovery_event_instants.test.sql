@@ -28,6 +28,8 @@ update public.events set status='draft' where slug='instant-109';
 update public.events set visibility='private' where slug='instant-110';
 update public.events set removed_at=now(),removed_reason='test' where slug='instant-111';
 update public.events set is_cancelled=true where slug='instant-112';
+-- instant-113 was the demo-wall case; the demo flag is retired, so the fixture goes with it.
+delete from public.events where slug='instant-113';
 update public.events set space_id='00000000-0000-4000-e246-000000000002' where slug='instant-114';
 update public.events set space_id='00000000-0000-4000-e246-000000000003' where slug='instant-115';
 select is((select count(*)::int from public.public_events(200) where slug='instant-101'),1,'Pacific future with raw past remains listed');
@@ -39,7 +41,7 @@ update public.events set time_zone='Factory' where slug='instant-104';
 select is((select time_zone from public.public_events(200) where slug='instant-104'),'America/Los_Angeles','Factory placeholder falls back HOME like Intl');
 select is(coalesce((select name from pg_catalog.pg_timezone_names where lower(name)=lower(null::text) limit 1),'America/Los_Angeles'),'America/Los_Angeles','null zone resolver falls back HOME (event column is NOT NULL)');
 select is((select time_zone from public.public_events(200) where slug='instant-106'),'America/Los_Angeles','zone case normalizes');
-select is((select count(*)::int from public.public_events(200) where slug in ('instant-109','instant-110','instant-111','instant-112','instant-114','instant-115')),0,'publication privacy removal cancellation demo and Space walls remain');
+select is((select count(*)::int from public.public_events(200) where slug in ('instant-109','instant-110','instant-111','instant-112','instant-114','instant-115')),0,'publication privacy removal cancellation and Space walls remain');
 select is((select upcoming_events from public.density_by_city() where city='Instantville'),5::bigint,'density matches five future discover fixtures');
 select is((select count(*)::int from public.public_calendar_feed() where slug='instant-107'),1,'calendar retains23hour lookback');
 select is((select count(*)::int from public.public_calendar_feed() where slug='instant-108'),0,'calendar excludes25hour lookback');
