@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2671",
+  "title": "The February welcome offer and its countdown are only for owners who still have a free Space",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/offers/operator-offer-server.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs), follows LIVE-2660 (#5738)"
+  },
+  "detail": "FOUND 2026-12-02 in the review of LIVE-2660. After February 1 the personal path (offerIsDue, offerBarState) never asked whether the owner still had a free Space; only the shared Founding path did. A new owner who subscribed on day one would still be pushed to /offer and shown a 7-day countdown for 10% off what they had already bought.\n\nFIX. offerIsDue requires ownsFreeSpace before anything else, so no clock starts and no nudge shows for a paying owner, and a running clock stops showing in the strip once the owner pays. Nothing changes before the Founding close (January 31), when the shared path already had this rule.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2671-welcome-offer-free-owners.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

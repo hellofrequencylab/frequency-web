@@ -36,7 +36,6 @@ export function buildAgenda(
   data: PlannerData,
   cursor: string,
   today: string,
-  ownSpaceId: string,
   days: number = AGENDA_DAYS,
 ): AgendaDay[] {
   const from = cursor.slice(0, 7) === today.slice(0, 7) ? today : `${cursor.slice(0, 7)}-01`
@@ -44,7 +43,7 @@ export function buildAgenda(
   const out: AgendaDay[] = []
   for (let d = 0; d < days; d++) {
     const key = addDays(from, d)
-    const { items, todos } = dayItems(data, key, ownSpaceId)
+    const { items, todos } = dayItems(data, key)
     if (!items.length && !todos.length) continue
     out.push({
       key,

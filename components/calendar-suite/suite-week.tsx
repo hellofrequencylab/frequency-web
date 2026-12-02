@@ -6,7 +6,7 @@ import type { AstroMarker } from '@/lib/calendar/astro-markers'
 import { dayItems, isInvitePending, isItemVisible, itemPartnerId } from '@/lib/calendar/planner/day-items'
 import { addDays, clockLabel, dayLabel, weekStartOnOrBefore, weekdayName } from '@/lib/calendar/planner/days'
 import { DEFAULT_BLOCK_MINUTES } from '@/lib/calendar/planner/inbox-drop'
-import { KINDS } from '@/lib/calendar/planner/kinds'
+import { KINDS, calendarLook } from '@/lib/calendar/planner/kinds'
 import { skyOnDay } from '@/lib/calendar/planner/month'
 import type { PlannerData, PlannerItem } from '@/lib/calendar/planner/types'
 import {
@@ -99,8 +99,8 @@ export function SuiteWeek({
   const own = ctx.ownSpaceId
 
   const live = useMemo(
-    () => data.items.filter((i) => i.kind !== 'cancelled' && isItemVisible(data, i, own) && i.date <= last && (i.end ?? i.date) >= start),
-    [data, own, start, last],
+    () => data.items.filter((i) => i.kind !== 'cancelled' && isItemVisible(data, i) && i.date <= last && (i.end ?? i.date) >= start),
+    [data, start, last],
   )
 
   // Timed cards by day: single-day dates with a start, and to-dos that were given a block.
@@ -108,7 +108,7 @@ export function SuiteWeek({
     const out = new Map<string, GridCard[]>()
     for (const day of dayKeys) {
       const cards: GridCard[] = []
-      const { items, todos } = dayItems(data, day, own)
+      const { items, todos } = dayItems(data, day)
       for (const it of items) {
         if (it.kind === 'cancelled' || it.startMin == null || it.end || it.date !== day) continue
         const plan = ctx.planById.get(it.plan ?? '')
@@ -259,7 +259,7 @@ export function SuiteWeek({
               {bands.map((b) => {
                 const it = liveById.get(b.id)
                 if (!it) return null
-                const look = KINDS[it.kind]
+                const look = calendarLook(it.kind)
                 const r = (on: boolean) => (on ? '10px' : '3px')
                 const plan = ctx.planById.get(it.plan ?? '')
                 const partner = ctx.spaceNames[itemPartnerId(it, plan, own) ?? ''] ?? null
@@ -381,7 +381,7 @@ export function SuiteWeek({
                   {placed.map((p) => {
                     const c = cards.find((x) => x.key === p.id)
                     if (!c) return null
-                    const look = KINDS[c.kind]
+                    const look = calendarLook(c.kind)
                     // Three tiers by height: word, title and range; title and a range-and-word line; one row.
                     const tier = p.height >= 62 ? 3 : p.height >= 40 ? 2 : 1
                     const range_ = rangeLabel(c)

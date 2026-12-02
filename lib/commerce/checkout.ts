@@ -200,6 +200,9 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
 }
 
 /** Validate a single-seller cart, record a pending order + items, return Checkout URL. */
+/** Product kinds a signed-out buyer may pay for with just an email (SCAN-1462). */
+const GUEST_BUYABLE_KINDS = new Set(['journey', 'physical', 'digital'])
+
 export async function createCommerceCheckout(input: CheckoutInput): Promise<CommerceCheckoutResult> {
   if (!input.items?.length) return { error: 'Your cart is empty.' }
   if (!stripe) return { error: 'Payments aren’t turned on yet.' }
@@ -225,12 +228,13 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   if (products.length !== ids.length) return { error: 'Some items are no longer available.' }
   if (products.some((p) => p.status !== 'active')) return { error: 'Some items are no longer on sale.' }
 
-  // 🔴 THE GUEST ENTRY IS JOURNEY-ONLY (LIVE-396). The schema and the claim door are general; this
-  // is not. A Journey is account-bound access that `claim_guest_orders` + `enrolByOrder` can hand
-  // over on sign-in with nothing else owed. A physical good would owe a shipping address, stock and
-  // a returns path to somebody with no account, and none of that is answered. Enforced here because
-  // this is the only writer of a new order, so no future caller can widen it by accident.
-  if (guestEmail && products.some((p) => p.product_kind !== 'journey')) {
+  // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
+  // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale
+  // too, like an event ticket: the address is collected on the page (SCAN-1461), the receipt goes
+  // to the typed email, the seller sees that email on the order, and a refund runs from the Space's
+  // Orders tab. A service, booking or ticket keeps its own door and is still refused here. Enforced
+  // here because this is the only writer of a new order, so no caller can widen it by accident.
+  if (guestEmail && products.some((p) => !GUEST_BUYABLE_KINDS.has(p.product_kind))) {
     return { error: 'Sign in to buy this.' }
   }
 
