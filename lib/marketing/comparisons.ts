@@ -67,8 +67,8 @@ interface ComparisonRow {
 // could not state with confidence was left out rather than softened.
 //
 // "Free to join, always." is gone from the Cost rows: it hid the paid tiers. Each Cost
-// row now says the whole money line (PLAN_STORY): free to join and to host, Business
-// when you start charging.
+// row now says the whole money line (PLAN_STORY): free to join, a Space with Crew, Business
+// when you start charging (owner 2026-12-02, LIVE-2903).
 export const COMPARISONS: Comparison[] = [
   {
     slug: 'partiful',
@@ -131,7 +131,7 @@ export const COMPARISONS: Comparison[] = [
     forReader:
       'You are in a few online communities already. What you are short on is people you can sit across a table from.',
     moneyBeat:
-      'Frequency takes 0% on your own bookings, plus card processing. Hosting is free, and selling a session, a class, a ticket, or a membership starts at Business. Either way, what your own work earns is yours. Frequency runs on one honest price and earns a share only of the business the network brings you, never a cut of the business you bring yourself.',
+      'Frequency takes 0% on your own bookings, plus card processing. A Space comes with Crew, pay what you want, and selling a session, a class, a ticket, or a membership starts at Business. Either way, what your own work earns is yours. Frequency runs on one honest price and earns a share only of the business the network brings you, never a cut of the business you bring yourself.',
   },
   {
     slug: 'meetup',
@@ -142,7 +142,7 @@ export const COMPARISONS: Comparison[] = [
     theyAreGoodAt:
       "Meetup is built for groups around an interest. A group lists its events, members RSVP, and anyone can search for groups near them by topic. For finding a group that already exists, it's a familiar place to look.",
     theDifference:
-      "Frequency is built for the few people you keep seeing, not the biggest group in town. A Circle is a small group of regulars that keeps meeting, and the Spaces that host them are on the same map. Running a group on Meetup takes a paid organizer subscription. On Frequency, hosting is free, and you pay only when you start charging.",
+      "Frequency is built for the few people you keep seeing, not the biggest group in town. A Circle is a small group of regulars that keeps meeting, and the Spaces that host them are on the same map. Running a group on Meetup takes a paid organizer subscription. On Frequency, a Circle is free to host, a Space comes with Crew at a price you pick, and Business is for when you start charging.",
     contrast: [
       { dimension: 'What it is', them: 'Interest groups, each with a page of events.', us: 'Small Circles of regulars, and the Spaces that host them.' },
       { dimension: 'Finding people', them: 'Search groups by topic and location.', us: 'Browse the Circles and Events happening in your town.' },

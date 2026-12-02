@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FnHead } from './parts'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 export function HostFunnelForm({
   params,
@@ -153,7 +154,7 @@ export function HostFunnelForm({
             <button className="btn fq-iri-btn" type="submit" disabled={busy || !email.trim()}>
               {busy ? 'One sec…' : 'Start my Space →'}
             </button>
-            <p className="jx-fine">Free to host. If you tick the box, we email you a link to confirm first.</p>
+            <p className="jx-fine">{newSpacePlanLine()}. If you tick the box, we email you a link to confirm first.</p>
           </form>
         </div>
       </div>

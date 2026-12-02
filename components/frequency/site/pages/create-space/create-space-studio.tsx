@@ -40,6 +40,7 @@ import type { NicheChoice } from '@/lib/create-space/niche-choices'
 import { browserZone, leadEmailOf } from '@/lib/create-space/lead'
 import { CLAIM_ERROR_PARAM, claimErrorLine } from '@/lib/create-space/claim-error'
 import { SIGNAL_URL, visitorKeyFrom } from '@/lib/create-space/signal'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 import type { CreateSpaceSignal } from '@/lib/create-space/signal'
 import { PREVIEW_KITS, deriveSite, joinList, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
 import { acceptUpload, getUploads, putUpload } from '@/lib/create-space/uploads'
@@ -564,7 +565,7 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
             ) : null}
             {!building && saved ? <SavedCard draft={draft} firstOffer={site.offers[0].t} tools={mode3.tools} saved={saved} trapped={trapped} /> : null}
 
-            {intro ? <p className="cs-note" data-morph="note"><i />Free, no card. Build it first, save it last. It stays a private draft until you activate it.</p> : null}
+            {intro ? <p className="cs-note" data-morph="note"><i />{newSpacePlanLine()}. Build it first, save it last. It stays a private draft until you activate it.</p> : null}
           </div>
 
           <div className="cs-preview" data-morph="preview">

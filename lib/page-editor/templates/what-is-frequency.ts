@@ -111,7 +111,7 @@ const P = priceStringsFrom(input.catalog)
 
 // Every RATE interpolates from the take-rate config the fee code charges, so no answer here can quote a
 // rung the owner has retired. Only the plans that take payments have a fee (ADR-1709): Business,
-// Collective and Non Profit (zero). The personal tiers and the free Space take tips only, with no platform fee, plus card processing, so no
+// Collective and Non Profit (zero). Crew takes donations and tips only, with no platform fee, plus card processing, so no
 // row quotes the free or personal rungs. The fee is never the reason to take a plan (PLAN_STORY.rate).
 const TAKE = input.values.take_rate
 /** A Space plan's rate, through the one plan-to-rung resolver (LIVE-230): free / paid / nonprofit. */
@@ -123,9 +123,8 @@ const SPACE_RATE = (plan: string) => {
 }
 const BUSINESS_RATE = SPACE_RATE('business')
 const NETWORK_RATES = `Business ${BUSINESS_RATE}; Collective ${SPACE_RATE('collective')}; Network ${SPACE_RATE('network')}; Non Profit ${SPACE_RATE('nonprofit')}`
-/** What a tier that takes no payments carries instead of a rate: Crew takes tips, the free membership takes none. */
+/** What Crew carries instead of a rate: it takes donations and tips, and sells nothing. */
 const TIPS_NOTE = 'Tips only, no platform fee, plus card processing'
-const NO_MONEY_NOTE = 'No payments. Tips come with Crew'
 /** The 0%-forever half of the model, stated the same way everywhere it appears. */
 const OWN_AUDIENCE_LINE =
   'It is 0% for good once the buyer is already yours, meaning they follow your Space, they are one of your members, they are in your contacts, or they have bought from you before. Frequency charges once for the introduction. After that they are your people, free.'
@@ -149,19 +148,21 @@ const SPACE_TIER_ROWS: Partial<Record<(typeof ADVERTISED_SPACE_PLANS)[number], A
     note: `Founding price until ${COLLECTIVE_FOUNDING_ENDS_LABEL}, list ${P.collectiveList}/mo. ${SPACE_RATE('collective')}, network only`,
     who: 'Separate groups that partner: a hub linking partner Spaces, cross-listed Circles and Journeys, a shared calendar, and Vera AI included. Each partner keeps its own members and payouts.',
   },
-  nonprofit: {
-    name: SPACE_PLAN_LABEL.nonprofit,
-    price: `${P.nonprofit}/mo`,
-    note: `0% on your own people, plus card processing, and ${SPACE_RATE('nonprofit')}`,
-    who: 'Everything Business does, for a verified 501(c)(3), with no finder’s fee.',
-  },
 }
+/** The paid Space plans on the ladder (owner 2026-12-02, LIVE-2903): Business and Collective, after Crew.
+ *  Non Profit is a switch on Business for a verified 501(c)(3), so SPACE_TIER_ROWS has no row for it and it is
+ *  never a card or a ladder rung here; its price is named as Business at Non Profit pricing. */
 const SPACE_TIERS: ArticleTier[] = ADVERTISED_SPACE_PLANS.flatMap((plan) => {
   const row = SPACE_TIER_ROWS[plan]
   return row ? [row] : []
 })
-/** The advertised Space ladder as one clause, for the FAQ answer, from the same rows. */
-const SPACE_LADDER = SPACE_TIERS.map((t) => `${t.name} is ${t.price.replace('/mo', ' a month')}`).join(' and ')
+/** The three plans as one clause, for the FAQ answer: Crew from its floor, then the Space rows above. */
+const SPACE_LADDER = [
+  `Crew is ${CREW_NOTE.fromLabel} a month and you pick the amount`,
+  ...SPACE_TIERS.map((t) => `${t.name} is ${t.price.replace('/mo', ' a month')}`),
+].join(', ')
+/** Non Profit as a switch on Business, never a plan of its own. */
+const NONPROFIT_SWITCH = `A verified 501(c)(3) switches on Non Profit pricing for Business, ${P.nonprofit} a month with ${SPACE_RATE('nonprofit')}.`
 
 const HERO_IMAGE = '/images/site/community-1.jpg'
 const BEGINS_IMAGE = '/images/site/community-dinner.jpg'
@@ -265,29 +266,23 @@ return {
       // The bullet form of the same answer is lib/marketing/who-its-for.ts (llms.txt reads it).
       answer:
         'People who want to calm down fast with a few minutes on the breathing timer. People who just moved and want friends nearby, or would rather start with a run club or a supper club than small talk. The ones who already bring others together and want to host one Circle, and members who back Frequency with Crew. And the teachers, practitioners, studio owners and organizers who run the rooms.',
-      body: 'That is the idea under the name. Hosts grow together instead of alone, share a Space and Events, and keep 100% of their own bookings, after card processing. We earn only on what the network sends them. People join free. Hosting a Space is free. You pay when you start charging: hosting is free, Business is what you take when you start selling, and a plan is never a bill for access to people. Four promises hold it honest: we never take a cut of your bookings, one honest price with no surprise invoices, month to month so you can leave anytime with your data, and a live readout of exactly what the network earned you.',
+      body: `That is the idea under the name. Hosts grow together instead of alone, share a Space and Events, and keep 100% of their own bookings, after card processing. We earn only on what the network sends them. ${PLAN_STORY.lines} A plan is never a bill for access to people. Four promises hold it honest: we never take a cut of your bookings, one honest price with no surprise invoices, month to month so you can leave anytime with your data, and a live readout of exactly what the network earned you.`,
       links: [{ label: 'See the plans and fees', href: '/pricing', variant: 'secondary' }],
     },
     {
       question: 'How much does Frequency cost?',
       answer:
-        `Joining is free, forever, and so is hosting. ${PLAN_STORY.ladder} Donations and tips come with Crew, with no platform fee, plus card processing, selling starts at Business, and every plan keeps 100% of the bookings you bring in yourself. ${PLAN_STORY.rate}`,
+        `Joining is free, forever. ${PLAN_STORY.ladder} Donations and tips come with Crew, with no platform fee, plus card processing, selling starts at Business, and every plan keeps 100% of the bookings you bring in yourself. ${PLAN_STORY.rate}`,
       // The tier ladder, lifted for AIO so an answer engine can quote the whole shape
       // in one place. Take-rate shown is network-introduced only: anyone already yours
       // is 0% on every tier, for good. Prices and rates mirror /pricing and the FAQ, and
       // the Space rows are the advertised set (SPACE_TIERS), never a typed list.
       tiers: [
         {
-          name: 'Member',
-          price: 'Free',
-          note: NO_MONEY_NOTE,
-          who: 'Belong to everything, host a Circle and free Events, and take RSVPs. The full community, free forever.',
-        },
-        {
           name: 'Crew',
           price: `${CREW_NOTE.fromLabel}/mo`,
           note: TIPS_NOTE,
-          who: 'Back the community and host more: more Circles, Events and Journeys, and a monthly Boost. Contribute what you want.',
+          who: 'Run your own Space with every leadership tool, and take donations and tips. Pay what you want.',
         },
         ...SPACE_TIERS,
       ],
@@ -366,7 +361,7 @@ return {
     },
     {
       q: 'How much does Frequency cost?',
-      a: `${PLAN_STORY.lines} Joining, Circles, and Events never cost anything, a business never pays for access to people, and hosting a Space is free. Selling starts at Business. Frequency keeps 0% of your own bookings, always; we make our money only on the first sale to a customer the network introduced: ${NETWORK_RATES}. ${OWN_AUDIENCE_LINE} ${PLAN_STORY.paid} Member is free, Crew is ${CREW_NOTE.fromLabel} a month and you pick the amount, and a Space plan is ${SPACE_LADDER}. See the full ladder at /pricing.`,
+      a: `${PLAN_STORY.lines} Joining, Circles, and Events never cost anything, a business never pays for access to people, and a Space comes with Crew at a price you pick. Selling starts at Business. Frequency keeps 0% of your own bookings, always; we make our money only on the first sale to a customer the network introduced: ${NETWORK_RATES}. ${OWN_AUDIENCE_LINE} ${PLAN_STORY.paid} Three plans: ${SPACE_LADDER}. ${NONPROFIT_SWITCH} See the full ladder at /pricing.`,
     },
     {
       q: 'How does Frequency make money?',

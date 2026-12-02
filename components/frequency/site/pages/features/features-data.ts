@@ -11,9 +11,10 @@ export interface Feature {
   icon: FqIconName
   name: string
   line: string
-  /** Spaces only: the plan that carries it. Collective and Network (LIVE-992) are the two plans above
-   *  Business; the chip reads the plan name, so a visitor meets them here, not only on /pricing. */
-  tier?: 'Free' | 'Business' | 'Collective' | 'Network'
+  /** Spaces only: the plan that carries it. Crew runs your own Space with every leadership tool, Business is
+   *  where selling starts (owner 2026-12-02, LIVE-2903), and Collective and Network (LIVE-992) sit above it;
+   *  the chip reads the plan name, so a visitor meets them here, not only on /pricing. */
+  tier?: 'Crew' | 'Business' | 'Collective' | 'Network'
   steps: [string, string, string]
   changes: string
 }
@@ -89,10 +90,10 @@ export const SPACES: Half = {
       photo: 'gathering-04.jpg',
       photoAlt: 'An outdoor class with arms stretched wide on a garden lawn',
       features: [
-        { id: 'f-page', icon: 'page', name: 'Your page', line: 'A page for your Space you change yourself.', tier: 'Free', steps: ['Add your story, photos and hours.', 'Show the Circles and events linked to your Space.', 'Edit anytime, no designer needed.'], changes: 'People see what you run before they walk in.' },
-        { id: 'f-standing', icon: 'standing', name: 'Standing', line: 'Placement earned by gathering, never sold.', tier: 'Free', steps: ['Gather often and check people in.', 'Standing reflects how your Space gathers.', 'Review your Standing and its contributing activity.'], changes: 'See how Standing reflects participation in your Space.' },
-        { id: 'f-circles-s', icon: 'circle', name: 'Circles', line: 'Your steady place.', tier: 'Free', steps: ['Create a Circle with a time and a door.', 'Run it yourself or with a Host.', 'Members choose their event notification settings.'], changes: 'Give your Circle a regular time to meet.' },
-        { id: 'f-events-s', icon: 'ticket', name: 'Events', line: 'Post a one-off to the town calendar.', tier: 'Free', steps: ['Add a date, a place and a capacity.', 'Keep it free, or choose Business to sell tickets.', 'It appears on the local calendar.'], changes: 'Share the details people need to take part.' },
+        { id: 'f-page', icon: 'page', name: 'Your page', line: 'A page for your Space you change yourself.', tier: 'Crew', steps: ['Add your story, photos and hours.', 'Show the Circles and events linked to your Space.', 'Edit anytime, no designer needed.'], changes: 'People see what you run before they walk in.' },
+        { id: 'f-standing', icon: 'standing', name: 'Standing', line: 'Placement earned by gathering, never sold.', tier: 'Crew', steps: ['Gather often and check people in.', 'Standing reflects how your Space gathers.', 'Review your Standing and its contributing activity.'], changes: 'See how Standing reflects participation in your Space.' },
+        { id: 'f-circles-s', icon: 'circle', name: 'Circles', line: 'Your steady place.', tier: 'Crew', steps: ['Create a Circle with a time and a door.', 'Run it yourself or with a Host.', 'Members choose their event notification settings.'], changes: 'Give your Circle a regular time to meet.' },
+        { id: 'f-events-s', icon: 'ticket', name: 'Events', line: 'Post a one-off to the town calendar.', tier: 'Crew', steps: ['Add a date, a place and a capacity.', 'Keep it free, or choose Business to sell tickets.', 'It appears on the local calendar.'], changes: 'Share the details people need to take part.' },
       ],
     },
     {
@@ -101,9 +102,9 @@ export const SPACES: Half = {
       photo: 'gathering-07.jpg',
       photoAlt: 'Two people stretching side by side on beach mats',
       features: [
-        { id: 'f-doorqr', icon: 'qr', name: 'Door QR', line: 'One code for every experience you run.', tier: 'Free', steps: ['Print your Space’s QR once.', 'Guests scan it at the door.', 'Check-ins appear in your contacts.'], changes: 'Look back at who checked in.' },
-        { id: 'f-contacts', icon: 'contacts', name: 'Contacts', line: 'Who came, who’s new, who hasn’t been back.', tier: 'Free', steps: ['Check-ins build your list automatically.', 'See first visits, regulars and people who haven’t returned recently.', 'Manage the contacts associated with your Space.'], changes: 'Find the names of people who checked in.' },
-        { id: 'f-firsttimers', icon: 'nudge', name: 'First-timer nudges', line: 'See a first-timer notification after an eligible check-in.', tier: 'Business', steps: ['A first-timer checks in.', 'Check your notifications for their name.', 'Use their name when you welcome them.'], changes: 'Welcome a first-timer by name.' },
+        { id: 'f-doorqr', icon: 'qr', name: 'Door QR', line: 'One code for every experience you run.', tier: 'Crew', steps: ['Print your Space’s QR once.', 'Guests scan it at the door.', 'Check-ins appear in your contacts.'], changes: 'Look back at who checked in.' },
+        { id: 'f-contacts', icon: 'contacts', name: 'Contacts', line: 'Who came, who’s new, who hasn’t been back.', tier: 'Crew', steps: ['Check-ins build your list automatically.', 'See first visits, regulars and people who haven’t returned recently.', 'Manage the contacts associated with your Space.'], changes: 'Find the names of people who checked in.' },
+        { id: 'f-firsttimers', icon: 'nudge', name: 'First-timer nudges', line: 'See a first-timer notification after an eligible check-in.', tier: 'Crew', steps: ['A first-timer checks in.', 'Check your notifications for their name.', 'Use their name when you welcome them.'], changes: 'Welcome a first-timer by name.' },
       ],
     },
     {
@@ -112,9 +113,9 @@ export const SPACES: Half = {
       photo: 'gathering-09.jpg',
       photoAlt: 'Regulars in a big group hug after a session',
       features: [
-        { id: 'f-programs-s', icon: 'program', name: 'Programs', line: 'A path your Circle walks together.', tier: 'Business', steps: ['Start from a format or write your own.', 'Set the weeks and the sessions.', 'Members move through it together.'], changes: 'Set out the sessions people can follow together.' },
-        { id: 'f-email', icon: 'message', name: 'Email + win-back', line: 'Invite people who have not been in a while.', tier: 'Business', steps: ['Pick a group from your contacts.', 'Send an update or a win-back note.', 'Share a date or a note about what is next.'], changes: 'Keep a way to send another invitation.' },
-        { id: 'f-handoff', icon: 'host', name: 'Hosts', line: 'Hand a Circle to a regular.', tier: 'Free', steps: ['Invite a regular to host.', 'They run it under your Space.', 'You see check-ins from every Circle.'], changes: 'Share the hosting with someone you know.' },
+        { id: 'f-programs-s', icon: 'program', name: 'Programs', line: 'A path your Circle walks together.', tier: 'Crew', steps: ['Start from a format or write your own.', 'Set the weeks and the sessions.', 'Members move through it together.'], changes: 'Set out the sessions people can follow together.' },
+        { id: 'f-email', icon: 'message', name: 'Email + win-back', line: 'Invite people who have not been in a while.', tier: 'Crew', steps: ['Pick a group from your contacts.', 'Send an update or a win-back note.', 'Share a date or a note about what is next.'], changes: 'Keep a way to send another invitation.' },
+        { id: 'f-handoff', icon: 'host', name: 'Hosts', line: 'Hand a Circle to a regular.', tier: 'Crew', steps: ['Invite a regular to host.', 'They run it under your Space.', 'You see check-ins from every Circle.'], changes: 'Share the hosting with someone you know.' },
       ],
     },
     {
@@ -125,7 +126,7 @@ export const SPACES: Half = {
       features: [
         { id: 'f-tickets', icon: 'ticket', name: 'Tickets + refunds', line: 'Sell tickets on Business and manage your guest list.', tier: 'Business', steps: ['On Business, set a ticket price and a capacity.', 'Guests pay at checkout.', 'Review the order and refund controls if plans change.'], changes: 'No spreadsheet on the night.' },
         { id: 'f-memberships', icon: 'membership', name: 'Memberships', line: 'Recurring support with the benefits you set.', tier: 'Business', steps: ['Set a monthly price.', 'Link a Circle if you want the tier to include access, subject to capacity.', 'Manage payouts through your connected account.'], changes: 'Offer a recurring way to support your Space.' },
-        { id: 'f-tips', icon: 'gem', name: 'Tips', line: 'Thanks after an event they enjoyed, with only card processing taken out.', tier: 'Free', steps: ['Guests tip after checking in.', 'Stripe manages payouts to your connected account.', 'No platform fee, only card processing.'], changes: 'Give guests a way to leave a tip.' },
+        { id: 'f-tips', icon: 'gem', name: 'Tips', line: 'Thanks after an event they enjoyed, with only card processing taken out.', tier: 'Crew', steps: ['Guests tip after checking in.', 'Stripe manages payouts to your connected account.', 'No platform fee, only card processing.'], changes: 'Give guests a way to leave a tip.' },
       ],
     },
     {

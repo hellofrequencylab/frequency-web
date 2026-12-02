@@ -65,3 +65,13 @@ export function opensInHostsBeta(at: Date): boolean {
 export function newSpacePlanLine(at: Date = new Date()): string {
   return pacificDay(at) <= BETA_ENDS_ON ? 'Free during the beta' : 'Comes with Crew'
 }
+
+/** The open-a-Space line for a call to action (owner 2026-12-02, LIVE-2903): joining is free, a Space comes
+ *  with Crew at a price you pick, and a Space opened by BETA_ENDS_DAY_LABEL stays free (existing free Spaces
+ *  stay free after the beta, owner ruling 2026-12-02). Call it when the page renders, never at module load. One
+ *  sentence so every door, studio and page says the same thing and moves on the same day. PURE. */
+export function openSpaceLine(at: Date = new Date()): string {
+  return pacificDay(at) <= BETA_ENDS_ON
+    ? `Open a Space with Crew, pay what you want. Open it by ${BETA_ENDS_DAY_LABEL} and it stays free.`
+    : 'Open a Space with Crew, pay what you want.'
+}

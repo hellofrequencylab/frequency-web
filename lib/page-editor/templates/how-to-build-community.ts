@@ -263,7 +263,7 @@ export const spec: ArticleSpec = {
       question: 'What tools does a community builder need?',
       answer:
         'Four things: a way in so new people can find you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Everything else is optional.',
-      body: 'Most builders end up with a chat app, a calendar, a spreadsheet of members and a payment link that none of them talk to, then spend their energy being the glue. A public page is the tool most communities skip, and it is why they stall at the same twelve people: a private group chat has no way in for a stranger. On Frequency the four jobs live in one free Space: a page in Discover that the neighbors who care about the same thing can find, Circles and Events on the calendar your town reads, a message to everyone who came, and check-in at the door that notices the regulars. One place, one login.',
+      body: 'Most builders end up with a chat app, a calendar, a spreadsheet of members and a payment link that none of them talk to, then spend their energy being the glue. A public page is the tool most communities skip, and it is why they stall at the same twelve people: a private group chat has no way in for a stranger. On Frequency the four jobs live in one Space, run with Crew: a page in Discover that the neighbors who care about the same thing can find, Circles and Events on the calendar your town reads, a message to everyone who came, and check-in at the door that notices the regulars. One place, one login.',
     },
     {
       question: 'Where do I start?',
@@ -305,7 +305,7 @@ export const spec: ArticleSpec = {
     },
     {
       q: 'What tools do community builders need?',
-      a: 'Four things: a way in so new people can find and join you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Frequency bundles these into one free Space so you are not stitching together four apps to run one group.',
+      a: 'Four things: a way in so new people can find and join you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Frequency bundles these into one Space, run with Crew, so you are not stitching together four apps to run one group.',
     },
     {
       q: 'What if I host something and nobody comes back?',
@@ -380,7 +380,7 @@ function playbook(doc: Data): Data {
         props: {
           id: `${String(b.props.id)}-stack`,
           scatteredLabel: 'Stitched together',
-          togetherLabel: 'One free Space',
+          togetherLabel: 'One Space, with Crew',
           jobs: [
             { icon: 'door', job: 'A way in', scattered: 'A private group chat', together: 'A page in Discover' },
             { icon: 'event', job: 'A place to gather', scattered: 'A calendar', together: 'Circles and Events on the calendar your town reads' },

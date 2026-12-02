@@ -1415,7 +1415,7 @@ export const dawnComponents: Record<string, ComponentConfig> = {
         {
           icon: 'HandHeart',
           title: 'One honest price',
-          body: 'Zero percent on your own bookings, plus card processing. Hosting is free and selling starts at Business. One price, no surprise invoices.',
+          body: 'Zero percent on your own bookings, plus card processing. A Space comes with Crew at a price you pick, and selling starts at Business. No surprise invoices.',
         },
         {
           icon: 'Home',
