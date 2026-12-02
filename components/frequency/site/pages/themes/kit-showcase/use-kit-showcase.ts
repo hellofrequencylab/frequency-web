@@ -16,6 +16,8 @@ export interface ShowcaseLinks {
   /** Where "Start free" goes: the 12 minute launch, or the builder while the launch is off. */
   start: string
   plans: string
+  /** The Founding price's lock-in date, as the closing band reads it ("January 31, 2027"). */
+  foundingUntil: string
   /** Per design kit id: where "Use <kit>" goes, and the kit's own page (null when it has none yet). */
   kits: Record<string, { use: string | null; page: string | null; /** The builder's kit id, for rememberKit() (lib/create-space/last-kit.ts) when this kit's section is in view. */ kit: string | null; /** The Mega Theme id behind this design kit (its manifest), or null. */ theme: string | null }>
 }
