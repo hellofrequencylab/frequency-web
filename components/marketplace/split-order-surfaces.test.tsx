@@ -28,6 +28,9 @@ const { listAllOrders, orderStatusCounts, sellerNames, splitShareFulfilments, li
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
 vi.mock('@/lib/admin/guard', () => ({ requireAdmin: vi.fn(async () => ({})) }))
+// The Market tab strip (SCAN-1447) is an async server component that reads the viewer; this file renders the
+// page synchronously, and the strip has its own tests (components/frequency/admin/tab-families.test.ts).
+vi.mock('@/components/frequency/admin/admin-family-tabs', () => ({ AdminFamilyTabs: () => null }))
 vi.mock('@/components/templates', () => ({
   AdminTemplate: ({ children }: { children: ReactElement }) => <main>{children}</main>,
   AdminSection: ({ children }: { children: ReactElement }) => <section>{children}</section>,

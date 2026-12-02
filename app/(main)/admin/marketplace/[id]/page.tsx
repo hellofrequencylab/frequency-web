@@ -20,9 +20,9 @@ export default async function EditShopProductPage({ params }: { params: Promise<
   return (
     <AdminTemplate
       title="Edit product"
-      eyebrow="Marketplace"
+      eyebrow="Market"
       description={product.title}
-      back={{ href: '/admin/marketplace', label: 'Marketplace' }}
+      back={{ href: '/admin/marketplace', label: 'Market' }}
       width="default"
     >
       <AdminSection>
