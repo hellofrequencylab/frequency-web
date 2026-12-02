@@ -108,10 +108,10 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/themes',
     title: 'Theme Kits: pick the look for your Spotlight, Space and website',
     description:
-      'Nine looks for your website, with matching Spotlight and email surfaces where available. See what is ready and what is on the way.',
+      'Theme Kits for teachers, healers and hosts in North County: one look for your website, Spotlight and emails. See what is ready.',
     shareTitle: 'Frequency Theme Kits: pick a feel for your whole site',
     headline: 'Your site should look like you. Pick a feel.',
-    lede: 'Nine looks for your website, with matching Spotlight and email surfaces where available. Pick a feel, then check what is ready and what is on the way.',
+    lede: 'Teachers, healers and hosts in North County: one look for your website, Spotlight and emails. Pick a feel, then see what is ready.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Theme Kits', path: '/themes' },
