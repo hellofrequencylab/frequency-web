@@ -21,7 +21,7 @@ import { acceptedCrossListingSubjects } from '@/lib/collective/cross-listing-sto
 // module that reaches this file now breaks the build instead of quietly shipping the database to a
 // phone. The pure `meeting` helpers live in lib/journeys/meeting.ts so a client CAN import them.
 import { HOUSE_SPACE_SLUG, isHouseProgram } from '@/lib/courses/tracks'
-import { remixModeFor, type RemixMode } from '@/lib/journeys/remix-policy'
+import { isRemixMode, remixModeFor, type RemixMode } from '@/lib/journeys/remix-policy'
 import { rankCreators, sortByScore, type CreatorRank, type JourneySignals } from '@/lib/journeys/creator-rank'
 import 'server-only'
 import { listReadFailClosed } from '@/lib/discover'
@@ -1393,8 +1393,39 @@ export async function getPlanRemixMode(
   const { data: house } = await client.from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle()
   const houseId = (house as { id: string } | null)?.id ?? null
   if (isHouseProgram({ ...plan, category: plan.category ?? null }, houseId)) return 'off'
-  const paid = await planIsPaywalled(client, plan.id, plan.space_tier_id)
-  return remixModeFor({ house: false, paid, setting: plan.remix_mode ?? null })
+  const [paid, setting] = await Promise.all([
+    planIsPaywalled(client, plan.id, plan.space_tier_id),
+    plan.remix_mode !== undefined ? Promise.resolve(plan.remix_mode) : readRemixSetting(client, plan.id),
+  ])
+  return remixModeFor({ house: false, paid, setting })
+}
+
+/** The owner's stored remix choice (journey_plans.remix_mode, JRN-035), read on its own rather than
+ *  through PLAN_COLS so every plan read keeps working before the column is applied. A failed read is
+ *  null, the default for the Journey's kind, which keeps a paid Journey closed. */
+export async function readRemixSetting(client: SupabaseClient, planId: string): Promise<string | null> {
+  const { data, error } = await client.from('journey_plans').select('remix_mode').eq('id', planId).maybeSingle()
+  if (error) return null
+  return (data as { remix_mode: string | null } | null)?.remix_mode ?? null
+}
+
+/** Is this one of Frequency's own Journeys (a Core Course or the house Space's)? Never remixed, so the
+ *  remix switch does not show for it. */
+export async function planIsHouseProgram(plan: Pick<JourneyPlan, 'space_id' | 'official' | 'category'>): Promise<boolean> {
+  const { data: house } = await db().from('spaces').select('id').eq('slug', HOUSE_SPACE_SLUG).maybeSingle()
+  return isHouseProgram({ ...plan, category: plan.category ?? null }, (house as { id: string } | null)?.id ?? null)
+}
+
+/** Save the owner's remix choice. Null puts it back to the default for its kind. Callers check the
+ *  owner and refuse a house program; this validates the value. */
+export async function setPlanRemixMode(planId: string, mode: RemixMode | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (mode !== null && !isRemixMode(mode)) return { ok: false, error: 'Pick how this Journey can be remixed.' }
+  const { error } = await db().from('journey_plans').update({ remix_mode: mode, ...touch() } as never).eq('id', planId)
+  if (error) {
+    log.error('journeys.write_failed', { op: 'remix_mode', id: planId, error: error.message })
+    return { ok: false, error: 'Could not save the remix setting. Try again.' }
+  }
+  return { ok: true }
 }
 
 /** The credit a remix carries: the Journey it came from and who made it. Null when this is not a

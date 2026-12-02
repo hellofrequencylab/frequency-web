@@ -326,7 +326,7 @@ function plannerData(input: NeedsYouSpaceInput): { data: PlannerData; spaceNames
     if (offer.hostName) spaceNames[offer.hostSpaceId] = offer.hostName
     plans.push({
       id: offer.planId,
-      title: offer.planTitle ?? 'A shared Plan',
+      title: offer.planTitle ?? 'A shared project',
       stage: 'pencil',
       target: 'event',
       team: [],
@@ -488,7 +488,7 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
       const due = t.dueAt ? t.dueAt.slice(0, 10) : null
       const deal = !t.planId && t.dealId ? t.dealId : null
       const href = deal ? dealHref(deal, s.space, input.rootSpaceId ?? null) : projectHref(s.space.slug, t.planId)
-      const parentTitle = t.planId ? (planTitle.get(t.planId) ?? (t.sharedFrom ? 'A shared Plan' : null)) : deal ? (s.dealTitles?.[deal] ?? 'A deal') : null
+      const parentTitle = t.planId ? (planTitle.get(t.planId) ?? (t.sharedFrom ? 'A shared project' : null)) : deal ? (s.dealTitles?.[deal] ?? 'A deal') : null
       const assignee = t.assigneeProfileId ? (people[t.assigneeProfileId] ?? { id: t.assigneeProfileId, name: 'Someone on the team', avatarUrl: null }) : null
       const todo: NeedsYouTodo = {
         kind: 'todo',
