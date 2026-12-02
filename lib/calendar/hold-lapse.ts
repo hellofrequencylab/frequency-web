@@ -27,7 +27,8 @@ import {
 //      is still a Pencil, its unpublished Pencil dates are TOMBSTONED (removed_at, the same soft delete the Delete button
 //      uses, so a date can be brought back with `removed_at = null`), the Plan drops to `plan`
 //      (a someday Plan) and `hold_until` clears. Dates already published as events are never touched.
-//   2. WARN with one day left, once per hold.
+//   2. WARN with one day left, once per hold. While the morning digest is on this stands down: the
+//      digest's Decide section carries "Pencil ends tomorrow" (SCAN-1457).
 //   3. NUDGE the assignee of a to-do that was due yesterday, once per person per Space per day.
 //
 // Everything for a Space happens in ONE local hour (hold-lapse-core NOTIFY_HOUR), so the hour is
@@ -172,7 +173,7 @@ async function releaseAndWarn(
     }
     const space = spaces.get(plan.space_id)
     if (!space || !space.notifyNow || !plan.hold_until) continue
-    const move = holdMove(plan.hold_until, space.today)
+    const move = holdMove(plan.hold_until, space.today, { digest: envFlag('TODAY_DIGEST_ENABLED') })
     if (move === 'hold') continue
     const to = holdRecipient({ ownerProfileId: plan.owner_profile_id, createdBy: plan.created_by }, space.ownerProfileId)
     const url = calendarSettingsPath(space.slug)

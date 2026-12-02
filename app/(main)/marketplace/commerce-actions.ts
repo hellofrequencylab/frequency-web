@@ -12,7 +12,8 @@ import {
   productOwnerProfileId,
   journeySlugForProduct,
 } from '@/lib/commerce/products'
-import { createCommerceCheckout, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import { createCommerceCheckout, deliveriesForSession, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { canListNew } from '@/lib/commerce/selling'
 import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
@@ -295,7 +296,9 @@ export async function startGuestCheckoutAction(input: {
 // can do with an id that is not theirs is settle a purchase that genuinely happened -- precisely
 // what the webhook does, unprompted, seconds later. Nothing is read back but a boolean, and the
 // per-IP limiter is what stops that boolean being used to enumerate session ids.
-export async function settleCommerceOrderAction(sessionId: string): Promise<{ settled: boolean }> {
+export async function settleCommerceOrderAction(
+  sessionId: string,
+): Promise<{ settled: boolean; deliveries?: OrderDelivery[] }> {
   if (!sessionId || !sessionId.startsWith('cs_')) return { settled: false }
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   // ⚠️ `whenUnconfigured: 'allow'`, matching `settleTicketAction`, and for the same reason: this
@@ -306,7 +309,13 @@ export async function settleCommerceOrderAction(sessionId: string): Promise<{ se
     return { settled: false }
   }
   try {
-    return { settled: await recordCommerceOrderFromSessionId(sessionId) }
+    const settled = await recordCommerceOrderFromSessionId(sessionId)
+    // SCAN-1463: hand the buyer what they bought right here (codes, download, link), not only by email.
+    const deliveries = await deliveriesForSession(sessionId).catch((err: unknown) => {
+      console.error('[commerce] could not read the order hand-over for the confirmation', err)
+      return [] as OrderDelivery[]
+    })
+    return deliveries.length ? { settled, deliveries } : { settled }
   } catch (e) {
     // NEVER fatal to the buyer. They paid; the webhook still owes them the order, and a thrown
     // reconcile must not turn a successful payment into an error screen. Loud, because a swallowed

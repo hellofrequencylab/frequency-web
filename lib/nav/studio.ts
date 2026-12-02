@@ -526,7 +526,17 @@ type StudioGate = { min: CommunityRole; staffDomain?: StaffDomain; staffLevel?: 
 /** A sub-page in an ADMIN_NAV group: a leaf id, with an optional label OVERRIDE (a shorter tab label
  *  than the leaf's canonical name). The gate is always the leaf's own row gate: a leaf that disagrees
  *  with its page is fixed on the leaf, never patched per menu (check:gate-parity). */
-type AdminNavLeafRef = { leaf: string; label?: string }
+type AdminNavLeafRef = {
+  leaf: string
+  label?: string
+  /** TAB FAMILY (SCAN-1446): pages that do one job read as ONE sidebar link with a tab strip on the page.
+   *  The lead names the family (`family`, the sidebar label); every member names its tab (`tab`), and a
+   *  non-lead member points at the lead's leaf id (`tabOf`). Every member stays a listed leaf with its own
+   *  gate and address, so the menu catalog, the dashboard and gate parity see no change. */
+  family?: string
+  tab?: string
+  tabOf?: string
+}
 type AdminNavGroupSpec = { heading?: string; leaves: readonly AdminNavLeafRef[] }
 type AdminNavSectionSpec = {
   href: string
@@ -586,9 +596,9 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
-      { heading: 'Commerce', leaves: [{ leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
+      { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'nonprofit-verifications' }] },
-      { heading: 'Tools', leaves: [{ leaf: 'business-seeder' }, { leaf: 'listing-seeder' }, { leaf: 'event-seeder' }, { leaf: 'audit' }] },
+      { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
       // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
       // platform switch and configuration page in ONE group. They sat in four sections (Community,
       // Content, Growth, Vera AI) and three Platform groups, so finding a switch meant knowing which
@@ -606,6 +616,33 @@ export function adminNavLeafGate(ref: AdminNavLeafRef): StudioGate | undefined {
   const leaf = LEAF_BY_ID.get(ref.leaf)
   if (!leaf) return undefined
   return { min: leaf.min, ...(leaf.staffDomain ? { staffDomain: leaf.staffDomain } : {}), ...(leaf.staffLevel ? { staffLevel: leaf.staffLevel } : {}) }
+}
+
+// ── TAB FAMILIES (SCAN-1446) ──
+/** One tab of a family: the page's leaf (its address and its own gate) and the tab's label. */
+type AdminTabFamilyTab = { leaf: StudioLeaf; label: string }
+/** Pages the sidebar lists as ONE link and the page head lists as tabs. */
+type AdminTabFamily = { lead: string; label: string; tabs: readonly AdminTabFamilyTab[] }
+
+/** Every tab family the console declares, lead first, in catalog order. PURE, derived from ADMIN_NAV_SPECS. */
+export const ADMIN_TAB_FAMILIES: readonly AdminTabFamily[] = ADMIN_NAV_SPECS.flatMap((section) =>
+  (section.groups ?? []).flatMap((group) =>
+    group.leaves.filter((ref) => ref.family).map((lead): AdminTabFamily => ({
+      lead: lead.leaf,
+      label: lead.family!,
+      tabs: group.leaves
+        .filter((ref) => ref.leaf === lead.leaf || ref.tabOf === lead.leaf)
+        .flatMap((ref) => {
+          const leaf = LEAF_BY_ID.get(ref.leaf)
+          return leaf ? [{ leaf, label: ref.tab ?? ref.label ?? leaf.label }] : []
+        }),
+    })),
+  ),
+)
+
+/** The family a page belongs to, by its address or its leaf id. Undefined for a page outside every family. */
+export function adminTabFamily(hrefOrLeaf: string): AdminTabFamily | undefined {
+  return ADMIN_TAB_FAMILIES.find((f) => f.tabs.some((t) => t.leaf.href === hrefOrLeaf || t.leaf.id === hrefOrLeaf))
 }
 
 // ── THE /admin DASHBOARD'S SEVEN SECTIONS (owner ruling 2026-10-14, ADR-1746) ──

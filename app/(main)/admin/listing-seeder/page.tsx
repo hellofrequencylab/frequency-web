@@ -13,6 +13,7 @@ import { ClipboardPaste } from 'lucide-react'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { listListingIntakes } from './actions'
 import { StartImportForm } from './start-import-form'
 import { IntakeList } from './intake-list'
@@ -36,12 +37,13 @@ export default async function ListingSeederPage() {
 
   return (
     <AdminTemplate
-      title="Listing Seeder"
-      eyebrow="Operations"
+      title="Seeders"
+      eyebrow="Platform"
       icon={ClipboardPaste}
       description="Paste a classifieds or housing listing you copied, add any photos, and Frequency extracts the fields for you to review and publish. Every seeded listing is held by Frequency until the original poster claims it."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/listing-seeder" />
       <AdminSection title="Seed a listing" description="Pick the vertical, paste the copy, and add any photos. Frequency does the rest.">
         <StartImportForm />
       </AdminSection>

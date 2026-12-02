@@ -60,7 +60,7 @@ export function commandRows(opts: {
   if (!q || 'today'.startsWith(q)) rows.push({ id: 'today', type: 'today', label: 'Jump to today', meta: 'Press T' })
   if (q) {
     for (const p of opts.plans.filter((p) => p.title.toLowerCase().includes(q)).slice(0, 3)) {
-      rows.push({ id: `plan:${p.id}`, type: 'plan', ref: p.id, label: p.title, meta: `Plan · ${stageLabel(p.stage)}` })
+      rows.push({ id: `plan:${p.id}`, type: 'plan', ref: p.id, label: p.title, meta: `Project · ${stageLabel(p.stage)}` })
     }
     for (const i of opts.items.filter((i) => i.title.toLowerCase().includes(q)).slice(0, 4)) {
       rows.push({ id: `item:${i.id}`, type: 'item', ref: i.id, day: i.date, label: i.title, meta: `${calendarLook(i.kind).word} · ${dayLabel(i.date)}` })

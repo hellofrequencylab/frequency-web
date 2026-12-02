@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1498",
+  "title": "A SQL PR's readiness survives unrelated PRs landing on main during its run, instead of needing the exact main tip",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/lib/migration-main-quiet.mjs",
+    "ref": "Owner 2026-12-02 01:07Z: re-order and loosen CI rules if necessary, ASAP; #5747 failed readiness 8 rounds and #5773 needed a merge freeze for everyone"
+  },
+  "detail": "FOUND 2026-12-02. The readiness runner, publisher and CI verifier required a SQL PR's base to equal the live main tip at every read. Staging takes about 10 minutes and main lands a PR every few minutes, so #5747 failed 8 rounds and #5773 needed a project-wide merge freeze.\n\nFIX. One rule in scripts/lib/migration-main-quiet.mjs, used by all three: main counts as current when it is the base, or descends from it (GitHub compare: ahead, behind_by 0, under 300 files) and touched no migration file, readiness policy, gate source or staging workflow. Anything else cannot change what production gets. Any doubt fails closed. Updated pin: scripts/probes/readiness-no-sql-base.mjs (HYG-218) now reads the new guard form.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1498-readiness-quiet-main.mjs"
+  },
+  "wave": "W7"
+}

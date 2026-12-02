@@ -47,13 +47,15 @@ function addDays(day: string, n: number): string | null {
 }
 
 /** What today does to a hold: nothing yet, a warning (one day left), or a release (it lapsed). A
- *  missing or malformed day moves nothing. `today` is the Space's local day. */
-export function holdMove(holdUntil: string | null | undefined, today: string): 'hold' | 'warn' | 'release' {
+ *  missing or malformed day moves nothing. `today` is the Space's local day. While the morning digest is
+ *  on, the warning is not a notice of its own (SCAN-1457): the digest's Decide section already says
+ *  "Pencil ends tomorrow", and only tags and hand-overs arrive at once (owner ruling 2026-12-01). */
+export function holdMove(holdUntil: string | null | undefined, today: string, opts: { digest?: boolean } = {}): 'hold' | 'warn' | 'release' {
   if (!holdUntil) return 'hold'
   const left = daysBetween(today, holdUntil)
   if (left === null) return 'hold'
   if (left < 0) return 'release'
-  return left === 1 ? 'warn' : 'hold'
+  return left === 1 && !opts.digest ? 'warn' : 'hold'
 }
 
 /** Who hears about a hold: the Plan's owner, else whoever started it, else the Space's owner. */

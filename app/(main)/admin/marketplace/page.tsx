@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Store, ShoppingCart, Receipt, Flag, ShieldAlert, Plus, Eye, EyeOff, Star } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -87,23 +88,8 @@ export default async function MarketplaceAdminPage() {
       eyebrow="Platform"
       description="Stock the Frequency Store, oversee Space storefronts, and keep an eye on orders and reports."
       width="wide"
-      actions={
-        <div className="flex items-center gap-2">
-          <Link href="/admin/marketplace/orders" className={buttonClasses('secondary', 'sm')}>
-            <Receipt className="h-4 w-4" aria-hidden /> Orders
-          </Link>
-          <Link href="/admin/marketplace/reports" className={buttonClasses('secondary', 'sm')}>
-            <Flag className="h-4 w-4" aria-hidden /> Reports
-          </Link>
-          <Link href="/admin/marketplace/disputes" className={buttonClasses('secondary', 'sm')}>
-            <ShieldAlert className="h-4 w-4" aria-hidden /> Disputes
-          </Link>
-          <Link href="/admin/marketplace/reviews" className={buttonClasses('secondary', 'sm')}>
-            <Star className="h-4 w-4" aria-hidden /> Reviews
-          </Link>
-        </div>
-      }
     >
+      <AdminFamilyTabs page="/admin/marketplace" />
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-6">
         <StatCard label="Frequency Store products" value={catalog.length} icon={Store} />
         <StatCard label="Live" value={liveCount} icon={ShoppingCart} />

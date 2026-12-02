@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest'
+import { foldTabFamilies } from './tab-families'
+import { activeNav, type AdminNavItem, type AdminNavLeaf } from './nav-model'
+import { ADMIN_TAB_FAMILIES, adminTabFamily } from '@/lib/nav/studio'
+
+const leaf = (href: string, label: string, extra: Partial<AdminNavLeaf> = {}): AdminNavLeaf => ({ key: href, label, href, ...extra })
+
+describe('admin tab families (SCAN-1446)', () => {
+  it('declares the Seeders family: three tabs, lead first, each on its own address', () => {
+    const seeders = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Seeders')!
+    expect(seeders.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Businesses', '/admin/business-seeder'],
+      ['Listings', '/admin/listing-seeder'],
+      ['Events', '/admin/event-seeder'],
+    ])
+    expect(adminTabFamily('/admin/event-seeder')?.lead).toBe('business-seeder')
+    expect(adminTabFamily('/admin/audit')).toBeUndefined()
+  })
+
+  it('declares the Market family: Catalog, Orders, Reports, Disputes, Reviews (SCAN-1447)', () => {
+    const market = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Market')!
+    expect(market.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Catalog', '/admin/marketplace'],
+      ['Orders', '/admin/marketplace/orders'],
+      ['Reports', '/admin/marketplace/reports'],
+      ['Disputes', '/admin/marketplace/disputes'],
+      ['Reviews', '/admin/marketplace/reviews'],
+    ])
+    const rows = foldTabFamilies(market.tabs.map((t) => leaf(t.leaf.href, t.leaf.label, { group: 'Commerce' })))
+    expect(rows.map((r) => [r.label, r.href])).toEqual([['Market', '/admin/marketplace']])
+  })
+
+  it('every family has a lead and at least two tabs, and no page sits in two families', () => {
+    const seen = new Set<string>()
+    for (const family of ADMIN_TAB_FAMILIES) {
+      expect(family.tabs.length).toBeGreaterThanOrEqual(2)
+      expect(family.tabs[0].leaf.id).toBe(family.lead)
+      for (const tab of family.tabs) {
+        expect(seen.has(tab.leaf.href)).toBe(false)
+        seen.add(tab.leaf.href)
+      }
+    }
+  })
+
+  it('folds a family into one link that carries the family name and claims the other tabs', () => {
+    const rows = foldTabFamilies([
+      leaf('/admin/business-seeder', 'Business Seeder', { group: 'Tools' }),
+      leaf('/admin/listing-seeder', 'Listing Seeder', { group: 'Tools' }),
+      leaf('/admin/event-seeder', 'Event Seeder', { group: 'Tools' }),
+      leaf('/admin/audit', 'Audit log', { group: 'Tools' }),
+    ])
+    expect(rows.map((r) => r.label)).toEqual(['Seeders', 'Audit log'])
+    expect(rows[0]).toMatchObject({ href: '/admin/business-seeder', group: 'Tools', match: ['/admin/listing-seeder', '/admin/event-seeder'] })
+  })
+
+  it('a viewer who reaches only one tab still gets the link, on the tab they can open', () => {
+    const rows = foldTabFamilies([leaf('/admin/event-seeder', 'Event Seeder'), leaf('/admin/audit', 'Audit log')])
+    expect(rows.map((r) => [r.label, r.href])).toEqual([['Seeders', '/admin/event-seeder'], ['Audit log', '/admin/audit']])
+    expect(rows[0].match).toBeUndefined()
+  })
+
+  it('the folded link stays lit on every tab and on a page beneath one', () => {
+    const platform: AdminNavItem = {
+      key: 'platform', label: 'Platform', href: '/admin/operations', icon: 'settings',
+      children: foldTabFamilies([leaf('/admin/business-seeder', 'Business Seeder'), leaf('/admin/listing-seeder', 'Listing Seeder'), leaf('/admin/audit', 'Audit log')]),
+    }
+    const other: AdminNavItem = { key: 'overview', label: 'Overview', href: '/admin', icon: 'space' }
+    for (const path of ['/admin/business-seeder', '/admin/listing-seeder', '/admin/listing-seeder/abc']) {
+      const active = activeNav([other, platform], path, new URLSearchParams())
+      expect([active.item?.key, active.leaf?.label]).toEqual(['platform', 'Seeders'])
+    }
+    expect(activeNav([other, platform], '/admin/audit', new URLSearchParams()).leaf?.label).toBe('Audit log')
+  })
+})

@@ -92,4 +92,11 @@ describe('trialAmountLabel (EMAIL-095)', () => {
     expect(trialAmountLabel({ items: { data: [{ price: {} }] } } as never)).toBeNull()
     expect(trialAmountLabel({ items: { data: [] } } as never)).toBeNull()
   })
+  it('names no amount when a coupon is attached, so the list price never overstates the charge (EMAIL-102)', async () => {
+    const { trialAmountLabel } = await import('./trial-ending-notify')
+    const items = { data: [{ quantity: 1, price: { unit_amount: 4900, recurring: { interval: 'month' } } }] }
+    expect(trialAmountLabel({ items, discounts: ['di_123'] } as never)).toBeNull()
+    expect(trialAmountLabel({ items, discount: { id: 'di_123' } } as never)).toBeNull()
+    expect(trialAmountLabel({ items, discounts: [] } as never)).toBe('$49 a month')
+  })
 })

@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-102",
+  "title": "The trial-ending email never states a list price when a coupon is attached",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/trial-ending-notify.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs), follows EMAIL-095 (#5742)"
+  },
+  "detail": "FOUND 2026-12-02 in the review of EMAIL-095. trialAmountLabel summed each item's list unit_amount and ignored subscription discounts, so an owner on the February welcome coupon (10% off) or a Network coupon would read a first charge higher than Stripe takes.\n\nFIX. trialAmountLabel returns null when the subscription carries a discount (discounts[] or the legacy discount), and the email already reads right without an amount. Undiscounted subscriptions still name it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/email-102-trial-amount-discount.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

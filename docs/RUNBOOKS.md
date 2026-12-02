@@ -875,16 +875,16 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 
 ## Morning digest
 
-`TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: overdue, due today, tags, waiting on others and to decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push stands down, so there is one morning note. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.
+`TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: Do now (overdue, due today, tags) and Decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push and its "Pencil ends tomorrow" warning both stand down (the digest's Decide section carries the Pencil), so there is one morning note. A Pencil that is released still tells its owner at once, because dates leave the calendar. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.
 
 **Gate before turning it on.** All **owner** unless tagged.
 
 1. The owner has read the copy in `lib/work/today-digest-core.ts` (subject, lead line, sections, footer).
-2. One run against production with the switch on in a preview, or `curl -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/cron/today-digest`: the response counts sends, and one teammate's inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
+2. One test send to one teammate: `curl -H "Authorization: Bearer $CRON_SECRET" "https://frequencylocal.com/api/cron/today-digest?only=<profile id>"`. It works with the switch off, sends only that person, and logs under its own key (`today_digest_test`), so their real digest still goes out the next morning. The response counts the send, and their inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
 
 Then set `TODAY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy.
 
-**Turn it off.** Unset. The overdue to-do push comes back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
+**Turn it off.** Unset. The overdue to-do push and the Pencil warning come back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
 
 **What to read when it looks wrong.** `cron.today_digest.counts` carries `candidates`, `sent`, `quiet` (nothing to say, already sent, or every channel off) and `errors`; `work.today_digest.send_failed` and `work.today_digest.notices_failed` name the step.
 

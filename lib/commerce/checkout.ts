@@ -45,6 +45,7 @@ import { receiptEmailFor } from '@/lib/billing/receipt-address'
 import { commercePaymentMethodParams } from './payment-methods'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { sendOrderReceipts } from './order-receipt'
+import { deliverDigitalOrder, readOrderDeliveries, type OrderDelivery } from './digital-delivery'
 import type { CheckoutInput, CommerceVariant, OrderOwnerKind, ServiceConfig } from './types'
 import { SHIP_TO_COUNTRIES, cartNeedsShipping, shippingDetailsFromSession } from './shipping'
 import { emitDisputeLost } from '@/lib/trust/emitters'
@@ -860,6 +861,15 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
 
       // Stable recipient keys dedupe the existing notification/outbox writes even if a checkpoint fails.
       await runStep('receipts', async () => {
+        // SCAN-1463: issue gift card codes and gather download and link hand-overs BEFORE the
+        // receipt, so the receipt carries them. Idempotent; a failure costs the automatic hand-over
+        // (logged, the seller can still send it by hand), never the receipt or the settle.
+        let deliveries: OrderDelivery[] = []
+        try {
+          deliveries = (await deliverDigitalOrder(db(), row.id)) ?? []
+        } catch (err) {
+          console.error('[commerce] digital delivery failed; the receipt goes without it', { orderId: row.id, err })
+        }
         await sendOrderReceipts({
           id: row.id,
           ownerKind: row.owner_kind,
@@ -870,6 +880,7 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
           currency: row.currency,
           // The address Stripe collected is the only way to reach a buyer with no account.
           buyerEmail: session.customer_details?.email ?? null,
+          ...(deliveries.length ? { deliveries } : {}),
         }, { strict: true })
       })
     } finally {
@@ -1403,4 +1414,22 @@ export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Prom
   console.warn('[commerce] dispute lost; recording it as a refund', { orderId: order.id, disputeId: dispute.id, taken })
   await recordCommerceRefund(paymentIntentId, taken < order.amount_cents ? { refundedCents: taken, notify: false } : { notify: false })
   if (order.funds_flow === 'separate') await reverseSplitTransfers(order.id, taken)
+}
+
+/**
+ * What a paid Checkout Session's order hands over, for the on-page confirmation (SCAN-1463): the
+ * gift card codes, the download, the link. Empty until the order is paid, and empty for anything
+ * that ships. The session id is the buyer's own (it only ever reaches the browser that paid), and
+ * the receipt email carries the same things.
+ */
+export async function deliveriesForSession(sessionId: string): Promise<OrderDelivery[]> {
+  if (!sessionId || !sessionId.startsWith('cs_')) return []
+  const { data } = await db()
+    .from('commerce_orders')
+    .select('id')
+    .eq('stripe_checkout_session_id', sessionId)
+    .in('status', ['paid', 'fulfilled'])
+  const out: OrderDelivery[] = []
+  for (const r of (data ?? []) as { id: string }[]) out.push(...(await readOrderDeliveries(db(), r.id)))
+  return out
 }

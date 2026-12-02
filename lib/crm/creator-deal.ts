@@ -7,6 +7,9 @@ import { resolveOwner } from '@/lib/crm/lead-notify'
 import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import {
   CREATOR_CALL_TODO_PREFIX,
+  REACH_OUT_TODO_PREFIX,
+  reachOutDueAt,
+  reachOutTodoTitle,
   type CreatorStage,
   creatorCallTodoTitle,
   movesForward,
@@ -76,6 +79,15 @@ async function moveCreatorDeal(
     if (!Object.keys(row).length) return false
     row.updated_at = new Date().toISOString()
     await db().from('crm_deals').update(row).eq('id', deal.id).eq('space_id', spaceId)
+    // The deal's project follows its holder (LIVE-2691), so Projects and Today name the same person.
+    if (ownerId) {
+      await db()
+        .from('space_plans')
+        .update({ owner_profile_id: ownerId })
+        .eq('space_id', spaceId)
+        .eq('deal_id', deal.id)
+        .is('archived_at', null)
+    }
     return 'stage_id' in row
   } catch {
     return false
@@ -83,7 +95,7 @@ async function moveCreatorDeal(
 }
 
 /** Who holds a creator deal before a call has a host: the creator-call Space's owner (Daniel). */
-async function callSpaceOwner(): Promise<string | null> {
+export async function callSpaceOwner(): Promise<string | null> {
   try {
     const { data } = await db().from('spaces').select('owner_profile_id').eq('slug', CREATOR_CALL_SPACE_SLUG).maybeSingle()
     return (data?.owner_profile_id as string) ?? null
@@ -130,7 +142,7 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
     const holder = ((b.host_profile_id as string) || null) ?? (await callSpaceOwner())
     let deal = await openCreatorDeal(spaceId, captured.contactId)
     if (!deal) {
-      const id = await createDealForCapturedLead({ spaceId, contactId: captured.contactId, displayName: name, email, source: 'creator_call' })
+      const id = await createDealForCapturedLead({ spaceId, contactId: captured.contactId, displayName: name, email, source: 'creator_call', ownerId: holder })
       deal = id ? { id, stageId: null, ownerId: null } : null
     }
     if (!deal) return out
@@ -166,4 +178,48 @@ async function upsertCallTodo(
     return
   }
   await db().from('crm_tasks').insert([{ ...row, space_id: spaceId, deal_id: dealId, status: 'open', created_by: holder }])
+}
+
+/**
+ * A claim opened (or reused) a creator deal (LIVE-2691). Leave one "Reach out" to-do on it for its
+ * holder, due an hour after the claim, so the team email's "within the hour" is held by Today too.
+ * A deal that already has an open reach-out to-do gets no second one. Never throws.
+ */
+export async function onCreatorDealClaimed(input: {
+  spaceId: string
+  dealId: string
+  contactId: string
+  name: string | null
+  email: string
+  eventTitle: string
+  now?: Date
+}): Promise<void> {
+  try {
+    const { data: deal } = await db().from('crm_deals').select('owner_id').eq('id', input.dealId).eq('space_id', input.spaceId).maybeSingle()
+    const holder = ((deal?.owner_id as string) || null) ?? (await callSpaceOwner())
+    const { data: open } = await db()
+      .from('crm_tasks')
+      .select('id')
+      .eq('space_id', input.spaceId)
+      .eq('deal_id', input.dealId)
+      .eq('status', 'open')
+      .like('title', `${REACH_OUT_TODO_PREFIX}%`)
+      .limit(1)
+    if (open?.length) return
+    await db().from('crm_tasks').insert([
+      {
+        space_id: input.spaceId,
+        deal_id: input.dealId,
+        contact_id: input.contactId,
+        title: reachOutTodoTitle(input.name, input.email, input.eventTitle),
+        due_at: reachOutDueAt(input.now ?? new Date()),
+        assignee_profile_id: holder,
+        status: 'open',
+        est_minutes: 5,
+        created_by: holder,
+      },
+    ])
+  } catch {
+    /* best-effort: the claim already stands */
+  }
 }

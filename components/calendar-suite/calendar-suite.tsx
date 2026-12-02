@@ -96,6 +96,8 @@ export interface CalendarSuiteProps {
   webcalUrl: string
   /** Whether the Space draws the sky (the stored choice; `sky` is empty when it is off). */
   skyOn?: boolean
+  /** Two-way calendar sync is switched on (CALENDAR_SYNC_ENABLED), so settings shows its rows. */
+  syncOn?: boolean
   /** The Space's stored time zone, or null when it has never said. */
   storedZone?: string | null
   /** The team feed's address, made on first ask. Absent means the calendar's own action. */
@@ -347,7 +349,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       }),
     [props.teamFeedUrl, slug],
   )
-  const sharedPlanCount = useMemo(() => data.plans.filter((p) => p.spaces.length > 0).length, [data.plans])
 
   // The keys: D W M A I B L for the views, T for today, P to pencil, / for the command bar (Cmd or Ctrl
   // plus K toggles it, even from a field), the arrows to page, and Esc for the top layer. Any other key
@@ -478,14 +479,12 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     >
       <aside className="cal-rail fq-panel" aria-label="Calendar sidebar">
         <SuiteRail
-          brandName={brandName}
           data={plannerData}
           ctx={ctx}
           hidden={hidden}
           activeYm={activeYm}
           cursor={cursor}
           sel={sel}
-          feed={{ httpsUrl: props.httpsUrl, webcalUrl: props.webcalUrl }}
           dnd={dnd}
           onToggleLayer={toggleLayer}
           onPickDay={pickDay}
@@ -628,7 +627,9 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           notes={dayNotes}
           publicFeedUrl={props.httpsUrl}
           teamFeedUrl={teamFeedUrl}
-          sharedPlans={sharedPlanCount}
+          webcalUrl={props.webcalUrl}
+          brandName={brandName}
+          syncOn={!!props.syncOn}
           say={moves.say}
           onClose={() => setSheet(null)}
         />

@@ -13,6 +13,7 @@ import { canModeratePlatform } from '@/lib/moderation/scope'
 import type { FqIconName } from '@/components/frequency/icon'
 import { AdminShell } from './admin-shell'
 import type { AdminNavItem } from './nav-model'
+import { foldTabFamilies } from './tab-families'
 
 // THE OPERATOR CONSOLE IN THE FREQUENCY SHELL (/admin, SITE_DESIGN === 'frequency'). The sidebar is the
 // admin_header menu (lib/menus/read, the DB override over its code default, which derives from STUDIO_LEAVES,
@@ -93,7 +94,7 @@ export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer
       href: landing.href,
       icon: WORLD_ICON[label.toLowerCase()] ?? 'compass',
       badge: badge(landing.href),
-      children: leaves.slice(1).filter((leaf) => leaf.href !== landing.href).map((leaf) => ({ key: leaf.id, label: leaf.label, href: leaf.href, badge: badge(leaf.href), group: groupOf.get(leaf.id) })),
+      children: foldTabFamilies(leaves.slice(1).filter((leaf) => leaf.href !== landing.href).map((leaf) => ({ key: leaf.id, label: leaf.label, href: leaf.href, badge: badge(leaf.href), group: groupOf.get(leaf.id) }))),
     })
   }
   return out
