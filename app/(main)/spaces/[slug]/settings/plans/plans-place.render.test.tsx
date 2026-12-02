@@ -110,7 +110,7 @@ describe('the Plans page', () => {
   // Owner 2026-12-01, the simplify audit: the List opens first.
   it('opens on the List: compact rows with type, status, next date and to-dos done', () => {
     draw()
-    const list = host.querySelector('ul[aria-label="Projects"]')!
+    const list = host.querySelector('[data-project-category="events"] ul[aria-label="Projects"]')!
     expect(list.textContent).toContain('Spring retreat')
     expect(list.textContent).toContain('Active')
     expect(list.textContent).toContain('1/2')
@@ -169,13 +169,24 @@ describe('the Plans page', () => {
         />,
       ),
     )
-    const group = host.querySelector('[data-needs-a-date]')!
+    const group = host.querySelector('[data-project-category="todo"] [data-needs-a-date]')!
     expect(group.textContent).toContain('Needs a date')
     expect(group.textContent).toContain('Grant report')
     expect(group.textContent).not.toContain('Spring retreat')
-    const lists = host.querySelectorAll('ul[aria-label="Projects"]')
-    expect(lists[1].textContent).toContain('Spring retreat')
-    expect(lists[1].textContent).not.toContain('Grant report')
+    const events = host.querySelector('[data-project-category="events"]')!
+    expect(events.textContent).toContain('Spring retreat')
+    expect(events.textContent).not.toContain('Grant report')
+  })
+
+  // Owner 2026-12-02: "I want each category to show here": the List groups To Do, Events, Deals, in that order.
+  it('groups the List under To Do, Events and Deals, and a chip shows only its own group', () => {
+    draw()
+    const groups = Array.from(host.querySelectorAll('[data-project-category]'))
+    expect(groups.map((g) => g.querySelector('h2')?.textContent)).toEqual(['To Do', 'Events'])
+    expect(groups[0].textContent).toContain('Fix the roof')
+    nav.search = 'kind=events'
+    draw()
+    expect(Array.from(host.querySelectorAll('[data-project-category]')).map((g) => g.getAttribute('data-project-category'))).toEqual(['events'])
   })
 
   it('opens a Plan in the one Plan drawer by ?plan=', () => {

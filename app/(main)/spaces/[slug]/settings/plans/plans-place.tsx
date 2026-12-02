@@ -20,6 +20,7 @@ import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '@/lib/calendar/project-
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
   PLAN_KIND_FILTERS,
+  PROJECT_CATEGORIES,
   filterColumns,
   foldPastPencils,
   matchesProjectSearch,
@@ -271,8 +272,9 @@ export function PlansPlace({
   const looseDeals = allLooseDeals.filter((d) => matchesProjectSearch(d.title, search))
   const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
   const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
-  // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
-  const filterKinds = { ...kindById, ...Object.fromEntries(Object.keys(dealByPlan).map((id) => [id, 'client'])) }
+  // THE CATEGORY IS THE STORED TYPE (owner 2026-12-02: "I need to be able to categorize each project"): the
+  // drawer's Category picker sets it, and a project made a deal is typed Deal, so the chips read it alone.
+  const filterKinds = kindById
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
@@ -365,26 +367,38 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' ? (
-        <div className="space-y-5">
-          {/* DATE NUDGED (owner 2026-12-01 card): live projects with no due day and no date lead the List. */}
-          {undatedShown.some((c) => c.cards.length > 0) ? (
-            <section aria-label="Needs a date" className="space-y-2" data-needs-a-date>
-              <div>
-                <h2 className="text-body font-semibold text-text">Needs a date</h2>
-                <p className="text-body-sm text-muted">Open one and give it a due day. It shows on the calendar from then on.</p>
-              </div>
-              <PlansList columns={undatedShown} kindById={filterKinds} teamById={teamById} onOpen={onOpen} />
-            </section>
-          ) : null}
-          {datedShown.some((c) => c.cards.length > 0) || showLoose ? (
-            <PlansList
-              columns={datedShown}
-              kindById={filterKinds}
-              teamById={teamById}
-              onOpen={onOpen}
-              extra={showLoose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
-            />
-          ) : null}
+        // EACH CATEGORY SHOWS AS ITS OWN GROUP (owner 2026-12-02: "I want each category to show here"): To Do,
+        // Events, Deals, in the chips' order, each with its projects that still need a date first (owner
+        // 2026-12-01 card: "Owner required, date nudged"), then the rest. A chip shows only its own group.
+        <div className="space-y-6">
+          {PROJECT_CATEGORIES.filter((cat) => kind === 'all' || kind === cat.key).map((cat) => {
+            const undated = filterColumns(undatedShown, filterKinds, cat.key)
+            const dated = filterColumns(datedShown, filterKinds, cat.key)
+            const loose = cat.key === 'clients' && showLoose
+            const hasUndated = undated.some((c) => c.cards.length > 0)
+            const hasDated = dated.some((c) => c.cards.length > 0) || loose
+            if (!hasUndated && !hasDated) return null
+            return (
+              <section key={cat.key} aria-label={cat.label} className="space-y-2" data-project-category={cat.key}>
+                <h2 className="text-body font-semibold text-text">{cat.label}</h2>
+                {hasUndated ? (
+                  <div className="space-y-1" data-needs-a-date>
+                    <p className="text-body-sm text-muted">Needs a date. Open one and give it a due day; it shows on the calendar from then on.</p>
+                    <PlansList columns={undated} kindById={filterKinds} teamById={teamById} onOpen={onOpen} />
+                  </div>
+                ) : null}
+                {hasDated ? (
+                  <PlansList
+                    columns={dated}
+                    kindById={filterKinds}
+                    teamById={teamById}
+                    onOpen={onOpen}
+                    extra={loose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
+                  />
+                ) : null}
+              </section>
+            )
+          })}
         </div>
       ) : (
         <PlansBoard columns={shown} label="Projects by status" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />

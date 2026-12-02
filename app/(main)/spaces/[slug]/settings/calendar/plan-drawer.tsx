@@ -11,7 +11,7 @@ import { RailManifestFields } from '@/components/admin/rail/rail-manifest-fields
 import { RailManifestRepeat } from '@/components/admin/rail/rail-manifest-repeat'
 import type { RepeatRow } from '@/components/admin/rail/rail-field-value'
 import { isError } from '@/lib/action-result'
-import { projectShape } from '@/lib/calendar/plans-place'
+import { PROJECT_CATEGORIES, projectCategory, projectShape } from '@/lib/calendar/plans-place'
 import {
   CLIENT_STAGES,
   CLIENT_STAGE_START,
@@ -56,6 +56,7 @@ import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
+import { PlanCategoryField } from './plan-category-field'
 import { ProjectDealSection } from './project-deal-section'
 import { ProjectScheduleFields } from './project-schedule-fields'
 import { askDeleteProject } from './project-delete-confirm'
@@ -415,12 +416,14 @@ export function PlanDrawer({
   const client = isClientPlan(plan)
   // THE TYPE DECIDES THE BLOCKS (SCAN-1504): an event keeps its dates and readiness, a deal its deal,
   // and every other project is who, when, to-dos, notes and talk. The event steps mean nothing off an event.
-  const shape = projectShape(plan.targetKind, hasDeal || client)
-  const railFields = client
-    ? PLAN_RAIL.fields.filter((f) => f.path !== 'stage' && f.path !== 'targetKind')
-    : shape === 'event'
-      ? PLAN_RAIL.fields
-      : PLAN_RAIL.fields.filter((f) => f.path !== 'stage')
+  // The CATEGORY decides it (owner 2026-12-02): a project moved off Deals reads as its new category even
+  // while its deal stays linked (the deal is still under More).
+  const shape = projectShape(plan.targetKind, client)
+  // The Category picker sets the type. Only an event keeps "Production opens", to pick which Production
+  // (Event, Journey, Program) it becomes; every other project would only see the same choice twice.
+  const railFields = shape === 'event'
+    ? PLAN_RAIL.fields
+    : PLAN_RAIL.fields.filter((f) => f.path !== 'stage' && f.path !== 'targetKind')
   const dealSection = <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
 
   const readinessLabel = readOnly
@@ -535,6 +538,8 @@ export function PlanDrawer({
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
             {shape === 'event' && <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>}
             <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
+            {/* THE CATEGORY (owner 2026-12-02: "I need to be able to categorize each project"): To Do, Events or Deals. */}
+            <div><dt className="text-meta text-muted">Category</dt><dd className="font-semibold text-text">{readOnly ? (PROJECT_CATEGORIES.find((c) => c.key === projectCategory(plan.targetKind))?.label ?? 'To Do') : <PlanCategoryField key={`category-${plan.id}-${plan.targetKind}`} slug={slug} planId={plan.id} targetKind={plan.targetKind} onSaved={(targetKind) => { setValues((v) => ({ ...v, targetKind })); onSaved?.(plan.id, plan.stage) }} />}</dd></div>
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>}
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>}
           </dl>

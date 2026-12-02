@@ -40,6 +40,27 @@ export const PLAN_KIND_FILTERS = [
 /** The chips an older link may still name, each folded into To Do (`other` was its name until 2026-12-02). */
 const RETIRED_CHIPS = ['other', 'programs', 'upkeep', 'features', 'general']
 
+/** THE CATEGORY A PERSON PICKS (owner 2026-12-02: "I need to be able to categorize each project. I want each
+ *  category to show here."). The three chips besides All, which the List also groups by and the drawer sets.
+ *  A project's category is its stored type folded onto the chips: one source of truth, no second column. */
+export type ProjectCategory = Exclude<PlanKindFilter, 'all'>
+export const PROJECT_CATEGORIES = PLAN_KIND_FILTERS.filter((f) => f.key !== 'all') as readonly { key: ProjectCategory; label: string; targets: readonly TargetKind[] }[]
+
+/** The category a project of this stored type sits under. An unknown type reads as To Do. */
+export function projectCategory(targetKind: string | null | undefined): ProjectCategory {
+  return PROJECT_CATEGORIES.find((c) => (c.targets as readonly string[]).includes(targetKind ?? ''))?.key ?? 'todo'
+}
+
+/** The type to store when a project moves to a category. A project already in that category keeps its own
+ *  type (a Program stays a Program under To Do); one that moves in takes the category's plain type. Null for
+ *  a category that is not one. */
+export function categoryTarget(category: string, current: string | null | undefined): TargetKind | null {
+  const def = PROJECT_CATEGORIES.find((c) => c.key === category)
+  if (!def) return null
+  if ((def.targets as readonly string[]).includes(current ?? '')) return current as TargetKind
+  return def.key === 'events' ? 'event' : def.key === 'clients' ? 'client' : 'general'
+}
+
 /** What a row calls its own type, whatever chip it sits under. */
 const TYPE_LABELS: Record<TargetKind, string> = {
   event: 'Event',
