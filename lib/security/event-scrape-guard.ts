@@ -72,8 +72,10 @@ export const KNOWN_CRAWLERS = [
   'OAI-SearchBot',
   'ChatGPT-User',
   'ClaudeBot',
+  'Claude-Web',
   'Claude-User',
   'Claude-SearchBot',
+  'anthropic-ai',
   'PerplexityBot',
   'Perplexity-User',
   'Amazonbot',
@@ -81,6 +83,24 @@ export const KNOWN_CRAWLERS = [
   'Meta-ExternalAgent',
   'Meta-ExternalFetcher',
   'CCBot',
+] as const
+
+/**
+ * Calendar apps that poll a subscribed .ics feed from a small pool of shared server addresses (Google Calendar,
+ * Outlook, Apple Calendar). One address carries many members' subscriptions, so they get the member feed
+ * window, not the signed-out one. Feeds only: these agents never get a page window.
+ */
+export const CALENDAR_CLIENTS = [
+  'Google-Calendar-Importer',
+  'Google-Calendar',
+  'Microsoft Outlook',
+  'Outlook-iOS',
+  'Microsoft Office',
+  'CalendarAgent',
+  'dataaccessd',
+  'iCal',
+  'Thunderbird',
+  'Fastmail',
 ] as const
 
 type EventSurface = 'page' | 'feed' | 'trap'
@@ -111,6 +131,7 @@ function matchesAny(ua: string, list: readonly string[]): boolean {
 }
 
 export const isKnownCrawler = (ua: string) => matchesAny(ua, KNOWN_CRAWLERS)
+export const isCalendarClient = (ua: string) => matchesAny(ua, CALENDAR_CLIENTS)
 const isScraperTool = (ua: string) => matchesAny(ua, SCRAPER_TOOLS) && !isKnownCrawler(ua)
 
 type GuardVerdict = { kind: 'refuse'; reason: 'scraper-tool' | 'trapped' } | { kind: 'slow-down' }
@@ -151,20 +172,28 @@ export async function guardEventRequest(
   if (!surface) return null
   const ip = clientIp(request)
 
+  const ua = request.headers.get('user-agent') ?? ''
+  const crawler = isKnownCrawler(ua)
+
   if (surface === 'trap') {
     // Followed a link no person can see and robots.txt walls off. Mark the address; answer like a missing page.
-    if (!signedIn) await markFor(`event-trap:${ip}`, TRAP_TTL_SECONDS)
+    // A search or AI crawler is never marked: it may still hold a robots.txt from before the trap existed
+    // (Google caches it for up to a day), and one marked Googlebot address would 403 every event page.
+    if (!signedIn && !crawler) await markFor(`event-trap:${ip}`, TRAP_TTL_SECONDS)
     return new Response('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } })
   }
 
-  const ua = request.headers.get('user-agent') ?? ''
   const byAgent = userAgentVerdict(surface, ua)
   if (byAgent) return verdictResponse(byAgent)
   if (isPrefetch(request.headers)) return null
 
-  const who: Asker = signedIn ? 'member' : isKnownCrawler(ua) ? 'crawler' : 'anonymous'
+  const who: Asker = signedIn
+    ? 'member'
+    : crawler || (surface === 'feed' && isCalendarClient(ua))
+      ? 'crawler'
+      : 'anonymous'
   const [trapped, ...within] = await Promise.all([
-    signedIn ? Promise.resolve(false) : isMarked(`event-trap:${ip}`),
+    signedIn || who === 'crawler' ? Promise.resolve(false) : isMarked(`event-trap:${ip}`),
     ...rateWindows(surface, who).map(([limit, window]) =>
       rateLimitOk(`events:${surface}:${who}:${window}`, ip, limit, window, { whenUnconfigured: 'allow' }),
     ),
