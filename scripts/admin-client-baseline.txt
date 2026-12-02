@@ -78,7 +78,7 @@
 # (N of 150) computed over every Space's founding_members row. founding_members is service-role only
 # (lib/founding/status.ts) and the count is cross-tenant by nature; only the count and the caller's own
 # Space's seat number ever leave this file.
-# lib/billing/partner-split.ts (added 2026-12-02, LIVE-2666): the 50/50 partner split runs from the Stripe
+# lib/billing/partner-split.ts (added 2026-12-02, LIVE-2667): the 50/50 partner split runs from the Stripe
 # webhook and the reconcile-transfers cron (no session). It reads two fixed partner profiles' payout account,
 # a Space's name for the payout notice, and writes the partner's own bell; no id comes from a browser.
 # lib/billing/founding-year-record.ts (added 2026-11-25, LIVE-2541): writes the Space's founding_members row

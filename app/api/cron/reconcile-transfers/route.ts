@@ -51,7 +51,7 @@ async function handler(req: NextRequest) {
     // LIVE-2564: a sale paid in Stripe but still pending here (a lost webhook and a closed tab) is
     // settled on this pass. It never throws, and a repair is logged as a warning by the pass itself.
     const sales = await reconcilePendingSales({ limit: 25, exhausted: budget.exhausted })
-    // LIVE-2666: every tagged 50/50 payment is settled again, so a partner whose payout account was not
+    // LIVE-2667: every tagged 50/50 payment is settled again, so a partner whose payout account was not
     // ready is paid on the first pass after it is, and a missed refund or dispute moves each half back.
     const partnerSplit = await reconcilePartnerSplits({ limit: 100 }).catch((err) => {
       log.error('cron.reconcile_transfers.partner_split_failed', { error: briefError(err) })

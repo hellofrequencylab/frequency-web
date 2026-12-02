@@ -1,4 +1,4 @@
-// THE PARTNER SPLIT (LIVE-2666). MONEY CODE. Server-only.
+// THE PARTNER SPLIT (LIVE-2667). MONEY CODE. Server-only.
 //
 // Owner, 2026-12-02 (project thread "Split membership and course income 50/50"): until January 1,
 // what Frequency earns from a Space plan (Business, Collective, Network, Founding Years included)

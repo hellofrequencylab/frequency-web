@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// LIVE-2666: through Dec 31, a Space plan or course payment splits 50/50 after Stripe's fee between
+// LIVE-2667: through Dec 31, a Space plan or course payment splits 50/50 after Stripe's fee between
 // the two partners' payout accounts, a refund or chargeback moves each half back, and a partner whose
 // account is not ready waits for the cron.
 const m = vi.hoisted(() => ({

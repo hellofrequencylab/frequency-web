@@ -1,4 +1,4 @@
-// LIVE-2666: through Dec 31, Space plan and Business of Community payments split 50/50 after Stripe's fee
+// LIVE-2667: through Dec 31, Space plan and Business of Community payments split 50/50 after Stripe's fee
 // between the two partners' payout accounts, as each payment lands. Checks the consequence's wiring: the
 // webhook tags and settles the right events, refunds and disputes move each half back, the cron pays a
 // partner who was waiting, the cutoff is Dec 31 Pacific, and the pause switch is documented.
@@ -22,7 +22,7 @@ if (!read('app/api/cron/reconcile-transfers/route.ts').includes('reconcilePartne
 if (!read('.env.example').includes('PARTNER_SPLIT_PAUSED=')) bad.push('.env.example does not list PARTNER_SPLIT_PAUSED')
 if (!read('docs/RUNBOOKS.md').includes('## Partner split')) bad.push('RUNBOOKS has no Partner split section')
 if (bad.length) {
-  console.error('LIVE-2666: ' + bad.join('; '))
+  console.error('LIVE-2667: ' + bad.join('; '))
   process.exit(1)
 }
-console.log('LIVE-2666: 50/50 partner split wired from webhook and cron, cutoff Dec 31 Pacific, pause documented')
+console.log('LIVE-2667: 50/50 partner split wired from webhook and cron, cutoff Dec 31 Pacific, pause documented')

@@ -1112,7 +1112,7 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 ## Partner split
 
-`PARTNER_SPLIT_PAUSED` (LIVE-2666, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
+`PARTNER_SPLIT_PAUSED` (LIVE-2667, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
 
 **Gate before relying on it:** both partners' accounts show `transfers: active` (a partner who is not ready is skipped and paid by the reconcile-transfers cron on the first pass after they are). The platform webhook destination is subscribed to `invoice.paid`, `checkout.session.completed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
 
