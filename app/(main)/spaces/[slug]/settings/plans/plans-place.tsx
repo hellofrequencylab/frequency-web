@@ -883,7 +883,7 @@ function PlansMessages({
     )
   }
   const rowClass = (on: boolean) =>
-    `flex w-full items-center gap-3 rounded-control px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-surface-sunken' : 'hover:bg-surface-sunken'}`
+    `flex w-full items-center gap-3 rounded-control px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-surface-elevated' : 'hover:bg-surface-elevated'}`
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]" data-plans-messages>
       <ul aria-label="Deals to message" className={`max-h-[72vh] space-y-1 overflow-y-auto rounded-card border border-border bg-surface p-1 lg:block lg:h-[calc(100dvh-13rem)] lg:max-h-none ${openId ? 'hidden' : ''}`}>
