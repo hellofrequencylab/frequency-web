@@ -57,6 +57,7 @@ import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
 import { PlanCategoryField } from './plan-category-field'
+import { ProjectLinkChips } from './project-link-chips'
 import { ProjectDealSection } from './project-deal-section'
 import { ProjectScheduleFields } from './project-schedule-fields'
 import { askDeleteProject } from './project-delete-confirm'
@@ -556,6 +557,8 @@ export function PlanDrawer({
           )}
           {deepSettingsHref && <Link href={deepSettingsHref} className="inline-flex text-body-sm font-semibold text-primary-strong hover:underline">Open deep settings</Link>}
         </div>
+        {/* Every link the project holds, one tap away: saved links and anything in the notes (owner ask 2026-12-02). */}
+        <ProjectLinkChips notes={values.notes} links={(rows.links ?? []).map((row) => ({ url: row.url ?? '', label: row.label ?? '' }))} />
         {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
         <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
         {/* A deal's own block sits near the top on a deal; any other project keeps the offer under More (SCAN-1504). */}
