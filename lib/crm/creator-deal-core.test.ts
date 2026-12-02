@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creatorCallTodoTitle, movesForward, pickCreatorStage } from './creator-deal-core'
+import { creatorCallTodoTitle, movesForward, pickCreatorStage, reachOutDueAt, reachOutTodoTitle } from './creator-deal-core'
 
 const renamed = [
   { id: 'lead', name: 'Lead', kind: 'open', sort_order: 1 },
@@ -46,5 +46,15 @@ describe('creatorCallTodoTitle', () => {
   it('names the creator, else their email', () => {
     expect(creatorCallTodoTitle('Maya', 'm@x.co')).toBe('Creator call with Maya')
     expect(creatorCallTodoTitle('  ', 'm@x.co')).toBe('Creator call with m@x.co')
+  })
+})
+
+describe('the claim reach-out to-do', () => {
+  it('names the creator and their event', () => {
+    expect(reachOutTodoTitle('Maya', 'm@x.co', 'Sunset Sound Bath')).toBe('Reach out to Maya (claimed Sunset Sound Bath)')
+    expect(reachOutTodoTitle(null, 'm@x.co', 'their event')).toBe('Reach out to m@x.co (claimed their event)')
+  })
+  it('is due one hour after the claim', () => {
+    expect(reachOutDueAt(new Date('2026-12-02T01:00:00.000Z'))).toBe('2026-12-02T02:00:00.000Z')
   })
 })

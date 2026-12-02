@@ -48,3 +48,16 @@ export function creatorCallTodoTitle(name: string | null, email: string): string
   const who = (name ?? '').trim() || email
   return `${CREATOR_CALL_TODO_PREFIX}${who}`.slice(0, 200)
 }
+
+/** The claim's reach-out to-do (LIVE-2691). Its prefix is how a second claim finds the open one. */
+export const REACH_OUT_TODO_PREFIX = 'Reach out to '
+
+export function reachOutTodoTitle(name: string | null, email: string, eventTitle: string): string {
+  const who = (name ?? '').trim() || email
+  return `${REACH_OUT_TODO_PREFIX}${who} (claimed ${eventTitle})`.slice(0, 200)
+}
+
+/** Due one hour after the claim: the team email asks for a touch "within the hour". */
+export function reachOutDueAt(now: Date): string {
+  return new Date(now.getTime() + 60 * 60 * 1000).toISOString()
+}

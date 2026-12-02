@@ -44,6 +44,8 @@ interface LeadDealInput {
   email?: string | null
   /** Where the deal came from, e.g. `lead_contact_form`. */
   source?: string | null
+  /** Who holds it, when the caller knows better than the default (a creator deal: Daniel). */
+  ownerId?: string | null
 }
 
 /**
@@ -113,7 +115,7 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
     const title = name || email || 'Contact form enquiry'
 
     const admin = createAdminClient()
-    const ownerId = await defaultLeadOwner(admin, spaceId)
+    const ownerId = input.ownerId ?? (await defaultLeadOwner(admin, spaceId))
     const { data } = await (admin as unknown as Loose)
       .from('crm_deals')
       .insert([
@@ -133,7 +135,15 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
       ])
       .select('id')
       .maybeSingle()
-    return data?.id ?? null
+    const dealId = data?.id ?? null
+    // DEALS ARE PROJECTS (owner 2026-12-01, ADR-2001; LIVE-2691): a new lead's deal opens its Deal
+    // project at once, so it shows on Projects without anyone opening it by hand. Best-effort.
+    if (dealId && ownerId) {
+      await import('@/lib/crm/client-plan')
+        .then((m) => m.openClientPlanForDeal({ dealId, actorProfileId: ownerId }))
+        .catch(() => null)
+    }
+    return dealId
   } catch {
     // The contact is sealed either way; the deal is the best-effort half.
     return null
