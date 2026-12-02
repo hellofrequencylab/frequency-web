@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1548",
+  "title": "Mindless's empty state shows two h1 headings, a hidden one and the visible \"Tune out.\"",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/on-air/page.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit, signed-in pass). When a member has no practices, /on-air renders <h1 className=\"sr-only\">Mindless</h1> and then MindlessEmpty, whose MemberHead already prints the visible h1 \"Tune out.\". The sr-only h1 was added (2026-11-10) when the page had no h1; the empty branch now has two at every width. Keep the sr-only h1 only on the session takeover branch, where nothing visible names the page.\n\nPROBE. Passes when the empty-practices branch of app/(main)/on-air/page.tsx adds no h1 of its own.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1548-on-air-empty-one-h1.mjs"
+  },
+  "wave": "W7"
+}

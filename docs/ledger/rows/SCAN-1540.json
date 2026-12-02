@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1540",
+  "title": "The Frequency Vision page has no headings at all, so its sections cannot be skimmed or navigated by heading",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(brief)/build/vision/vision-markup.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit). /build/vision renders every title as a styled span: the hero line \"Every town used to have a place to belong.\" and each Hz band title. The page has zero h1 to h6 elements at every width (390, 1280, 1440, 1920, 2000), so a screen reader's heading list is empty and search engines get no outline. The markup is generated from the design canvas (docs/HOW-BRIEF.md says do not hand-edit), so fix the generator or the canvas export: the hero line becomes the page h1 and each band title an h2. Seen with it: at 390 the hero's decorative wave lines (the bottom 55% svg) run straight through the headline and intro text; keep them under a scrim or below the copy when the headline wraps to four lines.\n\nPROBE. Passes when the page markup holds one h1 and at least three h2.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1540-vision-headings.mjs"
+  },
+  "wave": "W7"
+}

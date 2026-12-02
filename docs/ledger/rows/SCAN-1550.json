@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1550",
+  "title": "The profile welcome card's progress line is 3.99:1 pink on pink, below text contrast",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/settings/profile-activation-welcome.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit, signed-in pass). On /settings/profile the activation card's eyebrow \"Welcome, <name> · 0 of 5 done\" uses text-broadcast-strong/80 at 12px: #bf5197 on #fdf3f8 measures 3.99:1 (axe color-contrast, serious, 390 and 1440). The /80 opacity is what drops it under 4.5:1. Use the full text-broadcast-strong (or the card's muted text token).\n\nPROBE. Passes when the eyebrow no longer uses the 80 percent tint.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1550-profile-welcome-contrast.mjs"
+  },
+  "wave": "W7"
+}
