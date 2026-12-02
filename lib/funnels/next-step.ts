@@ -57,10 +57,12 @@ export function funnelFrom(input: { campaign?: string | null; persona?: string |
   return 'people'
 }
 
+// LIVE-2904: Crew is the first of three plans and runs the owner's own Space; no step promises a "free Space".
+// /spaces/new states the rule for a new Space either side of the beta end.
 const CREW: NextStep = {
   label: 'Join Crew',
   href: '/upgrade',
-  body: 'Crew is how regulars keep the groups going. Come to more of them.',
+  body: 'Crew keeps the groups going, and it runs a Space of your own when you want one. Pay what you want.',
 }
 
 /**
@@ -78,7 +80,7 @@ export function nextStepFor(
   if (moment === 'circle') {
     if (funnel === 'practice') {
       return {
-        label: 'Put your practice in a free Space',
+        label: 'Put your practice in a Space',
         href: '/spaces/new',
         body: 'Your Circle can meet there, and people can book you.',
       }
@@ -110,7 +112,7 @@ export function nextStepFor(
       }
     case 'practice':
       return {
-        label: 'Open a free Space for your practice',
+        label: 'Open a Space for your practice',
         href: '/spaces/new',
         body: 'Add one service or Event, and people can book you.',
       }

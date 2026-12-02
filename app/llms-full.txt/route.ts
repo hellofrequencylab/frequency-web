@@ -2,7 +2,7 @@ import { getAllCategories, helpHref } from '@/lib/help/content'
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SITE_TAGLINE, CATEGORY_LINE, CONTACT_EMAIL, FOUNDING_CITIES, FOUNDING_PLACE, OPENING_DATE_LABEL } from '@/lib/site'
 import { loadPricingInput } from '@/lib/pricing/pricing-input'
 import { allOfferings, type Offering } from '@/lib/pricing/pricing-grid'
-import { offeringLadderLabel, paidWallsPhrase, PLAN_STORY } from '@/lib/pricing/pricing-page'
+import { besidePlansLine, offeringLadderLabel, paidWallsPhrase, publicPlanOfferings, PLAN_STORY } from '@/lib/pricing/pricing-page'
 import { EDITABLE_PAGES, pathForSlug } from '@/lib/page-editor/data'
 import type { ArticleSpec } from '@/lib/page-editor/templates/article'
 import { spec as howToStartACircle } from '@/lib/page-editor/templates/how-to-start-a-circle'
@@ -104,7 +104,10 @@ function guidesAndAnswers(): string[] {
 
 export async function GET() {
   const [cats, input] = await Promise.all([getAllCategories(), loadPricingInput()])
+  // LIVE-2904 (owner 2026-12-02): the corpus names three plans, Crew, Business and Collective. Joining free,
+  // Non Profit and Network ride one line beside them (besidePlansLine); a free Space is not a plan.
   const offerings = allOfferings(input)
+  const plans = publicPlanOfferings(offerings)
 
   const out: string[] = [
     `# ${SITE_NAME}: full content for language models`,
@@ -122,7 +125,7 @@ export async function GET() {
     '### Quick answers',
     '',
     ...quickAnswers({
-      ladder: offerings.map((o) => `${offeringLadderLabel(o)} ${o.monthly}`).join(', '),
+      ladder: plans.map((o) => `${offeringLadderLabel(o)} ${o.monthly}`).join(', '),
       abs: (path) => `${SITE_URL}${path}`,
       memberThemes: SELECTABLE_SKINS.map((s) => s.label),
     }).flatMap((x) => [`Q: ${x.q}`, `A: ${x.a}`]),
@@ -146,8 +149,8 @@ export async function GET() {
     // LIVE-253: "a paid plan buys a lower rate, not permission" got the second half right and the
     // first half backwards, and the paragraph then closed on "that rate drops as your plan rises",
     // so the corpus argued the fee ladder twice. Both halves are PLAN_STORY now.
-    `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} ${PLAN_STORY.rate} You keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always, and tips carry no platform fee, only card processing. We earn only one capped finder’s fee on a customer the network introduces, once, never on what you bring in yourself. Where each rung lands:`,
-    ...takeRateLines(offerings),
+    `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} ${PLAN_STORY.rate} You keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always, and tips carry no platform fee, only card processing. We earn only one capped finder’s fee on a customer the network introduces, once, never on what you bring in yourself. Where each plan lands:`,
+    ...takeRateLines(plans),
     '',
     // The walls and the plan each opens at are READ off the gate map (paidWallsPhrase), the same
     // merge /pricing and /llms.txt do, so this line cannot name a plan for a wall the product does
@@ -163,9 +166,10 @@ export async function GET() {
     '3. Month to month. Take your data and leave anytime.',
     '4. See exactly what the network earned you.',
     '',
-    '### The tier ladder',
+    '### The three plans',
     '',
-    ...tierLadderLines(offerings),
+    ...tierLadderLines(plans),
+    `- ${besidePlansLine(offerings)}`,
     '',
     `Full pricing: ${SITE_URL}/pricing`,
     '',

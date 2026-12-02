@@ -115,14 +115,17 @@ describe('pricing table model', () => {
     }
   })
 
-  it('the answer-engine ladder summary has no em dashes and lists every tier + add-on + member prices', () => {
+  // LIVE-2904 (owner 2026-12-02): the summary names the three plans, Crew, Business and Collective, and
+  // carries joining, Non Profit and Network on one line beside them. This pinned the old seven-rung ladder
+  // (a Free Space line, a Member line and a Non Profit line), which the owner asked to change.
+  it('the answer-engine summary has no em dashes and lists the three plans, the line beside them, add-ons', () => {
     const lines = pricingLadderSummary()
-    expect(lines.some((l) => l.includes('Free Space:'))).toBe(true)
-    expect(lines.some((l) => l.includes('Business:'))).toBe(true)
-    expect(lines.some((l) => l.includes('Non Profit:'))).toBe(true)
-    // The member ladder is exactly Member (free) and Crew (ADR-878), and the citable summary says so.
-    expect(lines.some((l) => l.includes('- Member: Free.'))).toBe(true)
-    expect(lines.some((l) => l.includes('Crew:'))).toBe(true)
+    expect(lines.some((l) => l.startsWith('- Crew:'))).toBe(true)
+    expect(lines.some((l) => l.startsWith('- Business:'))).toBe(true)
+    expect(lines.some((l) => l.startsWith('- Collective:'))).toBe(true)
+    expect(lines.some((l) => l.startsWith('- Free Space:'))).toBe(false)
+    expect(lines.some((l) => l.startsWith('- Member:'))).toBe(false)
+    expect(lines.some((l) => l.includes('Joining is free, and it is not a plan.') && l.includes('Non Profit is a switch'))).toBe(true)
     expect(lines.some((l) => l.includes('Supporter'))).toBe(false)
     expect(lines.some((l) => l.includes('Vera AI'))).toBe(true)
     expect(lines.some((l) => l.includes('Operator seats:'))).toBe(true)

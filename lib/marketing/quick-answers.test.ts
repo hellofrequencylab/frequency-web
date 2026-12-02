@@ -48,7 +48,7 @@ describe('homeFaq', () => {
   it('is the quick answers with site-relative links and no priced ladder', () => {
     const text = quickAnswerLines(homeFaq()).join('\n')
     expect(text).toContain('(/discover/events)')
-    expect(text).not.toContain('The ladder:')
+    expect(text).not.toContain('The plans:')
     expect(text).not.toContain('—')
   })
 })

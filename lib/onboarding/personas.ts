@@ -83,7 +83,8 @@ const VISITOR: Persona = {
 // The third reel beat promised a global marketplace reaching seekers far past your zip code,
 // until 2026-09-09. It was off-model (the nouns are Space, Circle, Event, Practice) and it was
 // also untrue: the marketplace is becoming one LOCAL umbrella, not a worldwide listing service.
-// It now promises the thing that is actually on offer, which is a free Space in your own town.
+// It now promises the thing that is actually on offer, which is your own Space in your own town. LIVE-2904:
+// no "free Space" or "host free" here; donations and tips come with Crew, and a free Space is not a plan.
 const PRACTITIONER: Persona = {
   id: 'practitioner',
   label: 'Practitioner',
@@ -92,7 +93,7 @@ const PRACTITIONER: Persona = {
   emoji: '🛠️',
   marketingTag: 'persona_practitioner',
   reel: [
-    { kind: 'render', render: 'feed', title: 'Get paid for your craft', line: 'Host free, with donations and tips from day one. When you start charging, Business sells tickets, paid bookings, and the Journeys you teach.' },
+    { kind: 'render', render: 'feed', title: 'Get paid for your craft', line: 'Open your Space, and donations and tips come with Crew. When you start charging, Business sells tickets, paid bookings, and the Journeys you teach.' },
     { kind: 'render', render: 'circles', title: 'Build a following', line: 'Turn one-off attendees into a circle that comes back: your people, your craft, your cadence.' },
     { kind: 'render', render: 'events', title: 'Put it on the calendar', line: 'Open a Space, list your Events and offerings, and let the people already looking in your town find you.' },
   ],
@@ -101,7 +102,7 @@ const PRACTITIONER: Persona = {
     shows: [
       'Sell tickets, bookings and Journeys',
       'Grow a following that comes back',
-      'Open a Space and host for free',
+      'Open your own Space',
     ],
     learnMoreHref: '/for/coaches-and-healers',
     learnMoreLabel: 'See how a Space works',
@@ -121,14 +122,14 @@ const PARTNER: Persona = {
   marketingTag: 'persona_partner',
   reel: [
     { kind: 'render', render: 'feed', title: 'Bring the community in', line: 'Host a gathering, a workshop or a regular meetup in your space, and the people nearby can find it.' },
-    { kind: 'render', render: 'circles', title: 'Open a free Space', line: 'Put your place, your Events and your offerings on one page. Hosting is free.' },
+    { kind: 'render', render: 'circles', title: 'Open your Space', line: 'Put your place, your Events and your offerings on one page. Donations and tips come with Crew.' },
     { kind: 'render', render: 'events', title: 'Show up on the map', line: 'Get discovered by everyone nearby looking for somewhere real to go tonight.' },
   ],
   track: {
     headline: 'Make your place the place.',
     shows: [
       'Host gatherings people nearby can find',
-      'A free Space for your place',
+      'Your own Space for your place',
       'Discovery by everyone gathering nearby',
     ],
     // Was /the-lab (merged into /vision, 2026-10-14). A local spot learns how a Space works; the Lab

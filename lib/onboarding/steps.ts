@@ -91,7 +91,7 @@ export const DEFAULT_ONBOARDING_STEPS: Record<OnboardingStepKey, Omit<Onboarding
     key: 'host',
     label: 'Host something',
     headline: 'Host something of your own',
-    blurb: 'Start a Circle, put an Event on the calendar, or open a Space for your business. Hosting is free, and it is how this place grows.',
+    blurb: 'Start a Circle, put an Event on the calendar, or open a Space for your business. Starting a Circle is free, a Space runs on Crew, and hosting is how this place grows.',
     href: '/circles/new',
     cta: 'Start hosting',
   },
