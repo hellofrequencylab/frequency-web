@@ -6,18 +6,22 @@
 import type { FoundingYearPlan } from '@/lib/billing/founding-year'
 
 /** The button's own href: always the redirect route, so the ISR page never needs to know who is looking. */
-export function foundingStartHref(plan: FoundingYearPlan): string {
-  return `/pricing/founding/${plan}`
+export function foundingStartHref(plan: FoundingYearPlan, period: 'year' | 'month' = 'year'): string {
+  // Monthly is the Founding Business (LIVE-2952): the same door, opening the plan page on Monthly.
+  return period === 'month' ? `/pricing/founding/${plan}?period=month` : `/pricing/founding/${plan}`
 }
 
 /** Resolve the destination for one person. */
 export function resolveFoundingStart(
   plan: FoundingYearPlan,
   viewer: { signedIn: boolean; spaceSlugs: readonly string[] },
+  period: 'year' | 'month' = 'year',
 ): string {
   const slugs = viewer.signedIn ? viewer.spaceSlugs : []
   if (slugs.length === 0) return `/spaces/new?plan=${plan}`
   if (slugs.length > 1) return '/spaces/operating'
   // The plan page opens on the plan named, on Yearly, where the Founding price is (LIVE-2754).
-  return `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=year`
+  return period === 'month'
+    ? `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=month`
+    : `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=year`
 }

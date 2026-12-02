@@ -59,6 +59,8 @@ import {
   personalCapRemaining,
   personalEmailBody,
   outreachFromAddress,
+  personalEmailGate,
+  founderFromLine,
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
@@ -69,6 +71,7 @@ import { log, briefError } from '@/lib/log'
 import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
+import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 
 /** How long a held enrollment (its Space is suspended or archived) waits before the runner looks at it
  *  again. Short enough that a reactivated Space resumes within the hour; long enough that a suspended
@@ -607,8 +610,23 @@ async function sendPersonalStep(
   if (!space) return { kind: 'stop', reason: 'space_missing' }
   // A suspended or archived Space holds (LIVE-727), it never stops.
   if (spaceEmailHold(space.status)) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
-  if (!spaceFunctionAvailable(space, 'email') || !(await isSpaceEmailEnabled(spaceId))) {
-    return { kind: 'stop', reason: 'email_off' }
+  // FOUNDER LANE (owner ruling 2026-12-02 23:25Z: "these emails are supposed to be coming from Frequency as
+  // Daniel Tyack, not emails from the @frequency profile"). Personal steps of the root Frequency Space are a
+  // platform send from Daniel, so that Space's own email plan and switch do not gate them. Everything else
+  // (window, cap, consent, suppression, mute, member switch, stop rules, the way out) still applies.
+  const founderLane = space.slug === CREATOR_CALL_SPACE_SLUG
+  // LIVE-2991: the plan lacking email stops; the Space's email switch being off HOLDS, so turning it on
+  // later resumes everyone where they were instead of having stopped them all on the first pass.
+  const emailGate = founderLane
+    ? 'send'
+    : personalEmailGate({
+        functionAvailable: spaceFunctionAvailable(space, 'email'),
+        switchOn: await isSpaceEmailEnabled(spaceId),
+      })
+  if (emailGate === 'stop') return { kind: 'stop', reason: 'email_off' }
+  if (emailGate === 'hold') {
+    log.warn('cron.space_drips.personal_held_email_switch_off', { id: row.id, spaceId })
+    return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
   }
   // The Frequency Space has no owner, so its outreach is sent as the walkthrough's first rep (Daniel).
   let ownerProfileId = space.ownerProfileId ?? null
@@ -636,8 +654,11 @@ async function sendPersonalStep(
 
   // From = the person (sequence.from_name, else the Space name) on the separate outreach address. Replies
   // still come back through the signed per-thread Reply-To the conversation path adds.
-  const fromName = formatDisplayName(seq.fromName ?? space.brandName ?? space.name)
-  const from = fromName ? `${fromName} <${outreachAddress}>` : outreachAddress
+  // The founder lane is always Daniel by name, never the Space's brand.
+  const fromName = formatDisplayName(founderLane ? (seq.fromName ?? FOUNDER_FROM_NAME) : (seq.fromName ?? space.brandName ?? space.name))
+  const from = founderLane
+    ? (founderFromLine(outreachAddress, seq.fromName ?? FOUNDER_FROM_NAME) ?? outreachAddress)
+    : fromName ? `${fromName} <${outreachAddress}>` : outreachAddress
 
   const ctx = row.context && typeof row.context === 'object' ? row.context : {}
   let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null

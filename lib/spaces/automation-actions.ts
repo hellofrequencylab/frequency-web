@@ -24,6 +24,8 @@ import {
   dealEnrollQueue as dealEnrollQueueImpl,
   enrollDealsInSequence as enrollDealsInSequenceImpl,
   dealLineWithVera as dealLineWithVeraImpl,
+  sendSequenceStepTest as sendSequenceStepTestImpl,
+  loadFounderSequences as loadFounderSequencesImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { type ActionResult } from '@/lib/action-result'
@@ -130,6 +132,23 @@ export async function updateSequenceStep(
   input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
 ): Promise<ActionResult> {
   const res = await updateSequenceStepImpl(spaceId, stepId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Send one personal step to the editor's own email, as a test (LIVE-2938). Gated on canEditProfile (see the
+ *  implementation). Changes nothing, so nothing to revalidate. */
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
+  return sendSequenceStepTestImpl(spaceId, stepId)
+}
+
+/** Load Daniel's founder sequences into the Frequency Space, paused (LIVE-2938). Gated on
+ *  canEditProfile (see the implementation). */
+export async function loadFounderSequences(spaceId: string, slug: string): Promise<ActionResult<{ added: number }>> {
+  const res = await loadFounderSequencesImpl(spaceId)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

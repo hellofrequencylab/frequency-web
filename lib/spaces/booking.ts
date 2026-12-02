@@ -2341,6 +2341,14 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
   } catch {
     /* fail-soft */
   }
+  // LIVE-2938: a walkthrough hold that is still unconfirmed about 2 hours later gets one nudge from Daniel.
+  // Queued only with WALKTHROUGH_FOLLOWUPS_ENABLED on; the job re-reads the hold and skips a confirmed one.
+  try {
+    const { scheduleWalkthroughNudge } = await import('@/lib/crm/walkthrough-followups')
+    await scheduleWalkthroughNudge({ bookingId: placed.bookingId, serviceTypeId })
+  } catch {
+    /* fail-soft */
+  }
   return ok()
 }
 
@@ -3089,6 +3097,14 @@ export async function markBookingNoShow(bookingId: string): Promise<ActionResult
     metadata: { kind: 'booking_no_show', bookingId, startsAt: row.starts_at },
     scope: { kind: 'booking', id: bookingId },
   })
+  // LIVE-2938: a missed walkthrough gets a same-day note with the link to pick another time (switch-gated).
+  if (row.service_type_id) {
+    const { CREATOR_CALL_SERVICE_ID } = await import('@/lib/events/creator-call')
+    if (row.service_type_id === CREATOR_CALL_SERVICE_ID) {
+      const { scheduleWalkthroughMissed } = await import('@/lib/crm/walkthrough-followups')
+      await scheduleWalkthroughMissed(bookingId)
+    }
+  }
   return ok()
 }
 

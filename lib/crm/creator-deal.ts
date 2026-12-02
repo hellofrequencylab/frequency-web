@@ -135,6 +135,9 @@ export async function onCreatorCallHeld(input: {
     if (input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return out
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
+    // LIVE-2938: picking a time is a yes, so the founder outreach drip stops now, not only once they confirm
+    // (a "grab any 10 minutes" follow-up to someone who just picked a time reads as a robot).
+    await stopDripEnrollments({ spaceId, email: input.email, reason: 'booked' })
     const captured = await captureLead({
       spaceId,
       door: 'website_booking',
@@ -332,6 +335,12 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
         created_by: by,
       },
     ])
+    // LIVE-2938: a no-show gets a same-day note from Daniel with the link to pick another time (switch-gated,
+    // once per booking).
+    if (outcome === 'no_show') {
+      const { scheduleWalkthroughMissedForContact } = await import('@/lib/crm/walkthrough-followups')
+      await scheduleWalkthroughMissedForContact((deal.contact_id as string) ?? null)
+    }
     return true
   } catch {
     return false

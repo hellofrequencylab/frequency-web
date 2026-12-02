@@ -24,6 +24,7 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
+import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { OWN_AUDIENCE_BPS } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
@@ -104,6 +105,8 @@ function foundingPoints(plan: 'business' | 'collective'): string[] {
   const price = dollarsFromCents(FOUNDING_PRICE[plan])
   const renew = dollarsFromCents(FOUNDING_YEAR.renewalCents[plan])
   return [
+    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then $49 locked.
+    ...(plan === 'business' ? [foundingMonthNote()] : []),
     `Founding Year: ${price} for ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}, then ${renew} a year. No finder's fee all year.`,
     // Owner ruling 2026-12-01: a Founding Year paid by December 31 includes the course. Drops off by itself after.
     ...(bocBonusLive() ? [`Pay by December 31 and The Business of Community (${BOC_PRICE}) is included.`] : []),
@@ -119,7 +122,8 @@ function FoundingLine({ seatsLeft }: FoundingSectionView) {
   return (
     <p className="pb-note" id="founding">
       {`Founding Year: pay for your first year by the end of ${FOUNDING_CLOSES_LABEL} and you hold a Founder seat. ${seats} The beta stays free until your paid year starts. `}
-      Questions first? <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
+      Founding Business includes a 15-minute call where we build your Space with you. Questions first?{' '}
+      <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
     </p>
   )
 }
@@ -219,7 +223,8 @@ function frontView(o: Offering, hue: string, founding: boolean): PlanCardView {
     yearly: claim ? `${dollarsFromCents(FOUNDING_PRICE[plan])}/yr` : o.yearly,
     anchor: o.listAnchor,
     points: frontPoints(o, founding),
-    cta: o.cta,
+    // While it sells, monthly Business is the Founding Business and its button claims a seat too (LIVE-2952).
+    cta: claim && plan === 'business' ? { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') } : o.cta,
     ctaYear: claim ? { label: `Claim a ${o.label} seat`, href: CLAIM_HREF[plan] } : undefined,
     featured: o.featured,
     hue,

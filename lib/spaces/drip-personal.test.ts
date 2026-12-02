@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  personalEmailGate,
+  founderFromLine,
   PERSONAL_DAILY_CAP_DEFAULT,
   inPersonalSendWindow,
   nextPersonalSendAt,
@@ -119,5 +121,27 @@ describe('mode, From name and body', () => {
     expect(personalOptOutLine(url)).toContain('reply "no thanks" or unsubscribe here')
     expect(personalOptOutLine(url)).toContain(url)
     expect(personalOptOutLine(url)).not.toMatch(/UNSUBSCRIBE|spam/)
+  })
+})
+
+describe('personalEmailGate (LIVE-2991)', () => {
+  it('holds when the Space email switch is off, so nobody is stopped for good', () => {
+    expect(personalEmailGate({ functionAvailable: true, switchOn: false })).toBe('hold')
+  })
+  it('stops when the plan has no email at all', () => {
+    expect(personalEmailGate({ functionAvailable: false, switchOn: true })).toBe('stop')
+  })
+  it('sends when both are on', () => {
+    expect(personalEmailGate({ functionAvailable: true, switchOn: true })).toBe('send')
+  })
+})
+
+describe('founderFromLine (LIVE-2992)', () => {
+  it('sends founder outreach as Daniel Tyack on the outreach address', () => {
+    expect(founderFromLine('hi.frequencylocal.com')).toBe('Daniel Tyack <hello@hi.frequencylocal.com>')
+  })
+  it('is null when the outreach domain is unset, so callers hold', () => {
+    expect(founderFromLine('')).toBeNull()
+    expect(founderFromLine(undefined)).toBeNull()
   })
 })

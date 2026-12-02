@@ -9,11 +9,13 @@ const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const bad = []
 
 const t = read('lib/crm/deal-email-templates.ts')
-for (const id of ['found_event', 'local_group', 'flowweb', 'business_card', 'follow_up']) {
+for (const id of ['found_event', 'come_host', 'venue', 'business_card', 'follow_up']) {
   if (!new RegExp(`id: '${id}'`).test(t)) bad.push(`no ${id} outreach template`)
 }
-if (!/OUTREACH_BETA_NAME = 'Creator Beta'/.test(t)) bad.push('templates do not name the Creator Beta')
-if ((t.match(/10 minutes|10-minute/g) ?? []).length < 5) bad.push('not every template asks for 10 minutes')
+// LIVE-2980 (owner 2026-12-02: "hey neighbor, come check out the beta"): ids follow the kind of lead, first notes
+// say "the beta" and ask no call; only the follow-up offers 10 minutes. Vera's call goes through the checks.
+if (!/OUTREACH_BETA_NAME = 'beta'/.test(t) || (t.match(/come check it out/g) ?? []).length < 4) bad.push('first notes do not invite them to the beta')
+if (!/10 minutes|10-minute/.test(t)) bad.push('the follow-up offers no 10-minute look')
 if (/[—–]/.test(t.replace(/^\s*\/\/.*$/gm, ''))) bad.push('a template carries an em dash')
 
 const dir = 'app/(main)/spaces/[slug]/settings/calendar/'
@@ -22,7 +24,7 @@ if (!/Start from/.test(composer) || !/startDealEmailFromTemplate\(/.test(compose
 if (!/disabled=\{busy \|\| unfilled/.test(composer)) bad.push('Send is not held while the personal line is a marker')
 
 const actions = read(dir + 'deal-email-actions.ts')
-if (!/template: f\?\.filled/.test(actions)) bad.push('Vera is not handed the outreach template')
+if (!/template: f \? \{ \.\.\.f\.filled/.test(actions)) bad.push('Vera is not handed the outreach template')
 if (!/hasUnfilledTemplate\(subject\)/.test(actions)) bad.push('the server sends an email that still has the template marker')
 
 if (!/Base template \(personalise it/.test(read('lib/ai/deal-email-core.ts'))) bad.push('the Vera prompt has no base template')
