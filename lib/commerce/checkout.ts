@@ -111,6 +111,9 @@ export interface CommerceCheckoutResult {
    */
   sessionId?: string
   error?: string
+  /** True when the session collects a shipping address (a physical line). The on-page form then
+   *  shows Stripe's address field above the card (SCAN-1461), so the buyer never leaves the page. */
+  collectShipping?: boolean
   /** The pending order's id (Phase 4: lets a service booking link its hold to the order it will settle). */
   orderId?: string
 }
@@ -540,20 +543,14 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   const receiptEmail = guestEmail ?? (buyerProfileId ? await receiptEmailFor(buyerProfileId) : null)
   const gaMeta = await checkoutGaMetadata()
 
-  // LIVE-346: a physical cart needs a carrier address. Nothing on the buy path collects one
-  // in-app (startCheckoutAction never passes `shipping`), so Stripe is the validator. The
-  // shared on-page form has no Address Element, so a physical cart uses hosted Checkout —
-  // the only surface that can take the address today. Digital / Journey / booking stay on-page.
+  // LIVE-346: a physical cart needs a carrier address, and Stripe is the validator
+  // (`shipping_address_collection` below). ONE-PAGE CHECKOUT (SCAN-1461, owner 2026-12-01: "We do
+  // not want people going to a Stripe page to pay for products"): the on-page form now draws Stripe's
+  // Shipping Address Element for a physical cart and lists every line (the Card processing line
+  // included) above the Pay button, so neither reason to send the buyer to the hosted page is left.
+  // Hosted stays only as the fallback a caller asks for after the on-page form fails.
   const needsShipping = cartNeedsShipping(products.map((p) => p.product_kind))
-  // A cart carrying the Card processing line also opens hosted: the line has to be seen before
-  // paying, and only the hosted page lists line items (lib/billing/guest-card-fee.ts).
-  const ui: CheckoutUi = needsShipping || guestFee > 0 ? 'hosted' : requestedUi
-  if (needsShipping && requestedUi === 'elements') {
-    console.error(
-      '[commerce] physical goods need a Stripe-validated shipping address; using hosted checkout',
-      { orderId },
-    )
-  }
+  const ui: CheckoutUi = requestedUi
 
   let session: Stripe.Checkout.Session
   try {
@@ -676,7 +673,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     return { error: CHECKOUT_START_FAILED }
   }
 
-  return { ...handed, orderId }
+  return { ...handed, orderId, ...(needsShipping && handed.clientSecret ? { collectShipping: true } : {}) }
 }
 
 /** Mark a never-paid pending order 'failed' so nothing dangles (L6-03). Guarded on status='pending' so it

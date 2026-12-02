@@ -24,6 +24,7 @@ import { reconcileSplitReversals } from '@/lib/commerce/split-refund'
 import { huntsRepairPass } from '@/lib/hunts/commerce-webhook'
 import { huntsSponsorPass } from '@/lib/hunts/sponsor-settlement'
 import { reconcilePendingSales } from '@/lib/billing/sales-reconcile'
+import { reconcilePartnerSplits } from '@/lib/billing/partner-split'
 import { log, briefError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -50,9 +51,15 @@ async function handler(req: NextRequest) {
     // LIVE-2564: a sale paid in Stripe but still pending here (a lost webhook and a closed tab) is
     // settled on this pass. It never throws, and a repair is logged as a warning by the pass itself.
     const sales = await reconcilePendingSales({ limit: 25, exhausted: budget.exhausted })
+    // LIVE-2667: every tagged 50/50 payment is settled again, so a partner whose payout account was not
+    // ready is paid on the first pass after it is, and a missed refund or dispute moves each half back.
+    const partnerSplit = await reconcilePartnerSplits({ limit: 100 }).catch((err) => {
+      log.error('cron.reconcile_transfers.partner_split_failed', { error: briefError(err) })
+      return null
+    })
     const summary = budget.summary(result.orders + reversals.orders, result.remainingOrders + reversals.remainingOrders)
-    log.info('cron.reconcile_transfers', { ...result, reversals, sales, ...summary })
-    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, budget: summary })
+    log.info('cron.reconcile_transfers', { ...result, reversals, sales, partnerSplit, ...summary })
+    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, partnerSplit, budget: summary })
   } catch (err) {
     log.error('cron.reconcile_transfers.failed', { error: briefError(err) })
     return NextResponse.json({ error: 'transfer reconcile failed' }, { status: 500 })

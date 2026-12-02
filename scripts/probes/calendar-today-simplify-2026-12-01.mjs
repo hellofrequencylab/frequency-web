@@ -56,6 +56,40 @@ const PROBES = {
     if (/A shared Plan/.test(code('lib/work/needs-you-core.ts'))) f.push('Today still says "A shared Plan"')
     return f
   },
+  // One count of what is waiting: the line above the calendar is Today's own summary, and the calendar
+  // has no counting rule of its own left.
+  'SCAN-1453': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (/needsYouSummary|from '@\/lib\/calendar\/planner\/needs-you'/.test(suite)) f.push('the calendar still counts what is waiting by its own rule')
+    if (/export function needsYouSummary/.test(code('lib/calendar/planner/needs-you.ts'))) f.push('the calendar keeps a second summary of what is waiting')
+    const line = code('components/calendar-suite/calendar-today-line.tsx')
+    if (!/loadNeedsYou\(\{ viewerId, scope: \{ space \}, who: 'mine' \}\)/.test(line)) f.push('the line above the calendar does not read Today')
+    for (const page of ['app/(main)/spaces/[slug]/settings/calendar/page.tsx', 'app/(main)/spaces/[slug]/(profile)/calendar/page.tsx']) {
+      if (!/<CalendarTodayLine\b/.test(code(page))) f.push(`${page} does not show Today's count above the calendar`)
+    }
+    return f
+  },
+  // The calendar reads four kinds (Event, Pencil, Busy, To-do) and shows four tiles; a date does not
+  // set a stage.
+  'SCAN-1454': () => {
+    const f = []
+    const model = code('lib/calendar/planner/suite-model.ts')
+    const tiles = [...model.matchAll(/\{ key: '(\w+)', label: '([^']+)'/g)].map((m) => m[2])
+    if (tiles.join(',') !== 'Events,Pencils,Busy,To-dos') f.push(`the Show tiles are ${tiles.join(', ') || 'missing'}, not Events, Pencils, Busy, To-dos`)
+    const kinds = code('lib/calendar/planner/kinds.ts')
+    if (/word: '(Private|Unavailable)'/.test(kinds)) f.push('the calendar still words a date Private or Unavailable')
+    if (!/export function calendarLook\(/.test(kinds)) f.push('planning and production dates keep looks of their own on the calendar')
+    for (const file of ['lib/calendar/planner/chip.ts', 'components/calendar-suite/suite-chip.tsx', 'components/calendar-suite/suite-agenda.tsx']) {
+      if (!/calendarLook\(/.test(code(file))) f.push(`${file} does not draw the four calendar kinds`)
+    }
+    const quick = code('components/calendar-suite/suite-quick.tsx')
+    if (/label: '(Private|Unavailable)'/.test(quick) || !/label: 'Busy'/.test(quick)) f.push('quick add does not offer Pencil, Busy and To-do')
+    const details = code('components/calendar-suite/suite-details.tsx')
+    if (/edit\(\{ stage: next \}\)/.test(details)) f.push('a date still sets its own stage')
+    if (/SharedRollup/.test(code('components/calendar-suite/suite-rail.tsx'))) f.push('the rail still lists a Shared with Spaces roll-up')
+    return f
+  },
 }
 
 const id = process.argv[2]

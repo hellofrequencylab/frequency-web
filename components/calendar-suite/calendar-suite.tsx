@@ -1,7 +1,7 @@
 'use client'
 
 import { HOME_TZ } from '@/lib/time/home-zone'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { moveSpaceTodo } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
 import { deleteCalendarEntry, saveCalendarEntry, saveCalendarEntryOccurrence } from '@/app/(main)/spaces/[slug]/settings/calendar/entry-actions'
 import { archiveSpacePlan, ensurePrivateCalendarFeed, transitionPlanStage } from '@/app/(main)/spaces/[slug]/settings/calendar/plan-actions'
@@ -14,7 +14,6 @@ import type { AdaptedCalendar } from '@/lib/calendar/planner/adapters'
 import { parseCommand } from '@/lib/calendar/planner/command-parse'
 import { findClashes } from '@/lib/calendar/planner/clash'
 import { addDays } from '@/lib/calendar/planner/days'
-import { needsYou, needsYouSummary } from '@/lib/calendar/planner/needs-you'
 import { shiftMonth } from '@/lib/calendar/planner/month'
 import { nowMinutes } from '@/lib/calendar/planner/now'
 import {
@@ -32,7 +31,6 @@ import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
 import { SuiteHeader, SuiteTitle, titleMeta } from './suite-header'
 import { SuiteMonth, type MonthScrollRequest } from './suite-month'
-import { SuiteNeedsYou } from './suite-needs-you'
 import { SuiteRail } from './suite-rail'
 import type { CommandRow } from '@/lib/calendar/planner/command-results'
 import { SuiteCommand } from './suite-command'
@@ -124,6 +122,9 @@ export interface CalendarSuiteProps {
   create?: SuiteCreateActions
   /** The writes the Details panel makes. Absent means the calendar's own server actions. */
   detailsActions?: DetailsActions
+  /** The "Waiting on you" line: Today's own summary, handed in by the page (calendar-today-line.tsx).
+   *  The calendar counts nothing itself, so its number and Today's can never disagree. */
+  needs?: ReactNode
 }
 
 type Sheet = 'pencil' | 'command' | 'settings' | 'vera' | null
@@ -236,14 +237,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       pickedSel.kind === 'item' ? ctx.itemById.has(pickedSel.id) : pickedSel.kind === 'todo' ? ctx.taskById.has(pickedSel.id) : ctx.planById.has(pickedSel.id)
     return there ? pickedSel : null
   }, [pickedSel, ctx])
-  const needs = useMemo(
-    () =>
-      needsYouSummary(
-        needsYou({ items: data.items, tasks: data.tasks, plans: data.plans }, todayKey, spaceId, data.spaceNames),
-        data.tasks.filter((t) => !t.done && !t.due).length,
-      ),
-    [data, todayKey, spaceId],
-  )
   const monthCounts = useMemo(() => countByMonth({ items: data.items, tasks: data.tasks, plans: data.plans }), [data])
 
   const chooseView = useCallback(
@@ -457,7 +450,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
         if (view === 'month') goToMonth(ym)
         else setCursor(ym === todayYm ? todayKey : `${ym}-01`)
       }}
-      needs={<SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />}
+      needs={props.needs ?? null}
     />
   )
 

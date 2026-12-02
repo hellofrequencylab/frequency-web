@@ -36,6 +36,9 @@
 //  - charge.dispute.created (LIVE-2552) — a bank opened a chargeback on any sale (ticket, donation,
 //    order). Staff get a bell that opens the payment in the staff finder; the seller gets a bell
 //    and an email. Nothing is written to the sale. Platform account; subscribe to it there.
+//  - LIVE-2667 partner split: through Dec 31 a paid Space plan invoice (invoice.paid) or a Business of
+//    Community Payment Link session splits 50/50 by transfer to the two partners' payout accounts, and
+//    a refund or dispute on one moves each half back (lib/billing/partner-split.ts).
 // Unhandled events are acked 200 so Stripe stops retrying.
 //
 // Configure the Stripe destinations to point at this ONE URL
@@ -91,6 +94,7 @@ import {
   abandonCommerceOrderFromSession,
 } from '@/lib/commerce/checkout'
 import { recordTransferCreated, recordTransferReversed } from '@/lib/commerce/transfers'
+import { partnerSplitFromInvoice, partnerSplitFromSession, partnerSplitAfterChargeChange } from '@/lib/billing/partner-split'
 import { recordDomainPurchaseFromSession, abandonDomainPurchaseFromSession } from '@/lib/sites/domain-purchase'
 import { track } from '@/lib/analytics/track'
 import { purchaseConversionFromSession, trialStartFromSession } from '@/lib/analytics/purchase'
@@ -225,6 +229,9 @@ export async function POST(req: Request) {
     await recordDomainPurchaseFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
     await recordFoundingYearFromSession(s)
+    // LIVE-2667: a Business of Community payment (its Payment Link carries partner_split=1) splits 50/50
+    // between the partners through Dec 31. It no-ops on every other session.
+    await partnerSplitFromSession(s)
     // SCAN-1387: a paid Frequency sale (Crew, a Space plan, a Founding Year) wins the payer's open
     // deal on the Frequency pipeline. It no-ops on a Space's own sales, on an unpaid session and on a
     // redelivery, and it never throws into settlement.
@@ -447,6 +454,9 @@ export async function POST(req: Request) {
         // ADR-1978: a Space membership's finder's fee is charged on its first payment only. Last, and
         // it may throw, so a failed update is redelivered rather than left to charge every renewal.
         await endMembershipFindersFee(event.data.object as Stripe.Invoice)
+        // LIVE-2667: through Dec 31, a paid Space plan invoice splits 50/50 between the two partners'
+        // payout accounts. It throws only when the payment could not be tagged, so Stripe redelivers.
+        await partnerSplitFromInvoice(event.data.object as Stripe.Invoice)
         break
       }
 
@@ -466,6 +476,8 @@ export async function POST(req: Request) {
         await recordTipRefundFromCharge(charge)
         await recordSpaceDonationRefundFromCharge(charge)
         await huntsAfterDonationRefund(charge)
+        // LIVE-2667: a refunded split payment takes each partner's half back pro rata. Never throws.
+        await partnerSplitAfterChargeChange(charge.payment_intent)
         break
       }
 
@@ -473,6 +485,8 @@ export async function POST(req: Request) {
         // A bank opened a chargeback (LIVE-2552). Staff and the seller are told now, while there is
         // still time to answer; the money outcome is recorded when the dispute closes (below).
         await notifyChargeDisputeOpened(event.data.object as Stripe.Dispute)
+        // LIVE-2667: the bank took the money now, so each partner's half of a split payment comes back now.
+        await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         break
 
       case 'charge.dispute.closed':
@@ -482,6 +496,8 @@ export async function POST(req: Request) {
         await recordCommerceDisputeClosed(event.data.object as Stripe.Dispute)
         await huntsAfterDisputeClosed(event.data.object as Stripe.Dispute)
         await huntsAfterOrderDispute(event.data.object as Stripe.Dispute)
+        // LIVE-2667: a WON dispute reinstates the money, and each partner's half goes back out.
+        await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         break
 
       case 'transfer.created':

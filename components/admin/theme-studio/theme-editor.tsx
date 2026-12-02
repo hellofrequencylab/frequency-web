@@ -208,8 +208,7 @@ export function ThemeEditor({ initial, mode }: { initial: ThemeRow | null; mode:
                   aria-describedby="theme-slug-hint"
                 />
                 <p id="theme-slug-hint" className={fieldHint}>
-                  Lowercase letters, numbers, and hyphens. Built-in slugs <code>default</code> and{' '}
-                  <code>midnight</code> already exist in code.
+                  Lowercase letters, numbers, and hyphens. The built-in slugs are taken; a clash is flagged below.
                 </p>
                 {slugCollision && (
                   <p className="mt-1 text-meta font-medium text-warning">

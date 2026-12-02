@@ -171,7 +171,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'channels', href: '/admin/channels', label: 'Channels', desc: 'Topical and event channels.', icon: 'Radio', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Channels', worldOrder: 4,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
-  { id: 'members', href: '/admin/members', label: 'Member Roster', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
+  { id: 'members', href: '/admin/members', label: 'Members', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
     world: 'community', worldLabel: 'Members', worldOrder: 5,
     adminNav: { section: 'community', heading: 'People' } },
   { id: 'connections', href: '/admin/connections', label: 'Connection Settings', desc: 'Connection and friend request settings.', icon: 'Users', min: 'admin',
@@ -236,7 +236,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'content-training', href: '/admin/content/training', label: 'Role training', desc: 'The advancement curriculum each promotion teaches.', icon: 'GraduationCap', min: 'host', staffDomain: 'community',
     world: 'content', worldLabel: 'Training', worldOrder: 4,
     adminNav: { section: 'programs', heading: 'Content' } },
-  { id: 'content-tips', href: '/admin/content/tips', label: 'Creator tips', desc: 'Tips and prompts for content creators.', icon: 'Lightbulb', min: 'janitor',
+  { id: 'content-tips', href: '/admin/content/tips', label: "Vera's tips", desc: "The tips Vera drafts for members: review, approve, and see what went out.", icon: 'Lightbulb', min: 'janitor',
     world: 'content', worldLabel: 'Tips', worldOrder: 5,
     adminNav: { section: 'programs', heading: 'Content' } },
   { id: 'gamification', href: '/admin/gamification', label: 'Gamification & rewards', desc: 'Achievements, seasons, rewards.', icon: 'Trophy', min: 'host', staffDomain: 'community',
@@ -542,7 +542,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
       { heading: 'Spaces & groups', leaves: [{ leaf: 'circles' }, { leaf: 'circle-templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
-      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }, { leaf: 'connections' }] },
+      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }, { leaf: 'support' }] },
     ],
@@ -552,14 +552,14 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     groups: [
       { heading: 'Library', leaves: [{ leaf: 'content-practices' }, { leaf: 'content-practices-health' }, { leaf: 'content-journeys' }, { leaf: 'content-challenges' }, { leaf: 'content-seasons' }, { leaf: 'content-tips', label: 'Tips' }, { leaf: 'content-training', label: 'Training' }] },
       { heading: 'Rewards', leaves: [{ leaf: 'crew-tasks' }, { leaf: 'gamification', label: 'Gamification' }, { leaf: 'store' }] },
-      { heading: 'Assets', leaves: [{ leaf: 'library' }, { leaf: 'elements' }] },
+      { heading: 'Assets', leaves: [{ leaf: 'library' }] },
     ],
   },
   {
     href: '/admin/growth', label: 'Growth', min: 'host', staffDomain: 'marketing',
     groups: [
       { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr' }, { leaf: 'qr-stats' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
-      { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }, { leaf: 'onboarding-controls', label: 'Onboarding' }] },
+      { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
       { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }, { leaf: 'marketing-control-panel' }, { leaf: 'marketing-automations' }, { leaf: 'marketing-nurture' }] },
     ],
   },
@@ -578,7 +578,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
-      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-ai-controls' }, { leaf: 'vera-studio' }] },
+      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-studio' }] },
       { heading: 'Intelligence', leaves: [{ leaf: 'insights' }, { leaf: 'marketing-market-read' }, { leaf: 'marketing-agent' }] },
     ],
   },
@@ -586,10 +586,16 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
-      { heading: 'Site', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }] },
-      { heading: 'Commerce', leaves: [{ leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
-      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'roles' }, { leaf: 'sms' }, { leaf: 'nonprofit-verifications' }] },
+      { heading: 'Commerce', leaves: [{ leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
+      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'nonprofit-verifications' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder' }, { leaf: 'listing-seeder' }, { leaf: 'event-seeder' }, { leaf: 'audit' }] },
+      // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
+      // platform switch and configuration page in ONE group. They sat in four sections (Community,
+      // Content, Growth, Vera AI) and three Platform groups, so finding a switch meant knowing which
+      // team once owned it. A group, not an eighth section: the seven sections (ADR-1745) and the
+      // section-keyed `area_permissions` stay as they are, and each link keeps its own leaf gate, so
+      // moving a link here changes where it is listed, never who can open it.
+      { heading: 'Settings', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }, { leaf: 'elements' }, { leaf: 'roles' }, { leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'sms' }, { leaf: 'connections', label: 'Connections' }, { leaf: 'onboarding-controls', label: 'Onboarding' }, { leaf: 'vera-ai-controls', label: 'AI' }] },
     ],
   },
 ]

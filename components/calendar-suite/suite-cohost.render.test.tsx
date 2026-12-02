@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import type { AdaptedCalendar, SuitePlan } from '@/lib/calendar/planner/adapters'
-import type { PlannerData } from '@/lib/calendar/planner/types'
-import { CohostBlock, SharedRollup } from './suite-cohost'
+import { CohostBlock } from './suite-cohost'
 import type { SuiteContext } from './suite-types'
 import { CohostProvider, useSuiteCohost, type CohostActions } from './use-suite-cohost'
 
@@ -81,12 +80,10 @@ function Host({ actions, canEdit = true, select }: { actions: CohostActions; can
     taskById: new Map(),
   }
   const plan = cohost.data.plans.find((p) => p.id === select)
-  const data: PlannerData = { items: cohost.data.items, tasks: [], plans: cohost.data.plans }
   return (
     <CohostProvider api={cohost.api}>
       <p data-plans>{cohost.data.plans.map((p) => p.id).join(',')}</p>
       {plan ? <CohostBlock plan={plan} ctx={ctx} /> : null}
-      <SharedRollup data={data} ctx={ctx} ym="2026-10" hidden={false} />
       {cohost.layer}
     </CohostProvider>
   )

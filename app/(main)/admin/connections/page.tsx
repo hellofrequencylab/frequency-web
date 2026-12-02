@@ -18,7 +18,7 @@ export default async function AdminConnectionsPage() {
     <AdminPage
       title="Connections"
       icon={Radar}
-      eyebrow="Studio"
+      eyebrow="Platform"
       description="Master controls for the community connection layer. Discovery, maps, and the relationship game."
     >
       <ConnectionSettingsAdmin settings={settings} />

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2666",
+  "title": "Only a project's owner, its starter or a Space admin can delete it for good, and a Client Plan links to its own Space's deal page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-actions.ts",
+    "ref": "Review of 2026-12-02 on LIVE-2665 (Delete forever) and SCAN-1388 (Client Plans). ADR-2001."
+  },
+  "detail": "FOUND 2026-12-02: deleteSpacePlan checked only the calendar editor gate, and the space_plans delete policy admits every content writer, so any Editor could delete a teammate's project for good, and with it the CRM deal. Fix: mayDeleteProject (lib/calendar/project-delete-guard.ts) admits the project owner, the person who started it, or a Space admin; anyone else is told to move it to Deferred. Also clientPlanDealLink built /admin/crm/pipeline/<id>, a staff-only page, for every Space; it now goes through dealHref, so only the root Space links to the Console and any other Space links to /spaces/<slug>/crm/deals/<id>. The three existing rows with the old link (house-of-fates 1, royaltemple 2) are corrected by a data fix after merge.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs LIVE-2666",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

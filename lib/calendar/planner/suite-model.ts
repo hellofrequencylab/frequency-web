@@ -1,9 +1,8 @@
-import { isShared } from './day-items'
 import { KINDS } from './kinds'
 import type { PlannerData, PlannerLayer } from './types'
 
 // THE CALENDAR SUITE'S OWN STATE VOCABULARY: the three view tabs, the four ways the calendar draws and
-// the key that opens each, the six Show tiles, the count each tile carries, and the remembered view.
+// the key that opens each, the four Show tiles, the count each tile carries, and the remembered view.
 // Pure. The shell reads it; nothing in here touches the DOM.
 
 /** Every way the calendar draws. Day opens by tapping a date. The Plans tab and its List, Board and
@@ -94,31 +93,26 @@ interface LayerDef {
   key: PlannerLayer
   label: string
   /** Icon id in the Frequency sprite. */
-  icon: 'event' | 'edit' | 'link' | 'shield' | 'door' | 'check'
+  icon: 'event' | 'edit' | 'door' | 'check'
 }
 
-/** The six Show tiles, in the order the rail prints them. */
+/** The four Show tiles, in the order the rail prints them (SCAN-1454). They are the four kinds the
+ *  calendar reads: an Event is public, a Pencil is not yet, Busy is time that is taken, a To-do is
+ *  work with a day. A date another Space shares sits under its own kind. */
 export const SUITE_LAYERS: readonly LayerDef[] = [
   { key: 'events', label: 'Events', icon: 'event' },
-  { key: 'works', label: 'In the works', icon: 'edit' },
-  { key: 'shared', label: 'Shared with Spaces', icon: 'link' },
-  { key: 'private', label: 'Private', icon: 'shield' },
-  { key: 'unavailable', label: 'Unavailable', icon: 'door' },
+  { key: 'works', label: 'Pencils', icon: 'edit' },
+  { key: 'busy', label: 'Busy', icon: 'door' },
   { key: 'todos', label: 'To-dos', icon: 'check' },
 ]
 
 /** What each Show tile holds in one month ('YYYY-MM'). Hidden tiles still count, so a tile that is
  *  off says how much it is hiding. */
-export function layerCounts(data: PlannerData, ym: string, ownSpaceId: string): Record<PlannerLayer, number> {
-  const out: Record<PlannerLayer, number> = { events: 0, works: 0, shared: 0, private: 0, unavailable: 0, todos: 0 }
+export function layerCounts(data: PlannerData, ym: string): Record<PlannerLayer, number> {
+  const out: Record<PlannerLayer, number> = { events: 0, works: 0, busy: 0, todos: 0 }
   for (const it of data.items) {
     if (it.date.slice(0, 7) !== ym) continue
-    if (it.from) {
-      out.shared += 1
-      continue
-    }
     out[KINDS[it.kind].layer] += 1
-    if (it.shared || isShared(data.plans.find((p) => p.id === it.plan), ownSpaceId)) out.shared += 1
   }
   for (const t of data.tasks) if (t.due && t.due.slice(0, 7) === ym) out.todos += 1
   return out

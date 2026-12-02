@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { cohostRows, hostsPlan, inviteChoices, sharedRollup, type SharedRollupRow } from '@/lib/calendar/planner/cohost'
+import { cohostRows, hostsPlan, inviteChoices } from '@/lib/calendar/planner/cohost'
 import { hostSpaceId, isInvitePending } from '@/lib/calendar/planner/day-items'
-import type { PlannerData, PlannerPlan } from '@/lib/calendar/planner/types'
+import type { PlannerPlan } from '@/lib/calendar/planner/types'
 import { useCohost } from './use-suite-cohost'
 import type { SuiteContext } from './suite-types'
 
@@ -115,47 +115,4 @@ export function CohostBlock({ plan, ctx }: { plan: PlannerPlan; ctx: SuiteContex
       ) : null}
     </div>
   )
-}
-
-const TIER_WORD: Record<SharedRollupRow['tier'], string> = {
-  partner: 'Co-hosting',
-  collaborator: 'Collaborators',
-  network: 'Network',
-}
-
-/** What the Shared with Spaces tile holds this month, by where it came from. The Network row takes the
- *  roll-up's own name (Chapters, Member Spaces) when this Space is the parent of one. */
-export function SharedRollup({
-  data,
-  ctx,
-  ym,
-  hidden,
-}: {
-  data: PlannerData
-  ctx: SuiteContext
-  ym: string
-  hidden: boolean
-}) {
-  const networkNoun = useCohost()?.networkNoun ?? null
-  const rows = sharedRollup(data.items, data.plans, ctx.spaceNames, ctx.ownSpaceId, ym)
-  if (rows.length === 0) return null
-  return (
-    <ul className="cal-plain cal-rollup" aria-label="Shared with Spaces this month" data-off={hidden || undefined}>
-      {rows.map((row) => (
-        <li key={row.tier} className="cal-rollup-row">
-          <span className="cal-rollup-t">
-            <span>{row.tier === 'network' && networkNoun ? networkNoun : TIER_WORD[row.tier]}</span>
-            <span className="cal-as">{rollupNames(row.spaces)}</span>
-          </span>
-          <span className="cal-count">{row.count}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** "Swami's Beach", "Swami's Beach and Vine", "Swami's Beach, Vine and 3 more". */
-function rollupNames(names: readonly string[]): string {
-  if (names.length <= 2) return names.join(' and ')
-  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
 }

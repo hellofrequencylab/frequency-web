@@ -58,7 +58,7 @@ const CART_CHANGED = 'Something in your cart changed since you last looked. Chec
 const SHIPPING_NOT_CHARGED = 'A seller here charges shipping, and checkout cannot add it yet. Your cart is saved for when it can.'
 
 export type CartCheckoutResult =
-  | { clientSecret: string; sessionId?: string; url?: undefined; error?: undefined }
+  | { clientSecret: string; sessionId?: string; collectShipping?: boolean; url?: undefined; error?: undefined }
   | { url: string; clientSecret?: undefined; sessionId?: undefined; error?: undefined }
   | { error: string; clientSecret?: undefined; url?: undefined; sessionId?: undefined }
 
@@ -91,7 +91,7 @@ export async function startCartCheckoutAction(opts?: { forceHosted?: boolean }):
     ui: opts?.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
   })
   if (r.error) return { error: r.error }
-  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId }
+  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping }
   if (r.url) return { url: r.url }
   return { error: 'Could not start checkout. Please try again.' }
 }

@@ -3,7 +3,7 @@ import type { CalendarEvent } from '../item'
 import type { SpacePlan } from '../plans'
 import type { PlanShareView } from '../plan-shares'
 import { adaptCalendar, type AdaptedCalendar, type SuiteItem, type SuitePlan } from './adapters'
-import { addInvited, answerInvite, cohostRows, dropInvited, hostsPlan, inviteChoices, sharedRollup } from './cohost'
+import { addInvited, answerInvite, cohostRows, dropInvited, hostsPlan, inviteChoices } from './cohost'
 import { isItemVisible } from './day-items'
 import { needsYou } from './needs-you'
 import { layerCounts } from './suite-model'
@@ -283,30 +283,18 @@ describe('the adapter, with co-hosting and the shared layer', () => {
   })
 })
 
-describe('the Shared with Spaces tile', () => {
+describe("another Space's dates on the four tiles (SCAN-1454)", () => {
   const foreign = item({ id: 'f1', from: { space: VINE, via: 'collaborator' }, shared: true })
   const chapter = item({ id: 'f2', from: { space: 'space-ch', via: 'network' }, shared: true, date: '2026-10-22' })
   const data = { items: [item({ id: 'own', plan: 'p2' }), foreign, chapter], tasks: [], plans: DATA.plans }
 
-  it('is switched by the Shared tile alone, not the Events tile', () => {
-    expect(isItemVisible({ ...data, hidden: { events: true } }, foreign, OWN)).toBe(true)
-    expect(isItemVisible({ ...data, hidden: { shared: true } }, foreign, OWN)).toBe(false)
-    expect(isItemVisible({ ...data, hidden: { shared: true } }, data.items[0], OWN)).toBe(false)
+  it('draws a shared date under the tile of its own kind', () => {
+    expect(isItemVisible({ ...data, hidden: { events: true } }, foreign)).toBe(false)
+    expect(isItemVisible({ ...data, hidden: { busy: true } }, foreign)).toBe(true)
   })
 
-  it('counts another Space\'s dates under Shared only, and an own shared Plan under both', () => {
-    const counts = layerCounts(data, '2026-10', OWN)
-    expect(counts.shared).toBe(3)
-    expect(counts.events).toBe(1)
-  })
-
-  it('rolls the month up by where each date came from', () => {
-    const rows = sharedRollup(data.items, data.plans, { ...DATA.spaceNames, 'space-ch': 'Chapter One' }, OWN, '2026-10')
-    expect(rows).toEqual([
-      { tier: 'partner', count: 1, spaces: ['Vine'] },
-      { tier: 'collaborator', count: 1, spaces: ['Vine'] },
-      { tier: 'network', count: 1, spaces: ['Chapter One'] },
-    ])
-    expect(sharedRollup(data.items, data.plans, {}, OWN, '2027-01')).toEqual([])
+  it('counts every date once, under its own kind', () => {
+    const counts = layerCounts(data, '2026-10')
+    expect(counts).toEqual({ events: 3, works: 0, busy: 0, todos: 0 })
   })
 })

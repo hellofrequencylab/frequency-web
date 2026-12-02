@@ -8239,14 +8239,7 @@
         {
           "file": "lib/work/needs-you-core.test.ts",
           "status": "modified",
-          "sha256": "75901eb75d07030694f58c064ea2a634cc4919ebc1f7839c4b9d3ad0dfd82bb6",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/work/needs-you-core.ts",
-          "status": "modified",
-          "sha256": "aacffd1bb6d8f752e96d3d8c0de216fb5ffce83d114cd77c92303bd724f281cd",
+          "sha256": "9bd3b19dbbe6b505cb1b0bfce428156ec62afad605b5dffaf1b5d1e32cfed713",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8275,6 +8268,63 @@
           "file": "supabase/tests/project_types_dates_status.test.sql",
           "status": "modified",
           "sha256": "6bcf083a39fecd52d60996e736fefcfbc3873a3d8bcb27f6b5f03593b8a0fa15",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 5773,
+      "expiresAt": "2026-12-09T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270347200000_demo_content_removed.sql",
+          "sha256": "b2a71fbb5e8ed30b7584efb79a754858b811716fffb7f6402ea0110d6ac3d6df"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-2642.json",
+          "status": "added",
+          "sha256": "3321fab0d00f3ea286f6b25121fac4368bbc18b738b74c1d7d9400eafcb3c730",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/platform-flags.test.ts",
+          "status": "modified",
+          "sha256": "6b27694755f77868dbf2e2404861f6e7a1c31106cd63322cf34cf71ff37cee37",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-2642-demo-columns-dropped.mjs",
+          "status": "added",
+          "sha256": "fbf295c0d549e02e0912fcceaa3fa8efe617fdacb4f2a74f17b6ac947a044b44",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270347200000_demo_content_removed.sql",
+          "status": "added",
+          "sha256": "b2a71fbb5e8ed30b7584efb79a754858b811716fffb7f6402ea0110d6ac3d6df",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/public_discovery_event_instants.test.sql",
+          "status": "modified",
+          "sha256": "5884963b29b32eb0e9a9362420630e1804e46300d3d7f4965f90030cd1768e8f",
           "baseMode": "100644",
           "headMode": "100644"
         }

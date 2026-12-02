@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1461",
+  "title": "Product checkout is one page: physical goods and the Card processing line pay on our form, never Stripe's page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-01 23:53Z: \"there needs to be one page checkout like events. We do not want people going to a Stripe page to pay for products.\" Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3e03c733: true. createCommerceCheckout forced ui 'hosted' for any physical line (LIVE-346, because the on-page form had no address field) and for any cart carrying the guest Card processing line (LIVE-2472, because the on-page form listed no lines). Every other product already paid on the page through CheckoutPanel, the same form event tickets use.\n\nBuilt, no migration: the commerce session keeps the caller's on-page request in both cases and still sets shipping_address_collection, so Stripe validates the address and settle reads it back onto the order exactly as before. The result carries collectShipping, which the Buy button and the cart pass through CheckoutPanel to the form, which draws Stripe's ShippingAddressElement above the card. The shared form also lists every line and the session's own total above Pay whenever a session has more than one line, and the Pay button names that total. Hosted stays only as the fallback a caller asks for after the on-page form fails.\n\nPin changed at the owner's request (MERGE RULES RELAXED, 2026-12-01): lib/commerce/checkout.test.ts 'uses hosted checkout even when elements was requested' became 'keeps the on-page form', plus a test that the hosted fallback still collects the address. Membership and donation checkouts with the Card processing line still open hosted (unchanged, not products).\n\nNot checked here: a live card on a physical product in production (owner declined real-card runs).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1461.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3e03c733 (physical or fee line forces hosted; no address field; no line list; no shipping flag). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
