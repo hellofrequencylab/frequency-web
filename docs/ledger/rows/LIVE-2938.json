@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2938",
+  "title": "Founder sequences load paused into the Frequency Space, steps send a test to the editor, and walkthrough bookers get a confirm nudge and a missed-it note",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/walkthrough-followups.ts",
+    "ref": "Owner 2026-12-02 founder outreach funnel: load the LIVE-2932 sequences into Frequency Space for review, paused; test a step before turning it on; nudge a guest who picked a walkthrough time but did not confirm; a same-day rebook note after a missed walkthrough."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. FOUNDER_SEQUENCES existed only as copy (no loader), the panel had no test send, nothing followed up an unconfirmed walkthrough hold (it lapses after 30 minutes, GUEST_HOLD_MINUTES) or a no-show, and onCreatorCallHeld did not stop the founder drip (only onCreatorCallBooked did). Built: (A) loadFounderSequences in lib/spaces/automation.ts and a Load founder sequences button shown on the Frequency Space only: all four FOUNDER_SEQUENCES (listed_event, come_host, met, venue) as personal sequences From Daniel Tyack, 30 a day, created off, steps 0/72/96/168 hours with reply_in_thread on follow-ups and the first subject on each so the step editor saves them; idempotent by name. sendSequenceStepTest sends one personal step to the signed-in editor's own email with sample merge values, From name on OUTREACH_FROM_DOMAIN, the P.S. way out and postal line, [Test] subject; works paused, enrolls nobody, refuses plainly without the outreach domain. (B) lib/crm/walkthrough-followups.ts: walkthrough_nudge (queued at a guest hold, runs 2 hours later, skips confirmed, passed or re-picked holds) and walkthrough_missed (queued by the Deal No-show button or a member booking no-show mark, same day only) outbox jobs on the existing process-queue cron, sent through the conversation path From Daniel Tyack via Frequency at the transactional consent bar, once per booking (dedupe key plus contacts.meta.walkthrough_followups). Behind WALKTHROUGH_FOLLOWUPS_ENABLED (envFlag, default off; RUNBOOKS 'Walkthrough follow-ups'). A hold now stops the founder drip too. Copy has no money words (owner ruling 2026-12-02). No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2938.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no founderSequenceSeeds, no walkthrough-followups). Passes after; vitest lib/crm/founder-outreach-copy.test.ts 12 passed."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

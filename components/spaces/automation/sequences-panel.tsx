@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Clock, Loader2, Pencil, Plus, Trash2, Layers, Play, UserRound } from 'lucide-react'
+import { Clock, Loader2, Pencil, Plus, Trash2, Layers, Play, UserRound, Send, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Select } from '@/components/ui/select'
@@ -22,7 +22,10 @@ import {
   setSpaceSequenceEnabled,
   deleteSpaceSequence,
   startSequenceForAudience,
+  sendSequenceStepTest,
+  loadFounderSequences,
 } from '@/lib/spaces/automation-actions'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { AudienceSelect, audienceLabel } from './audience-select'
 
 // SEQUENCES PANEL (R5). Create ordered drip sequences (a named series of timed email steps to a chosen
@@ -230,8 +233,39 @@ export function SequencesPanel({
     })
   }
 
+  // LIVE-2938: load Daniel's founder sequences, paused, into the Frequency Space. Safe to press twice.
+  function onLoadFounder() {
+    if (readOnly || pending) return
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      const res = await loadFounderSequences(spaceId, slug)
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      const { added } = res.data
+      setNotice(
+        added === 0
+          ? 'The founder sequences are already here.'
+          : `Added ${added} founder ${added === 1 ? 'sequence' : 'sequences'}, turned off. Read them, then switch one on.`,
+      )
+      router.refresh()
+    })
+  }
+
   return (
     <div className="space-y-4">
+      {!readOnly && slug === CREATOR_CALL_SPACE_SLUG && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-3">
+          <p className="text-body-sm text-muted">
+            Daniel&apos;s founder outreach sequences, personal and paused until you turn one on.
+          </p>
+          <Button size="sm" variant="secondary" onClick={onLoadFounder} disabled={pending}>
+            <Download className="h-4 w-4" /> Load founder sequences
+          </Button>
+        </div>
+      )}
       {sequences.length === 0 && !showForm ? (
         <EmptyState
           icon={Layers}
@@ -340,6 +374,7 @@ export function SequencesPanel({
                 pending={pending}
                 start={start}
                 setError={setError}
+                setNotice={setNotice}
               />
             </li>
           ))}
@@ -488,6 +523,7 @@ function StepList({
   pending,
   start,
   setError,
+  setNotice,
 }: {
   spaceId: string
   slug: string
@@ -496,6 +532,7 @@ function StepList({
   pending: boolean
   start: (cb: () => void) => void
   setError: (e: string | null) => void
+  setNotice: (n: string | null) => void
 }) {
   const router = useRouter()
   const [adding, setAdding] = useState(false)
@@ -557,6 +594,18 @@ function StepList({
     })
   }
 
+  // LIVE-2938: send this one step to the editor's own email, filled with sample values. Works while paused.
+  function onTestStep(stepId: string) {
+    if (readOnly || pending) return
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      const res = await sendSequenceStepTest(spaceId, stepId)
+      if (isError(res)) setError(res.error)
+      else setNotice(`Test sent to ${res.data.to}.`)
+    })
+  }
+
   function onDeleteStep(stepId: string) {
     if (readOnly || pending) return
     start(async () => {
@@ -595,6 +644,17 @@ function StepList({
                     >
                       <Pencil className="h-3.5 w-3.5" /> Edit
                     </Button>
+                    {personal && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => onTestStep(step.id)}
+                        disabled={pending}
+                        aria-label={`Send me a test of step ${i + 1}`}
+                      >
+                        <Send className="h-3.5 w-3.5" /> Send me a test
+                      </Button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onDeleteStep(step.id)}
