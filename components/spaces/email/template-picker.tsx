@@ -30,16 +30,34 @@ import { isError } from '@/lib/action-result'
 
 const UPLOAD_MAX_BYTES = 200_000
 
-/** Read an uploaded HTML email into a subject (its <title>) and plain paragraphs. Browser only. */
+const ENTITIES: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+function codePoint(n: number, raw: string): string {
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : raw
+}
+
+/** Decode the common character references in plain text. `&amp;` goes last so `&amp;lt;` stays `&lt;`. */
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#(\d+);/g, (m, n: string) => codePoint(Number(n), m))
+    .replace(/&#x([0-9a-f]+);/gi, (m, n: string) => codePoint(parseInt(n, 16), m))
+    .replace(/&(lt|gt|quot|apos|nbsp);/g, (_, k: string) => ENTITIES[k])
+    .replace(/&amp;/g, '&')
+}
+
+/**
+ * Read an uploaded HTML email into a subject (its <title>) and plain paragraphs. The file is only ever
+ * read as TEXT: tags are dropped, never parsed into a document, so nothing in it can run or load.
+ */
 function parseHtmlTemplate(html: string): ParsedTemplateFile {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  doc.querySelectorAll('script, style, head meta, head link').forEach((n) => n.remove())
-  doc.querySelectorAll('br').forEach((n) => n.replaceWith('\n'))
-  doc.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, li, tr, blockquote, table, ul, ol').forEach((n) => {
-    n.append('\n\n')
-  })
-  const title = doc.querySelector('title')?.textContent?.trim() ?? ''
-  const text = (doc.body?.textContent ?? '')
+  const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '').trim()
+  const text = decodeEntities(
+    html
+      .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|tr|blockquote|table|ul|ol)\s*>/gi, '\n\n')
+      .replace(/<[^>]*>/g, ''),
+  )
     .split('\n')
     .map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim())
     .join('\n')
