@@ -22,9 +22,9 @@ import { getLiveData } from '@/lib/page-editor/live-data'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 import { calculatorModel } from '@/components/frequency/site/pages/pricing/calculator-model'
-import { FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
+import { FRONT_PLANS, FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
-import { pricingFaq } from './pricing-faq'
+import { pricingFaqFront } from './pricing-faq'
 import { founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
 import { founderSeatsTaken } from '@/lib/billing/founder-seats'
 
@@ -67,8 +67,15 @@ async function pricingInput(): Promise<PricingGridInput> {
   }
 }
 
+/** The three plans the page opens on (owner 2026-12-02), in card order, from the same offerings the cards
+ *  read. The metadata, the price schema and the body name the same three. */
+function frontOfferings(input: PricingGridInput): Offering[] {
+  const byId = new Map([...memberOfferings(input), ...spaceOfferings(input)].map((o) => [o.id, o]))
+  return FRONT_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
+}
+
 /** The COMPACT ladder for a meta description, where length is the constraint: label + price, no beta
- *  prose, no free rung (the sentence before it already says hosting is free). Separate
+ *  prose, no free rung (the sentence before it already says joining is free). Separate
  *  from `ladderSentence` on purpose — the page has room to explain the beta anchor and a `<meta>` tag
  *  does not, and sharing one string forced the page's fuller phrasing past the SERP cut. */
 function ladderCompact(offerings: Offering[]): string {
@@ -83,7 +90,7 @@ const TITLE = 'Pricing: your own people are always free'
 
 export async function generateMetadata(): Promise<Metadata> {
   const input = await pricingInput()
-  const ladder = ladderCompact(spaceOfferings(input))
+  const ladder = ladderCompact(frontOfferings(input))
   // 🔴 THE PAYLOAD HAS TO FIT. This was 372 characters, so every derived figure sat past the ~155-160
   // character SERP cut and truncation began mid-sentence at "A paid plan buys down t…". The one thing
   // the derivation work exists to publish was the part nobody would ever read.
@@ -95,7 +102,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // here, and it is right to: a typed figure in this file is exactly the drift the derivation work
   // removed, and "0%" typed by hand is indistinguishable to the guard from "8%" typed by hand. Saying
   // it in words costs nothing and keeps the rule absolute rather than carved with an exception.
-  const description = `People join free. Hosting a Space is free. You pay when you start charging, and never on your own people. ${ladder}.`
+  const description = `Three plans. People join free, and you never pay on your own people. ${ladder}.`
   return {
     title: TITLE,
     description,
@@ -158,7 +165,7 @@ export default async function PricingPage() {
   // Leaving them below meant one Publish at /edit/pricing silently deleted every price node from the
   // highest-value answer-engine surface on the site — the exact asset this work exists to build, taken
   // out by an operator editing a paragraph and having no way to know.
-  const priceSchema = [...members, ...spaces]
+  const priceSchema = frontOfferings(input)
     .filter((o) => o.monthlyCents > 0)
     .map((o) =>
       productSchema({
@@ -200,7 +207,7 @@ export default async function PricingPage() {
     )
   }
 
-  const faq = pricingFaq(input)
+  const faq = pricingFaqFront(input)
   // THE FOUNDING YEAR, IN PUBLIC (owner 2026-12-01, beta launch audit). Shown while it sells and a Founder
   // seat is left; the seat count is read at revalidation, and an unreadable count keeps the section up
   // without a number, the same way the checkout keeps selling.

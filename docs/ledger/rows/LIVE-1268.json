@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-1268",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const s=require('fs').readFileSync('components/frequency/site/pages/pricing/frequency-pricing.tsx','utf8');const m=[];if(!/FRONT_PLANS = \\['crew'/.test(s))m.push('Crew no longer leads the front plans');if(/hue: 'var\\(--fq-x-magenta-neon\\)' }\\} \\/>/.test(s))m.push('Buying is a card again');if(m.length){console.error('LIVE-1268: '+m.join('; '));process.exit(1)}\""
+    }
+  },
+  "append": {
+    "detail": "2026-12-02: the owner's three-plan ruling (LIVE-2751) replaced the Free and Crew two-card section with one front row of Crew, Business and Collective, Crew first, and free joining as a line. The probe now checks that Crew still leads the front plans and Buying is still not a card; the old 'Do more with Crew' heading and #people-before-#spaces order were retired by that ruling."
+  },
+  "wave": "W7"
+}

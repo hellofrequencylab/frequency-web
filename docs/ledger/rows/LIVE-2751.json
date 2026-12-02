@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2751",
+  "title": "/pricing opens on three plans: Crew, Business and Collective",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-02 (project thread Simplify pricing to three tiers): 3 tiers up front, add-ons in deeper menus; decision cards Network and Non Profit off the front, Founding folded into the cards"
+  },
+  "detail": "FOUND 2026-12-02 (live /pricing read). The page asked a visitor to choose from about 16 priced cards (two Founding cards, Member and Crew, five Space plans) plus a 7-step walk-through before the comparison grid, and 17 questions.\n\nFIX. The page opens on three cards, Crew, Business (middle, recommended) and Collective, with one Monthly / Yearly switch and a Non Profit switch that swaps the verified Non Profit card in where Business stands. Joining free is one line under the cards. While the Founding Year sells, the switch opens on Yearly, the Business and Collective cards show the Founding price and claim a Founder seat through /pricing/founding/<plan>, and the seat count is one line under the cards; the separate Founding row of cards is gone. The feature grid opens on a click and compares the three plans. Network has its own section below the fold. Add-ons, the walk-through and the Collective or Network explainer stay on the page, below the questions. The page shows eight questions (pricingFaqFront); the rest stay in pricingFaq.\n\nNEXT. Crew Space tools (rollout switch) and the copy everywhere else are their own rows.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2751-three-plan-pricing.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
