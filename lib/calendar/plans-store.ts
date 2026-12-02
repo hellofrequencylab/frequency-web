@@ -69,20 +69,37 @@ function planReadFailed(op: string, error: unknown): void {
   })
 }
 
+/** One page of live Plans, and the ceiling a Space's list reads up to (SCAN-1476). */
+const PLAN_PAGE = 200
+const PLAN_LIST_CEILING = 2000
+
+/**
+ * Every live Plan in the Space, most recently touched first. Read in pages of 200 so Today, the digest
+ * and the Projects board see a busy Space's older projects too (the list used to stop at 200). A Space
+ * past the ceiling is logged, never silently cut.
+ */
 export async function listSpacePlans(spaceId: string): Promise<SpacePlan[]> {
   try {
-    const { data, error } = await (await db())
-      .from('space_plans')
-      .select(PLAN_COLS)
-      .eq('space_id', spaceId)
-      .is('archived_at', null)
-      .order('updated_at', { ascending: false })
-      .limit(200)
-    if (error || !data) {
-      planReadFailed('list', error)
-      return []
+    const client = await db()
+    const rows: Parameters<typeof mapPlanRow>[0][] = []
+    for (let from = 0; from < PLAN_LIST_CEILING; from += PLAN_PAGE) {
+      const { data, error } = await client
+        .from('space_plans')
+        .select(PLAN_COLS)
+        .eq('space_id', spaceId)
+        .is('archived_at', null)
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + PLAN_PAGE - 1)
+      if (error || !data) {
+        planReadFailed('list', error)
+        return rows.length ? rows.map(mapPlanRow) : []
+      }
+      rows.push(...data)
+      if (data.length < PLAN_PAGE) return rows.map(mapPlanRow)
     }
-    return data.map(mapPlanRow)
+    log.warn('calendar.plan.list_ceiling', { space_id: spaceId, ceiling: PLAN_LIST_CEILING })
+    return rows.map(mapPlanRow)
   } catch (err) {
     planReadFailed('list', err)
     return []
