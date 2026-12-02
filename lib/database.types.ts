@@ -3986,6 +3986,8 @@ export type Database = {
           title: string
           updated_at: string
           value: number
+          vera_draft: Json | null
+          vera_draft_at: string | null
         }
         Insert: {
           closed_at?: string | null
@@ -4006,6 +4008,8 @@ export type Database = {
           title: string
           updated_at?: string
           value?: number
+          vera_draft?: Json | null
+          vera_draft_at?: string | null
         }
         Update: {
           closed_at?: string | null
@@ -4026,6 +4030,8 @@ export type Database = {
           title?: string
           updated_at?: string
           value?: number
+          vera_draft?: Json | null
+          vera_draft_at?: string | null
         }
         Relationships: [
           {
