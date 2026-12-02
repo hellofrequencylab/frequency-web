@@ -6,7 +6,6 @@ import { PRICING_DEFAULTS } from '@/lib/pricing/settings'
 import { memberOfferings, spaceFeatureGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { pricingFaq } from '@/app/(marketing)/pricing/pricing-faq'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
-import { calculatorModel, intentsForPicks } from './calculator-model'
 import { FrequencyPricing, splitPrice } from './frequency-pricing'
 
 // THE /pricing BODY ON FREQUENCY. A full-page capture showed "Every feature, every plan." and the FAQ
@@ -23,7 +22,6 @@ function render() {
       grid={spaceFeatureGrid(input)}
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
-      calculator={calculatorModel(memberOfferings(input), spaceOfferings(input), input.catalog, 'Yearly is two months free.')}
       addOns={pricingAddOns(input)}
     />,
   )
@@ -36,7 +34,7 @@ describe('the Frequency pricing body', () => {
     const html = render()
     expect(count(html, 'Every feature, every plan.</h2>')).toBe(1)
     expect(count(html, 'Before you ask.</h2>')).toBe(1)
-    expect(count(html, 'Crew, Business or Collective.</h2>')).toBe(1)
+    expect(count(html, 'Member, Crew, Business or Collective.</h2>')).toBe(1)
     expect(count(html, '<table')).toBe(1)
   })
 
@@ -47,20 +45,41 @@ describe('the Frequency pricing body', () => {
     expect(new Set(qs).size).toBe(qs.length)
   })
 
-  it('crowns one plan, and opens on three cards: Crew, Business, Collective (owner 2026-12-02)', () => {
+  it('crowns one plan, and opens on a four-step ladder: Member, Crew, Business, Collective (owner 2026-12-02)', () => {
     const html = render()
     expect(count(html, 'class="pb-flag"')).toBe(1)
-    // Three front cards, the verified Non Profit card behind its switch, and the Network card below the fold.
-    expect(count(html, 'pop pb-plan')).toBe(5)
+    // Four ladder cards, the verified Non Profit card behind its switch, and the Network card below the fold.
+    expect(count(html, 'pop pb-plan')).toBe(6)
     const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
     const names = [...plans.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1])
-    expect(names).toEqual(['Crew', 'Business', 'Non Profit', 'Collective'])
+    expect(names).toEqual(['Member', 'Crew', 'Business', 'Non Profit', 'Collective'])
     expect(html).toContain('data-np="off"')
     expect(plans).toContain('role="switch"')
-    expect(plans).not.toContain('>Member</h3>')
-    expect(plans).toContain('Join free, no card')
     // The featured column of the matrix is the featured card.
     expect(count(html, 'c is-feat"')).toBe(1)
+  })
+
+  it('shows every step and its price at once, opens on Business, and routes the unsure', () => {
+    const html = render()
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
+    expect(plans).toContain('role="tablist"')
+    expect(count(plans, 'role="tab"')).toBe(4)
+    expect(count(plans, 'role="tabpanel"')).toBe(4)
+    expect(plans).toContain('data-pick="business"')
+    expect(plans).toMatch(/id="pl-tab-business"[^>]*aria-selected="true"/)
+    const steps = [...plans.matchAll(/<b class="pl-name">(.*?)<\/b>/g)].map((m) => m[1])
+    expect(steps).toEqual(['Member', 'Crew', 'Business', 'Collective'])
+    // Every step's figure is the card's figure, read off the catalog.
+    expect(plans).toContain('<strong>Free</strong>')
+    expect(plans).toContain('<strong>$4.99</strong>')
+    expect(plans).toContain('<strong>$49</strong>')
+    expect(plans).toContain('<strong>$99</strong>')
+    for (const want of ['join a community', 'run my own group', 'sell tickets or memberships', 'run several Spaces together'])
+      expect(plans).toContain(`>${want}</button>`)
+    // One Monthly / Yearly switch on the page, and no scroll-locked walk-through.
+    expect(count(html, 'role="radiogroup"')).toBe(1)
+    expect(html).not.toContain('id="path"')
+    expect(html).not.toContain('pc-panel')
   })
 
   it('never zeroes a section top (the eyebrow would sit on the fx seam)', () => {
@@ -82,50 +101,6 @@ describe('the motion graphics', () => {
     const css = readFileSync('app/themes/frequency/site-pages-b.css', 'utf8')
     expect(css).toMatch(/prefers-reduced-motion:reduce\)\{[^]*\.pm-float/)
     expect(css.slice(css.indexOf('THE PRICING MOTION GRAPHICS'))).not.toMatch(/5B3FD0|C4B8FF/i)
-  })
-})
-
-describe('the scroll-through calculator', () => {
-  const html = render()
-  // Owner 2026-12-02 (LIVE-2754): no Free Space step; Crew is where your own Space starts, Business is recommended.
-  it('walks six tiers and a picker, each with its own panel', () => {
-    expect(html).toContain('id="path"')
-    expect(count(html, 'pc-panel')).toBe(7)
-    for (const tier of ['Visitor', 'Member', 'Crew', 'Business', 'Collective', 'Network', 'Your turn'])
-      expect(html).toContain(`>${tier}</p>`)
-    expect(html).not.toContain('>Free Space</p>')
-    expect(html).toContain('/ 06 · Recommended')
-  })
-  it('sits under the plan cards and steps with Back and Next', () => {
-    expect(html.indexOf('id="plans"')).toBeLessThan(html.indexOf('id="path"'))
-    expect(html.indexOf('id="path"')).toBeLessThan(html.indexOf('id="collective-or-network"'))
-    expect(html).toContain('aria-label="Previous step"')
-    expect(html).toContain('aria-label="Next step"')
-    expect(html).toContain('href="#path-end"')
-    for (const act of ['Welcome', 'Become a Member', 'Join the Crew', 'Launch your Business', 'Create with the Collective', 'Expand your Network'])
-      expect(html).toContain(`>${act}</p>`)
-  })
-  it('prices every step off the catalog, never the design file', () => {
-    expect(html).toContain('<b>$49</b>')
-    expect(html).toContain('<b>$99</b>')
-    expect(html).toContain('<b>from $476</b><em>/mo, 3 chapters, then $59 each</em>')
-    expect(html).not.toContain('$599')
-    const calc = html.slice(html.indexOf('id="path"'), html.indexOf('</section>', html.indexOf('id="path"')))
-    // The Crew floor is read off the catalog on the Crew step (Crew is a plan now, not an add-on row, LIVE-2754).
-    expect(calc).toContain('$4.99')
-    // "Beta pricing" is retired everywhere; the one name is "Founding" (owner 2026-12-02, LIVE-2754).
-    expect(calc).not.toMatch(/beta/i)
-    expect(html).not.toMatch(/beta pric/i)
-    expect(calc).not.toContain('2 months free on yearly')
-  })
-  it('sends each button to a real door', () => {
-    expect(html).toContain('href="/discover"')
-    expect(html).toContain('href="/upgrade"')
-    expect(html).toContain('href="/join"')
-  })
-  it('turns the picks into the goals Create a Space understands', () => {
-    expect(intentsForPicks(['Classes', 'Circles', 'Retreats', 'Events'])).toBe('classes,community,events')
-    expect(intentsForPicks([])).toBe('')
   })
 })
 
@@ -180,8 +155,8 @@ describe('the pricing sheet', () => {
 
   it('gives every paid plan a yearly price behind the Monthly / Yearly switch', () => {
     const html = render()
-    // The plans' switch, and the calculator's own Monthly / Yearly switch.
-    expect(count(html, 'role="radiogroup"')).toBe(2)
+    // The page's one Monthly / Yearly switch (the walk-through's own switch went with it).
+    expect(count(html, 'role="radiogroup"')).toBe(1)
     expect(html).toContain('aria-label="Billing period"')
     expect(html).toContain('data-period="month"')
     for (const o of spaceOfferings(input).filter((x) => x.monthlyCents > 0)) {
@@ -199,7 +174,6 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
       grid={spaceFeatureGrid(input)}
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
-      calculator={calculatorModel(memberOfferings(input), spaceOfferings(input), input.catalog, 'Yearly is two months free.')}
       addOns={pricingAddOns(input)}
       founding={{ seatsLeft: 147 }}
     />,
