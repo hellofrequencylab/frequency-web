@@ -60,7 +60,7 @@ const PHOTOS = {
 }
 
 /** The three plans the page opens on, in the order they stand (owner 2026-12-02). */
-const FRONT_PLANS = ['crew', 'business', 'collective'] as const
+export const FRONT_PLANS = ['crew', 'business', 'collective'] as const
 
 /** The public Founding Year offer (owner 2026-12-01: "Public Founding section on /pricing"). Every figure is
  *  read from FOUNDING_YEAR; the page passes it only while the offer sells and a seat is left. Since the
