@@ -1,0 +1,102 @@
+// THE CHECKS A DEAL EMAIL PASSES BEFORE ANYONE SEES IT (LIVE-2980, owner 2026-12-02 after a seven-paragraph
+// pitch went to a coffee shop: "how we can not let that happen again").
+//
+// Vera's draft is held, never shown, unless it reads like the founder writing to a neighbor: short, one true
+// line about them that we can point to in what we know, one question, no links but the ones the note is
+// allowed, no tracking, no pitch words. A failed check goes back to Vera once with the reasons; a second fail
+// holds the draft and says why. PURE: no IO, so it is unit-tested, and the gold examples live in its test.
+
+const FIRST_TOUCH_MAX_WORDS = 90
+
+/** Pitch words a neighbor never writes. Matched case-blind on the subject and body. */
+const BANNED: readonly [RegExp, string][] = [
+  [/case stud/i, 'a case study'],
+  [/founding businesses/i, 'the founding businesses offer'],
+  [/stitch/i, 'stitching tools together'],
+  [/\btools?\b/i, 'tools talk'],
+  [/\bplatform\b/i, '"platform"'],
+  [/all[- ]in[- ]one/i, '"all-in-one"'],
+  [/community collective/i, '"community collective"'],
+  [/poke around/i, '"poke around"'],
+  [/shout(?:ing)? into/i, 'shouting into the feed'],
+  [/hope (?:this|you're|you are)/i, '"I hope this finds you"'],
+  [/\bi saw your\b/i, '"I saw your" (we came across it; we did not see it)'],
+  [/game[- ]?changer|revolution|unlock|supercharge|seamless|leverage/i, 'marketing words'],
+  [/\b(?:love|admire) what you(?:'re| are)? do/i, 'a generic compliment'],
+]
+
+const URL_RE = /\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+|\b[a-z0-9-]+\.(?:com|org|net|co|io|app|ly)\/[^\s<>()]*/gi
+
+export interface FirstTouchContext {
+  /** True for email 1: the 90-word cap, the one-question rule and the grounded personal line apply. */
+  firstTouch: boolean
+  /** Links the note may carry, exactly (the listed event's claim link; the follow-up's booking link). */
+  allowedLinks: readonly string[]
+  /** What we actually know about them: the deal's notes, and their own page when we read it. */
+  knownText: string
+  /** The exact words Vera says her personal line came from. */
+  detailSource: string | null
+  /** True when the lead is a place, not a person who hosts: the word "creator" is wrong for them. */
+  venue?: boolean
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
+
+/** The body without its sign-off (the last short paragraph), for the word count. */
+function withoutSignOff(body: string): string {
+  const paras = body.trim().split(/\n\s*\n/)
+  const last = paras[paras.length - 1] ?? ''
+  return paras.length > 1 && last.split(/\s+/).length <= 8 ? paras.slice(0, -1).join('\n\n') : body
+}
+
+// Lines the deal notes always carry, which say nothing true about the person.
+const BOILERPLATE = /^(found by flowweb|organization:|found at:|email:|phone:|web:|goal:|source:|socials?:|instagram:|address:|===|on frequency:|elsewhere|- none|unclaimed events on frequency|claim link)/i
+
+/** True when the notes hold at least one line that says something about the person beyond who and where. */
+export function notesHaveSomethingTrue(notes: string | null | undefined): boolean {
+  return (notes ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .some((l) => l.length >= 20 && !BOILERPLATE.test(l) && !/^https?:\/\/\S+$/.test(l))
+}
+
+/** Every reason this draft cannot be shown. Empty means it passes. */
+export function checkDealEmail(draft: { subject: string; body: string }, ctx: FirstTouchContext): string[] {
+  const out: string[] = []
+  const all = `${draft.subject}\n${draft.body}`
+  const words = withoutSignOff(draft.body).split(/\s+/).filter(Boolean).length
+  if (ctx.firstTouch && words > FIRST_TOUCH_MAX_WORDS) out.push(`It runs ${words} words; a first note stays under ${FIRST_TOUCH_MAX_WORDS}.`)
+  if (/^\s*(re|fwd?):/i.test(draft.subject)) out.push('The subject pretends to be a reply.')
+  if (/utm_/i.test(all)) out.push('A link carries tracking.')
+  if (/&(?:amp|lt|gt|quot|#\d+);/i.test(all)) out.push('The text has HTML entities in it.')
+  const allowed = new Set(ctx.allowedLinks.map((l) => l.replace(/[.,)]+$/, '')))
+  for (const m of all.match(URL_RE) ?? []) {
+    if (!allowed.has(m.replace(/[.,)]+$/, ''))) out.push(`It carries a link it should not: ${m.slice(0, 80)}`)
+  }
+  if (/[[\]{}]/.test(all)) out.push('A bracket or merge field is left in.')
+  if (/!/.test(all)) out.push('It has an exclamation point.')
+  if (/[—–]/.test(all)) out.push('It has an em dash.')
+  for (const [re, what] of BANNED) if (re.test(all)) out.push(`It reads like a pitch: ${what}.`)
+  if (ctx.venue && /creator/i.test(all)) out.push('It calls a place a creator.')
+  if (ctx.firstTouch) {
+    const asks = (withoutSignOff(draft.body).replace(URL_RE, '').match(/\?/g) ?? []).length
+    if (asks !== 1) out.push(asks === 0 ? 'It never asks a question.' : 'It asks more than one question.')
+    const detail = norm(ctx.detailSource ?? '')
+    if (detail.length < 12) out.push('It has no true line about them.')
+    else if (!norm(ctx.knownText).includes(detail)) out.push('Its line about them is not in anything we know about them.')
+    else if (BOILERPLATE.test(detail) || /^https?:\/\//.test(detail)) out.push('Its line about them is only who or where, not something true about them.')
+    else {
+      const anchors = detail.split(/[^a-z0-9']+/).filter((w) => w.length >= 5)
+      const body = norm(draft.body)
+      if (!anchors.some((w) => body.includes(w))) out.push('Its line about them does not show up in the email.')
+    }
+  }
+  return out
+}
+
+/** Their own page to read for a true detail: the "Found at" link, else the first "Web" link, never a social or our own. */
+export function leadPageUrl(notes: string | null | undefined): string | null {
+  const lines = (notes ?? '').split('\n')
+  const pick = (re: RegExp) => lines.map((l) => re.exec(l)?.[1]).find((u): u is string => !!u && !/frequencylocal\.com|instagram\.com|facebook\.com|linkedin\.com|wa\.me|airbnb\.com/i.test(u))
+  return pick(/^\s*Found at:\s*(https?:\/\/\S+)/i) ?? pick(/^\s*Web:\s*(https?:\/\/[^\s,]+)/i) ?? null
+}

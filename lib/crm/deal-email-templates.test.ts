@@ -1,54 +1,70 @@
 import { describe, expect, it } from 'vitest'
+import { checkDealEmail } from './first-touch-check'
 import {
   DEAL_EMAIL_TEMPLATES,
-  OUTREACH_BETA_NAME,
   PERSONAL_LINE,
+  claimLinkInNotes,
   fillDealTemplate,
+  greetingName,
   hasUnfilledTemplate,
-  outreachLinks,
   templateForDeal,
 } from './deal-email-templates'
 
-const links = outreachLinks('https://frequencylocal.com', '/spaces/danieltyack/book?service=abc', 'found_event')
-const fill = { name: 'Mara Lin', senderName: 'Daniel Tyack', callLink: links.callLink, startLink: links.startLink }
+// LIVE-2980: first notes in the founder's voice, picked by what kind of lead this is.
 
-describe('outreach templates', () => {
-  it('picks by how we found them, and the follow-up once contacted', () => {
+const flowweb = (hunt: string, org: string) => ({ title: org, notes: `Found by FlowWeb (hunt: ${hunt}, region: north-county-sd).\nOrganization: ${org}` })
+
+describe('founder outreach notes', () => {
+  it('picks by kind of lead, and the follow-up once contacted', () => {
     expect(templateForDeal('found_event', 'Lead').id).toBe('found_event')
-    expect(templateForDeal('event_claim', null).id).toBe('found_event')
-    expect(templateForDeal('flowweb', 'Lead').id).toBe('flowweb')
     expect(templateForDeal('business_card', 'Lead').id).toBe('business_card')
-    expect(templateForDeal(null, null).id).toBe('business_card')
+    expect(templateForDeal('referral', null).id).toBe('business_card')
+    expect(templateForDeal('flowweb', 'Lead', flowweb('Businesses that host the community', 'Baba Coffee (Robert Pastor)')).id).toBe('venue')
+    expect(templateForDeal('flowweb', 'Lead', flowweb('Venues and series hosts', 'ArtLabs Creative Collab team')).id).toBe('venue')
+    expect(templateForDeal('flowweb', 'Lead', flowweb('Coaches and guides who host', 'Jacqueline Valdez')).id).toBe('come_host')
+    expect(templateForDeal(null, null).id).toBe('come_host')
     expect(templateForDeal('found_event', 'Contacted').id).toBe('follow_up')
   })
 
-  it('every template has one call ask, names the beta, and carries no em dash or exclamation point', () => {
+  it('every first note is short, link-free but for a claim link, one question, and never pitches', () => {
     for (const t of DEAL_EMAIL_TEMPLATES) {
-      expect(t.body).toContain('{call_link}')
-      expect(t.body).toContain(OUTREACH_BETA_NAME)
-      expect(t.body).toContain('January 31')
-      expect(`${t.subject}${t.body}`).not.toMatch(/[—–!]/)
-      expect(t.body.split(/\s+/).length).toBeLessThan(160)
-      if (t.id !== 'follow_up') expect(t.body).toContain('10 founding businesses')
+      expect(`${t.subject}${t.body}`).not.toMatch(/[—–!]|utm_|case study|founding businesses|community collective|stitch/)
+      expect(t.body).toMatch(/10-minute|10 minutes/)
+      if (!t.firstTouch) continue
+      expect(t.body).not.toContain('{call_link}')
+      expect(t.body.split(/\s+/).length).toBeLessThan(90)
+      expect((t.body.match(/\?/g) ?? []).length).toBe(1)
     }
+    expect(templateForDeal('flowweb', 'Lead', flowweb('Businesses that host the community', 'Baba Coffee')).body).not.toMatch(/creator/i)
   })
 
-  it('fills name, sender and tagged links, and keeps the personal line for a person to replace', () => {
-    const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), fill)
-    expect(out.body.startsWith('Hi Mara,')).toBe(true)
-    expect(out.body).toContain("I'm Daniel from Frequency")
-    expect(out.body).toContain('utm_campaign=creator-beta-dec')
-    expect(out.body).toContain('/create-a-space?utm_source=deal_email')
-    expect(out.body).toContain(PERSONAL_LINE)
+  it('greets the person in brackets, and a group as "there"', () => {
+    expect(greetingName('Baba Coffee (Robert Pastor)')).toBe('Robert')
+    expect(greetingName('Jacqueline Valdez')).toBe('Jacqueline')
+    expect(greetingName('San Diego Watercolor Society')).toBeNull()
+    expect(greetingName('Organizer unknown: Breath & Sound by the Sea')).toBeNull()
+    expect(greetingName('askHUH?')).toBeNull()
+  })
+
+  it('fills a listed event with its claim link and signs as the founder, leaving the one line to write', () => {
+    const claim = claimLinkInNotes('- Breath: 9 dates. Claim link: https://frequencylocal.com/events/claim/h9ut_W-x\n')
+    expect(claim).toBe('https://frequencylocal.com/events/claim/h9ut_W-x')
+    const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: 'Mara Lin', senderName: 'Daniel Tyack', thing: 'friday breathwork', claimLink: claim })
+    expect(out.subject).toBe('your friday breathwork')
+    expect(out.body.startsWith('Hi Mara, local here in North County.')).toBe(true)
+    expect(out.body).toContain(`January 31: ${claim}`)
+    expect(out.body.endsWith('Daniel, founder of Frequency')).toBe(true)
     expect(hasUnfilledTemplate(out.body)).toBe(true)
-    expect(hasUnfilledTemplate(out.body.replace(PERSONAL_LINE, 'Loved your Sunday sound bath.'))).toBe(false)
+    const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad.')
+    expect(hasUnfilledTemplate(written)).toBe(false)
+    expect(checkDealEmail({ subject: out.subject, body: written }, { firstTouch: true, allowedLinks: [claim!], knownText: 'Friday beach breathwork in Carlsbad', detailSource: 'Friday beach breathwork in Carlsbad' })).toEqual([])
   })
 
-  it('reads "Hi there" with no name and drops a link line it cannot fill', () => {
-    const out = fillDealTemplate(templateForDeal('flowweb', 'Lead'), { ...fill, name: null, startLink: null })
-    expect(out.subject).toBe('What you are building')
+  it('drops the claim sentence tail with no link, and someone else signs as themselves', () => {
+    const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: null, senderName: 'Feargal Byrne' })
     expect(out.body.startsWith('Hi there,')).toBe(true)
-    expect(out.body).not.toContain('{start_link}')
-    expect(out.body).not.toContain('poke around')
+    expect(out.body).toContain('all free through January 31.')
+    expect(out.body).not.toMatch(/\{|claim_link/)
+    expect(out.body.endsWith('Feargal, Frequency')).toBe(true)
   })
 })
