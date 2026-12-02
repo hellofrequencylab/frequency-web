@@ -34,7 +34,21 @@ import {
   type DealQueue,
   type DealEnrollApproval,
 } from '@/lib/crm/deal-enroll'
-import { normalizeDripMode, normalizeFromName, normalizeDailyCap, PERSONAL_DAILY_CAP_MAX, type DripMode } from '@/lib/spaces/drip-personal'
+import {
+  normalizeDripMode,
+  normalizeFromName,
+  normalizeDailyCap,
+  outreachFromAddress,
+  personalEmailBody,
+  PERSONAL_DAILY_CAP_MAX,
+  type DripMode,
+} from '@/lib/spaces/drip-personal'
+import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { isSpaceEmailEnabled } from '@/lib/spaces/email'
+import { envStringOrNull } from '@/lib/env/string'
+import { getCachedUser } from '@/lib/auth'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { FOUNDER_DAILY_CAP, FOUNDER_FROM_NAME, founderSequenceSeeds } from '@/lib/crm/founder-outreach-copy'
 import {
   SPACE_AUTOMATION_TRIGGERS,
   SPACE_AUTOMATION_ACTIONS,
@@ -675,6 +689,149 @@ export async function dealLineWithVera(spaceId: string, dealId: string): Promise
   if (!profileId) return fail('Sign in to manage automation.')
   const line = await veraDealLine(spaceId, dealId, profileId)
   return line ? ok({ line }) : fail('Vera could not write a line for this one. Write it yourself.')
+}
+
+// ── TEST SEND: one personal step to the editor's own inbox (LIVE-2938) ───────────────────────────────
+
+/** The sample values a test send fills a step with. `callLink` is the walkthrough booking link. Pure. */
+function dripTestMergeValues(callLink: string, siteUrl: string) {
+  return dripMergeValues({
+    contactName: 'Daniel',
+    personalLine: 'I saw your Sunday Sound Bath at the community center and loved the idea.',
+    context: { event_name: 'Sunday Sound Bath', claim_link: `${siteUrl}/claim/sample` },
+    callLink,
+  })
+}
+
+/**
+ * Send ONE personal step to the signed-in editor's OWN account email, never to a contact (LIVE-2938), so the
+ * owner reads exactly what a contact would get: the From name on the outreach address, the step filled with
+ * sample merge values, the P.S. way out and the postal line, with "[Test]" before the subject. Works on a
+ * paused sequence. It enrolls nobody and touches no stop rule. Gated on canEditProfile and on the step
+ * belonging to the Space. With OUTREACH_FROM_DOMAIN unset it sends nothing and says so.
+ */
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const outreach = outreachFromAddress(envStringOrNull('OUTREACH_FROM_DOMAIN'))
+  if (!outreach) return fail('The outreach sending address is not set up yet, so nothing was sent.')
+  const user = await getCachedUser()
+  const to = user?.email?.trim().toLowerCase() ?? ''
+  if (!to) return fail('Your account has no email to send the test to.')
+
+  const readOne = (name: string, cols: string, id: string) =>
+    new Promise<Row | null>((resolve) => {
+      table(name)
+        .select(cols)
+        .eq('id', id)
+        .eq('space_id', spaceId)
+        .maybeSingle()
+        .then(({ data, error }) => resolve(error ? null : data), () => resolve(null))
+    })
+  const step = await readOne('space_drip_steps', STEP_COLS, stepId)
+  if (!step) return fail('Step not found.')
+  const seq = await readOne('space_drip_sequences', SEQ_COLS_PERSONAL, String(step.sequence_id))
+  if (!seq || normalizeDripMode(seq.mode) !== 'personal') return fail('Test sends are for personal sequences.')
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('Space not found.')
+
+  const [{ SITE_URL }, { CREATOR_CALL_URL }, { buildSpaceUnsubscribeUrl }, { enqueueEmail, listUnsubscribeHeaders }, { formatDisplayName }, { bodyToHtml }] =
+    await Promise.all([
+      import('@/lib/site'),
+      import('@/lib/events/creator-call'),
+      import('@/lib/unsubscribe-tokens'),
+      import('@/lib/email'),
+      import('@/lib/comms/from-address'),
+      import('@/lib/comms/email-template'),
+    ])
+  const values = dripTestMergeValues(CREATOR_CALL_URL, SITE_URL)
+  const fromName = formatDisplayName(normalizeFromName(seq.from_name) ?? space.brandName ?? space.name)
+  const unsubscribeUrl = buildSpaceUnsubscribeUrl({ baseUrl: SITE_URL, spaceId, email: to })
+  const subject = `[Test] ${fillDripMergeFields(String(step.subject ?? ''), values, { inline: true })}`.slice(0, 200)
+  const body = personalEmailBody(fillDripMergeFields(String(step.body ?? ''), values), unsubscribeUrl)
+  try {
+    await enqueueEmail({
+      to,
+      from: fromName ? `${fromName} <${outreach}>` : outreach,
+      subject,
+      html: bodyToHtml(body),
+      text: body,
+      headers: listUnsubscribeHeaders(unsubscribeUrl),
+    })
+  } catch {
+    return fail('Could not send the test. Try again.')
+  }
+  // The real sends hold while this Space's email switch is off, so say so beside a test that went out.
+  const emailOff = !(await isSpaceEmailEnabled(spaceId).catch(() => true))
+  return ok({ to, emailOff })
+}
+
+// ── FOUNDER SEQUENCES: load Daniel's outreach into the Frequency Space (LIVE-2938) ──────────────────
+
+/**
+ * Write the four founder sequences (lib/crm/founder-outreach-copy.ts) into the Frequency Space as PERSONAL
+ * sequences from Daniel, 30 a day, created OFF: nothing sends until an editor reads one and turns it on.
+ * Idempotent by NAME: a sequence already there is left alone (edits Daniel made stay). Steps are plain rows,
+ * so the step editor edits them. Gated on canEditProfile; only the Frequency Space takes it.
+ */
+export async function loadFounderSequences(spaceId: string): Promise<ActionResult<{ added: number }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const space = await getSpaceById(spaceId)
+  if (!space || space.slug !== CREATOR_CALL_SPACE_SLUG) return fail('Founder sequences load into the Frequency Space only.')
+
+  const have = new Set((await listSpaceSequences(spaceId)).map((s) => s.name))
+  const createdBy = await getMyProfileId()
+  let added = 0
+  for (const seed of founderSequenceSeeds()) {
+    if (have.has(seed.name)) continue
+    let sequenceId: string
+    try {
+      const { data, error } = await table('space_drip_sequences')
+        .insert([
+          {
+            space_id: spaceId,
+            name: normalizeName(seed.name),
+            audience: {},
+            enabled: false,
+            created_by: createdBy,
+            mode: 'personal',
+            from_name: FOUNDER_FROM_NAME,
+            daily_cap: FOUNDER_DAILY_CAP,
+          },
+        ])
+        .select(SEQ_COLS)
+        .maybeSingle()
+      if (error || !data) return fail('Could not add the founder sequences. Try again.')
+      sequenceId = String(data.id)
+    } catch {
+      return fail('Could not add the founder sequences. Try again.')
+    }
+    const rows = seed.steps.map((s) => ({
+      sequence_id: sequenceId,
+      space_id: spaceId,
+      step_order: s.stepOrder,
+      delay_hours: normalizeDelayHours(s.delayHours),
+      subject: normalizeSubject(s.subject),
+      body: normalizeBody(s.body),
+      reply_in_thread: s.replyInThread,
+    }))
+    const { error: stepError } = await new Promise<{ error: unknown }>((resolve) => {
+      table('space_drip_steps')
+        .insert(rows)
+        .then(({ error }) => resolve({ error }), (e) => resolve({ error: e }))
+    })
+    if (stepError) {
+      // No half sequence: drop it so a second press loads it whole.
+      await table('space_drip_sequences').delete().eq('id', sequenceId).eq('space_id', spaceId).maybeSingle()
+      return fail('Could not add the founder sequence steps. Try again.')
+    }
+    added++
+  }
+  return ok({ added })
 }
 
 // ── TEMPLATES: one-tap pre-built sequences (ADR-796) ─────────────────────────────────────────────

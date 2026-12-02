@@ -1023,6 +1023,7 @@ lib/crm/space-tasks.ts
 lib/crm/stages.ts
 lib/crm/tasks.ts
 lib/crm/upgrade-signal.ts
+lib/crm/walkthrough-followups.ts
 lib/crm/welcome-io.ts
 lib/cron/calendar-sync.ts
 lib/dashboard/scores.ts

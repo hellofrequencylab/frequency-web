@@ -930,6 +930,17 @@ Then set `CREATOR_CONCIERGE_ENABLED` to `1` and redeploy.
 
 **What to read when it looks wrong.** The contact's `meta.concierge` holds `status`, the times last offered, what was sent and a note on why Vera stopped. The team's bells (`crm_concierge`) say each hold, booking, stop and hand-off.
 
+## Walkthrough follow-ups
+
+`WALKTHROUGH_FOLLOWUPS_ENABLED` defaults off (LIVE-2938). Same `envFlag` contract (`1` / `true` / `on`). Two short notes from Daniel to someone who booked the free walkthrough (the Frequency Space service in `lib/events/creator-call.ts`), queued as `walkthrough_nudge` and `walkthrough_missed` outbox jobs that the existing `process-queue` cron runs:
+
+- **Picked a time, never confirmed.** A guest hold queues one nudge for 20 minutes later, while the 30-minute hold (`GUEST_HOLD_MINUTES`) is still open, so the confirm link still works. It skips a hold that was confirmed, whose time has passed, or whose person picked again. The note also carries the booking link in case another time suits better.
+- **Missed it.** The host pressing No-show on the creator Deal (or marking a member's walkthrough booking a no-show) queues a note now with the booking link. It skips a booking that started more than 20 hours ago.
+
+Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough_followups` on the root Space contact). They send through the conversation path, From "Daniel Tyack via Frequency", at the transactional consent bar, so an unsubscribed, suppressed or bounced address gets nothing. Copy: `lib/crm/founder-outreach-copy.ts`.
+
+**Gate before turning it on.** **owner**: read both notes in `walkthroughFollowupEmail`. **agent**: the walkthrough service's first rep (`space_service_type_hosts`) is Daniel, since the thread belongs to that profile. Then set `WALKTHROUGH_FOLLOWUPS_ENABLED` to `1` and redeploy. Turning it off stops new jobs, and queued ones send nothing.
+
 ## IndexNow ping
 
 `INDEXNOW_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `indexnow` cron (`/api/cron/indexnow`, daily 14:00 UTC) reads `app/sitemap.ts`, keeps the URLs whose `lastModified` is inside the last 26 hours and posts them once to `api.indexnow.org` with the key in `lib/seo/indexnow.ts`. It can only name URLs the sitemap already advertises. The key is public by protocol; the proof is `public/<key>.txt` at the site root.
