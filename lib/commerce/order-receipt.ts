@@ -86,7 +86,7 @@ export function deliveryLines(deliveries: OrderDelivery[]): ReceiptLine[] {
 }
 
 /** The closing words and the button for a digital order, or null when nothing is handed over. PURE. */
-export function deliveryHandover(
+function deliveryHandover(
   deliveries: OrderDelivery[],
 ): { closing: string[]; action: { label: string; url: string } | null } | null {
   if (!deliveries.length) return null

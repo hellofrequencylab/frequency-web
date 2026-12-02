@@ -182,14 +182,10 @@ export function BuyButton({
             // Journey, the only thing that grants the enrolment. The panel waits for this before
             // it says the purchase is done, so the confirmation is true when it appears. It can
             // never fail the payment: a rejection is logged and the confirmation shows anyway.
-            onPaid={
-              sessionId
-                ? async () => {
-                    const r = await settleCommerceOrderAction(sessionId)
-                    if (r.deliveries?.length) setDeliveries(r.deliveries)
-                  }
-                : undefined
-            }
+            onPaid={sessionId ? async () => {
+              const r = await settleCommerceOrderAction(sessionId)
+              if (r.deliveries?.length) setDeliveries(r.deliveries)
+            } : undefined}
             doneExtra={deliveries.length ? <OrderHandover deliveries={deliveries} /> : undefined}
             // Closing after a completed payment either lands the buyer in what they bought, or
             // reloads so this page re-renders showing it.

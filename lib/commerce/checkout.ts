@@ -866,7 +866,7 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
         // (logged, the seller can still send it by hand), never the receipt or the settle.
         let deliveries: OrderDelivery[] = []
         try {
-          deliveries = await deliverDigitalOrder(db(), row.id)
+          deliveries = (await deliverDigitalOrder(db(), row.id)) ?? []
         } catch (err) {
           console.error('[commerce] digital delivery failed; the receipt goes without it', { orderId: row.id, err })
         }

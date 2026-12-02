@@ -9,7 +9,7 @@
 //
 // Everything here is total and side-effect free except `newGiftCode`, which draws randomness.
 
-export interface GiftCardRedemption {
+interface GiftCardRedemption {
   cents: number
   at: string
   /** The profile that took the value, or null when unknown. */
@@ -29,7 +29,7 @@ export interface GiftCardRecord {
   redemptions: GiftCardRedemption[]
 }
 
-export interface GiftCardLine {
+interface GiftCardLine {
   itemId: string
   qty: number
   unitCents: number
