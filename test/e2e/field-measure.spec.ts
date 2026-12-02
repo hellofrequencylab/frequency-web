@@ -51,6 +51,11 @@ const PAGES: readonly string[] = [
   '/spaces',
   '/the-quest',
   '/create-a-space',
+  // The public-speed re-measure of 2026-12-02 (the old #4303 receipt read home LCP 11.4 s, feed 21.0 s):
+  // the events list, the feed door a signed-out visitor meets, and one published Space page.
+  '/events',
+  '/feed',
+  '/spaces/danieltyack',
 ]
 
 /** Where SCAN-1205 saw React #418, and `/`, where its cause was narrowed to. Both widths each. */
@@ -93,7 +98,7 @@ function visitorHeaders(): Record<string, string> {
 
 /** Installed before any page script. Buffered observers, so nothing before the read is missed. */
 const VITALS = `(() => {
-  const s = { lcp: 0, lcpEl: '', cls: 0, blocking: 0, longest: 0, tasks: 0, frameScriptMs: 0, frameRenderMs: 0, scripts: {} }
+  const s = { lcp: 0, lcpEl: '', lcpDetail: null, cls: 0, blocking: 0, longest: 0, tasks: 0, frameScriptMs: 0, frameRenderMs: 0, scripts: {} }
   let value = 0, first = 0, last = 0
   const watch = (type, each) => {
     try { new PerformanceObserver((list) => list.getEntries().forEach(each)).observe({ type, buffered: true }) } catch {}
@@ -102,6 +107,21 @@ const VITALS = `(() => {
     s.lcp = e.startTime
     const el = e.element
     s.lcpEl = (el ? el.tagName.toLowerCase() : '?') + (e.url ? ' ' + e.url.split('?')[0].split('/').slice(-1)[0].slice(0, 60) : '')
+    // WHERE THE LCP TIME WENT (the web-vitals breakdown): which element, which file, and the four phases.
+    // A next/image URL keeps its ?url= so the source picture is named, not "/_next/image".
+    const res = e.url ? performance.getEntriesByName(e.url, 'resource')[0] : undefined
+    const nav = performance.getEntriesByType('navigation')[0]
+    const ttfb = nav ? nav.responseStart : 0
+    const start = res ? Math.max(ttfb, res.requestStart || res.startTime) : ttfb
+    const end = res ? Math.max(start, res.responseEnd) : ttfb
+    s.lcpDetail = {
+      el: el ? (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 4).join('.') : '')).slice(0, 120) : '?',
+      url: (e.url || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 160),
+      loadDelayMs: Math.round(start - ttfb),
+      loadMs: Math.round(end - start),
+      renderDelayMs: Math.round(Math.max(0, e.startTime - end)),
+      priority: res && 'fetchPriority' in res ? String(res.fetchPriority) : '?',
+    }
   })
   watch('layout-shift', (e) => {
     if (e.hadRecentInput) return
@@ -135,7 +155,7 @@ const VITALS = `(() => {
   }
 })()`
 
-type Vitals = { lcp: number; lcpEl: string; cls: number; blocking: number; longest: number; tasks: number; ttfb: number; fcp: number; load: number; frameScriptMs: number; frameRenderMs: number; scripts: Record<string, number> }
+type Vitals = { lcp: number; lcpEl: string; lcpDetail: Record<string, string | number> | null; cls: number; blocking: number; longest: number; tasks: number; ttfb: number; fcp: number; load: number; frameScriptMs: number; frameRenderMs: number; scripts: Record<string, number> }
 type Bytes = { script: number; scriptDecoded: number; scriptRequests: number; image: number; style: number; font: number; total: number; requests: number }
 type Visit = { status: number; cache: string; prefetches: number; vitals: Vitals; settled: Bytes; scrolled: Bytes; clsScrolled: number; errors: string[] }
 
@@ -277,6 +297,7 @@ test.describe('field measurement, clean profile', { tag: '@field' }, () => {
           lcpMs: Math.round(mid((v) => v.vitals.lcp)),
           lcpAll: visits.map((v) => Math.round(v.vitals.lcp)).join('/'),
           lcpElement: visits[0].vitals.lcpEl,
+          lcpDetail: [...visits].sort((a, b) => a.vitals.lcp - b.vitals.lcp)[Math.floor(visits.length / 2)].vitals.lcpDetail,
           cls: Number(mid((v) => v.vitals.cls).toFixed(3)),
           clsAfterScroll: Number(mid((v) => v.clsScrolled).toFixed(3)),
           blockingMs: Math.round(mid((v) => v.vitals.blocking)),

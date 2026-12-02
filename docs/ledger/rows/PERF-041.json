@@ -1,0 +1,20 @@
+{
+  "id": "PERF-041",
+  "title": "Send the Space page cover through the image optimizer and ask for it from the HTML",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "components/frequency/members/space/space-chrome.tsx",
+    "ref": "public page speed re-measure 2026-12-02 (meta-scan handoff, #4303 Lighthouse receipt)"
+  },
+  "detail": "Re-measure 2026-12-02 against production (f14abe6). Signed in, desktop Chrome, /spaces/danieltyack: LCP 2,656 ms on SECTION.fqs-hero, a CSS background holding the raw storage upload (1600px JPEG, 295KB). Its download started at 2,210 ms, after first paint at 1,976 ms, because a background is only found once the stylesheets apply. Both FqSpaceChrome sizes (Header cover band and Hero card) drew the original. Through /_next/image the same photo is 34KB at 828px, 50KB at 1080px and 93KB at 1920px (AVIF). Fix: optimizedCover() in shared/photo-bg.ts rewrites the storage hosts next.config admits; the chrome sets --fqs-cover (1920) and --fqs-cover-sm (1080) inline, space-page.css picks the phone rendition under 860px, and two preload links (media per breakpoint, fetchPriority high) start the same rendition from the HTML, so one copy downloads. Every Space page, signed in and out, and the claim page use this chrome.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-041.mjs",
+    "note": "Fails on main: the cover style paints url(coverImage), no preload. Passes when both sizes use optimizedCover renditions, preloaded per breakpoint, and space-page.css picks the phone one."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
