@@ -2,6 +2,7 @@
 // workspace (layout gates admin/staff). One sequence per persona; timed email steps
 // auto-sent to captured leads of that persona.
 
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { Mail, Users, Send } from 'lucide-react'
@@ -58,10 +59,12 @@ export default async function NurturePage() {
 
   return (
     <AdminTemplate
-      eyebrow="Nurture"
-      title="Persona nurture"
+      eyebrow="People & Messages"
+      title="Marketing"
       description="When a lead is captured with a persona, they're enrolled in that persona's nurture sequence, a few timed emails that warm them up. Consent-gated; every send carries an unsubscribe."
     >
+      <AdminFamilyTabs page="/admin/marketing/nurture" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatCard label="Live sequences" value={liveSequences} icon={Mail} />
         <StatCard label="In a sequence now" value={totalActive} icon={Users} />

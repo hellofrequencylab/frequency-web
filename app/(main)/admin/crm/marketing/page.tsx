@@ -11,6 +11,7 @@
 // revalidatePaths point at this route. The named three keep their relative order.
 
 import { Send } from 'lucide-react'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { requireAdmin } from '@/lib/admin/guard'
 import { getMessagingConsole } from '@/lib/messaging/console'
@@ -55,6 +56,8 @@ export default async function CrmMarketingPage({
       actions={<MarketingQuickStats counts={counts} overview={emailOverview} />}
       actionsAlign="center"
     >
+      <AdminFamilyTabs page="/admin/crm/marketing" />
+
       <AdminSection
         title="Email performance"
         description="How everything you send is landing: delivered, opened, clicked, bounced, and flagged. Clicks are the signal to trust (Apple Mail privacy inflates opens)."

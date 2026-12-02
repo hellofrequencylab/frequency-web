@@ -7,6 +7,7 @@
 // here (the page reads the admin client, so the gate stays the authority).
 
 import { Send, Users, MailCheck, MousePointerClick, AlertTriangle, Clock } from 'lucide-react'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -39,12 +40,14 @@ export default async function MessagingControlPanelPage({
 
   return (
     <AdminTemplate
-      eyebrow="Marketing"
-      title="Control panel"
+      eyebrow="People & Messages"
+      title="Marketing"
       icon={Send}
       width="wide"
       description="Who got what. Every campaign email and every Dispatch, per recipient, with where the message landed. This is a read-only ledger: it reports what the send-gate already did, it never sends anything itself."
     >
+      <AdminFamilyTabs page="/admin/marketing/messaging/control-panel" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="Recipients" value={counts.recipients.toLocaleString()} icon={Users} detail="in this view" />
         <StatCard label="Delivered" value={counts.delivered.toLocaleString()} icon={MailCheck} />

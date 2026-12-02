@@ -570,7 +570,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     groups: [
       { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
       { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
-      { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }, { leaf: 'marketing-control-panel' }, { leaf: 'marketing-automations' }, { leaf: 'marketing-nurture' }] },
+      { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }] },
     ],
   },
   {
@@ -581,7 +581,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
       // ("People & Messages" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
       // Order (owner directive): the landing | Marketing | Conversations | Tasks | Contacts | Intelligence |
       // Pipeline, then the two audience tools.
-      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing' }, { leaf: 'crm-conversations' }, { leaf: 'crm-contacts' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
+      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'crm-conversations' }, { leaf: 'crm-contacts' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
       { heading: 'Audiences', leaves: [{ leaf: 'segments' }, { leaf: 'crm-leads' }] },
     ],
   },

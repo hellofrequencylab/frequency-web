@@ -43,6 +43,16 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(tabs('Vera')).toEqual([['Config', '/admin/vera-ai?tab=vera'], ['Help gaps', '/admin/vera-ai?tab=help-gaps'], ['AI Studio', '/admin/vera-ai?tab=studio']])
   })
 
+  it('declares Marketing under People & Messages: Campaigns, Control panel, Automations, Nurture (SCAN-1458)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Marketing')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Campaigns', '/admin/crm/marketing'],
+      ['Control panel', '/admin/marketing/messaging/control-panel'],
+      ['Automations', '/admin/marketing/automations'],
+      ['Nurture', '/admin/marketing/nurture'],
+    ])
+  })
+
   it('a family of tabs on one address stays lit by its query, and leaves the other tabs of that page alone', () => {
     const vera: AdminNavItem = {
       key: 'vera', label: 'Vera AI', href: '/admin/vera-ai', icon: 'vera',
