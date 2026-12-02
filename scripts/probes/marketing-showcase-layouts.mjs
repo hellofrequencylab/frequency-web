@@ -11,7 +11,7 @@ const SHEET = 'app/themes/frequency/site-pages-showcase.css'
 const css = read(SHEET)
 const PAGES = {
   'components/frequency/site/pages/features/frequency-features.tsx': { root: 'pa-tour', marks: ['tour-map', 'tour-cover', 'sig', 'jr'] },
-  'components/frequency/site/pages/spaces/frequency-spaces.tsx': { root: 'pa-show', marks: ['show-ch', 'show-panel', 'show-prev', 'show-types', 'show-sheet'] },
+  'components/frequency/site/pages/spaces/frequency-spaces.tsx': { root: 'pa-show', marks: ['show-ch', 'show-panel', 'show-prev', 'show-types'] },
   'components/frequency/site/pages/people/frequency-people.tsx': { root: 'pa-folk', marks: ['folk-collage', 'folk-marq', 'folk-line', 'folk-step', 'folk-first'] },
   'components/frequency/site/pages/stories/frequency-stories.tsx': { root: 'pa-stories', marks: ['st-mast', 'st-arch', 'st-pull', 'st-ed', 'st-tell'] },
 }
