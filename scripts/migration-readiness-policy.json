@@ -8445,6 +8445,175 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5897,
+      "expiresAt": "2026-12-09T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270347600000_space_drip_personal_mode.sql",
+          "sha256": "e5b0be961d9934cb9737851dbad48c4974a002367f787149f7ba30a31d6636ed"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "fa4db1ae9c43281a41a81e5c86216dcf5389e2ae7874b3447363068beec221bf",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/automation/sequences-panel.tsx",
+          "status": "modified",
+          "sha256": "a7625f8a4a354685c6c0992cf549841b4196adbe79b67c19934908874f891dcb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-2904.json",
+          "status": "added",
+          "sha256": "7e0a33b0343e201abd84639afe1ff6ef108b0d712dbbd3b12c38eb98e0c9559a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/conversation-compose.test.ts",
+          "status": "modified",
+          "sha256": "61206757d78bb210561c238f3a3feda7d5c55a6966602e15e101f6d6d5d94fde",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/conversation-compose.ts",
+          "status": "modified",
+          "sha256": "97702f2aab43fb498e39dccaae29bff6dbb784dcfca67632b07ee28fc93d1776",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/inbound.ts",
+          "status": "modified",
+          "sha256": "1f0a0e8f8ec5a49c2bde351add6a07b78b1693d00820fd3d44b7a5c9fe1277f5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/creator-deal.ts",
+          "status": "modified",
+          "sha256": "e1207782a07bdc4e35ed92304b957cbf3bf1d3d3716032262a06ea386e287589",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation-actions.ts",
+          "status": "modified",
+          "sha256": "380b6c7629daf241dcdc131849724cd56715957b7283a1975aa56ae75f70937e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation-types.ts",
+          "status": "modified",
+          "sha256": "c1e7818ed5b33ce1f942274642a011b9b52b9863c20ad74825281a26e8e01512",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation.test.ts",
+          "status": "modified",
+          "sha256": "5e839500ef221044f174a1610b602f04b5c6b10ab33f513ca89e4008f539dce2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation.ts",
+          "status": "modified",
+          "sha256": "8ed69b856a6eb92c7fe0bcfd197e181c668d581efec2aef3672fb2ce591084b8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.ts",
+          "status": "modified",
+          "sha256": "aa36817a915aa143c8c041f5196560e1c28b9fff863fdb0e7fb46680cd024ac1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-enroll.ts",
+          "status": "modified",
+          "sha256": "4b09c2dbe39a95b4205c897d360a2dac8f5365bcc64084be97feefe8ed3604d2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-personal.test.ts",
+          "status": "added",
+          "sha256": "4618dc76a34b331c45357edb81c0a95af7a536c39f67bb8ef8dee4fb8f1cd7fe",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-personal.ts",
+          "status": "added",
+          "sha256": "5c9ba65110f4d059a24add33ee7e875163644917de89c26bf79d09a73d3a7a25",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-runner.ts",
+          "status": "modified",
+          "sha256": "b8b7358ed0363d3d6ed255a93ea7619cdbfea10836c4e6993fbf930964d2d468",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-stop.test.ts",
+          "status": "added",
+          "sha256": "deef0b3beb0ff2a8904b2cba5aba851549304f794326095623a5d370c3bba84d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/suppression.ts",
+          "status": "modified",
+          "sha256": "554e575fde4a61ae35dccb1cf18a14bda0a8601e29cba76294752b96a0d7d6ad",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "e4f5803344bfb75589afb97067e776011c91c6f336403c6a47d178be5ae3bcd4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-2904.mjs",
+          "status": "added",
+          "sha256": "e3e1ad7f6831ffd0101ea982b5a2a4ee3ac8e68bffec92cf603d775cc2d4229f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270347600000_space_drip_personal_mode.sql",
+          "status": "added",
+          "sha256": "e5b0be961d9934cb9737851dbad48c4974a002367f787149f7ba30a31d6636ed",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
