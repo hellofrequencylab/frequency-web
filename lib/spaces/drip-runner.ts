@@ -59,6 +59,7 @@ import {
   personalCapRemaining,
   personalEmailBody,
   outreachFromAddress,
+  personalEmailGate,
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
@@ -607,8 +608,16 @@ async function sendPersonalStep(
   if (!space) return { kind: 'stop', reason: 'space_missing' }
   // A suspended or archived Space holds (LIVE-727), it never stops.
   if (spaceEmailHold(space.status)) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
-  if (!spaceFunctionAvailable(space, 'email') || !(await isSpaceEmailEnabled(spaceId))) {
-    return { kind: 'stop', reason: 'email_off' }
+  // LIVE-2991: the plan lacking email stops; the Space's email switch being off HOLDS, so turning it on
+  // later resumes everyone where they were instead of having stopped them all on the first pass.
+  const emailGate = personalEmailGate({
+    functionAvailable: spaceFunctionAvailable(space, 'email'),
+    switchOn: await isSpaceEmailEnabled(spaceId),
+  })
+  if (emailGate === 'stop') return { kind: 'stop', reason: 'email_off' }
+  if (emailGate === 'hold') {
+    log.warn('cron.space_drips.personal_held_email_switch_off', { id: row.id, spaceId })
+    return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
   }
   // The Frequency Space has no owner, so its outreach is sent as the walkthrough's first rep (Daniel).
   let ownerProfileId = space.ownerProfileId ?? null

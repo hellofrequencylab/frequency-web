@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2991",
+  "title": "Hold founder outreach while a Space's email switch is off, instead of stopping everyone on the first pass",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Owner 2026-12-02: verify every outreach path end to end before the first real send. Production read 2026-12-02: the Frequency Space (root) has spaces.email_enabled = false."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. sendPersonalStep returned stop 'email_off' when isSpaceEmailEnabled was false, and the Frequency Space that runs founder outreach has its email switch off in production. The first due pass would have marked every enrolled person stopped for good, so turning email on afterwards would send nothing. BUILT: personalEmailGate in lib/spaces/drip-personal.ts (pure) keeps the plan half as a stop and makes the switch half a hold; the runner waits SPACE_HOLD_RECHECK_MS and logs cron.space_drips.personal_held_email_switch_off. Marketing sequences are unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2991.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no personalEmailGate). Passes after; vitest lib/spaces/drip-personal.test.ts and drip-runner.test.ts passed (32)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
