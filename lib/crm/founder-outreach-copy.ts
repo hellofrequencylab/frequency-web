@@ -6,6 +6,8 @@
 //     (owner ruling 2026-12-02: the walkthrough link comes in a follow-up or after a yes). A listed event's
 //     first email keeps its claim link, because the listing is theirs.
 //   - short, plain, no pitch words, no em dashes (CONTENT-VOICE), never "re:" on a first email.
+//   - NO MONEY WORDS (owner ruling 2026-12-02): no free, prices, trials or deadlines. Listing is always free
+//     anyway; the pitch is just "hey neighbor, come check out the beta".
 //   - the postal line and the friendly way out are added at send time (lib/spaces/drip-personal.ts), not here.
 // Merge fields use {{double_braces}}: first_name, personal_line, event_name, claim_link, call_link. A line whose
 // field is empty is dropped at send time, never sent with a bare token.
@@ -76,9 +78,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
           '',
           "Local here in North County. I saw your {{event_name}} and added it to Frequency, a community calendar I'm building for people who run things around here.",
           '',
-          "The listing's yours if you want it. Claiming it lets you fix the details and take RSVPs, free through January 31: {{claim_link}}",
+          "The listing's yours if you want it. Claiming it lets you fix the details and take RSVPs: {{claim_link}}",
           '',
-          'Happy to set it up with you too. Want a hand?',
+          "We're in beta and I'd love for you to come check it out. Want a hand setting it up?",
           '',
           SIGN_OFF,
         ].join('\n'),
@@ -98,7 +100,7 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
           '',
           'Neighbor in North County here. {{personal_line}}',
           '',
-          "I'm building Frequency, a local home where teachers and organizers list events, take bookings and keep their people in one place. It's free to try through January 31.",
+          "I'm building Frequency, a local home where teachers and organizers list events, take bookings and keep their people in one place. We're in beta now, and I'd love for you to come check it out.",
           '',
           'Would a 10-minute walkthrough be useful? No pressure either way.',
           '',
@@ -120,7 +122,7 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
           '',
           'Good to meet you, and thanks for the card. {{personal_line}}',
           '',
-          "Quick reminder of what I'm building: Frequency, a local home for creators and hosts to run events, bookings and their people in one place. Free to try through January 31.",
+          "Quick reminder of what I'm building: Frequency, a local home for creators and hosts to run events, bookings and their people in one place. We're in beta now, and I'd love for you to come check it out.",
           '',
           'Want a quick 10-minute walkthrough sometime?',
           '',
@@ -142,7 +144,7 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
           '',
           'Neighbor in North County here. {{personal_line}}',
           '',
-          "I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. Listing what you host is free through January 31.",
+          "I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta now, and I'd love for you to come check it out.",
           '',
           'Would a 10-minute walkthrough be useful? No pressure either way.',
           '',

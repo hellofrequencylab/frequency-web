@@ -50,4 +50,12 @@ describe('founder outreach copy', () => {
     expect(founderSequenceForSource('found_event', { title: 'Vinyl night at Baba Coffee' })).toBe('listed_event')
     expect(FOUNDER_SEQUENCES.venue.steps[0].body.toLowerCase()).not.toContain('creator')
   })
+
+  it('never mentions money: no free, prices, trials or deadlines (owner ruling 2026-12-02)', () => {
+    for (const seq of Object.values(FOUNDER_SEQUENCES)) {
+      for (const step of seq.steps) {
+        expect(`${step.subject}\n${step.body}`).not.toMatch(/free|\$|price|trial|discount|january|jan 31|founding/i)
+      }
+    }
+  })
 })
