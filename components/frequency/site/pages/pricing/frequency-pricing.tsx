@@ -32,7 +32,7 @@ import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
 import { NonprofitScope, NonprofitSwitch, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
-import { MotionLinks, OwnersMotion, PlanLadderMotion } from './plan-motion'
+import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
 import { PricingAddOns } from './pricing-addons'
@@ -554,7 +554,8 @@ export function FrequencyPricing({
                 </div>
                 <h2 className="h-l">Network, for one owner with chapters.</h2>
                 <p className="pb-note">
-                  One membership that works in every chapter, central admins who see the whole network, and a chapter
+                  Different owners working together is a Collective. One owner with chapters is a Network: one
+                  membership that works in every chapter, central admins who see the whole network, and a chapter
                   leader running each one. <Link href="/for/networks">See how a Network works</Link>.
                 </p>
               </div>
@@ -570,6 +571,10 @@ export function FrequencyPricing({
                   </div>
                 </div>
               </div>
+              <div className="pm-split">
+                <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
+              </div>
+              <MotionLinks />
             </div>
           </section>
         )}
@@ -603,41 +608,6 @@ export function FrequencyPricing({
           </div>
         </div>
       </section>
-
-      {/* HOW THE PLANS FIT TOGETHER, for the reader who wants the whole story: the Collective or Network
-          explainer. Below the questions, so it never stands between a visitor and the ladder. */}
-      <PlanPeriodScope>
-        <section className="sec pb-sec" id="collective-or-network" data-screen-label="06 Collective or Network">
-          <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
-          <div className="wrap">
-            <div className="sh">
-              <div className="label">
-                <b>Which plan</b>One Space to a whole network
-              </div>
-              <h2 className="h-l">Run one Space, partner with others, or run a whole network.</h2>
-              <p className="pb-note">
-                Collective is for separate groups that partner: each keeps its own members, payouts and settings, and you
-                share a calendar and cross-list each other&apos;s Circles and Journeys. Network is for one organization with
-                chapters: one membership works in every chapter, central admins see the whole network, and each chapter
-                leader runs their own.
-              </p>
-            </div>
-            <PlanLadderMotion crew={members.find((o) => o.id === 'crew')} spaces={spaces} partnerCap={COLLECTIVE_PARTNER_CAP} />
-            <div className="pm-split">
-              <div className="sh">
-                <div className="label">
-                  <b>Collective or Network?</b>Ask who owns the Spaces
-                </div>
-                <p className="pb-note">
-                  Different owners working together is a Collective. One owner with chapters is a Network.
-                </p>
-              </div>
-              <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
-            </div>
-            <MotionLinks />
-          </div>
-        </section>
-      </PlanPeriodScope>
 
       <KeepGoing
         title="Pick your plan."
