@@ -1,10 +1,10 @@
 # Frequency: Strategy & Product Briefing (for marketing)
 
-> ## ⚠️ SUPERSEDED on pricing by [ADR-1709](../DECISIONS.md) (2026-10-06).
+> ## ⚠️ SUPERSEDED on pricing by [ADR-2006](../DECISIONS.md) (2026-12-02; before it, ADR-1709).
 >
-> Any plan, price or rate named below predates the five-tier ladder: members join, Crew hosts, a
-> Space runs, Business sells, Collective connects. Tips are 0% on every tier and selling opens at
-> Business. Use `docs/PRICING.md` (top banner) and `lib/pricing/plan-story.ts` for the live story.
+> Any plan, price or rate named below predates the three plans: Crew runs your own Space, Business
+> sells, Collective connects. Joining is free, and a free Space is not a plan. Tips have no platform
+> fee and selling opens at Business. Use `docs/PRICING.md` (top banner) and `lib/pricing/plan-story.ts` for the live story.
 > Status lives in [`docs/BUILD-BACKLOG.json`](../BUILD-BACKLOG.json).
 
 

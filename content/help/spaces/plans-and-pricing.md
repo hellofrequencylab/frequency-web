@@ -1,52 +1,50 @@
 ---
 title: Plans and pricing
-description: What each Space plan is for, what it turns on, and how to pick the one that fits.
+description: The three plans, Crew, Business and Collective, what each turns on, and how to pick the one that fits.
 category: spaces
 order: 16
 group: Money and plans
 published: 2026-07-27
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [billing]
-keywords: [cost, how much, tiers, free plan, business plan, fees, upgrade, which plan]
+keywords: [cost, how much, plans, crew, business plan, collective, fees, upgrade, which plan]
 status: published
 ---
 
-People join free. A Space comes with Crew, the personal membership you fund at whatever amount you choose, and hosting it is free.
+There are three plans: **Crew**, **Business** and **Collective**. Joining Frequency is free, and that is not a plan. Crew runs your own Space, Business is where selling starts, and Collective connects partner Spaces.
 
-The beta runs through January 31, 2027. Selling starts at Business, and what Frequency takes on a sale depends on who brought the customer. This page explains the plan ladder and the fee rules; the [pricing page](/pricing) reads prices and rates from the live catalog and shows current terms.
+The beta runs through January 31, 2027. Selling starts at Business, and what Frequency takes on a sale depends on who brought the customer. This page explains the three plans and the fee rules; the [pricing page](/pricing) reads prices and rates from the live catalog and shows current terms.
 
 ## Find the numbers
 
 The figures live in one place. The [pricing page](/pricing) reads every price, every yearly figure, and every rate straight from the plan catalog, so it is always the number you will be charged. This article deliberately does not repeat them: a number copied here would go stale the day the catalog moved, and the pricing page cannot. The fee rules are written out below, without the figures, under **Know what Frequency takes**.
 
-## Learn the tier ladder
+## Learn the three plans
 
-Members join. Crew hosts. A Space runs. Business adds tools. Collective connects. Network unites.
+Crew runs your own Space. Business sells. Collective connects.
 
-Two of those are personal and four are for Spaces.
-
-- **Member.** Everyone. Free, for joining Circles, going to Events, and finding your people.
-- **Crew.** Members who want to back the community and host more. Contribute what you want.
-- **Space** (the free plan). Running a community, studio or business page.
-- **Business.** A paid plan for Spaces that need its added tools and selling options.
+- **Crew.** Pay what you want, and every amount gets the same Crew. Crew carries the tools to lead and manage your own Space: contacts, email, automations, your website, team roles and Programs, at the same allowances a free Space has today, plus donations and tips. Crew does not sell. These Space tools switch on for Crew as the rollout reaches your Space.
+- **Business.** Where selling starts: paid tickets, paid memberships, bookings and your shop, with higher allowances.
 - **Collective.** Separate groups that partner: a hub linking partner Spaces, a shared calendar, cross-listing, and Vera AI. Each partner keeps its own Space.
-- **Network.** One organization with chapters: one membership in every chapter, central admins, chapter leaders, a network calendar and a roll-up report.
 
-Two more plans sit beside the ladder:
+Joining is free. Everyone can join Circles, go to Events and find their people without a plan.
 
-- **Non Profit** is for verified nonprofits. It does everything Business does, with no finder's fee.
+A few things sit beside the three plans:
+
+- **Non Profit** is a switch, not a fourth plan. A verified nonprofit sees its own prices on the plans, and pays no finder's fee.
+- **Running chapters?** [Network](/help/spaces/network) is for one organization with chapters.
 - White-label and client-site arrangements are handled directly. If you need one, [ask us](/help).
 
-A Founding Year is a paid first-year offer for eligible purchases during the beta, and closes January 31, 2027. Its current availability, price and terms are shown on the [pricing page](/pricing). Founding Member recognition is free and separate from a Founding Year purchase. Annual billing has separate terms; check the [pricing page](/pricing) for current details. More in [The Beta offer](/help/spaces/beta-pricing).
+The Founding Year rides the Business and Collective plans: pay for the year during the beta and the first year costs less. It closes January 31, 2027. Its current availability, price and terms are shown on the [pricing page](/pricing). Founding Member recognition is free and separate from a Founding Year purchase. More in [Founding Year](/help/spaces/beta-pricing).
 
-## See what a free Space gives you
+## Open a Space during and after the beta
 
-A free Space is a real plan, not a countdown. The pricing page shows its current tools and limits. Open a Space's page to share its events and invite people to gather.
+A Space you open during the beta stays free after it ends. The beta runs through January 31, 2027. After that, a new Space you open yourself needs Crew. A Space Frequency set up for you, or one you claimed, stays free too. The pricing page shows the current tools and limits. Open a Space's page to share its events and invite people to gather.
 
 Open your Space's QR codes settings to download its stock code as PNG or SVG. It opens your public Space page and stays fixed. It does not use your editable QR code allowance.
 
-**A free Space sells nothing.** No paid tickets, bookings, shop or paid memberships. Selling starts at Business. A free Space takes donations only when its owner is a Crew member.
+**Crew and a free Space sell nothing.** No paid tickets, bookings, shop or paid memberships. Selling starts at Business. A free Space takes donations only when its owner is a Crew member.
 
 When an allowance is full, the next new thing you add is what waits. Nothing you made is hidden, moved, locked, or deleted, and you can always read and export it.
 
@@ -54,7 +52,7 @@ When an allowance is full, the next new thing you add is what waits. Nothing you
 
 Business turns on selling: paid tickets, paid memberships, bookings, your shop and donations. Your own people cost 0% on a paid Space plan, always, plus card processing. Check the [pricing page](/pricing) for current availability, tools and fees. Business also raises allowances and includes more operator seats and editable QR codes.
 
-If an item requires a paid plan, Frequency shows the available plans and trial. You can keep using the free plan, and nothing you built is lost either way.
+If an item requires a paid plan, Frequency shows the available plans and trial. You can keep your current plan, and nothing you built is lost either way.
 
 ## See what Collective turns on
 
@@ -82,15 +80,15 @@ Your own Space shows the fee it is on. Open **Manage**, then **Money**, then **G
 
 ## Host from your personal account
 
-Personal accounts host. They do not sell. A Member hosts a Circle and free Events. **Crew** carries a host kit with room for more Circles, Events, guests, and Journeys, and it is contribute what you want. See [Crew](/help/membership/crew). Selling runs through a Space, and it starts at Business. A Crew member can take tips. See the [pricing page](/pricing) for current details.
+Personal accounts host. They do not sell. A Member hosts a Circle and free Events. **Crew** carries a host kit with room for more Circles, Events, guests, and Journeys, and it runs your own Space. You pay what you want. See [Crew](/help/membership/crew). Selling runs through a Space, and it starts at Business. A Crew member can take tips. See the [pricing page](/pricing) for current details.
 
 ## Pick a plan
 
-- Stay on the free Space while its tools and limits fit your needs.
+- Take **Crew** to run your own Space, with donations and tips and no selling. A Space you opened free during the beta can stay as it is.
 - Take **Business** when its added tools and selling options fit your Space, when other people work with you, or when you run a Program others can join.
 - Take **Collective** when you and other owners run separate groups that belong together.
 - Take **Network** when one organization runs several chapters.
-- If you are a verified nonprofit, take **Non Profit** and pay no finder's fee.
+- If you are a verified nonprofit, turn on the **Non Profit** switch and pay no finder's fee.
 
 You can change plans whenever you like. Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**. See [Billing](/help/spaces/billing) for how that works.
 

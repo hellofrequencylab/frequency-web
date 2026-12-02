@@ -5,14 +5,14 @@ category: spaces
 order: 17
 group: Money and plans
 published: 2026-07-27
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [billing]
 keywords: [change plan, cancel, upgrade, downgrade, invoice, receipt, update card, subscription]
 status: published
 ---
 
-Your Space does not have to pay anything to exist. Hosting is free, and it stays free: you pay when you start charging. Everything your Space does pay lives on one page, **Plan and billing**. This article covers what you find there and how each kind of payment works.
+A Space you open during the beta does not have to pay anything to exist, and it stays free. The beta runs through January 31, 2027; after that, a new Space needs Crew, which you pay what you want for. Business is for when you start charging. Everything your Space does pay lives on one page, **Plan and billing**. This article covers what you find there and how each kind of payment works.
 
 ## Find it
 
@@ -99,4 +99,4 @@ It may be switched off for your Space. Check **Page Tools** under **Profile & Se
 
 - [Plans and pricing](/help/spaces/plans-and-pricing)
 - [Get paid](/help/spaces/get-paid)
-- [The Beta offer](/help/spaces/beta-pricing)
+- [Founding Year and the beta](/help/spaces/beta-pricing)

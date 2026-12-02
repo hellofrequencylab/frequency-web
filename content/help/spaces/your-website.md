@@ -5,7 +5,7 @@ category: spaces
 order: 5
 group: Get set up
 published: 2026-10-12
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [website, pages]
 keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
@@ -36,7 +36,7 @@ The same card holds two more settings:
 - **Website hero**: what your website leads with. Your Space page keeps its own header.
 - **Footer credit**: how the bottom of your website mentions Frequency.
 
-On the free plan your website is one home page plus your standard feature pages. Extra pages of
+On a free Space or Crew your website is one home page plus your standard feature pages. Extra pages of
 your own come with Business.
 
 ## Use your own domain
