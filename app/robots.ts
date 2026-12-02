@@ -30,6 +30,9 @@ const DISALLOW = [
   // everything beneath them (/events/<slug>, /discover/spaces/<type>): each event and Space is
   // reached through app/sitemap.ts and the city and category hubs, not through a filter.
   "/events?",
+  // The light public frame a signed-out /events renders through (PERF-045). proxy.ts rewrites to it, so
+  // its own address is never linked; it canonicals to /events.
+  "/events-public",
   "/discover/spaces?",
   // App-shell TWINS of canonical /discover surfaces — these pages canonical to
   // /discover/journeys (and /partners to /discover/spaces), so keep crawlers off the twins to stop them cannibalizing
