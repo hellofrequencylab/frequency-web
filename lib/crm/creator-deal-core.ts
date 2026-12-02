@@ -1,0 +1,50 @@
+// CREATOR DEALS, THE PURE HALF (LIVE-2690, deals flow plan 2026-12-01).
+//
+// A creator deal on Frequency's own pipeline has one goal: a booked 15-minute call. Its stages are
+// Lead, Contacted, Call booked, Call held, Won, Lost (owner card 2026-12-01 23:52Z renamed Qualified to
+// Call booked and Proposal to Call held). The deal moves itself at the moments the system can see,
+// and every move leaves one to-do with a person and a time, so it shows in Today and on the calendar.
+// No React, no Supabase.
+
+type Stage = { id: string; name: string; kind: string; sort_order: number | null }
+
+/** The creator-flow stages, each with the older name it replaced (a pipeline not yet renamed still
+ *  works) and its place in the default six, as a last fallback. */
+const CREATOR_STAGES = {
+  contacted: { names: ['contacted'], position: 2 },
+  booked: { names: ['call booked', 'qualified'], position: 3 },
+  held: { names: ['call held', 'proposal'], position: 4 },
+} as const
+
+export type CreatorStage = keyof typeof CREATOR_STAGES
+
+/** The open stage that stands for `which` on this pipeline: by name first, then by the older name,
+ *  then by its place in the default six. Null when the pipeline has none of these. */
+export function pickCreatorStage(stages: readonly Stage[], which: CreatorStage): Stage | null {
+  const want = CREATOR_STAGES[which]
+  const open = stages.filter((s) => s.kind === 'open')
+  for (const name of want.names) {
+    const hit = open.find((s) => s.name.trim().toLowerCase() === name)
+    if (hit) return hit
+  }
+  return open.find((s) => s.sort_order === want.position) ?? null
+}
+
+/** A deal only moves FORWARD on its own: a booking never drags a deal back from Call held. A deal with
+ *  no stage, or one whose stage is not on this pipeline, takes the move. */
+export function movesForward(stages: readonly Stage[], currentStageId: string | null, target: Stage): boolean {
+  if (!currentStageId) return true
+  if (currentStageId === target.id) return false
+  const current = stages.find((s) => s.id === currentStageId)
+  if (!current) return true
+  if (current.kind !== 'open') return false
+  return (current.sort_order ?? 0) < (target.sort_order ?? 0)
+}
+
+/** The call to-do's title. Its prefix is how a reschedule finds the open one to move. */
+export const CREATOR_CALL_TODO_PREFIX = 'Creator call with '
+
+export function creatorCallTodoTitle(name: string | null, email: string): string {
+  const who = (name ?? '').trim() || email
+  return `${CREATOR_CALL_TODO_PREFIX}${who}`.slice(0, 200)
+}
