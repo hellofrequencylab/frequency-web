@@ -53,6 +53,17 @@ describe('admin tab families (SCAN-1446)', () => {
     ])
   })
 
+  it('declares Insights: Overview, Market read, Email, Deliverability, Density (SCAN-1459)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Insights')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Overview', '/admin/insights'],
+      ['Market read', '/admin/marketing/market-read'],
+      ['Email', '/admin/marketing/analytics'],
+      ['Deliverability', '/admin/marketing/deliverability'],
+      ['Density', '/admin/keystone/density'],
+    ])
+  })
+
   it('a family of tabs on one address stays lit by its query, and leaves the other tabs of that page alone', () => {
     const vera: AdminNavItem = {
       key: 'vera', label: 'Vera AI', href: '/admin/vera-ai', icon: 'vera',

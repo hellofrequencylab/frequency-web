@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { LineChart } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { isJanitor } from '@/lib/core/roles'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
 import { GrowthTab } from '@/components/admin/insights/growth-tab'
@@ -63,11 +64,13 @@ export default async function InsightsPage({
   return (
     <AdminTemplate
       title="Insights"
-      eyebrow="Insights"
+      eyebrow="Vera AI"
       icon={LineChart}
       description="Live growth, campaign outcomes, participation, measured funnels, page speed, marketing intel and finances in one place."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/insights" />
+
       <AdminSection>
         <UnderlineTabs
           activeHref={href(tab)}

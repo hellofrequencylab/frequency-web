@@ -568,9 +568,8 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/growth', label: 'Growth', min: 'host', staffDomain: 'marketing',
     groups: [
-      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
+      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }] },
       { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
-      { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }] },
     ],
   },
   {
@@ -589,7 +588,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
       { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights' }, { leaf: 'marketing-market-read' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Deliverability' }, { leaf: 'keystone-density', tabOf: 'insights', tab: 'Density' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {
