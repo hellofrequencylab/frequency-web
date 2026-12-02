@@ -33,7 +33,7 @@ function idOf(ref: Ref): string | null {
 }
 
 /** Who a founding purchase belongs to, from the subscription metadata stamped at checkout. PURE. */
-export function foundingSubjectFromMetadata(
+function foundingSubjectFromMetadata(
   meta: Record<string, string> | null | undefined,
 ): { spaceId: string | null; profileId: string | null } | null {
   if (!meta) return null

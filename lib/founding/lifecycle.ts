@@ -48,7 +48,7 @@ export type RecognitionRevokedReason = 'refund' | 'chargeback'
 
 /** What `founding_members.meta.recognition` holds. Every field is optional; an absent object is a row
  *  that never lapsed or was revoked through this module. */
-export interface RecognitionMeta {
+interface RecognitionMeta {
   /** Set when a paid lapse kept the badge (the row went active -> lapsed through lapseFoundingStatus). */
   kept_on_lapse_at?: string
   /** Set when a full refund or a lost chargeback took the badge away. Sticky. */
@@ -59,7 +59,7 @@ export interface RecognitionMeta {
 }
 
 /** Read `meta.recognition` defensively. PURE. */
-export function recognitionOf(meta: unknown): RecognitionMeta {
+function recognitionOf(meta: unknown): RecognitionMeta {
   const m = (meta && typeof meta === 'object' ? (meta as Record<string, unknown>).recognition : null) as unknown
   if (!m || typeof m !== 'object') return {}
   const r = m as Record<string, unknown>
