@@ -45,19 +45,52 @@ function decodeEntities(text: string): string {
     .replace(/&amp;/g, '&')
 }
 
+const BLOCK_TAGS = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'tr', 'blockquote', 'table', 'ul', 'ol'])
+const SKIPPED_TAGS = new Set(['script', 'style', 'head'])
+
 /**
- * Read an uploaded HTML email into a subject (its <title>) and plain paragraphs. The file is only ever
- * read as TEXT: tags are dropped, never parsed into a document, so nothing in it can run or load.
+ * Walk HTML as TEXT and keep only what sits between tags: every `<...>` is dropped, script/style/head
+ * contents with it, and closing block tags become paragraph breaks. Nothing is parsed into a document, and
+ * the result only ever fills a plain-text composer.
  */
+function htmlToText(html: string): string {
+  const lower = html.toLowerCase()
+  let out = ''
+  let i = 0
+  while (i < html.length) {
+    const open = html.indexOf('<', i)
+    if (open < 0) {
+      out += html.slice(i)
+      break
+    }
+    out += html.slice(i, open)
+    const close = html.indexOf('>', open)
+    if (close < 0) break
+    const tag = lower.slice(open + 1, close).trim()
+    const closing = tag.startsWith('/')
+    const name = (closing ? tag.slice(1) : tag).trim().split(/[\s/]/)[0] ?? ''
+    i = close + 1
+    if (!closing && SKIPPED_TAGS.has(name)) {
+      const end = lower.indexOf(`</${name}`, i)
+      const endClose = end < 0 ? -1 : lower.indexOf('>', end)
+      i = endClose < 0 ? html.length : endClose + 1
+    } else if (name === 'br') {
+      out += '\n'
+    } else if (closing && BLOCK_TAGS.has(name)) {
+      out += '\n\n'
+    }
+  }
+  return out
+}
+
+/** Read an uploaded HTML email into a subject (its <title>) and plain paragraphs. */
 function parseHtmlTemplate(html: string): ParsedTemplateFile {
-  const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '').trim()
-  const text = decodeEntities(
-    html
-      .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|h[1-6]|li|tr|blockquote|table|ul|ol)\s*>/gi, '\n\n')
-      .replace(/<[^>]*>/g, ''),
-  )
+  const lower = html.toLowerCase()
+  const tOpen = lower.indexOf('<title')
+  const tStart = tOpen < 0 ? -1 : lower.indexOf('>', tOpen) + 1
+  const tEnd = tStart > 0 ? lower.indexOf('</title', tStart) : -1
+  const title = tEnd > 0 ? decodeEntities(htmlToText(html.slice(tStart, tEnd))).trim() : ''
+  const text = decodeEntities(htmlToText(html))
     .split('\n')
     .map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim())
     .join('\n')
