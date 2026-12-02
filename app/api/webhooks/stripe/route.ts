@@ -68,6 +68,7 @@ import { foundingPaymentSignal } from '@/lib/billing/founding-payment'
 import { recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
 import { dealWonOnPayment } from '@/lib/crm/deal-won'
 import { lapseFoundingStatus } from '@/lib/founding/status'
+import { revokeFoundingOnRefund, revokeFoundingOnChargeback } from '@/lib/billing/founding-revoke'
 import { persistAccount } from '@/lib/billing/connect'
 import { recordTipFromSession, abandonTipFromSession, recordTipRefundFromCharge } from '@/lib/billing/tips'
 import {
@@ -409,9 +410,9 @@ export async function POST(req: Request) {
           } else if (status === 'unpaid' || status === 'canceled' || status === 'incomplete_expired') {
             // Terminal: Stripe gave up (unpaid) or the subscription ended → revert to free.
             await setTier(profileId, 'free', null, 'canceled', event.created)
-            // ...and the founding status the subscription was maintaining ends with it (ADR-880).
-            // Fail-quiet by contract, and narrow: only an ACTIVE founding row lapses, and a Founders
-            // Round member keeps the flag they bought outright.
+            // ...and the founding PAID TERMS the subscription was maintaining end with it (ADR-880).
+            // The Founder badge stays (LIVE-2740: recognition is permanent through cancel and rejoin).
+            // Fail-quiet by contract, and narrow: only an ACTIVE founding row lapses.
             await lapseFoundingStatus({ profileId })
           }
           // incomplete / paused: no confirmed entitlement change — leave the current state as-is.
@@ -439,7 +440,7 @@ export async function POST(req: Request) {
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           await setTier(profileId, 'free', null, 'canceled', event.created)
-          await lapseFoundingStatus({ profileId }) // ADR-880: the rate holds while the plan is kept
+          await lapseFoundingStatus({ profileId }) // ADR-880: the rate holds while the plan is kept; the badge stays (LIVE-2740)
         }
         break
       }
@@ -478,6 +479,9 @@ export async function POST(req: Request) {
         await huntsAfterDonationRefund(charge)
         // LIVE-2667: a refunded split payment takes each partner's half back pro rata. Never throws.
         await partnerSplitAfterChargeChange(charge.payment_intent)
+        // LIVE-2740: a FULL refund of the purchase that earned Founder status takes the badge and the
+        // paid terms away (sticky). A partial refund, a renewal or any other sale changes nothing. Never throws.
+        await revokeFoundingOnRefund(charge)
         break
       }
 
@@ -498,6 +502,8 @@ export async function POST(req: Request) {
         await huntsAfterOrderDispute(event.data.object as Stripe.Dispute)
         // LIVE-2667: a WON dispute reinstates the money, and each partner's half goes back out.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
+        // LIVE-2740: a LOST chargeback on the purchase that earned Founder status revokes it. Never throws.
+        await revokeFoundingOnChargeback(event.data.object as Stripe.Dispute)
         break
 
       case 'transfer.created':

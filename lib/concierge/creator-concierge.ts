@@ -378,7 +378,7 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
     }
     if (move.move === 'stop') {
       await writeState(contactId, meta, { ...state, status: 'stopped', note: 'They said no thanks.' })
-      // A clear no closes the deal as Lost (LIVE-2721).
+      // A clear no closes the deal as Lost (LIVE-2740).
       await creatorDealTouched(contactId, 'lost')
       await bellTeam(contactId, `${state.firstName ?? state.email} said no thanks to a call. Vera stopped.`)
       return
@@ -400,7 +400,7 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
   const msg = note === 'intro' ? introMessage(who, slots, tz, CREATOR_CALL_URL) : followUpMessage(note, who, slots, tz, CREATOR_CALL_URL)
   if (await send(contactId, state, msg, note)) {
     state.offered = offered
-    // Vera's first note is the first touch: the deal moves to Contacted (LIVE-2721).
+    // Vera's first note is the first touch: the deal moves to Contacted (LIVE-2740).
     if (note === 'intro') await creatorDealTouched(contactId, 'contacted')
   }
   await writeState(contactId, meta, state)

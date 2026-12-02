@@ -1,4 +1,4 @@
-// LIVE-2721: the Creator Concierge keeps the pipeline true. Vera's first note moves the creator's deal
+// LIVE-2740: the Creator Concierge keeps the pipeline true. Vera's first note moves the creator's deal
 // to Contacted and closes its reach-out to-do; a clear no closes the deal as Lost. (A booking already
 // moves it to Call booked, LIVE-2690.) Fails while Vera's work leaves the deal where it was.
 import { existsSync, readFileSync } from 'node:fs'
@@ -14,7 +14,7 @@ if (!deal.includes('export async function creatorDealTouched(')) bad.push('no de
 if (!/creatorDealTouched[\s\S]*REACH_OUT_TODO_PREFIX/.test(deal)) bad.push("Vera's first note leaves the reach-out to-do open")
 
 if (bad.length) {
-  console.error('LIVE-2721: ' + bad.join('; '))
+  console.error('LIVE-2740: ' + bad.join('; '))
   process.exit(1)
 }
-console.log('LIVE-2721: Vera moves creator deals to Contacted on her first note and to Lost on a no')
+console.log('LIVE-2740: Vera moves creator deals to Contacted on her first note and to Lost on a no')

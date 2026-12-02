@@ -279,7 +279,7 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
 }
 
 /**
- * Vera touched a creator (LIVE-2721). Her first note moves the contact's open deal forward to
+ * Vera touched a creator (LIVE-2740). Her first note moves the contact's open deal forward to
  * Contacted and closes its "Reach out" to-do (the reach-out happened). A clear no closes the deal as
  * Lost. Keyed by the root-Space contact Vera writes to. Never throws.
  */
