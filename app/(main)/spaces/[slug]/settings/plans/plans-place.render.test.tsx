@@ -135,6 +135,49 @@ describe('the Plans page', () => {
     expect(templates.textContent).toContain('Save as template')
   })
 
+  // Owner 2026-12-01 card: "Owner required, date nudged".
+  it('asks Start a project for an owner, you by default, and a due day', () => {
+    act(() =>
+      root.render(
+        <StartPlanButton slug="meld" viewerId="me" team={[{ id: 'me', name: 'Me Myself', avatarUrl: null }, { id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}>
+          Start a project
+        </StartPlanButton>,
+      ),
+    )
+    act(() => host.querySelector('button')!.click())
+    const owner = document.querySelector('select[id$="-owner"]') as HTMLSelectElement
+    expect([...owner.options].map((o) => o.textContent)).toEqual(['You', 'Ana Ruiz'])
+    expect(owner.value).toBe('')
+    expect(document.querySelector('input[type="date"][id$="-due"]')).not.toBeNull()
+  })
+
+  it('leads the List with the live projects that have no date, under Needs a date', () => {
+    const bare: PlannerData = {
+      plans: [...data.plans, { id: 'grant', title: 'Grant report', stage: 'planning', target: 'General', team: [], spaces: [own] }],
+      items: data.items,
+      tasks: data.tasks,
+    }
+    act(() =>
+      root.render(
+        <PlansPlace
+          slug="meld"
+          columns={statusBoard(buildBoard(bare, today, 's'), [], today)}
+          kindById={{ ...kindById, grant: 'general' }}
+          plans={[...plans, spacePlan('grant', 'Grant report', 'general')]}
+          pencilByPlan={{}}
+          team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
+        />,
+      ),
+    )
+    const group = host.querySelector('[data-needs-a-date]')!
+    expect(group.textContent).toContain('Needs a date')
+    expect(group.textContent).toContain('Grant report')
+    expect(group.textContent).not.toContain('Spring retreat')
+    const lists = host.querySelectorAll('ul[aria-label="Projects"]')
+    expect(lists[1].textContent).toContain('Spring retreat')
+    expect(lists[1].textContent).not.toContain('Grant report')
+  })
+
   it('opens a Plan in the one Plan drawer by ?plan=', () => {
     const pushState = vi.spyOn(window.history, 'pushState')
     nav.search = 'view=board'

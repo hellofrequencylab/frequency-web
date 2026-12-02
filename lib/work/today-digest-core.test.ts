@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpacePlan } from '@/lib/calendar/plans'
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { buildNeedsYou } from './needs-you-core'
-import { buildTodayDigest, digestLead } from './today-digest-core'
+import { buildTodayDigest, digestLead, pickDigestRecipients } from './today-digest-core'
 
 const space = { id: 's1', slug: 'royal-temple', name: 'Royal Temple' }
 const TODAY = '2026-12-01'
@@ -56,5 +56,20 @@ describe('the morning digest', () => {
     const zero = { overdue: 0, today: 0, tagged: 0, waiting: 0, unscheduled: 0, decide: 0, soon: 0, total: 0 }
     expect(digestLead({ ...zero, today: 1 }, 0)).toBe('Morning. You have 1 due today.')
     expect(digestLead(zero, 0)).toBe('')
+  })
+})
+
+describe('who a digest run sends to', () => {
+  const person = (i: number, hasDigest: boolean, alreadySent = false) => ({ profileId: `p${i}`, hasDigest, alreadySent })
+
+  it('does not spend the cap on quiet teammates, so someone past it still gets a digest', () => {
+    // 300 quiet people ahead of the one with something due: the old head-of-the-list slice never reached them.
+    const list = [...Array.from({ length: 300 }, (_, i) => person(i, false)), person(300, true)]
+    expect(pickDigestRecipients(list, 300)).toEqual({ send: ['p300'], quiet: 300, deferred: 0 })
+  })
+
+  it('skips people who already have today\'s, and counts the ones that did not fit', () => {
+    const list = [person(0, true, true), person(1, true), person(2, true), person(3, true)]
+    expect(pickDigestRecipients(list, 2)).toEqual({ send: ['p1', 'p2'], quiet: 1, deferred: 1 })
   })
 })

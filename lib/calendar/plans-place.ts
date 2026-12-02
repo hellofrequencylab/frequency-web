@@ -85,6 +85,18 @@ export function matchesProjectSearch(title: string | null | undefined, query: st
   return !q || (title ?? '').toLowerCase().includes(q)
 }
 
+/** True when a live project has nothing on the calendar yet: no due day and no date of its own. A project
+ *  that is Done, Deferred or called off is not waiting on a date (owner 2026-12-01 card: "Owner required,
+ *  date nudged"). */
+export function needsADate(
+  card: { stage: string; nextDate: string | null },
+  plan: { dueOn?: string | null; status?: string | null; archivedAt?: string | null } | null | undefined,
+): boolean {
+  if (card.stage === 'cancelled' || card.nextDate) return false
+  if (!plan || plan.archivedAt || plan.dueOn) return false
+  return plan.status !== 'done' && plan.status !== 'deferred'
+}
+
 /** A column split into the cards that lead it and the Pencils whose dates all passed (SCAN-1340), which
  *  fold away under the column so the live work leads. Order inside each half is kept. */
 export function foldPastPencils<C extends Pick<PlansCard, 'health'>>(cards: readonly C[]): { live: C[]; passed: C[] } {

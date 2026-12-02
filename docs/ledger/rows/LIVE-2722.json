@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2722",
+  "title": "Frequency's Projects page shows one pace line: calls booked and held this week, Founding Years paid, dollars toward $20,000",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/deals-pace-core.ts",
+    "ref": "Owner 2026-12-01 launch gameplan ($20k by Dec 31) and project thread Plan a deals flow to book calls, plan https://claude.ai/artifact/BxXY2vRJyetgKaz4tP3r81 PR 5; build approved 2026-12-02 00:45Z"
+  },
+  "detail": "BEFORE. Nothing showed whether the creator calls were on pace for the December goal. The numbers lived in three places: bookings, deal to-dos, and founding_members.\n\nFIX. On the root Space's Projects page (app/(main)/spaces/[slug]/settings/plans/page.tsx), when deals show, one plain line sits above them: 'This week: N calls booked · N held · N Founding Years paid · $X of $20,000 by Dec 31'. loadDealsPace (lib/crm/deals-pace.ts) counts creator-call bookings made in the last 7 days, held calls (one 'Send ... the Founding Year link' to-do per Held, LIVE-2692) in the last 7 days, and Founding Years paid since midnight Pacific Dec 1 from founding_members.meta.founding_year. A read error shows zeros, and other Spaces never see the line.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2722-deals-pace.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
