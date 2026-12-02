@@ -26,7 +26,7 @@
 // scripts/check-shell-weight.mjs skips leading banners. Putting the directive below this comment
 // would make the two gates disagree about what this file is.
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, X, Loader2 } from 'lucide-react'
 import CardSkeleton from './card-skeleton'
 
@@ -59,6 +59,7 @@ export default function CheckoutPanel({
   onPaid,
   doneTitle = 'You are in.',
   doneBody = 'Your ticket is confirmed. A receipt is on its way to your email.',
+  doneExtra,
 }: {
   /**
    * Three shapes, and the difference is WHEN Stripe may start:
@@ -102,6 +103,8 @@ export default function CheckoutPanel({
   /** What the confirmation says. Defaults are ticket copy; a tip or a gift passes its own. */
   doneTitle?: string
   doneBody?: string
+  /** Shown under the confirmation's words: what was handed over (a code, a download, a link). */
+  doneExtra?: ReactNode
 }) {
   const [done, setDone] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -151,6 +154,7 @@ export default function CheckoutPanel({
           <div className="min-w-0 flex-1">
             <p className="text-body-sm font-bold text-text">{doneTitle}</p>
             <p className="mt-0.5 text-meta text-muted">{doneBody}</p>
+            {doneExtra}
           </div>
           {onClose && (
             <button

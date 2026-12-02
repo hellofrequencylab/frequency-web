@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1463",
+  "title": "A paid digital order hands itself over: gift card codes, download links and links after purchase, by email and on the page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-01 23:52Z (gift cards, \"give them a download link\", \"send somebody somewhere\"); ruling 23:57Z on the decision card: \"Hand redeem now, online later\". Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3e03c733: true. A paid digital order got the generic receipt (\"the seller can see the order now and will send it on\") and sat at Not sent yet with a manual Mark delivered button. Nothing issued a gift card code or sent a download or link.\n\nBuilt, no migration (the audit planned a table; codes live on the order instead, which is already the record of who bought what from whom): lib/commerce/gift-cards.ts (pure) makes readable codes (GIFT-XXXX-XXXX-XXXX, no look-alike characters, 60 bits), plans one code per unit worth the unit price, idempotently, and holds the redemption math for SCAN-1464. lib/commerce/digital-delivery.ts, inside the settle's receipts step and under the settlement lease, writes the codes to commerce_orders.metadata.giftCards (merged over the existing metadata), marks an order with nothing to ship as delivered, and returns what each line hands over. The buyer receipt lists each code with its value and each download or link, with the first link as its button and the seller's note in the closing. The on-page settle returns the same hand-over, and the Buy button's confirmation shows the codes (with Copy) and a Download or link button. A hand-over failure is logged and never costs the receipt or the settle.\n\nPin changed at the owner's request (MERGE RULES RELAXED): lib/commerce/checkout.test.ts 'is dark with the checkout switch blank: no item read, no cart write' dropped its no-item-read half, because the settle now reads the order lines to hand them over; no cart write is still pinned.\n\nNot in this row: redeeming a code (SCAN-1464), spending a code at Frequency checkout (later, per the ruling), private file uploads for downloads (the seller links a file they host).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1463.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3e03c733 (no planner, settle hands nothing over, receipt and confirmation carry nothing). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
