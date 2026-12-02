@@ -178,14 +178,16 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
   crew: {
     // Crew is contribute what you want (ADR-1084), and that has to be SAID, not implied by a "from" in
     // front of a number. An answer engine lifting this line otherwise reports the floor as the price.
-    tagline: 'Back the community, host a little more.',
+    // Owner 2026-12-02 (LIVE-2754): Crew is the plan that runs your own Space, every leadership tool on it,
+    // donations and tips, no selling.
+    tagline: 'Run your own Space, at a price you pick.',
     forWho:
-      'Designed for people who want to support the cause of community and host their own Circles and Spaces: more Circles, Events and Journeys, and a monthly Boost. You contribute what you want, and every amount buys the same Crew.',
+      'Anyone who leads a group: your own Space with every leadership tool, the CRM, email, automations, website, team roles and Programs, with limits sized for a launch, plus donations and tips. No selling. You contribute what you want, and every amount buys the same Crew.',
   },
   free: {
-    tagline: 'Host free. The whole thing.',
+    tagline: 'The Space Crew runs.',
     forWho:
-      'Anyone opening a Space. It comes with Crew, which you fund at whatever amount you choose. Every business tool, with limits sized for a launch. It takes donations and tips, and selling starts at Business.',
+      'Anyone opening a Space. It comes with Crew, which you fund at whatever amount you choose, and the Spaces open today stay free. Every leadership tool, with limits sized for a launch. It takes donations and tips, and selling starts at Business.',
   },
   business: {
     tagline: 'Selling starts here.',
@@ -352,7 +354,7 @@ export function spaceOfferings(input: PricingGridInput): Offering[] {
     listAnchor: null,
     betaNote: null,
     trial: null,
-    billing: 'Free forever. No card.',
+    billing: 'Comes with Crew. Spaces open today stay free.',
     takeRate: rate('free'),
     networkRateBps: sells('free') ? rateBps('free') : 0,
     findersFee: fee('free'),

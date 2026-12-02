@@ -7,7 +7,6 @@
 // config. A row whose catalog item is missing is dropped rather than shown with a made-up number.
 // PURE: no React, no IO.
 import { INCLUDED_MEMBER_SPACES } from '@/lib/collective/member-spaces'
-import { PWYW_CONFIG_DEFAULT } from '@/lib/pricing/catalog-config'
 import { formatCents } from '@/lib/pricing/display'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 import { NETWORK_PLAN, NETWORK_SITE_PLAN, networkPackageYearCents } from '@/lib/pricing/plans'
@@ -45,7 +44,6 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
   const [s1, s2, s3] = NETWORK_SITE_PLAN.tiers
   const qr = PLACEHOLDER_METER_LIMITS.space_qr ?? {}
   const team = PLACEHOLDER_METER_LIMITS.space_team ?? {}
-  const crewPresets = PWYW_CONFIG_DEFAULT.presetCents.map((c) => formatCents(c)).join(', ')
 
   const paid: AddOnRow[] = []
   if (domain) {
@@ -120,9 +118,9 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       key: 'qr',
       name: 'QR codes',
       price: 'Included',
-      unit: `Free ${count(qr.free)} managed, Business ${count(qr.business)}, Collective and Non Profit ${count(qr.collective)}`,
+      unit: `Crew ${count(qr.free)} managed, Business ${count(qr.business)}, Collective and Non Profit ${count(qr.collective)}`,
       who: 'Every Space',
-      detail: 'A free Space gets a downloadable stock code. Each Space in a Collective carries its own set.',
+      detail: 'A Space on Crew gets a downloadable stock code. Each Space in a Collective carries its own set.',
     },
     {
       key: 'boost',
@@ -131,14 +129,6 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       unit: 'one a month, with Crew',
       who: 'Crew',
       detail: 'Lift a Circle you love for a week, or mark a Space as Boosted. It is a thanks, never paid placement.',
-    },
-    {
-      key: 'crew',
-      name: 'Crew contribution',
-      price: `from ${formatCents(PWYW_CONFIG_DEFAULT.minCents)}/mo`,
-      unit: `${crewPresets}, or your own amount`,
-      who: 'Members',
-      detail: 'You choose what you give. Every amount gets the same Crew.',
     },
     {
       key: 'seats',
@@ -153,8 +143,8 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       name: 'Tips',
       price: 'Included',
       unit: 'comes with Crew',
-      who: 'Crew members and every Space',
-      detail: 'No platform fee on a tip, only card processing. A Space comes with Crew, so every Space takes them.',
+      who: 'Crew and every plan above it',
+      detail: 'No platform fee on a tip, only card processing. Crew takes tips, and so does every plan above it.',
     },
   ]
   return { paid, included }

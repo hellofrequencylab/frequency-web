@@ -6,7 +6,7 @@ import { buildPricingBox, tierForSpacePlan, PRICING_TIER_KEYS, type PricingPerso
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 import { PWYW_CONFIG_DEFAULT } from '@/lib/pricing/catalog-config'
-import { NETWORK_TAKE_RATE_DEFAULT } from '@/lib/billing/pricing-keys'
+import { NETWORK_TAKE_RATE_DEFAULT, yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 
 // The member pricing box (design_handoff_member_pricing): the ladder, the panel, the comparison, and the
 // invariants the retired Crew picker and beta toggle carried: an amount under the floor is refused with the
@@ -78,12 +78,36 @@ const click = (node: Element) => act(() => (node as HTMLElement).click())
 const cta = (el: HTMLElement) => el.querySelector('.pbx-foot .pbx-cta') as HTMLButtonElement
 
 describe('the member pricing box', () => {
-  it('draws six rungs and opens on the rung above the current plan, with the catalog price', () => {
+  // Owner 2026-12-02 (LIVE-2754): the box opens on the three plans, Crew, Business and Collective. Joining free
+  // is a line, Network is one click down, and there is no Member or free Space rung.
+  it('draws the three plans and opens a free Space on Business, with the catalog price', () => {
     const el = mount()
-    expect([...el.querySelectorAll('[role="tab"]')]).toHaveLength(6)
+    expect([...el.querySelectorAll('[role="tab"]')].map((t) => t.querySelector('.pbx-name')?.textContent)).toEqual(['Crew', 'Business', 'Collective'])
     expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Business')
     expect(el.querySelector('.pbx-price')?.textContent).toContain('$49')
-    expect(el.querySelector('.pbx-step')?.textContent).toBe('4 of 6')
+    expect(el.querySelector('.pbx-step')?.textContent).toBe('2 of 3')
+    expect(el.querySelector('.pbx-foot2')?.textContent).toContain('Joining Frequency is free')
+  })
+
+  it('keeps Network one click down', () => {
+    const el = mount()
+    const see = [...el.querySelectorAll('.pbx-foot2 button')].find((b) => b.textContent?.includes('Network')) as HTMLElement
+    expect(see).toBeTruthy()
+    click(see)
+    expect([...el.querySelectorAll('[role="tab"]')]).toHaveLength(4)
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Network')
+  })
+
+  it('opens on the plan and period a link names, so a Founding Year button lands on Yearly', () => {
+    const el = mount({ initialPlan: 'collective', initialPeriod: 'year' })
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Collective')
+    expect(el.querySelectorAll('.pbx-period button')[1]?.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('ignores a plan it does not know', () => {
+    const el = mount({ initialPlan: 'nonsense' })
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Business')
+    expect(el.querySelectorAll('.pbx-period button')[0]?.getAttribute('aria-checked')).toBe('true')
   })
 
   it('moves to another rung and shows its price, the yearly figure and the list anchor', () => {
@@ -121,6 +145,14 @@ describe('the member pricing box', () => {
     await act(async () => cta(el).click())
     expect(mocks.openSpaceBillingPortal).toHaveBeenCalledWith('hub')
     expect(mocks.startSpaceLoadoutCheckout).not.toHaveBeenCalled()
+  })
+
+  it('prices Crew yearly with the same math the server charges', async () => {
+    const el = mount({ focus: 'personal', space: null })
+    click(el.querySelectorAll('.pbx-period button')[1] as Element)
+    await act(async () => cta(el).click())
+    const go = el.querySelector('.pbx-co .pbx-cta') as HTMLButtonElement
+    expect(go.textContent).toContain(`$${yearlyFromMonthly(PWYW_CONFIG_DEFAULT.suggestedCents) / 100}/yr`)
   })
 
   it('refuses a Crew amount under the floor and names the floor', async () => {
@@ -169,8 +201,9 @@ describe('the pricing box data', () => {
   const by = (key: string) => box.tiers.find((t) => t.key === key)!
 
   describe('buildPricingBox', () => {
-    it('has the six rungs in ladder order, five features each', () => {
+    it('has the four rungs in ladder order, five features each', () => {
       expect(box.tiers.map((t) => t.key)).toEqual([...PRICING_TIER_KEYS])
+      expect([...PRICING_TIER_KEYS]).toEqual(['crew', 'business', 'collective', 'network'])
       for (const t of box.tiers) expect(t.features).toHaveLength(5)
     })
 
@@ -218,16 +251,27 @@ describe('the pricing box data', () => {
       expect(by('collective').features.join(' ')).toContain(`${qr.collective} editable QR codes`)
     })
 
-    it('does not promise a funnel on the free Space (the free limit is 0)', () => {
+    it('does not promise a funnel on Crew, which runs at the free Space sizes (the free limit is 0)', () => {
       expect(PLACEHOLDER_METER_LIMITS.space_funnels!.free).toBe(0)
-      expect(by('space').features.join(' ')).not.toMatch(/funnel/i)
+      expect(by('crew').features.join(' ')).not.toMatch(/funnel/i)
+    })
+
+    it('gives Crew every leadership tool on its own Space, donations and tips, and no selling (LIVE-2754)', () => {
+      const crew = by('crew').features.join(' ')
+      expect(crew).toContain('CRM, email, automations, website, team roles and Programs')
+      expect(crew).toContain(`${PLACEHOLDER_METER_LIMITS.space_crm!.free!.toLocaleString('en-US')} contacts`)
+      expect(crew).toContain('Donations and tips')
+      const sells = box.comparison.find((r) => r.label === 'Tickets, memberships, shop')!
+      expect(sells.cells[0]).toBe('–')
+      expect(`${by('collective').note.month} ${by('collective').note.year}`).not.toMatch(/beta/i)
+      expect(box.yearlyTag).toBe('2 months free')
     })
 
     it('prints the operator network fee per rung and never says 0% without card processing', () => {
       const fee = box.comparison.find((r) => r.label === 'Finder’s fee, once per customer we introduce')!
-      expect(fee.cells.slice(3)).toEqual(['10%, up to $20', '10%, up to $20', '10%, up to $20']) // one finder's fee, capped (ADR-1978)
+      expect(fee.cells.slice(1)).toEqual(['10%, up to $20', '10%, up to $20', '10%, up to $20']) // one finder's fee, capped (ADR-1978)
       for (const t of box.tiers) for (const f of t.features) if (/\b0%|no fee/i.test(f)) expect(f).toMatch(/card processing/i)
-      expect(by('space').features.join(' ')).toContain('plus card processing')
+      expect(by('crew').features.join(' ')).toContain('plus card processing')
     })
 
     it('uses no em dashes in any line', () => {
@@ -236,15 +280,15 @@ describe('the pricing box data', () => {
     })
 
     it('has one comparison cell per rung in every row', () => {
-      for (const row of box.comparison) expect(row.cells).toHaveLength(6)
+      for (const row of box.comparison) expect(row.cells).toHaveLength(PRICING_TIER_KEYS.length)
     })
 
     it('maps a Space plan label to its rung', () => {
-      expect(tierForSpacePlan('free')).toBe('space')
+      expect(tierForSpacePlan('free')).toBeNull()
       expect(tierForSpacePlan('nonprofit')).toBe('business')
       expect(tierForSpacePlan('nonprofit_collective')).toBe('collective')
       expect(tierForSpacePlan('network')).toBe('network')
-      expect(tierForSpacePlan(null)).toBe('space')
+      expect(tierForSpacePlan(null)).toBeNull()
     })
   })
 

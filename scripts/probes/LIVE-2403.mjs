@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const story = readFileSync('lib/pricing/plan-story.ts', 'utf8')
-assert.ok(story.includes("lines: 'People join free. Host free with Crew. You pay when you start charging.'"), 'the three lines say host free with Crew')
+// LIVE-2754 (owner 2026-12-02): Crew is paid, pay what you want, so the lines say Crew runs your Space.
+assert.ok(story.includes("lines: 'People join free. Crew runs your Space at a price you pick. Business sells.'"), 'the three lines say Crew runs your Space')
 assert.ok(story.includes('A Space comes with Crew, funded at whatever amount you choose.'), 'the Space line says it comes with Crew')
 for (const f of ['lib/pricing/plan-story.ts', 'content/help/spaces/plans-and-pricing.md', 'app/(marketing)/pricing/pricing-faq.ts', 'app/llms-full.txt/route.ts', 'lib/marketing/funnel-config.ts', 'lib/pricing/pricing-grid.ts']) {
   const src = readFileSync(f, 'utf8')

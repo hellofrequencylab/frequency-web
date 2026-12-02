@@ -24,12 +24,21 @@ export const metadata = {
   title: 'Plan and billing',
 }
 
+/** The first value of a query param, or null. */
+const first = (v: string | string[] | undefined): string | null => (Array.isArray(v) ? v[0] : v) ?? null
+
 export default async function SpaceBillingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  /** `?plan=` and `?period=` open the pricing box on a plan and period (a Founding Year link lands on Yearly). */
+  searchParams: Promise<{ plan?: string | string[]; period?: string | string[] }>
 }) {
   const { slug } = await params
+  const query = await searchParams
+  const initialPlan = first(query.plan)
+  const initialPeriod = first(query.period)
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -56,7 +65,7 @@ export default async function SpaceBillingPage({
         title="Plan and billing"
         description="The plan and billing for this space."
       >
-        <BillingBody slug={slug} />
+        <BillingBody slug={slug} initialPlan={initialPlan} initialPeriod={initialPeriod} />
       </ConsoleFocusTemplate>
     )
   }
@@ -69,7 +78,7 @@ export default async function SpaceBillingPage({
       description="See your current plan and how much of each tool you are using. Hosting tools are on every plan. Business is where selling starts, and a full meter only pauses new things, never what you built."
       width="wide"
     >
-      <BillingBody slug={slug} />
+      <BillingBody slug={slug} initialPlan={initialPlan} initialPeriod={initialPeriod} />
     </ConsoleFocusTemplate>
   )
 }

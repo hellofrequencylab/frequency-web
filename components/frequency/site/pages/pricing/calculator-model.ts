@@ -1,12 +1,14 @@
 // THE PRICING CALCULATOR'S DATA (design handoff "Pricing calculator", 2026-10-21): what the scroll-through
-// walks, one step per tier, as plain serializable data for the client island (pricing-calculator.tsx).
+// walks, one step per tier, as plain serializable data for the client island (pricing-calculator.tsx). Since the
+// three-plan change (owner 2026-12-02, LIVE-2754) there is no Free Space step: Crew is the step where your own
+// Space starts, and Business is the recommended plan.
 //
 // 🔴 NOTHING HERE IS TYPED MONEY. Every figure is read off the Offering model (lib/pricing/pricing-grid.ts,
 // from the operator-set catalog), the Network figures off NETWORK_PLAN, the Non Profit Collective off the
 // catalog. The design's own numbers ($99 beta, Network from $599, 10 chapters) were the old ladder; the
 // copy keeps the design's voice and the figures come from here. The words "0%" and "100%" are only ever
 // written beside "card processing" (LIVE-913).
-import { formatCents } from '@/lib/pricing/display'
+import { formatCents, yearlyTag } from '@/lib/pricing/display'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN, networkCheckoutOpen } from '@/lib/pricing/plans'
 import type { Offering, PricingGridInput } from '@/lib/pricing/pricing-grid'
@@ -14,7 +16,7 @@ import { yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 import { BETA_CTA_HREF } from '@/lib/site'
 import { splitPrice } from './split-price'
 
-export const CALC_STEP_IDS = ['visitor', 'member', 'crew', 'free', 'business', 'collective', 'network'] as const
+export const CALC_STEP_IDS = ['visitor', 'member', 'crew', 'business', 'collective', 'network'] as const
 export type CalcStepId = (typeof CALC_STEP_IDS)[number]
 
 /** A price in the figure's type: a lead word ("from"), the figure, its unit, and a struck list price. */
@@ -51,6 +53,8 @@ export interface CalcStep {
 export interface CalcModel {
   steps: CalcStep[]
   yearlyNote: string
+  /** The short tag on the Yearly switch ("2 months free"), read from ANNUAL_MONTHS_FREE. */
+  yearlyTag: string
 }
 
 const free = (per: string): CalcPrice => ({ pre: '', amount: 'Free', per, was: '' })
@@ -76,7 +80,7 @@ function networkPrice(period: 'month' | 'year', nonprofit: boolean): CalcPrice {
   return { pre: 'from ', amount: formatCents(scale(monthly)), per: `${unit}, ${NETWORK_PLAN.includedChapters} chapters, then ${formatCents(scale(chapter))} each`, was: '' }
 }
 
-/** Build the seven steps from the models the page already holds. PURE. */
+/** Build the six steps from the models the page already holds. PURE. */
 export function calculatorModel(
   members: readonly Offering[],
   spaces: readonly Offering[],
@@ -134,10 +138,10 @@ export function calculatorModel(
       tier: 'Crew',
       npTier: null,
       sub: crew.monthly.replace(/\/mo$/, ''),
-      idea: 'You back the movement.',
-      line: 'Crew funds the network that keeps Circles free for everyone. You choose what you give. Every amount gets the same Crew: more Circles, Events and a monthly Boost to host with.',
-      who: ['Regulars who want more of it', 'Supporters', 'Future hosts'],
-      badge: 'Every Crew keeps Circles free',
+      idea: 'You give it a home.',
+      line: 'Your own Space with every leadership tool (CRM, email, automations, website, team roles, Programs), plus donations and tips. You choose what you give, and every amount gets the same Crew.',
+      who: ['Community groups', 'Clubs', 'Hosts and organizers'],
+      badge: 'Donations and tips, no selling',
       price: {
         month: fromLabel(crew.monthly),
         year: fromLabel(crew.yearly ?? crew.monthly),
@@ -145,28 +149,10 @@ export function calculatorModel(
         npYear: null,
       },
       ctaLabel: 'Join Crew',
-      pitch: 'Keep Circles free for everyone.',
+      pitch: 'Run your own Space, at a price you pick.',
       note: `You choose the amount, ${crew.monthly.replace(/\/mo$/, '')} and up. Every amount gets the same Crew.`,
       href: crew.cta.href,
       plan: null,
-      npPlan: null,
-      recommended: false,
-    },
-    {
-      id: 'free',
-      tier: 'Free Space',
-      npTier: null,
-      sub: 'free',
-      idea: 'You give it a home.',
-      line: 'Your group gets a page, its own Circles and Events, and a way to stay in touch. It takes donations and tips, and sells nothing else.',
-      who: ['Community groups', 'Clubs', 'New studios'],
-      badge: 'Comes with Crew',
-      price: { month: free('until you charge'), year: free('until you charge'), npMonth: null, npYear: null },
-      ctaLabel: 'Start',
-      pitch: 'Give your group a home that costs nothing.',
-      note: 'Comes with Crew. Upgrade only when you start charging.',
-      href: null,
-      plan: 'free',
       npPlan: null,
       recommended: false,
     },
@@ -191,13 +177,15 @@ export function calculatorModel(
       href: null,
       plan: 'business',
       npPlan: 'nonprofit',
-      recommended: false,
+      // Business is the recommended plan (owner 2026-12-02).
+      recommended: true,
     },
     {
       id: 'collective',
       tier: 'Collective',
       npTier: 'Non Profit Collective',
-      sub: `${collective.monthly.replace(/\/mo$/, '')}${collective.listAnchor ? ' Beta pricing' : ''}`,
+      // "Founding" is the one name for the offer; "Beta pricing" is retired (owner 2026-12-02).
+      sub: `${collective.monthly.replace(/\/mo$/, '')}${collective.listAnchor ? ' Founding' : ''}`,
       idea: 'You grow together.',
       line: 'Partner with other groups. Share a calendar, cross-list each other, and keep your own people.',
       who: ['Co-ops', 'Shared venues', 'Partner studios'],
@@ -218,7 +206,7 @@ export function calculatorModel(
       href: null,
       plan: 'collective',
       npPlan: 'collective',
-      recommended: true,
+      recommended: false,
     },
     {
       id: 'network',
@@ -244,7 +232,7 @@ export function calculatorModel(
       recommended: false,
     },
   ]
-  return { steps, yearlyNote }
+  return { steps, yearlyNote, yearlyTag: yearlyTag() }
 }
 
 /** Create a Space's goals, from the calculator's "what happens" picks. Several picks can mean one goal. */

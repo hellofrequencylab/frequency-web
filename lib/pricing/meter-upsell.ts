@@ -35,6 +35,7 @@ import type { GateAxis } from './gates'
 import { isSpacePlanLabel } from './plans'
 import { PLAN_STORY } from './plan-story'
 import {
+  OWN_AUDIENCE_BPS,
   networkTakeRateBpsForPlan,
   networkTakeRateFromStored,
   type StoredTakeRateFields,
@@ -135,7 +136,7 @@ function changeSentence(next: FeatureMeterStep, unit: string, period: MeterPerio
  *  what is already there (docs/VALUE-LADDER.md §1, dark pattern #1), so the line says what stays rather
  *  than reassuring about a loss we would never cause. PURE. */
 export const METER_UPSELL_PROMISE =
-  `Sales to your own people stay 0% on every plan, ${PLAN_STORY.plusProcessing}, and everything you have already built stays where it is.`
+  `Sales to your own people stay ${OWN_AUDIENCE_BPS / 100}% on every selling plan, ${PLAN_STORY.plusProcessing}, and everything you have already built stays where it is.`
 
 /** The single CTA label every in-context meter upsell uses. Plain, navigational, never a checkout. */
 export const METER_UPSELL_CTA = 'See plans'
