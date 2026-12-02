@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2726",
+  "title": "A gift card, download or session listing no longer says New beside its price",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/listings-shared/detail-view.ts",
+    "ref": "House of Fates triple check 2026-12-02 (project thread: Verify every House of Fates asset works). Owner 2026-12-02 02:48Z: \"Make sure everything is fully connected and working.\""
+  },
+  "detail": "FOUND 2026-12-02. Toni's 'Gift Card - $20' Market page (/market/27a0ae9a-8df0-4207-9d99-bbe7f47da345) read '$20.00 · New'. The row kept condition 'new' from when the Catalog saved it as a physical product, and listingDetailFromProduct printed any stored condition. FIX. New / Used prints only when product_kind is physical. Stored data is untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2726.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
