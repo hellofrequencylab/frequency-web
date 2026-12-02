@@ -2631,6 +2631,10 @@ export async function afterBookingPlaced(
   await scheduleBookingReminder(placed.bookingId, placed.startsAt)
   // BOOK-020: thanks, a book-again link and a review ask, a couple of hours after the session ends.
   await scheduleBookingFollowUp(placed.bookingId, placed.endsAt)
+  // LIVE-2690: a creator call moves (or opens) the booker's deal on Frequency's pipeline. Best-effort.
+  await import('@/lib/crm/creator-deal')
+    .then((m) => m.onCreatorCallBooked(placed.bookingId))
+    .catch(() => {})
   if (!('profileId' in booker)) return
   // Log the booking onto the member's Space timeline (event attendance shows on Resonance, ADR-796).
   // Keyed to THIS booking row so a member who books, cancels, and re-books logs each occurrence.

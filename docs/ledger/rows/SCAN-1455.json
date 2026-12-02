@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1455",
+  "title": "The calendar has one way to add, and its bar says Search",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/calendar-suite.tsx",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Build them all\" (one way to add)."
+  },
+  "detail": "FOUND 2026-12-01: the team calendar had three ways to add that looked nothing alike: the rail's \"Pencil it in\" button (a full sheet), a click on a day (a small card), and the \"Ask Vera or search\" bar. Fix: the rail button says Add and opens the same small card a click on a day opens, on the day the calendar is on; the P key does the same. The card can change its day, and \"More dates and a template\" inside it opens the full sheet with the title and day carried over. The header bar says Search (typed adds and Ask Vera still work inside it). No stored data changes. Pins updated for this ask: components/calendar-suite/suite-sheets.render.test.tsx (card position, the door's words and its day argument, the command placeholder).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1455",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

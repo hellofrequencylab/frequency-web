@@ -722,7 +722,7 @@ async function claimSeriesSiblings(
     organizerName: (ev.organizer_name as string | null) ?? null,
   }
   const anchor = claimed.parentEventId ?? claimed.id
-  const cols = 'id, parent_event_id, title, posted_by_profile_id, space_id, organizer_name, starts_at'
+  const cols = 'id, parent_event_id, title, posted_by_profile_id, space_id, organizer_name, starts_at, time_zone'
   const [series, repeats] = await Promise.all([
     admin
       .from('events')
@@ -756,6 +756,7 @@ async function claimSeriesSiblings(
       spaceId: (r.space_id as string | null) ?? null,
       organizerName: (r.organizer_name as string | null) ?? null,
       startsAt: (r.starts_at as string | null) ?? null,
+      timeZone: (r.time_zone as string | null) ?? null,
     }
     if (isSameSeries(claimed, candidate, now)) ids.add(candidate.id)
   }

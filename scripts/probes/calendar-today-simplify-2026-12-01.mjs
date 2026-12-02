@@ -90,6 +90,57 @@ const PROBES = {
     if (/SharedRollup/.test(code('components/calendar-suite/suite-rail.tsx'))) f.push('the rail still lists a Shared with Spaces roll-up')
     return f
   },
+  // One way to add: the rail's button and the P key open the same card a click on a day opens, and
+  // the bar in the header says Search.
+  'SCAN-1455': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (!/onAdd=\{openAdd\}/.test(suite) || /onPencil=/.test(suite)) f.push('the rail button opens a sheet of its own instead of the add card')
+    if (!/action\.type === 'pencil'\) openAdd\(\)/.test(suite)) f.push('the P key opens a sheet of its own instead of the add card')
+    const rail = code('components/calendar-suite/suite-rail.tsx')
+    if (/>Pencil it in</.test(rail)) f.push('the rail button still says Pencil it in')
+    const quick = code('components/calendar-suite/suite-quick.tsx')
+    if (!/type="date"/.test(quick)) f.push('the add card cannot change its day')
+    if (!/More dates and a template/.test(quick)) f.push('the add card has no door to the full sheet, or still says playbook')
+    if (/Ask Vera or search/.test(code('components/calendar-suite/suite-header.tsx'))) f.push('the header bar still says "Ask Vera or search"')
+    return f
+  },
+  // HYG-117, re-pinned by SCAN-1456: a Space owner sees their own to-dos somewhere. That place is Today
+  // now (the To-dos drawer under the calendar is gone), and ticking one off is still a gated,
+  // Space-scoped write.
+  'HYG-117': () => {
+    const f = []
+    const today = code('app/(main)/spaces/[slug]/settings/today/page.tsx')
+    if (!/loadNeedsYou\(/.test(today) || !/<TodayBoard\b/.test(today)) f.push('a Space owner has no list of their own to-dos: Today does not load and draw them')
+    if (!/setSpaceTaskDone\(row\.space\.slug, row\.id/.test(code('components/work/today-board.tsx'))) f.push('an owner cannot tick a to-do off on Today')
+    const act = code('app/(main)/spaces/[slug]/settings/calendar/task-actions.ts')
+    const i = act.indexOf('export async function setSpaceTaskDone(')
+    const j = act.indexOf('export async function ', i + 10)
+    const body = i < 0 ? '' : act.slice(i, j < 0 ? act.length : j)
+    if (!body.includes('resolveEditor(slug)')) f.push('setSpaceTaskDone does not prove the caller may edit this Space')
+    if (!body.includes('spaceId: editor.spaceId')) f.push('setSpaceTaskDone does not scope the write to this Space')
+    return f
+  },
+  // The line under the calendar is quiet, settings is four rows, and the calendar says project and
+  // template.
+  'SCAN-1456': () => {
+    const f = []
+    const page = code('app/(main)/spaces/[slug]/settings/calendar/page.tsx')
+    if (/key: 'todos'|key: 'plans'|SpaceTodosPanel/.test(page)) f.push('the calendar page still has a To-dos or Projects door under it')
+    if (!/key: 'events' as const[^\n]*quiet: true/.test(page)) f.push('Manage events still has a button on the line under the calendar')
+    const doors = code('app/(main)/spaces/[slug]/settings/calendar/calendar-doors.tsx')
+    if (/Also here/.test(doors) || !/shown\.length \?/.test(doors)) f.push('the line under the calendar shows when it has nothing to say')
+    const settings = code('components/calendar-suite/suite-settings.tsx')
+    if ((settings.match(/<section /g) ?? []).length !== 4) f.push('calendar settings is not four rows')
+    if (!/syncOn \? <CalendarSyncSoon/.test(settings)) f.push('calendar settings lists sync rows while sync is switched off')
+    if (/Spaces you plan with/.test(settings)) f.push('calendar settings still counts the Spaces you plan with')
+    if (!/desk=events/.test(settings)) f.push('calendar settings has no door to Manage events')
+    if (/CalendarSubscribeMenu/.test(code('components/calendar-suite/suite-rail.tsx'))) f.push('Subscribe still sits at the foot of the sidebar')
+    const details = code('components/calendar-suite/suite-details.tsx')
+    if (/Open Plan|'Cancel the Plan'|label="Plan title"/.test(details)) f.push('the details panel still says Plan')
+    if (/[Pp]laybook<|label="Playbook"/.test(code('components/calendar-suite/suite-pencil.tsx'))) f.push('the full add sheet still says playbook')
+    return f
+  },
 }
 
 const id = process.argv[2]

@@ -60,9 +60,19 @@ export function calendarAuthorizationUrl(provider: CalendarProvider, state: stri
 
 const token = (v: unknown): v is string => typeof v === 'string' && /^[\x21-\x7e]{1,8192}$/.test(v)
 
+/** A token answer: the tokens, a refusal (the grant is dead, connect again), or a passing failure (Google
+ *  answered 5xx or 429, or the network dropped) that the next sync may clear by itself (SCAN-1471). */
+type TokenOutcome = { kind: 'ok'; tokens: CalendarTokens } | { kind: 'refused' } | { kind: 'retry' }
+
 async function tokenRequest(grant: Record<string, string>, previous?: CalendarTokens, request: typeof fetch = fetch): Promise<CalendarTokens | null> {
+  const outcome = await tokenOutcome(grant, previous, request)
+  return outcome.kind === 'ok' ? outcome.tokens : null
+}
+
+async function tokenOutcome(grant: Record<string, string>, previous?: CalendarTokens, request: typeof fetch = fetch): Promise<TokenOutcome> {
+  const refused = { kind: 'refused' } as const
   const client = googleClient()
-  if (!client) return null
+  if (!client) return refused
   try {
     const response = await request('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -74,23 +84,27 @@ async function tokenRequest(grant: Record<string, string>, previous?: CalendarTo
     })
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined)
-      return null
+      return response.status >= 500 || response.status === 429 ? { kind: 'retry' } : refused
     }
     const data: unknown = await response.json()
-    if (typeof data !== 'object' || data === null) return null
+    if (typeof data !== 'object' || data === null) return refused
     const d = data as Record<string, unknown>
     const scopes = typeof d.scope === 'string' ? d.scope.split(/\s+/) : previous ? [GOOGLE_CALENDAR_SCOPE] : []
-    if (!scopes.includes(GOOGLE_CALENDAR_SCOPE)) return null
-    if (!token(d.access_token) || (d.refresh_token !== undefined && !token(d.refresh_token))) return null
-    if (typeof d.expires_in !== 'number' || !Number.isInteger(d.expires_in) || d.expires_in < 10 || d.expires_in > 86_400) return null
+    if (!scopes.includes(GOOGLE_CALENDAR_SCOPE)) return refused
+    if (!token(d.access_token) || (d.refresh_token !== undefined && !token(d.refresh_token))) return refused
+    if (typeof d.expires_in !== 'number' || !Number.isInteger(d.expires_in) || d.expires_in < 10 || d.expires_in > 86_400) return refused
     const refreshToken = (d.refresh_token as string | undefined) ?? previous?.refreshToken
     return {
-      accessToken: d.access_token,
-      ...(refreshToken ? { refreshToken } : {}),
-      expiresAt: new Date(Date.now() + d.expires_in * 1000).toISOString(),
+      kind: 'ok',
+      tokens: {
+        accessToken: d.access_token,
+        ...(refreshToken ? { refreshToken } : {}),
+        expiresAt: new Date(Date.now() + d.expires_in * 1000).toISOString(),
+      },
     }
   } catch {
-    return null
+    // A timeout or a dropped connection says nothing about the grant.
+    return { kind: 'retry' }
   }
 }
 
@@ -104,4 +118,12 @@ export async function freshCalendarTokens(tokens: CalendarTokens, request?: type
   if (Date.parse(tokens.expiresAt) - Date.now() > 60_000) return tokens
   if (!tokens.refreshToken) return null
   return tokenRequest({ grant_type: 'refresh_token', refresh_token: tokens.refreshToken }, tokens, request)
+}
+
+/** Like `freshCalendarTokens`, but tells a dead grant (connect again) from a passing Google or network
+ *  failure (try again later), so a 503 never tells an owner their connection is gone (SCAN-1471). */
+export async function refreshCalendarTokens(tokens: CalendarTokens, request?: typeof fetch): Promise<TokenOutcome> {
+  if (Date.parse(tokens.expiresAt) - Date.now() > 60_000) return { kind: 'ok', tokens }
+  if (!tokens.refreshToken) return { kind: 'refused' }
+  return tokenOutcome({ grant_type: 'refresh_token', refresh_token: tokens.refreshToken }, tokens, request)
 }

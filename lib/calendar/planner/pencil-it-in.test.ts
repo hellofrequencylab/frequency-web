@@ -54,7 +54,7 @@ describe('planPencilItIn', () => {
     expect(err({ dates: ['2026-02-31'] })).toBe('One of the dates is not a real day.')
     expect(err({ dates: ['2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25'] })).toBe('Hold up to three dates.')
     expect(err({ holdDays: 5 })).toBe('Hold for 3, 7 or 14 days.')
-    expect(err({ playbookId: 'nope' })).toBe('That playbook is not here.')
+    expect(err({ playbookId: 'nope' })).toBe('That template is not here.')
     expect(err({ startMin: 1500 })).toBe('That is not a start time.')
     expect(err({ timeZone: 'Mars/Olympus' })).toBe('The calendar needs a time zone.')
     expect(planPencilItIn(null, today)).toEqual({ error: 'There was nothing to save.' })

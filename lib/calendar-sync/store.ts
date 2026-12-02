@@ -223,7 +223,9 @@ export async function deleteSyncConnection(spaceId: string, provider: CalendarPr
 export async function listMirroredBlocks(spaceId: string, provider: CalendarProvider, fromWall: string | null): Promise<(MirroredBlock & { connectionId: string | null })[]> {
   try {
     let q = (await entries()).select('id,starts_at,ends_at,source_id,metadata').eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).is('removed_at', null)
-    if (fromWall) q = q.gte('starts_at', fromWall)
+    // By the END, like the pull's wanted list (SCAN-1471), so a block that began before today is still
+    // diffed and removed when its Google event goes away.
+    if (fromWall) q = q.gt('ends_at', fromWall)
     const { data, error } = await q.limit(2000)
     if (error || !data) return []
     return data.flatMap((r) => {

@@ -2,7 +2,6 @@
 
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
-import { CalendarSubscribeMenu } from '@/components/events/calendar-subscribe-menu'
 import { addDays, lastDay } from '@/lib/calendar/planner/days'
 import { KINDS } from '@/lib/calendar/planner/kinds'
 import { monthName } from '@/lib/calendar/planner/month'
@@ -75,36 +74,33 @@ function MiniMonth({
 }
 
 export function SuiteRail({
-  brandName,
   data,
   ctx,
   hidden,
   activeYm,
   cursor,
   sel,
-  feed,
   dnd,
   onToggleLayer,
   onPickDay,
   onSelect,
-  onPencil,
+  onAdd,
   title,
 }: {
   /** The calendar's title (SuiteTitle), at the head of the sidebar. */
   title: ReactNode
-  brandName: string
   data: PlannerData
   ctx: SuiteContext
   hidden: Partial<Record<PlannerLayer, boolean>>
   activeYm: string
   cursor: string
   sel: SuiteSelection
-  feed: { httpsUrl: string; webcalUrl: string }
   dnd: SuiteDnd
   onToggleLayer: (layer: PlannerLayer) => void
   onPickDay: (day: string) => void
   onSelect: (sel: SuiteSelection) => void
-  onPencil: () => void
+  /** Opens the one add card on the day the calendar is on. */
+  onAdd: () => void
 }) {
   const counts = useMemo(() => layerCounts(data, activeYm), [data, activeYm])
   const busy = useMemo(() => {
@@ -129,10 +125,11 @@ export function SuiteRail({
       <MiniMonth ym={activeYm} cursor={cursor} today={ctx.today} busy={busy} onPick={onPickDay} />
 
       {/* Under the small month it reads as "add to this", with the blue accent of a Pencil (owner
-          2026-11-30 polish). P still opens it from anywhere on the calendar. */}
-      <button type="button" className="btn cal-pencil" onClick={onPencil}>
+          2026-11-30 polish). It opens the same card a click on a day opens (SCAN-1455), and P opens it
+          from anywhere on the calendar. */}
+      <button type="button" className="btn cal-pencil" data-cal-add onClick={onAdd}>
         <FqIcon name="edit" size={16} className="cal-pencil-ic" />
-        <span className="cal-pencil-label">Pencil it in</span>
+        <span className="cal-pencil-label">Add</span>
         <kbd className="cal-kbd">P</kbd>
       </button>
 
@@ -188,16 +185,6 @@ export function SuiteRail({
           </ul>
         </section>
       ) : null}
-
-      <footer className="cal-rail-foot">
-        <CalendarSubscribeMenu
-          httpsUrl={feed.httpsUrl}
-          webcalUrl={feed.webcalUrl}
-          title={`${brandName} in your calendar`}
-          description={`Subscribe once and ${brandName}'s events show up in Google or Apple Calendar, and stay current on their own.`}
-          buttonClassName="btn sm"
-        />
-      </footer>
     </div>
   )
 }

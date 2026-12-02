@@ -16,6 +16,7 @@ import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { fieldTextTargets, type FieldFocus } from '@/lib/sites/editor/field-sync'
 import { findInlineTextMatch, inlineTextValue, inlineFieldValue, replaceInlineField, replaceInlineTextSegment, type InlineTextMatch } from '@/lib/sites/editor/inline-edit'
 import { attachElementHandles } from './element-handles'
+import { elementAt, elementLabel as namedElementLabel, findElement, sectionElements, sectionIdFor, type LayerElement } from '@/lib/sites/editor/element-sync'
 import { isElementName } from '@/lib/sites/element-layout'
 import { EDITABLE_GRIDS, dragElementPlacement, placeElementWithoutOverlap, sectionDeviceLayout, snapSectionSpacing, SECTION_SPACING_STEPS } from '@/lib/sites/editor/layout'
 import type { WebsiteTheme, Device, SiteComment, SectionDisplay, WebsitePresence, WebsiteSnapshot } from '@/lib/sites/editor/state'
@@ -42,6 +43,7 @@ html,body{margin:0;min-height:100%;}body{background:var(--th-bg)}
 .we-micro button{display:grid;place-items:center;width:32px;height:32px;border:0;background:transparent;color:inherit;cursor:pointer}.we-micro button:hover{background:var(--ed-chrome)}.we-micro button:disabled{opacity:.3;cursor:default}
 .we-typography{position:relative}.we-typography summary{display:grid;place-items:center;width:32px;height:32px;cursor:pointer;list-style:none}.we-typography-panel{position:absolute;top:40px;right:0;min-width:190px;display:grid;gap:8px;background:var(--ed-field);border:1px solid var(--ed-line);padding:12px;color:var(--th-text)}.we-typography-panel button{width:auto!important;padding:4px;font-size:11px}.we-typography-panel label{display:grid;gap:4px;font:12px var(--th-body-render)}.we-typography-panel select{background:var(--th-raised);color:var(--th-text);border:1px solid var(--ed-line);padding:5px}.we-spacing-handle{position:absolute;left:calc(50% - 24px);width:48px;height:8px;z-index:7;border:1px solid var(--th-accent);border-radius:4px;background:var(--ed-field);opacity:.75;cursor:ns-resize;touch-action:none}.we-spacing-top{top:0}.we-spacing-bottom{bottom:0}.we-micro button:focus-visible{outline:2px solid var(--th-accent)}
 .we-section:has([data-site-text-selected=true]):not([data-manipulating=true]){outline-color:transparent}.we-section [data-site-text-selected=true]{outline:1px solid var(--th-accent);outline-offset:3px;cursor:text}.we-section [data-site-field-focus=true]{outline:2px solid var(--th-accent);outline-offset:4px;border-radius:2px;background:color-mix(in srgb,var(--th-accent) 12%,transparent)}.we-section [contenteditable=true]{outline:1px solid var(--th-accent);outline-offset:3px;cursor:text}
+.we-section [data-site-el-selected=true]:not([data-site-text-selected=true]):not(:has([data-site-text-selected=true])):not(:has(>.we-layout-handles)){outline:1px solid var(--th-accent);outline-offset:3px}
 .we-collaborator-cursor{position:absolute;z-index:8;pointer-events:none;display:flex;align-items:flex-start;gap:4px;color:var(--th-season);font:700 12px var(--th-body-render);transform:translate(-2px,-2px)}.we-collaborator-cursor>span:first-child{font-size:24px;line-height:1}.we-collaborator-cursor>span:last-child{background:var(--th-season);color:var(--th-on-season);padding:4px 7px;border-radius:var(--th-r);white-space:nowrap}.we-layout-handles{position:absolute;inset:0;pointer-events:none;z-index:6}.we-layout-handles{border:1px solid transparent}.we-layout-handles[data-active=true]{border-color:var(--th-accent)}[data-layout-element=true]:has([data-site-text-selected=true])>.we-layout-handles,[data-layout-element=true][data-site-text-selected=true]>.we-layout-handles{border-color:transparent}.we-layout-handles:not([data-active=true]) button{opacity:0}.we-layout-handles:hover button,.we-layout-handles:focus-within button,.we-layout-handles[data-hover=true] button{opacity:1}.we-layout-handles[data-hover=true]{border-color:color-mix(in srgb,var(--th-accent) 55%,transparent)}.we-section [data-layout-element=true]:not([contenteditable=true]):not([data-site-text-selected=true]){cursor:grab}.we-section [data-manipulating=true],.we-section [data-manipulating=true] *{user-select:none;cursor:grabbing}.we-layout-handles:focus-within{border-color:var(--th-accent)}.we-layout-handles button{pointer-events:auto;position:absolute;width:26px;height:26px;background:var(--ed-field);border:1px solid var(--th-accent);color:var(--th-text);cursor:grab;touch-action:none}.we-move-handle{top:-6px;left:0}.we-resize-handle{bottom:-6px;right:0;cursor:nwse-resize!important}.we-pin{position:absolute;right:12%;top:25%;z-index:6;display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;background:var(--th-accent);color:var(--th-on-accent);border:1px solid var(--th-muted);font:800 12px var(--th-body-render);cursor:pointer}
 .we-insert{display:block;width:100%;height:22px;border:0;background:transparent;color:var(--th-accent-text);font:600 12px var(--th-body-render);cursor:pointer}.we-insert:hover,.we-insert:focus-visible{background:color-mix(in srgb,var(--th-accent) 12%,transparent);outline:1px solid var(--th-accent)}
 @media(pointer:coarse){.we-micro button,.we-typography summary,.we-layout-handles button{width:44px;height:44px}.we-section-label{opacity:1!important;min-height:44px;box-sizing:border-box}.we-insert{height:44px}.we-spacing-handle::before{content:'';position:absolute;inset:-18px 0}}
@@ -89,7 +91,7 @@ function inlineMarkdown(node: Node): string {
   return text
 }
 
-export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags }: {
+export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements }: {
   /** The stage zoom, 50 to 100 percent (Site Editor handoff). */
   zoom?: number
   doc: Data; theme: WebsiteTheme; device: Device; config: Config; metadata?: Metadata; live: MwLive; links: SiteLinkMap; origin: string
@@ -119,6 +121,14 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   onChromeSelect?: (surface: 'header' | 'footer') => void
   onTextSelect?: (selection: { blockId: string; field: string; path: (string | number)[]; value: string } | null) => void
   onInsert: (index: number) => void
+  /** Layers per element (LIVE-2678): the named element (data-el) picked in the rail or on the canvas, in the selected section. */
+  selectedEl?: string | null
+  /** Counts the rail's element picks: each new pick scrolls the element into view when it is off screen. */
+  revealEl?: number
+  /** A click on the canvas picked a named element of a section (null: the section's own space). */
+  onElementSelect?: (blockId: string, name: string | null) => void
+  /** The named elements the selected section draws, in reading order, for the rail. */
+  onElements?: (blockId: string, elements: LayerElement[]) => void
   /** The inspector field being edited: its words are lit on the canvas and scrolled into view. */
   focusField?: FieldFocus | null
   /** The site's global styles that differ from its theme, and whether its footer is the full one (ADR-1728). */
@@ -144,6 +154,9 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   const layoutFocus = useRef<string | null>(null)
   const [textTarget, setTextTarget] = useState<{ id: string; field: string; node: HTMLElement; editing: boolean; rich: boolean } | null>(null)
   const selectedTextNode = useRef<HTMLElement | null>(null)
+  // What the scroll effects read without re-running on every edit.
+  const latest = useRef({ doc, selectedEl, onElements })
+  useEffect(() => { latest.current = { doc, selectedEl, onElements } })
   const beginSelectedEdit = useRef<(() => void) | null>(null)
   useEffect(() => {
     if (!mount || mount.ownerDocument !== frame.current?.contentDocument || !mount.ownerDocument.defaultView || !selectedId || preview || textTarget?.editing || !onDisplay) return
@@ -176,11 +189,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     // Named elements (data-el): every element a block names moves on its layout root's 12-column grid.
     const block = doc.content.find((item) => item.props.id === selectedId)
     const fields = (block ? config.components[block.type]?.fields : undefined) as Record<string, { label?: string }> | undefined
-    const elementLabel = (name: string) => {
-      const [field, index] = name.split('.')
-      const base = fields?.[field]?.label ?? field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
-      return index === undefined ? base : `${base} ${Number(index) + 1}`
-    }
+    const elementLabel = (name: string) => namedElementLabel(name, fields)
     for (const layoutRoot of root.querySelectorAll<HTMLElement>('[data-el-root]')) {
       cleanup.push(attachElementHandles({ section: section!, layoutRoot, placements: Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => isElementName(key))), align: display.elementAlign, label: elementLabel, focusKey: layoutFocus, sectionId: selectedId, onPlace: (placements, align) => onDisplay(selectedId, { ...display, elementAlign: align, placements: { ...Object.fromEntries(Object.entries(display.placements ?? {}).filter(([key]) => !isElementName(key))), ...placements } }) }))
     }
@@ -328,9 +337,11 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     return () => cleanup.forEach((fn) => fn())
   }, [mount, selectedId, preview, textTarget, doc, device, onDisplay, config])
   // Frequency: picking a section in Layers brings it into view on the canvas (editor.js select(id, scroll)).
+  // A block picked inside a column scrolls its section; an element picked in the rail scrolls itself (below), not its section.
   useEffect(() => {
     if (!FQ_EDITOR || !mount || !selectedId) return
-    const node = mount.querySelector<HTMLElement>(`.we-section[data-block-id=${JSON.stringify(selectedId)}]`)
+    const node = mount.querySelector<HTMLElement>(`.we-section[data-block-id=${JSON.stringify(sectionIdFor(latest.current.doc.content, selectedId) ?? selectedId)}]`)
+    if (node && latest.current.selectedEl && findElement(node, latest.current.selectedEl)) return
     node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [mount, selectedId])
   // A real iframe viewport, not a div at a pretend width. One React tree through
@@ -373,14 +384,43 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   // Layers → canvas: a section picked in the rail (or added, or moved) scrolls into view when it is off screen.
   useEffect(() => {
     if (!mount || !selectedId) return
-    const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(selectedId)}"]`)
+    const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(sectionIdFor(latest.current.doc.content, selectedId) ?? selectedId)}"]`)
     const view = mount.ownerDocument.defaultView
-    if (!section || !view) return
+    if (!section || !view || (latest.current.selectedEl && findElement(section, latest.current.selectedEl))) return
     const box = section.getBoundingClientRect()
     if (box.top >= 0 && box.top < view.innerHeight * 0.6) return
     const smooth = !view.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     view.scrollTo({ top: Math.max(0, box.top + view.scrollY - 24), behavior: smooth ? 'smooth' : 'auto' })
   }, [mount, selectedId])
+  // Layers per element (LIVE-2678). Rail → canvas: the picked element is lit, its move handles wake, and it scrolls into view
+  // when the rail picked it and it is off screen. A click on the canvas already shows the element, so that pick never scrolls.
+  const revealed = useRef(revealEl)
+  useEffect(() => {
+    if (!mount) return
+    for (const node of mount.querySelectorAll<HTMLElement>('[data-site-el-selected=true]')) node.removeAttribute('data-site-el-selected')
+    if (!selectedId || !selectedEl || preview) return
+    const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(selectedId)}"]`)
+    const node = section && findElement(section, selectedEl)
+    if (!section || !node) return
+    node.setAttribute('data-site-el-selected', 'true')
+    const handles = node.querySelector<HTMLElement>(':scope > .we-layout-handles')
+    if (handles) for (const other of section.querySelectorAll<HTMLElement>('.we-layout-handles')) other.dataset.active = String(other === handles)
+    if (revealed.current === revealEl) return
+    revealed.current = revealEl
+    const view = mount.ownerDocument.defaultView
+    const box = node.getBoundingClientRect()
+    if (!view || (box.top >= 0 && box.bottom <= view.innerHeight)) return
+    node.scrollIntoView?.({ block: box.height > view.innerHeight * 0.8 ? 'start' : 'center', behavior: view.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [mount, selectedId, selectedEl, revealEl, preview, doc, device, textTarget])
+  // Canvas → rail: the selected section reports the elements it draws, so the rail lists them under its row.
+  useEffect(() => {
+    const report = latest.current.onElements
+    if (!mount || !report || !selectedId) return
+    const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(selectedId)}"]`)
+    const block = doc.content.find((item) => item.props.id === selectedId)
+    const fields = (block ? config.components[block.type]?.fields : undefined) as Record<string, { label?: string }> | undefined
+    report(selectedId, section ? sectionElements(section.querySelector('.site-doc-section') ?? section, fields) : [])
+  }, [mount, selectedId, doc, device, theme, config])
   // Inspector → canvas: light every line the focused field draws, and bring the first into view.
   const focusKey = focusField ? JSON.stringify(focusField) : ''
   useEffect(() => {
@@ -505,7 +545,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
           onCursor({ pageSlug, blockId: id, x: Math.min(1, Math.max(0, (e.clientX - bounds.left) / Math.max(1, bounds.width))), y: Math.min(1, Math.max(0, (e.clientY - bounds.top) / Math.max(1, bounds.height))) })
         }}
         onPointerLeave={() => onCursor?.(null)}
-        onClick={(e) => { if (e.shiftKey && onCommentPin) { e.preventDefault(); const bounds = e.currentTarget.getBoundingClientRect(); onSelect(id); onCommentPin(id, { x: Math.min(1, Math.max(0, (e.clientX - bounds.left) / Math.max(1, bounds.width))), y: Math.min(1, Math.max(0, (e.clientY - bounds.top) / Math.max(1, bounds.height))) }); return } if ((e.target as HTMLElement).closest('a,button')) e.preventDefault(); onSelect(id); if (onImage && !preview && (e.target as HTMLElement).tagName === 'IMG') { onImage(id, (e.target as HTMLImageElement).getAttribute('src') ?? ''); return } let picked = false; for (const index of indexes) if (editText(e, doc.content[index])) { picked = true; break } if (!picked && !editing.current) { selectedTextNode.current?.removeAttribute('data-site-text-selected'); selectedTextNode.current = null; beginSelectedEdit.current = null; setTextTarget(null); onTextSelect?.(null) } }}
+        onClick={(e) => { if (e.shiftKey && onCommentPin) { e.preventDefault(); const bounds = e.currentTarget.getBoundingClientRect(); onSelect(id); onCommentPin(id, { x: Math.min(1, Math.max(0, (e.clientX - bounds.left) / Math.max(1, bounds.width))), y: Math.min(1, Math.max(0, (e.clientY - bounds.top) / Math.max(1, bounds.height))) }); return } if ((e.target as HTMLElement).closest('a,button')) e.preventDefault(); onSelect(id); onElementSelect?.(id, elementAt(e.target, e.currentTarget)); if (onImage && !preview && (e.target as HTMLElement).tagName === 'IMG') { onImage(id, (e.target as HTMLImageElement).getAttribute('src') ?? ''); return } let picked = false; for (const index of indexes) if (editText(e, doc.content[index])) { picked = true; break } if (!picked && !editing.current) { selectedTextNode.current?.removeAttribute('data-site-text-selected'); selectedTextNode.current = null; beginSelectedEdit.current = null; setTextTarget(null); onTextSelect?.(null) } }}
         onKeyDown={(e) => { if ((e.target as HTMLElement).isContentEditable) return; if (textTarget && (e.target === textTarget.node || textTarget.node.contains(e.target as Node)) && (e.key === 'Enter' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey))) { beginSelectedEdit.current?.(); if (e.key === 'Enter') e.preventDefault(); return } if (e.key === 'Enter') onSelect(id); if (e.altKey && ['ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); onAction(id, e.key === 'ArrowUp' ? 'up' : 'down') } }}>
         <button type="button" className="we-section-label" aria-label={`Drag ${label} to reorder sections`} draggable={!!onReorder} onClick={(e) => { e.stopPropagation(); onSelect(id) }} onDragStart={(e) => { draggingSections.current = indexes.map((index) => doc.content[index].props.id!); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', label) }} onDragEnd={() => { draggingSections.current = []; for (const target of mount?.querySelectorAll<HTMLElement>('[data-drop-target=true]') ?? []) target.dataset.dropTarget = 'false' }}>{FQ_EDITOR ? <><FqIcon name={editorBlockMeta(config, block.type).icon} />{config.components[block.type]?.label ?? block.type}</> : <><SectionIcon type={block.type} size={14} />{label}</>}{hiddenHere && ` · Hidden on ${device}`}</button>
         {FQ_EDITOR && selected && !textSelectedHere && (() => { const hideName = hiddenHere ? `Show on ${device}` : `Hide on ${device}`; return <div className="we-micro" role="toolbar" aria-label={`${label} section controls`} onClick={(e) => e.stopPropagation()}>

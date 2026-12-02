@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1445",
+  "title": "Space console: Email is one page with Campaigns, Design and Style tabs",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/email/space-email-tabs.tsx",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to simplify the Space console' answered 'Changes 1 to 10'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found a Space's email spread over three pages with three names: Email (write and send), a page titled Marketing that was the email designer, and Email style (default colors). Two of the three were only reachable after switching them on in the menu board.\n\nFIX. One tab strip (Campaigns, Design, Style) heads all three pages, and all three are titled Email. The designer page no longer calls itself Marketing, which is also the name of the console tab it sits in.\n\nNOT CHANGED. No address moved: /settings/email, /marketing and /settings/email-style each open the same view as before, so saved links and the back links keep working. The three menu modules, their gates and the plan lock are untouched. The inline Email panel on the Space profile has no tabs.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1445.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

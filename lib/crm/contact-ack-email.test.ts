@@ -53,4 +53,17 @@ describe('the contact form acknowledgement', () => {
     const e = buildContactAckEmail({ ...base, signedOut: true })
     for (const out of [e.subject, e.html, e.text ?? '']) expect(out).not.toMatch(/[—–]/)
   })
+
+  it('a website signup says they are on the list, promises no reply, and carries a one-click unsubscribe (EMAIL-099)', () => {
+    const unsub = 'https://frequencylocal.com/unsubscribe?s=sp&e=maya%40example.com&t=abc'
+    const e = buildContactAckEmail({ ...base, signup: true, unsubscribeUrl: unsub })
+    expect(e.subject).toBe('You are on the North Light Yoga list')
+    for (const out of [e.html, e.text]) {
+      expect(out).toContain('Thanks for subscribing to North Light Yoga.')
+      expect(out).not.toContain('they will reply to you by email')
+      expect(out).not.toContain('We got your message')
+    }
+    expect(e.text).toContain(`Unsubscribe: ${unsub}`)
+    expect(e.html).toContain('href="https://frequencylocal.com/unsubscribe?s=sp&amp;e=maya%40example.com&amp;t=abc"')
+  })
 })
