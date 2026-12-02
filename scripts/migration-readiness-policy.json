@@ -8331,7 +8331,7 @@
         {
           "file": "supabase/tests/public_discovery_event_instants.test.sql",
           "status": "modified",
-          "sha256": "3124d6547f3266ae3185e73eeece8bc2b335caef318afae8adf198ed3e984016",
+          "sha256": "5884963b29b32eb0e9a9362420630e1804e46300d3d7f4965f90030cd1768e8f",
           "baseMode": "100644",
           "headMode": "100644"
         }
