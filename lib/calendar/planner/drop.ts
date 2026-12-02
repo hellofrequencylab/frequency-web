@@ -217,7 +217,7 @@ export function planItemDrop(item: SuiteItem, rawTarget: DropTarget, all: readon
 /** What a drop of a to-do on a target does: the SAME to-do gets a due day (and, on a time, a block). */
 export function planTodoDrop(task: SuiteTask, rawTarget: DropTarget): DropOutcome {
   const title = task.title || 'That to-do'
-  if (task.sharedFrom) return { kind: 'refused', line: `${title} belongs to ${task.sharedFrom}'s Plan, so their team moves it.` }
+  if (task.sharedFrom) return { kind: 'refused', line: `${title} belongs to ${task.sharedFrom}'s project, so their team moves it.` }
   const target = snapTarget(rawTarget)
   const before: TodoPlace = { due: task.due, startMin: task.startMin ?? null }
   const update = target.zone === 'time' ? dropTodoOnTime(task, target.day, target.startMin) : dropTodoOnDay(task, target.day)

@@ -18,7 +18,7 @@ export const TASK_STATUSES: readonly TaskStatus[] = ['open', 'done', 'snoozed']
 
 /** The filter buckets the Tasks surface offers (mine / all / overdue / by-contact). Pure `filterTasks`
  *  reads one of these against a caller's viewer id + an optional contact id. */
-export type TaskFilter = 'mine' | 'all' | 'overdue' | 'by-contact' | 'by-plan'
+type TaskFilter = 'mine' | 'all' | 'overdue' | 'by-contact' | 'by-plan'
 export const TASK_FILTERS: readonly TaskFilter[] = ['mine', 'all', 'overdue', 'by-contact', 'by-plan']
 
 /** Where a Plan to-do sits around the Production date (crm_tasks.phase, calendar suite pass 2). */

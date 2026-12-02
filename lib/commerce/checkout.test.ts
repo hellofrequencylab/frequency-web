@@ -1125,7 +1125,10 @@ describe('a paid order leaves the saved cart (DEF-ETSY P5 slice 5)', () => {
     expect(cartStore.takePaidOutOfStoredCart).not.toHaveBeenCalled()
   })
 
-  it('is dark with the checkout switch blank: no item read, no cart write', async () => {
+  // SCAN-1463 changed one pin here at the owner's request: the settle now reads the order's lines to
+  // hand over a digital order (gift card codes, a download, a link), so "no item read at all" no
+  // longer holds. What the row protects, no cart write while the switch is blank, is still pinned.
+  it('is dark with the checkout switch blank: no cart write', async () => {
     vi.stubEnv('COMMERCE_CART_ENABLED', '1')
     vi.stubEnv('COMMERCE_CART_CHECKOUT_ENABLED', '')
     paidOnce()
@@ -1134,7 +1137,6 @@ describe('a paid order leaves the saved cart (DEF-ETSY P5 slice 5)', () => {
     } finally {
       vi.unstubAllEnvs()
     }
-    expect(firstCall((c) => c.table === 'commerce_order_items' && c.op === 'select')).toBeUndefined()
     expect(cartStore.takePaidOutOfStoredCart).not.toHaveBeenCalled()
   })
 

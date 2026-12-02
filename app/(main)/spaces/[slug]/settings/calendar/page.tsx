@@ -15,7 +15,6 @@ import { formatEventWhen } from '@/lib/time/zone'
 import { SpaceEventsManager, type ManagedEvent } from './space-events-manager'
 import { SharedPlansPanel } from './shared-plans-panel'
 import { CalendarDoors, type CalendarDoor, type CalendarDoorKey } from './calendar-doors'
-import { SpaceTodosPanel } from './space-todos-panel'
 import { EventShareApprovals } from '@/components/events/event-share-approvals'
 import { listIncomingShareRequestsForSpace } from '@/lib/events/event-share'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
@@ -34,11 +33,11 @@ import { loadPublicCalendar } from '../../(profile)/calendar/public-calendar'
 // Calendar tab stays the view-only surface; THIS one is where a Collective or studio actually runs its
 // calendar. Mirrors the offerings/collaborators pattern: a no-rail Focus surface, gated server-side.
 //
-// ONLY A CALENDAR (SCAN-1397, ADR-1994 "four places"). The four-tab desk under it left: To-dos are on
-// Today and Plans at the Plans place once those land (SCAN-1399, SCAN-1403); until then, and for
-// Shared with you and Manage events for good, each is one door on the line under the calendar that
-// opens its panel in a side drawer (calendar-doors.tsx). Plans left this line for the Plans place
-// (2026-12-01); a `?plan=` link opens the calendar's own Plan sheet.
+// ONLY A CALENDAR (SCAN-1397, ADR-1994 "four places"; SCAN-1456). To-dos are on Today and projects at
+// the Projects place, so neither has a door here. The line under the calendar shows only while another
+// Space is waiting on an answer (Shared with you). Manage events opens from the calendar's settings
+// (`?desk=events`), in the same side drawer (calendar-doors.tsx). A `?plan=` link opens the calendar's
+// own project sheet.
 
 export const metadata = { title: 'Calendar' }
 
@@ -58,7 +57,7 @@ export default async function SpaceCalendarConsolePage({
   // the private team feed in the calendar's settings, so the old Plans drawer is gone from this line.
   const askedDesk = firstOf(query.desk)
   const initialDoor: CalendarDoorKey | null =
-    askedDesk === 'todos' || askedDesk === 'shared' || askedDesk === 'events' ? askedDesk : null
+    askedDesk === 'shared' || askedDesk === 'events' ? askedDesk : null
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -100,7 +99,6 @@ export default async function SpaceCalendarConsolePage({
   const publicCalendar = featureLocked || !loaded ? null : (
     <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} skyMarkers={loaded.suite.sky} showTeamLink={false} />
   )
-  const todos = loaded?.todos ?? []
   // The line above the calendar is Today's own count (one rule, not two), streamed in beside the calendar.
   const needs =
     canManage && viewerProfileId ? (
@@ -126,18 +124,6 @@ export default async function SpaceCalendarConsolePage({
   const sharedPlans = loaded?.sharedPlans ?? []
   const sharedCount = coHostRequests.length + (canManage ? incomingShares.length + sharedPlans.length : 0)
   const doors: CalendarDoor[] = [
-    ...(canManage
-      ? [
-          {
-            key: 'todos' as const,
-            label: 'To-dos',
-            count: todos.filter((t) => t.status === 'open').length,
-            body: <SpaceTodosPanel slug={space.slug} tasks={todos} viewerId={viewerProfileId} />,
-          },
-          // A link to the Plans place, never a drawer: a Plan opens in the calendar's own Plan sheet.
-          { key: 'plans' as const, label: 'Projects', count: (loaded?.plans ?? []).length, href: `/spaces/${space.slug}/settings/plans` },
-        ]
-      : []),
     ...(sharedCount || initialDoor === 'shared'
       ? [
           {
@@ -154,7 +140,8 @@ export default async function SpaceCalendarConsolePage({
         ]
       : []),
     ...(managedEvents.length || initialDoor === 'events'
-      ? [{ key: 'events' as const, label: 'Manage events', count: managedEvents.length, body: <SpaceEventsManager events={managedEvents} /> }]
+      ? // Opened from the calendar's settings, so it has no button on the line (SCAN-1456).
+        [{ key: 'events' as const, label: 'Manage events', count: managedEvents.length, quiet: true, body: <SpaceEventsManager events={managedEvents} /> }]
       : []),
   ]
 

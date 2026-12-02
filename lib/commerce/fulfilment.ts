@@ -62,6 +62,8 @@ import {
 // The pure half is re-exported so a caller that already holds the writer has one import.
 export * from './fulfilment-state'
 import { shippedNoticeContent } from './shipped-notice'
+import { lookupSpaceGiftCard, redeemSpaceGiftCard, type GiftCardLookup } from './digital-delivery'
+import { normalizeGiftCode } from './gift-cards'
 
 const LOG = '[commerce fulfilment]'
 
@@ -595,4 +597,26 @@ export async function notifyOrderShipped(input: ShippedNoticeInput, deps: { clie
   } catch (err) {
     console.error(`${LOG} shipped notice failed`, { orderId: input.orderId, err })
   }
+}
+
+// ── The gift card desk (SCAN-1464) ───────────────────────────────────────────────────────────────
+// A Space honors its own gift card codes by hand. The calling action has already verified the
+// caller manages `spaceId`; every read and write below is scoped to that Space's orders.
+
+/** Look up one of this Space's gift card codes, typed however the seller typed it. */
+export async function lookupGiftCardForSpace(spaceId: string, rawCode: string): Promise<GiftCardLookup | null> {
+  const code = normalizeGiftCode(rawCode)
+  if (!code) return null
+  return lookupSpaceGiftCard(createAdminClient(), spaceId, code)
+}
+
+/** Take value off one of this Space's gift card codes. */
+export async function redeemGiftCardForSpace(input: {
+  spaceId: string
+  code: string
+  cents: number
+  by: string | null
+  note?: string
+}): Promise<{ ok: true; balanceCents: number } | { ok: false; error: string }> {
+  return redeemSpaceGiftCard(createAdminClient(), { ...input, code: normalizeGiftCode(input.code) })
 }

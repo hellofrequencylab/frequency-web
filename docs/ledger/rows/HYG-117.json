@@ -1,0 +1,17 @@
+{
+  "id": "HYG-117",
+  "patch": {
+    "source": {
+      "file": "app/(main)/spaces/[slug]/settings/today/page.tsx",
+      "ref": "PROG-CAL4 \"My tasks\"; ADR-1386 owner ruling 3; ADR-628; HYG-108; re-pinned by SCAN-1456"
+    },
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs HYG-117",
+      "note": "Measures the consequence an owner meets: the Space's Today page loads and draws their own to-dos, a to-do can be ticked off there, and the write proves the caller may edit this Space and is scoped to it. Re-pinned 2026-12-01 (SCAN-1456): the To-dos drawer under the calendar this row first shipped is gone on the owner's ask, and Today is the one inbox."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-01 (SCAN-1456, owner card \"Build them all\"): the To-dos panel under the calendar is removed; the owner's to-dos live on Today (lib/work/needs-you.ts), which is the one inbox this row asked for. The probe now measures Today instead of the panel mount."
+  }
+}

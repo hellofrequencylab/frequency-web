@@ -18,8 +18,8 @@ import type { AttachedRecordingRow } from '@/lib/airwaves/attach-actions'
 import type { Recording, RecordingVisibility, Show } from '@/lib/airwaves/types'
 import { RECORDING_VISIBILITIES } from '@/lib/airwaves/types'
 import { ShowManager } from './show-manager'
+import { uploadRecordingFile } from '@/lib/airwaves/upload-recording'
 import {
-  uploadRecordingAction,
   setRecordingVisibilityAction,
   deleteRecordingAction,
 } from './actions'
@@ -69,11 +69,9 @@ export function AirwavesConsole({
 
   const upload = (file: File) => {
     setError(null)
-    const fd = new FormData()
-    fd.append('file', file)
-    if (title.trim()) fd.append('title', title.trim())
     startTransition(async () => {
-      const res = await uploadRecordingAction(slug, fd)
+      // LIVE-2682: straight to storage, so a full-length recording is not refused at 4.5 MB.
+      const res = await uploadRecordingFile(slug, file, title.trim() || undefined)
       if (res.ok) {
         setRecordings((prev) => [res.value, ...prev])
         setTitle('')
