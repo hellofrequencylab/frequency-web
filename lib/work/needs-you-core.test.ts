@@ -163,27 +163,30 @@ describe('buildNeedsYou', () => {
 })
 
 describe('projects on Today', () => {
-  const owned = (over: Partial<SpacePlan> & { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over })
+  // Stored statuses from before 20270346960000 (on_track, at_risk, blocked) still reach this reader until
+  // the migration is applied, so the fixtures keep them as raw strings (LIVE-2652).
+  const owned = (over: { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over } as unknown as Partial<SpacePlan> & { id: string })
 
-  it('flags an owner’s Active project past its due day as Overdue, never a Done or Deferred one', () => {
-    expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'active' }, TODAY)).toBe(true)
+  it('flags an owner’s project past its due day as Overdue unless it is Done', () => {
+    expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'on_track' }, TODAY)).toBe(true)
     expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'done' }, TODAY)).toBe(false)
-    expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'deferred' }, TODAY)).toBe(false)
-    expect(isProjectOverdue({ dueOn: TODAY, status: 'active' }, TODAY)).toBe(false)
+    expect(isProjectOverdue({ dueOn: TODAY, status: 'at_risk' }, TODAY)).toBe(false)
     expect(isProjectOverdue({ dueOn: null }, TODAY)).toBe(false)
   })
 
-  it('puts Overdue projects under Do now, Mine keeping my own (LIVE-2652: no Blocked or At risk)', () => {
+  it('puts overdue projects under Do now and Blocked or At risk ones under Decide, Mine keeping my own', () => {
     const plans = [
-      owned({ id: 'late', dueOn: '2026-11-20', status: 'active' }),
-      owned({ id: 'parked', dueOn: '2026-11-20', status: 'deferred' }),
-      owned({ id: 'fine', status: 'active', dueOn: '2026-12-20' }),
-      plan({ id: 'leos', ownerProfileId: 'them', dueOn: '2026-11-20', status: 'active' } as Partial<SpacePlan> & { id: string }),
+      owned({ id: 'late', dueOn: '2026-11-20', status: 'on_track' }),
+      owned({ id: 'stuck', status: 'blocked' }),
+      owned({ id: 'wobbly', status: 'at_risk' }),
+      owned({ id: 'fine', status: 'on_track', dueOn: '2026-12-20' }),
+      plan({ id: 'leos', ownerProfileId: 'them', status: 'blocked' } as unknown as Partial<SpacePlan> & { id: string }),
     ]
-    expect(projectRows(input({ plans }), 'me', 'mine').map((r) => r.id)).toEqual(['project-overdue-late'])
-    expect(projectRows(input({ plans }), 'me', 'everyone').map((r) => r.id)).toContain('project-overdue-leos')
+    expect(projectRows(input({ plans }), 'me', 'mine').map((r) => r.id)).toEqual(['project-overdue-late', 'project-blocked-stuck', 'project-at_risk-wobbly'])
+    expect(projectRows(input({ plans }), 'me', 'everyone').map((r) => r.id)).toContain('project-blocked-leos')
     const model = buildNeedsYou({ spaces: [input({ plans })] }, 'me')
     expect(model.sections.find((s) => s.key === 'now')!.rows[0]).toMatchObject({ title: 'late', sub: 'Project was due Nov 20', href: '/spaces/royal-temple/settings/plans?plan=late' })
+    expect(model.sections.find((s) => s.key === 'decide')!.rows.map((r) => r.id)).toEqual(['project-blocked-stuck', 'project-at_risk-wobbly'])
   })
 })
 
