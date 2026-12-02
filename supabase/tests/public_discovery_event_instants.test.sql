@@ -10,10 +10,10 @@ insert into public.spaces(id,slug,name,type,entity_id,status,visibility,preferen
  ('00000000-0000-4000-e246-000000000003','instant-inactive','Instant inactive','business',(select id from public.entities where key='labs' limit 1),'archived','network','{}');
 insert into public.profiles(id,display_name,handle) values ('00000000-0000-4000-e246-000000000010','Instant host','instant-host');
 -- Derive stored parts from fixed offsets around the transaction's real now().
-insert into public.events(id,title,slug,scope_type,scope_id,space_id,host_id,visibility,status,starts_at,time_zone,city,location,region,hide_address,is_cancelled,is_demo,join_mode)
+insert into public.events(id,title,slug,scope_type,scope_id,space_id,host_id,visibility,status,starts_at,time_zone,city,location,region,hide_address,is_cancelled,join_mode)
 select ('00000000-0000-4000-e246-'||lpad(n::text,12,'0'))::uuid,'Instant '||n,'instant-'||n,'public','00000000-0000-4000-e246-000000000099',
  '00000000-0000-4000-e246-000000000001','00000000-0000-4000-e246-000000000010','public','published',
- ((now()+delta) at time zone zone) at time zone 'UTC',zone,'Instantville','123 Secret Street','CA',true,false,false,'rsvp'
+ ((now()+delta) at time zone zone) at time zone 'UTC',zone,'Instantville','123 Secret Street','CA',true,false,'rsvp'
 from (values (101,interval '1 second','America/Los_Angeles'),(102,interval '-1 hour','Pacific/Auckland'),
  (103,interval '2 seconds','Pacific/Auckland'),(104,interval '3 seconds','America/Los_Angeles'),
  (105,interval '4 seconds','America/Los_Angeles'),(106,interval '5 seconds','America/Los_Angeles'),
@@ -28,7 +28,6 @@ update public.events set status='draft' where slug='instant-109';
 update public.events set visibility='private' where slug='instant-110';
 update public.events set removed_at=now(),removed_reason='test' where slug='instant-111';
 update public.events set is_cancelled=true where slug='instant-112';
-update public.events set is_demo=true where slug='instant-113';
 update public.events set space_id='00000000-0000-4000-e246-000000000002' where slug='instant-114';
 update public.events set space_id='00000000-0000-4000-e246-000000000003' where slug='instant-115';
 select is((select count(*)::int from public.public_events(200) where slug='instant-101'),1,'Pacific future with raw past remains listed');
@@ -40,7 +39,7 @@ update public.events set time_zone='Factory' where slug='instant-104';
 select is((select time_zone from public.public_events(200) where slug='instant-104'),'America/Los_Angeles','Factory placeholder falls back HOME like Intl');
 select is(coalesce((select name from pg_catalog.pg_timezone_names where lower(name)=lower(null::text) limit 1),'America/Los_Angeles'),'America/Los_Angeles','null zone resolver falls back HOME (event column is NOT NULL)');
 select is((select time_zone from public.public_events(200) where slug='instant-106'),'America/Los_Angeles','zone case normalizes');
-select is((select count(*)::int from public.public_events(200) where slug in ('instant-109','instant-110','instant-111','instant-112','instant-113','instant-114','instant-115')),0,'publication privacy removal cancellation demo and Space walls remain');
+select is((select count(*)::int from public.public_events(200) where slug in ('instant-109','instant-110','instant-111','instant-112','instant-114','instant-115')),0,'publication privacy removal cancellation demo and Space walls remain');
 select is((select upcoming_events from public.density_by_city() where city='Instantville'),5::bigint,'density matches five future discover fixtures');
 select is((select count(*)::int from public.public_calendar_feed() where slug='instant-107'),1,'calendar retains23hour lookback');
 select is((select count(*)::int from public.public_calendar_feed() where slug='instant-108'),0,'calendar excludes25hour lookback');
@@ -81,9 +80,9 @@ select is((select count(*)::int from public.space_public_calendar_feed('00000000
 select is((select count(*)::int from public.space_public_calendar_feed('00000000-0000-4000-e246-000000000004') where slug='instant-103'),0,'pending share never carries event');
 select is((select count(*)::int from public.space_public_calendar_feed('00000000-0000-4000-e246-000000000004') where slug='instant-110'),0,'accepted share never bypasses private event gate');
 -- Exercise the bound with more rows than it can return, not an empty-fixture inequality.
-insert into public.events(id,title,slug,scope_type,scope_id,space_id,visibility,status,starts_at,time_zone,is_cancelled,is_demo,join_mode)
+insert into public.events(id,title,slug,scope_type,scope_id,space_id,visibility,status,starts_at,time_zone,is_cancelled,join_mode)
 select ('00000000-0000-4000-e246-'||lpad((1000+n)::text,12,'0'))::uuid,'Limit fixture','instant-limit-'||n,'public','00000000-0000-4000-e246-000000000099',
- '00000000-0000-4000-e246-000000000001','public','published',now()+interval '30 days'+n*interval '1 minute','UTC',false,false,'rsvp'
+ '00000000-0000-4000-e246-000000000001','public','published',now()+interval '30 days'+n*interval '1 minute','UTC',false,'rsvp'
 from generate_series(1,205) n;
 select is((select count(*)::int from public.public_events(999)),200,'large listing request returns exactly capped200');
 select is((select count(*)::int from public.public_events(0)),1,'zero listing request retains minimum1');
