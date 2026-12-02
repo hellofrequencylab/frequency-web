@@ -1657,7 +1657,6 @@ export type Database = {
           hub_id: string | null
           id: string
           image_url: string | null
-          is_demo: boolean
           latitude: number | null
           longitude: number | null
           member_cap: number
@@ -1689,7 +1688,6 @@ export type Database = {
           hub_id?: string | null
           id?: string
           image_url?: string | null
-          is_demo?: boolean
           latitude?: number | null
           longitude?: number | null
           member_cap?: number
@@ -1721,7 +1719,6 @@ export type Database = {
           hub_id?: string | null
           id?: string
           image_url?: string | null
-          is_demo?: boolean
           latitude?: number | null
           longitude?: number | null
           member_cap?: number
@@ -2379,7 +2376,6 @@ export type Database = {
           entity_id: string
           id: string
           images: string[]
-          is_demo: boolean
           journey_plan_id: string | null
           market_published: boolean
           metadata: Json
@@ -2406,7 +2402,6 @@ export type Database = {
           entity_id: string
           id?: string
           images?: string[]
-          is_demo?: boolean
           journey_plan_id?: string | null
           market_published?: boolean
           metadata?: Json
@@ -2433,7 +2428,6 @@ export type Database = {
           entity_id?: string
           id?: string
           images?: string[]
-          is_demo?: boolean
           journey_plan_id?: string | null
           market_published?: boolean
           metadata?: Json
@@ -6337,7 +6331,6 @@ export type Database = {
           host_space_id: string | null
           id: string
           is_cancelled: boolean | null
-          is_demo: boolean
           join_mode: string
           journey_id: string | null
           location: string | null
@@ -6405,7 +6398,6 @@ export type Database = {
           host_space_id?: string | null
           id?: string
           is_cancelled?: boolean | null
-          is_demo?: boolean
           join_mode?: string
           journey_id?: string | null
           location?: string | null
@@ -6473,7 +6465,6 @@ export type Database = {
           host_space_id?: string | null
           id?: string
           is_cancelled?: boolean | null
-          is_demo?: boolean
           join_mode?: string
           journey_id?: string | null
           location?: string | null
@@ -7417,7 +7408,6 @@ export type Database = {
           created_at: string | null
           guide_id: string | null
           id: string
-          is_demo: boolean
           name: string
           nexus_id: string | null
           slug: string
@@ -7428,7 +7418,6 @@ export type Database = {
           created_at?: string | null
           guide_id?: string | null
           id?: string
-          is_demo?: boolean
           name: string
           nexus_id?: string | null
           slug: string
@@ -7439,7 +7428,6 @@ export type Database = {
           created_at?: string | null
           guide_id?: string | null
           id?: string
-          is_demo?: boolean
           name?: string
           nexus_id?: string | null
           slug?: string
@@ -11862,7 +11850,6 @@ export type Database = {
           geocell_lng: number | null
           id: string
           images: string[]
-          is_demo: boolean
           latitude: number | null
           longitude: number | null
           neighborhood: string | null
@@ -11887,7 +11874,6 @@ export type Database = {
           geocell_lng?: number | null
           id?: string
           images?: string[]
-          is_demo?: boolean
           latitude?: number | null
           longitude?: number | null
           neighborhood?: string | null
@@ -11912,7 +11898,6 @@ export type Database = {
           geocell_lng?: number | null
           id?: string
           images?: string[]
-          is_demo?: boolean
           latitude?: number | null
           longitude?: number | null
           neighborhood?: string | null
@@ -12313,7 +12298,6 @@ export type Database = {
           details: Json
           id: string
           images: string[]
-          is_demo: boolean
           kind: string
           latitude: number | null
           longitude: number | null
@@ -12338,7 +12322,6 @@ export type Database = {
           details?: Json
           id?: string
           images?: string[]
-          is_demo?: boolean
           kind?: string
           latitude?: number | null
           longitude?: number | null
@@ -12363,7 +12346,6 @@ export type Database = {
           details?: Json
           id?: string
           images?: string[]
-          is_demo?: boolean
           kind?: string
           latitude?: number | null
           longitude?: number | null
@@ -15212,7 +15194,6 @@ export type Database = {
           hidden_at: string | null
           hidden_by: string | null
           id: string
-          is_demo: boolean
           is_pinned: boolean | null
           media_urls: string[] | null
           parent_id: string | null
@@ -15237,7 +15218,6 @@ export type Database = {
           hidden_at?: string | null
           hidden_by?: string | null
           id?: string
-          is_demo?: boolean
           is_pinned?: boolean | null
           media_urls?: string[] | null
           parent_id?: string | null
@@ -15262,7 +15242,6 @@ export type Database = {
           hidden_at?: string | null
           hidden_by?: string | null
           id?: string
-          is_demo?: boolean
           is_pinned?: boolean | null
           media_urls?: string[] | null
           parent_id?: string | null
@@ -15735,7 +15714,6 @@ export type Database = {
           header_image: string | null
           icon: string
           id: string
-          is_demo: boolean
           is_public: boolean
           is_template: boolean
           merged_into: string | null
@@ -15782,7 +15760,6 @@ export type Database = {
           header_image?: string | null
           icon?: string
           id?: string
-          is_demo?: boolean
           is_public?: boolean
           is_template?: boolean
           merged_into?: string | null
@@ -15829,7 +15806,6 @@ export type Database = {
           header_image?: string | null
           icon?: string
           id?: string
-          is_demo?: boolean
           is_public?: boolean
           is_template?: boolean
           merged_into?: string | null
@@ -16156,7 +16132,6 @@ export type Database = {
           id: string
           is_active: boolean | null
           is_crew_lead: boolean | null
-          is_demo: boolean
           is_founding_member: boolean
           is_supporter: boolean
           is_system: boolean
@@ -16241,7 +16216,6 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_crew_lead?: boolean | null
-          is_demo?: boolean
           is_founding_member?: boolean
           is_supporter?: boolean
           is_system?: boolean
@@ -16326,7 +16300,6 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_crew_lead?: boolean | null
-          is_demo?: boolean
           is_founding_member?: boolean
           is_supporter?: boolean
           is_system?: boolean
@@ -16699,7 +16672,6 @@ export type Database = {
           description: string | null
           emoji: string | null
           id: string
-          is_demo: boolean
           name: string
           season: number | null
           slug: string
@@ -16712,7 +16684,6 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           id?: string
-          is_demo?: boolean
           name: string
           season?: number | null
           slug: string
@@ -16725,7 +16696,6 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           id?: string
-          is_demo?: boolean
           name?: string
           season?: number | null
           slug?: string
@@ -23183,7 +23153,6 @@ export type Database = {
           header_image: string | null
           icon: string | null
           id: string | null
-          is_demo: boolean | null
           is_public: boolean | null
           is_template: boolean | null
           logs_30d: number | null
@@ -23963,7 +23932,6 @@ export type Database = {
           distance_m: number
           engagement_score: number
           id: string
-          is_demo: boolean
           is_pinned: boolean
           media_urls: string[]
           post_type: string
@@ -25228,7 +25196,6 @@ export type Database = {
           created_at: string
           engagement_score: number
           id: string
-          is_demo: boolean
           is_pinned: boolean
           media_urls: string[]
           post_type: string
@@ -25360,7 +25327,6 @@ export type Database = {
           created_at: string
           engagement_score: number
           id: string
-          is_demo: boolean
           is_pinned: boolean
           media_urls: string[]
           post_type: string
@@ -26004,7 +25970,6 @@ export type Database = {
           host_space_id: string | null
           id: string
           is_cancelled: boolean | null
-          is_demo: boolean
           join_mode: string
           journey_id: string | null
           location: string | null
