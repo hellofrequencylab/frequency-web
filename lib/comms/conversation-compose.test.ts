@@ -150,7 +150,7 @@ describe('startConversationMessage', () => {
     expect((appended.mirror as Record<string, unknown>).subjectKind).toBe('profile')
   })
 
-  it('plain (a personal drip step, LIVE-2904): the bare body, no chrome, never batched', async () => {
+  it('plain (a personal drip step, LIVE-2930): the bare body, no chrome, never batched', async () => {
     batchWindow.mockReturnValue(10)
     await startConversationMessage({ ...BASE, signature: null, plain: true })
     expect(queueOutboundMessage).not.toHaveBeenCalled()
@@ -159,7 +159,7 @@ describe('startConversationMessage', () => {
     expect(sent.html).not.toContain('Sent with Frequency')
   })
 
-  it('thread (LIVE-2904): sends into the given conversation, threaded on the Message-ID it answers', async () => {
+  it('thread (LIVE-2930): sends into the given conversation, threaded on the Message-ID it answers', async () => {
     const res = await startConversationMessage({
       ...BASE,
       plain: true,

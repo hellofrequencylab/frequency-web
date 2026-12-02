@@ -1,4 +1,4 @@
-// PERSONAL DRIP SEQUENCES (LIVE-2904, owner ask 2026-12-02): the PURE half. A personal sequence sends each
+// PERSONAL DRIP SEQUENCES (LIVE-2930, owner ask 2026-12-02): the PURE half. A personal sequence sends each
 // step one to one from a person, through the Space conversation path, so it reads like a note from the
 // founder and not a newsletter. Three rules live here, framework-free so the runner and the tests share
 // them: the send window (Tue to Thu, 8 to 10am Pacific), the per-Space daily cap, and the footer every
@@ -8,7 +8,7 @@
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { HOME_TZ } from '@/lib/time/home-zone'
 
-/** The two ways a sequence sends. 'marketing' is every sequence made before LIVE-2904. */
+/** The two ways a sequence sends. 'marketing' is every sequence made before LIVE-2930. */
 export type DripMode = 'marketing' | 'personal'
 
 /** Most personal sends per Space per Pacific day when the sequence names no cap. Owner ruling 2026-12-02:

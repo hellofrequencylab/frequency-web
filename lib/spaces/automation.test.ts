@@ -212,8 +212,8 @@ import {
   validateSequenceSettings,
 } from './automation'
 
-// LIVE-2904: how a sequence sends.
-describe('validateSequenceSettings (LIVE-2904)', () => {
+// LIVE-2930: how a sequence sends.
+describe('validateSequenceSettings (LIVE-2930)', () => {
   it('a marketing sequence carries no person or cap', () => {
     expect(validateSequenceSettings({})).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })
     expect(validateSequenceSettings({ mode: 'marketing', fromName: 'X', dailyCap: 5 })).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })

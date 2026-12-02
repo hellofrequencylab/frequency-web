@@ -345,7 +345,7 @@ export async function fireSpaceTrigger(
   }
 }
 
-// ── STOP RULES (LIVE-2904) ──────────────────────────────────────────────────────────────────────────
+// ── STOP RULES (LIVE-2930) ──────────────────────────────────────────────────────────────────────────
 // A drip is a conversation opener, so the moment the person answers it in any way it must stop: they
 // replied, booked a time, claimed their event, unsubscribed, bounced or complained. Each of those seams
 // calls stopDripEnrollments best-effort (it never throws). A 'sending' row is stopped too: the runner's

@@ -91,7 +91,7 @@ export async function suppress(email: string, reason: string, spaceId?: string):
   await stopDripsForSuppression(addr, reason, spaceId)
 }
 
-/** LIVE-2904: an unsubscribe, bounce or complaint stops every live drip to the address, in that Space
+/** LIVE-2930: an unsubscribe, bounce or complaint stops every live drip to the address, in that Space
  *  (a Space-scoped suppression) or everywhere (a global one). Every unsubscribe and every bounce or
  *  complaint webhook reaches suppress(), so this one hook covers them. Best-effort: the suppression has
  *  landed, and every send re-checks it anyway. */

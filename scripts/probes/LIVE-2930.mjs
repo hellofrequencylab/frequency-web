@@ -1,4 +1,4 @@
-// LIVE-2904 (owner 2026-12-02, creator outreach inside Frequency): a Space drip sequence can run in PERSONAL
+// LIVE-2930 (owner 2026-12-02, creator outreach inside Frequency): a Space drip sequence can run in PERSONAL
 // mode, one to one from a person through the Space conversation path at the transactional consent bar,
 // from the separate outreach subdomain (OUTREACH_FROM_DOMAIN, fail closed), Tue to Thu 8 to 10am Pacific,
 // at most 30 a Space a day, every email ending with the postal line and a "no thanks" line; and any drip
@@ -72,7 +72,7 @@ need(/updateSpaceSequenceSettings/.test(read('lib/spaces/automation-actions.ts')
 need(/^OUTREACH_FROM_DOMAIN=$/m.test(read('.env.example')), 'OUTREACH_FROM_DOMAIN is not listed blank in .env.example')
 
 if (bad.length) {
-  console.error(`LIVE-2904 FAIL (${bad.length}):\n - ${bad.join('\n - ')}`)
+  console.error(`LIVE-2930 FAIL (${bad.length}):\n - ${bad.join('\n - ')}`)
   process.exit(1)
 }
-console.log('LIVE-2904 ok: personal drip sequences send one to one from the outreach domain, in the window, under the cap, and stop on reply, booking, claim or opt-out.')
+console.log('LIVE-2930 ok: personal drip sequences send one to one from the outreach domain, in the window, under the cap, and stop on reply, booking, claim or opt-out.')

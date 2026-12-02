@@ -170,7 +170,7 @@ function table(name: string): Query {
 const RULE_COLS = 'id, name, trigger_event, action_type, action_config, enabled, created_at, space_id'
 const SEQ_COLS = 'id, name, audience, enabled, created_at, space_id'
 const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, body, enabled'
-// LIVE-2904: the personal-mode columns. Lists read them when they exist and fall back to the columns
+// LIVE-2930: the personal-mode columns. Lists read them when they exist and fall back to the columns
 // above on a database without them, so the surface never goes empty between merge and apply.
 const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap`
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
@@ -200,7 +200,7 @@ function mapStep(r: Row): SpaceDripStep {
 }
 
 /**
- * Validate a sequence's send settings (LIVE-2904). Marketing carries no person, cap or thread. Personal
+ * Validate a sequence's send settings (LIVE-2930). Marketing carries no person, cap or thread. Personal
  * needs nothing extra (the From name falls back to the Space name, the cap to 30) but cleans what it gets:
  * a From name with no header-breaking characters, and a whole-number cap from 1 to 30. Pure.
  */
@@ -355,7 +355,7 @@ export async function deleteSpaceRule(spaceId: string, id: string): Promise<Acti
 export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequence[]> {
   if (!spaceId) return []
   try {
-    // LIVE-2904: the personal columns first; on an error (a database without them) the original columns.
+    // LIVE-2930: the personal columns first; on an error (a database without them) the original columns.
     const readRows = (name: string, cols: string, orderBy: string, ascending: boolean) =>
       new Promise<Row[] | null>((resolve) => {
         table(name)
@@ -447,7 +447,7 @@ export async function createSpaceSequence(
   }
 }
 
-/** Change how a sequence sends (LIVE-2904): marketing or personal, the From name and the daily limit.
+/** Change how a sequence sends (LIVE-2930): marketing or personal, the From name and the daily limit.
  *  Gated on canEditProfile AND the sequence belonging to the Space (the write binds id AND space_id). */
 export async function updateSpaceSequenceSettings(
   spaceId: string,
@@ -484,7 +484,7 @@ export async function addSequenceStep(
 
   const seq = await readSequence(sequenceId, spaceId)
   if (!seq) return fail('Sequence not found.')
-  // LIVE-2904: a personal step may answer in the thread the first step opened. Written only when set, so a
+  // LIVE-2930: a personal step may answer in the thread the first step opened. Written only when set, so a
   // database without the column still takes every ordinary step.
   const thread = input.replyInThread === true ? { reply_in_thread: true } : {}
 

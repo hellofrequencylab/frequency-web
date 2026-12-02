@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-// DRIP STOP RULES (LIVE-2904). A reply, a booking, a claim, an unsubscribe or a bounce stops a live drip
+// DRIP STOP RULES (LIVE-2930). A reply, a booking, a claim, an unsubscribe or a bounce stops a live drip
 // enrollment with a reason. Locked here: which filters a stop target resolves to, the suppression reason
 // mapping, that only live rows ('enrolled' / 'sending') are touched, and that the helper never throws.
 

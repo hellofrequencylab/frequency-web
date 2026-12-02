@@ -60,7 +60,7 @@ export interface SpaceDripStep {
   subject: string
   body: string
   enabled: boolean
-  /** Personal mode: send as a reply in the conversation the first step opened (LIVE-2904). */
+  /** Personal mode: send as a reply in the conversation the first step opened (LIVE-2930). */
   replyInThread: boolean
 }
 
@@ -72,7 +72,7 @@ export interface SpaceDripSequence {
   enabled: boolean
   steps: SpaceDripStep[]
   createdAt: string | null
-  /** 'marketing' (the campaign seam) or 'personal' (one to one from a person, LIVE-2904). */
+  /** 'marketing' (the campaign seam) or 'personal' (one to one from a person, LIVE-2930). */
   mode: 'marketing' | 'personal'
   /** Personal mode: who the email is from. Null = the Space sender. */
   fromName: string | null

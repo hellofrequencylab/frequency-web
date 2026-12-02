@@ -27,7 +27,7 @@
 // releases the claim back to 'enrolled' at the SAME step, due again in SPACE_HOLD_RECHECK_MS, and logs
 // the hold. When staff reactivate the Space, the next pass after the recheck sends the step it was on.
 //
-// PERSONAL SEQUENCES (LIVE-2904). A sequence with mode 'personal' does NOT go through the campaign seam.
+// PERSONAL SEQUENCES (LIVE-2930). A sequence with mode 'personal' does NOT go through the campaign seam.
 // Each step is a one-to-one note from a person (sequence.from_name), sent through the Space conversation
 // path (startConversationMessage, the same primitive the Deal composer's send reaches) at the
 // TRANSACTIONAL consent bar, which still refuses an unsubscribed, suppressed or bounced address. Plain
@@ -101,7 +101,7 @@ interface DueEnrollmentRow {
   status: string
   /** The stale lease's start, on a re-claimed row; the resume check reads sends from this instant. */
   sending_started_at: string | null
-  /** Personal mode (LIVE-2904): the last send, the opened conversation, the lead's line and the facts bag.
+  /** Personal mode (LIVE-2930): the last send, the opened conversation, the lead's line and the facts bag.
    *  Absent until the migration is applied (the legacy read leaves them undefined). */
   last_sent_at?: string | null
   conversation_id?: string | null
@@ -109,7 +109,7 @@ interface DueEnrollmentRow {
   context?: Record<string, unknown> | null
 }
 
-/** A sequence's send settings (LIVE-2904). Before the migration every sequence reads as marketing. */
+/** A sequence's send settings (LIVE-2930). Before the migration every sequence reads as marketing. */
 interface SequenceMode {
   mode: DripMode
   fromName: string | null
@@ -123,7 +123,7 @@ interface StepRow {
   subject: string
   body: string
   enabled: boolean
-  /** Personal mode: answer in the conversation the first step opened (LIVE-2904). */
+  /** Personal mode: answer in the conversation the first step opened (LIVE-2930). */
   reply_in_thread?: boolean
 }
 
@@ -166,7 +166,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   // 2026-09-05 (scan2 L6-10): ALSO a 'sending' row whose lease expired. A NULL lease (a row claimed
   // before the column existed) is never matched by `lt`, so a pre-lease stranded row is left alone.
   let dueRows: DueEnrollmentRow[] = []
-  // LIVE-2904: the personal columns are read when they exist; before the migration the select errors and
+  // LIVE-2930: the personal columns are read when they exist; before the migration the select errors and
   // the pass reads the original columns, so marketing sequences never notice.
   const baseCols = 'id, space_id, sequence_id, contact_id, email, current_step, status, sending_started_at'
   const personalCols = `${baseCols}, last_sent_at, conversation_id, personal_line, context`
@@ -207,7 +207,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   let completed = 0
   let stopped = 0
   let held = 0
-  // Per-pass caches (LIVE-2904): each sequence's mode is read once, and each Space's personal sends today
+  // Per-pass caches (LIVE-2930): each sequence's mode is read once, and each Space's personal sends today
   // are counted once and then kept current as this pass sends.
   const modes = new Map<string, SequenceMode>()
   const personalToday = new Map<string, number>()
@@ -266,7 +266,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         log.info('cron.space_drips.resumed', { id: row.id, alreadySent })
       }
 
-      // PERSONAL (LIVE-2904): one to one from a person through the conversation path, in the window,
+      // PERSONAL (LIVE-2930): one to one from a person through the conversation path, in the window,
       // under the cap. Everything it decides comes back as one outcome; marketing below is untouched.
       let seqMode = modes.get(row.sequence_id)
       if (!seqMode) {
@@ -437,14 +437,14 @@ async function readSteps(
   }
   const read = (cols: string) =>
     q.select(cols).eq('space_id', spaceId).eq('sequence_id', sequenceId).order('step_order', { ascending: true })
-  // LIVE-2904: reply_in_thread when the column exists, else the original columns (before the migration).
+  // LIVE-2930: reply_in_thread when the column exists, else the original columns (before the migration).
   const first = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread')
   if (!first.error) return first.data ?? []
   const { data } = await read('step_order, delay_hours, subject, body, enabled')
   return data ?? []
 }
 
-/** A sequence's send settings, SPACE-scoped (LIVE-2904). FAIL-SAFE to marketing: an unreadable row, or a
+/** A sequence's send settings, SPACE-scoped (LIVE-2930). FAIL-SAFE to marketing: an unreadable row, or a
  *  database without the columns yet, sends exactly as every sequence did before. */
 async function readSequenceMode(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
@@ -522,7 +522,7 @@ async function countPersonalSendsSince(
 }
 
 /**
- * Send ONE personal step (LIVE-2904): one to one from a person, through the Space conversation path. In
+ * Send ONE personal step (LIVE-2930): one to one from a person, through the Space conversation path. In
  * order: the window (Tue to Thu 8 to 10am Pacific), one a contact a day, the Space's daily cap, the Space
  * holds and switches (the ones the campaign seam asks), the transactional consent bar plus the topic mute
  * and a member's own email switch (the console compose's gates), then the send. The first step opens (or
@@ -717,7 +717,7 @@ async function advance(
   const q = db.from('space_drip_enrollments') as unknown as {
     update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
   }
-  // Only a row this pass still holds (LIVE-2904): a stop that landed mid-send is not undone.
+  // Only a row this pass still holds (LIVE-2930): a stop that landed mid-send is not undone.
   await q
     .update({
       status: 'enrolled',
@@ -742,7 +742,7 @@ async function hold(
     const q = db.from('space_drip_enrollments') as unknown as {
       update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
     }
-    // Only a row this pass still holds (LIVE-2904): a stop that landed meanwhile is not undone.
+    // Only a row this pass still holds (LIVE-2930): a stop that landed meanwhile is not undone.
     await q.update({ status: 'enrolled', current_step: step, next_run_at: nextRunAt }).eq('id', id).eq('status', 'sending')
   } catch {
     // best-effort: see the doc comment (the lease re-claims a row whose hold write was lost).
@@ -751,7 +751,7 @@ async function hold(
 
 /** Mark an enrollment to a terminal status ('done' or 'stopped', with why it stopped when known). Writes
  *  only a row still in `from` (the claim's 'sending' by default), so an outside stop is never overwritten
- *  (LIVE-2904). The reason is stamped only on a personal stop, so a database without the column yet still
+ *  (LIVE-2930). The reason is stamped only on a personal stop, so a database without the column yet still
  *  takes every marketing stop. Best-effort. */
 async function markStatus(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },

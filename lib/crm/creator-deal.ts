@@ -141,7 +141,7 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
 
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
-    // LIVE-2904: the walkthrough is booked, so Frequency's outreach drip to this person stops. The call may
+    // LIVE-2930: the walkthrough is booked, so Frequency's outreach drip to this person stops. The call may
     // live in another Space; the outreach runs on the root Space, keyed by the booker's address.
     await stopDripEnrollments({ spaceId, email, reason: 'booked' })
     const captured = await captureLead({
@@ -210,7 +210,7 @@ export async function onCreatorDealClaimed(input: {
   eventTitle: string
   now?: Date
 }): Promise<void> {
-  // LIVE-2904: the person claimed their event, so any outreach drip to them in this Space stops.
+  // LIVE-2930: the person claimed their event, so any outreach drip to them in this Space stops.
   await stopDripEnrollments({ spaceId: input.spaceId, contactId: input.contactId, email: input.email, reason: 'claimed' })
   try {
     const { data: deal } = await db().from('crm_deals').select('owner_id').eq('id', input.dealId).eq('space_id', input.spaceId).maybeSingle()

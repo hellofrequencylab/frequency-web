@@ -1,4 +1,4 @@
--- PERSONAL DRIP SEQUENCES AND STOP RULES (LIVE-2904, owner ask 2026-12-02).
+-- PERSONAL DRIP SEQUENCES AND STOP RULES (LIVE-2930, owner ask 2026-12-02).
 --
 -- A Space drip sequence can now run in one of two modes:
 --   'marketing' (the default, every existing sequence) sends each step through the Space campaign
@@ -69,7 +69,7 @@ create index if not exists space_drip_enrollments_conversation_idx
   where conversation_id is not null;
 
 comment on column public.space_drip_sequences.mode is
-  'marketing = the Space campaign seam at the marketing consent bar (default); personal = one to one through the conversation path at the transactional bar, Tue to Thu 8 to 10am Pacific, capped per day (LIVE-2904).';
+  'marketing = the Space campaign seam at the marketing consent bar (default); personal = one to one through the conversation path at the transactional bar, Tue to Thu 8 to 10am Pacific, capped per day (LIVE-2930).';
 comment on column public.space_drip_sequences.from_name is
   'The person a personal sequence is from (the From display name). Null = the Space sender.';
 comment on column public.space_drip_sequences.daily_cap is

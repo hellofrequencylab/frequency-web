@@ -78,7 +78,7 @@ export async function createSpaceSequence(
   return res
 }
 
-/** Change how a sequence sends: marketing or personal, From name, daily limit (LIVE-2904). Gated on
+/** Change how a sequence sends: marketing or personal, From name, daily limit (LIVE-2930). Gated on
  *  canEditProfile (see the implementation). */
 export async function updateSpaceSequenceSettings(
   spaceId: string,

@@ -100,12 +100,12 @@ export interface StartConversationMessageInput {
    *  (a scoped compose opens/reuses a thread IN that scope) and stamps the timeline mirror. Callers
    *  with a scope keep the legacy metadata convention too (dual-write). */
   scope?: InteractionScopeRef | null
-  /** A one-to-one note from a person (a personal drip step, LIVE-2904): the plain body and nothing else,
+  /** A one-to-one note from a person (a personal drip step, LIVE-2930): the plain body and nothing else,
    *  no brand header or footer chrome, and never held for the batch window (whose flush re-wraps it). The
    *  manage-emails link a member's thread carries still rides along. */
   plain?: boolean
   /** Send INTO this conversation instead of opening or reusing one by address (a personal drip step that
-   *  replies in its thread, LIVE-2904). `inReplyTo` is the Message-ID it answers, for mail-client threading. */
+   *  replies in its thread, LIVE-2930). `inReplyTo` is the Message-ID it answers, for mail-client threading. */
   thread?: { conversationId: string; ref: string; inReplyTo?: string | null } | null
 }
 

@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-2904",
+  "id": "LIVE-2930",
   "title": "Space drip sequences can send one to one from a person, and any drip stops on a reply, booking, claim or opt-out",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "Premise re-tested (ADR-1082) at 3c93cfebc: true. The drip runner sent every step through sendSpaceCampaignSystem at the MARKETING consent bar (canEmailContact(email,'marketing',spaceId)), so a cold lead with consent_state 'unknown' was skipped; no send window or per-day limit beyond the Space's 500; nothing outside the runner ever stopped an enrollment.\n\nBuilt: migration 20270347600000_space_drip_personal_mode.sql (additive, idempotent; apply after merge): space_drip_sequences.mode ('marketing' default | 'personal'), from_name, daily_cap (1 to 30); space_drip_steps.reply_in_thread; space_drip_enrollments.conversation_id, stop_reason, personal_line, context. Every new column is read fail-safe (a missing column reads as marketing). PERSONAL mode in the runner (sendPersonalStep): one to one through startConversationMessage (the primitive the Deal composer's send reaches) with a new plain option (bare body, no brand chrome, never batched) and a thread option (send into the enrollment's conversation with In-Reply-To/References); the transactional consent bar plus the topic mute and a member's own email switch; From = from_name (else the Space name) on OUTREACH_FROM_DOMAIN (a bare domain sends from hello@<domain>; unset or malformed holds every personal step, never the main domain); Tue to Thu 08:00 to 10:00 America/Los_Angeles with held steps spread across the window; at most daily_cap (default and ceiling 30) personal sends per Space per Pacific day and one per contact per day; every body ends with PLATFORM_POSTAL_LINE and 'Not for you? Reply \"no thanks\" and I won't write again.'; a {{personal_line}} token fills from the enrollment. The first step stores conversation_id and the thread Message-ID. Marketing mode is unchanged. STOP RULES: stopDripEnrollments (lib/spaces/drip-enroll.ts) stops live rows with a stop_reason, called from the inbound reply path (lib/comms/inbound.ts, 'replied'), afterBookingPlaced ('booked'), onCreatorCallBooked on the root Space ('booked'), onCreatorDealClaimed ('claimed') and suppress() (unsubscribed / bounced / complaint). The runner's advance and hold now write only a row still in 'sending', so a stop mid-pass is not undone. UI: the sequences panel picks 'Personal (one-to-one, from a person)' with From name and Daily limit on create and through 'How it sends' on an existing sequence; a personal step can be sent as a reply in the same thread. Not in this row: enrolling the lead list with per-lead personal lines, and the migration readiness policy entry (needs the PR number).",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-2904.mjs",
+    "cmd": "node scripts/probes/LIVE-2930.mjs",
     "checked": "2026-12-02",
     "evidence": "Fails on 3c93cfebc (38 checks: no migration, no personal branch, no stop helper or hooks, no panel picker, no OUTREACH_FROM_DOMAIN). Passes after."
   },

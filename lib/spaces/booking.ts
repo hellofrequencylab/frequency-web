@@ -2710,7 +2710,7 @@ export async function afterBookingPlaced(
   await import('@/lib/crm/creator-deal')
     .then((m) => m.onCreatorCallBooked(placed.bookingId))
     .catch(() => {})
-  // LIVE-2904: a booking ends any drip this Space was sending the booker. Best-effort, never throws.
+  // LIVE-2930: a booking ends any drip this Space was sending the booker. Best-effort, never throws.
   await import('@/lib/spaces/drip-enroll')
     .then((m) =>
       m.stopDripEnrollments(

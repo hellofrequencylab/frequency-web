@@ -15,7 +15,7 @@ import {
 } from './drip-personal'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 
-// PERSONAL DRIP SEQUENCES (LIVE-2904), the pure rules: the Tue to Thu 8 to 10am Pacific window, the daily
+// PERSONAL DRIP SEQUENCES (LIVE-2930), the pure rules: the Tue to Thu 8 to 10am Pacific window, the daily
 // cap (30, owner ruling 2026-12-02), the outreach From address that fails closed, and the footer.
 
 // 2026-12-01 is a Tuesday. Pacific is UTC-8 in December, so 8:00 PST = 16:00Z.

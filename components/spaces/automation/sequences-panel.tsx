@@ -27,7 +27,7 @@ import { AudienceSelect, audienceLabel } from './audience-select'
 // audience) and manage their steps. Client component over the server-fetched sequences; every mutation
 // calls a gated server action then refreshes. A staff preview is read-only. No em/en dashes.
 
-// How a sequence sends (LIVE-2904). Personal = one to one from a person, through Conversations, at the
+// How a sequence sends (LIVE-2930). Personal = one to one from a person, through Conversations, at the
 // transactional bar, Tue to Thu mornings Pacific, from the outreach address, capped per day.
 type SendMode = 'marketing' | 'personal'
 const MODE_OPTIONS = [
