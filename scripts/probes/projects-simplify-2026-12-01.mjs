@@ -66,6 +66,18 @@ const PROBES = {
     if (!/team=\{loaded\.suite\.team\} viewerId=\{viewerProfileId\}/.test(code(PAGE))) f.push('the Start a project button does not know the team')
     return f
   },
+  // The project drawer is one page shaped by the type: no tabs, event blocks on events, the deal on deals.
+  'SCAN-1504': () => {
+    const f = []
+    const d = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (/data-plan-tab=|PLAN_TABS|SegmentedControl/.test(d)) f.push('the project drawer still splits a project across tabs')
+    if (!/export function projectShape\(/.test(code('lib/calendar/plans-place.ts')) || !/const shape = projectShape\(/.test(d)) f.push('the drawer does not shape itself by the project type')
+    if (!/shape === 'event' && \(<>\s*\n[\s\S]{0,400}<FindATimePanel/.test(d)) f.push('Find a time shows on projects that are not events')
+    if (!/shape === 'event' && \(plan\.stage === 'pencil'/.test(d)) f.push('Pencil dates show on projects that are not events')
+    if (!/shape === 'deal' && dealSection/.test(d)) f.push('a deal does not lead with its deal')
+    if (!/<details[^>]*data-plan-history/.test(d) || !/<details[^>]*data-plan-more/.test(d)) f.push('History and the rarely used actions are not folded away')
+    return f
+  },
 }
 
 const id = process.argv[2]

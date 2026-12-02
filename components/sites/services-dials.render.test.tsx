@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { SiteChrome } from './site-chrome'
 import { readSiteStyle, servicesDials, siteDials } from '@/lib/theme/site-style'
 import { themeEditor } from '@/lib/themes/editor-dials'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 // SERVICES ON SCHEMA 2 (LIVE-2210): the Type voice, Motion and Images dials reach the site root as data-type, data-motion and
 // data-image, the three switches the Services sheet (services-css.ts) is keyed on. Before this, nothing wrote them, so those rules were dead.

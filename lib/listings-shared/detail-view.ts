@@ -226,7 +226,8 @@ export function listingDetailFromProduct(
     galleryImages: product.images.slice(1),
     priceLabel: opts.priceLabel,
     priceShort: shortPrice(opts.priceLabel),
-    terms: opts.terms ?? (product.condition ? (product.condition === 'new' ? 'New' : 'Used') : null),
+    // New / Used is a goods fact. A gift card, a download or a session is never "used" (LIVE-2726).
+    terms: opts.terms ?? (product.productKind === 'physical' && product.condition ? (product.condition === 'new' ? 'New' : 'Used') : null),
     categoryLabel: product.category?.trim() || null,
     locationLabel: null,
     createdAt: product.createdAt,

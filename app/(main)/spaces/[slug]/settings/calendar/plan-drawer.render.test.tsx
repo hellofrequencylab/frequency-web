@@ -515,3 +515,34 @@ describe('PlanDrawer: who does a to-do', () => {
     expect(document.querySelector('input[aria-label="New to-do"]')).toBeNull()
   })
 })
+
+// ONE PAGE, SHAPED BY TYPE (SCAN-1504). No tabs: to-dos, notes and talk are all on the page at once,
+// and the event-only blocks (Stage, Readiness, Find a time, the calendar link) stay off a plain project.
+describe('PlanDrawer: one page, shaped by the project type', () => {
+  it('has no tabs, and shows to-dos, comments and the History fold together', async () => {
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    expect(document.querySelector('[role="tablist"], [role="radiogroup"][aria-label="Project sections"]')).toBeNull()
+    expect(document.querySelector('[data-plan-tab]')).toBeNull()
+    expect(document.querySelector('[data-plan-todos]')).not.toBeNull()
+    expect(document.querySelector('[data-plan-comments]')).not.toBeNull()
+    expect(document.querySelector('details[data-plan-history]')).not.toBeNull()
+    expect(document.querySelector('details[data-plan-more]')).not.toBeNull()
+  })
+
+  it('an event keeps Readiness and the calendar link', async () => {
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    expect(document.querySelector('[data-plan-readiness]')).not.toBeNull()
+    expect(document.getElementById('plan-link-event')).not.toBeNull()
+  })
+
+  it('a plain project drops Stage, Readiness and the calendar link', async () => {
+    await mount(<PlanDrawer slug="lab" plan={{ ...plan, targetKind: 'general' }} open onClose={() => {}} />)
+    await flush()
+    expect(document.querySelector('[data-plan-readiness]')).toBeNull()
+    expect(document.getElementById('plan-link-event')).toBeNull()
+    expect(document.getElementById('plan-stage')).toBeNull()
+    expect(document.querySelector('[data-plan-todos]')).not.toBeNull()
+  })
+})

@@ -85,6 +85,16 @@ export function matchesProjectSearch(title: string | null | undefined, query: st
   return !q || (title ?? '').toLowerCase().includes(q)
 }
 
+/** What the project drawer shows for a project (SCAN-1504): a deal carries its deal, a project that becomes a
+ *  Production (an event, a program, a journey) carries its dates and readiness, and everything else is the
+ *  plain page: who, when, to-dos, notes and talk. A project that carries a deal reads as a deal whatever its type. */
+type ProjectShape = 'deal' | 'event' | 'simple'
+const DATED_TYPES: readonly string[] = ['event', 'program', 'journey']
+export function projectShape(targetKind: string, carriesDeal: boolean): ProjectShape {
+  if (carriesDeal || targetKind === 'client') return 'deal'
+  return DATED_TYPES.includes(targetKind) ? 'event' : 'simple'
+}
+
 /** True when a live project has nothing on the calendar yet: no due day and no date of its own. A project
  *  that is Done, Deferred or called off is not waiting on a date (owner 2026-12-01 card: "Owner required,
  *  date nudged"). */
