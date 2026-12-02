@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // ENTITY-SPACES-BUILD Wave B (Epic 1.6) — createSpace provisioning guards. Locked here, all
 // network-free (the supabase admin client + auth + redirect + membership seam are mocked):
@@ -53,9 +53,16 @@ vi.mock('next/navigation', () => ({
 
 // ── A chainable admin-client mock over a tiny store: a root space (entity_id) + slug registry ──
 const ROOT_ENTITY = 'entity-root-0000-4000-a000-00000000ent'
-const store: { slugs: Set<string>; inserts: Record<string, unknown>[] } = {
+const store: {
+  slugs: Set<string>
+  inserts: Record<string, unknown>[]
+  profile: Record<string, unknown> | null
+  owned: { plan: string | null }[]
+} = {
   slugs: new Set(),
   inserts: [],
+  profile: null,
+  owned: [],
 }
 
 function builder() {
@@ -89,7 +96,15 @@ function builder() {
         store.slugs.add(String(state.insertRow.slug))
         return { data: { id: 'new-space-id' }, error: null }
       }
+      // The billed-Crew read (LIVE-2902): select(BILLED_CREW_COLUMNS).eq('id', <profile>)
+      if (state.selectCols === BILLED_CREW_COLUMNS && state.eqCol === 'id') {
+        return { data: store.profile, error: null }
+      }
       return { data: null, error: null }
+    },
+    // An awaited chain with no terminal call: the owned-Spaces read, select('plan').eq().eq().
+    then(resolve: (v: { data: unknown; error: null }) => unknown) {
+      return resolve({ data: state.selectCols === 'plan' ? store.owned : null, error: null })
     },
   }
   return api
@@ -104,11 +119,16 @@ const applyMegaTheme = vi.fn(async (_spaceId: string, _theme: string) => ({ ok: 
 vi.mock('@/lib/theme/apply-mega-theme', () => ({ applyMegaTheme: (id: string, theme: string) => applyMegaTheme(id, theme) }))
 
 import { createSpace } from './provision'
+import { BILLED_CREW_COLUMNS, CREW_SPACE_TOOLS_FLAG } from '@/lib/pricing/billed-crew'
+import { BETA_CREW_PAYS_UNTIL } from '@/lib/pricing/paying-accounts'
+import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 
 beforeEach(() => {
   currentProfileId = 'owner-0000-4000-a000-000000000own'
   store.slugs = new Set()
   store.inserts = []
+  store.profile = null
+  store.owned = []
   addSpaceMember.mockClear()
   applyMegaTheme.mockClear()
 })
@@ -278,5 +298,79 @@ describe('createSpace — the theme a new Space starts in (LIVE-2058)', () => {
   it('keeps the theme the owner picked', async () => {
     await run({ ...VALID, slug: 'river-yoga-2', theme: 'midnight' })
     expect(applyMegaTheme.mock.calls.map((c) => c[1])).toEqual(['midnight'])
+  })
+})
+
+// A NEW SPACE NEEDS CREW AFTER THE BETA (LIVE-2902, R9). The beta end is BETA_CREW_PAYS_UNTIL, the
+// one source; the switch is CREW_SPACE_TOOLS.
+describe('createSpace — a new Space needs Crew after the beta (LIVE-2902)', () => {
+  const BEFORE = new Date(BETA_CREW_PAYS_UNTIL.getTime() - 60 * 60 * 1000)
+  const AFTER = new Date(BETA_CREW_PAYS_UNTIL.getTime() + 60 * 60 * 1000)
+  const BILLED = {
+    id: 'owner-0000-4000-a000-000000000own',
+    membership_tier: 'crew',
+    membership_payment_status: 'active',
+    last_stripe_event_at: '2027-01-15T00:00:00Z',
+    household_bundle_id: null,
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.stubEnv(CREW_SPACE_TOOLS_FLAG, 'on')
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it('before the beta ends, a member without Crew still creates a Space', async () => {
+    vi.setSystemTime(BEFORE)
+    const out = await run(VALID)
+    expect(out.kind).toBe('redirect')
+    expect(store.inserts).toHaveLength(1)
+  })
+
+  it('after the beta ends, a member without billed Crew is refused with Crew named and /upgrade linked', async () => {
+    vi.setSystemTime(AFTER)
+    const out = await run(VALID)
+    expect(out.kind).toBe('result')
+    if (out.kind === 'result') {
+      expect(out.result).toMatchObject({ href: '/upgrade' })
+      expect('error' in out.result && out.result.error).toContain(ENTITLEMENT_LABEL.crew)
+      expect('error' in out.result && out.result.error).not.toMatch(/[$%\d]/)
+    }
+    expect(store.inserts).toHaveLength(0)
+  })
+
+  it('after the beta ends, a comp Crew with no paying status is refused (billed Crew only)', async () => {
+    vi.setSystemTime(AFTER)
+    store.profile = { ...BILLED, membership_payment_status: null, last_stripe_event_at: null }
+    const out = await run(VALID)
+    expect(out.kind).toBe('result')
+    expect(store.inserts).toHaveLength(0)
+  })
+
+  it('after the beta ends, a member who pays for Crew creates a Space', async () => {
+    vi.setSystemTime(AFTER)
+    store.profile = BILLED
+    const out = await run(VALID)
+    expect(out.kind).toBe('redirect')
+    expect(store.inserts).toHaveLength(1)
+  })
+
+  it('after the beta ends, the owner of a paid Space creates one without Crew', async () => {
+    vi.setSystemTime(AFTER)
+    store.owned = [{ plan: 'business' }]
+    const out = await run(VALID)
+    expect(out.kind).toBe('redirect')
+    expect(store.inserts).toHaveLength(1)
+  })
+
+  it('with the switch off, nothing changes after the beta ends', async () => {
+    vi.setSystemTime(AFTER)
+    vi.stubEnv(CREW_SPACE_TOOLS_FLAG, '')
+    const out = await run(VALID)
+    expect(out.kind).toBe('redirect')
+    expect(store.inserts).toHaveLength(1)
   })
 })

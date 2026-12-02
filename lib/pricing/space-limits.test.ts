@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { canCreateSpace, isPaidSpacePlan, spaceCreationBlockReason } from './space-limits'
-import { SPACE_PLANS } from './plans'
+import {
+  SPACE_NEEDS_CREW_HREF,
+  canCreateSpace,
+  isPaidSpacePlan,
+  newSpaceNeedsCrew,
+  newSpaceNeedsCrewLine,
+  spaceCreationBlock,
+  spaceCreationBlockReason,
+} from './space-limits'
+import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
+import { SPACE_PLANS, SPACE_PLAN_LABEL } from './plans'
 
 // Space-creation cap (ADR-810, opened by ADR-876), the PURE rule: ANY member → 1 space (a free Space
 // is open to everyone, which is what /pricing promises), owning a paid space → unlimited. These lock
@@ -89,5 +98,81 @@ describe('spaceCreationBlockReason', () => {
     const reason = spaceCreationBlockReason({ tier: 'crew', ownedSpaceCount: 1, ownsPaidSpace: false })
     expect(reason).toContain('Business')
     expect(reason).not.toContain('—')
+  })
+})
+
+// A NEW SPACE NEEDS CREW AFTER THE BETA (LIVE-2902, R9). The switch and the beta end decide whether
+// the rule is on; billed Crew or a paid Space opens the door; the refusal names Crew and types no price.
+describe('newSpaceNeedsCrew', () => {
+  const betaEndsAt = new Date('2027-01-31T23:59:59-08:00')
+  const before = new Date('2027-01-31T12:00:00-08:00')
+  const after = new Date('2027-02-01T00:00:01-08:00')
+
+  it('is off before the beta ends, even with the switch on', () => {
+    expect(newSpaceNeedsCrew({ flagOn: true, now: before, betaEndsAt })).toBe(false)
+    expect(newSpaceNeedsCrew({ flagOn: true, now: betaEndsAt, betaEndsAt })).toBe(false)
+  })
+
+  it('is on after the beta ends with the switch on', () => {
+    expect(newSpaceNeedsCrew({ flagOn: true, now: after, betaEndsAt })).toBe(true)
+  })
+
+  it('stays off with the switch off, whatever the date', () => {
+    expect(newSpaceNeedsCrew({ flagOn: false, now: after, betaEndsAt })).toBe(false)
+    expect(newSpaceNeedsCrew({ flagOn: false, now: before, betaEndsAt })).toBe(false)
+  })
+})
+
+describe('canCreateSpace after the beta (requireCrewForNew)', () => {
+  it('refuses a member who does not pay for Crew', () => {
+    expect(canCreateSpace({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false })).toBe(false)
+    expect(canCreateSpace({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true })).toBe(false)
+  })
+
+  it('opens the first Space for a member who pays for Crew', () => {
+    expect(canCreateSpace({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: true })).toBe(true)
+  })
+
+  it('an owner of a paid Space passes without Crew', () => {
+    expect(canCreateSpace({ ownedSpaceCount: 1, ownsPaidSpace: true, requireCrewForNew: true, billedCrew: false })).toBe(true)
+    expect(spaceCreationBlock({ ownedSpaceCount: 3, ownsPaidSpace: true, requireCrewForNew: true, billedCrew: false })).toBeNull()
+  })
+
+  it('with the cap not live, a billed Crew owner of a free Space may open another', () => {
+    expect(canCreateSpace({ ownedSpaceCount: 1, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: true, capLive: false })).toBe(true)
+    expect(canCreateSpace({ ownedSpaceCount: 1, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false, capLive: false })).toBe(false)
+  })
+
+  it('with the rule off, nothing changes (the first Space stays open to everyone)', () => {
+    expect(canCreateSpace({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: false, billedCrew: false })).toBe(true)
+    expect(canCreateSpace({ ownedSpaceCount: 5, ownsPaidSpace: false, capLive: false })).toBe(true)
+  })
+
+  it('the refusal names Crew through the label, links /upgrade, and types no price', () => {
+    const block = spaceCreationBlock({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false })
+    expect(block).not.toBeNull()
+    expect(block!.reason).toContain(ENTITLEMENT_LABEL.crew)
+    expect(block!.href).toBe(SPACE_NEEDS_CREW_HREF)
+    expect(SPACE_NEEDS_CREW_HREF).toBe('/upgrade')
+    expect(block!.reason).not.toMatch(/[$%\d]/)
+    expect(block!.reason).not.toContain('—')
+  })
+
+  it('a member who came from a paid plan card is told the plan follows Crew, and the hint grants nothing', () => {
+    const block = spaceCreationBlock({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false, plan: 'business' })
+    expect(block).not.toBeNull()
+    expect(block!.reason).toContain(SPACE_PLAN_LABEL.business)
+    expect(block!.reason).toContain(ENTITLEMENT_LABEL.crew)
+    expect(block!.href).toBe(SPACE_NEEDS_CREW_HREF)
+    expect(block!.reason).not.toMatch(/[$%\d—]/)
+    expect(spaceCreationBlock({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false, plan: 'collective' })!.reason).toContain(SPACE_PLAN_LABEL.collective)
+    expect(canCreateSpace({ ownedSpaceCount: 0, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: false, plan: 'business' })).toBe(false)
+    expect(newSpaceNeedsCrewLine('free')).toBe(newSpaceNeedsCrewLine())
+  })
+
+  it('at the cap, the Business line stands (Crew alone would not open a second Space)', () => {
+    const block = spaceCreationBlock({ ownedSpaceCount: 1, ownsPaidSpace: false, requireCrewForNew: true, billedCrew: true })
+    expect(block?.reason).toContain('Business')
+    expect(block?.href).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { ReviewPublish } from '@/components/launch/review-publish'
 import { DashboardTemplate } from '@/components/templates'
 import { getMyProfileId } from '@/lib/auth'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
-import { REVIEW_ERRORS, type ReviewErrorCode } from '@/lib/launch/review'
+import { REVIEW_CREW_CODE, REVIEW_ERRORS, type ReviewErrorCode } from '@/lib/launch/review'
 import { loadReviewDraft } from '@/lib/launch/review-io'
 import { getActiveLaunch } from '@/lib/launch/store'
 
@@ -17,7 +17,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const launch = await getActiveLaunch(profileId)
   if (!launch) redirect('/launch')
   const { e } = await searchParams
-  const errorCode = typeof e === 'string' && e in REVIEW_ERRORS ? (e as ReviewErrorCode) : undefined
+  const errorCode = typeof e === 'string' && (e in REVIEW_ERRORS || e === REVIEW_CREW_CODE) ? (e as ReviewErrorCode) : undefined
   return (
     <DashboardTemplate
       eyebrow="Almost there"

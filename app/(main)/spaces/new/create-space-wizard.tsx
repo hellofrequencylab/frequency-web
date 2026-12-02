@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { Select } from '@/components/ui/select'
 import { type FqIconName } from '@/components/frequency/icon'
 import { isError } from '@/lib/action-result'
+import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 import { isSafeSlug } from '@/lib/theme/validate'
 import { createSpace } from '@/lib/spaces/provision'
 import { SPACE_MANIFEST } from '@/lib/studio/entities/space'
@@ -104,6 +106,8 @@ export function CreateSpaceWizard({
   // A plan hint that arrived already chosen starts past the plan step's question, not past the step.
   const [index, setIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // The door a refusal names (a new Space after the beta needs Crew: /upgrade, LIVE-2902).
+  const [errorHref, setErrorHref] = useState<string | null>(null)
   // The picker runs first when it is on; its answers (or the door's niche) ride into createSpace.
   const [picking, setPicking] = useState(pickerEnabled)
   const [picked, setPicked] = useState<PickerDone>({ niche: arrivedNiche, action: null, feel: null, site: null })
@@ -127,6 +131,7 @@ export function CreateSpaceWizard({
   function submit() {
     if (!choice) return
     setError(null)
+    setErrorHref(null)
     start(async () => {
       const result = await createSpace({
         type: choice.type,
@@ -144,7 +149,10 @@ export function CreateSpaceWizard({
         site: picked.site,
       })
       // createSpace redirects on success, so we only reach here on a returned error.
-      if (result && isError(result)) setError(result.error)
+      if (result && isError(result)) {
+        setError(result.error)
+        setErrorHref('href' in result ? result.href : null)
+      }
     })
   }
 
@@ -279,6 +287,13 @@ export function CreateSpaceWizard({
       kit={kitLabel ? { label: kitLabel, changeStepId: 'look' } : null}
       busy={pending}
       error={error}
+      footerNote={
+        error && errorHref ? (
+          <Link href={errorHref} className="font-semibold text-text underline underline-offset-2">
+            See {ENTITLEMENT_LABEL.crew}
+          </Link>
+        ) : undefined
+      }
       recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? newSpacePlanLine() : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
       summary={
         <>
