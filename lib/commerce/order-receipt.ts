@@ -48,6 +48,7 @@ import { appUrl } from '@/lib/billing/stripe'
 import { madeWithUrl } from '@/lib/marketing/made-with'
 import { journeyWelcomeDoor } from '@/lib/journeys/sales-path'
 import { journeySlugsForOrder } from './journey-fulfilment'
+import type { OrderDelivery } from './digital-delivery'
 import {
   notifyEarner,
   receiptAmount,
@@ -67,6 +68,41 @@ function buyerMadeWith(order: SettledOrder): { label: string; url: string } | nu
   return { label: 'Made with Frequency', url: madeWithUrl('order-receipt', appUrl()) }
 }
 
+/** Receipt lines for a digital hand-over (SCAN-1463): each gift card code with its value, and each
+ *  download or link written out, so the email works even where buttons do not. PURE. */
+export function deliveryLines(deliveries: OrderDelivery[]): ReceiptLine[] {
+  const lines: ReceiptLine[] = []
+  for (const d of deliveries) {
+    if (d.mode === 'gift_card') {
+      for (const c of d.codes ?? []) {
+        const worth = receiptAmount(c.cents, c.currency)
+        lines.push({ label: 'Gift card code', value: worth ? `${c.code} (${worth})` : c.code })
+      }
+    } else if (d.url) {
+      lines.push({ label: d.mode === 'download' ? 'Download' : d.label || 'Your link', value: d.url })
+    }
+  }
+  return lines
+}
+
+/** The closing words and the button for a digital order, or null when nothing is handed over. PURE. */
+export function deliveryHandover(
+  deliveries: OrderDelivery[],
+): { closing: string[]; action: { label: string; url: string } | null } | null {
+  if (!deliveries.length) return null
+  const closing: string[] = []
+  const gift = deliveries.some((d) => d.mode === 'gift_card' && (d.codes ?? []).length)
+  const giftPending = deliveries.some((d) => d.mode === 'gift_card' && !(d.codes ?? []).length)
+  if (gift) closing.push('Your gift card code is above. Keep this email: the seller asks for the code when you use it.')
+  if (giftPending) closing.push('Your gift card code is on its way from the seller.')
+  for (const d of deliveries) if (d.note) closing.push(d.note)
+  const first = deliveries.find((d) => d.url)
+  const action = first?.url
+    ? { label: first.mode === 'download' ? 'Download' : first.label || 'Open your link', url: first.url }
+    : null
+  return { closing, action }
+}
+
 /** The `notifications.type` a seller's sale notice carries. */
 export const ORDER_SOLD_NOTIFICATION_TYPE = 'commerce_order_sold'
 
@@ -81,6 +117,8 @@ export interface SettledOrder {
   currency: string | null
   /** The address Stripe collected, used when the buyer has no account to resolve one from. */
   buyerEmail?: string | null
+  /** What a digital order hands over: gift card codes, a download, a link (SCAN-1463). */
+  deliveries?: OrderDelivery[]
 }
 
 /** "Two mugs, One print", or null when the items cannot be read. Best-effort: a missing list costs a
@@ -173,7 +211,9 @@ export async function sendOrderReceipts(order: SettledOrder, opts?: { strict?: b
       { label: 'Total', value: amount ?? '' },
       { label: 'Seller', value: sellerName },
       { label: 'Date', value: when },
+      ...deliveryLines(order.deliveries ?? []),
     ]
+    const handover = deliveryHandover(order.deliveries ?? [])
     await sendMoneyReceipt({
       strict: opts?.strict,
       dedupeKey: `commerce:${order.id}:buyer:email`,
@@ -193,14 +233,16 @@ export async function sendOrderReceipts(order: SettledOrder, opts?: { strict?: b
                 : 'One step left: sign in with this address and the Journey opens. Every phase is yours, on your own or with people you bring.',
               'My orders keeps every purchase you make on Frequency, with the seller and the total.',
             ]
-          : [
-              `${sellerName} can see the order now and will send it on.`,
-              'My orders keeps every purchase you make on Frequency, with the seller and the total.',
-            ],
-        actionLabel: journeySlug ? 'Open your Journey' : 'See my orders',
+          : handover
+            ? [...handover.closing, 'My orders keeps every purchase you make on Frequency, with the seller and the total.']
+            : [
+                `${sellerName} can see the order now and will send it on.`,
+                'My orders keeps every purchase you make on Frequency, with the seller and the total.',
+              ],
+        actionLabel: journeySlug ? 'Open your Journey' : handover?.action?.label ?? 'See my orders',
         actionUrl: journeySlug
           ? `${appUrl()}${journeyWelcomeDoor(journeySlug, { email: order.buyerProfileId ? null : order.buyerEmail })}`
-          : `${appUrl()}/orders`,
+          : handover?.action?.url ?? `${appUrl()}/orders`,
         madeWith: buyerMadeWith(order),
       },
       logTag: LOG,

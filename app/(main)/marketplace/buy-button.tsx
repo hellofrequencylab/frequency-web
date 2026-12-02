@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { Input, Label } from '@/components/ui/field'
 import { startCheckoutAction, startGuestCheckoutAction, settleCommerceOrderAction } from './commerce-actions'
 import CheckoutPanel from '@/components/billing/checkout-panel'
+import { OrderHandover } from '@/components/marketplace/order-handover'
+import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { trackClient } from '@/components/analytics/track-provider'
 
@@ -51,6 +53,8 @@ export function BuyButton({
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [collectShipping, setCollectShipping] = useState(false)
+  // What a digital order hands over, shown in the confirmation (SCAN-1463).
+  const [deliveries, setDeliveries] = useState<OrderDelivery[]>([])
   // THE GUEST DOOR (SCAN-1462): a signed-out buyer pays with just an email, like an event ticket.
   // The address is where the receipt (and a download, link or gift card code) is sent.
   const [guest, setGuest] = useState(false)
@@ -178,7 +182,15 @@ export function BuyButton({
             // Journey, the only thing that grants the enrolment. The panel waits for this before
             // it says the purchase is done, so the confirmation is true when it appears. It can
             // never fail the payment: a rejection is logged and the confirmation shows anyway.
-            onPaid={sessionId ? () => settleCommerceOrderAction(sessionId) : undefined}
+            onPaid={
+              sessionId
+                ? async () => {
+                    const r = await settleCommerceOrderAction(sessionId)
+                    if (r.deliveries?.length) setDeliveries(r.deliveries)
+                  }
+                : undefined
+            }
+            doneExtra={deliveries.length ? <OrderHandover deliveries={deliveries} /> : undefined}
             // Closing after a completed payment either lands the buyer in what they bought, or
             // reloads so this page re-renders showing it.
             onClose={() => {
