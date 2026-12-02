@@ -1108,7 +1108,7 @@ const BLOCK_HORIZON_DAYS = 365
  *  generator the staff calendar draws from, honouring `exception_dates`: every landing from `fromISO`
  *  to BLOCK_HORIZON_DAYS out is a block, and a deliberately skipped date is NOT. A rule-less row is
  *  handed through untouched, exactly as before. */
-async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
+export async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
   try {
     const fromMs = new Date(fromISO).getTime()
     const slack = new Date(fromMs - 86400000).toISOString()

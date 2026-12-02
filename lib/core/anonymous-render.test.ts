@@ -46,13 +46,10 @@ vi.mock('react', async (importOriginal) => {
 
 let createClientCalls = 0
 
-// The jar is deliberately NOT empty: fq_hide_demo is set, so the demo-preference case below
-// discriminates. With an empty jar that reader returns false either way and the test would pass
-// against the very mutation it exists to catch.
 vi.mock('next/headers', () => ({
   cookies: async () => ({
-    getAll: () => [{ name: 'fq_hide_demo', value: '1' }],
-    get: (name: string) => (name === 'fq_hide_demo' ? { name, value: '1' } : undefined),
+    getAll: () => [],
+    get: () => undefined,
     set: () => {},
   }),
 }))
@@ -116,16 +113,6 @@ describe('an anonymous render never reaches for a viewer', () => {
     // anonymous reader AND bake them into a cached document.
     expect(await isPlatformStaff()).toBe(false)
     expect(createClientCalls).toBe(0)
-  })
-
-  it('covers the one reader that takes a cookie without resolving a viewer', async () => {
-    const { markAnonymousRender } = await import('./anonymous-render')
-    const { viewerHidesDemo } = await import('@/lib/demo-preference')
-    // `viewerHidesDemo` reads fq_hide_demo directly, so `getCachedUser` never sees it and the seam
-    // below cannot neutralise it. It has to check the flag itself. This is the SHAPE to watch for:
-    // any per-viewer cookie added to a public render needs the same line.
-    markAnonymousRender()
-    expect(await viewerHidesDemo()).toBe(false)
   })
 
   it('is inert on a render that does not mark itself', async () => {

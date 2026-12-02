@@ -5,7 +5,6 @@ import { loadFeedPage, type FeedRow } from '@/lib/feed/feed-page'
 import { loadClassifiedTiles, loadStreakMilestones, type ClassifiedTile, type StreakMilestoneItem } from '@/lib/feed/frequency-home'
 import { buildScopeContextResolver } from '@/lib/feed/post-origin'
 import { getMyOrbit } from '@/lib/connections/resonance'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { loadLeadDispatch, type DispatchItem } from '@/components/feed/feed-list'
 import { PostReplies } from '@/components/feed/post-replies'
 import { PostPoll } from '@/components/feed/post-poll'
@@ -60,10 +59,9 @@ export async function FeedStream({
   journey: JourneyRun | null
 }) {
   const fetchSort = sort === 'story' ? 'recent' : sort === 'nearby' && !nearby ? 'recent' : sort
-  const [loaded, orbit, hideDemo, dispatch, showWhy] = await Promise.all([
+  const [loaded, orbit, dispatch, showWhy] = await Promise.all([
     loadFeedPage({ profileId: myProfileId, sort: fetchSort, nearby }),
     getMyOrbit(200),
-    viewerHidesDemo(),
     sort === 'story' ? Promise.resolve(null) : loadLeadDispatch(myProfileId, nearby),
     // Settings, Feed: "Show why I see things" (lib/feed/why-pref.ts).
     feedWhyShown(myProfileId),
@@ -83,11 +81,10 @@ export async function FeedStream({
   const story = sort === 'story'
   const [milestones, classifieds] = story
     ? [[] as StreakMilestoneItem[], [] as ClassifiedTile[]]
-    : await Promise.all([loadStreakMilestones(orbit), loadClassifiedTiles(hideDemo)])
+    : await Promise.all([loadStreakMilestones(orbit), loadClassifiedTiles()])
   const milestone = milestones[0] ?? null
 
   let posts = loaded.items
-  if (hideDemo) posts = posts.filter((p) => !p.is_demo)
   if (sort === 'recent' || sort === 'nearby' || sort === 'story') {
     posts = [...posts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   }

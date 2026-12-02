@@ -1604,25 +1604,6 @@ export async function deletePlan(planId: string): Promise<JourneyWriteResult> {
   return error ? { ok: false, error: JOURNEY_WRITE_FAILED } : WRITE_OK
 }
 
-// --- Demo cleanup ---------------------------------------------------------
-
-/** Delete every plan authored by any of these profiles (items + adoptions cascade).
- *  Demo journeys carry no is_demo flag and author_id is ON DELETE SET NULL, so demo
- *  plans must be removed by their author BEFORE the profiles go, or they'd orphan.
- *  Batched; safe to call with an empty list. */
-export async function deletePlansByAuthors(authorIds: string[]): Promise<void> {
-  if (!authorIds.length) return
-  const client = db()
-  for (let i = 0; i < authorIds.length; i += 200) {
-    const batch = authorIds.slice(i, i + 200)
-    // Retire the members' journey rows for these plans first (same reason as deletePlan).
-    const { data: planRows } = await client.from('journey_plans').select('id').in('author_id', batch)
-    for (const p of (planRows ?? []) as { id: string }[]) await retireAllJourneyRowsForPlan(p.id)
-    const { error } = await client.from('journey_plans').delete().in('author_id', batch)
-    if (error) log.error('journeys.delete_plans_by_authors_failed', { error: error.message })
-  }
-}
-
 // --- Pillar map -----------------------------------------------------------
 
 interface PlanPillarSlice {
