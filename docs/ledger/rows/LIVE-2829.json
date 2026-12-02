@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2829",
+  "title": "Start-a-Circle guide keeps every answer, drops the fluff, room imagery and stacked buttons, and ends on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-start-a-circle.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; search articles keep their substance; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) on latest main: true. No published 'how-to-start-a-circle' document exists in production, so the spec is the page. It leaned on room imagery ('one small room that meets again', 'a small room that fills', 'the room can outlast your worst week'), typed 'we never take a cut of your own bookings' and 'one honest price' in a section and the cost FAQ, stacked a second button in three places (the host-path link, the media beat's 'See how the community works', 'Find a Circle near you'), and closed on the free 'Host a Circle' join.\n\nEvery question H2, the five HowTo steps and all seven FAQ answers stay. Cut: the intro to its point (now naming yoga, breathwork, hikes and supper tables), repeated sentences in two media beats, the second buttons (the host-path link moved inline), the 'cut' and 'honest price' lines (the cost answer now states the three plan lines). 'Room' becomes 'group' throughout the copy. Hosting a Circle is free with Crew, so the close is the one paid step that unlocks it: Join Crew to /pricing. No price, fee or percentage is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/how-to-start-a-circle-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (close is the free Host a Circle join; 'cut of your own bookings', room imagery and stacked secondary buttons present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
