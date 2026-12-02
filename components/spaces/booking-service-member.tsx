@@ -7,6 +7,7 @@ import type { OpenSlot, ServiceType } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
 import { BookingPicker } from '@/components/spaces/booking-picker'
 import { EmptyState } from '@/components/ui/empty-state'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { CalendarDays } from 'lucide-react'
 
@@ -30,6 +31,9 @@ import { CalendarDays } from 'lucide-react'
 //
 // COPY: plain camp-counselor voice, no narrated feelings, no em/en dashes (CONTENT-VOICE §10). Tokens
 // only, no hex.
+
+/** The "Any available" segment's value (a host id is a uuid, so it never collides). */
+const ANY = 'any'
 
 export function BookingServiceMember({
   spaceId,
@@ -132,27 +136,13 @@ export function BookingServiceMember({
         {reps.length > 1 ? (
           <div className="space-y-2" data-booking-reps>
             <p className="text-meta font-semibold text-muted">With</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Who you book with">
-              {[{ id: null as string | null, name: 'Any available' }, ...reps].map((rep) => {
-                const on = pickedHost === rep.id
-                return (
-                  <button
-                    key={rep.id ?? 'any'}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setHostId(rep.id)}
-                    className={
-                      on
-                        ? 'rounded-pill border border-primary bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary'
-                        : 'rounded-pill border border-border bg-surface px-3 py-1.5 text-body-sm font-semibold text-text transition-colors hover:border-border-strong'
-                    }
-                  >
-                    {rep.name}
-                  </button>
-                )
-              })}
-            </div>
+            <SegmentedControl
+              label="Who you book with"
+              value={pickedHost ?? ANY}
+              onChange={(v) => setHostId(v === ANY ? null : v)}
+              segments={[{ value: ANY, label: 'Any available' }, ...reps.map((r) => ({ value: r.id, label: r.name }))]}
+              className="flex-wrap"
+            />
           </div>
         ) : null}
 
