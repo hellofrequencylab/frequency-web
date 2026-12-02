@@ -395,7 +395,7 @@ export async function createSpaceLoadoutCheckout(
   // stacked: not on a locked price, a private beta grant, a Founding Year or a Network coupon. Read last so
   // every one of those has already had its say.
   const welcome =
-    WELCOME_OFFER.plans.includes(loadout.plan) && !baseLocked && !hasBetaGrant && !foundingYear && !foundingMonth && !networkCoupon
+    WELCOME_OFFER.plans.includes(loadout.plan) && !baseLocked && !hasBetaGrant && !foundingYear && !networkCoupon && !foundingMonth
       ? await operatorOfferLive(space.owner_profile_id)
       : null
   let welcomeCoupon: string | null = null
