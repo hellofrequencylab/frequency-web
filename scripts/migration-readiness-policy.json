@@ -8339,6 +8339,112 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5867,
+      "expiresAt": "2026-12-09T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270347400000_crm_deal_vera_draft.sql",
+          "sha256": "10539d3997a0d9571b0e720656bd3e58187de22b94a397b4fd03479183958df4"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/settings/calendar/deal-email-actions.ts",
+          "status": "modified",
+          "sha256": "04ded1ac473b692400edc4ee93ae2a34563f52a94aed913edd8ce0243a05202b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/calendar/deal-email-composer.render.test.tsx",
+          "status": "modified",
+          "sha256": "da4a563e1999c21c2bda0fcf722350d1c3c2055b8e0b2ed3d398978d9f3e573a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/calendar/deal-email-composer.tsx",
+          "status": "modified",
+          "sha256": "4766d902c67968df7901a28607a9d171960c900a8c2afac8b6fbf13c848fce3d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/cron/vera-owner-brief/route.ts",
+          "status": "modified",
+          "sha256": "2ac7e49867484af9a65154c500585d270d36d6d51a4753be874c320c7b9507d4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-2778.json",
+          "status": "added",
+          "sha256": "1e596919d430680028cb017718b3b222ac23d7e97a17fdba9c8b7147a7e8699b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/deal-email.ts",
+          "status": "modified",
+          "sha256": "e0c832a5b734b9de1f0a488d6d2bbcffc0bf0dafd878cd4550cebc481d7a1880",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/deal-drafts.ts",
+          "status": "added",
+          "sha256": "a2ba9386c4cfdc7fc7bc88a9c710d08216b534bbd5099a0d91e54037ca67937c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/deal-email.ts",
+          "status": "modified",
+          "sha256": "c04604b6a57e0cf09eb18941229e99f80701bfd28ba6c61426fa80d1b766e4e1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "8f46d4a5ba93f4ea5a0ce5cceaeb60755bbef5ad92493a299da861968e039bd9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "c861754f4d497ee30557817e60fbd39c0e20be68d7308c4f29757cddf981e8b4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-2778.mjs",
+          "status": "added",
+          "sha256": "c75396ccbec970d5dca2e740fa63a998d6b736dd67773c38c51413e5e09dcba3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270347400000_crm_deal_vera_draft.sql",
+          "status": "added",
+          "sha256": "10539d3997a0d9571b0e720656bd3e58187de22b94a397b4fd03479183958df4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
