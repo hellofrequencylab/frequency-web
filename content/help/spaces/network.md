@@ -50,7 +50,7 @@ Running more than 25 chapters, or wanting an Independent Network, is a call. Sta
 
 ## Add a chapter
 
-Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**. The page is titled **Plan and usage**.
+Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**.
 
 1. Find **Chapters** on that page.
 2. Choose a Space you own.

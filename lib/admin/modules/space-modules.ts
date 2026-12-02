@@ -247,7 +247,7 @@ export const SPACE_MODULES: readonly SpaceModule[] = [
   // Manage hub's Content & Programs area, where all five libraries already render as cards. Practices,
   // Journeys, Circles, Airwaves, and Loom Studio are its tools, each still opening its own manager.
   // A shell box (gate `always`): the per-library function gates live on the tools inside it.
-  { id: 'space.content', label: 'Gather', desc: 'Everything your space teaches and hosts: practices, journeys, circles, recordings, and images.', Icon: Library, family: 'offerings', hub: 'none', slot: 'engage', gate: { kind: 'always' }, featureKey: null, render: 'link', deepLink: (s) => `${base(s)}/manage?section=programs`, order: 55.5, tier: 'primary', priority: 33.4, access: 'included' },
+  { id: 'space.content', label: 'Content', desc: 'Everything your space teaches and hosts: practices, journeys, circles, recordings, and images.', Icon: Library, family: 'offerings', hub: 'none', slot: 'engage', gate: { kind: 'always' }, featureKey: null, render: 'link', deepLink: (s) => `${base(s)}/manage?section=programs`, order: 55.5, tier: 'primary', priority: 33.4, access: 'included' },
   // Practices + Journeys (the practitioner's content). Practices are the daily-log atom (each with its
   // own timer); Journeys compose them into multi week programs (the e-learning upsell: free spaces publish
   // one). Both are `link` rows out to their own space-scoped manager (data-heavy authoring, like Airwaves).
@@ -379,8 +379,6 @@ const ADVANCED_MODULE_IDS: ReadonlySet<string> = new Set([
   'space.shared',
   'space.marketing',
   'space.emailstyle',
-  'space.enroll',
-  'space.checkin',
   'space.airwaves',
   'space.loom',
 ])

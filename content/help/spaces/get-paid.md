@@ -19,7 +19,7 @@ What your Space pays is a different page. See [Billing](/help/spaces/billing) fo
 ## Find it
 
 1. Go to your Space and open **Manage**.
-2. Pick **Offerings & Money**.
+2. Pick **Money**.
 3. **Get paid** is the first card, under its own heading, above Booking, Memberships, Donations and your Shop.
 
 Anyone who can edit your Space can open the page. Only the owner can connect the account, for the reason below.
@@ -57,7 +57,7 @@ Three things have to be true for a path to take money: your Space is on a plan t
 - **Ready once payouts are on.** Everything else about it is finished, and it is waiting on the owner's payout account.
 - **Turned off in your settings.** You have not turned that tool on for this Space, even if payouts are live.
 
-Set each path up from the tool that owns it. Booking, memberships, donations and your **Shop** all sit beside Get paid under **Offerings & Money**. Tickets live in the event's own settings. Journeys use **Sell this Journey** on the Journey itself.
+Set each path up from the tool that owns it. Booking, memberships, donations and your **Shop** all sit beside Get paid under **Money**. Tickets live in the event's own settings. Journeys use **Sell this Journey** on the Journey itself.
 
 ## Read your rate
 

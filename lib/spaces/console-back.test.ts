@@ -9,7 +9,7 @@ describe('consoleBack', () => {
     }
   })
   it('names the parent tab, and Home is the bare console', () => {
-    expect(consoleBack('s', 'programs')).toEqual({ href: '/spaces/s/manage?section=programs', label: 'Content & Programs' })
+    expect(consoleBack('s', 'programs')).toEqual({ href: '/spaces/s/manage?section=programs', label: 'Content' })
     expect(consoleBack('s', 'dashboard')).toEqual({ href: '/spaces/s/manage', label: 'Home' })
   })
   it('falls back to the legacy hub for a Space with no console', () => {
