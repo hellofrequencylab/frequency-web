@@ -1,6 +1,7 @@
 // The /pricing FAQ and the one fee helper it shares with the fee ladder. Split out of page.tsx so the
 // page reads as its sections; every answer is still built from the live model, so no answer can quote a
 // stale price (the reasoning lives on `pricingFaq` below).
+import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { annualDiscountNote, formatCents, trialNote } from '@/lib/pricing/display'
 import {
   memberOfferings,
@@ -67,7 +68,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       ? [
           {
             q: 'What is the Founding Year offer?',
-            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
+            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. Rather pay monthly? Founding Business takes the same seats: ${foundingMonthNote()} It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
           },
         ]
       : []

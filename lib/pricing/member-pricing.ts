@@ -12,6 +12,7 @@
 // the client box (components/pricing/member-pricing-box.tsx) only draws what it is given. Copy follows
 // docs/CONTENT-VOICE.md: plain, no em dashes, and no "0%" or "no fee" without "plus card processing".
 
+import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { foundingYearCents, foundingYearNote, foundingYearOpen } from '@/lib/billing/founding-year'
 import { NETWORK_PLAN, SPACE_PLAN_LABEL } from './plans'
 import { SPACE_PLAN_PRICE_CENTS, spacePlanPriceCents } from './feature-tiers'
@@ -291,7 +292,8 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
         ? {
             yearlyCents: foundingYearCents('business'),
             listYearlyCents: yearlyFromMonthly(bizNow),
-            note: { month: monthNote, year: foundingYearNote('business') },
+            // The monthly Founding Business (LIVE-2952): free through January 31, then $49 a month, locked.
+            note: { month: foundingMonthNote(), year: foundingYearNote('business') },
             foundingYear: { cents: foundingYearCents('business') },
           }
         : {}),

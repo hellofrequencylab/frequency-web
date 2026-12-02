@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ plan: strin
   if (!plan) return NextResponse.redirect(new URL('/pricing#founding', req.url))
   const profileId = await getMyProfileId()
   const spaces = profileId ? await listOperatedSpaces(profileId) : []
-  const to = new URL(resolveFoundingStart(plan, { signedIn: Boolean(profileId), spaceSlugs: spaces.map((s) => s.slug) }), req.url)
+  const to = new URL(resolveFoundingStart(plan, { signedIn: Boolean(profileId), spaceSlugs: spaces.map((s) => s.slug) }, req.nextUrl.searchParams.get('period') === 'month' ? 'month' : 'year'), req.url)
   for (const [k, v] of req.nextUrl.searchParams) if (k.startsWith('utm_') && !to.searchParams.has(k)) to.searchParams.set(k, v)
   return NextResponse.redirect(to)
 }

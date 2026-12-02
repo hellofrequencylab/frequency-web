@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2952",
+  "title": "Offer Founding Business monthly: free through January 31, then $49 a month locked, on the 150 Founder seats",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/founding-month.ts",
+    "ref": "Owner cards 2026-12-02: \"Founding Business, built with you\" and \"Seat goes back (recommended)\""
+  },
+  "detail": "Owner 2026-12-02: \"I want to offer clear beta offers but not sure exactly what for Business.\" Ruled on cards: Founding Business, built with you (free through Jan 31, then $49 a month locked while they stay; we build their Space with them on a 15-minute call; no finder's fee in year one; the $441 Founding Year prepay stays; the same 150 Founder seats), and a monthly Founder who cancels before the first $49 gives the seat back.\n\nBEFORE. Monthly Business was a 14-day trial then $49, with no Founder seat, no lock and the ordinary finder's fee. Only the $441 prepay held a seat.\n\nFIX (ADR-2007). While the Founding offer is open, the monthly Business checkout takes a card and holds the first charge to February 1, 2027 (no promotion codes, a short-lived session like the Founding Year). The completed checkout reserves a Founder seat (row 'reserved': no badge, no fee perk). The first paid invoice makes the row 'active' and writes the meta.founding_year record the badge, the fee perk (no finder's fee through January 31, 2028) and the $49 lock already read. A subscription that ends before any payment releases the seat. The seat count reads both. /pricing (the Business card, its monthly button 'Claim a Founding Business seat', the Founding line with the 15-minute call), the plan box on Monthly and the Founding FAQ state the offer from one sentence, foundingMonthNote(). No new Stripe price, coupon or settings row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2952-founding-business-monthly.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

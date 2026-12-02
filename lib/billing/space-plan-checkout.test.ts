@@ -408,7 +408,17 @@ describe('the Founding Year checkout', () => {
   })
 
   it('is not sold monthly, to a Space with a locked price, or once the paid year has started', async () => {
+    // Monthly Business is the monthly Founding Business instead (owner card 2026-12-02, LIVE-2952): the
+    // ordinary monthly line, its first charge held to February 1, 2027, a card taken now, no one-time line.
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month' })
+    expect(last().metadata.founding_year).toBe('monthly')
+    expect(last().subscription_data.trial_period_days).toBeUndefined()
+    expect(last().subscription_data.trial_end).toBe(Math.floor(Date.parse('2027-02-01T08:00:00.000Z') / 1000))
+    expect(last().payment_method_collection).toBe('always')
+    expect(last().allow_promotion_codes).toBeUndefined()
+    expect(last().line_items.some((l) => l.price_data)).toBe(false)
+    // Collective monthly is not part of it.
+    await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'month' })
     expect(last().metadata.founding_year).toBeUndefined()
     expect(last().subscription_data.trial_period_days).toBe(14)
     lock.priceId = 'price_locked'
@@ -419,6 +429,10 @@ describe('the Founding Year checkout', () => {
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
     expect(last().metadata.founding_year).toBeUndefined()
     expect(last().line_items.some((l) => l.price_data)).toBe(false)
+    // ...and once the paid year has started, monthly Business is the ordinary monthly plan again.
+    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month' })
+    expect(last().metadata.founding_year).toBeUndefined()
+    expect(last().subscription_data.trial_period_days).toBe(14)
     vi.useRealTimers()
   })
 })

@@ -40,6 +40,8 @@ import {
   type FoundingYearPlan,
 } from './founding-year'
 import { recordFoundingYearFromSession } from './founding-year-record'
+import { FOUNDING_MONTH_METADATA_VALUE, foundingMonthApplies, foundingMonthFirstChargeUnix } from './founding-month'
+import { recordFoundingMonthFromSession } from './founding-month-record'
 import { founderSeatsTaken } from './founder-seats'
 
 /** How long a Founding Year checkout stays open (SCAN-1365). Just over Stripe's 30-minute minimum (room for clock skew), so the seat count is never much more than half an hour stale. */
@@ -336,9 +338,15 @@ export async function createSpaceLoadoutCheckout(
   // THE 150 FOUNDER SEATS (LIVE-2542). Once they are taken the Founding Year is gone and yearly is the
   // ordinary yearly price. An unreadable count (null) keeps selling: one checkout past a transient read
   // error costs a seat at most, and refusing would stop every Founding Year sale on a blip.
-  if (foundingYear) {
+  // THE MONTHLY FOUNDING BUSINESS (LIVE-2952, owner card 2026-12-02): monthly Business while the Founding
+  // offer is open holds a Founder seat, free through January 31, then the ordinary $49 a month (./founding-month.ts).
+  let foundingMonth = offerClosed ? false : foundingMonthApplies({ plan: loadout.plan, interval, baseLocked })
+  if (foundingYear || foundingMonth) {
     const taken = await founderSeatsTaken()
-    if (taken !== null && taken >= FOUNDING_YEAR.seatCap) foundingYear = null
+    if (taken !== null && taken >= FOUNDING_YEAR.seatCap) {
+      foundingYear = null
+      foundingMonth = false
+    }
   }
   const lineItems: { price: string; quantity: number }[] = []
   for (const { key } of catalogItems) {
@@ -387,7 +395,7 @@ export async function createSpaceLoadoutCheckout(
   // stacked: not on a locked price, a private beta grant, a Founding Year or a Network coupon. Read last so
   // every one of those has already had its say.
   const welcome =
-    WELCOME_OFFER.plans.includes(loadout.plan) && !baseLocked && !hasBetaGrant && !foundingYear && !networkCoupon
+    WELCOME_OFFER.plans.includes(loadout.plan) && !baseLocked && !hasBetaGrant && !foundingYear && !foundingMonth && !networkCoupon
       ? await operatorOfferLive(space.owner_profile_id)
       : null
   let welcomeCoupon: string | null = null
@@ -405,6 +413,7 @@ export async function createSpaceLoadoutCheckout(
     plan,
     billing_interval: interval,
     ...(foundingYear ? { [FOUNDING_YEAR_METADATA_KEY]: FOUNDING_YEAR.metadataValue } : {}),
+    ...(foundingMonth ? { [FOUNDING_YEAR_METADATA_KEY]: FOUNDING_MONTH_METADATA_VALUE } : {}),
     ...(welcomeCoupon ? { welcome_offer: WELCOME_OFFER.couponId } : {}),
     ...(await checkoutGaMetadata()),
   }
@@ -450,6 +459,29 @@ export async function createSpaceLoadoutCheckout(
     const fyHanded = resolveCheckoutSession(fySession, ui, 'space_plan')
     if (fyHanded.error) return null
     return { url: fyHanded.url, clientSecret: fyHanded.clientSecret, sessionId: fySession.id }
+  }
+  if (foundingMonth) {
+    // The ordinary Business monthly line, its first charge held until February 1, 2027: a card is taken now
+    // (`payment_method_collection: 'always'`), nothing is charged before the paid year starts. Short-lived
+    // like a Founding Year session (the seat count above is read once), and no promotion codes: a code that
+    // zeroed the month would be a Founder who never pays.
+    const fmSession = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      line_items: lineItems,
+      expires_at: Math.floor(Date.now() / 1000) + FOUNDING_YEAR_SESSION_SECONDS,
+      payment_method_collection: 'always',
+      ...(customer ? { customer } : { customer_email: ownerEmail }),
+      client_reference_id: spaceId,
+      metadata,
+      subscription_data: { metadata, trial_end: foundingMonthFirstChargeUnix() },
+      ...checkoutReturnFields(ui, {
+        successUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}/settings/billing?plan=upgraded&session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}/settings/billing`,
+      }),
+    })
+    const fmHanded = resolveCheckoutSession(fmSession, ui, 'space_plan')
+    if (fmHanded.error) return null
+    return { url: fmHanded.url, clientSecret: fmHanded.clientSecret, sessionId: fmSession.id }
   }
   // 14-day per-item trial (operator-editable via pricing settings, default 14). Stripe starts the
   // subscription in `trialing`, which the reconciler treats as active, so the plan is granted during the
@@ -513,6 +545,8 @@ export async function recordSpacePlanFromSessionId(sessionId: string): Promise<b
   await routeSpaceSubscription(sub)
   // A Founding Year is recorded from the paid session, not the (held) subscription (LIVE-2541).
   await recordFoundingYearFromSession(session)
+  // A monthly Founding Business holds its seat from the completed session (LIVE-2952).
+  await recordFoundingMonthFromSession(session)
   return true
 }
 
