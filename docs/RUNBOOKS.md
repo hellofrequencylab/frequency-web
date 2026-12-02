@@ -886,7 +886,7 @@ Then set `TODAY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy.
 
 **Turn it off.** Unset. The overdue to-do push and the Pencil warning come back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
 
-**What to read when it looks wrong.** `cron.today_digest.counts` carries `candidates`, `sent`, `quiet` (nothing to say, already sent, or every channel off) and `errors`; `work.today_digest.send_failed` and `work.today_digest.notices_failed` name the step.
+**What to read when it looks wrong.** `cron.today_digest.counts` carries `candidates`, `sent`, `quiet` (nothing to say, already sent, or every channel off), `errors` and `deferred` (digests that did not fit in the run's 300; above zero it also logs `work.today_digest.deferred`); `work.today_digest.send_failed` and `work.today_digest.notices_failed` name the step.
 
 ## Calendar sync
 
