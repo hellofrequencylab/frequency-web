@@ -326,19 +326,26 @@ export async function creatorDealTouched(contactId: string, what: 'contacted' | 
 const FLOWWEB_REPLY_PREFIX = 'Reply to '
 
 /**
- * A FlowWeb lead wrote back (LIVE-2723, owner ask 2026-12-01: FlowWeb is an endless lead source).
- * Their root contact's open deal is reused, or one opens held by Daniel (source flowweb). It moves
- * forward to Contacted, and one "Reply to {name}" to-do lands for the holder, due now, so the warmest
- * moment to book a call sits in Today. A repeat FlowWeb post adds nothing. A lead who said no closes
- * an open deal as Lost. Never throws.
+ * A FlowWeb lead (LIVE-2723, owner ask 2026-12-01: FlowWeb is an endless lead source; LIVE-2842, owner card
+ * 2026-12-02: every FlowWeb lead is a Deal at Lead as soon as it arrives, so Daniel can write from Deals).
+ * Their root contact's open deal is reused, or one opens held by Daniel (source flowweb) at the first stage.
+ * Once a FlowWeb note has gone it moves forward to Contacted. On a reply it also gets one "Reply to {name}"
+ * to-do for the holder, due now, so the warmest moment sits in Today. A repeat FlowWeb post adds nothing. A
+ * lead who said no closes an open deal as Lost and never opens one. Never throws.
  */
-export async function onFlowwebLead(input: { contactId: string; email: string; name: string | null; replied: boolean; declined: boolean }): Promise<void> {
+export async function onFlowwebLead(input: {
+  contactId: string
+  email: string
+  name: string | null
+  sent?: boolean
+  replied: boolean
+  declined: boolean
+}): Promise<void> {
   try {
     if (input.declined) {
       await creatorDealTouched(input.contactId, 'lost')
       return
     }
-    if (!input.replied) return
     const spaceId = await getRootSpaceId()
     if (!spaceId) return
     let deal = await openCreatorDeal(spaceId, input.contactId)
@@ -354,7 +361,9 @@ export async function onFlowwebLead(input: { contactId: string; email: string; n
       deal = id ? { id, stageId: null, ownerId: null } : null
     }
     if (!deal) return
+    if (!input.sent && !input.replied) return
     await moveCreatorDeal(spaceId, deal, 'contacted')
+    if (!input.replied) return
     const { data: seen } = await db()
       .from('crm_tasks')
       .select('id')

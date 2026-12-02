@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2842",
+  "title": "Every FlowWeb lead is a Deal from the moment it arrives, so Daniel writes to them from Deals",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Plan creator outreach and signup funnel', decision card 20:31Z): 'Yes, Deals at Lead now' for FlowWeb people, replacing the 12-02 01:25Z 'when they reply' ruling"
+  },
+  "detail": "Premise re-tested (ADR-1082) at afb044bb: true. 126 FlowWeb contacts with an email sat in People and conversations; the sync (lib/flowweb/crm-io.ts) handed only replies and declines to onFlowwebLead, so none could be written to from Deals.\n\nBuilt: the sync hands every FlowWeb post to onFlowwebLead with sent, replied and declined. A new lead reuses the contact's open root deal or opens one held by Daniel at the first stage (Lead, source flowweb, with its Deal project). Once a FlowWeb note has gone it moves forward to Contacted; a reply still adds the one 'Reply to' to-do; a no still closes it as Lost and never opens one. The LIVE-2723 probe still passes.\n\nBackfill 2026-12-02 (prod, data only, no schema): 116 FlowWeb contacts with no open deal and not unsubscribed got a Deal (114 at Lead, 2 at Contacted where a FlowWeb note had already gone) and a Deal project whose notes carry the hunt, organization, where FlowWeb found them and the goal (a free 10-minute walkthrough). 10 already had an open deal. No SQL migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2842.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on afb044bb (deal only on a reply). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
