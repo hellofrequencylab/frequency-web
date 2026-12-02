@@ -1,6 +1,6 @@
 {
   "id": "SCAN-1553",
-  "title": "Each project has a category (To Do, Events, Deals) set in its drawer, and the Projects List groups by it",
+  "title": "Each project has a category (To Do, Events, Deals) set in its drawer, and the Projects List is one table per category, titled by it",
   "lane": "live",
   "priority": "P2",
   "size": "S",
@@ -9,7 +9,7 @@
     "file": "app/(main)/spaces/[slug]/settings/calendar/project-deal-actions.ts",
     "ref": "Owner 2026-12-02: \"I need to be able to categorize each project. I want each category to show here.\""
   },
-  "detail": "FOUND 2026-12-02: a project's chip came from the type it was started as, with no way to change it except the event-only \"Production opens\" field, and the List showed one undivided table. Fix: the category is the stored type folded onto the chips (projectCategory / categoryTarget in lib/calendar/plans-place.ts), so no new column and no SQL. The drawer has a Category picker (To Do, Events, Deals) that saves at once (setProjectCategory): moving in keeps a type already in that category, else stores general / event / client; leaving Deals resets the client stage to plan; moving into Deals links a deal where the Space runs a pipeline. makeProjectADeal now also types the project Deal, and the list no longer lets a linked deal override the picked category (all 4 deal-linked projects in prod were already typed client). The List shows To Do, Events, Deals as their own groups, each with its undated projects first under a Needs a date line. Prod data: Founding Member campaign moved event -> general (To Do) on the owner's ask; June - The Group Network Sale was already a Deal.",
+  "detail": "FOUND 2026-12-02: a project's chip came from the type it was started as, with no way to change it except the event-only \"Production opens\" field, and the List showed one undivided table. Fix: the category is the stored type folded onto the chips (projectCategory / categoryTarget in lib/calendar/plans-place.ts), so no new column and no SQL. The drawer has a Category picker (To Do, Events, Deals) that saves at once (setProjectCategory): moving in keeps a type already in that category, else stores general / event / client; leaving Deals resets the client stage to plan; moving into Deals links a deal where the Space runs a pipeline. makeProjectADeal now also types the project Deal, and the list no longer lets a linked deal override the picked category (all 4 deal-linked projects in prod were already typed client). The List is one table per category (To Do, Events, Deals), its first column titled with the category's name in place of \"Project\" (owner 2026-12-02: \"The highlighted Project title should be the title of each category type\"), visible on a phone too; undated projects lead their own table (marked data-needs-a-date) instead of a separate Needs a date table that split categories. Prod data: Founding Member campaign moved event -> general (To Do) on the owner's ask; June - The Group Network Sale was already a Deal.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1553",
