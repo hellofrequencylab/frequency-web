@@ -199,10 +199,11 @@ export async function sendRawEmail(payload: EmailPayload, attempt?: { queueJobId
 export async function enqueueEmail(
   payload: EmailPayload,
   opts?: { lane?: JobLane; runAfter?: Date; dedupeKey?: string },
-): Promise<void> {
+): Promise<{ enqueued: boolean }> {
   const deliveryContext = readEmailDeliveryContext(payload.deliveryContext)
   const queuedPayload = { ...payload, ...(deliveryContext ? { deliveryContext } : {}) }
-  await enqueue('email', queuedPayload as unknown as Record<string, unknown>, {
+  // `enqueued: false` means a job with this dedupeKey already exists, so a caller can tell a repeat from a send.
+  return enqueue('email', queuedPayload as unknown as Record<string, unknown>, {
     lane: opts?.lane,
     runAfter: opts?.runAfter,
     dedupeKey: opts?.dedupeKey,

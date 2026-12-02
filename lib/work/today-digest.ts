@@ -231,24 +231,27 @@ async function sendOne(admin: Admin, profileId: string, composed: Composed, now:
     if (reservation !== 'reserved') return 'error'
 
     let delivered = 0
-    const push = await routeNotification('today.digest', { profileId }, { title: digest.subject, body: digest.lead, url: todayUrl, tag: 'today-digest' })
-    delivered += push.enqueuedCount
-
+    // Email goes first and carries the day key into the queue, whose unique index holds it to one a day even with
+    // LIFECYCLE_CAP_ENABLED off (reserveLifecycleSend then writes nothing). A repeat fire stops here, before the push.
     if (email) {
       const gate = await resolveSendGate(profileId, 'email', 'lifecycle', { email })
       if (gate.allowed) {
         const unsubscribeUrl = buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId, category: 'lifecycle' })
-        await enqueueEmail({
+        const queued = await enqueueEmail({
           to: email,
           subject: digest.subject,
           html: digestEmailHtml(digest.html, unsubscribeUrl),
           text: `${digest.text}\nStop the morning digest or manage emails: ${unsubscribeUrl}\n`,
           headers: listUnsubscribeHeaders(unsubscribeUrl),
           tags: [{ name: 'today_digest', value: '1' }],
-        })
+        }, { dedupeKey: capKey })
+        if (!queued.enqueued) return 'quiet'
         delivered += 1
       }
     }
+
+    const push = await routeNotification('today.digest', { profileId }, { title: digest.subject, body: digest.lead, url: todayUrl, tag: 'today-digest' })
+    delivered += push.enqueuedCount
     if (delivered === 0) {
       // Nothing left the building (every channel switched off): free the key so the log stays true.
       await releaseLifecycleSend(admin, capKey)
