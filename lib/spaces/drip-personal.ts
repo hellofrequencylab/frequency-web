@@ -154,3 +154,12 @@ export function nextPersonalSendAt(now: Date, opts: { skipToday?: boolean; jitte
 export function personalCapRemaining(sentToday: number, cap: unknown): number {
   return Math.max(0, normalizeDailyCap(cap) - Math.max(0, Math.floor(sentToday || 0)))
 }
+
+/** What a personal step does about the Space's email gates (LIVE-2991). The plan half (email is not a
+ *  function of this Space at all) stops, as before. The Space's own email switch being off HOLDS: the
+ *  switch is a setting someone turns back on, and stopping would throw away every enrolled person's place
+ *  for good on the first pass (the Frequency Space shipped with it off). */
+export function personalEmailGate(input: { functionAvailable: boolean; switchOn: boolean }): 'send' | 'hold' | 'stop' {
+  if (!input.functionAvailable) return 'stop'
+  return input.switchOn ? 'send' : 'hold'
+}
