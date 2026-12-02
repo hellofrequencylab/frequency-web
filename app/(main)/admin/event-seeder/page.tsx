@@ -14,6 +14,7 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { buttonClasses } from '@/components/ui/button'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { listStagedEvents } from './actions'
 import { IntakeList } from './intake-list'
 
@@ -33,8 +34,8 @@ export default async function EventSeederPage() {
 
   return (
     <AdminTemplate
-      title="Event Seeder"
-      eyebrow="Community"
+      title="Seeders"
+      eyebrow="Platform"
       icon={CalendarDays}
       description="Events a chat export or a flyer scan found, waiting on you. Check each field against the message it came from, fix what the read got wrong, then seed it. A seeded event is an unlisted draft until you publish it."
       width="wide"
@@ -49,6 +50,7 @@ export default async function EventSeederPage() {
         </div>
       }
     >
+      <AdminFamilyTabs page="/admin/event-seeder" />
       <AdminSection title="At a glance" description="Where your staged events stand.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatCard bordered label="⚠️ Needs review" value={counts.review} detail="waiting on you" href="#staged" />
