@@ -35,14 +35,14 @@ export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
   {
     id: 'found_event',
     label: 'An event we listed',
-    who: 'Someone who runs a gathering we came across and listed on Frequency for them, unclaimed. We have never written to them.',
+    who: 'Someone who runs a gathering we came across and put on Frequency for them, so neighbors can find it. They have not taken it over yet. We have never written to them. Open with them and their gathering, never with what we did to it.',
     firstTouch: true,
     subject: 'your {thing}',
     body: `Hey {first_name}, ${PERSONAL_LINE}
 
-I added it to Frequency so more neighbors around here can find it. It's yours if you want it: {claim_link}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your {thing} on it so more neighbors can find it.
 
-Want to come check it out?
+Want to come check out the beta? It's yours whenever you'd like it: {claim_link}
 
 {sign_off}`,
   },
@@ -54,9 +54,9 @@ Want to come check it out?
     subject: 'your {thing}',
     body: `Hey {first_name}, ${PERSONAL_LINE}
 
-I'm Daniel, a neighbor here in North County. We're beta launching Frequency here, and I'd love for you to come check it out.
+I'm Daniel, a neighbor here in North County. We're beta launching Frequency here so people can find things to do close to home, and I'd love for you to come check it out.
 
-Want to get your events up? It takes about 12 minutes to set up your page: {start_link}
+Want to get your events up? It takes about 12 minutes: {start_link}
 
 {sign_off}`,
   },
@@ -70,7 +70,7 @@ Want to get your events up? It takes about 12 minutes to set up your page: {star
 
 I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now. I'd love for you to come check it out.
 
-Want to list what you host? It takes about 12 minutes to set up your page: {start_link}
+Want to put up what you host? It takes about 12 minutes: {start_link}
 
 {sign_off}`,
   },
@@ -147,7 +147,7 @@ export function greetingName(name: string | null | undefined): string | null {
 
 /** Daniel signs the way he really does ("Daniel Tyack", then "Founder"; owner 2026-12-02); anyone else signs with their own
  *  first name and Frequency. */
-function signOffFor(senderName: string): string {
+export function signOffFor(senderName: string): string {
   const first = senderName.trim().split(/\s+/)[0] || senderName.trim()
   return /^daniel$/i.test(first) ? 'Daniel Tyack\nFounder' : `${first}\nFrequency`
 }
