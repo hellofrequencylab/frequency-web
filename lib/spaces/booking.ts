@@ -2710,6 +2710,16 @@ export async function afterBookingPlaced(
   await import('@/lib/crm/creator-deal')
     .then((m) => m.onCreatorCallBooked(placed.bookingId))
     .catch(() => {})
+  // LIVE-2930: a booking ends any drip this Space was sending the booker. Best-effort, never throws.
+  await import('@/lib/spaces/drip-enroll')
+    .then((m) =>
+      m.stopDripEnrollments(
+        'profileId' in booker
+          ? { spaceId: space.id, profileId: booker.profileId, reason: 'booked' }
+          : { spaceId: space.id, email: booker.guestEmail, reason: 'booked' },
+      ),
+    )
+    .catch(() => 0)
   if (!('profileId' in booker)) return
   // Log the booking onto the member's Space timeline (event attendance shows on Resonance, ADR-796).
   // Keyed to THIS booking row so a member who books, cancels, and re-books logs each occurrence.

@@ -13,6 +13,7 @@ import {
   setSpaceRuleEnabled as setSpaceRuleEnabledImpl,
   deleteSpaceRule as deleteSpaceRuleImpl,
   createSpaceSequence as createSpaceSequenceImpl,
+  updateSpaceSequenceSettings as updateSpaceSequenceSettingsImpl,
   instantiateAutomationTemplate as instantiateAutomationTemplateImpl,
   addSequenceStep as addSequenceStepImpl,
   deleteSequenceStep as deleteSequenceStepImpl,
@@ -70,9 +71,22 @@ export async function deleteSpaceRule(
 export async function createSpaceSequence(
   spaceId: string,
   slug: string,
-  input: { name: string; audience?: unknown },
+  input: { name: string; audience?: unknown; mode?: string; fromName?: string | null; dailyCap?: number | null },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await createSpaceSequenceImpl(spaceId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Change how a sequence sends: marketing or personal, From name, daily limit (LIVE-2930). Gated on
+ *  canEditProfile (see the implementation). */
+export async function updateSpaceSequenceSettings(
+  spaceId: string,
+  slug: string,
+  id: string,
+  input: { mode: string; fromName?: string | null; dailyCap?: number | null },
+): Promise<ActionResult> {
+  const res = await updateSpaceSequenceSettingsImpl(spaceId, id, input)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }
@@ -95,7 +109,7 @@ export async function addSequenceStep(
   spaceId: string,
   slug: string,
   sequenceId: string,
-  input: { subject: string; body: string; delayHours: number },
+  input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await addSequenceStepImpl(spaceId, sequenceId, input)
   if (!('error' in res)) revalidateAutomation(slug)

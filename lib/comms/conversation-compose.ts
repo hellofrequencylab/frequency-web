@@ -23,7 +23,7 @@ import {
 import type { InteractionScopeRef } from '@/lib/crm/interactions'
 import { conversationSigningAvailable } from '@/lib/comms/reply-address'
 import { buildSpaceConversationReplyAddress, spaceReplyAliasReady } from './tenant-reply-alias'
-import { renderReplyEmail } from '@/lib/comms/email-template'
+import { bodyToHtml, renderReplyEmail } from '@/lib/comms/email-template'
 import { conversationManageUrl } from '@/lib/comms/manage-emails-link'
 import { conversationBatchWindowMinutes, queueOutboundMessage } from '@/lib/comms/outbound-batch'
 import { conversationFrom, withDisplayName } from '@/lib/comms/from-address'
@@ -100,11 +100,20 @@ export interface StartConversationMessageInput {
    *  (a scoped compose opens/reuses a thread IN that scope) and stamps the timeline mirror. Callers
    *  with a scope keep the legacy metadata convention too (dual-write). */
   scope?: InteractionScopeRef | null
+  /** A one-to-one note from a person (a personal drip step, LIVE-2930): the plain body and nothing else,
+   *  no brand header or footer chrome, and never held for the batch window (whose flush re-wraps it). The
+   *  manage-emails link a member's thread carries still rides along. */
+  plain?: boolean
+  /** Send INTO this conversation instead of opening or reusing one by address (a personal drip step that
+   *  replies in its thread, LIVE-2930). `inReplyTo` is the Message-ID it answers, for mail-client threading. */
+  thread?: { conversationId: string; ref: string; inReplyTo?: string | null } | null
 }
 
 interface StartConversationMessageResult {
   ref: string
   conversationId: string
+  /** The Message-ID stamped on the email, when it was sent now (not held for the batch window). */
+  messageId?: string
 }
 
 /** Open (or reuse) the ticketed conversation and send its first outbound message through the shared
@@ -124,18 +133,20 @@ export async function startConversationMessage(
   // Same rule for a Space whose tenant reply aliases are switched on without a receiving domain (EMAIL-013).
   if (!spaceReplyAliasReady(input.spaceId ?? null)) return null
 
-  const conv = await openOrGetConversation({
-    kind: 'crm',
-    externalEmail: email,
-    ownerProfileId: input.ownerProfileId,
-    subject,
-    contactId: input.contactId,
-    memberProfileId: input.profileId,
-    spaceId: input.spaceId ?? null,
-    scopeKind: input.scope?.kind ?? null,
-    scopeId: input.scope?.id ?? null,
-    metadata: input.metadata ?? { source: 'compose' },
-  })
+  const conv = input.thread
+    ? { id: input.thread.conversationId, ref: input.thread.ref }
+    : await openOrGetConversation({
+        kind: 'crm',
+        externalEmail: email,
+        ownerProfileId: input.ownerProfileId,
+        subject,
+        contactId: input.contactId,
+        memberProfileId: input.profileId,
+        spaceId: input.spaceId ?? null,
+        scopeKind: input.scope?.kind ?? null,
+        scopeId: input.scope?.id ?? null,
+        metadata: input.metadata ?? { source: 'compose' },
+      })
   if (!conv) return null
 
   const mirror: AppendMessageInput['mirror'] = {
@@ -155,11 +166,17 @@ export async function startConversationMessage(
   const origin = input.bodyHtml
     ? null
     : await resolveEmailOrigin({ scopeKind: input.scope?.kind, scopeId: input.scope?.id, ownerProfileId: input.ownerProfileId })
+  const manageUrl = conversationManageUrl(input.profileId)
   const rendered = input.bodyHtml
     ? { html: input.bodyHtml, text: body }
-    : renderReplyEmail(body, input.signature, brand, origin, conversationManageUrl(input.profileId))
+    : input.plain
+      ? {
+          html: `${bodyToHtml(body)}${manageUrl ? `<p style="font-size:12px;margin:16px 0 0;"><a href="${manageUrl}">Manage emails</a></p>` : ''}`,
+          text: `${body}${manageUrl ? `\n\nManage emails: ${manageUrl}` : ''}`,
+        }
+      : renderReplyEmail(body, input.signature, brand, origin, conversationManageUrl(input.profileId))
 
-  if (conversationBatchWindowMinutes() > 0 && !input.extraHeaders) {
+  if (conversationBatchWindowMinutes() > 0 && !input.extraHeaders && !input.plain) {
     const queued = await queueOutboundMessage({
       conversationId: conv.id,
       from: input.from,
@@ -189,7 +206,11 @@ export async function startConversationMessage(
       text: rendered.text,
       // No List-Unsubscribe on a 1:1 human message, which is not bulk mail (CRM audit F6). A caller whose send
       // is bulk in fact passes the headers itself (EMAIL-073).
-      headers: { ...(input.extraHeaders ?? {}), 'Message-ID': messageId },
+      headers: {
+        ...(input.extraHeaders ?? {}),
+        ...(input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}),
+        'Message-ID': messageId,
+      },
     })
   } catch {
     return null
@@ -206,5 +227,5 @@ export async function startConversationMessage(
     mirror,
   })
 
-  return { ref: conv.ref, conversationId: conv.id }
+  return { ref: conv.ref, conversationId: conv.id, messageId }
 }

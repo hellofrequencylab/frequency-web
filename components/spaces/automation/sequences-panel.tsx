@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Clock, Loader2, Plus, Trash2, Layers, Play } from 'lucide-react'
+import { Clock, Loader2, Plus, Trash2, Layers, Play, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { Select } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { isError } from '@/lib/action-result'
@@ -12,6 +14,7 @@ import type { AudienceFilter } from '@/lib/spaces/audiences'
 import type { SpaceDripSequence } from '@/lib/spaces/automation-types'
 import {
   createSpaceSequence,
+  updateSpaceSequenceSettings,
   addSequenceStep,
   deleteSequenceStep,
   setSpaceSequenceEnabled,
@@ -23,6 +26,98 @@ import { AudienceSelect, audienceLabel } from './audience-select'
 // SEQUENCES PANEL (R5). Create ordered drip sequences (a named series of timed email steps to a chosen
 // audience) and manage their steps. Client component over the server-fetched sequences; every mutation
 // calls a gated server action then refreshes. A staff preview is read-only. No em/en dashes.
+
+// How a sequence sends (LIVE-2930). Personal = one to one from a person, through Conversations, at the
+// transactional bar, Tue to Thu mornings Pacific, from the outreach address, capped per day.
+type SendMode = 'marketing' | 'personal'
+const MODE_OPTIONS = [
+  { value: 'marketing', label: 'Newsletter style (from your Space)' },
+  { value: 'personal', label: 'Personal (one-to-one, from a person)' },
+] as const
+const CAP_MAX = 30
+
+interface SendSettings {
+  mode: SendMode
+  fromName: string
+  dailyCap: string
+}
+const DEFAULT_SETTINGS: SendSettings = { mode: 'marketing', fromName: '', dailyCap: '' }
+
+function settingsPayload(s: SendSettings) {
+  const cap = s.dailyCap.trim()
+  return {
+    mode: s.mode,
+    fromName: s.mode === 'personal' ? s.fromName.trim() || null : null,
+    dailyCap: s.mode === 'personal' && cap ? Number(cap) : null,
+  }
+}
+
+function modeLabel(seq: SpaceDripSequence): string | null {
+  if (seq.mode !== 'personal') return null
+  const who = seq.fromName ? `from ${seq.fromName}` : 'from your Space'
+  return `Personal, ${who}, up to ${seq.dailyCap ?? CAP_MAX} a day`
+}
+
+// The mode picker, plus the From name and daily limit a personal sequence takes.
+function SendSettingsFields({
+  idPrefix,
+  value,
+  onChange,
+  disabled,
+}: {
+  idPrefix: string
+  value: SendSettings
+  onChange: (v: SendSettings) => void
+  disabled: boolean
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-mode`}>How it sends</Label>
+        <Select
+          id={`${idPrefix}-mode`}
+          value={value.mode}
+          options={MODE_OPTIONS}
+          disabled={disabled}
+          onChange={(e) => onChange({ ...value, mode: e.target.value === 'personal' ? 'personal' : 'marketing' })}
+        />
+      </div>
+      {value.mode === 'personal' && (
+        <>
+          <p className="text-meta text-muted">
+            Each step goes out as a plain one-to-one email in Conversations, Tuesday to Thursday mornings
+            Pacific. A reply, a booking, a claim or an unsubscribe stops it for that person.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor={`${idPrefix}-from`}>From name</Label>
+              <Input
+                id={`${idPrefix}-from`}
+                value={value.fromName}
+                onChange={(e) => onChange({ ...value, fromName: e.target.value })}
+                placeholder="Your name"
+                disabled={disabled}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${idPrefix}-cap`}>Daily limit</Label>
+              <Input
+                id={`${idPrefix}-cap`}
+                type="number"
+                min={1}
+                max={CAP_MAX}
+                value={value.dailyCap}
+                onChange={(e) => onChange({ ...value, dailyCap: e.target.value })}
+                placeholder={String(CAP_MAX)}
+                disabled={disabled}
+              />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 function delayLabel(hours: number): string {
   if (hours === 0) return 'right away'
@@ -57,19 +152,38 @@ export function SequencesPanel({
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [audience, setAudience] = useState<AudienceFilter>({})
+  const [settings, setSettings] = useState<SendSettings>(DEFAULT_SETTINGS)
+  // The sequence whose send settings are open for editing, with its draft.
+  const [editing, setEditing] = useState<{ id: string; draft: SendSettings } | null>(null)
 
   function onCreateSequence() {
     if (readOnly || pending) return
     setError(null)
     start(async () => {
-      const res = await createSpaceSequence(spaceId, slug, { name, audience })
+      const res = await createSpaceSequence(spaceId, slug, { name, audience, ...settingsPayload(settings) })
       if (isError(res)) {
         setError(res.error)
         return
       }
       setName('')
       setAudience({})
+      setSettings(DEFAULT_SETTINGS)
       setShowForm(false)
+      router.refresh()
+    })
+  }
+
+  function onSaveSettings() {
+    if (readOnly || pending || !editing) return
+    setError(null)
+    const { id, draft } = editing
+    start(async () => {
+      const res = await updateSpaceSequenceSettings(spaceId, slug, id, settingsPayload(draft))
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      setEditing(null)
       router.refresh()
     })
   }
@@ -136,8 +250,36 @@ export function SequencesPanel({
                     To {audienceLabel(seq.audience, segments)} · {seq.steps.length}{' '}
                     {seq.steps.length === 1 ? 'step' : 'steps'}
                   </p>
+                  {modeLabel(seq) && (
+                    <p className="inline-flex items-center gap-1 truncate text-meta text-muted">
+                      <UserRound className="h-3 w-3" /> {modeLabel(seq)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditing(
+                          editing?.id === seq.id
+                            ? null
+                            : {
+                                id: seq.id,
+                                draft: {
+                                  mode: seq.mode,
+                                  fromName: seq.fromName ?? '',
+                                  dailyCap: seq.dailyCap ? String(seq.dailyCap) : '',
+                                },
+                              },
+                        )
+                      }
+                      disabled={pending}
+                      className="text-meta font-medium text-muted transition-colors hover:text-text disabled:opacity-50"
+                    >
+                      How it sends
+                    </button>
+                  )}
                   {!readOnly && seq.enabled && seq.steps.length > 0 && (
                     <button
                       type="button"
@@ -168,6 +310,25 @@ export function SequencesPanel({
                   )}
                 </div>
               </div>
+
+              {editing?.id === seq.id && (
+                <div className="space-y-3 rounded-card border border-border bg-surface-elevated/30 p-3">
+                  <SendSettingsFields
+                    idPrefix={`seq-${seq.id}`}
+                    value={editing.draft}
+                    onChange={(draft) => setEditing({ id: seq.id, draft })}
+                    disabled={pending}
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" onClick={onSaveSettings} disabled={pending}>
+                      {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(null)} disabled={pending}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               <StepList
                 spaceId={spaceId}
@@ -207,6 +368,7 @@ export function SequencesPanel({
               onChange={setAudience}
               disabled={pending}
             />
+            <SendSettingsFields idPrefix="seq-new" value={settings} onChange={setSettings} disabled={pending} />
             <div className="flex items-center gap-2">
               <Button onClick={onCreateSequence} disabled={pending}>
                 {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create sequence'}
@@ -217,6 +379,7 @@ export function SequencesPanel({
                   setShowForm(false)
                   setName('')
                   setAudience({})
+                  setSettings(DEFAULT_SETTINGS)
                 }}
                 disabled={pending}
               >
@@ -257,6 +420,8 @@ function StepList({
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [delayHours, setDelayHours] = useState(24)
+  const [replyInThread, setReplyInThread] = useState(false)
+  const personal = sequence.mode === 'personal'
 
   function onAddStep() {
     if (readOnly || pending) return
@@ -266,6 +431,7 @@ function StepList({
         subject,
         body,
         delayHours,
+        replyInThread: personal && replyInThread,
       })
       if (isError(res)) {
         setError(res.error)
@@ -274,6 +440,7 @@ function StepList({
       setSubject('')
       setBody('')
       setDelayHours(24)
+      setReplyInThread(false)
       setAdding(false)
       router.refresh()
     })
@@ -305,6 +472,7 @@ function StepList({
                   <Clock className="h-3 w-3" /> {delayLabel(step.delayHours)}
                 </span>
                 <span className="truncate text-text">{step.subject}</span>
+                {personal && step.replyInThread && <span className="shrink-0 text-meta text-muted">in thread</span>}
               </div>
               {!readOnly && (
                 <button
@@ -356,6 +524,15 @@ function StepList({
                 placeholder="Write this step. Blank lines become paragraphs."
               />
             </div>
+            {personal && sequence.steps.length > 0 && (
+              <Checkbox
+                checked={replyInThread}
+                onChange={(e) => setReplyInThread(e.target.checked)}
+                label="Send as a reply in the same thread"
+                hint="It answers the first email, so it reads as a follow-up, not a new message."
+                disabled={pending}
+              />
+            )}
             <div className="flex items-center gap-2">
               <Button size="sm" onClick={onAddStep} disabled={pending}>
                 {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add step'}

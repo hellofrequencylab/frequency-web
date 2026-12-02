@@ -22,6 +22,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log, briefError } from '@/lib/log'
+import { escapeLike } from '@/lib/search-sanitize'
 import { normalizeDelayHours, type SpaceAutomationTrigger } from '@/lib/spaces/automation'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────────
@@ -341,5 +342,101 @@ export async function fireSpaceTrigger(
   } catch (err) {
     // FIRE-SAFE: swallow. A rule/DB error must never surface into the CRM event that fired the trigger.
     log.error('spaces.drip.fire_trigger_threw', { spaceId, event, error: briefError(err) })
+  }
+}
+
+// ── STOP RULES (LIVE-2930) ──────────────────────────────────────────────────────────────────────────
+// A drip is a conversation opener, so the moment the person answers it in any way it must stop: they
+// replied, booked a time, claimed their event, unsubscribed, bounced or complained. Each of those seams
+// calls stopDripEnrollments best-effort (it never throws). A 'sending' row is stopped too: the runner's
+// advance and hold only write a row it still holds in 'sending', so a stop landing mid-pass is not undone.
+
+/** Why an enrollment stopped. Free text in the DB; these are the ones the seams write. */
+type DripStopReason = 'replied' | 'booked' | 'claimed' | 'unsubscribed' | 'bounced' | 'complaint'
+
+/** Who to stop: the conversation a reply landed in, or a person in a Space (by contact, member or
+ *  address), or an address everywhere (a global suppression has no Space). */
+interface DripStopTarget {
+  spaceId?: string | null
+  contactId?: string | null
+  profileId?: string | null
+  email?: string | null
+  conversationId?: string | null
+  reason: DripStopReason
+}
+
+/** One update filter the stop runs. */
+type DripStopFilter =
+  | { conversationId: string }
+  | { spaceId: string; contactId: string }
+  | { spaceId: string | null; email: string }
+
+/** The filters a stop target resolves to, most precise first. A target that names nobody gives none; an
+ *  address is lower-cased; a contact counts only inside a Space. Pure. */
+export function dripStopFilters(t: Omit<DripStopTarget, 'reason' | 'profileId'>): DripStopFilter[] {
+  const out: DripStopFilter[] = []
+  const spaceId = t.spaceId?.trim() || null
+  const conversationId = t.conversationId?.trim()
+  const contactId = t.contactId?.trim()
+  const email = t.email?.trim().toLowerCase()
+  if (conversationId) out.push({ conversationId })
+  if (spaceId && contactId) out.push({ spaceId, contactId })
+  if (email && email.includes('@')) out.push({ spaceId, email })
+  return out
+}
+
+/** The stop reason a suppression records: a bounce, a complaint, else an unsubscribe. Pure. */
+export function dripStopReasonForSuppression(reason: string): DripStopReason {
+  const r = (reason ?? '').toLowerCase()
+  if (r.includes('bounce')) return 'bounced'
+  if (r === 'complaint') return 'complaint'
+  return 'unsubscribed'
+}
+
+/**
+ * Stop every LIVE enrollment ('enrolled' or 'sending') the target names, stamping stop_reason. Best-effort
+ * and fire-safe: never throws; returns how many rows it stopped (0 on any error).
+ */
+export async function stopDripEnrollments(target: DripStopTarget): Promise<number> {
+  try {
+    let contactId = target.contactId ?? null
+    if (!contactId && target.spaceId && target.profileId) {
+      contactId = await resolveContactByProfile(target.spaceId, target.profileId)
+    }
+    const filters = dripStopFilters({ ...target, contactId })
+    if (filters.length === 0) return 0
+    type Q = {
+      eq: (c: string, v: string) => Q
+      ilike: (c: string, v: string) => Q
+      in: (c: string, v: string[]) => Q
+      select: (c: string) => Promise<{ data: { id: string }[] | null; error: unknown }>
+    }
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { update: (p: Record<string, unknown>) => Q }
+    }
+    let stopped = 0
+    for (const f of filters) {
+      let q = db
+        .from('space_drip_enrollments')
+        .update({ status: 'stopped', stop_reason: target.reason })
+        .in('status', ['enrolled', 'sending'])
+      if ('conversationId' in f) q = q.eq('conversation_id', f.conversationId)
+      else if ('contactId' in f) q = q.eq('space_id', f.spaceId).eq('contact_id', f.contactId)
+      else {
+        if (f.spaceId) q = q.eq('space_id', f.spaceId)
+        q = q.ilike('email', escapeLike(f.email))
+      }
+      const { data, error } = await q.select('id')
+      if (error) {
+        log.warn('spaces.drip.stop_failed', { reason: target.reason, error: briefError(error) })
+        continue
+      }
+      stopped += (data ?? []).length
+    }
+    if (stopped > 0) log.info('spaces.drip.stopped', { reason: target.reason, stopped })
+    return stopped
+  } catch (err) {
+    log.warn('spaces.drip.stop_threw', { reason: target.reason, error: briefError(err) })
+    return 0
   }
 }

@@ -1,0 +1,166 @@
+// PERSONAL DRIP SEQUENCES (LIVE-2930, owner ask 2026-12-02): the PURE half. A personal sequence sends each
+// step one to one from a person, through the Space conversation path, so it reads like a note from the
+// founder and not a newsletter. Three rules live here, framework-free so the runner and the tests share
+// them: the send window (Tue to Thu, 8 to 10am Pacific), the per-Space daily cap, and the footer every
+// personal email ends with (the CAN-SPAM postal line plus a plain way to say no). The IO half is the drip
+// runner (lib/spaces/drip-runner.ts); the stop rules live in lib/spaces/drip-enroll.ts.
+
+import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
+import { HOME_TZ } from '@/lib/time/home-zone'
+
+/** The two ways a sequence sends. 'marketing' is every sequence made before LIVE-2930. */
+export type DripMode = 'marketing' | 'personal'
+
+/** Most personal sends per Space per Pacific day when the sequence names no cap. Owner ruling 2026-12-02:
+ *  cold first touches are capped at 30 a day per Space, so 30 is both the default and the ceiling. */
+export const PERSONAL_DAILY_CAP_DEFAULT = 30
+/** The highest cap an operator can set (the column's check constraint agrees). */
+export const PERSONAL_DAILY_CAP_MAX = 30
+const FROM_NAME_MAX = 80
+
+/** The window is read in the community's home zone (Pacific, SEC-018: one source for the zone). */
+const ZONE = HOME_TZ
+/** Tuesday, Wednesday, Thursday (Date#getUTCDay numbering on a calendar date). */
+const WINDOW_DAYS = new Set([2, 3, 4])
+const WINDOW_START_HOUR = 8
+const WINDOW_END_HOUR = 10
+
+/** A stored or proposed mode; anything unknown is 'marketing', so an old row sends as it always did. */
+export function normalizeDripMode(raw: unknown): DripMode {
+  return raw === 'personal' ? 'personal' : 'marketing'
+}
+
+/** A daily cap between 1 and 30, or the default 30 for a missing or unusable value. */
+export function normalizeDailyCap(raw: unknown): number {
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
+  if (!Number.isFinite(n) || n < 1) return PERSONAL_DAILY_CAP_DEFAULT
+  return Math.min(Math.floor(n), PERSONAL_DAILY_CAP_MAX)
+}
+
+/** The person a personal email is from, trimmed and capped; null when blank (the Space sender then). */
+export function normalizeFromName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const s = raw.replace(/[\r\n<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FROM_NAME_MAX)
+  return s || null
+}
+
+/**
+ * The From address personal sends go out on (owner ruling 2026-12-02): a SEPARATE outreach sending
+ * subdomain, never the main send domain, so cold first touches cannot hurt the reputation every receipt
+ * and reply depends on. `raw` is OUTREACH_FROM_DOMAIN: a bare domain (sent from hello@<domain>) or a full
+ * address. Null when unset or malformed, and the runner then HOLDS personal steps; it never falls back to
+ * the main domain. Pure.
+ */
+export function outreachFromAddress(raw: string | null | undefined): string | null {
+  const v = (raw ?? '').trim().toLowerCase()
+  if (!v) return null
+  const addr = v.includes('@') ? v : `hello@${v}`
+  return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(addr) ? addr : null
+}
+
+/** The line every personal email ends with: the postal address, and a way out that needs no link. */
+export const PERSONAL_OPT_OUT_LINE = 'Not for you? Reply "no thanks" and I won\'t write again.'
+
+/** Fill a step's {{personal_line}} token with the enrollment's one line about this person. With no line,
+ *  the token's whole line goes, so a body never carries a bare token or an empty gap. */
+export function fillPersonalLine(body: string, line: string | null | undefined): string {
+  const value = (line ?? '').trim()
+  if (!body.includes('{{personal_line}}')) return body
+  const out = value
+    ? body.replace(/\{\{personal_line\}\}/g, value)
+    : body
+        .split('\n')
+        .filter((l) => !l.includes('{{personal_line}}'))
+        .join('\n')
+  return out.replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** The step body as it goes out: the words, then the postal line and the opt-out line. */
+export function personalEmailBody(body: string): string {
+  return `${(body ?? '').trim()}\n\n--\n${PLATFORM_POSTAL_LINE}\n${PERSONAL_OPT_OUT_LINE}`
+}
+
+// ── Pacific time, with no date library ──────────────────────────────────────────────────────────────
+
+interface WallParts {
+  year: number
+  month: number
+  day: number
+  hour: number
+}
+
+const fmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+function wallParts(ms: number): WallParts & { minute: number; second: number } {
+  const p: Record<string, number> = {}
+  for (const part of fmt.formatToParts(new Date(ms))) {
+    if (part.type !== 'literal') p[part.type] = Number(part.value)
+  }
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour % 24, minute: p.minute, second: p.second }
+}
+
+/** The UTC instant of a Pacific wall-clock hour. Two passes settle the offset across a DST change. */
+function pacificToUtc(year: number, month: number, day: number, hour: number): number {
+  const guess = Date.UTC(year, month - 1, day, hour)
+  let t = guess
+  for (let i = 0; i < 2; i++) {
+    const w = wallParts(t)
+    const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second)
+    t = guess - (asUtc - t)
+  }
+  return t
+}
+
+/** The weekday (0 = Sunday) of a calendar date. */
+function weekdayOf(year: number, month: number, day: number): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
+/** True when `now` is inside the personal send window: Tue to Thu, 8:00 to 10:00 Pacific. */
+export function inPersonalSendWindow(now: Date): boolean {
+  const w = wallParts(now.getTime())
+  return WINDOW_DAYS.has(weekdayOf(w.year, w.month, w.day)) && w.hour >= WINDOW_START_HOUR && w.hour < WINDOW_END_HOUR
+}
+
+/** Midnight Pacific at the start of `now`'s Pacific day: where a day's send count starts. */
+export function pacificDayStart(now: Date): Date {
+  const w = wallParts(now.getTime())
+  return new Date(pacificToUtc(w.year, w.month, w.day, 0))
+}
+
+/**
+ * When a personal step that is due at `now` may go. Inside the window: `now`. Otherwise the next window's
+ * opening, plus `jitterMs` so a batch of held steps spreads across the window instead of all landing at
+ * 8:00. `skipToday` (the day's cap is spent, or this contact already had one today) moves to the next
+ * window day after today. Pure: the clock and the jitter come in.
+ */
+export function nextPersonalSendAt(now: Date, opts: { skipToday?: boolean; jitterMs?: number } = {}): Date {
+  if (!opts.skipToday && inPersonalSendWindow(now)) return now
+  const w = wallParts(now.getTime())
+  for (let i = opts.skipToday ? 1 : 0; i <= 8; i++) {
+    const d = new Date(Date.UTC(w.year, w.month - 1, w.day + i))
+    const [y, m, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]
+    if (!WINDOW_DAYS.has(d.getUTCDay())) continue
+    const open = pacificToUtc(y, m, day, WINDOW_START_HOUR)
+    if (open > now.getTime() || i > 0) {
+      const span = (WINDOW_END_HOUR - WINDOW_START_HOUR) * 3_600_000 - 60_000
+      return new Date(open + Math.max(0, Math.min(opts.jitterMs ?? 0, span)))
+    }
+  }
+  // Unreachable (a window day always falls within eight days); a week out keeps the row moving.
+  return new Date(now.getTime() + 7 * 86_400_000)
+}
+
+/** How many personal sends a Space has left today. Never negative. */
+export function personalCapRemaining(sentToday: number, cap: unknown): number {
+  return Math.max(0, normalizeDailyCap(cap) - Math.max(0, Math.floor(sentToday || 0)))
+}
