@@ -53,18 +53,30 @@ const REGISTRY = 'lib/nav/registry.ts'
  *
  * `space_id is null` pins the GLOBAL header (a Space-scoped menu is a different surface with a
  * different code default and is deliberately out of scope here).
+ *
+ * ALWAYS ONE ROW (SCAN-1501). The left join on `(select 1)` means a missing header row comes back
+ * as `stored: false`, not as zero rows. That keeps two states apart that used to read the same:
+ *   · no stored header — deliberate since LIVE-2230 deleted it (migration 20270346029900), and
+ *     the reader (lib/menus/read.ts::resolveMenu) then serves the code default verbatim, so the
+ *     live header IS the code and there is nothing to drift;
+ *   · no answer at all — an API error, an auth failure, a renamed column. That is still a
+ *     failure, loudly, because an empty payload can no longer mean "no row".
  */
 export const MENU_QUERY = `
 select json_build_object(
+  'stored', m.id is not null,
   'items', coalesce((
     select json_agg(json_build_object('label', mi.label, 'href', mi.href) order by mi.position, mi.id)
       from public.menu_items mi where mi.menu_id = m.id
   ), '[]'::json),
   'syncedDefaultKeys', coalesce(m.synced_default_keys, '[]'::jsonb)
 ) as menu
-  from public.menus m
- where m.surface_key = '${SURFACE}' and m.space_id is null
- limit 1;
+  from (select 1) as one
+  left join lateral (
+    select id, synced_default_keys from public.menus
+     where surface_key = '${SURFACE}' and space_id is null
+     limit 1
+  ) m on true;
 `.trim()
 
 // ── The CODE side ───────────────────────────────────────────────────────────────────────────
@@ -139,17 +151,40 @@ export function codeLeaves(source) {
   return codeTriggers(source).flatMap((t) => (t.items.length > 0 ? t.items : [{ label: t.label, href: t.href }]))
 }
 
-/** Parse the Supabase query response into {items, syncedDefaultKeys}. */
+/** Parse the Supabase query response into {stored, items, syncedDefaultKeys}.
+ *
+ *  `stored: false` is a real answer (no global header row, so the code default is served). Anything
+ *  that is not one row with an items array is a FAILED READ and throws, with the API's own message
+ *  when it sent one, so a broken fetch can never pass for a checked surface (ADR-970). */
 export function parseMenu(payload) {
   const rows = Array.isArray(payload) ? payload : (payload?.result ?? payload?.rows ?? [])
   const menu = rows[0]?.menu ?? rows[0]
   if (!menu || !Array.isArray(menu.items)) {
-    throw new Error('menu payload has no items array — the surface may not be materialized')
+    const apiSaid = !Array.isArray(payload) && payload && typeof payload === 'object'
+      ? (payload.message ?? payload.error ?? payload.msg)
+      : undefined
+    throw new Error(
+      apiSaid
+        ? `menu read failed: ${String(apiSaid)}`
+        : 'menu payload has no items array — the surface may not be materialized',
+    )
   }
   return {
+    stored: menu.stored !== false,
     items: menu.items.map((i) => ({ label: String(i.label ?? ''), href: String(i.href ?? '') })),
     syncedDefaultKeys: (menu.syncedDefaultKeys ?? []).map(String),
   }
+}
+
+/** The report for a header with no stored row: not a pass on missing data, a statement of what the
+ *  site serves. Exported so the test pins the wording the sweep posts. */
+export function formatCodeDefaultReport() {
+  return [
+    `\`${SURFACE}\`: no stored row, so the public header renders its code default and there is nothing`,
+    'in the database to drift. Deleted on purpose by LIVE-2230 (migration 20270346029900); the Menu',
+    'manager re-creates the row from the code defaults when an operator edits it, and this check compares',
+    'it again from that run on.',
+  ].join('\n')
 }
 
 // ── The comparison ──────────────────────────────────────────────────────────────────────────
@@ -210,6 +245,10 @@ function main() {
   }
   const code = codeLeaves(readFileSync(REGISTRY, 'utf8'))
   const live = parseMenu(JSON.parse(readFileSync(file, 'utf8')))
+  if (!live.stored) {
+    console.log(`✅ ${formatCodeDefaultReport()}`)
+    return
+  }
   const result = compare(code, live)
   console.log(formatReport(result))
   if (!result.ok) process.exit(1)
