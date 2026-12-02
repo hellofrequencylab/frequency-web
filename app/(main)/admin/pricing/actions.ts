@@ -10,6 +10,7 @@ import {
   type PricingDefaults,
 } from '@/lib/pricing/settings'
 import { sanitizeFoundingConfig, type FoundingConfig } from '@/lib/pricing/founding'
+import { graceUntilFromGatesDay } from '@/lib/pricing/beta'
 import {
   asPwywConfig,
   catalogConfigKey,
@@ -350,8 +351,8 @@ export async function setBetaFlag(key: string, value: boolean): Promise<ActionRe
  *  CHARGE, this decides whether the paid ladder BITES — so turning billing on to sell plans no longer
  *  revokes paid features from every free Space in the same instant.
  *
- *  Accepts a calendar date ('2026-09-01'; stored as-is, read as 00:00 UTC on that day, so the date is
- *  the first ENFORCED day) or an empty string, which stores `{ until: null }` = no grace window, i.e.
+ *  Accepts a calendar date ('2026-09-01', the first ENFORCED day; stored as the instant it starts at 00:00
+ *  Pacific through graceUntilFromGatesDay, so a re-save never moves the window to midnight UTC) or an empty string, which stores `{ until: null }` = no grace window, i.e.
  *  the gates follow `billing_live` exactly. Janitor-gated; unlike the announcement controls this one DOES change
  *  access, so it rejects an unparseable value rather than storing it. */
 export async function saveBetaGrace(value: string): Promise<ActionResult> {
@@ -361,7 +362,7 @@ export async function saveBetaGrace(value: string): Promise<ActionResult> {
     return fail('Enter a valid date (for example 2026-09-01).')
   }
   try {
-    await setPricingSetting('beta_grace', { until: raw || null }, ctx.profileId)
+    await setPricingSetting('beta_grace', { until: raw ? graceUntilFromGatesDay(raw) : null }, ctx.profileId)
     revalidatePricingSurfaces()
     return ok()
   } catch (e) {

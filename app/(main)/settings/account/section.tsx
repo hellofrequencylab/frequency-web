@@ -17,20 +17,17 @@ import { SignInSubmit } from '@/app/sign-in/submit'
 import { turnOffMfa } from '@/app/sign-in/mfa-actions'
 import { isStaffAccount } from '@/lib/auth/staff-account'
 
-// The Account and privacy SECTION of the unified Settings page (DAWN 2 screen pass).
-// This is the server half that used to be app/(main)/settings/account/page.tsx,
-// unchanged in behavior: the blocked list (with unblock), the data export, and the
-// danger zone (erase saved drafts + the delete-account flow). The old
-// /settings/account route now redirects here.
+// The Account and Your-data SECTIONS of the one-page Settings (SCAN-1441). Two halves of what used to
+// be one stack, because the page had two things called Privacy on two tabs:
+//   AccountSection    Finish setup, Sign-in and password (and the staff two-step code), Your standing.
+//   YourDataSection   the data export and the danger zone (erase saved drafts + the delete-account
+//                     flow). Both render on the Account tab.
+//   BlockedSection    the blocked list (with unblock). Rendered on the Privacy tab.
+// Behavior is unchanged: the same forms and server actions, regrouped. The old /settings/account
+// route redirects to #account.
 
 export async function AccountSection() {
   const myProfileId = await getMyProfileId()
-  // Both reads are keyed to the session's own profile. paidSpaces names the Spaces whose paid plan
-  // deleting the account would end (LIVE-628, ADR-1601), so the danger zone says so before the confirm.
-  const [blocked, paidSpaces] = await Promise.all([
-    myProfileId ? getBlockedProfiles(myProfileId) : Promise.resolve([]),
-    myProfileId ? paidSpacesEndedByDelete() : Promise.resolve([]),
-  ])
 
   const setupHidden = myProfileId && launchSystemEnabled() ? await loadSetupHidden(myProfileId) : false
   // SIGN-IN AND PASSWORD (SEC-045). Setting or changing a password goes through the member's own inbox:
@@ -90,6 +87,24 @@ export async function AccountSection() {
         </div>
       )}
 
+      {myProfileId && (
+        <div>
+          <p className="eyebrow text-muted mb-2">Your standing</p>
+          <YourStanding profileId={myProfileId} />
+        </div>
+      )}
+
+    </div>
+  )
+}
+
+/** The members you have blocked, with unblock: the Privacy tab. */
+export async function BlockedSection() {
+  const myProfileId = await getMyProfileId()
+  const blocked = myProfileId ? await getBlockedProfiles(myProfileId) : []
+
+  return (
+    <div className="space-y-8">
       <div>
         <p className="text-meta font-medium text-muted uppercase tracking-wide mb-2">Blocked members</p>
         {blocked.length === 0 ? (
@@ -125,13 +140,19 @@ export async function AccountSection() {
         )}
       </div>
 
-      {myProfileId && (
-        <div>
-          <p className="eyebrow text-muted mb-2">Your standing</p>
-          <YourStanding profileId={myProfileId} />
-        </div>
-      )}
+    </div>
+  )
+}
 
+/** The data export and the danger zone: the Account tab's "Your data" half. It stays on Account because
+ *  the privacy policy sends people to /settings#account to download or delete (LIVE-724 pins that link). */
+export async function YourDataSection() {
+  // paidSpaces names the Spaces whose paid plan deleting the account would end (LIVE-628, ADR-1601), so
+  // the danger zone says so before the confirm.
+  const paidSpaces = (await getMyProfileId()) ? await paidSpacesEndedByDelete() : []
+
+  return (
+    <div className="space-y-8">
       <div>
         <p className="text-meta font-medium text-muted uppercase tracking-wide mb-2">Your data</p>
         <DownloadData />

@@ -11,28 +11,43 @@ import type { SpacePlan } from './plans'
 export type PlansColumn = ReturnType<typeof buildBoard>[number]
 export type PlansCard = PlansColumn['cards'][number]
 
-const PLANS_VIEWS = ['board', 'list', 'timeline', 'templates'] as const
+// Two views (owner 2026-12-01, the simplify audit: "List and Board"). The List opens first. Dated projects
+// draw as bars on the Calendar, and Templates live inside Start a project, so neither is a tab here.
+const PLANS_VIEWS = ['list', 'board'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
-/** The view a link asked for, else the Board. */
+/** The view a link asked for, else the List. An older link's `?view=timeline` or `?view=templates` lands on the List. */
 export function plansView(raw: string | null | undefined): PlansView {
-  return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'board'
+  return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'list'
 }
 
 type TargetKind = SpacePlan['targetKind']
 
-/** The kind chips, in the order they show. Each names the `space_plans.target_kind` values it keeps
- *  (lib/calendar/plans.ts PLAN_TARGETS). A Journey is a path people take over time, so it sits with
- *  Programs; Maintenance is the team's own upkeep. Every target lands under exactly one chip. */
+/** The type chips, in the order they show: four, so the row reads at a glance (owner 2026-12-01, the
+ *  simplify audit: "fully simplify and clarify"). Each names the `space_plans.target_kind` values it keeps
+ *  (lib/calendar/plans.ts PLAN_TARGETS). Events and Deals are the two types a Space works most; every
+ *  other type (Program, Journey, Upkeep, Feature request, General) sits under Other and still reads as
+ *  itself on its row. Every target lands under exactly one chip. */
 export const PLAN_KIND_FILTERS = [
   { key: 'all', label: 'All', targets: null },
   { key: 'events', label: 'Events', targets: ['event'] },
-  { key: 'programs', label: 'Programs', targets: ['program', 'journey'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
-  { key: 'upkeep', label: 'Upkeep', targets: ['maintenance'] },
-  { key: 'features', label: 'Feature requests', targets: ['feature'] },
-  { key: 'general', label: 'General', targets: ['general'] },
+  { key: 'other', label: 'Other', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
+
+/** The chips an older link may still name, each folded into Other. */
+const RETIRED_CHIPS = ['programs', 'upkeep', 'features', 'general']
+
+/** What a row calls its own type, whatever chip it sits under. */
+const TYPE_LABELS: Record<TargetKind, string> = {
+  event: 'Event',
+  client: 'Deal',
+  program: 'Program',
+  journey: 'Journey',
+  maintenance: 'Upkeep',
+  feature: 'Feature request',
+  general: 'General',
+}
 
 export type PlanKindFilter = (typeof PLAN_KIND_FILTERS)[number]['key']
 
@@ -47,6 +62,7 @@ export function projectsChip(raw: string | null | undefined): ProjectsChip {
 
 /** The chip a link asked for, else All. */
 export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
+  if (RETIRED_CHIPS.includes(raw ?? '')) return 'other'
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
 }
 
@@ -57,10 +73,15 @@ export function matchesPlanKind(targetKind: string | null | undefined, filter: P
   return (def.targets as readonly string[]).includes(targetKind ?? '')
 }
 
-/** The chip's word for a target kind, for the List's kind column ("Events" chip, "Event" row). */
+/** A project's own type word for the List's Type column ("Event", "Feature request"). */
 export function planKindLabel(targetKind: string | null | undefined): string {
-  const def = PLAN_KIND_FILTERS.find((f) => f.targets !== null && (f.targets as readonly string[]).includes(targetKind ?? ''))
-  return def ? def.label : 'Other'
+  return TYPE_LABELS[targetKind as TargetKind] ?? 'Other'
+}
+
+/** True when a title holds what was typed in the search box. Blank keeps everything. */
+export function matchesProjectSearch(title: string | null | undefined, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  return !q || (title ?? '').toLowerCase().includes(q)
 }
 
 /** A column split into the cards that lead it and the Pencils whose dates all passed (SCAN-1340), which
@@ -88,7 +109,7 @@ export function plansPlaceHref(
   opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null } = {},
 ): string {
   const q = new URLSearchParams()
-  if (opts.view && opts.view !== 'board') q.set('view', opts.view)
+  if (opts.view && opts.view !== 'list') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   if (opts.plan) q.set('plan', opts.plan)
   if (opts.deal) q.set('deal', opts.deal)

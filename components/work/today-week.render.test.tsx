@@ -5,8 +5,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import type { NeedsYouModel, NeedsYouTodo } from '@/lib/work/needs-you-core'
 
 // DRAG FROM TODAY ONTO THE WEEK. The real board and the real week grid, with the calendar's to-do write
-// replaced by a recorder: a to-do dragged from the list onto an hour asks moveSpaceTodo for that day and
-// time, shows in that hour at once, says where it went with an Undo, and Undo is one write that puts it
+// replaced by a recorder: a to-do dragged from the list onto a day asks moveSpaceTodo for that day,
+// shows under that day at once, says where it went with an Undo, and Undo is one write that puts it
 // back. A refused write takes it off the grid again, and a person who can only read cannot pick one up.
 
 const move = vi.fn()
@@ -42,8 +42,9 @@ const row: NeedsYouTodo = {
   space,
 }
 const model: NeedsYouModel = {
-  sections: [{ key: 'unscheduled', title: 'Not scheduled yet', rows: [row] }],
+  sections: [{ key: 'later', title: 'Later', rows: [row] }],
   counts: { overdue: 0, today: 0, tagged: 0, waiting: 0, unscheduled: 1, decide: 0, soon: 0, total: 1 },
+  unclaimed: 0,
   summary: '1 not scheduled yet',
   today: '2026-12-01',
 }
@@ -89,16 +90,17 @@ afterEach(() => {
 })
 
 describe('drag from Today onto the Week', () => {
-  it('plans the to-do for that day and hour through the calendar’s write, shows it there, and Undo puts it back', async () => {
+  it('moves the to-do to that day through the calendar’s write, shows it there, and Undo puts it back', async () => {
     move.mockResolvedValue({ ok: true })
     await mount()
     expect(document.querySelector('[data-today-week]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-week-slot]')).toHaveLength(7)
     expect(item().getAttribute('draggable')).toBe('true')
-    await dragTo('2026-12-02|10')
-    expect(move).toHaveBeenCalledWith('royal-temple', 't1', '2026-12-02', 600)
-    expect(slot('2026-12-02|10').querySelector('[data-week-chip="t1"]')).not.toBeNull()
+    await dragTo('2026-12-02')
+    expect(move).toHaveBeenCalledWith('royal-temple', 't1', '2026-12-02', null)
+    expect(slot('2026-12-02').querySelector('[data-week-chip="t1"]')).not.toBeNull()
     const status = document.querySelector('[role="status"]')!
-    expect(status.textContent).toMatch(/Planned for .*Dec 2 at 10 AM\./)
+    expect(status.textContent).toMatch(/Moved to .*Dec 2\./)
     await act(async () => {
       status.querySelector('button')!.click()
     })
@@ -106,17 +108,23 @@ describe('drag from Today onto the Week', () => {
     expect(document.querySelector('[data-week-chip="t1"]')).toBeNull()
   })
 
-  it('drops on the strip under a day as due that day with no time', async () => {
+  it('moves from the row’s Move menu too, for a phone and the keyboard', async () => {
     move.mockResolvedValue({ ok: true })
     await mount()
-    await dragTo('2026-12-03|day')
-    expect(move).toHaveBeenCalledWith('royal-temple', 't1', '2026-12-03', null)
+    await act(async () => {
+      document.querySelector<HTMLElement>('[aria-label^="Move:"]')!.click()
+    })
+    const tomorrow = [...document.querySelectorAll<HTMLElement>('[data-today-move] button')].find((b) => b.textContent === 'Tomorrow')!
+    await act(async () => {
+      tomorrow.click()
+    })
+    expect(move).toHaveBeenCalledWith('royal-temple', 't1', '2026-12-02', null)
   })
 
-  it('takes a refused move back off the grid and says why', async () => {
+  it('takes a refused move back off the week and says why', async () => {
     move.mockResolvedValue({ error: 'That to-do could not be moved.' })
     await mount()
-    await dragTo('2026-12-02|10')
+    await dragTo('2026-12-02')
     expect(document.querySelector('[data-week-chip="t1"]')).toBeNull()
     expect(document.querySelector('[role="alert"]')?.textContent).toBe('That to-do could not be moved.')
   })
@@ -125,6 +133,6 @@ describe('drag from Today onto the Week', () => {
     await mount(false)
     expect(document.querySelector('[data-today-week]')).not.toBeNull()
     expect(item().getAttribute('draggable')).toBeNull()
-    expect(document.querySelector('[aria-label^="Plan:"]')).toBeNull()
+    expect(document.querySelector('[aria-label^="Move:"]')).toBeNull()
   })
 })

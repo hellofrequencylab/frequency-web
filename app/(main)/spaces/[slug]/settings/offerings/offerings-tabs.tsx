@@ -30,7 +30,7 @@ export function OfferingsTabs({ active }: { active: OfferingTab }) {
 
   return (
     <UnderlineTabs
-      label="Offerings and money"
+      label="Money"
       activeHref={hrefFor(active)}
       tabs={OFFERING_TABS.map((t) => ({ href: hrefFor(t.key), label: t.label }))}
     />

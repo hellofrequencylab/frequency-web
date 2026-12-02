@@ -18,10 +18,11 @@ const PROBES = {
   'SCAN-1414': () => {
     const f = []
     const core = code('lib/work/needs-you-core.ts')
-    for (const title of ['Overdue', 'Today', 'Tagged me', 'Waiting on others', 'Not scheduled yet', 'Decide']) {
+    // Three sections over the plan's seven buckets since SCAN-1450 (owner 2026-12-01: "Three: Do now, Decide, Later").
+    for (const title of ['Do now', 'Decide', 'Later']) {
       if (!new RegExp(`: '${title}'`).test(core)) f.push(`Today has no "${title}" section`)
     }
-    if (!/\['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide'/.test(core)) f.push('the sections are not in the plan order')
+    if (!/\['overdue', 'today', 'tagged', 'waiting', 'unscheduled', 'decide'/.test(core)) f.push('the buckets are not in the plan order')
     if (!/plansPlaceHref\(slug, \{ plan: planId \}\)/.test(core)) f.push('a project row does not open the Projects drawer')
     if (!/isProjectOverdue/.test(core) || !/'blocked'/.test(core) || !/'at-risk'/.test(core)) f.push('a late, blocked or at-risk project does not show on Today')
     const load = code('lib/work/needs-you.ts')
@@ -39,17 +40,18 @@ const PROBES = {
     if (!/drops to-dos on an archived project/.test(code('lib/work/needs-you-core.test.ts'))) f.push('no test pins it')
     return f
   },
-  // Drag from Today onto a time on the week: Today draws the coming week beside its list, a to-do can be
-  // picked up, and a drop writes through the calendar's own to-do move (one store, never a copy).
+  // Drag from Today onto the week: Today draws the coming week by its list, a to-do can be picked up,
+  // and a drop writes through the calendar's own to-do move (one store, never a copy). Since SCAN-1451
+  // (owner 2026-12-01: "Seven day columns, no hours") the drop is on a day and the row has a Move menu.
   'SCAN-1430': () => {
     const f = []
     const week = code('components/work/today-week.tsx')
-    if (!/onDragOver=/.test(week) || !/onDrop=/.test(week) || !/slotMinute\(/.test(week)) f.push('the week beside Today takes no drop on a time')
+    if (!/onDragOver=/.test(week) || !/onDrop=/.test(week)) f.push('the week by Today takes no drop')
     const board = code('components/work/today-board.tsx')
     if (!/<TodayWeek\b/.test(board)) f.push('Today does not show the week')
     if (!/draggable: true/.test(board)) f.push('a to-do on Today cannot be picked up')
     if (!/moveSpaceTodo\(row\.space\.slug, row\.id, day, startMin\)/.test(board)) f.push('a drop does not save through the calendar’s to-do move')
-    if (!/<PlanButton\b/.test(board)) f.push('a phone or keyboard has no way to plan a to-do onto a time')
+    if (!/<MoveMenu\b/.test(board)) f.push('a phone or keyboard has no way to move a to-do to a day')
     if (!/startMin: due && t\.startMinute != null/.test(code('lib/work/needs-you-core.ts'))) f.push('Today does not know when a to-do is planned')
     return f
   },

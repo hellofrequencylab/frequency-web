@@ -15,7 +15,7 @@ const data = (o: Partial<PlannerData>): PlannerData => ({ items: [], tasks: [], 
 describe('stages', () => {
   it('run pencil, planning, production, published, cancelled', () => {
     expect(STAGES.map((s) => s.key)).toEqual(['pencil', 'planning', 'production', 'event', 'cancelled'])
-    expect(STAGES.map((s) => s.label)).toEqual(['Pencil', 'Planning', 'Production', 'Published', 'Cancelled'])
+    expect(STAGES.map((s) => s.label)).toEqual(['Pencil', 'Planning', 'Production', 'Published', 'Deferred'])
     expect(stageLabel('event')).toBe('Published')
     expect(stageLabel('mystery')).toBe('mystery')
   })
@@ -56,7 +56,7 @@ describe('health', () => {
   it('does not call a cancelled Plan overdue', () => {
     const c = plan({ id: 'p', stage: 'cancelled' })
     const d = data({ items: withItem, tasks: [task({ id: 'a', plan: 'p', due: '2026-10-01' })] })
-    expect(planStats(c, d, today).health.label).toBe('Cancelled')
+    expect(planStats(c, d, today).health.label).toBe('Deferred')
   })
   it('picks the next date from today on, else the last', () => {
     const d = data({ items: [item({ id: 'a', plan: 'p', date: '2026-10-01' }), item({ id: 'b', plan: 'p', date: '2026-11-05' }), item({ id: 'c', plan: 'p', date: '2026-10-25' })] })

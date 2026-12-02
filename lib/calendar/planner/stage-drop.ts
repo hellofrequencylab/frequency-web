@@ -57,7 +57,7 @@ export function planStageDrop(
   }
   const line =
     to === 'cancelled'
-      ? `Cancelled ${title}. It stays on the team calendar, struck through.`
+      ? `Deferred ${title}. Drag it back when it is on again.`
       : from === 'cancelled'
         ? `Brought ${title} back to ${stageLabel(to)}.`
         : `Moved ${title} to ${stageLabel(to)}.`

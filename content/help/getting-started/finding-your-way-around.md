@@ -55,8 +55,7 @@ Press **Search** in the header, or use the shortcut from anywhere: Cmd and K on 
 Tap your avatar, top right, for the things that are about you and your account:
 
 - **View profile**
-- **Settings** and **Appearance**. See [Your settings](/help/getting-started/your-settings).
-- **Plan & billing**
+- **Settings**, which holds your plan and billing too. See [Your settings](/help/getting-started/your-settings).
 - **Drafts**: anything you started and have not posted.
 - **Help & support** and **Report a bug**
 - **Sign out**

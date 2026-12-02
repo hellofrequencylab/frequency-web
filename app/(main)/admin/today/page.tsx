@@ -54,6 +54,7 @@ export default async function ConsoleTodayPage({ searchParams }: { searchParams:
           model={model}
           viewerId={profileId}
           viewer={viewer}
+          unclaimedHref={who === 'mine' ? `${base}?who=everyone` : undefined}
           canEdit
           showSpace
           emptyAction={root ? { href: `/spaces/${root.slug}/settings/calendar`, label: 'Open the calendar' } : undefined}

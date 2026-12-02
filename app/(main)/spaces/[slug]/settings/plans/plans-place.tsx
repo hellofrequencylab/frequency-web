@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LayoutGrid, Plus, Sparkles } from 'lucide-react'
+import { LayoutGrid, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
@@ -22,7 +22,7 @@ import {
   PLAN_KIND_FILTERS,
   filterColumns,
   foldPastPencils,
-  matchesPlanKind,
+  matchesProjectSearch,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -38,10 +38,9 @@ import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
-import { PlansTimeline } from './plans-timeline'
-import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { PlanTemplates } from '../calendar/plan-templates'
-import { archiveSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { archiveSpacePlan, deleteSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
+import { askDeleteProject } from '../calendar/project-delete-confirm'
 import { setProjectOwner } from '../calendar/project-deal-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
 import { makeProjectADeal } from '../calendar/project-deal-actions'
@@ -52,10 +51,8 @@ import { makeProjectADeal } from '../calendar/project-deal-actions'
 // Plan opens in the one Plan drawer (plan-drawer.tsx); nothing on this page draws a Plan of its own.
 
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
-  { value: 'board', label: 'Board' },
   { value: 'list', label: 'List' },
-  { value: 'timeline', label: 'Timeline' },
-  { value: 'templates', label: 'Templates' },
+  { value: 'board', label: 'Board' },
 ]
 
 /** The kinds a new Plan can be started as here. A Client Plan starts from its deal (lib/crm/client-plan.ts). */
@@ -73,11 +70,7 @@ const START_KINDS = [
 
 const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number]['value']>> = {
   events: 'event',
-  programs: 'program',
-  upkeep: 'maintenance',
   clients: 'client',
-  features: 'feature',
-  general: 'general',
 }
 
 function useUrlState(slug: string) {
@@ -99,7 +92,17 @@ function useUrlState(slug: string) {
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
-export function StartPlanButton({ slug, children }: { slug: string; children: string }) {
+export function StartPlanButton({
+  slug,
+  children,
+  playbooks = [],
+}: {
+  slug: string
+  children: string
+  /** The Space's Templates. They live here, inside Start a project, not on a tab of their own (owner
+   *  2026-12-01, the simplify audit). */
+  playbooks?: PlanPlaybook[]
+}) {
   const router = useRouter()
   const params = useSearchParams()
   const titleId = useId()
@@ -127,8 +130,7 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
       if (targetKind === 'client') await makeProjectADeal(slug, res.data.id).catch(() => null)
       setOpen(false)
       setTitle('')
-      const view = plansView(params.get('view'))
-      router.push(plansPlaceHref(slug, { view: view === 'templates' ? 'board' : view, kind: planKindFilter(params.get('kind')), plan: res.data.id }), { scroll: false })
+      router.push(plansPlaceHref(slug, { view: plansView(params.get('view')), kind: planKindFilter(params.get('kind')), plan: res.data.id }), { scroll: false })
     })
   }
 
@@ -171,6 +173,23 @@ export function StartPlanButton({ slug, children }: { slug: string; children: st
               {children}
             </Button>
           </div>
+          <details className="border-t border-border pt-3" data-start-templates>
+            <summary className="cursor-pointer text-body-sm font-semibold text-text">
+              {playbooks.length === 0 ? 'Templates' : playbooks.length === 1 ? 'Or start from a template (1)' : `Or start from a template (${playbooks.length})`}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
+              <PlanTemplates
+                slug={slug}
+                playbooks={playbooks}
+                onError={setError}
+                onStarted={(id) => {
+                  setOpen(false)
+                  router.push(plansPlaceHref(slug, { view: plansView(params.get('view')), kind: planKindFilter(params.get('kind')), plan: id }), { scroll: false })
+                }}
+              />
+            </div>
+          </details>
         </form>
       </Dialog>
     </>
@@ -183,16 +202,11 @@ export function PlansPlace({
   kindById,
   plans,
   pencilByPlan,
-  playbooks,
   team,
   heldByPlan = {},
   deals = null,
-  todayKey,
 }: {
   slug: string
-  /** Today in the Space's zone (YYYY-MM-DD), for the Timeline and its Overdue flag. Absent reads the
-   *  viewer's own clock in the home zone. */
-  todayKey?: string
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
@@ -207,20 +221,23 @@ export function PlansPlace({
   /** This Space's Plans, open and recently cancelled, for the drawer. */
   plans: SpacePlan[]
   pencilByPlan: Record<string, string>
-  playbooks: PlanPlaybook[]
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
   const { view, chip: kind, planId: planParam, dealId, go } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
+  // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
+  const [search, setSearch] = useState('')
+  const searchId = useId()
   const dealByPlan = deals?.dealByPlan ?? {}
   const planByDeal = new Map(Object.entries(dealByPlan).map(([p, d]) => [d, p] as const))
   // A deal link (the calendar's close dates) opens the deal's own project when it has one.
   const planId = planParam ?? (dealId ? (planByDeal.get(dealId) ?? null) : null)
   const openPlan = planId ? (plans.find((p) => p.id === planId) ?? null) : null
   // The deals with no project yet. They are projects waiting to start: first on the Deals board.
-  const looseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const allLooseDeals = (deals?.list ?? []).filter((d) => !planByDeal.has(d.id))
+  const looseDeals = allLooseDeals.filter((d) => matchesProjectSearch(d.title, search))
   const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
   const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
   // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
@@ -228,16 +245,10 @@ export function PlansPlace({
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
-  const shown = filterColumns(columns, filterKinds, kind)
-  const total = columns.reduce((n, c) => n + c.cards.length, 0) + looseDeals.length
+  const shown = filterColumns(columns, filterKinds, kind).map((col) => ({ ...col, cards: col.cards.filter((c) => matchesProjectSearch(c.title, search)) }))
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
-  // THE TIMELINE (SCAN-1414): the live projects the chip keeps, each by its start and due days.
-  const timelinePlans = view === 'timeline' ? plans.filter((p) => !p.archivedAt && matchesPlanKind(filterKinds[p.id] ?? p.targetKind, kind)) : []
-  const typeLabel = (p: SpacePlan) => {
-    const k = filterKinds[p.id] ?? p.targetKind
-    return START_KINDS.find((s) => s.value === k)?.label ?? 'Project'
-  }
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
   const onOpen = (id: string) => go({ plan: id, deal: null }, true)
@@ -270,7 +281,7 @@ export function PlansPlace({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
-        {view !== 'templates' ? (
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
@@ -284,47 +295,41 @@ export function PlansPlace({
               </button>
             ))}
           </div>
-        ) : null}
+            <div className="md:w-56">
+              <label htmlFor={searchId} className="sr-only">
+                Search projects
+              </label>
+              <Input id={searchId} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects" />
+            </div>
+          </div>
       </div>
 
-      {view === 'templates' ? (
-        <section aria-label="Templates" className="space-y-4">
-          <p className="text-body-sm text-muted">A template is a project starter: a title and its to-dos, ready to run again.</p>
-          <PlanTemplates
-            slug={slug}
-            playbooks={playbooks}
-            look="cards"
-            onStarted={(id) => router.push(plansPlaceHref(slug, { kind, plan: id }), { scroll: false })}
-            emptyState={
-              <EmptyState
-                variant="first-use"
-                icon={Sparkles}
-                title="No templates yet"
-                description="Done something you will do again? Save its to-dos as a template below, and next time it starts with one press."
-              />
-            }
-          />
-        </section>
-      ) : total === 0 ? (
+      {total === 0 ? (
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
           title="No projects yet"
-          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, or start from a template."
+          description="A project holds the dates, to-dos and people behind something on its way. Start one up top, blank or from a template."
         />
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={kind === 'clients' ? 'No deals right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
-          description="Try All to see every project."
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'other' ? 'No other projects right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description={search.trim() ? 'Try a shorter word, or clear the search.' : 'Try All to see every project.'}
           action={
-            <Button type="button" variant="secondary" size="sm" onClick={() => go({ kind: 'all' })}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearch('')
+                go({ kind: 'all' })
+              }}
+            >
               Show all
             </Button>
           }
         />
-      ) : view === 'timeline' ? (
-        <PlansTimeline plans={timelinePlans} todayKey={todayKey ?? dayKeyIn(null)} teamById={teamById} typeLabel={typeLabel} onOpen={onOpen} />
       ) : view === 'list' ? (
         <div className="space-y-5">
           <PlansList
@@ -336,7 +341,7 @@ export function PlansPlace({
           />
         </div>
       ) : (
-        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh() }} />
+        <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
       )}
 
       {startError ? (
@@ -363,6 +368,7 @@ export function PlansPlace({
         plan={openPlan}
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
+        hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
         open={openPlan !== null}
         onClose={closeOpen}
         onSaved={() => router.refresh()}
@@ -379,7 +385,7 @@ function OwnerAvatar({ id, teamById }: { id: string | undefined; teamById: Reado
   return <Avatar src={m.avatarUrl} name={m.name} size="xs" />
 }
 
-type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void }
+type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void; dealByPlan: Readonly<Record<string, string>> }
 
 // A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
 // move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
@@ -443,7 +449,7 @@ function CardQuickPanel({
   const stageNow = isDeal && card.stage !== 'cancelled' ? (card.clientStage ?? '') : card.stage
   // A deal moves through its own stages (or is called off); every other project through the board's.
   const stageOptions = isDeal
-    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Cancelled' }]
+    ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Deferred' }]
     : STAGES.map((s) => ({ value: s.key, label: s.label }))
   const ownerNow = card.team[0] ?? ''
   const ownerOptions = [{ value: '', label: 'Nobody' }, ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
@@ -461,8 +467,13 @@ function CardQuickPanel({
     })
   }
   const archive = () => {
-    if (!window.confirm('Archive this project? Its penciled dates go with it. A date that already became an event keeps the event.')) return
+    if (!window.confirm('Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.')) return
     run(() => archiveSpacePlan(quick.slug, card.id), onDone)
+  }
+  const remove = () => {
+    const asked = askDeleteProject(Boolean(quick.dealByPlan[card.id]))
+    if (!asked) return
+    run(() => deleteSpacePlan(quick.slug, card.id, asked.withDeal), onDone)
   }
 
   return (
@@ -495,9 +506,16 @@ function CardQuickPanel({
         <Button type="button" size="sm" variant="ghost" onClick={onDone} disabled={pending}>
           Done
         </Button>
-        <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending} className="ml-auto">
-          Archive
-        </Button>
+        <span className="ml-auto flex flex-wrap gap-2">
+          {card.stage !== 'cancelled' ? (
+            <Button type="button" size="sm" variant="dangerOutline" onClick={archive} disabled={pending}>
+              Archive
+            </Button>
+          ) : null}
+          <Button type="button" size="sm" variant="dangerOutline" onClick={remove} disabled={pending}>
+            Delete
+          </Button>
+        </span>
       </div>
     </div>
   )

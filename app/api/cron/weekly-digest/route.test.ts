@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   sendThrows: new Set<string>(),
   /** Marker keys already claimed (a previous invocation this week). */
   claimed: new Set<string>(),
+  /** "This week in" claims already in cron_run_markers (EMAIL-097). */
+  thisWeek: new Set<string>(),
+  digests: [] as { profileId: string; nearby: number }[],
   claimInserts: [] as string[],
   releases: [] as string[],
   sends: [] as string[],
@@ -32,7 +35,8 @@ vi.mock('@/lib/digest', () => ({
       displayName: 'Ana',
       email: `${id}@example.com`,
       dispatches: [],
-      upcomingEvents: [{ title: 'Sunrise circle', startsAt: '2026-09-07T13:00:00Z', location: null, url: '/e' }],
+      upcomingEvents: id.startsWith('lurker') ? [] : [{ title: 'Sunrise circle', startsAt: '2026-09-07T13:00:00Z', location: null, url: '/e' }],
+      nearbyEvents: [{ title: 'Beach walk', startsAt: '2026-09-08T15:00:00Z', location: null, url: '/n' }],
       topStreak: null,
       rank: null,
       goAgain: [],
@@ -43,8 +47,9 @@ vi.mock('@/lib/comms/send-gate', () => ({
   resolveSendGate: () => Promise.resolve({ allowed: true }),
 }))
 vi.mock('@/lib/email', () => ({
-  sendWeeklyDigestEmail: (p: { recipientProfileId: string }) => {
+  sendWeeklyDigestEmail: (p: { recipientProfileId: string; nearbyEvents?: unknown[] }) => {
     if (state.sendThrows.has(p.recipientProfileId)) return Promise.reject(new Error('enqueue(email) failed: db down'))
+    state.digests.push({ profileId: p.recipientProfileId, nearby: p.nearbyEvents?.length ?? 0 })
     state.sends.push(p.recipientProfileId)
     return Promise.resolve()
   },
@@ -66,6 +71,11 @@ const makeAdminClient = vi.hoisted(() => () => {
             state.claimed.add(key)
             return Promise.resolve({ error: null })
           },
+          select: () => ({
+            eq: (_col: string, key: string) => ({
+              maybeSingle: () => Promise.resolve({ data: state.thisWeek.has(key) ? { key } : null, error: null }),
+            }),
+          }),
           delete: () => ({
             eq: (_col: string, key: string) => {
               state.releases.push(key)
@@ -121,6 +131,8 @@ beforeEach(() => {
   state.assembleThrows.clear()
   state.sendThrows.clear()
   state.claimed.clear()
+  state.thisWeek.clear()
+  state.digests.length = 0
   state.claimInserts.length = 0
   state.releases.length = 0
   state.sends.length = 0
@@ -234,5 +246,16 @@ describe('GET /api/cron/weekly-digest, per-member fail-safe', () => {
     const res = await GET(req)
     expect(res.status).toBe(500)
     expect(await res.json()).toMatchObject({ ok: false, sent: 0, failed: 1 })
+  })
+})
+
+describe('GET /api/cron/weekly-digest, no repeat of Thursday (EMAIL-097)', () => {
+  it('drops the nearby list for a member who got this week\'s "This week in", and skips one left with nothing', async () => {
+    state.profiles = ['p1', 'p2', 'lurker1']
+    state.thisWeek.add('this-week:p2:2026-W36')
+    state.thisWeek.add('this-week:lurker1:2026-W36')
+    const res = await GET(req)
+    expect(res.status).toBe(200)
+    expect(state.digests).toEqual([{ profileId: 'p1', nearby: 1 }, { profileId: 'p2', nearby: 0 }])
   })
 })

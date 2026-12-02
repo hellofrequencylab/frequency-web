@@ -105,6 +105,7 @@ export default async function SpaceTodayPage({
           model={model}
           viewerId={viewerProfileId}
           viewer={viewer}
+          unclaimedHref={who === 'mine' ? `${base}?who=everyone` : undefined}
           canEdit={canEdit}
           emptyAction={{ href: `/spaces/${space.slug}/settings/calendar`, label: 'Open the calendar' }}
         />
