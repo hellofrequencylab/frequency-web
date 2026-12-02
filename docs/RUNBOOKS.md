@@ -909,6 +909,21 @@ Gate before turning it on (**owner** unless tagged): the four steps above are do
 
 **What to read when it looks wrong.** A failed run logs `calendar_sync.run_failed` with the provider and the error, and the settings row shows the last error in plain words. "Google stopped accepting this connection" means the refresh token was revoked or expired: the Space connects again.
 
+## Zoom meetings for bookings
+
+BOOK-024. No switch: the Zoom client credentials are the gate. Unset, the "Your Zoom" panel on a Space's Bookings tab says Zoom is not set up, and a service set to **Zoom, a new meeting each time** sends its backup link (or no link). Set, each host presses **Connect Zoom** once; every confirmed booking of a Zoom service then gets its own meeting on the host's account (the booking's host, else the service's hosts in order, else the Space owner). The meeting moves with a reschedule (same link) and is deleted on any cancel. The join link is stored on the booking (`space_bookings.meeting_join_url`) and goes out in the confirmation, the reminder and the calendar invite. Tokens live sealed in `profile_zoom_connections` (service role only), under `CALENDAR_SYNC_ENCRYPTION_KEY` with a Zoom-only label.
+
+**Gate before connecting a real account.** All **owner** unless tagged.
+
+1. Migration `20270347850000_zoom_booking_meetings.sql` is applied in production. **agent** can check with a read-only select on `profile_zoom_connections`.
+2. In the Zoom App Marketplace (marketplace.zoom.us, Develop, Build App, General App), the app is **User-managed**. Redirect URL and OAuth allow list: `https://frequencylocal.com/api/integrations/zoom/callback`. Scopes: `meeting:write:meeting`, `meeting:update:meeting`, `meeting:delete:meeting`, `user:read:user`.
+3. `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET` are set in Vercel production from the app's credentials, and `CALENDAR_SYNC_ENCRYPTION_KEY` is set. Redeploy.
+4. An unpublished app can only be connected by users inside the app owner's Zoom account. A host on another Zoom account needs a seat on that account, or the app published to the Marketplace (Zoom review).
+
+**What to read when it looks wrong.** A refused token marks the person's connection broken (the panel says "Connect Zoom again") and their bookings fall back to the backup link. `[booking] zoom meeting not made` in the logs is a create that threw. Zoom refresh tokens rotate and last 90 days unused; a host idle that long connects again.
+
+**Turn it off.** Unset `ZOOM_CLIENT_ID`. No new meetings are made; existing meetings stay on the hosts' Zoom accounts and their links keep working.
+
 ## Creator Concierge
 
 `CREATOR_CONCIERGE_ENABLED` defaults off (LIVE-2670). Same `envFlag` contract (`1` / `true` / `on`). When someone claims a found event, `onEventClaimed` opens their lead and queues the concierge's `creator_concierge` jobs: a first note now, follow-ups at day 2 and day 5, and a deadline note on Dec 30 at 10 AM Pacific. Each note offers three open times for the creator call (the `danieltyack` Space's 15-minute service, with Frequency's own calendar busy time dropped too). A reply is read by the model, which only picks a move: book the numbered time, offer other times, stop, or hand off. Every sentence sent is fixed text in `lib/concierge/creator-messages.ts`. Any money word, question or unclear reply is a hand-off: Vera sends "Daniel will answer this one himself" and bells the team.
