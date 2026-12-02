@@ -277,3 +277,38 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
     return false
   }
 }
+
+/**
+ * Vera touched a creator (LIVE-2721). Her first note moves the contact's open deal forward to
+ * Contacted and closes its "Reach out" to-do (the reach-out happened). A clear no closes the deal as
+ * Lost. Keyed by the root-Space contact Vera writes to. Never throws.
+ */
+export async function creatorDealTouched(contactId: string, what: 'contacted' | 'lost'): Promise<void> {
+  try {
+    const spaceId = await getRootSpaceId()
+    if (!spaceId || !contactId) return
+    const deal = await openCreatorDeal(spaceId, contactId)
+    if (!deal) return
+    const stamp = new Date().toISOString()
+    if (what === 'contacted') {
+      await moveCreatorDeal(spaceId, deal, 'contacted')
+      await db()
+        .from('crm_tasks')
+        .update({ status: 'done', completed_at: stamp, updated_at: stamp })
+        .eq('space_id', spaceId)
+        .eq('deal_id', deal.id)
+        .eq('status', 'open')
+        .like('title', `${REACH_OUT_TODO_PREFIX}%`)
+      return
+    }
+    const { data: lost } = await db().from('crm_stages').select('id').eq('space_id', spaceId).eq('kind', 'lost').order('sort_order', { ascending: true }).limit(1)
+    const stageId = (lost?.[0]?.id as string) ?? null
+    await db()
+      .from('crm_deals')
+      .update({ ...(stageId ? { stage_id: stageId } : {}), status: 'lost', closed_at: stamp, updated_at: stamp })
+      .eq('id', deal.id)
+      .eq('space_id', spaceId)
+  } catch {
+    /* best-effort: Vera's note already went */
+  }
+}

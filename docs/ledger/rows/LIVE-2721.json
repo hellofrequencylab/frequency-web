@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2721",
+  "title": "Vera moves a creator's deal: Contacted on her first note, Lost on a clear no",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/concierge/creator-concierge.ts",
+    "ref": "Owner 2026-12-01 (project thread Plan a deals flow to book calls), plan https://claude.ai/artifact/BxXY2vRJyetgKaz4tP3r81 PR 4; build approved 2026-12-02 00:45Z"
+  },
+  "detail": "BEFORE. The Creator Concierge (LIVE-2670) kept its state on the contact only. Once switched on, Vera's notes and a creator's no would leave the deal at Lead.\n\nFIX. When Vera's first note sends, creatorDealTouched (lib/crm/creator-deal.ts) moves the contact's open root deal forward to Contacted and closes its 'Reach out' to-do (LIVE-2691), since the reach-out happened. When a reply reads as a clear no and Vera stops, the deal closes as Lost (the pipeline's lost stage, status lost). A booking Vera places already moves the deal to Call booked through afterBookingPlaced (LIVE-2690). Best-effort: a failed deal write never blocks a note.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2721-vera-moves-stages.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
