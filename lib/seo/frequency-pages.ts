@@ -154,7 +154,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Create a free Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. Comes with Crew.',
     shareTitle: 'Create a Space on Frequency',
     headline: 'A home for what you run, live in 5 minutes.',
-    lede: 'A Space is where your people find you, join you and keep up: its own page, events, circles and email. Comes with Crew.',
+    lede: 'For teachers, healers and hosts in North County. Classes on Instagram, payments on Venmo, your people in a group text? Put it all in one Space.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Create a Space', path: '/create-a-space' },
