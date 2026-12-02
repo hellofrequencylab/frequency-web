@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1459",
+  "title": "Admin console: the analytics pages are one Insights link",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy), merge 11: Insights already had seven tabs, and six more analytics links sat elsewhere. Scan stats and Library health became tabs of QR Studio and Practices (SCAN-1448). Four were left: Market read (Vera AI), Marketing analytics and Deliverability (Growth, Marketing) and Density by city (Growth, Acquisition).\n\nFIX. One tab family (SCAN-1446 mechanism) under Vera AI, Intelligence. One Insights link with five tabs: Overview, Market read, Email, Deliverability, Density. All five pages are titled Insights and carry the same tab strip. The Overview page keeps its own row of tabs beneath it. The Growth, Marketing group is gone: nothing is left in it.\n\nNOT CHANGED. No address, page gate or leaf. Each page keeps its own gate (the marketing layout for the three marketing pages, admin for Density, janitor or insights staff for the overview), and the strip shows a viewer only the tabs they can open.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1459.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
