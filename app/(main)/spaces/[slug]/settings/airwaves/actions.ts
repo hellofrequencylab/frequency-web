@@ -31,7 +31,7 @@ function consolePath(slug: string): string {
   return `/spaces/${slug}/settings/airwaves`
 }
 
-// Uploading a Recording lives in lib/airwaves/direct-upload-actions.ts (LIVE-2682): the file goes
+// Uploading a Recording lives in lib/page-editor/loom-field-actions.ts (LIVE-2682): the file goes
 // straight to storage through a signed URL, because a server-action body over 4.5 MB never arrives.
 
 /** Edit a Recording's metadata (title / description / visibility / published state). Gated inside

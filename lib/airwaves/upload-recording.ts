@@ -1,12 +1,12 @@
 'use client'
 
-// The browser half of the direct recording upload (LIVE-2682, see lib/airwaves/direct-upload-actions.ts).
+// The browser half of the direct recording upload (LIVE-2682, see lib/page-editor/loom-field-actions.ts).
 // Ask for a signed URL, send the file straight to storage, then let the server file it as a Recording. The
 // file never passes through a server action, so its size is bounded by the bucket (500 MB), not by
 // Vercel's 4.5 MB request cap.
 
 import { createClient } from '@/lib/supabase/client'
-import { startRecordingUpload, finishRecordingUpload } from '@/lib/airwaves/direct-upload-actions'
+import { startRecordingUpload, finishRecordingUpload } from '@/lib/page-editor/loom-field-actions'
 import type { Recording } from '@/lib/airwaves/types'
 
 export async function uploadRecordingFile(

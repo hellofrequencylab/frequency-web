@@ -31,7 +31,7 @@ const PROBES = {
   // posts the recording file through a server action any more.
   'LIVE-2682': () => {
     const f = []
-    const server = code('lib/airwaves/direct-upload-actions.ts')
+    const server = code('lib/page-editor/loom-field-actions.ts')
     if (!/createSignedUploadUrl\(/.test(server)) f.push('the server does not mint a signed upload URL')
     if (!/path\.startsWith\(prefix\)/.test(server)) f.push('finishing an upload does not check the Space prefix')
     if (!/uploadToSignedUrl\(/.test(code('lib/airwaves/upload-recording.ts'))) f.push('the browser does not upload straight to storage')
