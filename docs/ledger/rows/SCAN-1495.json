@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1495",
+  "title": "Paid downloads are handed over as links that expire, so a buyer cannot share the file's permanent address",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/delivery.ts",
+    "ref": "Open work survey 2026-12-02 (project thread Prioritize all open and deferred work), from the Toni QA thread's note on item 35"
+  },
+  "detail": "FOUND 2026-12-02. A download product stores metadata.delivery.url (sanitizeDelivery, http and https only) and the confirmation and receipt hand buyers that same address. When the file lives in Supabase Storage (Airwaves recordings picked as a download, Toni QA item 35) that is a permanent public object URL, like a shared Dropbox link: one buyer can pass it on and anyone can download without paying.\n\nFIX. Keep the stored path, and at hand-over time sign it with createSignedUrl and a bounded expiry (for example 7 days), re-signed on each visit to the order page. External links (mode link, or a download URL outside our Storage) stay as they are. Follow-up to SCAN-1463 (hand-over) and the Toni QA recordings PRs; build after both land.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1495-expiring-download-links.mjs"
+  },
+  "wave": "W7"
+}
