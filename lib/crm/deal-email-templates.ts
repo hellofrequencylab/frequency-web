@@ -9,7 +9,7 @@
 export const OUTREACH_BETA_NAME = 'Creator Beta'
 
 /** Owner idea 2026-12-02: ten founding businesses get hands-on help in exchange for a case study. */
-export const CASE_STUDY_LINE = "I'm also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study."
+export const CASE_STUDY_LINE = "We're also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study."
 
 
 /** The line a person (or Vera) replaces with something true and specific about them. Send refuses while it stands. */
@@ -39,7 +39,7 @@ Running a gathering takes a lot of quiet work: the posts, the reminders, the pay
 
 ${PERSONAL_LINE}
 
-I'm {sender_first}. I started Frequency, a community collective here in North County, so creators can run all of that in one place and get found by people nearby. We already listed your event so locals can find it, and it's yours to claim whenever you like.
+I'm {sender_first} from Frequency, a community collective here in North County. We built it so creators can run all of that in one place and get found by people nearby. We already listed your event so locals can find it, and it's yours to claim whenever you like.
 
 All of December is our ${OUTREACH_BETA_NAME}: every tool open and free to try through January 31. No card.
 
@@ -64,7 +64,7 @@ Keeping a local group going by hand is real work. Chats, sign-ups, reminders, an
 
 ${PERSONAL_LINE}
 
-I'm {sender_first}, and I started Frequency, a community collective for North County creators and hosts. It gives your group one home: events, RSVPs, messages and payments together, next to neighbors looking for what you run.
+I'm {sender_first} from Frequency, a community collective for North County creators and hosts. It gives your group one home: events, RSVPs, messages and payments together, next to neighbors looking for what you run.
 
 December is our ${OUTREACH_BETA_NAME}. Everything is open and free to try through January 31.
 
@@ -89,7 +89,7 @@ Building something for your people usually means stitching five tools together a
 
 ${PERSONAL_LINE}
 
-I'm {sender_first}. Frequency is a community collective of creators, teachers and hosts, with the tools to run events, memberships and bookings in one place. I think what you do belongs in it.
+I'm {sender_first} from Frequency, a community collective of creators, teachers and hosts, with the tools to run events, memberships and bookings in one place. I think what you do belongs in it.
 
 This December we're opening everything up as our ${OUTREACH_BETA_NAME}: every tool, free to try through January 31.
 

@@ -36,7 +36,7 @@ describe('outreach templates', () => {
   it('fills name, sender and tagged links, and keeps the personal line for a person to replace', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), fill)
     expect(out.body.startsWith('Hi Mara,')).toBe(true)
-    expect(out.body).toContain("I'm Daniel.")
+    expect(out.body).toContain("I'm Daniel from Frequency")
     expect(out.body).toContain('utm_campaign=creator-beta-dec')
     expect(out.body).toContain('/create-a-space?utm_source=deal_email')
     expect(out.body).toContain(PERSONAL_LINE)
