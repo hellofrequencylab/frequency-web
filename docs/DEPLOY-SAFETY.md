@@ -52,6 +52,13 @@ Deploying the last known-good tree on the current infrastructure took **three mi
 platform, region, container class and account state in one shot. Two hours of theorising before it
 excluded nothing. **When something that used to work stops working, re-run the thing that worked.**
 
+**Since HYG-259 (2026-12-02) the control on production is a Promote, not a Redeploy.** The Ignored
+Build Step skips any production build whose commit is no longer main's head, so a late GitHub push
+event cannot put an older commit back on the live site. A Redeploy of an older known-good commit to
+production is skipped the same way. To run the control: Promote (or Instant Rollback to) that
+commit's existing READY deployment, or Redeploy it as a Preview. A Redeploy of main's current head,
+as in rule 9, still builds.
+
 Both theories that ate the evening were plausible and both were dead ends, recorded in ADR-1002 so
 nobody re-runs them: the Turbopack build cache (a build with the cache disabled at the platform level
 failed identically) and an unpaid invoice (another project on the same account deployed throughout).

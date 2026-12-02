@@ -50,6 +50,16 @@ jobs:
               # node_modules, which is the same code. Freshness is enforced by
               # scripts/copy-maplibre-worker.test.ts.
               - public/maplibre
+              # Test code never ships or runs in production: it is 27% of the JS/TS lines
+              # (392k of 1.45M, measured 2026-12-02) and the scan took ~13 min on every PR,
+              # the slowest check by ~7 min (SCAN-1554). Shipped code and scripts/ (which runs
+              # in CI with secrets) stay scanned; only test files and fixtures leave.
+              - test
+              - '**/*.test.ts'
+              - '**/*.test.tsx'
+              - '**/*.test.mjs'
+              - '**/*.spec.ts'
+              - '**/*.cases.mjs'
       - name: Analyze
         uses: github/codeql-action/analyze@v4.39.5
         with:

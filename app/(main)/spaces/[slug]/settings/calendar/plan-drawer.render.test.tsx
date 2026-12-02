@@ -530,6 +530,15 @@ describe('PlanDrawer: one page, shaped by the project type', () => {
     expect(document.querySelector('details[data-plan-more]')).not.toBeNull()
   })
 
+  // Owner 2026-12-02: "I need to be able to categorize each project."
+  it('offers the Category picker, To Do, Events or Deals, set to the project type', async () => {
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    const select = document.querySelector('[data-plan-category] select') as HTMLSelectElement
+    expect([...select.options].map((o) => o.textContent)).toEqual(['To Do', 'Events', 'Deals'])
+    expect(select.value).toBe(plan.targetKind === 'event' ? 'events' : 'todo')
+  })
+
   it('an event keeps Readiness and the calendar link', async () => {
     await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
     await flush()

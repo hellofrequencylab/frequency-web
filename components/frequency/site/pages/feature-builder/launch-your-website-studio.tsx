@@ -12,7 +12,7 @@ import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studi
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
 export const LAUNCH_WEBSITE_H1 = 'A real website, live in 5 minutes.'
-export const LAUNCH_WEBSITE_SUB = 'Pick a look, write your headline and your website goes live at its own free address. Change any of it later in the editor.'
+export const LAUNCH_WEBSITE_SUB = 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.'
 
 /** The looks the builder offers: the same kits, labels and one-liners as the Theme Kit pages. */
 const LOOKS = WIZARD_THEMES.filter((t) => PREVIEW_KIT_ORDER.includes(t.id))

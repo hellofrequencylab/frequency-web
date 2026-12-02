@@ -4,6 +4,9 @@ import { buildBoard } from './planner/board'
 import type { PlannerData, PlannerPlan } from './planner/types'
 import {
   PLAN_KIND_FILTERS,
+  PROJECT_CATEGORIES,
+  categoryTarget,
+  projectCategory,
   filterColumns,
   foldPastPencils,
   matchesPlanKind,
@@ -56,6 +59,24 @@ describe('the kind chips', () => {
     expect(plansView('board')).toBe('board')
     expect(plansView('templates')).toBe('list')
     expect(plansView('timeline')).toBe('list')
+  })
+})
+
+describe('a project category', () => {
+  // Owner 2026-12-02: "I need to be able to categorize each project."
+  it('reads To Do, Events or Deals from the stored type', () => {
+    expect(PROJECT_CATEGORIES.map((c) => c.label)).toEqual(['To Do', 'Events', 'Deals'])
+    expect(projectCategory('event')).toBe('events')
+    expect(projectCategory('client')).toBe('clients')
+    expect(projectCategory('program')).toBe('todo')
+    expect(projectCategory('whatever')).toBe('todo')
+  })
+  it('stores the plain type of the category, and keeps a type already in it', () => {
+    expect(categoryTarget('todo', 'event')).toBe('general')
+    expect(categoryTarget('todo', 'program')).toBe('program')
+    expect(categoryTarget('events', 'general')).toBe('event')
+    expect(categoryTarget('clients', 'event')).toBe('client')
+    expect(categoryTarget('all', 'event')).toBeNull()
   })
 })
 

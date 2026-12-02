@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2823",
+  "title": "Creator Lab (/courses) leads with the host's pain and ends on one Founding Year step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/courses.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at the branch base: true. /courses opened on a four-sentence lede that ended on 'the craft of holding a room' (room imagery, also in the meta description) and closed on a Keep going band with two free links and no paid step.\n\nAudience: about one signed-out session in 60 days (beacon); its readers are hosts. Cut hard: the lede is now the host's pain plus one line of what the courses are; the shelves and the empty state are unchanged. The closer is the one paid step: See Founding Year pricing to /pricing, with 'Or open your Space free' as a quiet link. No price is typed. The description drops the room line. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/courses-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on the branch base (KeepGoing, no Founding Year closer, 'holding a room'). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

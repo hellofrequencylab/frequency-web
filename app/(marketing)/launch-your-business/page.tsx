@@ -9,7 +9,7 @@ import { getOnboardingNicheChoices } from '@/lib/create-space/niche-choices.serv
 import type { Metadata } from 'next'
 import { JsonLd } from '@/components/json-ld'
 import { CreateSpaceStudio } from '@/components/frequency/site/pages/create-space/create-space-studio'
-import { Closing, DayOne, FreeToOperate, Questions, SoundFamiliar } from '@/components/frequency/site/pages/create-space/create-space-sections'
+import { Closing, Questions, SoundFamiliar } from '@/components/frequency/site/pages/create-space/create-space-sections'
 import { FREQUENCY_PAGE_SEO, frequencyPageJsonLd, frequencyPageMetadata } from '@/lib/seo/frequency-pages'
 
 export const dynamic = 'force-dynamic'
@@ -28,8 +28,6 @@ export default async function CreateASpacePage({ searchParams }: { searchParams:
       <JsonLd data={frequencyPageJsonLd(FREQUENCY_PAGE_SEO.launchBusiness)} />
       <CreateSpaceStudio initialResume={launch?.resume ?? null} nicheChoices={getOnboardingNicheChoices()} />
       <SoundFamiliar />
-      <DayOne />
-      <FreeToOperate />
       <Questions />
       <Closing />
     </>

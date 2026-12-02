@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2820",
+  "title": "The community page stripped down for event seekers: named activities and towns, three steps, and one Join Crew step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/people/frequency-people.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at ca41ff0e: true. /the-community ran nine blocks: a hero with a generic lede, four timeline steps each with a link row, a three-card first-gathering band, a second copy of the calendar inside step one, an eight-chip Features grid, four questions and a free-only Keep going band. Nothing on it offered membership.\n\nAudience: GA4 (Nov 4 to Dec 1) shows its 312 views are mostly datacenter bots; the real readers are about 300 North County users, mostly on phones from YouTube ads, looking for something to do. Production niches: yoga, breathwork, sound baths, ecstatic dance, circles, hikes.\n\nBuilt: the H1 pain line stays; the lede names the activities and four towns; the hero keeps one door to this week and a quiet 'I teach or host' door to /spaces. The path is three steps with one line each. Cut: Pass it on, every link row, the first-gathering cards (folded into the questions), the duplicate calendar and the Features chips. The closer is the one paid step: Join Crew to /pricing, with 'Or join free' as a quiet link. No price is typed. SEO lede follows the visible lede.\n\nPin changed with the owner's approval (decision card 19:11Z): scripts/probes/marketing-showcase-layouts.mjs drops the cut folk-first marker.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/the-community-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on ca41ff0e (no Join Crew closer, KeepGoing and link rows present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

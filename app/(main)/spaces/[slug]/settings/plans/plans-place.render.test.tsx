@@ -110,7 +110,7 @@ describe('the Plans page', () => {
   // Owner 2026-12-01, the simplify audit: the List opens first.
   it('opens on the List: compact rows with type, status, next date and to-dos done', () => {
     draw()
-    const list = host.querySelector('ul[aria-label="Projects"]')!
+    const list = host.querySelector('[data-project-category="events"] ul')!
     expect(list.textContent).toContain('Spring retreat')
     expect(list.textContent).toContain('Active')
     expect(list.textContent).toContain('1/2')
@@ -151,7 +151,7 @@ describe('the Plans page', () => {
     expect(document.querySelector('input[type="date"][id$="-due"]')).not.toBeNull()
   })
 
-  it('leads the List with the live projects that have no date, under Needs a date', () => {
+  it('leads each category table with its live projects that have no date', () => {
     const bare: PlannerData = {
       plans: [...data.plans, { id: 'grant', title: 'Grant report', stage: 'planning', target: 'General', team: [], spaces: [own] }],
       items: data.items,
@@ -169,13 +169,25 @@ describe('the Plans page', () => {
         />,
       ),
     )
-    const group = host.querySelector('[data-needs-a-date]')!
-    expect(group.textContent).toContain('Needs a date')
-    expect(group.textContent).toContain('Grant report')
-    expect(group.textContent).not.toContain('Spring retreat')
-    const lists = host.querySelectorAll('ul[aria-label="Projects"]')
-    expect(lists[1].textContent).toContain('Spring retreat')
-    expect(lists[1].textContent).not.toContain('Grant report')
+    const todo = host.querySelector('[data-project-category="todo"]')!
+    const rows = Array.from(todo.querySelectorAll('ul > li')).map((li) => li.textContent ?? '')
+    expect(rows[0]).toContain('Grant report')
+    expect(todo.querySelector('li[data-needs-a-date]')?.textContent).toContain('Grant report')
+    const events = host.querySelector('[data-project-category="events"]')!
+    expect(events.textContent).toContain('Spring retreat')
+    expect(events.textContent).not.toContain('Grant report')
+  })
+
+  // Owner 2026-12-02: "I want each category to show here": the List groups To Do, Events, Deals, in that order.
+  it('groups the List under To Do, Events and Deals, and a chip shows only its own group', () => {
+    draw()
+    const groups = Array.from(host.querySelectorAll('[data-project-category]'))
+    // Owner 2026-12-02: "The highlighted Project title should be the title of each category type."
+    expect(groups.map((g) => g.querySelector('[data-list-heading]')?.textContent)).toEqual(['To Do', 'Events'])
+    expect(groups[0].textContent).toContain('Fix the roof')
+    nav.search = 'kind=events'
+    draw()
+    expect(Array.from(host.querySelectorAll('[data-project-category]')).map((g) => g.getAttribute('data-project-category'))).toEqual(['events'])
   })
 
   it('opens a Plan in the one Plan drawer by ?plan=', () => {

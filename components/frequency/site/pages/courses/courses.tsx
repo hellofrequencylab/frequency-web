@@ -4,13 +4,20 @@
 //
 // Every card wears the Core Course badge (owner 2026-12-01), links to the course's ONE home (courseHref) and
 // states the same facts in the same order: format (live or self-paced), length, certificate. Never /journeys/*: that is the member route, robots.ts disallows it.
+//
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2823): the lede leads with the host's pain in two sentences and the
+// page ends on one paid step, Founding Year pricing, with free as a quiet text link. No price is typed here.
 
 import Link from 'next/link'
 import type { CourseCard } from '@/lib/courses/library'
 import { CORE_COURSE_LABEL, COURSE_HUB, courseHref, LIBRARY_NAME, type CourseTrack } from '@/lib/courses/tracks'
 import { formatMinutes } from '@/components/journey/discovery-widgets'
-import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { SITE } from '../shared/links'
+import { aura } from '../shared/parts'
 import { count, DirCard, DirEmpty, DirGrid, DirHero, DirPage, DirSection, photo } from '../discover/dir-parts'
+
+const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 
 const startFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 
@@ -37,8 +44,7 @@ export function FrequencyCourses({ shelves }: { shelves: { track: CourseTrack; c
             {LIBRARY_NAME}. Free training for people <em className="fq-iri-text">who gather others.</em>
           </>
         }
-        lede="Frequency’s Core Courses, taught by Frequency members. Live workshops and short self-paced courses on the business side of community, standing on your own two feet, and the craft of holding a room. Every course tells you who it’s for, when it runs and how long it takes before you start, and the first part of each one is free to read."
-      >
+        lede="Hosting on your own is a lot to figure out. Live workshops and short self-paced courses on the business side of community, taught by Frequency members. The first part of each is free to read.">
         <Link className="btn fq-iri-btn" href="/courses/business-of-community">
           The Business of Community
         </Link>
@@ -88,12 +94,34 @@ export function FrequencyCourses({ shelves }: { shelves: { track: CourseTrack; c
         })
       )}
 
-      <KeepGoing
-        title="Start with one course."
-        body="Pick the one that fits your season. Read the first part free, then save your seat or start when it suits you."
-        primary={{ href: '/courses/business-of-community', label: 'The Business of Community' }}
-        secondary={{ href: '/discover/journeys', label: 'All Journeys' }}
-      />
+      {/* The closer is the page's one paid step (owner 2026-12-02): Founding Year pricing for the hosts these
+          courses are for. Free stays a quiet text link under it. No price is typed here; /pricing reads the
+          catalog. The kit's `.closer` band, as home and /spaces draw it. */}
+      <section className="closer" id="membership" data-time="night" data-night="uv" data-energy="charge" data-screen-label="Membership">
+        <div className="bg" />
+        <div className="fq-aura" style={aura(0.35)} />
+        <div className="shade" />
+        <div className="fq-grain" />
+        <div className="wrap">
+          <p className="label" style={{ justifyContent: 'center', color: 'var(--fq-text-muted)' }}>
+            Founding Year
+          </p>
+          <h2 className="h-xl" style={{ marginTop: 22 }}>
+            Learn it here. <em className="fq-iri-text">Run it on Frequency.</em>
+          </h2>
+          <p style={{ color: 'var(--fq-text-body)', fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))', lineHeight: 1.55, maxWidth: '44ch', margin: '28px auto 0' }}>
+            Business is for teachers and hosts who sell classes, tickets and memberships. Lock in the Founding price through {BETA_UNTIL}, and the Founding Member badge is yours for good.
+          </p>
+          <div className="ctas">
+            <Link className="btn fq-iri-btn" href={SITE.pricing}>
+              See Founding Year pricing
+            </Link>
+          </div>
+          <p style={{ margin: '18px 0 0', fontSize: 'var(--fq-text-body-s)', color: 'var(--fq-text-muted)' }}>
+            <Link href={SITE.createSpace}>Or open your Space free</Link>
+          </p>
+        </div>
+      </section>
     </DirPage>
   )
 }

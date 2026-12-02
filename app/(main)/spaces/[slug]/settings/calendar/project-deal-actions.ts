@@ -17,6 +17,7 @@ import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { dealHref } from '@/lib/crm/deal-href'
 import { projectDeals, type ProjectDeal } from '@/lib/crm/project-deals'
 import { normalizeHoldUntil } from '@/lib/calendar/plans'
+import { categoryTarget, PROJECT_CATEGORIES } from '@/lib/calendar/plans-place'
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from '@/lib/calendar/project-status'
 
 // A PROJECT'S OWNER AND ITS DEAL (owner 2026-12-01: "roll everything into Projects. Deals are just a thing
@@ -72,7 +73,8 @@ export async function makeProjectADeal(slug: string, planId: string): Promise<Ac
   if (existing) return ok({ dealId: existing })
   const created = await createSpaceDeal(slug, { title: editor.plan.title })
   if (isError(created)) return fail(created.error)
-  const linked = await updateSpacePlan(editor.space.id, planId, { deal_id: created.data.id })
+  // A project that carries a deal is a Deal (its category, owner 2026-12-02), so the type follows the link.
+  const linked = await updateSpacePlan(editor.space.id, planId, { deal_id: created.data.id, target_kind: 'client' })
   if ('error' in linked) return fail('The deal was added, but it could not be linked to this project. Try again.')
   await recordPlanActivity({
     planId,
@@ -83,6 +85,34 @@ export async function makeProjectADeal(slug: string, planId: string): Promise<Ac
   })
   revalidatePath(`/spaces/${slug}/settings/plans`)
   return ok({ dealId: created.data.id })
+}
+
+/** Move a project to a category: To Do, Events or Deals (owner 2026-12-02: "I need to be able to categorize
+ *  each project"). The category is the project's stored type folded onto the chips (categoryTarget), so the
+ *  chips, the List's groups and the drawer all read the one column. A project leaving Deals steps off its
+ *  client stage onto Plan; one moving into Deals gets its deal where the Space runs a pipeline (best effort:
+ *  a Space with no pipeline still files it under Deals). */
+export async function setProjectCategory(slug: string, planId: string, rawCategory: unknown): Promise<ActionResult<{ targetKind: string }>> {
+  const editor = await resolveProjectEditor(slug, planId)
+  if (!editor) return fail(DENIED)
+  const category = typeof rawCategory === 'string' ? rawCategory : ''
+  const next = categoryTarget(category, editor.plan.targetKind)
+  if (!next) return fail('Pick To Do, Events or Deals.')
+  if (next === editor.plan.targetKind) return ok({ targetKind: next })
+  // A Deal's stored stage is a client stage (Setup, Launch...), which means nothing off a deal.
+  const leavingDeals = editor.plan.targetKind === 'client'
+  const moved = await updateSpacePlan(editor.space.id, planId, { target_kind: next, ...(leavingDeals ? { stage: 'plan' as const } : {}) })
+  if ('error' in moved) return fail('The category could not be changed. Try again.')
+  if (next === 'client' && !(await dealIdsByPlan(editor.space.id))[planId]) await makeProjectADeal(slug, planId).catch(() => null)
+  await recordPlanActivity({
+    planId,
+    actorProfileId: editor.profileId,
+    actorSpaceId: editor.space.id,
+    kind: 'field',
+    summary: `Moved this project to ${PROJECT_CATEGORIES.find((c) => c.key === category)?.label ?? category}.`,
+  })
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  return ok({ targetKind: next })
 }
 
 /** Hand the project to someone on the team, or to nobody. Only the people a to-do can go to are offered. */

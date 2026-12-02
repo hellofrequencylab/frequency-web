@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1554",
+  "title": "The CodeQL scan leaves test files out, so it stops making every PR wait about 13 minutes",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/codeql.yml",
+    "ref": "Project thread Speed up PR checks, 2026-12-02: Daniel asked to speed PRs up because there are too many checks"
+  },
+  "detail": "FOUND 2026-12-02. Measured on today's PR runs: lint about 1 min, checks about 2.5 min, the three test shards 4.5 to 5.5 min, and the required CodeQL `analyze` job a median of 780 s (max 829 s). Queue time was not the cause (median under 30 s per job). CodeQL finished 7 or more minutes after every other required check, so it set the time to green on every PR. It passed on all 125 PR runs that day: the job reports whether the scan ran, not whether it found something.\n\nFIX. Test files and fixtures (test/, *.test.*, *.spec.ts, *.cases.mjs) leave the scan through paths-ignore. They are 27% of the repo's JS/TS lines (392k of 1.45M) and never ship. Shipped code and scripts/ (which runs in CI with secrets) stay scanned with the same security-and-quality suite on PRs, main and the weekly schedule. RULED 2026-12-02 19:32Z (Daniel, card): CodeQL becomes advisory. It keeps scanning every PR, main and the weekly schedule and still shows findings, but `analyze` leaves ruleset 17640795's required checks, so merges stop waiting on it. The agent proxy refuses ruleset writes, so Daniel removes it in GitHub settings.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1554-codeql-skips-tests.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
