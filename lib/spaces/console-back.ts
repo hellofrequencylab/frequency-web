@@ -12,8 +12,8 @@ const TAB_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
   resonance: 'People & Messages',
   marketing: 'Marketing',
-  offerings: 'Offerings & Money',
-  programs: 'Content & Programs',
+  offerings: 'Money',
+  programs: 'Content',
   settings: 'Profile & Settings',
 }
 

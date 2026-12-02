@@ -6,7 +6,9 @@ import { hoursLabel, loadWorkload, WEEK_CAPACITY_MINUTES, workloadLine } from '@
 
 // THE WORKLOAD STRIP (Phase 5 of the Projects, Calendar and Team plan, owner 2026-12-01). One compact
 // row of the team: each person's open to-dos and the hours planned for them this week, with a warning
-// when someone carries more than a week holds. Shown on Today (Everyone) and on Projects. Loads itself,
+// when someone carries more than a week holds. It waits for a team (owner 2026-12-01, the simplify
+// audit): nothing shows until two people hold open to-dos, and only people who hold one get a card, so
+// one person's list is never dressed up as a workload. Shown on Today (Everyone). Loads itself,
 // so a page mounts it under <Suspense> and the rest of the page never waits on it.
 //
 // Server component. Styled by the console kit and semantic tokens only: Space themes never reach a
@@ -14,7 +16,7 @@ import { hoursLabel, loadWorkload, WEEK_CAPACITY_MINUTES, workloadLine } from '@
 
 export async function WorkloadStrip({ space }: { space: { id: string; timeZone?: string | null } }) {
   const model = await loadWorkload(space)
-  if (model.rows.length === 0 && model.unassigned === 0) return null
+  if (model.holders < 2) return null
   const capacity = hoursLabel(WEEK_CAPACITY_MINUTES)
 
   return (
@@ -36,7 +38,7 @@ export async function WorkloadStrip({ space }: { space: { id: string; timeZone?:
       }
     >
       <ul className="flex gap-3 overflow-x-auto pb-1" aria-label="Team workload this week" data-workload-strip>
-        {model.rows.map((row) => (
+        {model.rows.filter((row) => row.open > 0).map((row) => (
           <li
             key={row.id}
             data-workload-over={row.over ? 'true' : undefined}

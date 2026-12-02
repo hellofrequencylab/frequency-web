@@ -43,6 +43,8 @@ export interface WorkloadModel {
   unassigned: number
   /** People past what their week holds. */
   overCount: number
+  /** People who hold at least one open to-do. The strip waits for two: one person is not a team to balance. */
+  holders: number
 }
 
 /** "6h", "1h 30m", "45m", "0h". PURE. */
@@ -101,7 +103,7 @@ export function buildWorkload(input: {
   const list = [...rows.values()]
   for (const r of list) r.over = r.plannedMinutes > capacity
   list.sort((a, b) => b.plannedMinutes - a.plannedMinutes || b.open - a.open || a.name.localeCompare(b.name))
-  return { rows: list, unassigned, overCount: list.filter((r) => r.over).length }
+  return { rows: list, unassigned, overCount: list.filter((r) => r.over).length, holders: list.filter((r) => r.open > 0).length }
 }
 
 /** One plain line for a person: "3 to-dos · 6h this week · 1 overdue". PURE. */

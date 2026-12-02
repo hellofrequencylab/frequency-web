@@ -1,0 +1,19 @@
+{
+  "id": "JRN-035",
+  "title": "A Journey's owner picks how it can be remixed (open, outline only, or closed), so a paid Space can open its Journey to the community",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/modules/journey-settings-module.tsx",
+    "ref": "Owner 2026-12-01 (project thread Make Journeys open to remix): 'Paid space journeys are non re mixable unless they set it to be.' Decision card: 'Owner picks per Journey' (off, outline only, or everything)."
+  },
+  "detail": "ASKED 2026-12-01, after JRN-034 made paid Space Journeys closed to remix by default.\n\nBEFORE. A paid Space Journey's owner had no way to open it to remix, and no owner could choose outline only.\n\nFIX. Migration 20270346950000 adds journey_plans.remix_mode (null, off, outline, full). Null is the default for the Journey's kind (remixModeFor: free open, paid closed). getPlanRemixMode reads it on its own (readRemixSetting) so plan reads keep working before the column is applied. The Journey settings rail shows a Remixing select under Publishing with the current mode, saved by setJourneyRemixMode (owner check, refuses Core Courses). Core Courses and Frequency's own Journeys show no switch.\n\nOPEN ON THE OWNER. Whether a free Journey's creator may close remix (card still open; built on the recommended yes).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-035.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

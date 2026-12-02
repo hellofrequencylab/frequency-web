@@ -10694,6 +10694,7 @@ export type Database = {
           page_config: Json | null
           published_at: string | null
           quest_id: string | null
+          remix_mode: string | null
           ranked_eligible: boolean
           reviewed_at: string | null
           reviewed_by: string | null
@@ -10743,6 +10744,7 @@ export type Database = {
           page_config?: Json | null
           published_at?: string | null
           quest_id?: string | null
+          remix_mode?: string | null
           ranked_eligible?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -10792,6 +10794,7 @@ export type Database = {
           page_config?: Json | null
           published_at?: string | null
           quest_id?: string | null
+          remix_mode?: string | null
           ranked_eligible?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
