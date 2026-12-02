@@ -16,6 +16,7 @@
 
 import { atLeastSpaceRole, getSpaceMembership, type SpaceRole } from './membership'
 import { isJanitor, type WebRole } from '@/lib/core/roles'
+import { CREW_SPACE_NAMESPACE, crewSpaceToolsOn } from '@/lib/pricing/billed-crew'
 
 // ── Entitlements (pure: jsonb in, boolean out, default-deny) ─────────────────────────────
 //
@@ -36,6 +37,16 @@ import { isJanitor, type WebRole } from '@/lib/core/roles'
  *  object at this key wholesale (set-to-target); it is never a capability key itself, so the union
  *  read skips it. */
 export const BILLING_NAMESPACE = 'billing' as const
+
+/** The reserved TOP-LEVEL key the CREW SPACE TOOLS live under (LIVE-2901, R8). A Space whose owner pays
+ *  for Crew carries `{ crew: { crm: true, … } }`, written ONLY by syncCrewSpaceEntitlements
+ *  (lib/pricing/crew-space-sync.ts, service-role), which replaces the object wholesale. It sits beside
+ *  `billing` rather than inside it because setSpacePlan replaces `billing` on every plan write and would
+ *  wipe it. Read only while the CREW_SPACE_TOOLS switch is on; never a capability key itself. */
+export const CREW_NAMESPACE = CREW_SPACE_NAMESPACE
+
+/** The reserved container keys: never capability keys, never a function key. */
+export const RESERVED_ENTITLEMENT_NAMESPACES: ReadonlySet<string> = new Set([BILLING_NAMESPACE, CREW_NAMESPACE])
 
 /** A normalized entitlement map: capability key -> granted. */
 export type Entitlements = Record<string, boolean>
@@ -70,6 +81,16 @@ export function spaceBillingEntitlements(space: SpaceLike | null | undefined): E
   return normalizeBlob((raw as Record<string, unknown>)[BILLING_NAMESPACE])
 }
 
+/** Read the CREW namespace (`entitlements.crew`) as a clean `{ key: boolean }` map, default-deny. It
+ *  reads as EMPTY while the CREW_SPACE_TOOLS switch is off, so a flag-off Space is exactly today's
+ *  Space whatever the blob holds. PURE (reads the env switch at call time). */
+export function spaceCrewEntitlements(space: SpaceLike | null | undefined): Entitlements {
+  if (!crewSpaceToolsOn()) return {}
+  const raw = space?.entitlements
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return normalizeBlob((raw as Record<string, unknown>)[CREW_NAMESPACE])
+}
+
 /** Normalize the raw `spaces.entitlements` jsonb to a clean `{ key: boolean }` map — the UNION of the
  *  TOP-LEVEL manual grants and the BILLING-MANAGED namespace (`entitlements.billing`). DEFAULT-DENY is
  *  the whole contract: anything that isn't an object of booleans collapses to {} (or drops the bad
@@ -98,14 +119,17 @@ export function spaceEntitlements(space: SpaceLike | null | undefined): Entitlem
   // Top-level manual grants, minus the reserved billing object (it is a container, not a capability).
   const out: Entitlements = {}
   for (const [key, value] of Object.entries(top)) {
-    if (key === BILLING_NAMESPACE) continue
+    if (RESERVED_ENTITLEMENT_NAMESPACES.has(key)) continue
     out[key] = value === true
   }
-  // Union the billing-managed keys, EXCEPT where the operator wrote an explicit `false`.
-  for (const [key, granted] of Object.entries(spaceBillingEntitlements(space))) {
-    if (!granted) continue
-    if (top[key] === false) continue
-    out[key] = true
+  // Union the billing-managed keys and (switch on) the Crew Space tools, EXCEPT where the operator
+  // wrote an explicit `false`.
+  for (const source of [spaceBillingEntitlements(space), spaceCrewEntitlements(space)]) {
+    for (const [key, granted] of Object.entries(source)) {
+      if (!granted) continue
+      if (top[key] === false) continue
+      out[key] = true
+    }
   }
   return out
 }

@@ -99,6 +99,7 @@ import { partnerSplitFromInvoice, partnerSplitFromSession, partnerSplitAfterChar
 import { recordDomainPurchaseFromSession, abandonDomainPurchaseFromSession } from '@/lib/sites/domain-purchase'
 import { track } from '@/lib/analytics/track'
 import { purchaseConversionFromSession, trialStartFromSession } from '@/lib/analytics/purchase'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -206,6 +207,10 @@ export async function POST(req: Request) {
     // A stale event returns { applied:false } WITHOUT an error (correct state preserved) and
     // is acked normally; only a real DB error throws.
     if (error) throw new Error(`setTier(${profileId}) failed: ${error.message}`)
+    // Crew Space tools follow the owner's billed Crew (LIVE-2901): granted on active / past_due,
+    // cleared on cancel. It re-reads the profile, so a stale event changes nothing. A no-op while
+    // CREW_SPACE_TOOLS is off, and it never throws, so the tier write above always acks.
+    await syncCrewSpaceEntitlements(profileId)
   }
 
   // The payout-channel recorders, in the order they have always run. ONE list, consumed by both
@@ -367,7 +372,11 @@ export async function POST(req: Request) {
         // ahead of the member path for the same reason as a Space sub — the payer is buying seats,
         // not a personal membership. Seating is one atomic RPC and throws on failure, so a partial
         // seat is impossible and Stripe redelivers.
-        if ((await reconcileBundleSubscription(sub, event.created)).handled) break
+        if ((await reconcileBundleSubscription(sub, event.created)).handled) {
+          // The bundle owner pays for Crew (LIVE-2901): their Spaces follow it. No-op with the switch off.
+          await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
+          break
+        }
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           // Resolve the paid tier from the VALIDATED subscription metadata first (stamped at
@@ -436,7 +445,11 @@ export async function POST(req: Request) {
         // A deleted bundle subscription EMPTIES the bundle: every seat is restored to what it held
         // before the bundle seated it (never below), and the household link is cleared. `terminal`
         // because THIS EVENT is the cancellation; it must not depend on reading a status back.
-        if ((await reconcileBundleSubscription(sub, event.created, { terminal: true })).handled) break
+        if ((await reconcileBundleSubscription(sub, event.created, { terminal: true })).handled) {
+          // The bundle ended: the owner's Spaces drop the Crew tools unless they pay on their own (LIVE-2901).
+          await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
+          break
+        }
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           await setTier(profileId, 'free', null, 'canceled', event.created)

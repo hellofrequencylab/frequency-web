@@ -7,7 +7,8 @@ import { resolveStageManagerAccess } from '@/lib/crm/stages'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import { dealEmailSenderName, readDealEmailStart, recordDealEmailSent, spaceContactIdByEmail } from '@/lib/crm/deal-email'
 import { veraDealEmail } from '@/lib/ai/deal-email'
-import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
+import { DEAL_EMAIL_TEMPLATES, dealTemplateById, hasUnfilledTemplate, fillDealTemplate, outreachLinks, templateForDeal, type DealEmailTemplate } from '@/lib/crm/deal-email-templates'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
@@ -21,6 +22,16 @@ import { startSpaceConversationAction } from '../../crm/conversations-actions'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DENIED = 'You do not have access to this deal.'
 const NO_DEAL = 'This project has no deal yet.'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+
+/** The outreach templates are Frequency's own Creator Beta invites, so only the root Space starts from them. */
+async function fillFor(slug: string, me: string, t: DealEmailTemplate, name: string | null) {
+  const space = await getVisibleSpaceBySlug(slug, me)
+  if (!space || space.type !== 'root') return null
+  const senderName = await dealEmailSenderName(me)
+  const links = outreachLinks(APP_URL, CREATOR_CALL_PATH, t.id)
+  return { space, senderName, links, filled: fillDealTemplate(t, { name, senderName, callLink: links.callLink, startLink: links.startLink }) }
+}
 
 async function gate(slug: string, planId: string) {
   if (typeof slug !== 'string' || typeof planId !== 'string' || !UUID_RE.test(planId)) return null
@@ -32,29 +43,56 @@ async function gate(slug: string, planId: string) {
 }
 
 /** Who the drawer's composer addresses, before anything is written. */
-export async function loadDealEmail(slug: string, planId: string): Promise<ActionResult<{ email: string | null; name: string | null }>> {
+export async function loadDealEmail(
+  slug: string,
+  planId: string,
+): Promise<ActionResult<{ email: string | null; name: string | null; templates: { id: string; label: string }[]; suggested: string | null }>> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
   const start = await readDealEmailStart(g.spaceId, planId)
   if (!start) return fail(NO_DEAL)
-  return ok({ email: start.email, name: start.name })
+  const space = await getVisibleSpaceBySlug(slug, g.me)
+  const root = space?.type === 'root'
+  return ok({
+    email: start.email,
+    name: start.name,
+    templates: root ? DEAL_EMAIL_TEMPLATES.map((t) => ({ id: t.id, label: t.label })) : [],
+    suggested: root ? templateForDeal(start.facts.source, start.facts.stage).id : null,
+  })
+}
+
+/** One outreach template, filled with this deal's name, the sender and the tagged links (LIVE-2840). Words only. */
+export async function startDealEmailFromTemplate(slug: string, planId: string, templateId: string): Promise<ActionResult<{ subject: string; body: string }>> {
+  const g = await gate(slug, planId)
+  if (!g) return fail(DENIED)
+  const start = await readDealEmailStart(g.spaceId, planId)
+  if (!start) return fail(NO_DEAL)
+  const t = dealTemplateById(templateId)
+  if (!t) return fail('That template is gone. Pick another.')
+  const f = await fillFor(slug, g.me, t, start.name)
+  if (!f) return fail('Templates are only on Frequency\'s own deals.')
+  return ok(f.filled)
 }
 
 /** Vera's first note for this deal. The words land in the composer; a person edits and sends them. */
-export async function draftDealEmailWithVera(slug: string, planId: string): Promise<ActionResult<{ subject: string; body: string }>> {
+export async function draftDealEmailWithVera(slug: string, planId: string, templateId?: string | null): Promise<ActionResult<{ subject: string; body: string }>> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
   const start = await readDealEmailStart(g.spaceId, planId)
   if (!start) return fail(NO_DEAL)
   const space = await getVisibleSpaceBySlug(slug, g.me)
   if (!space) return fail(DENIED)
+  // On Frequency's own deals Vera starts from the outreach template for how we found them (LIVE-2840) and
+  // the tagged call link; another Space's deal has no template and asks for a time instead.
+  const t = dealTemplateById(templateId) ?? templateForDeal(start.facts.source, start.facts.stage)
+  const f = space.type === 'root' ? await fillFor(slug, g.me, t, start.name) : null
   const draft = await veraDealEmail(
     {
       ...start.facts,
-      senderName: await dealEmailSenderName(g.me),
+      senderName: f?.senderName ?? (await dealEmailSenderName(g.me)),
       spaceName: space.brandName ?? space.name,
-      // The 15-minute call link is Frequency's own (the root Space); another Space asks for a time instead.
-      callLink: space.type === 'root' ? CREATOR_CALL_URL : null,
+      callLink: f?.links.callLink ?? null,
+      template: f?.filled ?? null,
     },
     { profileId: g.me, spaceId: g.spaceId },
   )
@@ -74,6 +112,9 @@ export async function sendDealEmail(
   if (!start) return fail(NO_DEAL)
   const to = String(input?.email ?? '').trim().toLowerCase()
   const subject = String(input?.subject ?? '').trim()
+  if (hasUnfilledTemplate(subject) || hasUnfilledTemplate(String(input?.body ?? ''))) {
+    return fail('Swap the [Add one line about them] line for something true about them before sending.')
+  }
   const sent = await startSpaceConversationAction(slug, { email: to, subject, body: String(input?.body ?? '') })
   if (isError(sent)) return sent
   // The send found or made this Space's contact for the address; the deal links to it when it had none.
