@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2840",
+  "title": "A Deal's first email starts from a Creator Beta outreach template, for the composer and for Vera",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/deal-email-templates.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Plan creator outreach and signup funnel'): meaningful templated emails inviting event organizers, FlowWeb people and card leads into the collective and the December beta; beta named 'Creator Beta' (decision card 20:31Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at b85ce2ea: true. The Deal message box (LIVE-2752) had only 'Write with Vera', and Vera wrote every first note from scratch with one line per lead source.\n\nBuilt: five templates in one pure module (found-event organizer, local group organizer, creator found online via FlowWeb, someone we met, and a day-4 follow-up). Each has one ask (book 10 minutes, the tagged creator-call link) and a quiet start-free link to /create-a-space, both carrying utm_source=deal_email, utm_campaign=creator-beta-dec. The composer on Frequency's own deals shows 'Start from' with the template for how we found the person pre-picked (the follow-up once the deal is at Contacted), and Vera's prompt carries the filled template as the base to personalise. Each template keeps the line '[Add one line about them]'; Send is held, in the box and on the server, until it is replaced. Another Space's deals see no templates and behave as before. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2840.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on b85ce2ea (no templates, no Start from). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
