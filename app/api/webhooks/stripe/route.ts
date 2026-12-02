@@ -411,7 +411,7 @@ export async function POST(req: Request) {
             // Terminal: Stripe gave up (unpaid) or the subscription ended → revert to free.
             await setTier(profileId, 'free', null, 'canceled', event.created)
             // ...and the founding PAID TERMS the subscription was maintaining end with it (ADR-880).
-            // The Founder badge stays (LIVE-2721: recognition is permanent through cancel and rejoin).
+            // The Founder badge stays (LIVE-2740: recognition is permanent through cancel and rejoin).
             // Fail-quiet by contract, and narrow: only an ACTIVE founding row lapses.
             await lapseFoundingStatus({ profileId })
           }
@@ -440,7 +440,7 @@ export async function POST(req: Request) {
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           await setTier(profileId, 'free', null, 'canceled', event.created)
-          await lapseFoundingStatus({ profileId }) // ADR-880: the rate holds while the plan is kept; the badge stays (LIVE-2721)
+          await lapseFoundingStatus({ profileId }) // ADR-880: the rate holds while the plan is kept; the badge stays (LIVE-2740)
         }
         break
       }
@@ -479,7 +479,7 @@ export async function POST(req: Request) {
         await huntsAfterDonationRefund(charge)
         // LIVE-2667: a refunded split payment takes each partner's half back pro rata. Never throws.
         await partnerSplitAfterChargeChange(charge.payment_intent)
-        // LIVE-2721: a FULL refund of the purchase that earned Founder status takes the badge and the
+        // LIVE-2740: a FULL refund of the purchase that earned Founder status takes the badge and the
         // paid terms away (sticky). A partial refund, a renewal or any other sale changes nothing. Never throws.
         await revokeFoundingOnRefund(charge)
         break
@@ -502,7 +502,7 @@ export async function POST(req: Request) {
         await huntsAfterOrderDispute(event.data.object as Stripe.Dispute)
         // LIVE-2667: a WON dispute reinstates the money, and each partner's half goes back out.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
-        // LIVE-2721: a LOST chargeback on the purchase that earned Founder status revokes it. Never throws.
+        // LIVE-2740: a LOST chargeback on the purchase that earned Founder status revokes it. Never throws.
         await revokeFoundingOnChargeback(event.data.object as Stripe.Dispute)
         break
 

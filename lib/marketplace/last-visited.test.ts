@@ -109,4 +109,11 @@ describe('every surface has something that writes the cookie', () => {
     expect(door).toContain('parseCommerceSurface')
     expect(door).toContain('commerceSurfaceHref')
   })
+
+  it('the /marketplace door never opens Events (LIVE-2731)', () => {
+    // One Events-tab visit stamped "events", and the Marketplace link then opened Events for good.
+    const door = R('app/(main)/marketplace/page.tsx')
+    expect(door).toMatch(/const held = surface !== 'market'/)
+    expect(door).toMatch(/held \? 'market'/)
+  })
 })

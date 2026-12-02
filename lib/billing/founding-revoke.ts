@@ -1,6 +1,6 @@
 import 'server-only'
 
-// REVOKE FOUNDER STATUS ON A FULL REFUND OR A LOST CHARGEBACK (LIVE-2721).
+// REVOKE FOUNDER STATUS ON A FULL REFUND OR A LOST CHARGEBACK (LIVE-2740).
 //
 // The owner's rule: Founding recognition is permanent, and only a full refund or a chargeback of the
 // purchase that earned it takes it away. Before this, nothing in the refund or dispute paths touched

@@ -9,7 +9,12 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: (t: string) =>
       t === 'profiles'
         ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'p1', display_name: 'Daniel', handle: 'danieltyack' } }) }) }) }
-        : { upsert: (...a: unknown[]) => upsert(...a) },
+        : {
+            // LIVE-2727: no upsert (the partial owner index cannot back ON CONFLICT); read, then insert.
+            select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+            insert: (...a: unknown[]) => upsert(...a),
+            update: () => ({ eq: async () => ({ error: null }) }),
+          },
   }),
 }))
 

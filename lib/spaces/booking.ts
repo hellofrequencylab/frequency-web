@@ -1566,6 +1566,16 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
 export async function getSpaceBookingTimezone(spaceId: string): Promise<string> {
   const profileId = await getMyProfileId()
   if (!profileId) return 'UTC'
+  return readBookingTimezone(spaceId)
+}
+
+/** The same timezone with NO caller check, for the background calendar sync (SCAN-1473), which has no
+ *  session and proved the Space's owner or admin itself (lib/cron/calendar-sync.ts). */
+export async function getSpaceBookingTimezoneForSync(spaceId: string): Promise<string> {
+  return readBookingTimezone(spaceId)
+}
+
+async function readBookingTimezone(spaceId: string): Promise<string> {
   try {
     // P2: the schedule owns the timezone when configured; else fall back to the first window's tz.
     const [schedule, windows] = await Promise.all([readSchedule(spaceId), readWindows(spaceId)])
@@ -3277,7 +3287,16 @@ export async function listSpaceBookings(spaceId: string): Promise<SpaceBooking[]
   if (!space) return []
   const caps = await getSpaceCapabilities(space, caller?.id ?? null)
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
+  return readSpaceBookingRows(spaceId)
+}
 
+/** The same bookings with NO caller check, for the background calendar sync (SCAN-1473), which has no
+ *  session and proved the Space's owner or admin itself (lib/cron/calendar-sync.ts). Read-only. */
+export async function listSpaceBookingsForSync(spaceId: string): Promise<SpaceBooking[]> {
+  return readSpaceBookingRows(spaceId)
+}
+
+async function readSpaceBookingRows(spaceId: string): Promise<SpaceBooking[]> {
   try {
     const nowMs = Date.now()
     const nowISO = new Date(nowMs).toISOString()

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { BadgeCheck, Clock, ShieldCheck, Zap, Ban } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -122,11 +123,13 @@ export default async function AdminPersonasPage() {
 
   return (
     <AdminTemplate
-      title="Partner verification"
+      title="Verification"
       icon={BadgeCheck}
-      eyebrow="People"
+      eyebrow="Platform"
       description="Vet partner program claims. Verify to turn a program’s tools on; suspend to revoke. Practitioner and Organization run the money paths, so they go Active only once the member has a payout account."
     >
+      <AdminFamilyTabs page="/admin/personas" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Pending review" value={stats.pending} icon={Clock} />
         <StatCard label="Verified" value={stats.verified} icon={ShieldCheck} />

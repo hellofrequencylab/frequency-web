@@ -1,4 +1,4 @@
-// LIVE-2721: Founding recognition is permanent through renewal, cancel, lapse and rejoin, and only a full
+// LIVE-2740: Founding recognition is permanent through renewal, cancel, lapse and rejoin, and only a full
 // refund or a lost chargeback of the earning purchase takes it away. The paid terms (locked rate, locked
 // take rate, the Founding Year fee perk) still end on a lapse. The cutoff is the beta END DATE, not the
 // operator's beta_grace feature window. Fails on the tree before the fix: the grant read beta_grace, a lapse
@@ -37,4 +37,4 @@ if (bad.length) {
   console.error(bad.map((b) => `✗ ${b}`).join('\n'))
   process.exit(1)
 }
-console.log('✓ LIVE-2721: Founder badge is permanent until a full refund or lost chargeback; paid terms still end on lapse')
+console.log('✓ LIVE-2740: Founder badge is permanent until a full refund or lost chargeback; paid terms still end on lapse')

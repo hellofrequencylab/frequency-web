@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1551",
+  "title": "The admin training page's read-only note is 4.46:1 on its tinted panel, just under text contrast",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(main)/admin/content/training/page.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit, signed-in pass). /admin/content/training shows \"Editing needs community staff write access. You can read every path here.\" in text-meta text-subtle inside the tinted how-to panel: #6e6862 on #e1e9eb measures 4.46:1 at 13px (axe color-contrast, serious). Use text-muted, which the panel's other copy already reads at.\n\nPROBE. Passes when that note no longer uses text-subtle.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1551-training-note-contrast.mjs"
+  },
+  "wave": "W7"
+}

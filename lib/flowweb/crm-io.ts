@@ -144,5 +144,12 @@ export async function syncFlowwebLead(item: CrmItem, o: { rootId: string; ownerI
   if (move && !(await updateConversationFields(thread.id, { status: move })))
     throw new Error('could not update the conversation status')
 
+  // A reply makes the lead a deal on Frequency's pipeline; a no closes it (LIVE-2723). Best-effort.
+  if (item.repliedAt || item.declinedAt) {
+    await import('@/lib/crm/creator-deal')
+      .then((m) => m.onFlowwebLead({ contactId: contact.id, email: item.email, name: item.name, replied: !!item.repliedAt, declined: !!item.declinedAt }))
+      .catch(() => {})
+  }
+
   return { status: 'synced', contactId: contact.id, conversationId: thread.id, leadStatus: move ?? (thread.status as LeadStatus), signedUp, added }
 }

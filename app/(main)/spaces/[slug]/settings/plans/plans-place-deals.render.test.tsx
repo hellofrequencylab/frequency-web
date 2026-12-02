@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { buildBoard } from '@/lib/calendar/planner/board'
+import { statusBoard } from '@/lib/calendar/project-status-board'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import type { ProjectDeal } from '@/lib/crm/project-deals'
 
@@ -70,7 +71,7 @@ function draw(withDeals: typeof deals | null = deals) {
     root.render(
       <PlansPlace
         slug="meld"
-        columns={buildBoard(data, '2026-11-29', 's')}
+        columns={statusBoard(buildBoard(data, '2026-11-29', 's'), [], '2026-11-29')}
         kindById={{ retreat: 'event' }}
         plans={[]}
         pencilByPlan={{}}
@@ -85,9 +86,9 @@ const chips = () => Array.from(host.querySelectorAll('[aria-label="Type of proje
 describe('deals on the Projects page', () => {
   it('has no Deals tab of its own: Deals is one of the project kinds', () => {
     draw()
-    expect(chips()).toEqual(['All', 'Events', 'Deals', 'Other'])
+    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
     draw(null)
-    expect(chips()).toEqual(['All', 'Events', 'Deals', 'Other'])
+    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
   })
 
   // Owner 2026-12-01, "One board for everything": no second Deals board; a deal with no project leads the
@@ -96,7 +97,7 @@ describe('deals on the Projects page', () => {
     nav.search = 'view=board'
     draw()
     expect(host.querySelector('[aria-label="Deals by stage"]')).toBeNull()
-    const board = host.querySelector('[aria-label="Projects by stage"]')!
+    const board = host.querySelector('[aria-label="Projects by status"]')!
     const loose = board.querySelector('section[aria-label^="Not started"]')!
     expect(loose.textContent).toContain('Wellness retreat booking')
     expect(loose.textContent).toContain('Talking')

@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { ShowingUpBand } from '@/components/admin/showing-up-band'
@@ -15,11 +16,13 @@ export const dynamic = 'force-dynamic'
 export default async function AnalyticsPage() {
   return (
     <AdminTemplate
-      eyebrow="Marketing"
-      title="Analytics"
+      eyebrow="Vera AI"
+      title="Insights"
       description="Read-models off the one event backbone + the email log."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketing/analytics" />
+
       <Suspense fallback={null}>
         <ShowingUpBand />
       </Suspense>

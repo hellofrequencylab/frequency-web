@@ -14,6 +14,7 @@
 // anonymity floor renders without a precise head count.
 
 import { Telescope, Sparkles, Globe2, MapPin, Users } from 'lucide-react'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -36,12 +37,14 @@ export default async function KeystoneDensityPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Keystone"
-      title="Density by city"
+      eyebrow="Vera AI"
+      title="Insights"
       icon={Telescope}
       width="wide"
       description="The cold-start read. Each row is a city-sized fuzzed bucket: where the community has a real pulse, and where a corner is still cold enough to want a founder seeded. Coarse counts only, never an address."
     >
+      <AdminFamilyTabs page="/admin/keystone/density" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard label="Cities with activity" value={summary.cities} icon={Globe2} />
         <StatCard label="Live" value={summary.liveCities} icon={Sparkles} detail="self-sustaining" />

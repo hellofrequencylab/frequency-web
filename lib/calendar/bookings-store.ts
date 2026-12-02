@@ -1,5 +1,5 @@
 import 'server-only'
-import { getSpaceBookingTimezone, listSpaceBookings } from '@/lib/spaces/booking'
+import { getSpaceBookingTimezone, getSpaceBookingTimezoneForSync, listSpaceBookings, listSpaceBookingsForSync } from '@/lib/spaces/booking'
 import { bookingsInWindow, type CalendarBooking } from './bookings'
 import type { CalendarEvent } from './item'
 
@@ -10,8 +10,20 @@ import type { CalendarEvent } from './item'
 
 /** The Space's sessions as the reader hands them over, in the shape the calendar and the sync both take. */
 export async function listCalendarBookings(spaceId: string): Promise<{ bookings: CalendarBooking[]; timeZone: string }> {
+  return readCalendarBookings(() => Promise.all([listSpaceBookings(spaceId), getSpaceBookingTimezone(spaceId)]))
+}
+
+/** The same sessions with NO caller check, for the background calendar sync only (SCAN-1473): it has no
+ *  session and proves the Space's owner or admin itself before it runs (lib/cron/calendar-sync.ts). */
+export async function listCalendarBookingsForSync(spaceId: string): Promise<{ bookings: CalendarBooking[]; timeZone: string }> {
+  return readCalendarBookings(() => Promise.all([listSpaceBookingsForSync(spaceId), getSpaceBookingTimezoneForSync(spaceId)]))
+}
+
+async function readCalendarBookings(
+  read: () => Promise<[Awaited<ReturnType<typeof listSpaceBookings>>, string]>,
+): Promise<{ bookings: CalendarBooking[]; timeZone: string }> {
   try {
-    const [rows, timeZone] = await Promise.all([listSpaceBookings(spaceId), getSpaceBookingTimezone(spaceId)])
+    const [rows, timeZone] = await read()
     return {
       timeZone,
       bookings: rows.map((r) => ({

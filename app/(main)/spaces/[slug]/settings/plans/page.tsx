@@ -16,6 +16,9 @@ import { getDeals, getSpaceTasks, getStages } from '@/lib/crm/pipeline'
 import { dealHref } from '@/lib/crm/deal-href'
 import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
+import { statusBoard } from '@/lib/calendar/project-status-board'
+import { loadDealsPace } from '@/lib/crm/deals-pace'
+import { dealsPaceLine } from '@/lib/crm/deals-pace-core'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
@@ -69,7 +72,9 @@ export default async function SpacePlansPage({
   const ownPlans = loaded ? [...loaded.plans, ...loaded.cancelledPlans] : []
   const ownIds = new Set(ownPlans.map((p) => p.id))
   const ownData = loaded ? { ...loaded.suite.data, plans: loaded.suite.data.plans.filter((p) => ownIds.has(p.id)) } : null
-  const columns = loaded && ownData ? buildBoard(ownData, loaded.suite.todayKey, space.id) : []
+  // THE BOARD BY STATUS (owner 2026-12-01 23:01Z: Active, Deferred, Done): the one board model's cards,
+  // regrouped by each project's status (lib/calendar/project-status-board.ts).
+  const columns = loaded && ownData ? statusBoard(buildBoard(ownData, loaded.suite.todayKey, space.id), ownPlans, loaded.suite.todayKey) : []
   const kindById = Object.fromEntries(ownPlans.map((p) => [p.id, p.targetKind]))
   // Each Pencil's candidate dates (Option A, B...), so the drawer can keep one (SCAN-1404).
   const heldByPlan: Record<string, PlanHeldDate[]> = {}
@@ -101,6 +106,10 @@ export default async function SpacePlansPage({
     }
   }
 
+  // THE DEALS PACE (LIVE-2722): on Frequency's own Projects, one line counts this week's creator calls
+  // and the Founding Year money against the December goal. Other Spaces never see it.
+  const pace = deals && space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null
+
   return (
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'programs')}
@@ -109,7 +118,7 @@ export default async function SpacePlansPage({
       description="Everything your team is working on, who owns it and when it is due."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks}>Start a project</StartPlanButton> : undefined}
+      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks} team={loaded.suite.team} viewerId={viewerProfileId}>Start a project</StartPlanButton> : undefined}
     >
       {featureLocked ? (
         <FeatureLockedNotice
@@ -128,6 +137,7 @@ export default async function SpacePlansPage({
         />
       ) : (
         <>
+        {pace && <p className="mb-3 text-meta text-muted">{pace}</p>}
         <PlansPlace
           slug={space.slug}
           columns={columns}

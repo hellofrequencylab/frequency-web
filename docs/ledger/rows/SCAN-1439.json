@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1439",
+  "title": "Every project has an owner; Start a project asks for an owner and a due day, and undated projects lead the List under Needs a date",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/project-deal-actions.ts",
+    "ref": "Projects simplify audit (owner 2026-12-01 card: \"Owner required, date nudged\"), change 5."
+  },
+  "detail": "FOUND 2026-12-01: 3 of 14 live projects in production had no owner and none had a start or due day. A new project already takes its creator as owner, but the owner could be set back to nobody from the card panel (\"Nobody\") and the drawer (\"Unassigned\"), and Start a project asked for neither an owner nor a date. Fix: setProjectOwner refuses to clear the owner; the empty choice shows only on a project that still has none; Start a project has Owner (you by default) and Due; the List leads with a Needs a date group holding every live project with no due day and no date of its own (Done, Deferred and called-off projects are left out). Nothing is moved to Deferred automatically. The three live projects with no owner are a separate data fix. No schema change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-simplify-2026-12-01.mjs SCAN-1439",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

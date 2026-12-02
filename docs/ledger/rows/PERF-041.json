@@ -1,0 +1,20 @@
+{
+  "id": "PERF-041",
+  "title": "Ask for the Space page cover from the HTML instead of finding it late through a CSS background",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "components/frequency/members/space/space-chrome.tsx",
+    "ref": "public page speed re-measure 2026-12-02 (meta-scan handoff, #4303 Lighthouse receipt)"
+  },
+  "detail": "Re-measure 2026-12-02 against production (f14abe6). Signed in, desktop Chrome, /spaces/danieltyack: LCP 2,656 ms on SECTION.fqs-hero, a CSS background holding the raw storage upload (1600px JPEG, 295KB). Its download started at 2,210 ms, after first paint at 1,976 ms, because a background is only found once the stylesheets apply. Both FqSpaceChrome sizes (Header cover band and Hero card) drew the original. Through /_next/image the same photo is 34KB at 828px, 50KB at 1080px and 93KB at 1920px (AVIF). Fix: optimizedCover() in shared/photo-bg.ts rewrites the storage hosts next.config admits; the chrome sets --fqs-cover (1920) and --fqs-cover-sm (1080) inline, space-page.css picks the phone rendition under 860px, and two preload links (media per breakpoint, fetchPriority high) start the same rendition from the HTML, so one copy downloads. Every Space page, signed in and out, and the claim page use this chrome. CORRECTION 2026-12-02 (same day): the first cut (#5825) also sent the upload through /_next/image, which breaks the owner ruling of 2026-11-19 (PERF-012: shrink photos at upload, never the paid optimizer). Reverted in the follow-up: an upload is the stored file again, only the local placeholder still goes through the optimizer (as LIVE-2000 does for brand stills), and the preload links stay. Making stored covers lighter is the PERF-012 re-encode of existing photos, an owner ask.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-041.mjs",
+    "note": "Fails on main before #5825: the cover style paints url(coverImage), no preload. Passes when both sizes take their URL from optimizedPhoto (uploads untouched), preload it per breakpoint, and photo-bg.ts names no storage host."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

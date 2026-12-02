@@ -29,7 +29,7 @@ import { grantFoundingStatus, type FoundingKind } from '@/lib/founding/status'
 import { isError } from '@/lib/action-result'
 import { FOUNDING_CUTOFF_MS } from '@/lib/founding/lifecycle'
 
-// THE CUTOFF IS THE BETA END DATE (LIVE-2721), not the operator's `pricing_settings.beta_grace`. The
+// THE CUTOFF IS THE BETA END DATE (LIVE-2740), not the operator's `pricing_settings.beta_grace`. The
 // grace row is a FEATURE window an operator moves to open or close gates; reading the founding cutoff
 // from it meant a gate tweak (or a cleared row) silently moved, or closed, who becomes a Founder.
 // FOUNDING_CUTOFF_MS is derived from BETA_ENDS_ON (January 31, 2027), midnight Pacific at its end,

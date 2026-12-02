@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1504",
+  "title": "A project opens as one page shaped by its type: no tabs, event blocks on events, the deal on deals, History and the rest folded",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx",
+    "ref": "Projects simplify audit (owner 2026-12-01), changes 6 and 7."
+  },
+  "detail": "FOUND 2026-12-01: the project drawer split one project across four tabs (Overview, To-dos, Talk, History) and showed every block on every type, so a maintenance project carried Stage, Readiness, Find a time and a calendar link that mean nothing off an event. Fix: one page read top to bottom (owner, days and status, people, to-dos, details, comments); Stage, Readiness, Pencil dates, Find a time and the calendar link show only on a project that becomes a Production (event, program, journey); a deal leads with its Deal block; Run it again, Ask Vera, Share and Make this a deal wait under More; History is a fold at the bottom. The SCAN-1342 probe line that required tabs now requires the folds. No schema change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-simplify-2026-12-01.mjs SCAN-1504",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

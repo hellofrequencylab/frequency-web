@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2724",
+  "title": "The morning Today digest goes out once a day even with the lifecycle cap off",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/work/today-digest.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs); flagged by the Calendar and Today thread in SCAN-1503 (#5816)"
+  },
+  "detail": "FOUND 2026-12-02. sendOne's one-a-day promise rested on reserveLifecycleSend, which writes nothing while LIFECYCLE_CAP_ENABLED is off. A second fire of /api/cron/today-digest on the same UTC day (a retry or a manual run) would send every recipient the email and the push again.\n\nFIX. The digest email now carries the day key (today_digest:<profile>:<date>) into the queue as its dedupe_key, so the notifications_dedupe_key_uidx unique index holds it to one a day whether or not the cap is on. The email goes first, and when the queue says it already holds the key the send stops before the push. enqueueEmail now returns enqueue's { enqueued } answer (callers that ignore it are unchanged). People with no email address still get a push only, which can repeat on a second fire; a repeat push with the same tag replaces the first on the device.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2724-digest-once-a-day.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

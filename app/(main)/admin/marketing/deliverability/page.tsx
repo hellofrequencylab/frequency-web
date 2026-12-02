@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
@@ -16,11 +17,13 @@ export default async function DeliverabilityPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Marketing"
-      title="Deliverability"
+      eyebrow="Vera AI"
+      title="Insights"
       description="The outbox health: the live send backlog and the dead-letter queue. Every email and push is queued, retried with backoff, and parked here if it exhausts its attempts. Requeue a dead-letter once the cause is fixed."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketing/deliverability" />
+
       <PageModules route="/admin/marketing/deliverability" />
     </AdminTemplate>
   )

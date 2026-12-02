@@ -15,6 +15,11 @@ import { WILDHEART_CSS } from '@/components/sites/wildheart-css'
 import { readSiteFooter, siteFooterFor } from '@/lib/sites/site-footer'
 import { buildEvents, buildItems, buildPageDocs, buildPreferences, ptIso, CIRCLE, CIRCLES_MORE, FOUNDATION, PAGES, SLUG, TAGLINE, YEAR } from '../scripts/seed-wildheart.mts'
 import { expandSiteSeries, type SiteEventRow } from '@/lib/sites/site-events'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 // The handoff draws the site as its admin sees it (the Vision and Calendar chip). Since SCAN-970 the admin
 // links are a client island that shows only once the site's check confirms an admin, so this render stands

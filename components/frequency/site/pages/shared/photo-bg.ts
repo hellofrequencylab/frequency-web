@@ -22,3 +22,4 @@ export function photoBg(src: string): CSSProperties {
     '--fq-bg-sm': `url('${optimizedPhoto(src, 1080)}')`,
   } as CSSProperties
 }
+

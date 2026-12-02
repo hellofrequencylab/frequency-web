@@ -13,6 +13,7 @@ import { normalizeCardToken, sha256Hex } from '@/lib/devices/credentials'
 import { scannerDevicesEnabled } from '@/lib/devices/store'
 import { loyaltyOwnerGate } from '@/lib/loyalty/store'
 import { cardEdition, faceRow, readFace, type CardFace, type CardOwner } from './face'
+import { saveFaceRow } from './save-face-row'
 
 /** On with the counter scanners: a member card is a member_cards row either way. */
 export function memberCardsEnabled(): boolean {
@@ -68,8 +69,7 @@ export async function writeMyFace(face: CardFace): Promise<CardFace | null> {
   if (!profileId) return null
   try {
     const row = { ...faceRow({ ...face, cardholderPerk: null }), profile_id: profileId, updated_at: new Date().toISOString() }
-    const { error } = await db().from('card_faces').upsert(row, { onConflict: 'profile_id' })
-    if (error) return null
+    if (!(await saveFaceRow(() => db().from('card_faces'), 'profile_id', profileId, row))) return null
     return readMemberFace(profileId)
   } catch {
     return null
@@ -81,8 +81,7 @@ export async function writeSpaceFace(spaceId: string, face: CardFace): Promise<C
   if (!(await loyaltyOwnerGate(spaceId))) return null
   try {
     const row = { ...faceRow(face), space_id: spaceId, updated_at: new Date().toISOString() }
-    const { error } = await db().from('card_faces').upsert(row, { onConflict: 'space_id' })
-    if (error) return null
+    if (!(await saveFaceRow(() => db().from('card_faces'), 'space_id', spaceId, row))) return null
     return readSpaceFace(spaceId)
   } catch {
     return null

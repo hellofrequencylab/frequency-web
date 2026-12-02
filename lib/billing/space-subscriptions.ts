@@ -224,7 +224,7 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
   // THE OTHER HALF OF THE LIFECYCLE (ADR-880). "The rate holds as long as the subscription is
   // maintained" only means something if stopping ends it. A subscription reconciling to canceled (or
   // Stripe-terminal `unpaid`) lapses the Space's founding PAID TERMS. The Founding Business badge stays
-  // (LIVE-2721): only a full refund or a lost chargeback removes it (lib/billing/founding-revoke.ts).
+  // (LIVE-2740): only a full refund or a lost chargeback removes it (lib/billing/founding-revoke.ts).
   //
   // GUARDED on the Space actually being ON this subscription: a founding row recorded by hand for a
   // cash-paying Space has NO Stripe subscription behind it, and must never be lapsed by an unrelated

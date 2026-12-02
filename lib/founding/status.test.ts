@@ -117,13 +117,13 @@ describe('lapseFoundingStatus', () => {
     expect(res).toEqual({ data: { lapsed: true } })
     const patch = updates.find((u) => u.table === 'founding_members')?.patch as Record<string, unknown>
     expect(patch.status).toBe('lapsed')
-    // LIVE-2721: the paid terms end, the badge is KEPT.
+    // LIVE-2740: the paid terms end, the badge is KEPT.
     expect((patch.meta as { recognition?: { kept_on_lapse_at?: string } }).recognition?.kept_on_lapse_at).toBeTruthy()
     // A Space founder is not a member founder: no profiles write.
     expect(updates.some((u) => u.table === 'profiles')).toBe(false)
   })
 
-  it('a member founder KEEPS profiles.is_founding_member through a lapse (LIVE-2721: the badge is permanent)', async () => {
+  it('a member founder KEEPS profiles.is_founding_member through a lapse (LIVE-2740: the badge is permanent)', async () => {
     maybeSingle.mockResolvedValueOnce({
       data: { id: 'f-10', profile_id: 'p-9', kind: 'member', status: 'active', reserved_at: 'x' },
       error: null,
@@ -179,7 +179,7 @@ describe('lapseFoundingStatus', () => {
   })
 })
 
-// ── REVOKE: a full refund or a lost chargeback (LIVE-2721) ───────────────────────────────────────
+// ── REVOKE: a full refund or a lost chargeback (LIVE-2740) ───────────────────────────────────────
 
 describe('revokeFoundingRecognition', () => {
   it('revokes an ACTIVE Space founder: status lapsed, meta.recognition.revoked_at, the reason and ref', async () => {

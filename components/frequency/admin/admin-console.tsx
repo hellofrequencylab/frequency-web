@@ -69,6 +69,20 @@ export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
   return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [`/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
 }
 
+/** The whole rail, top to bottom: Today, then Overview (the /admin exec read), then Calendar and Projects,
+ *  then the other worlds (owner 2026-12-02: "Move Overview under today and before calendar"). A place drawn at
+ *  the top is not listed again inside its world. Without an Overview row (a viewer it is hidden from) the
+ *  places keep their own order. PURE. */
+export function adminRail(places: readonly AdminNavItem[], worlds: readonly AdminNavItem[]): AdminNavItem[] {
+  const placed = new Set(places.map((p) => p.href))
+  const rows = worlds.map((row) => ({ ...row, children: row.children?.filter((c) => !placed.has(c.href)) }))
+  const overview = rows.find((row) => row.href === '/admin')
+  const rest = rows.filter((row) => row !== overview)
+  const [first, ...after] = places
+  if (!overview || !first || first.key !== 'today') return [...places, ...rows]
+  return [first, overview, ...after, ...rest]
+}
+
 /** Project the admin_header categories onto sidebar rows. PURE over its inputs. */
 export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer, reports: number): AdminNavItem[] {
   const out: AdminNavItem[] = []
@@ -118,12 +132,7 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
     getUnreadCount().catch(() => 0),
   ])
   const places = isStaff(webRole) ? platformPlaces(rootSlug) : []
-  // A place drawn at the top is not listed again inside its world.
-  const placed = new Set(places.map((p) => p.href))
-  const items = [
-    ...places,
-    ...adminNavItems(menu.categories, viewer, reports).map((row) => ({ ...row, children: row.children?.filter((c) => !placed.has(c.href)) })),
-  ]
+  const items = adminRail(places, adminNavItems(menu.categories, viewer, reports))
   const name = me?.display_name ?? 'You'
   return (
     <AdminShell

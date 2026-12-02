@@ -551,10 +551,9 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles' }, { leaf: 'circle-templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
-      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }] },
+      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
-      { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }, { leaf: 'support' }] },
+      { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }] },
     ],
   },
   {
@@ -568,9 +567,8 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/growth', label: 'Growth', min: 'host', staffDomain: 'marketing',
     groups: [
-      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
+      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }] },
       { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
-      { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }, { leaf: 'marketing-control-panel' }, { leaf: 'marketing-automations' }, { leaf: 'marketing-nurture' }] },
     ],
   },
   {
@@ -581,15 +579,15 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
       // ("People & Messages" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
       // Order (owner directive): the landing | Marketing | Conversations | Tasks | Contacts | Intelligence |
       // Pipeline, then the two audience tools.
-      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing' }, { leaf: 'crm-conversations' }, { leaf: 'crm-contacts' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
+      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'crm-conversations', family: 'Conversations', tab: 'Inbox' }, { leaf: 'support', tabOf: 'crm-conversations', tab: 'Support tickets' }, { leaf: 'crm-contacts', family: 'People', tab: 'Contacts' }, { leaf: 'members', tabOf: 'crm-contacts', tab: 'Members' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
       { heading: 'Audiences', leaves: [{ leaf: 'segments' }, { leaf: 'crm-leads' }] },
     ],
   },
   {
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
-      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-studio' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights' }, { leaf: 'marketing-market-read' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Deliverability' }, { leaf: 'keystone-density', tabOf: 'insights', tab: 'Density' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {
@@ -597,7 +595,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
-      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'nonprofit-verifications' }] },
+      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
       // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
       // platform switch and configuration page in ONE group. They sat in four sections (Community,

@@ -26,13 +26,13 @@ const PROBES = {
     if (!/<WorkloadStrip /.test(code('app/(main)/spaces/[slug]/settings/today/page.tsx'))) f.push('Today lost the team workload')
     return f
   },
-  // Four type chips (All, Events, Deals, Other) and a search box, in place of seven chips.
+  // Four type chips (All, To Do, Events, Deals; owner 2026-12-02 renamed Other to To Do and put it second) and a search box, in place of seven chips.
   'SCAN-1437': () => {
     const f = []
     const model = code('lib/calendar/plans-place.ts')
     const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
-    if (labels.join(', ') !== 'All, Events, Deals, Other') f.push(`the chips read ${labels.join(', ')}, not All, Events, Deals, Other`)
-    if (!/RETIRED_CHIPS\.includes/.test(model)) f.push('a link to a retired chip no longer lands under Other')
+    if (labels.join(', ') !== 'All, To Do, Events, Deals') f.push(`the chips read ${labels.join(', ')}, not All, To Do, Events, Deals`)
+    if (!/RETIRED_CHIPS\.includes/.test(model)) f.push('a link to a retired chip no longer lands under To Do')
     const place = code(PLACE)
     if (!/type="search"/.test(place) || !/matchesProjectSearch\(c\.title, search\)/.test(place)) f.push('Projects has no search box that narrows the list by title')
     return f
@@ -50,6 +50,32 @@ const PROBES = {
     if (!/data-start-templates/.test(place) || !/<PlanTemplates/.test(place)) f.push('Start a project does not carry the Templates')
     if (!/<StartPlanButton slug=\{space\.slug\} playbooks=\{loaded\.playbooks\}/.test(code(PAGE))) f.push('the Start a project button is not handed the Templates')
     if (!/calendarProjectSpans/.test(code('components/calendar-suite/suite-month.tsx'))) f.push('the Calendar no longer draws dated projects')
+    return f
+  },
+  // Every project has an owner, Start a project asks for one and a due day, and undated live projects
+  // lead the List under Needs a date.
+  'SCAN-1439': () => {
+    const f = []
+    const actions = code('app/(main)/spaces/[slug]/settings/calendar/project-deal-actions.ts')
+    if (!/rawProfileId === null \|\| rawProfileId === ''\) return fail\(/.test(actions)) f.push('a project can still be left with no owner')
+    const place = code(PLACE)
+    if (/label: 'Nobody'/.test(place)) f.push('the card panel still offers Nobody as an owner')
+    if (/label: 'Unassigned'/.test(code('app/(main)/spaces/[slug]/settings/calendar/plan-owner-field.tsx'))) f.push('the drawer still offers Unassigned as an owner')
+    if (!/-owner`\} value=\{owner\}/.test(place) || !/type="date" value=\{dueOn\}/.test(place)) f.push('Start a project does not ask for an owner and a due day')
+    if (!/export function needsADate\(/.test(code('lib/calendar/plans-place.ts')) || !/data-needs-a-date/.test(place)) f.push('undated projects do not lead the List under Needs a date')
+    if (!/team=\{loaded\.suite\.team\} viewerId=\{viewerProfileId\}/.test(code(PAGE))) f.push('the Start a project button does not know the team')
+    return f
+  },
+  // The project drawer is one page shaped by the type: no tabs, event blocks on events, the deal on deals.
+  'SCAN-1504': () => {
+    const f = []
+    const d = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (/data-plan-tab=|PLAN_TABS|SegmentedControl/.test(d)) f.push('the project drawer still splits a project across tabs')
+    if (!/export function projectShape\(/.test(code('lib/calendar/plans-place.ts')) || !/const shape = projectShape\(/.test(d)) f.push('the drawer does not shape itself by the project type')
+    if (!/shape === 'event' && \(<>\s*\n[\s\S]{0,400}<FindATimePanel/.test(d)) f.push('Find a time shows on projects that are not events')
+    if (!/shape === 'event' && \(plan\.stage === 'pencil'/.test(d)) f.push('Pencil dates show on projects that are not events')
+    if (!/shape === 'deal' && dealSection/.test(d)) f.push('a deal does not lead with its deal')
+    if (!/<details[^>]*data-plan-history/.test(d) || !/<details[^>]*data-plan-more/.test(d)) f.push('History and the rarely used actions are not folded away')
     return f
   },
 }

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2740",
+  "title": "A Founder keeps the badge through cancel and rejoin; only a full refund or a lost chargeback takes it away",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/founding/lifecycle.ts",
+    "ref": "Meta-scan handoff 2026-12-01 P0 item (Founder recognition vs paid entitlement), relayed by the coordinator; verified on main 8713cfae"
+  },
+  "detail": "VERIFIED on main 8713cfae (2026-12-02): (1) grantBetaFounding read its cutoff from pricing_settings.beta_grace, an operator feature window, not the beta end date BETA_ENDS_ON (prod beta_grace happens to equal it today, 2027-02-01T08:00Z, so nobody was mis-granted, but a gate tweak or a cleared row would have moved or closed the cohort). (2) lapseFoundingStatus flipped status to lapsed on cancel/unpaid, and every badge reader required status=active, so a cancel took the Founder / Founding Business mark away and cleared profiles.is_founding_member. (3) One status carried both the badge and the paid terms. (4) No refund or dispute path touched founding_members: a fully refunded Founder kept the badge and the paid terms.\n\nOWNER RULE (Daniel, quoted in the handoff): Founding recognition is permanent through renewal, cancellation, lapse and rejoin, and is revoked on a full refund or a chargeback. No price change.\n\nFIX. lib/founding/lifecycle.ts holds the state table and the one recognition rule (foundingRecognized); status stays the paid-terms state (fees.ts unchanged). A lapse records meta.recognition.kept_on_lapse_at and keeps the badge; revokeFoundingRecognition writes meta.recognition.revoked_at (sticky: the grant and the Founding Year recorder refuse a revoked row, because a refund does not cancel the Stripe subscription and its next event would re-grant). charge.refunded (full refunds only) and charge.dispute.closed (lost only) revoke when the payment is the subscription's first invoice on a subscription created before the cutoff; rows earned off Stripe (cash, comp, owner grant) are out of reach. The cutoff is FOUNDING_CUTOFF_MS from BETA_ENDS_ON. No migration; prod rows need no change (Royal Temple, lapsed by hand, stays unbadged).\n\nBadge split from paid terms; refund/chargeback revoke; cutoff from BETA_ENDS_ON (PR for LIVE-2740).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2740.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

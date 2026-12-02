@@ -1,4 +1,4 @@
-// THE FOUNDER LIFECYCLE: two things, kept apart (LIVE-2721).
+// THE FOUNDER LIFECYCLE: two things, kept apart (LIVE-2740).
 //
 // A founding_members row used to carry ONE state, `status`, and every reader hung everything off it: the
 // public Founder / Founding Business mark AND the paid terms (the locked rate, the locked take rate, the
@@ -78,7 +78,7 @@ export function isRecognitionRevoked(meta: unknown): boolean {
 
 /** Does this row earn the Founder / Founding Business mark? The ONE rule every badge reader uses. PURE.
  *  A reserved row has not graduated; a revoked row lost it; a lapsed row keeps it only when the lapse
- *  came through the recognition-keeping path (a row lapsed by hand before LIVE-2721 stays off). */
+ *  came through the recognition-keeping path (a row lapsed by hand before LIVE-2740 stays off). */
 export function foundingRecognized(row: { status?: unknown; meta?: unknown }): boolean {
   const rec = recognitionOf(row.meta)
   if (rec.revoked_at) return false

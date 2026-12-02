@@ -39,7 +39,7 @@ import {
 /** 'member' = an individual Founding Member; 'business' = a Founding Business (per-city cohort). */
 export type FoundingKind = 'member' | 'business'
 /** reserved -> active (at graduation) -> lapsed (paid terms end). The badge is a separate question:
- *  see lib/founding/lifecycle.ts (LIVE-2721) for the full state table. */
+ *  see lib/founding/lifecycle.ts (LIVE-2740) for the full state table. */
 type FoundingState = 'reserved' | 'active' | 'lapsed'
 
 /** A durable founding row (the fields the app reads). Mirrors the migration columns. */
@@ -59,7 +59,7 @@ interface FoundingRecord {
   foundingYear: boolean
   /** The row earns the public Founder / Founding Business mark (lifecycle.ts foundingRecognized). */
   recognized: boolean
-  /** A full refund or a lost chargeback took the mark away (sticky, LIVE-2721). */
+  /** A full refund or a lost chargeback took the mark away (sticky, LIVE-2740). */
   revoked: boolean
   /** The raw meta, so a write can merge into it instead of dropping keys. */
   meta: Record<string, unknown>
@@ -130,7 +130,7 @@ export async function getFoundingStatus(subject: {
 }
 
 /** Batch: which of these members/Spaces wear the Founder mark (foundingRecognized: active, or lapsed with
- *  the badge kept, and never revoked; LIVE-2721). Returns two Sets so a card grid can badge in one pass,
+ *  the badge kept, and never revoked; LIVE-2740). Returns two Sets so a card grid can badge in one pass,
  *  mirroring lib/commerce/seller-verification.ts. FAIL-SAFE to empty. */
 export async function foundingActiveFor(subjects: {
   profileIds?: readonly string[]
@@ -214,7 +214,7 @@ export interface FoundingSpaceBadge {
   lockedRateCents: number | null
 }
 
-/** The Founding Business mark follows foundingRecognized (lib/founding/lifecycle.ts, LIVE-2721).
+/** The Founding Business mark follows foundingRecognized (lib/founding/lifecycle.ts, LIVE-2740).
  *  • 'reserved' has NOT graduated: the spot is held and nothing has been charged, so the Space is
  *    not a Founding Business yet and must not wear the mark.
  *  • 'active' wears it. A 'lapsed' row keeps it when the lapse came through lapseFoundingStatus
@@ -318,7 +318,7 @@ export async function grantFoundingStatus(input?: {
       const lockedTakeBps = existing?.lockedTakeBps ?? (kind === 'business' ? config.business_take_bps : null)
 
       if (existing) {
-        // REVOKED IS STICKY (LIVE-2721): a full refund or a lost chargeback took the Founder status away.
+        // REVOKED IS STICKY (LIVE-2740): a full refund or a lost chargeback took the Founder status away.
         // The refunded subscription is still on Stripe, so its next `.updated` event lands here: it must
         // not grant the status straight back. Only an operator restores a revoked row, by hand.
         if (existing.revoked) return ok({ granted: 0 })
@@ -380,7 +380,7 @@ async function setFoundingMemberFlag(profileId: string): Promise<void> {
 // ── LAPSE (the paid terms end, the badge stays) ─────────────────────────────────────────────────
 //
 // ADR-875 promises the founding RATE "for as long as the subscription is maintained", and ADR-880 added
-// the write that ends it. LIVE-2721 narrows what a lapse takes away: the owner's rule is that Founding
+// the write that ends it. LIVE-2740 narrows what a lapse takes away: the owner's rule is that Founding
 // RECOGNITION is permanent through renewal, cancellation, lapse and rejoin. So a lapse now ends the paid
 // terms (status -> 'lapsed', which lib/billing/fees.ts reads) and records that the badge was kept
 // (meta.recognition.kept_on_lapse_at). It no longer clears profiles.is_founding_member, which is a badge

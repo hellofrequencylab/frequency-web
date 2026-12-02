@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1466",
+  "title": "Admin console: Support is a tab of Conversations",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy), merge 13: Conversations describes itself as the one ticketed inbox for support, outreach and replies, and Support was a second link under Community, Trust & safety, under a Studio eyebrow.\n\nFIX. One tab family (SCAN-1446 mechanism) under People & Messages. One Conversations link with two tabs: Inbox and Support tickets. Both pages are titled Conversations and carry the same tab strip.\n\nNOT CHANGED. No address, page gate, leaf or data. The two queues are still two lists: this row puts them behind one door, it does not merge the tickets. Support keeps its own gate (host or members staff), so a support teammate who cannot open the inbox still lands on Support tickets.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1466.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

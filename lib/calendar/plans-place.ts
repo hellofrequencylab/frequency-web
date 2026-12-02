@@ -4,11 +4,12 @@
 // lib/calendar/planner/board.ts `buildBoard`, so this page, the calendar's Kanban and its List never
 // disagree about a Plan's stage, health or next date.
 
-import type { buildBoard } from './planner/board'
 import type { SpacePlan } from './plans'
+import type { StatusColumn } from './project-status-board'
 
-/** A column of the one project board (Pencil to Cancelled). Deals sit on it too (owner 2026-12-01). */
-export type PlansColumn = ReturnType<typeof buildBoard>[number]
+/** A column of the one project board: Active, Deferred or Done (owner 2026-12-01 23:01Z, LIVE-2653).
+ *  Deals sit on it too. */
+export type PlansColumn = StatusColumn
 export type PlansCard = PlansColumn['cards'][number]
 
 // Two views (owner 2026-12-01, the simplify audit: "List and Board"). The List opens first. Dated projects
@@ -24,19 +25,20 @@ export function plansView(raw: string | null | undefined): PlansView {
 type TargetKind = SpacePlan['targetKind']
 
 /** The type chips, in the order they show: four, so the row reads at a glance (owner 2026-12-01, the
- *  simplify audit: "fully simplify and clarify"). Each names the `space_plans.target_kind` values it keeps
- *  (lib/calendar/plans.ts PLAN_TARGETS). Events and Deals are the two types a Space works most; every
- *  other type (Program, Journey, Upkeep, Feature request, General) sits under Other and still reads as
- *  itself on its row. Every target lands under exactly one chip. */
+ *  simplify audit: "fully simplify and clarify"; owner 2026-12-02: "All | To Do | Events | Deals"). Each names
+ *  the `space_plans.target_kind` values it keeps (lib/calendar/plans.ts PLAN_TARGETS). Events and Deals are the
+ *  two types a Space works most; every other type (Program, Journey, Upkeep, Feature request, General) is the
+ *  team's own to-do work, so it sits under To Do and still reads as itself on its row. Every target lands
+ *  under exactly one chip. */
 export const PLAN_KIND_FILTERS = [
   { key: 'all', label: 'All', targets: null },
+  { key: 'todo', label: 'To Do', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
   { key: 'events', label: 'Events', targets: ['event'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
-  { key: 'other', label: 'Other', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
-/** The chips an older link may still name, each folded into Other. */
-const RETIRED_CHIPS = ['programs', 'upkeep', 'features', 'general']
+/** The chips an older link may still name, each folded into To Do (`other` was its name until 2026-12-02). */
+const RETIRED_CHIPS = ['other', 'programs', 'upkeep', 'features', 'general']
 
 /** What a row calls its own type, whatever chip it sits under. */
 const TYPE_LABELS: Record<TargetKind, string> = {
@@ -62,7 +64,7 @@ export function projectsChip(raw: string | null | undefined): ProjectsChip {
 
 /** The chip a link asked for, else All. */
 export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
-  if (RETIRED_CHIPS.includes(raw ?? '')) return 'other'
+  if (RETIRED_CHIPS.includes(raw ?? '')) return 'todo'
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
 }
 
@@ -84,17 +86,39 @@ export function matchesProjectSearch(title: string | null | undefined, query: st
   return !q || (title ?? '').toLowerCase().includes(q)
 }
 
+/** What the project drawer shows for a project (SCAN-1504): a deal carries its deal, a project that becomes a
+ *  Production (an event, a program, a journey) carries its dates and readiness, and everything else is the
+ *  plain page: who, when, to-dos, notes and talk. A project that carries a deal reads as a deal whatever its type. */
+type ProjectShape = 'deal' | 'event' | 'simple'
+const DATED_TYPES: readonly string[] = ['event', 'program', 'journey']
+export function projectShape(targetKind: string, carriesDeal: boolean): ProjectShape {
+  if (carriesDeal || targetKind === 'client') return 'deal'
+  return DATED_TYPES.includes(targetKind) ? 'event' : 'simple'
+}
+
+/** True when a live project has nothing on the calendar yet: no due day and no date of its own. A project
+ *  that is Done, Deferred or called off is not waiting on a date (owner 2026-12-01 card: "Owner required,
+ *  date nudged"). */
+export function needsADate(
+  card: { stage: string; nextDate: string | null },
+  plan: { dueOn?: string | null; status?: string | null; archivedAt?: string | null } | null | undefined,
+): boolean {
+  if (card.stage === 'cancelled' || card.nextDate) return false
+  if (!plan || plan.archivedAt || plan.dueOn) return false
+  return plan.status !== 'done' && plan.status !== 'deferred'
+}
+
 /** A column split into the cards that lead it and the Pencils whose dates all passed (SCAN-1340), which
  *  fold away under the column so the live work leads. Order inside each half is kept. */
-export function foldPastPencils(cards: readonly PlansCard[]): { live: PlansCard[]; passed: PlansCard[] } {
-  const live: PlansCard[] = []
-  const passed: PlansCard[] = []
+export function foldPastPencils<C extends Pick<PlansCard, 'health'>>(cards: readonly C[]): { live: C[]; passed: C[] } {
+  const live: C[] = []
+  const passed: C[] = []
   for (const c of cards) (c.health.key === 'date-passed' ? passed : live).push(c)
   return { live, passed }
 }
 
 /** The columns with only the cards whose Plan the chip keeps. `kindById` is each Plan's target kind. */
-export function filterColumns<C extends PlansColumn>(
+export function filterColumns<C extends { cards: readonly { id: string }[] }>(
   columns: readonly C[],
   kindById: Readonly<Record<string, string>>,
   filter: PlanKindFilter,

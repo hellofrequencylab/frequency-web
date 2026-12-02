@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, useTransition, type FormEvent, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { Dialog } from '@/components/ui/dialog'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Button } from '@/components/ui/button'
 import { Input, labelClasses } from '@/components/ui/field'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -12,6 +11,7 @@ import { RailManifestFields } from '@/components/admin/rail/rail-manifest-fields
 import { RailManifestRepeat } from '@/components/admin/rail/rail-manifest-repeat'
 import type { RepeatRow } from '@/components/admin/rail/rail-field-value'
 import { isError } from '@/lib/action-result'
+import { projectShape } from '@/lib/calendar/plans-place'
 import {
   CLIENT_STAGES,
   CLIENT_STAGE_START,
@@ -32,7 +32,6 @@ import type { CrmTask } from '@/lib/crm/tasks'
 import {
   acceptVeraChecklist,
   addPlanTodo,
-  archiveSpacePlan,
   deleteSpacePlan,
   attachEventToPlan,
   listPlanLinkableEvents,
@@ -145,9 +144,8 @@ export function PlanDrawer({
   >([])
   const [linkEventId, setLinkEventId] = useState('')
   const planKey = plan?.id ?? ''
-  // THE FOUR TABS (SCAN-1342): one dialog held about twelve blocks. Overview, To-dos, Talk and
-  // History each show one part; sharing waits behind one Share button.
-  const [tab, setTab] = useState<PlanTab>('overview')
+  // ONE PAGE (SCAN-1504, owner 2026-12-01 simplify audit): the four tabs are gone. The project reads
+  // top to bottom: who and when, to-dos, notes, talk; the rest waits under More and History.
   const [shareOpen, setShareOpen] = useState(false)
   const [syncedKey, setSyncedKey] = useState(planKey)
   // THE PENCIL'S END DATE (SCAN-1404), as the field shows it: yyyy-mm-dd or ''.
@@ -155,7 +153,6 @@ export function PlanDrawer({
   if (planKey !== syncedKey) {
     setSyncedKey(planKey)
     setPencilEnds(plan?.holdUntil ?? '')
-    setTab('overview')
     setShareOpen(false)
     setValues(planValues(plan))
     setRows(planRepeatRows(plan))
@@ -416,7 +413,15 @@ export function PlanDrawer({
 
   // A client Plan (SCAN-1405) moves Setup, Launch, Running, Done, and is never made a Production.
   const client = isClientPlan(plan)
-  const railFields = client ? PLAN_RAIL.fields.filter((f) => f.path !== 'stage' && f.path !== 'targetKind') : PLAN_RAIL.fields
+  // THE TYPE DECIDES THE BLOCKS (SCAN-1504): an event keeps its dates and readiness, a deal its deal,
+  // and every other project is who, when, to-dos, notes and talk. The event steps mean nothing off an event.
+  const shape = projectShape(plan.targetKind, hasDeal || client)
+  const railFields = client
+    ? PLAN_RAIL.fields.filter((f) => f.path !== 'stage' && f.path !== 'targetKind')
+    : shape === 'event'
+      ? PLAN_RAIL.fields
+      : PLAN_RAIL.fields.filter((f) => f.path !== 'stage')
+  const dealSection = <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
 
   const readinessLabel = readOnly
     ? 'Held by the host Space'
@@ -482,25 +487,6 @@ export function PlanDrawer({
     })
   }
 
-  function archive() {
-    if (!plan) return
-    if (
-      !window.confirm(
-        'Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.',
-      )
-    )
-      return
-    setError(null)
-    start(async () => {
-      const res = await archiveSpacePlan(slug, plan.id)
-      if (isError(res)) setError(res.error)
-      else {
-        onArchived?.(plan.id)
-        onClose()
-      }
-    })
-  }
-
   function remove() {
     if (!plan) return
     const asked = askDeleteProject(hasDeal)
@@ -533,7 +519,7 @@ export function PlanDrawer({
           <div className="min-w-0">
             <p className="text-meta font-semibold uppercase tracking-wide text-muted">{SPACE_PLAN_MANIFEST.label}</p>
             <h2 id="plan-drawer-title" className="break-words text-lead font-bold text-text">{plan.title}</h2>
-            <p className="text-meta text-muted">{planSubtitle(planTargetDef(plan.targetKind).label, values.stage || plan.stage)}</p>
+            <p className="text-meta text-muted">{shape === 'event' ? planSubtitle(planTargetDef(plan.targetKind).label, values.stage || plan.stage) : planTargetDef(plan.targetKind).label}</p>
             {readOnly && (
               <p className="text-meta text-muted" data-plan-shared-from>
                 {sharedFrom ? `Shared with you by ${sharedFrom}. ` : 'Shared with you. '}The host keeps the controls; ask them for a change.
@@ -547,17 +533,17 @@ export function PlanDrawer({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4" data-plan-drawer-body>
         <div className="space-y-3" data-plan-production-summary>
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
-            <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>
+            {shape === 'event' && <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>}
             <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
-            <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>
-            <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>
+            {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>}
+            {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>}
           </dl>
           {/* The project's days and the owner's status, with the automatic Overdue flag (SCAN-1417). */}
           <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
-          {readinessFailed && (
+          {shape === 'event' && readinessFailed && (
             <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}
-          {gaps && gaps.length > 0 && (
+          {shape !== 'simple' && gaps && gaps.length > 0 && (
             <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
               <p className="font-medium">{client ? 'Still to do' : 'Still needed before this can go live'}</p>
               <ul className="mt-1 list-disc pl-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
@@ -567,23 +553,166 @@ export function PlanDrawer({
         </div>
         {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
         <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
-        {/* A deal is a thing a project can carry (owner 2026-12-01, ADR-2001): its stage, value and close here. */}
-        <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
+        {/* A deal's own block sits near the top on a deal; any other project keeps the offer under More (SCAN-1504). */}
+        {shape === 'deal' && dealSection}
 
-        <SegmentedControl
-          label="Project sections"
-          value={tab}
-          onChange={setTab}
-          size="sm"
-          segments={PLAN_TABS.map((t) => ({ value: t, label: t === 'todos' && todoOrder.open.length > 0 ? `To-dos · ${todoOrder.open.length}` : PLAN_TAB_LABEL[t] }))}
-        />
+        {/* ONE LINE PER TO-DO (2026-11-25). The list read as a wall: a full-width picker and a
+            Notes button under every row, done and open mixed in the order they were added. Now
+            each to-do is one line (box, title, due day, who, notes), open ones first with the
+            overdue at the top, and the done ones folded under "Done (n)". Styles: .plan-todo* in
+            app/themes/frequency/admin-pages.css. */}
+        <div className="space-y-2 plan-todos" data-plan-todos>
+          <p className={labelClasses}>
+            To-dos{todoOrder.open.length > 0 ? <span className="text-muted">{` · ${todoOrder.open.length} open`}</span> : null}
+          </p>
+          {todoOrder.open.length > 0 && <ul className="plan-todo-list">{todoOrder.open.map((t) => todoRow(t))}</ul>}
+          {todoOrder.done.length > 0 && (
+            <details className="plan-todo-done" data-plan-todos-done>
+              <summary>{`Done (${todoOrder.done.length})`}</summary>
+              <ul className="plan-todo-list">{todoOrder.done.map((t) => todoRow(t))}</ul>
+            </details>
+          )}
+          {!readOnly && (<>
+          <div className="flex gap-2">
+            <Input
+              aria-label="New to-do"
+              value={todoTitle}
+              onChange={(e) => setTodoTitle(e.target.value)}
+              onKeyDown={enterAddsTodo}
+              placeholder="Add a to-do"
+            />
+            <Button type="button" size="sm" variant="secondary" disabled={pending || !todoTitle.trim()} onClick={addTodo}>
+              Add
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="grid gap-1">
+              <label htmlFor="plan-todo-offset" className={labelClasses}>
+                Due, counting from the date
+              </label>
+              <Input
+                id="plan-todo-offset"
+                type="number"
+                min={0}
+                max={400}
+                inputMode="numeric"
+                className="w-24"
+                value={todoOffsetDays}
+                onChange={(e) => setTodoOffsetDays(e.target.value)}
+                onKeyDown={enterAddsTodo}
+                placeholder="Days"
+              />
+            </div>
+            <Select
+              aria-label="Before or after the date"
+              className="w-32"
+              value={todoOffsetDir}
+              options={[
+                { value: 'before', label: 'days before' },
+                { value: 'after', label: 'days after' },
+              ]}
+              onChange={(e) => setTodoOffsetDir(e.target.value === 'after' ? 'after' : 'before')}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const res = await reanchorPlanTodos(slug, plan.id)
+                  if (isError(res)) setError(res.error)
+                  await refresh(plan.id)
+                })
+              }
+            >
+              Move to-dos to the date
+            </Button>
+          </div>
+          <p className="text-meta text-muted">
+            Leave the days blank for a to-do that stays where you put it. Anything with a count moves
+            when the date moves.
+          </p>
+          </>)}
+        </div>
 
-        <div className="space-y-4" data-plan-tab="overview" hidden={tab !== 'overview'}>
+        {/* THE MANIFEST FORM (PROG-CAL2). Field order, labels, kinds and option lists are
+            SPACE_PLAN_MANIFEST's; the ids keep the `plan-` prefix the e2e spec and the workspace
+            render test point at. Stage sits beside "Production opens" because both are short kinds
+            and RailManifestFields pairs consecutive short fields, not because this file says so. */}
+        {railFields.length > 0 && (
+          <div className="space-y-3">
+            {SPACE_PLAN_MANIFEST.sections?.[0] && (
+              <p className={labelClasses}>{SPACE_PLAN_MANIFEST.sections[0].title}</p>
+            )}
+            <RailManifestFields
+              idPrefix="plan-"
+              fields={railFields}
+              values={values}
+              onChange={(path, next) => setValues((v) => ({ ...v, [path]: next }))}
+              disabled={pending || readOnly}
+            />
+            {/* THE CLIENT STAGES (SCAN-1405): a client Plan moves between its own four stages here,
+                in place of the event steps and the "Production opens" picker. */}
+            {client && (
+              <div className="grid gap-1">
+                <label htmlFor="plan-client-stage" className={labelClasses}>
+                  Stage
+                </label>
+                <Select
+                  id="plan-client-stage"
+                  data-plan-client-stage
+                  value={values.stage || CLIENT_STAGE_START}
+                  options={CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label }))}
+                  disabled={pending || readOnly}
+                  onChange={(e) => setValues((v) => ({ ...v, stage: e.target.value }))}
+                />
+                <p className="text-meta text-muted">{CLIENT_STAGES.find((s) => s.key === (values.stage || CLIENT_STAGE_START))?.hint}</p>
+              </div>
+            )}
+          </div>
+        )}
+        {/* EVERY REPEAT THE PLAN DECLARES (PROG-CAL2, PROG-CAL14). The group's heading, its rows'
+            fields and its controls are the manifest's; what this file says is only the server cap
+            and the one line naming what the parser will drop, because the repeat has no per-row
+            error channel yet. A group added to the manifest and written by the action appears
+            here with nothing to change. */}
+        {PLAN_RAIL.repeats.map((def) => (
+          <div key={def.arrayPath} className="space-y-2">
+            <RailManifestRepeat
+              def={def}
+              rows={rows[def.arrayPath] ?? []}
+              onChange={(next) => setRows((cur) => ({ ...cur, [def.arrayPath]: next }))}
+              max={REPEAT_CAP[def.arrayPath]}
+              disabled={pending || readOnly}
+            />
+            {REPEAT_NOTE[def.arrayPath] && <p className="text-meta text-muted">{REPEAT_NOTE[def.arrayPath]}</p>}
+          </div>
+        ))}
 
+        {/* THE THREAD (PROG-CAL7 Together, LIVE-542). Both teams talk about the Plan here, and the
+            guest reads and writes it from the read-only drawer too: it is the one door a guest has
+            from the day the share is accepted. A written comment is a record (no update policy);
+            the author may take their own back and the thread says so in place. */}
+        <div className="grid gap-1" data-plan-comments>
+          <p className={labelClasses}>Comments</p>
+          <PlanCommentThread
+            slug={slug}
+            planId={plan.id}
+            taskId={null}
+            comments={comments}
+            onChanged={() => refreshComments(plan.id)}
+            people={assignees}
+            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
+          />
+        </div>
+
+        {/* DATES ARE AN EVENT'S BUSINESS (SCAN-1504): the Pencil's dates, Find a time and the calendar link show on
+            a project that lands on a date, and nowhere else. */}
         {/* THE PENCIL AND THE SPACES (SCAN-1404). What the calendar's Details pane used to show beside
             this drawer: when the Pencil ends, its candidate dates with "Pick this", and the Spaces on
             the Plan. They live here now, so a Plan is worked in one place. */}
-        {(plan.stage === 'pencil' || heldDates.length > 1) && (
+        {shape === 'event' && (plan.stage === 'pencil' || heldDates.length > 1) && (
           <section aria-label="Pencil dates" className="space-y-2" data-plan-pencil>
             <p className={labelClasses}>Pencil dates</p>
             {pencilEnds ? (
@@ -678,67 +807,8 @@ export function PlanDrawer({
           </section>
         )}
 
-        {/* THE MANIFEST FORM (PROG-CAL2). Field order, labels, kinds and option lists are
-            SPACE_PLAN_MANIFEST's; the ids keep the `plan-` prefix the e2e spec and the workspace
-            render test point at. Stage sits beside "Production opens" because both are short kinds
-            and RailManifestFields pairs consecutive short fields, not because this file says so. */}
-        {railFields.length > 0 && (
-          <div className="space-y-3">
-            {SPACE_PLAN_MANIFEST.sections?.[0] && (
-              <p className={labelClasses}>{SPACE_PLAN_MANIFEST.sections[0].title}</p>
-            )}
-            <RailManifestFields
-              idPrefix="plan-"
-              fields={railFields}
-              values={values}
-              onChange={(path, next) => setValues((v) => ({ ...v, [path]: next }))}
-              disabled={pending || readOnly}
-            />
-            {/* THE CLIENT STAGES (SCAN-1405): a client Plan moves between its own four stages here,
-                in place of the event steps and the "Production opens" picker. */}
-            {client && (
-              <div className="grid gap-1">
-                <label htmlFor="plan-client-stage" className={labelClasses}>
-                  Stage
-                </label>
-                <Select
-                  id="plan-client-stage"
-                  data-plan-client-stage
-                  value={values.stage || CLIENT_STAGE_START}
-                  options={CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label }))}
-                  disabled={pending || readOnly}
-                  onChange={(e) => setValues((v) => ({ ...v, stage: e.target.value }))}
-                />
-                <p className="text-meta text-muted">{CLIENT_STAGES.find((s) => s.key === (values.stage || CLIENT_STAGE_START))?.hint}</p>
-              </div>
-            )}
-          </div>
-        )}
-        {/* EVERY REPEAT THE PLAN DECLARES (PROG-CAL2, PROG-CAL14). The group's heading, its rows'
-            fields and its controls are the manifest's; what this file says is only the server cap
-            and the one line naming what the parser will drop, because the repeat has no per-row
-            error channel yet. A group added to the manifest and written by the action appears
-            here with nothing to change. */}
-        {PLAN_RAIL.repeats.map((def) => (
-          <div key={def.arrayPath} className="space-y-2">
-            <RailManifestRepeat
-              def={def}
-              rows={rows[def.arrayPath] ?? []}
-              onChange={(next) => setRows((cur) => ({ ...cur, [def.arrayPath]: next }))}
-              max={REPEAT_CAP[def.arrayPath]}
-              disabled={pending || readOnly}
-            />
-            {REPEAT_NOTE[def.arrayPath] && <p className="text-meta text-muted">{REPEAT_NOTE[def.arrayPath]}</p>}
-          </div>
-        ))}
-
-        {/* ONE LINE PER TO-DO (2026-11-25). The list read as a wall: a full-width picker and a
-            Notes button under every row, done and open mixed in the order they were added. Now
-            each to-do is one line (box, title, due day, who, notes), open ones first with the
-            overdue at the top, and the done ones folded under "Done (n)". Styles: .plan-todo* in
-            app/themes/frequency/admin-pages.css. */}
         {!readOnly && (<>
-
+        {shape === 'event' && (<>
         {/* FIND A TIME (LIVE-2531): the team answers each candidate date and the best shows first. */}
         <FindATimePanel slug={slug} planId={plan.id} />
 
@@ -786,6 +856,7 @@ export function PlanDrawer({
             </Button>
           </div>
         </div>
+        </>)}
 
         <div className="flex flex-wrap gap-2">
           {href && (
@@ -793,6 +864,13 @@ export function PlanDrawer({
               <Link href={href}>Make it a Production</Link>
             </Button>
           )}
+        </div>
+
+        {/* MORE (SCAN-1504): what a project needs once in a while waits behind one fold. */}
+        <details className="rounded-control border border-border px-3 py-2" data-plan-more>
+          <summary className="cursor-pointer text-body-sm font-semibold text-text">More</summary>
+          <div className="mt-3 space-y-3">
+        <div className="flex flex-wrap gap-2">
           {/* Both write or read on a round trip, so both wait it out (LIVE-467): unguarded, a second
               tap on Run it again made a second Plan, and Ask Vera asked twice. */}
           <Button
@@ -945,106 +1023,16 @@ export function PlanDrawer({
             </ul>
           )}
         </div>
+        {shape !== 'deal' && dealSection}
+          </div>
+        </details>
         </>)}
-        </div>
-
-        <div className="space-y-2 plan-todos" data-plan-todos data-plan-tab="todos" hidden={tab !== 'todos'}>
-          <p className={labelClasses}>
-            To-dos{todoOrder.open.length > 0 ? <span className="text-muted">{` · ${todoOrder.open.length} open`}</span> : null}
-          </p>
-          {todoOrder.open.length > 0 && <ul className="plan-todo-list">{todoOrder.open.map((t) => todoRow(t))}</ul>}
-          {todoOrder.done.length > 0 && (
-            <details className="plan-todo-done" data-plan-todos-done>
-              <summary>{`Done (${todoOrder.done.length})`}</summary>
-              <ul className="plan-todo-list">{todoOrder.done.map((t) => todoRow(t))}</ul>
-            </details>
-          )}
-          {!readOnly && (<>
-          <div className="flex gap-2">
-            <Input
-              aria-label="New to-do"
-              value={todoTitle}
-              onChange={(e) => setTodoTitle(e.target.value)}
-              onKeyDown={enterAddsTodo}
-              placeholder="Add a to-do"
-            />
-            <Button type="button" size="sm" variant="secondary" disabled={pending || !todoTitle.trim()} onClick={addTodo}>
-              Add
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="grid gap-1">
-              <label htmlFor="plan-todo-offset" className={labelClasses}>
-                Due, counting from the date
-              </label>
-              <Input
-                id="plan-todo-offset"
-                type="number"
-                min={0}
-                max={400}
-                inputMode="numeric"
-                className="w-24"
-                value={todoOffsetDays}
-                onChange={(e) => setTodoOffsetDays(e.target.value)}
-                onKeyDown={enterAddsTodo}
-                placeholder="Days"
-              />
-            </div>
-            <Select
-              aria-label="Before or after the date"
-              className="w-32"
-              value={todoOffsetDir}
-              options={[
-                { value: 'before', label: 'days before' },
-                { value: 'after', label: 'days after' },
-              ]}
-              onChange={(e) => setTodoOffsetDir(e.target.value === 'after' ? 'after' : 'before')}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const res = await reanchorPlanTodos(slug, plan.id)
-                  if (isError(res)) setError(res.error)
-                  await refresh(plan.id)
-                })
-              }
-            >
-              Move to-dos to the date
-            </Button>
-          </div>
-          <p className="text-meta text-muted">
-            Leave the days blank for a to-do that stays where you put it. Anything with a count moves
-            when the date moves.
-          </p>
-          </>)}
-        </div>
-
-
-        {/* THE THREAD (PROG-CAL7 Together, LIVE-542). Both teams talk about the Plan here, and the
-            guest reads and writes it from the read-only drawer too: it is the one door a guest has
-            from the day the share is accepted. A written comment is a record (no update policy);
-            the author may take their own back and the thread says so in place. */}
-        <div className="grid gap-1" data-plan-comments data-plan-tab="talk" hidden={tab !== 'talk'}>
-          <p className={labelClasses}>Comments</p>
-          <PlanCommentThread
-            slug={slug}
-            planId={plan.id}
-            taskId={null}
-            comments={comments}
-            onChanged={() => refreshComments(plan.id)}
-            people={assignees}
-            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
-          />
-        </div>
 
         {/* THE RECORD (PROG-CAL7 Together, LIVE-543). What anyone on either side did to the Plan,
             written by the door that did it, newest first. Read only by design: the record is a
             fact about what happened, never a sentence to edit. */}
-        <div className="grid gap-1" data-plan-tab="history" hidden={tab !== 'history'}>
+        <details className="grid gap-1" data-plan-history>
+          <summary className="cursor-pointer text-body-sm font-semibold text-text">History</summary>
         {activity.length === 0 && <p className="text-body-sm text-muted">Nothing has happened to this project yet.</p>}
         {activity.length > 0 && (
           <div className="grid gap-1" data-plan-activity>
@@ -1059,7 +1047,7 @@ export function PlanDrawer({
             </ul>
           </div>
         )}
-        </div>
+        </details>
 
         </div>
 
@@ -1079,11 +1067,6 @@ export function PlanDrawer({
               UI, and the confirm says so rather than promising a restore button that does not exist. */}
           {!readOnly && (
             <div className="flex flex-wrap gap-2">
-              {!plan?.archivedAt && (
-                <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
-                  Archive project
-                </Button>
-              )}
               <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={remove}>
                 Delete forever
               </Button>
@@ -1165,10 +1148,6 @@ function initialsOf(label: string): string {
   const last = words.length > 1 ? (words[words.length - 1][0] ?? '') : ''
   return (first + last).toUpperCase()
 }
-
-const PLAN_TABS = ['overview', 'todos', 'talk', 'history'] as const
-type PlanTab = (typeof PLAN_TABS)[number]
-const PLAN_TAB_LABEL: Record<PlanTab, string> = { overview: 'Overview', todos: 'To-dos', talk: 'Talk', history: 'History' }
 
 /** The line under the title: a Plan says "Plan" until it reaches Production (SCAN-1342). */
 function planSubtitle(targetLabel: string, stage: string): string {

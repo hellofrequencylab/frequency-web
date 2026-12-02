@@ -1,5 +1,6 @@
 import { Users, UserPlus, UserX, Activity, Sparkles } from 'lucide-react'
 import { getMarketRead, type ContentIdea, type PainPoint } from '@/lib/marketing/market-read'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
@@ -17,10 +18,12 @@ export default async function MarketReadPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Marketing"
-      title="Market read"
+      eyebrow="Vera AI"
+      title="Insights"
       description="The operator listens to live signal, names what the market is aching for, and drafts outbound content that speaks to it (a magical connection, not an advertisement). Drafts are proposals: nothing reaches the public until you approve it."
     >
+      <AdminFamilyTabs page="/admin/marketing/market-read" />
+
       {/* ── Listen: live in-app signal ─────────────────────── */}
       <AdminSection title="Live signal" actions={<FreshnessNote at={new Date()} />}>
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">

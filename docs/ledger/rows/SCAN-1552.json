@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1552",
+  "title": "Admin console rail reads Today, Overview, Calendar, Projects, and the Projects chips read All, To Do, Events, Deals",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/admin/admin-console.tsx",
+    "ref": "Owner 2026-12-02: \"Move Overview under today and before calendar\" and \"I want projects to have category sorting (All | To Do | Events | Deals)\"."
+  },
+  "detail": "FOUND 2026-12-02: the Frequency admin console rail drew the three places (Today, Calendar, Projects) above every world, so Overview sat fourth; the Projects chips read All, Events, Deals, Other. Fix: adminRail() puts the Overview world (href /admin) right under Today and above Calendar; with Overview hidden the places keep their order. The chips read All, To Do, Events, Deals: To Do keeps every non-event, non-deal type (Program, Journey, Upkeep, Feature request, General), the old Other; an older ?kind=other link lands on To Do. The Space console rail already reads Today, Home, Calendar, Projects. No stored menu rows override the admin rail (no admin_header rows in prod), so code is the whole change. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1552",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

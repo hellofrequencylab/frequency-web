@@ -607,8 +607,9 @@ function findings(a) {
       'ℹ️ The monitor half is owner config living in Vercel Production, not in this runner. To make ' +
         'it observable here, mirror `CRON_HEARTBEAT_BASE_URL` as a repo secret (presence only, the ' +
         'value is never read). To measure whether pings are actually ARRIVING, which is the real ' +
-        'freshness question, a read-only `HEALTHCHECKS_API_KEY` would be needed; none is set, so no ' +
-        'run of this script has ever measured it.',
+        'freshness question, the sweep\'s "Cron heartbeat arrivals" step reads the monitor itself ' +
+        '(scripts/maintenance/heartbeat-arrivals.mjs, SCAN-1502); it runs once a read-only ' +
+        '`HEALTHCHECKS_API_KEY` is stored as a repository secret.',
     )
     lines.push('')
   }

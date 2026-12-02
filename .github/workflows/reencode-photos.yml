@@ -1,0 +1,47 @@
+# Re-save oversized photos already in Supabase Storage at the size new uploads get (PERF-042).
+# Dispatch-only. Dry run unless `apply` is ticked. Each original is copied to `_originals/<path>` in the
+# same bucket before it is overwritten. Full notes: scripts/reencode-stored-photos.mjs.
+#
+# PUBLIC REPO: the log prints object paths and sizes only. Every object it touches is in a public bucket.
+name: reencode-photos
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: 'Storage bucket'
+        required: true
+        default: 'event-media'
+        type: choice
+        options:
+          - event-media
+      apply:
+        description: 'Write the smaller files (off = dry run)'
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: reencode-photos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reencode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.0.9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Re-encode
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/reencode-stored-photos.mjs --bucket "${{ inputs.bucket }}" ${{ inputs.apply && '--apply' || '' }}

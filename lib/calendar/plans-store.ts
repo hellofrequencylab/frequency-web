@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/database.types'
 import {
   CLIENT_STAGE_REFUSED,
@@ -249,37 +250,54 @@ export async function archiveSpacePlanRows(
   return { data: true }
 }
 
+/** The ids of a Plan's own pencilled dates (no published event, not removed), read under service role so a
+ *  teammate's private pencil is counted too: RLS hides it from the person deleting the project. */
+async function planPencilIds(spaceId: string, planId: string): Promise<{ ids: string[] } | { error: string }> {
+  const { data, error } = await createAdminClient()
+    .from('space_calendar_entries')
+    .select('id')
+    .eq('space_id', spaceId)
+    .eq('plan_id', planId)
+    .is('published_event_id', null)
+    .is('removed_at', null)
+  if (error) return planIoFailed('delete_read_pencils', 'The project could not be deleted.', error)
+  return { ids: ((data as { id: string }[] | null) ?? []).map((r) => r.id) }
+}
+
 /**
- * Delete a Plan for good (owner 2026-12-01: "just delete a mutafucka and make it go away forever").
- * The same date rules as archiving run first: live pencilled dates go, a date that became an event is
- * unlinked and keeps its event, and a removed date stays the tombstone it was (its plan_id falls to
- * null with the row). Then the row itself is deleted, which cascades its to-dos, people, shares,
- * comments and activity. There is no undo: the confirm in the UI says so.
+ * Delete a project for good (owner 2026-12-01: "just delete a mutafucka and make it go away forever"), with
+ * the same date rules as archiving: live pencilled dates go, a date that became an event is unlinked and keeps
+ * its event, and a removed date stays the tombstone it was. Deleting the row cascades its to-dos, people,
+ * shares, comments and activity; there is no undo, and the confirm in the UI says so.
+ *
+ * ORDER (SCAN-1475). The Plan row goes FIRST, under the caller's session, so a policy
+ * refusal changes nothing at all. Its dates follow: the plan_id foreign key (ON DELETE SET NULL) unlinks
+ * every event-backed date by itself, and the pencils counted before the delete are then removed under
+ * service role. The action has already checked the deleter may delete (plan-actions.ts deleteSpacePlan:
+ * owner, starter or Space admin), and the service-role write is held to those ids in this Space.
  */
 export async function deleteSpacePlanRows(
   spaceId: string,
   planId: string,
 ): Promise<{ data: true } | { error: string }> {
   const client = await db()
-  const dropped = await client
-    .from('space_calendar_entries')
-    .delete()
-    .eq('space_id', spaceId)
-    .eq('plan_id', planId)
-    .is('published_event_id', null)
-    .is('removed_at', null)
-  if (dropped.error) return planIoFailed('delete_entries', 'The project could not be deleted.', dropped.error)
-  const unlinked = await client
-    .from('space_calendar_entries')
-    .update({ plan_id: null })
-    .eq('space_id', spaceId)
-    .eq('plan_id', planId)
-    .is('removed_at', null)
-  if (unlinked.error) return planIoFailed('delete_unlink', 'The project could not be deleted.', unlinked.error)
+  const pencils = await planPencilIds(spaceId, planId)
+  if ('error' in pencils) return pencils
   const gone = await client.from('space_plans').delete().eq('space_id', spaceId).eq('id', planId).select('id')
   if (gone.error) return planIoFailed('delete', 'The project could not be deleted.', gone.error)
   // A policy refusal deletes nothing and says nothing: count it as the failure it is.
   if (!gone.data?.length) return planIoFailed('delete_none', 'The project could not be deleted.', null)
+  if (pencils.ids.length) {
+    const dropped = await createAdminClient()
+      .from('space_calendar_entries')
+      .delete()
+      .eq('space_id', spaceId)
+      .in('id', pencils.ids)
+      .is('published_event_id', null)
+      .is('removed_at', null)
+    // The project is already gone; a pencil left behind is logged loudly rather than reported as a failed delete.
+    if (dropped.error) log.error('calendar.plans.delete_pencils_failed', { plan_id: planId, count: pencils.ids.length, code: dropped.error.code, error: dropped.error.message })
+  }
   return { data: true }
 }
 

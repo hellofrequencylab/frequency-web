@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2723",
+  "title": "A FlowWeb lead who writes back becomes a deal at Contacted, with a reply to-do in Today",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner 2026-12-02 00:46Z (project thread Plan a deals flow to book calls): \"let's consider FlowWeb as an infinite and organic lead source\"; plan https://claude.ai/artifact/BxXY2vRJyetgKaz4tP3r81 PR 6"
+  },
+  "detail": "BEFORE. FlowWeb's lead hunt already posts every draft to /api/webhooks/flowweb-crm (LIVE-2256), and each lead is a root-Space contact with one conversation (117 on 2026-12-01). None ever became a deal, so a FlowWeb reply, the warmest moment to book a call, sat only in conversations.\n\nFIX. syncFlowwebLead (lib/flowweb/crm-io.ts) hands a replied or declined lead to onFlowwebLead (lib/crm/creator-deal.ts), best-effort. A reply reuses the contact's open root deal or opens one (source flowweb, held by the Daniel Tyack Space owner), moves it forward to Contacted, and leaves one 'Reply to {name} (FlowWeb) and offer the 15-minute call' to-do for the holder, due now. A repeat FlowWeb post adds nothing. A lead who said no closes an open deal as Lost. Frequency still never sends FlowWeb mail.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2723-flowweb-deal.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -72,7 +72,7 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
     const oldMeta = ((existing?.meta ?? {}) as Row) || {}
     const prior = oldMeta.founding_year as Partial<FoundingYearMeta> | undefined
     if (prior?.session_id === s.id) return true // already recorded
-    // REVOKED IS STICKY (LIVE-2721): a Space whose Founding Year was fully refunded or lost to a
+    // REVOKED IS STICKY (LIVE-2740): a Space whose Founding Year was fully refunded or lost to a
     // chargeback is not made active again by a redelivered session. An operator restores it by hand.
     if (isRecognitionRevoked(oldMeta)) return false
 

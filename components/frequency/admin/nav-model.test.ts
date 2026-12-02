@@ -4,7 +4,7 @@ vi.mock('server-only', () => ({}))
 
 import { activeNav, foldAfterScroll, hrefScore, itemBadge, menuGroups, phoneSlots, slideTypes, type AdminNavItem } from './nav-model'
 import { spaceNavItems } from './space-console'
-import { adminNavItems } from './admin-console'
+import { adminNavItems, adminRail, platformPlaces } from './admin-console'
 import type { ResolvedCategory, ResolvedItem } from '@/lib/menus/types'
 
 const q = (s = '') => new URLSearchParams(s)
@@ -90,7 +90,8 @@ describe('the operator console sidebar', () => {
     const items = adminNavItems(categories, { viewerRole: 'host' }, 3)
     expect(items.map((i) => i.label)).toEqual(['Community'])
     const community = items[0] as AdminNavItem
-    expect(community.children?.map((c) => [c.label, c.badge])).toEqual([['Moderation', 3], ['Support', undefined]])
+    // Support is a tab of the Conversations family (SCAN-1466), so its link carries the family name.
+    expect(community.children?.map((c) => [c.label, c.badge])).toEqual([['Moderation', 3], ['Conversations', undefined]])
     expect(itemBadge(community)).toBe(3)
     expect(activeNav(items, '/admin/moderation', q()).leaf?.label).toBe('Moderation')
   })
@@ -108,6 +109,15 @@ describe('the operator console sidebar', () => {
     const items = adminNavItems(categories, { viewerRole: 'janitor' }, 0)
     expect(items.map((i) => i.label)).toEqual(['Overview', 'Community'])
     expect(itemBadge(items[1])).toBe(0)
+  })
+  // Owner 2026-12-02: "Move Overview under today and before calendar".
+  it('reads Today, Overview, Calendar, Projects, then the other worlds', () => {
+    const rail = adminRail(platformPlaces('frequency'), adminNavItems(categories, { viewerRole: 'janitor' }, 0))
+    expect(rail.map((i) => i.label)).toEqual(['Today', 'Overview', 'Calendar', 'Projects', 'Community'])
+  })
+  it('keeps the places in their own order when Overview is hidden', () => {
+    const rail = adminRail(platformPlaces(null), adminNavItems(categories, { viewerRole: 'host' }, 0))
+    expect(rail.map((i) => i.label)).toEqual(['Today', 'Calendar', 'Projects', 'Community'])
   })
 })
 

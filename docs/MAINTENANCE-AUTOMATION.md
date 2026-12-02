@@ -69,6 +69,9 @@ about *new* ones. Each entry cites the ADR/rationale. Seed set:
 - `anon_security_definer_function_executable` / `authenticated_…` — definers scope via `auth.uid()` + pinned `search_path` (ADR-004); anon EXECUTE returns nothing without a session.
 - `unused_index` — pre-traffic noise; revisit after real workload (META-SCAN-STATUS).
 - `rls_disabled_in_public` = `spatial_ref_sys` — PostGIS catalog, cannot enable RLS, no user data.
+- `no_primary_key` on schema `ops_backup` (`acceptedBySchema`), plus `public.zz_backup_danieltyack_site_20261116` by target — hand-made `create table as` snapshots taken before a manual data fix; nothing reads them and a copy has no natural key (ADR-2003, SCAN-1500). The schema scope silences only this advisory there.
+
+A new finding is reported with the objects it names (`no_primary_key × 1: public.x`), not only a count.
 
 **Rule:** an advisory may be added to the allowlist ONLY with a one-line rationale + an ADR
 reference. The sweep treats anything not on the list as a new finding to surface.

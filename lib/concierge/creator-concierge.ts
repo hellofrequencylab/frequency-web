@@ -29,6 +29,7 @@ import {
   type ConciergeMessage,
 } from './creator-messages'
 import { REPLY_SYSTEM, mentionsMoney, parseReplyMove, replyForModel } from './creator-reply'
+import { creatorDealTouched } from '@/lib/crm/creator-deal'
 
 // THE CREATOR CONCIERGE (LIVE-2670). After someone claims a found event, Vera runs the scheduling
 // conversation by email: a first note with three open call times, replies read and answered (book the
@@ -377,6 +378,8 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
     }
     if (move.move === 'stop') {
       await writeState(contactId, meta, { ...state, status: 'stopped', note: 'They said no thanks.' })
+      // A clear no closes the deal as Lost (LIVE-2740).
+      await creatorDealTouched(contactId, 'lost')
       await bellTeam(contactId, `${state.firstName ?? state.email} said no thanks to a call. Vera stopped.`)
       return
     }
@@ -395,7 +398,11 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
   const offered = await openTimes(callSpace.id, rootSpaceId)
   const slots = offered.map((s) => ({ startsAt: s }))
   const msg = note === 'intro' ? introMessage(who, slots, tz, CREATOR_CALL_URL) : followUpMessage(note, who, slots, tz, CREATOR_CALL_URL)
-  if (await send(contactId, state, msg, note)) state.offered = offered
+  if (await send(contactId, state, msg, note)) {
+    state.offered = offered
+    // Vera's first note is the first touch: the deal moves to Contacted (LIVE-2740).
+    if (note === 'intro') await creatorDealTouched(contactId, 'contacted')
+  }
   await writeState(contactId, meta, state)
 }
 

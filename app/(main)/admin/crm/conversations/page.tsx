@@ -4,6 +4,7 @@
 // StatCard row + the workspace body. Selection + segments are URL-state (?scope, ?status, ?id).
 
 import { Inbox, MailQuestion, UserCheck } from 'lucide-react'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -58,7 +59,7 @@ export default async function CrmConversationsPage({
 
   return (
     <AdminTemplate
-      eyebrow="Resonance"
+      eyebrow="People & Messages"
       title="Conversations"
       icon={Inbox}
       width="wide"
@@ -73,6 +74,8 @@ export default async function CrmConversationsPage({
         />
       }
     >
+      <AdminFamilyTabs page="/admin/crm/conversations" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard label="Open" value={openCount} icon={Inbox} bordered />
         <StatCard label="Awaiting reply" value={awaiting} icon={MailQuestion} bordered />

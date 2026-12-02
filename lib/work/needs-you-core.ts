@@ -32,6 +32,7 @@ import { isPastPencil } from '@/lib/calendar/past-pencil'
 import { dealHref } from '@/lib/crm/deal-href'
 import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { planHref } from './rollup-core'
+import { isProjectOverdue as projectOverdue } from '@/lib/calendar/project-status'
 
 /** A Pencil ending within this many days is a decision to make now. */
 const PENCIL_SOON_DAYS = 7
@@ -43,9 +44,6 @@ type NeedsYouBucket = 'overdue' | 'today' | 'tagged' | 'waiting' | 'unscheduled'
 
 /** The three sections the page draws. */
 type NeedsYouSectionKey = 'now' | 'decide' | 'later'
-
-/** The project status an owner picks (Phase 2). Overdue is never picked: it is worked out from the due day. */
-type ProjectStatus = 'on_track' | 'at_risk' | 'blocked' | 'done'
 
 /** The project fields Phase 2 adds to space_plans, read when present so Today lights up the day they land. */
 type ProjectExtras = { status?: string | null; dueOn?: string | null }
@@ -226,19 +224,15 @@ export function dueSection(due: string | null, today: string): 'overdue' | 'toda
   return 'soon'
 }
 
-/** A project's status as its owner picked it, or null when unset or unknown. PURE. */
-function projectStatus(raw: string | null | undefined): ProjectStatus | null {
-  return raw === 'on_track' || raw === 'at_risk' || raw === 'blocked' || raw === 'done' ? raw : null
-}
-
-/** The automatic Overdue flag: a due day before today on a project not Done. PURE. */
+/** The automatic Overdue flag: an Active project past its due day (owner 2026-12-01 23:01Z: Active,
+ *  Deferred or Done; LIVE-2652). The one rule lives in lib/calendar/project-status.ts. PURE. */
 export function isProjectOverdue(plan: ProjectExtras, today: string): boolean {
-  const due = plan.dueOn ? plan.dueOn.slice(0, 10) : null
-  return !!due && due < today && projectStatus(plan.status) !== 'done'
+  return projectOverdue(plan, today)
 }
 
-/** The projects that need their owner: past due (Overdue), or marked Blocked or At risk (Decide). Mine
- *  keeps the viewer's own projects; Everyone keeps every project. PURE. */
+/** The projects that need their owner: an Active project past its due day (Overdue). Blocked and At
+ *  risk were retired with the status words (LIVE-2652). Mine keeps the viewer's own projects; Everyone
+ *  keeps every project. PURE. */
 export function projectRows(input: NeedsYouSpaceInput, viewerId: string | null, who: NeedsYouWho): NeedsYouDecision[] {
   const out: NeedsYouDecision[] = []
   const { space, today } = input
@@ -249,20 +243,6 @@ export function projectRows(input: NeedsYouSpaceInput, viewerId: string | null, 
     const href = projectHref(space.slug, p.id)
     if (isProjectOverdue(extra, today)) {
       out.push({ kind: 'decision', id: `project-overdue-${p.id}`, decision: 'project-overdue', title: p.title, sub: `Project was due ${monthDayLabel(extra.dueOn!.slice(0, 10))}`, action: 'Open', href, late: true, space })
-    }
-    const status = projectStatus(extra.status)
-    if (status === 'blocked' || status === 'at_risk') {
-      out.push({
-        kind: 'decision',
-        id: `project-${status}-${p.id}`,
-        decision: status === 'blocked' ? 'blocked' : 'at-risk',
-        title: p.title,
-        sub: status === 'blocked' ? 'Marked Blocked' : 'Marked At risk',
-        action: 'Open',
-        href,
-        late: status === 'blocked',
-        space,
-      })
     }
   }
   return out

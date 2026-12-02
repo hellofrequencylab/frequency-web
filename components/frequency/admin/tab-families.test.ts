@@ -36,6 +36,54 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(tabs('Practices')).toEqual([['Library', '/admin/content/practices'], ['Health', '/admin/content/practices/health']])
   })
 
+  it('declares Circles, Verification and Vera (SCAN-1449)', () => {
+    const tabs = (label: string) => ADMIN_TAB_FAMILIES.find((f) => f.label === label)!.tabs.map((t) => [t.label, t.leaf.href])
+    expect(tabs('Circles')).toEqual([['Circles', '/admin/circles'], ['Templates', '/admin/circle-templates']])
+    expect(tabs('Verification')).toEqual([['Partners', '/admin/personas'], ['Non Profits', '/admin/nonprofit-verifications']])
+    expect(tabs('Vera')).toEqual([['Config', '/admin/vera-ai?tab=vera'], ['Help gaps', '/admin/vera-ai?tab=help-gaps'], ['AI Studio', '/admin/vera-ai?tab=studio']])
+  })
+
+  it('declares Marketing under People & Messages: Campaigns, Control panel, Automations, Nurture (SCAN-1458)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Marketing')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Campaigns', '/admin/crm/marketing'],
+      ['Control panel', '/admin/marketing/messaging/control-panel'],
+      ['Automations', '/admin/marketing/automations'],
+      ['Nurture', '/admin/marketing/nurture'],
+    ])
+  })
+
+  it('declares Insights: Overview, Market read, Email, Deliverability, Density (SCAN-1459)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Insights')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Overview', '/admin/insights'],
+      ['Market read', '/admin/marketing/market-read'],
+      ['Email', '/admin/marketing/analytics'],
+      ['Deliverability', '/admin/marketing/deliverability'],
+      ['Density', '/admin/keystone/density'],
+    ])
+  })
+
+  it('declares Conversations: Inbox, Support tickets (SCAN-1466)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Conversations')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([['Inbox', '/admin/crm/conversations'], ['Support tickets', '/admin/support']])
+  })
+
+  it('declares People: Contacts, Members (SCAN-1467)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'People')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([['Contacts', '/admin/crm/contacts'], ['Members', '/admin/members']])
+  })
+
+  it('a family of tabs on one address stays lit by its query, and leaves the other tabs of that page alone', () => {
+    const vera: AdminNavItem = {
+      key: 'vera', label: 'Vera AI', href: '/admin/vera-ai', icon: 'vera',
+      children: foldTabFamilies([leaf('/admin/vera-ai?tab=vera', 'Vera config'), leaf('/admin/vera-ai?tab=help-gaps', 'Help gaps'), leaf('/admin/vera-ai?tab=studio', 'AI Studio'), leaf('/admin/insights', 'Insights')]),
+    }
+    expect(vera.children!.map((c) => c.label)).toEqual(['Vera', 'Insights'])
+    expect(activeNav([vera], '/admin/vera-ai', new URLSearchParams('tab=studio')).leaf?.label).toBe('Vera')
+    expect(activeNav([vera], '/admin/vera-ai', new URLSearchParams('tab=ai')).leaf).toBeNull()
+  })
+
   it('every family has a lead and at least two tabs, and no page sits in two families', () => {
     const seen = new Set<string>()
     for (const family of ADMIN_TAB_FAMILIES) {

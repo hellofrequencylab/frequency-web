@@ -20,6 +20,9 @@ export default async function MarketplaceHubRedirect() {
   const surface = parseCommerceSurface(jar.get(COMMERCE_LAST_COOKIE)?.value)
   // LIVE-2266: Classifieds and Housing are held until after launch, so the door lands on the Spaces'
   // products (Market) for a first visit and for a remembered held surface.
-  const held = surface === 'classifieds' || surface === 'housing'
+  // LIVE-2731: Events is never the Marketplace door either. One visit to the Events tab
+  // (/events?price=paid) stamped the cookie, and from then on the Marketplace link opened
+  // Events, so the Market looked gone. The rail has its own Events row; Marketplace opens Market.
+  const held = surface !== 'market'
   redirect(commerceSurfaceHref(held ? 'market' : surface))
 }

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2684",
+  "title": "New campaign templates are browsable cards, with starters and a template upload",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/email/template-picker.tsx",
+    "ref": "Toni Pitruzzello (House of Fates) QA item 33: \"Should Templates be a clickable button here? I would love to look for email templates, or understand how to upload or create one AND no ability to upload email templates.\" Owner thread 2026-12-02."
+  },
+  "detail": "FOUND 2026-12-02: Marketing > New campaign's Templates box showed only \"Save this draft as a template\" until a Space had saved one, and saved templates sat in a closed dropdown, so a new owner had nothing to browse and no way to bring a template in. Fix: six starter templates (lib/spaces/email-starter-templates.ts: Welcome, Event invite, New offering, Monthly update, Thank you, We miss you, plain text with [brackets] to fill in) and the Space's saved templates render as clickable cards that fill the composer; \"Upload a template\" reads a .txt, .md or .html file in the browser (a Subject: line, a # heading or the HTML <title> becomes the subject, the rest becomes paragraphs) and pre-names it so Save template keeps it. Save, update and delete are unchanged. Pin updated for this ask: components/spaces/email/template-picker.test.tsx picked a saved template from a <select>; it now clicks the card.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/toni-qa-2026-12-02.mjs LIVE-2684",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

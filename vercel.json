@@ -176,6 +176,10 @@
       "schedule": "10 * * * *"
     },
     {
+      "path": "/api/cron/calendar-sync",
+      "schedule": "17 * * * *"
+    },
+    {
       "path": "/api/cron/connect-resync",
       "schedule": "25 4 * * *"
     }

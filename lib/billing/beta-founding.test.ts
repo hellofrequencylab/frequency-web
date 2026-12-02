@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // grandfathered rate, so the boundary and the idempotency are locked here:
 //
 //   1. THE BOUNDARY: the cutoff is the beta END DATE (BETA_ENDS_ON, January 31, 2027), midnight
-//      Pacific at its end, strictly-before (LIVE-2721). It never reads pricing_settings.beta_grace.
+//      Pacific at its end, strictly-before (LIVE-2740). It never reads pricing_settings.beta_grace.
 //   2. THE KINDS: a member subscription grants kind='member' (which also flips
 //      profiles.is_founding_member, the flag the profile badge reads); a Space plan grants
 //      kind='business' (the Founding Business badge, ADR-873).

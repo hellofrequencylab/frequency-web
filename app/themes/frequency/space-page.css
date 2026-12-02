@@ -495,3 +495,8 @@
 [data-design="frequency"] [data-kit="members"] .fqs-hero-in{padding:22px}
 [data-design="frequency"] [data-kit="members"] .fqs-pane{margin-top:28px;gap:40px}}
 }
+
+/* The cover (2026-12-02): FqSpaceChrome sets --fqs-cover and --fqs-cover-sm inline (the placeholder still at
+   1920px and 1080px; an upload is the stored file for both) and preloads the same URL per breakpoint. */
+[data-design="frequency"] [data-kit="members"] :is(.fqs-hero,.fqs-cover-img){background-image:var(--fqs-cover)}
+@media (max-width:860px){[data-design="frequency"] [data-kit="members"] :is(.fqs-hero,.fqs-cover-img){background-image:var(--fqs-cover-sm,var(--fqs-cover))}}

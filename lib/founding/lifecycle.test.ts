@@ -11,14 +11,14 @@ import {
   metaWithRevoked,
 } from './lifecycle'
 
-// The state table in lifecycle.ts, row by row (LIVE-2721).
+// The state table in lifecycle.ts, row by row (LIVE-2740).
 
 describe('foundingRecognized + foundingPaidTermsActive (badge vs paid terms)', () => {
   const rows: [string, { status: string; meta?: unknown }, boolean, boolean][] = [
     ['reserved', { status: 'reserved' }, false, false],
     ['active', { status: 'active' }, true, true],
     ['lapsed through a paid lapse (kept)', { status: 'lapsed', meta: { recognition: { kept_on_lapse_at: 't' } } }, true, false],
-    ['lapsed by hand before LIVE-2721 (legacy)', { status: 'lapsed', meta: { lapsed: { by: 'owner' } } }, false, false],
+    ['lapsed by hand before LIVE-2740 (legacy)', { status: 'lapsed', meta: { lapsed: { by: 'owner' } } }, false, false],
     ['lapsed + revoked', { status: 'lapsed', meta: { recognition: { kept_on_lapse_at: 't', revoked_at: 'r' } } }, false, false],
     ['active but revoked (hand-edited back)', { status: 'active', meta: { recognition: { revoked_at: 'r' } } }, false, false],
   ]
