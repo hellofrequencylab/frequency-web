@@ -34,7 +34,7 @@ function draw() {
 }
 
 describe('DrawerResizeHandle', () => {
-  it('widens the drawer from the keyboard and remembers it', () => {
+  it('focus: arrow keys on the focused handle widen the drawer and remember it', () => {
     const { panel, handle } = draw()
     panel.getBoundingClientRect = () => ({ width: 576 }) as DOMRect
     act(() => handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
@@ -42,13 +42,20 @@ describe('DrawerResizeHandle', () => {
     expect(window.localStorage.getItem('k')).toBe('608')
   })
 
-  it('opens at the remembered width and resets on Enter', () => {
+  it('opens at the remembered width, and Enter resets it to empty storage', () => {
     window.localStorage.setItem('k', '900')
     const { panel, handle } = draw()
     expect(panel.style.getPropertyValue('--drawer-w')).toBe('900px')
     act(() => handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
     expect(panel.style.getPropertyValue('--drawer-w')).toBe('')
     expect(window.localStorage.getItem('k')).toBeNull()
+  })
+
+  it('rest: with nothing stored the drawer keeps its default width', () => {
+    const { panel, handle } = draw()
+    expect(panel.style.getPropertyValue('--drawer-w')).toBe('')
+    expect(handle.getAttribute('role')).toBe('separator')
+    expect(handle.tabIndex).toBe(0)
   })
 
   it('never goes narrower than 360px or wider than the window', () => {
