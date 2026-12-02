@@ -552,7 +552,6 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
       { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
-      { heading: 'People', leaves: [{ leaf: 'members' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }] },
     ],
@@ -580,7 +579,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
       // ("People & Messages" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
       // Order (owner directive): the landing | Marketing | Conversations | Tasks | Contacts | Intelligence |
       // Pipeline, then the two audience tools.
-      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'crm-conversations', family: 'Conversations', tab: 'Inbox' }, { leaf: 'support', tabOf: 'crm-conversations', tab: 'Support tickets' }, { leaf: 'crm-contacts' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
+      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'crm-conversations', family: 'Conversations', tab: 'Inbox' }, { leaf: 'support', tabOf: 'crm-conversations', tab: 'Support tickets' }, { leaf: 'crm-contacts', family: 'People', tab: 'Contacts' }, { leaf: 'members', tabOf: 'crm-contacts', tab: 'Members' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
       { heading: 'Audiences', leaves: [{ leaf: 'segments' }, { leaf: 'crm-leads' }] },
     ],
   },

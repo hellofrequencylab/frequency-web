@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getCallerProfile } from '@/lib/auth'
 import { isJanitor } from '@/lib/core/roles'
 import { getStaffMember } from '@/lib/staff'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { Users, ArrowUpRight } from 'lucide-react'
 import { MemberAdmin } from './member-admin'
@@ -41,11 +42,13 @@ export default async function AdminMembersPage({
   return (
     <AdminTemplate
       title="Members"
-      eyebrow="Platform"
+      eyebrow="People & Messages"
       icon={Users}
       description="Members and email subscribers."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/members" />
+
       <AdminSection>
         <UnderlineTabs
           activeHref={tabHref[tab]}
