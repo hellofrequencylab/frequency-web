@@ -52,3 +52,12 @@ describe('emailInNotes', () => {
     expect(emailInNotes(null)).toBeNull()
   })
 })
+
+describe('dealEmailPrompt with an outreach template (LIVE-2840)', () => {
+  it('hands Vera the template as the base to personalise', () => {
+    const p = dealEmailPrompt({ ...facts, template: { subject: 'Your event is on the calendar', body: 'Hi Mara,\n\n[Add one line about them]' } })
+    expect(p).toContain('Base template (personalise it, keep the ask and links):')
+    expect(p).toContain('Subject: Your event is on the calendar')
+    expect(p).toContain('[Add one line about them]')
+  })
+})
