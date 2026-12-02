@@ -11,7 +11,7 @@
 // field is empty is dropped at send time, never sent with a bare token.
 
 /** How we found the person, which picks the sequence. */
-type FounderSequenceKey = 'listed_event' | 'come_host' | 'met'
+type FounderSequenceKey = 'listed_event' | 'come_host' | 'met' | 'venue'
 
 interface FounderStep {
   /** Days after the first email. */
@@ -24,7 +24,7 @@ interface FounderStep {
 
 const SIGN_OFF = 'Daniel'
 
-const followUps = (thing: 'listing' | 'page'): FounderStep[] => [
+const followUps = (thing: 'listing' | 'page' | 'calendar'): FounderStep[] => [
   {
     day: 3,
     subject: '',
@@ -130,12 +130,53 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
       ...followUps('page'),
     ],
   },
+  venue: {
+    name: 'Founder outreach: a place that hosts',
+    steps: [
+      {
+        day: 0,
+        subject: 'hello from a neighbor',
+        replyInThread: false,
+        body: [
+          'Hi {{first_name}},',
+          '',
+          'Neighbor in North County here. {{personal_line}}',
+          '',
+          "I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. Listing what you host is free through January 31.",
+          '',
+          'Would a 10-minute walkthrough be useful? No pressure either way.',
+          '',
+          SIGN_OFF,
+        ].join('\n'),
+      },
+      ...followUps('calendar'),
+    ],
+  },
 }
 
-/** Which sequence a Deal's source gets: a found event we listed, an organizer we found online, or someone met. */
-export function founderSequenceForSource(source: string | null | undefined): FounderSequenceKey {
+// A place that hosts (a cafe, a brewery, a gallery) is never sent the creator note. FlowWeb Deals all carry
+// source 'flowweb', so the venue read comes from the Deal's hunt line and its title or "Organization:" line.
+const VENUE_HUNT = /hunt:\s*(businesses that host|venues)/i
+const VENUE_NAME =
+  /\b(coffee|cafe|café|espresso|brewery|brewing|taproom|winery|wine bar|bar|pub|restaurant|bakery|bookstore|book shop|shop|boutique|market|gallery|farm|ranch|hotel|venue|hall|kitchen)\b/i
+
+function looksLikeVenue(title: string, notes: string): boolean {
+  if (VENUE_HUNT.test(notes)) return true
+  const org = /^\s*organization:\s*(.+)$/im.exec(notes)?.[1] ?? ''
+  return VENUE_NAME.test(title) || VENUE_NAME.test(org)
+}
+
+/**
+ * Which sequence a Deal gets: a found event we listed, someone met, a place that hosts, or an organizer we
+ * found online. Pass the Deal's title and notes when you have them, so a venue gets the venue note.
+ */
+export function founderSequenceForSource(
+  source: string | null | undefined,
+  deal: { title?: string | null; notes?: string | null } = {},
+): FounderSequenceKey {
   const s = (source ?? '').toLowerCase()
   if (s.includes('found_event') || s.includes('event_claim') || s === 'claim') return 'listed_event'
   if (s.includes('business_card') || s.includes('referral') || s.includes('owner_added') || s.includes('contact_form')) return 'met'
+  if (looksLikeVenue(deal.title ?? '', deal.notes ?? '')) return 'venue'
   return 'come_host'
 }

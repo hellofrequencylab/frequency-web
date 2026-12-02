@@ -40,4 +40,14 @@ describe('founder outreach copy', () => {
     expect(founderSequenceForSource('flowweb')).toBe('come_host')
     expect(founderSequenceForSource(null)).toBe('come_host')
   })
+
+  it('sends a place that hosts the venue note, never the creator note', () => {
+    expect(founderSequenceForSource('flowweb', { notes: 'Hunt: Businesses that host the community' })).toBe('venue')
+    expect(founderSequenceForSource('flowweb', { notes: 'hunt: Venues and series hosts' })).toBe('venue')
+    expect(founderSequenceForSource('flowweb', { title: 'Baba Coffee' })).toBe('venue')
+    expect(founderSequenceForSource('flowweb', { notes: 'Organization: Pizza Port Brewing' })).toBe('venue')
+    expect(founderSequenceForSource('flowweb', { title: 'Sunday Breathwork Circle' })).toBe('come_host')
+    expect(founderSequenceForSource('found_event', { title: 'Vinyl night at Baba Coffee' })).toBe('listed_event')
+    expect(FOUNDER_SEQUENCES.venue.steps[0].body.toLowerCase()).not.toContain('creator')
+  })
 })
