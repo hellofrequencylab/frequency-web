@@ -105,7 +105,7 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
           ) : null}
           {week.map(({ date: day, inMonth }) => {
             if (!inMonth) return <div className="cal-day" data-out key={day} aria-hidden />
-            const { items, todos } = dayItems(data, day, ctx.ownSpaceId)
+            const { items, todos } = dayItems(data, day)
             const live = items.filter((i) => i.kind !== 'cancelled')
             const called = items.filter((i) => i.kind === 'cancelled')
             const chips = [

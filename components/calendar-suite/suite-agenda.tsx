@@ -7,7 +7,7 @@ import { CalendarDays } from 'lucide-react'
 import { buildAgenda } from '@/lib/calendar/planner/agenda'
 import { itemPartnerId, partnerSpaceId } from '@/lib/calendar/planner/day-items'
 import { monthDayLabel } from '@/lib/calendar/planner/days'
-import { KINDS } from '@/lib/calendar/planner/kinds'
+import { calendarLook } from '@/lib/calendar/planner/kinds'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import { PartnerRing } from './suite-chip'
 import type { SuiteContext, SuiteSelection } from './suite-types'
@@ -36,7 +36,7 @@ export function SuiteAgenda({
   dnd: SuiteDnd
   onSelect: (ref: { kind: 'item' | 'todo'; id: string }) => void
 }) {
-  const days = useMemo(() => buildAgenda(data, cursor, ctx.today, ctx.ownSpaceId), [data, cursor, ctx.today, ctx.ownSpaceId])
+  const days = useMemo(() => buildAgenda(data, cursor, ctx.today), [data, cursor, ctx.today])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focusDay) return
@@ -77,7 +77,7 @@ export function SuiteAgenda({
             </div>
             <div className="cal-arows">
               {day.rows.map((row) => {
-                const look = KINDS[row.kind]
+                const look = calendarLook(row.kind)
                 const item = row.src === 'item' ? ctx.itemById.get(row.id) : null
                 const task = row.src === 'todo' ? ctx.taskById.get(row.id) : null
                 const ownerId = task?.owner ?? item?.owner ?? null

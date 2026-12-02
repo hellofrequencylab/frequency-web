@@ -20,8 +20,8 @@ export default async function AdminEntryPoints() {
   const { cards, templates, destinationGroups, totalScans, signups } = await loadEntryPoints(me.id)
   return (
     <DashboardTemplate
-      eyebrow="Entry points"
-      title="Bring people in"
+      eyebrow="Growth"
+      title="Entry points"
       description="Pick a template, name it, and get a branded QR code plus a short link. Download the PNG or SVG. Every signup it brings in credits you."
       stats={
         <>

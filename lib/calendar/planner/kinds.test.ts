@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HEALTH_TONES, KIND_ORDER, KINDS, SEASON_WASH, TODO_DOT, kindLook } from './kinds'
+import { HEALTH_TONES, KIND_ORDER, KINDS, SEASON_WASH, TODO_DOT, calendarLook, kindLook } from './kinds'
 
 const BANNED = /\b(yoga|rave|temple|energy|tribe|journey|transform)\b/i
 
@@ -13,11 +13,18 @@ describe('presentation table', () => {
   })
   it('prints the words and short words', () => {
     expect(KIND_ORDER.map((k) => KINDS[k].word)).toEqual([
-      'Event', 'Pencil', 'Planning', 'Production', 'Private', 'Unavailable', 'To-do', 'Cancelled',
+      'Event', 'Pencil', 'Planning', 'Production', 'Busy', 'Busy', 'To-do', 'Cancelled',
     ])
     expect(KIND_ORDER.map((k) => KINDS[k].short)).toEqual([
-      'Evt', 'Penc', 'Plng', 'Prod', 'Priv', 'Unav', 'To-do', 'Canc',
+      'Evt', 'Penc', 'Plng', 'Prod', 'Busy', 'Busy', 'To-do', 'Canc',
     ])
+  })
+  it('reads four kinds on the calendar: a date is a Pencil until it is public (SCAN-1454)', () => {
+    expect(calendarLook('planning').word).toBe('Pencil')
+    expect(calendarLook('production').word).toBe('Pencil')
+    expect(calendarLook('event').word).toBe('Event')
+    expect(KINDS.private.layer).toBe('busy')
+    expect(KINDS.unavailable.layer).toBe('busy')
   })
   it('keeps the README border and fill recipes', () => {
     expect(KINDS.pencil.bd).toContain('1.5px dashed')

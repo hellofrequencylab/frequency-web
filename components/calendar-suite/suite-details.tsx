@@ -25,7 +25,7 @@ import {
   type ItemEdit,
 } from '@/lib/calendar/planner/details'
 import type { WriteCall } from '@/lib/calendar/planner/drop'
-import { KINDS } from '@/lib/calendar/planner/kinds'
+import { KINDS, calendarLook } from '@/lib/calendar/planner/kinds'
 import type { PlanStage, PlannerData } from '@/lib/calendar/planner/types'
 import { entryKind } from '@/lib/calendar/registry'
 import { planEntryDelete } from '@/lib/calendar/series-choice'
@@ -204,7 +204,9 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
   const [deleting, setDeleting] = useState(false)
   const input = item.entryInput
   const editable = canEdit && !!item.entryId && !!input && !item.shared && !item.hostLabel
-  const hasStage = editable && !!input && !!entryKind(input.kind)?.isPencil && item.kind !== 'event'
+  // A date of the Space's own that is not public yet. Its stage is not set here any more (SCAN-1454):
+  // a date is a Pencil until it goes live, and progress lives on the project's Status.
+  const isPencilDate = editable && !!input && !!entryKind(input.kind)?.isPencil && item.kind !== 'event'
   const timed = item.startMin != null && !item.end
   const blockers =
     ctx.clashes.has(item.id) ? data.items.filter((b) => b.kind === 'unavailable' && overlapsUnavailable(item, b)).map((b) => b.title) : []
@@ -236,13 +238,13 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
       onClose()
     }
   }
-  const goLive = item.kind === 'production' && item.entryId && canEdit ? productionDoorHref(ctx.ownSpaceId, item.entryId, item.plan, ctx.returnTo) : null
-  const stage = settable(item.kind)
+  const canGoLive = item.kind === 'production' ? canEdit : isPencilDate && item.kind !== 'cancelled'
+  const goLive = canGoLive && item.entryId ? productionDoorHref(ctx.ownSpaceId, item.entryId, item.plan, ctx.returnTo) : null
 
   return (
     <>
       <div className="cal-dkind">
-        <KindPill kind={item.kind} />
+        <KindPill kind={calendarLook(item.kind).key} />
         {item.option ? <span className="cal-muted">Option {item.option}</span> : null}
       </div>
       {editable ? (
@@ -265,16 +267,8 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
       </p>
       {blockers.length > 0 ? (
         <p className="cal-notice" role="note">
-          Overlaps {blockers.join(', ')}. Move it, or move the unavailable time.
+          Overlaps {blockers.join(', ')}. Move it, or move the busy time.
         </p>
-      ) : null}
-      {hasStage ? (
-        <SegmentedControl
-          label="Stage"
-          value={stage}
-          onChange={(next) => void edit({ stage: next })}
-          segments={STAGE_SEGMENTS}
-        />
       ) : null}
       <dl className="cal-dl">
         <Row label="Date">
@@ -337,7 +331,7 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
       ) : item.notes ? (
         <p className="cal-notes">{item.notes}</p>
       ) : null}
-      {hasStage ? (
+      {isPencilDate ? (
         // An event on its way carries its public description here, and Go live hands it to the
         // event form (LIVE-379). Notes stay with the team; this is what people will read.
         <div className="cal-notesf" data-entry-description>
@@ -684,11 +678,11 @@ function PlanBody({ plan, data, ctx, actions, onSelect, say }: PanelProps & { pl
             {stats.items.map((i) => (
               <li key={i.id}>
                 <button type="button" className="cal-trow" onClick={() => onSelect({ kind: 'item', id: i.id })}>
-                  <span className="cal-abar" style={{ background: KINDS[i.kind].dot }} aria-hidden />
+                  <span className="cal-abar" style={{ background: calendarLook(i.kind).dot }} aria-hidden />
                   <span className="cal-ttext">
                     <span className="cal-at">{dayLabel(i.date)}</span>
                     <span className="cal-as">
-                      {i.startMin == null ? 'All day' : clockLabel(i.startMin)} · {KINDS[i.kind].word}
+                      {i.startMin == null ? 'All day' : clockLabel(i.startMin)} · {calendarLook(i.kind).word}
                     </span>
                   </span>
                 </button>

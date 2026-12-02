@@ -40,7 +40,7 @@ export default async function AdminMembersPage({
 
   return (
     <AdminTemplate
-      title="People & lists"
+      title="Members"
       eyebrow="Platform"
       icon={Users}
       description="Members and email subscribers."
