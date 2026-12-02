@@ -21,7 +21,7 @@ import { CourseLeadForm } from './course-lead-form'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
-import { BOC_PRICE, BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
+import { BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
 import type { RunCopy } from '@/lib/courses/run-copy'
@@ -256,7 +256,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <img {...photoImg(p('guide-feargal'), '44px')} alt="Feargal Walsh" />
               </span>
               <p>
-                Led by <b>Daniel Tyack</b> and <b>Feargal Walsh</b>. Hosted by <b>Frequency</b>. On Zoom. {BOC_PRICE_LINE}
+                Led by <b>Daniel Tyack</b> and <b>Feargal Walsh</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()}
               </p>
             </div>
           </div>
@@ -483,7 +483,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               </>
             }
           >
-            The workshop is {BOC_PRICE_LINE.replace(/\.$/, '')} and runs several times a year. Business Hours is the weekly Circle for Spaces on the
+            The workshop is {bocPriceLine().replace(/\.$/, '')} and runs several times a year. Business Hours is the weekly Circle for Spaces on the
             Business plan.
           </Head>
           <div className="boc-ways">

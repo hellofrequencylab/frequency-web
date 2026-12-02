@@ -1,5 +1,5 @@
 import type { Data } from '@/lib/page-editor/types'
-import { BOC_PRICE, BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
+import { BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE BUSINESS OF COMMUNITY 101: the workshop sales page at /courses/business-of-community, expressed in
@@ -49,7 +49,10 @@ const CALENDAR = '/events/business-of-community-pilot-session-1'
 export const BOC_FAQ: { q: string; a: string }[] = [
   {
     q: 'What does it cost?',
-    a: `${BOC_PRICE_LINE} Book a 15-minute call and we will get you in. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`,
+    // A getter, so the inclusion line drops on its own after December 31 (bocPriceLine).
+    get a() {
+      return `${bocPriceLine()} Book a 15-minute call and we will get you in. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
+    },
   },
   {
     q: 'When is the next workshop?',
@@ -262,7 +265,7 @@ export const data: Data = {
         style: 'icon',
         columns: '2',
         items: [
-          { icon: 'Users', image: '', title: 'The live workshop', body: `${BOC_PRICE_LINE} Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Jan 7, 14, 21 and 28. Short lessons to read before each session, then you practice each meeting with other people who gather.`, href: BOC_FUNNEL_HREF },
+          { icon: 'Users', image: '', title: 'The live workshop', get body() { return `${bocPriceLine()} Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Jan 7, 14, 21 and 28. Short lessons to read before each session, then you practice each meeting with other people who gather.` }, href: BOC_FUNNEL_HREF },
           { icon: 'Coffee', image: '', title: 'Business Hours', body: 'For Spaces on the Business plan. Every Wednesday, 10 AM Pacific, on Zoom, run on PULSE in a members-only Circle. Bring one number and one stuck thing.', href: '/pricing' },
         ],
         tone: 'canvas',

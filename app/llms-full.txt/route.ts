@@ -11,7 +11,7 @@ import { spec as loneliness } from '@/lib/page-editor/templates/loneliness'
 import { spec as friendshipAsAnAdult } from '@/lib/page-editor/templates/friendship-as-an-adult'
 import { spec as howToBeMoreSocial } from '@/lib/page-editor/templates/how-to-be-more-social'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
-import { BOC_PRICE } from '@/lib/courses/boc-offer'
+import { bocPriceLine } from '@/lib/courses/boc-offer'
 import { COMPARISONS, comparisonCopy, comparisonPath } from '@/lib/marketing/comparisons'
 import { WHO_FREQUENCY_IS_FOR, WHO_FREQUENCY_IS_FOR_HEADING } from '@/lib/marketing/who-its-for'
 import { quickAnswers, localAnswers } from '@/lib/marketing/quick-answers'
@@ -88,7 +88,7 @@ function guidesAndAnswers(): string[] {
       '',
       '### The Business of Community 101',
       `${SITE_URL}/courses/business-of-community`,
-      'Frequency’s core training for anyone who gathers people. Four weeks, four simple meetings on the PULSE rhythm (Presence, Unite, Lead, Settle, Exhale): the weekly sit-down, the opening, the full gathering and the money hour. Live workshop on Zoom, ' + BOC_PRICE + ' or included with a Founding Year paid by December 31, run several times a year, with a workbook to read before each session; Business Hours for Spaces on the Business plan. Every Frequency course is listed at ' +
+      'Frequency’s core training for anyone who gathers people. Four weeks, four simple meetings on the PULSE rhythm (Presence, Unite, Lead, Settle, Exhale): the weekly sit-down, the opening, the full gathering and the money hour. Live workshop on Zoom, ' + bocPriceLine() + ' It runs several times a year, with a workbook to read before each session; Business Hours for Spaces on the Business plan. Every Frequency course is listed at ' +
         `${SITE_URL}/courses.`,
       ...qaLines(BOC_FAQ),
     )

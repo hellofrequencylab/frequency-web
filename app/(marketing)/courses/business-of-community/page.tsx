@@ -38,7 +38,7 @@ const PATH = '/courses/business-of-community'
 const COURSE_NAME = 'The Business of Community 101'
 const TITLE = 'The Business of Community 101: live core training'
 const DESCRIPTION =
-  `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE} or included with a Founding Year. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.`
+  `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE}. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.`
 const IMAGE = '/brand/frequency/photos/boc-circle-dusk.jpg'
 const PUBLISHED = '2026-11-17'
 
