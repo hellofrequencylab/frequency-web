@@ -163,7 +163,9 @@ describe('buildNeedsYou', () => {
 })
 
 describe('projects on Today', () => {
-  const owned = (over: Partial<SpacePlan> & { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over })
+  // Stored statuses from before 20270346960000 (on_track, at_risk, blocked) still reach this reader until
+  // the migration is applied, so the fixtures keep them as raw strings (LIVE-2652).
+  const owned = (over: { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over } as unknown as Partial<SpacePlan> & { id: string })
 
   it('flags an owner’s Active project past its due day as Overdue, never a Done or Deferred one', () => {
     expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'active' }, TODAY)).toBe(true)

@@ -1,0 +1,15 @@
+{
+  "id": "SCAN-1499",
+  "title": "Staff can send themselves a morning digest test copy while signed in, since nobody can read CRON_SECRET back",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/work/today-digest-test/route.ts",
+    "ref": "Follow-up to SCAN-1497: the owner-approved test send could not run because CRON_SECRET is a sensitive Vercel variable (decrypted: false)"
+  },
+  "detail": "FOUND 2026-12-02. SCAN-1497 added ?only=<profile id> behind CRON_SECRET, but CRON_SECRET is stored as a sensitive Vercel variable, so no agent or person can read it back to make the call.\n\nFIX. /api/work/today-digest-test from a signed-in staff session (requireAdmin('admin'), two-step) sends that caller, and only that caller, a test copy on the test key. The cron's CRON_SECRET path is unchanged. The runbook gate names it.",
+  "verify": { "kind": "cmd", "cmd": "node scripts/probes/scan-1499-digest-self-test.mjs" },
+  "wave": "W7"
+}

@@ -258,8 +258,9 @@ describe('every platform_flags key the code reads is seeded by a migration', () 
     const keys = readFlagKeys()
     // Was 12 until 2026-09-09, when LIVE-240 deleted lib/onboarding/flags.ts and the
     // nextStepsEnabled reader in lib/onboarding/status.ts along with the two dark onboarding
-    // engines they gated. The floor tracks the readers that exist, not the ones that did.
-    expect(keys.length).toBeGreaterThanOrEqual(10)
+    // engines they gated. Was 10 until 2026-12-01, when LIVE-2636 removed demo content and its
+    // demo_mode reader. The floor tracks the readers that exist, not the ones that did.
+    expect(keys.length).toBeGreaterThanOrEqual(9)
     for (const k of [
       'referrals_enabled',
       'sms_enabled',
@@ -316,6 +317,8 @@ const RETIRED_FLAG_KEYS = [
   'plan_whitelabel_enabled',
   // HYG-078 / ADR-1442. Unread since the Supporter rung left EntitlementTier (ADR-1106).
   'gamification_full_supporter',
+  // LIVE-2642. Demo content was removed (owner, 2026-12-01); 20270346760000 deletes the row.
+  'demo_mode',
 ] as const
 
 /** Every key named by a `delete from public.platform_flags ...` statement in any migration.
@@ -362,7 +365,6 @@ describe('retired platform_flags keys are deleted, and never read again', () => 
     // The positive control: a flag that is very much alive is NOT in the deleted set, so the walk
     // above is reading delete statements rather than matching every quoted string in the corpus.
     expect(deleted.has('vera_breaker_armed')).toBe(false)
-    expect(deleted.has('demo_mode')).toBe(false)
     // ...and the source walk really does see live flag keys, so an empty read cannot pass below.
     expect(sources.some((s) => s.src.includes('vera_breaker_armed'))).toBe(true)
   })

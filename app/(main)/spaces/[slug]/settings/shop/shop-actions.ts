@@ -21,9 +21,11 @@ import {
 import { cartEnabled } from '@/lib/commerce/cart-flag'
 import { saveSpaceShippingProfile } from '@/lib/commerce/shipping-profiles-store'
 import { upsertVariants } from '@/lib/commerce/variants'
-import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
+import { setOrderFulfillment, lookupGiftCardForSpace, redeemGiftCardForSpace } from '@/lib/commerce/fulfilment'
+import type { GiftCardLookup } from '@/lib/commerce/digital-delivery'
 import { refundSpaceSale, type RefundableSaleKind } from '@/lib/commerce/space-refunds'
 import { normalizeCategory, normalizeTags } from '@/lib/commerce/categories'
+import { productKindForDelivery, sanitizeDelivery, type DeliveryMode, type ProductDelivery } from '@/lib/commerce/delivery'
 import { readStorefrontConfig, withStorefrontConfig } from '@/lib/spaces/storefront'
 import { draftListingCopy, type ListingCopy } from '@/lib/ai/listing-copy'
 import { safeWritingQuestions } from '@/lib/ai/writing-coach'
@@ -66,10 +68,20 @@ async function gateSpaceWrite(slug: string): Promise<{ spaceId: string; role: st
 
 /** Map the editor's `kind` to (product_kind, vertical). Service items sit on the 'service' vertical; a
  *  product or ticket rides 'shop'. marketGroupForKind derives the Market rail from product_kind (Phase 5). */
-function kindToCommerce(kind: string): { productKind: ProductKind; vertical: CommerceVertical } {
+function kindToCommerce(kind: string, mode?: DeliveryMode): { productKind: ProductKind; vertical: CommerceVertical } {
   if (kind === 'service') return { productKind: 'service', vertical: 'service' }
   if (kind === 'ticket') return { productKind: 'ticket', vertical: 'shop' }
-  return { productKind: 'physical', vertical: 'shop' }
+  return { productKind: productKindForDelivery(mode ?? 'ship'), vertical: 'shop' }
+}
+
+/** Parse the posted delivery JSON (SCAN-1460) through the one sanitizer. Blank or malformed = ship. */
+function parseDelivery(raw: FormDataEntryValue | null): ProductDelivery {
+  if (typeof raw !== 'string' || !raw.trim()) return sanitizeDelivery(null)
+  try {
+    return sanitizeDelivery(JSON.parse(raw))
+  } catch {
+    return sanitizeDelivery(null)
+  }
 }
 
 /** Parse a JSON string[] posted in a hidden form field (image paths, tags), tolerating a blank or
@@ -182,7 +194,9 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
   if (!(await checkSpaceShopMeter(gate.spaceId)).ok) return
 
   const kind = String(formData.get('kind') ?? 'product')
-  const { productKind, vertical } = kindToCommerce(kind)
+  // A product's delivery (SCAN-1460) decides physical vs digital; services and tickets carry none.
+  const delivery = kind === 'product' ? parseDelivery(formData.get('delivery')) : null
+  const { productKind, vertical } = kindToCommerce(kind, delivery?.mode)
   const service = productKind === 'service' ? serviceConfigFromForm(formData) : null
   // Condition applies to a product only (R3); a service/ticket carries none.
   const condition = productKind === 'physical' ? asCondition(formData.get('condition')) : null
@@ -235,6 +249,7 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
         marketPublished,
       })
       if (!created) throw new Error('Could not add that item.')
+      if (delivery) await updateProduct(created.id, { metadata: { delivery } })
       return created
     },
   })
@@ -243,7 +258,7 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
 
   // Optional variants (Etsy-Grade Phase 2): only a product carries them (services book, tickets are
   // event spots). Persist the authored set; a plain product with no rows is unchanged.
-  if (productKind === 'physical') {
+  if (productKind === 'physical' || productKind === 'digital') {
     const variants = parseVariantInputs(formData.get('variants'))
     if (variants.length) await upsertVariants(product.id, variants)
   }
@@ -285,6 +300,16 @@ export async function updateProductAction(
   // Re-sanitize the client-supplied taxonomy + tags server-side (defense in depth); images and tag
   // counts are also capped in the writer.
   const safe: ProductPatch = { ...patch }
+  // The form writes only `metadata.delivery` (SCAN-1460). Anything else a client sends under metadata
+  // is dropped, and the delivery is re-sanitized and kept in step with the kind.
+  delete safe.metadata
+  if (patch.metadata && 'delivery' in patch.metadata) {
+    const delivery = sanitizeDelivery(patch.metadata.delivery)
+    safe.metadata = { delivery }
+    if (patch.productKind === 'physical' || patch.productKind === 'digital') {
+      safe.productKind = productKindForDelivery(delivery.mode)
+    }
+  }
   if (patch.category !== undefined) safe.category = normalizeCategory(patch.category)
   if (patch.tags !== undefined) safe.tags = normalizeTags(patch.tags)
   await updateProduct(id, safe)
@@ -480,4 +505,39 @@ export async function saveShippingProfileAction(slug: string, profileId: string 
     productIds,
   )
   revalidatePath(`/spaces/${slug}/settings/shop`)
+}
+
+// ── The gift card desk (SCAN-1464, owner ruling 2026-12-01: hand redeem now) ─────────────────────
+// The Space's team looks a code up and takes some or all of its value at a session. Gated like every
+// other Shop write; the lookup is scoped to this Space's own orders, so another Space's code reads as
+// not found.
+
+export async function lookupGiftCardAction(
+  slug: string,
+  code: string,
+): Promise<{ card: GiftCardLookup } | { error: string }> {
+  const gate = await gateSpaceWrite(slug)
+  if (!gate) return { error: 'You cannot look up gift cards here.' }
+  const card = await lookupGiftCardForSpace(gate.spaceId, String(code ?? ''))
+  return card ? { card } : { error: 'No gift card with that code here.' }
+}
+
+export async function redeemGiftCardAction(
+  slug: string,
+  input: { code: string; amount: number; note?: string },
+): Promise<{ card: GiftCardLookup } | { error: string }> {
+  const gate = await gateSpaceWrite(slug)
+  if (!gate) return { error: 'You cannot redeem gift cards here.' }
+  const caller = await getCallerProfile()
+  const cents = Math.round(Number(input.amount) * 100)
+  const res = await redeemGiftCardForSpace({
+    spaceId: gate.spaceId,
+    code: String(input.code ?? ''),
+    cents,
+    by: caller?.id ?? null,
+    note: typeof input.note === 'string' ? input.note : undefined,
+  })
+  if (!res.ok) return { error: res.error }
+  const card = await lookupGiftCardForSpace(gate.spaceId, String(input.code ?? ''))
+  return card ? { card } : { error: 'Redeemed, but the card could not be read back. Look it up again.' }
 }

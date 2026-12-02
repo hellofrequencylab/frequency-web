@@ -24,12 +24,12 @@ describe('commandRows', () => {
   it('finds Plans and dates by title and names what they are', () => {
     const rows = commandRows({ query: 'supper', create: null, views, plans, items })
     expect(rows.map((r) => [r.type, r.meta])).toEqual([
-      ['plan', 'Plan · Pencil'],
-      ['item', 'Planning · Fri, Oct 23'],
+      ['plan', 'Project · Pencil'],
+      ['item', 'Pencil · Fri, Oct 23'],
     ])
   })
   it('names a published Plan Published, and filters views by what was typed', () => {
-    expect(commandRows({ query: 'sound', create: null, views, plans, items })[0].meta).toBe('Plan · Published')
+    expect(commandRows({ query: 'sound', create: null, views, plans, items })[0].meta).toBe('Project · Published')
     expect(commandRows({ query: 'we', create: null, views, plans, items }).map((r) => r.id)).toEqual(['view:week'])
     expect(commandRows({ query: 'go ag', create: null, views, plans, items }).map((r) => r.id)).toEqual(['view:agenda'])
   })

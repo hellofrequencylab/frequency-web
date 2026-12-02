@@ -26,7 +26,7 @@
 // scripts/check-shell-weight.mjs skips leading banners. Putting the directive below this comment
 // would make the two gates disagree about what this file is.
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, X, Loader2 } from 'lucide-react'
 import CardSkeleton from './card-skeleton'
 
@@ -53,11 +53,13 @@ export function prefetchCheckoutForm(): void {
 export default function CheckoutPanel({
   clientSecret,
   priceLabel,
+  collectShipping = false,
   onFellBack,
   onClose,
   onPaid,
   doneTitle = 'You are in.',
   doneBody = 'Your ticket is confirmed. A receipt is on its way to your email.',
+  doneExtra,
 }: {
   /**
    * Three shapes, and the difference is WHEN Stripe may start:
@@ -74,6 +76,9 @@ export default function CheckoutPanel({
    */
   clientSecret: string | Promise<string> | null
   priceLabel?: string
+  /** The session collects a shipping address (a physical good). The form draws Stripe's address
+   *  field above the card, so the buyer never leaves the page for one (SCAN-1461). */
+  collectShipping?: boolean
   onFellBack: () => void
   /**
    * Run the moment the payment succeeds on-page, BEFORE the confirmation shows (LIVE-366).
@@ -98,6 +103,8 @@ export default function CheckoutPanel({
   /** What the confirmation says. Defaults are ticket copy; a tip or a gift passes its own. */
   doneTitle?: string
   doneBody?: string
+  /** Shown under the confirmation's words: what was handed over (a code, a download, a link). */
+  doneExtra?: ReactNode
 }) {
   const [done, setDone] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -147,6 +154,7 @@ export default function CheckoutPanel({
           <div className="min-w-0 flex-1">
             <p className="text-body-sm font-bold text-text">{doneTitle}</p>
             <p className="mt-0.5 text-meta text-muted">{doneBody}</p>
+            {doneExtra}
           </div>
           {onClose && (
             <button
@@ -188,6 +196,7 @@ export default function CheckoutPanel({
       <CheckoutForm
         clientSecret={clientSecret}
         priceLabel={priceLabel}
+        collectShipping={collectShipping}
         onFellBack={onFellBack}
         onDone={paid}
       />

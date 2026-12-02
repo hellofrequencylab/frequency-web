@@ -875,16 +875,16 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 
 ## Morning digest
 
-`TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: overdue, due today, tags, waiting on others and to decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push stands down, so there is one morning note. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.
+`TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: Do now (overdue, due today, tags) and Decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push and its "Pencil ends tomorrow" warning both stand down (the digest's Decide section carries the Pencil), so there is one morning note. A Pencil that is released still tells its owner at once, because dates leave the calendar. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.
 
 **Gate before turning it on.** All **owner** unless tagged.
 
 1. The owner has read the copy in `lib/work/today-digest-core.ts` (subject, lead line, sections, footer).
-2. One run against production with the switch on in a preview, or `curl -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/cron/today-digest`: the response counts sends, and one teammate's inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
+2. One test send to one teammate: `curl -H "Authorization: Bearer $CRON_SECRET" "https://frequencylocal.com/api/cron/today-digest?only=<profile id>"`. Or, signed in as staff with a two-step session, open `https://frequencylocal.com/api/work/today-digest-test` to send yourself one (no secret needed; `CRON_SECRET` is a sensitive variable that cannot be read back). It works with the switch off, sends only that person, and logs under its own key (`today_digest_test`), so their real digest still goes out the next morning. The response counts the send, and their inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
 
 Then set `TODAY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy.
 
-**Turn it off.** Unset. The overdue to-do push comes back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
+**Turn it off.** Unset. The overdue to-do push and the Pencil warning come back with the next calendar-holds run (if `CALENDAR_HOLDS_ENABLED` is on). Nothing already sent is recalled.
 
 **What to read when it looks wrong.** `cron.today_digest.counts` carries `candidates`, `sent`, `quiet` (nothing to say, already sent, or every channel off) and `errors`; `work.today_digest.send_failed` and `work.today_digest.notices_failed` name the step.
 
@@ -904,6 +904,27 @@ Then set `CALENDAR_SYNC_ENABLED` to `1`, `true` or `on` and redeploy.
 **Turn it off.** Unset. The Connect button and Sync now disappear; stored connections stay sealed and unused, mirrored busy entries stay until a Space disconnects (switch back on first) or they are removed by hand with `update space_calendar_entries set removed_at = now() where source_kind = 'calendar_sync'`.
 
 **What to read when it looks wrong.** A failed run logs `calendar_sync.run_failed` with the provider and the error, and the settings row shows the last error in plain words. "Google stopped accepting this connection" means the refresh token was revoked or expired: the Space connects again.
+
+## Creator Concierge
+
+`CREATOR_CONCIERGE_ENABLED` defaults off (LIVE-2670). Same `envFlag` contract (`1` / `true` / `on`). When someone claims a found event, `onEventClaimed` opens their lead and queues the concierge's `creator_concierge` jobs: a first note now, follow-ups at day 2 and day 5, and a deadline note on Dec 30 at 10 AM Pacific. Each note offers three open times for the creator call (the `danieltyack` Space's 15-minute service, with Frequency's own calendar busy time dropped too). A reply is read by the model, which only picks a move: book the numbered time, offer other times, stop, or hand off. Every sentence sent is fixed text in `lib/concierge/creator-messages.ts`. Any money word, question or unclear reply is a hand-off: Vera sends "Daniel will answer this one himself" and bells the team.
+
+**Three switches, all required, checked before every send:** this flag, the `vera_autonomy_enabled` platform flag (this lane does not wait for the February date, by the owner's ruling of 2026-12-01), and `vera_breaker_armed`. With any one off nothing is sent: the team gets a bell saying Vera held a note. Caps: 4 Vera notes per creator a day, 60 Vera messages a day in all.
+
+**Gate before turning it on.** All **owner** unless tagged.
+
+1. `CRM_INBOX_OWNER_PROFILE_ID` is set (the threads belong to that profile). **agent** can check in Vercel.
+2. The `danieltyack` Space's creator call service has open booking windows for the next two weeks, and `/spaces/danieltyack/book?service=480bf0fe-4b07-4ab2-9644-5841c05ddfe4` shows times.
+3. Calendar sync is on and both Spaces are connected (see [Calendar sync](#calendar-sync)), so busy time on Daniel's and Frequency's Google calendars is never offered. Without it, only events already on Frequency block a time.
+4. The `vera_autonomy_enabled` flag is on and the breaker is armed.
+
+Then set `CREATOR_CONCIERGE_ENABLED` to `1` and redeploy.
+
+**Step in at any time.** Every note lands on one email thread in the console's conversations. The moment anyone on the team replies in that thread, Vera stops on it for good. To pause one creator without replying, set `contacts.meta.concierge.status` to `paused`.
+
+**Turn it off.** Unset the flag. Queued jobs still run and each one holds its note with a bell, so nothing is lost and nothing is sent.
+
+**What to read when it looks wrong.** The contact's `meta.concierge` holds `status`, the times last offered, what was sent and a note on why Vera stopped. The team's bells (`crm_concierge`) say each hold, booking, stop and hand-off.
 
 ## IndexNow ping
 
@@ -1109,6 +1130,18 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 **Off:** blank the variable; held sends go out on their next run.
 
+
+## Partner split
+
+`PARTNER_SPLIT_PAUSED` (LIVE-2667, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
+
+**Gate before relying on it:** both partners' accounts show `transfers: active` (a partner who is not ready is skipped and paid by the reconcile-transfers cron on the first pass after they are). The platform webhook destination is subscribed to `invoice.paid`, `checkout.session.completed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
+
+**Watch:** `partner_split.transferred` / `partner_split.reversed` (info), `partner_split.waiting_for_account` (info: a half is queued), `partner_split.settle_failed` (error). In Stripe, search payments for `metadata['partner_split']:'1'`.
+
+**Refunds and chargebacks:** each half is reversed pro rata on `charge.refunded` and `charge.dispute.created`, and paid out again on a won dispute. The cron keeps settling tagged payments until 2027-05-15.
+
+**Off:** set `PARTNER_SPLIT_PAUSED=1` and redeploy. Nothing is tagged or moved until it is blank again. A payment that came in while paused is not tagged; to include it, add metadata `partner_split=1` to its PaymentIntent in Stripe and the next cron pass splits it.
 
 ## Card fee pass-through
 

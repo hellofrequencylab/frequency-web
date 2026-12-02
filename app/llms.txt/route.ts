@@ -31,6 +31,7 @@ import { SELECTABLE_SKINS } from '@/lib/theme/skins'
 import { SITE_THEMES } from '@/lib/theme/site-style'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { LEGAL_LINKS } from '@/lib/nav/legal-links'
+import { BOC_PRICE } from '@/lib/courses/boc-offer'
 
 // The themes a Space website can wear, read from the list the pickers offer (lib/theme/site-style.ts)
 // so this line cannot go stale again: it said "Two themes, Default and Bold" long after Default was
@@ -160,9 +161,9 @@ const GUIDES: { path: string; label: string; desc: string }[] = [
   // The operator track. /tools-for-community-builders merged into this guide (SCAN-1017), which now
   // carries the four jobs a community builder's tools do.
   { path: '/how-to-build-community', label: 'How to build community', desc: 'How to build community that lasts, step by step: host a recurring gathering, run a community space without burning out, and the four tools a builder actually needs.' },
-  // The course library (LIVE-2354): the free courses Frequency teaches, and the live workshop's sales page.
+  // The course library (LIVE-2354): the free courses Frequency teaches, and the paid live workshop's sales page.
   { path: '/courses', label: 'Free courses', desc: 'Free courses from Frequency for people who gather others, grouped by track: business and leadership (a live workshop), and hosting (self-paced).' },
-  { path: '/courses/business-of-community', label: 'The Business of Community 101', desc: 'Frequency’s free four-week live workshop for anyone who gathers people. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.' },
+  { path: '/courses/business-of-community', label: 'The Business of Community 101', desc: `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE}. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.` },
   { path: '/how-to-start-a-circle', label: 'How to start a Circle', desc: 'You do not have to build a community. Start one small Circle: one thing, a standing time, a few people, the same simple format each time you meet.' },
 ]
 

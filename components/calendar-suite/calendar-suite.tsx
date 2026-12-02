@@ -1,7 +1,7 @@
 'use client'
 
 import { HOME_TZ } from '@/lib/time/home-zone'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { moveSpaceTodo } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
 import { deleteCalendarEntry, saveCalendarEntry, saveCalendarEntryOccurrence } from '@/app/(main)/spaces/[slug]/settings/calendar/entry-actions'
 import { archiveSpacePlan, ensurePrivateCalendarFeed, transitionPlanStage } from '@/app/(main)/spaces/[slug]/settings/calendar/plan-actions'
@@ -14,7 +14,6 @@ import type { AdaptedCalendar } from '@/lib/calendar/planner/adapters'
 import { parseCommand } from '@/lib/calendar/planner/command-parse'
 import { findClashes } from '@/lib/calendar/planner/clash'
 import { addDays } from '@/lib/calendar/planner/days'
-import { needsYou, needsYouSummary } from '@/lib/calendar/planner/needs-you'
 import { shiftMonth } from '@/lib/calendar/planner/month'
 import { nowMinutes } from '@/lib/calendar/planner/now'
 import {
@@ -32,7 +31,6 @@ import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { bindDetailsActions, type DetailsActions } from './suite-details-actions'
 import { SuiteHeader, SuiteTitle, titleMeta } from './suite-header'
 import { SuiteMonth, type MonthScrollRequest } from './suite-month'
-import { SuiteNeedsYou } from './suite-needs-you'
 import { SuiteRail } from './suite-rail'
 import type { CommandRow } from '@/lib/calendar/planner/command-results'
 import { SuiteCommand } from './suite-command'
@@ -98,6 +96,8 @@ export interface CalendarSuiteProps {
   webcalUrl: string
   /** Whether the Space draws the sky (the stored choice; `sky` is empty when it is off). */
   skyOn?: boolean
+  /** Two-way calendar sync is switched on (CALENDAR_SYNC_ENABLED), so settings shows its rows. */
+  syncOn?: boolean
   /** The Space's stored time zone, or null when it has never said. */
   storedZone?: string | null
   /** The team feed's address, made on first ask. Absent means the calendar's own action. */
@@ -124,6 +124,9 @@ export interface CalendarSuiteProps {
   create?: SuiteCreateActions
   /** The writes the Details panel makes. Absent means the calendar's own server actions. */
   detailsActions?: DetailsActions
+  /** The "Waiting on you" line: Today's own summary, handed in by the page (calendar-today-line.tsx).
+   *  The calendar counts nothing itself, so its number and Today's can never disagree. */
+  needs?: ReactNode
 }
 
 type Sheet = 'pencil' | 'command' | 'settings' | 'vera' | null
@@ -236,14 +239,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       pickedSel.kind === 'item' ? ctx.itemById.has(pickedSel.id) : pickedSel.kind === 'todo' ? ctx.taskById.has(pickedSel.id) : ctx.planById.has(pickedSel.id)
     return there ? pickedSel : null
   }, [pickedSel, ctx])
-  const needs = useMemo(
-    () =>
-      needsYouSummary(
-        needsYou({ items: data.items, tasks: data.tasks, plans: data.plans }, todayKey, spaceId, data.spaceNames),
-        data.tasks.filter((t) => !t.done && !t.due).length,
-      ),
-    [data, todayKey, spaceId],
-  )
   const monthCounts = useMemo(() => countByMonth({ items: data.items, tasks: data.tasks, plans: data.plans }), [data])
 
   const chooseView = useCallback(
@@ -328,6 +323,19 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     setQuick(null)
     setSheet('command')
   }, [])
+  // ONE WAY TO ADD (SCAN-1455): the rail's Add button and the P key open the same small card a click on
+  // a day opens, on the day the calendar is on. The full sheet is one link away inside the card.
+  const openAdd = useCallback(() => {
+    if (!canEdit) {
+      moves.say('You can look at this calendar but not change it.', 'neutral')
+      return
+    }
+    const r = box.current?.getBoundingClientRect()
+    if (!r) return
+    setSheet(null)
+    setRailOpen(false)
+    setQuick({ day: cursor, startMin: null, x: Math.max(8, (r.width - 340) / 2), y: 96, box: { width: r.width, height: r.height } })
+  }, [canEdit, moves, cursor])
   const openSettings = useCallback(() => {
     setQuick(null)
     setSheet('settings')
@@ -341,7 +349,6 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       }),
     [props.teamFeedUrl, slug],
   )
-  const sharedPlanCount = useMemo(() => data.plans.filter((p) => p.spaces.length > 0).length, [data.plans])
 
   // The keys: D W M A I B L for the views, T for today, P to pencil, / for the command bar (Cmd or Ctrl
   // plus K toggles it, even from a field), the arrows to page, and Esc for the top layer. Any other key
@@ -382,12 +389,12 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       if (action.type === 'view') chooseView(action.view)
       else if (action.type === 'today') goToday()
       else if (action.type === 'page') page(action.delta)
-      else if (action.type === 'pencil') openPencil()
+      else if (action.type === 'pencil') openAdd()
       else if (action.type === 'ask') openCommand()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chooseView, goToday, page, openPencil, openCommand])
+  }, [chooseView, goToday, page, openAdd, openCommand])
 
   // A click on empty calendar asks for a quick add there, placed from the click inside the calendar's box.
   const askQuick = useCallback(
@@ -457,7 +464,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
         if (view === 'month') goToMonth(ym)
         else setCursor(ym === todayYm ? todayKey : `${ym}-01`)
       }}
-      needs={<SuiteNeedsYou summary={needs} href={`/spaces/${slug}/settings/today`} />}
+      needs={props.needs ?? null}
     />
   )
 
@@ -472,19 +479,17 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     >
       <aside className="cal-rail fq-panel" aria-label="Calendar sidebar">
         <SuiteRail
-          brandName={brandName}
           data={plannerData}
           ctx={ctx}
           hidden={hidden}
           activeYm={activeYm}
           cursor={cursor}
           sel={sel}
-          feed={{ httpsUrl: props.httpsUrl, webcalUrl: props.webcalUrl }}
           dnd={dnd}
           onToggleLayer={toggleLayer}
           onPickDay={pickDay}
           onSelect={select}
-          onPencil={() => openPencil()}
+          onAdd={openAdd}
           title={titleNode}
         />
       </aside>
@@ -622,7 +627,9 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           notes={dayNotes}
           publicFeedUrl={props.httpsUrl}
           teamFeedUrl={teamFeedUrl}
-          sharedPlans={sharedPlanCount}
+          webcalUrl={props.webcalUrl}
+          brandName={brandName}
+          syncOn={!!props.syncOn}
           say={moves.say}
           onClose={() => setSheet(null)}
         />
@@ -635,7 +642,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           y={quick.y}
           box={quick.box}
           onClose={() => setQuick(null)}
-          onMore={(title) => openPencil({ day: quick.day, title })}
+          onMore={(title, day) => openPencil({ day, title })}
           onAdd={async (input) => {
             const failed = await make.quick({ ...input, durMin: 60 })
             if (!failed) setQuick(null)

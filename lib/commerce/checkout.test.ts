@@ -543,23 +543,41 @@ describe('createCommerceCheckout — physical goods collect a Stripe shipping ad
     })
   }
 
-  it('asks Stripe for a shipping address on a physical cart and uses hosted checkout even when elements was requested', async () => {
+  // SCAN-1461 (owner 2026-12-01: one-page checkout for products, no Stripe page). Rewritten from the
+  // LIVE-346 pin that sent a physical cart to hosted Checkout: the address is now Stripe's Shipping
+  // Address Element on our own form, and Stripe still validates it through the session.
+  it('asks Stripe for a shipping address on a physical cart and keeps the on-page form', async () => {
     handler({ ...PRODUCT, product_kind: 'physical' })
+    stripeFake.checkout.sessions.create.mockImplementationOnce(async () => ({
+      id: 'cs_1',
+      url: null,
+      client_secret: 'cs_secret_1',
+    }))
     const res = await createCommerceCheckout({
       items: [{ productId: 'p1', qty: 1 }],
       buyerProfileId: 'buyer-1',
       ui: 'elements',
     })
-    expect(res.url).toBe('https://stripe.test/cs_1')
-    expect(res.clientSecret).toBeUndefined()
+    expect(res.clientSecret).toBe('cs_secret_1')
+    expect(res.url).toBeUndefined()
+    expect(res.collectShipping).toBe(true)
     const args = stripeFake.checkout.sessions.create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams
     expect(args.shipping_address_collection?.allowed_countries).toContain('US')
-    expect(args.ui_mode).toBeUndefined()
+    expect(args.ui_mode).toBe('elements')
+  })
+
+  it('still collects the address on the hosted fallback', async () => {
+    handler({ ...PRODUCT, product_kind: 'physical' })
+    const res = await createCommerceCheckout({
+      items: [{ productId: 'p1', qty: 1 }],
+      buyerProfileId: 'buyer-1',
+      ui: 'hosted',
+    })
+    expect(res.url).toBe('https://stripe.test/cs_1')
+    expect(res.collectShipping).toBeUndefined()
+    const args = stripeFake.checkout.sessions.create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams
+    expect(args.shipping_address_collection?.allowed_countries).toContain('US')
     expect(args.success_url).toMatch(/session_id=/)
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining('physical goods need a Stripe-validated shipping address'),
-      expect.objectContaining({ orderId: 'o1' }),
-    )
   })
 
   it('does not collect shipping on a Journey and still issues an on-page session', async () => {
@@ -749,8 +767,9 @@ describe('commerce_orders status flips surface the update error (SCAN-710)', () 
 // completed. These pin the three things that keep the door safe:
 //   * EXACTLY ONE of buyerProfileId / guestEmail — the invariant commerce_orders carries in SQL,
 //     enforced here because this is the only writer of a new order;
-//   * the guest entry is JOURNEY-ONLY, so no future caller widens signed-out checkout to physical
-//     goods (which would owe a guest a shipping address, stock and a returns path);
+//   * the guest entry is Journeys and shop products only (SCAN-1462 widened it from Journeys, now
+//     that the address is collected on the page and the seller sees the guest's email); a service,
+//     booking or ticket keeps its own door;
 //   * the address reaches the row, the Stripe customer and the receipt, because it is the only way
 //     to reach the buyer before they have an account — and it is what claim_guest_orders() matches.
 describe('createCommerceCheckout — the guest door (LIVE-396)', () => {
@@ -787,15 +806,29 @@ describe('createCommerceCheckout — the guest door (LIVE-396)', () => {
     expect(stripeFake.checkout.sessions.create).not.toHaveBeenCalled()
   })
 
-  it('refuses a guest buying anything that is not a Journey', async () => {
-    handler({ ...PRODUCT, product_kind: 'physical' })
-    const res = await createCommerceCheckout({
-      items: [{ productId: 'p1', qty: 1 }],
-      guestEmail: 'sam@example.com',
-    })
-    expect(res.error).toBe('Sign in to buy this.')
+  it('refuses a guest buying a service, booking or ticket', async () => {
+    for (const kind of ['service', 'booking', 'ticket']) {
+      handler({ ...PRODUCT, product_kind: kind })
+      const res = await createCommerceCheckout({
+        items: [{ productId: 'p1', qty: 1 }],
+        guestEmail: 'sam@example.com',
+      })
+      expect(res.error).toBe('Sign in to buy this.')
+    }
     expect(firstCall((c) => c.table === 'commerce_orders' && c.op === 'insert')).toBeUndefined()
     expect(stripeFake.checkout.sessions.create).not.toHaveBeenCalled()
+  })
+
+  it('lets a guest buy a shop product with just an email (SCAN-1462)', async () => {
+    for (const kind of ['physical', 'digital']) {
+      handler({ ...PRODUCT, product_kind: kind })
+      const res = await createCommerceCheckout({
+        items: [{ productId: 'p1', qty: 1 }],
+        guestEmail: 'sam@example.com',
+      })
+      expect(res.error).toBeUndefined()
+    }
+    expect(stripeFake.checkout.sessions.create).toHaveBeenCalledTimes(2)
   })
 
   it('writes the guest address on the order with a NULL buyer, and normalizes it once', async () => {
@@ -1092,7 +1125,10 @@ describe('a paid order leaves the saved cart (DEF-ETSY P5 slice 5)', () => {
     expect(cartStore.takePaidOutOfStoredCart).not.toHaveBeenCalled()
   })
 
-  it('is dark with the checkout switch blank: no item read, no cart write', async () => {
+  // SCAN-1463 changed one pin here at the owner's request: the settle now reads the order's lines to
+  // hand over a digital order (gift card codes, a download, a link), so "no item read at all" no
+  // longer holds. What the row protects, no cart write while the switch is blank, is still pinned.
+  it('is dark with the checkout switch blank: no cart write', async () => {
     vi.stubEnv('COMMERCE_CART_ENABLED', '1')
     vi.stubEnv('COMMERCE_CART_CHECKOUT_ENABLED', '')
     paidOnce()
@@ -1101,7 +1137,6 @@ describe('a paid order leaves the saved cart (DEF-ETSY P5 slice 5)', () => {
     } finally {
       vi.unstubAllEnvs()
     }
-    expect(firstCall((c) => c.table === 'commerce_order_items' && c.op === 'select')).toBeUndefined()
     expect(cartStore.takePaidOutOfStoredCart).not.toHaveBeenCalled()
   })
 

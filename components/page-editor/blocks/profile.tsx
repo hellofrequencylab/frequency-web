@@ -170,9 +170,9 @@ function EditorStub({ label, hint }: { label: string; hint: string }) {
 // so an anchored section lands just below the persistent menu (which stays in view) rather than hidden
 // under it; `empty:hidden` collapses the wrapper when the block renders nothing (honest-empty), so a
 // hidden section never leaves a phantom gap in the stack.
-function AnchorSection({ anchor, children }: { anchor: string; children: React.ReactNode }) {
+function AnchorSection({ anchor, children, root }: { anchor: string; children: React.ReactNode; root?: boolean }) {
   return (
-    <section id={anchor} className="scroll-mt-36 empty:hidden">
+    <section id={anchor} className="scroll-mt-36 empty:hidden" data-el-root={root || undefined}>
       {children}
     </section>
   )
@@ -190,10 +190,11 @@ function AnchorSection({ anchor, children }: { anchor: string; children: React.R
 // page scope (app/themes/frequency/space-page.css), which dresses it in the kit's idiom there and nowhere
 // else: the attribute is inert on a Space website and under DAWN. Light bands only; an `ink` card keeps
 // its dark treatment in every design.
-function InfoCard({ children, ink, className = '' }: { children: React.ReactNode; ink?: boolean; className?: string }) {
+function InfoCard({ children, ink, className = '', root = true }: { children: React.ReactNode; ink?: boolean; className?: string; root?: boolean }) {
   return (
     <div
       data-fq={ink ? undefined : 'panel'}
+      data-el-root={root || undefined}
       className={`rounded-card border ${ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface shadow-sm'} p-6 sm:p-8 ${className}`}
     >
       {children}
@@ -208,14 +209,14 @@ function InfoCard({ children, ink, className = '' }: { children: React.ReactNode
 function CardTitle({ eyebrow, heading, ink }: { eyebrow?: string; heading?: string; ink?: boolean }) {
   if (!eyebrow && !heading) return null
   return (
-    <div className="mb-6">
+    <div className="mb-6" data-el-group>
       {eyebrow && (
-        <p className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
+        <p data-el="eyebrow" className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
           {eyebrow}
         </p>
       )}
       {heading && (
-        <h2 className={`font-section mt-1.5 text-lead font-bold tracking-tight sm:text-page-title ${ink ? 'text-on-ink' : 'text-text'}`}>
+        <h2 data-el="heading" className={`font-section mt-1.5 text-lead font-bold tracking-tight sm:text-page-title ${ink ? 'text-on-ink' : 'text-text'}`}>
           {heading}
         </h2>
       )}
@@ -257,9 +258,9 @@ function IdentityLockup({
   overlay?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-end gap-4">
-        <div className={`shrink-0 ${overlay ? '' : '-mt-10 sm:-mt-12'}`}>
+    <div data-el-root className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 items-end gap-4" data-el-group>
+        <div data-el="logoOverride" className={`shrink-0 ${overlay ? '' : '-mt-10 sm:-mt-12'}`}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- operator-supplied logo URL
             <img
@@ -273,9 +274,10 @@ function IdentityLockup({
             </span>
           )}
         </div>
-        <div className="min-w-0 pb-1">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 pb-1" data-el-group>
+          <div className="flex flex-wrap items-center gap-2" data-el-group>
             <h1
+              data-el="name"
               className={`min-w-0 break-words font-bold leading-tight ${
                 overlay ? 'text-display-h3 text-on-ink' : 'text-page-title text-text'
               }`}
@@ -284,6 +286,7 @@ function IdentityLockup({
             </h1>
             {identity.typeLabel && (
               <span
+                data-el="typeLabel"
                 className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-2xs font-semibold ${
                   overlay ? 'bg-on-ink/15 text-on-ink' : 'bg-primary-bg text-primary-strong'
                 }`}
@@ -294,14 +297,14 @@ function IdentityLockup({
             )}
           </div>
           {identity.tagline && (
-            <p className={`mt-1 max-w-2xl text-body-sm ${overlay ? 'text-on-ink-muted' : 'text-muted'}`}>
+            <p data-el="tagline" className={`mt-1 max-w-2xl text-body-sm ${overlay ? 'text-on-ink-muted' : 'text-muted'}`}>
               {identity.tagline}
             </p>
           )}
         </div>
       </div>
       {(identity.primaryCta || showFollow) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 pb-1">
+        <div data-el="showFollow" className="flex shrink-0 flex-wrap items-center gap-2 pb-1">
           {identity.primaryCta && (
             <Link
               href={identity.primaryCta.href || '#'}
@@ -359,7 +362,7 @@ export function SpaceIdentityHeaderBlock({
         >
           {cover && (
             // eslint-disable-next-line @next/next/no-img-element -- operator-supplied cover URL, not a build-time asset
-            <img src={cover} alt="" className={`h-full w-full object-cover ${focalClass(focal)}`} />
+            <img src={cover} alt="" data-el="coverOverride" className={`h-full w-full object-cover ${focalClass(focal)}`} />
           )}
           {/* Legibility scrim so the overlaid lockup stays readable on any cover. */}
           <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/25 to-transparent" />
@@ -384,7 +387,7 @@ export function SpaceIdentityHeaderBlock({
         <div className={`relative w-full ${h} ${cover ? '' : 'bg-gradient-to-br from-primary-bg/40 via-surface-elevated to-surface'}`}>
           {cover && (
             // eslint-disable-next-line @next/next/no-img-element -- operator-supplied cover URL, not a build-time asset
-            <img src={cover} alt="" className={`h-full w-full object-cover ${focalClass(focal)}`} />
+            <img src={cover} alt="" data-el="coverOverride" className={`h-full w-full object-cover ${focalClass(focal)}`} />
           )}
         </div>
         {/* Identity lockup: the logo chip overlaps the cover (FB business page), name + type badge +
@@ -436,7 +439,7 @@ export function SpaceAboutBlock({
   return (
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <div className={`space-y-3 text-body leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
+      <div data-el="body" className={`space-y-3 text-body leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
         {body.split('\n').filter(Boolean).map((p, i) => (
           <p key={i}>{p}</p>
         ))}
@@ -457,10 +460,11 @@ export function SpaceHighlightsBlock({ highlights, ink }: { highlights: SpaceHig
   // instead of staying locked at two columns on wide viewports (mobile-first single-column pair).
   const cols = shown.length >= 4 ? 'sm:grid-cols-4' : shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
   return (
-    <div className={`grid grid-cols-2 gap-4 ${cols}`}>
-      {shown.map((s) => (
+    <div data-el-root className={`grid grid-cols-2 gap-4 ${cols}`}>
+      {shown.map((s, i) => (
         <div
           key={s.label}
+          data-el={`highlights.${i}`}
           className={`rounded-card border p-6 text-center ${ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface shadow-sm'}`}
         >
           <div data-fq={ink ? undefined : 'num'} className={`text-3xl font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>
@@ -537,9 +541,9 @@ export function SpaceStatsBlock({
   if (shown.length === 0) return null
   const cols = shown.length >= 4 ? 'sm:grid-cols-4' : shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
   return (
-    <div>
+    <div data-el-root>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <div className={`grid grid-cols-2 gap-4 ${cols}`}>
+      <div data-el="metrics" className={`grid grid-cols-2 gap-4 ${cols}`}>
         {shown.map((s) => (
           <div
             key={s.metric}
@@ -600,7 +604,7 @@ export function SpaceQuickLinksBlock({
   return (
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul data-el="links" className="grid gap-2 sm:grid-cols-2">
         {shown.map((l, i) => {
           const href = (l.href as string).trim()
           const isExt = external(href)
@@ -653,7 +657,7 @@ export function SpaceEventsBlock({
   return (
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <ul className="space-y-3">
+      <ul data-el="events" className="space-y-3">
         {shown.map((e) => {
           const d = new Date(e.startsAt)
           const month = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
@@ -754,9 +758,9 @@ export function SpacePracticesBlock({
   return (
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <div className="space-y-6">
+      <div className="space-y-6" data-el-group>
         {practices.length > 0 && (
-          <div>
+          <div data-el="practicesHeading">
             {practicesHeading && (
               <h3 className={`mb-3 inline-flex items-center gap-2 text-body-sm font-bold ${ink ? 'text-on-ink' : 'text-text'}`}>
                 <Sparkles className={`h-4 w-4 ${ink ? 'text-primary' : 'text-primary-strong'}`} aria-hidden />
@@ -771,7 +775,7 @@ export function SpacePracticesBlock({
           </div>
         )}
         {journeys.length > 0 && (
-          <div>
+          <div data-el="journeysHeading">
             {journeysHeading && (
               <h3 className={`mb-3 inline-flex items-center gap-2 text-body-sm font-bold ${ink ? 'text-on-ink' : 'text-text'}`}>
                 <Route className={`h-4 w-4 ${ink ? 'text-primary' : 'text-primary-strong'}`} aria-hidden />
@@ -881,16 +885,16 @@ export function SpaceBookingBlock({
   if (!booking?.enabled || !booking.href) return null
   return (
     <InfoCard ink={ink} className={accent && !ink ? 'border-primary/25 bg-primary-bg/40' : ''}>
-      <div className="flex items-start gap-5">
-        <span className={`mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${ink ? 'bg-on-ink/10 text-primary' : 'bg-primary-bg text-primary-strong'}`}>
+      <div className="flex items-start gap-5" data-el-group>
+        <span aria-hidden="true" className={`mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${ink ? 'bg-on-ink/10 text-primary' : 'bg-primary-bg text-primary-strong'}`}>
           <CalendarCheck className="h-6 w-6" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" data-el-group>
           {heading && (
-            <h2 className={`font-section text-lead font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>{heading}</h2>
+            <h2 data-el="heading" className={`font-section text-lead font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>{heading}</h2>
           )}
-          {body && <p className={`mt-1.5 text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>{body}</p>}
-          <div className="mt-5">
+          {body && <p data-el="body" className={`mt-1.5 text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>{body}</p>}
+          <div className="mt-5" data-el="ctaLabel">
             <CtaButton href={booking.href} label={ctaLabel || 'Book a time'} variant="primary" onInk={ink} withArrow />
           </div>
         </div>
@@ -930,12 +934,12 @@ export function SpaceOfferingsBlock({
   // Honest-empty on the LIVE page; the stub keeps the section placeable in the editor.
   if (shown.length === 0 && !editing) return null
   return (
-    <div>
+    <div data-el-root>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {shown.length === 0 ? (
         <EditorStub label="Offerings" hint="Add the services this space provides" />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div data-el="items" className="grid gap-6 sm:grid-cols-2">
           {shown.map((o, i) => {
             const price = formatServicePrice(o as SpaceOffering)
             const duration = formatServiceDuration(o.durationMinutes)
@@ -945,6 +949,7 @@ export function SpaceOfferingsBlock({
             return (
               <div
                 key={i}
+                data-el={`items.${i}`}
                 data-fq={ink ? undefined : 'offering'}
                 className={`flex flex-col rounded-card border p-6 transition-shadow ${
                   ink ? 'border-on-ink/10 bg-on-ink/5' : 'border-border bg-surface shadow-sm hover:shadow-md'
@@ -1014,10 +1019,11 @@ export function SpaceContactBlock({
   /** Editor canvas only: keep an unfilled section visible + draggable there. */
   editing?: boolean
 }) {
-  const rows: { icon: React.ReactNode; text: React.ReactNode }[] = []
+  const rows: { el: string; icon: React.ReactNode; text: React.ReactNode }[] = []
   if (address) {
     const mapHref = `https://maps.google.com/?q=${encodeURIComponent(address)}`
     rows.push({
+      el: 'address',
       icon: <MapPin className="h-4 w-4" aria-hidden />,
       text: (
         <a href={mapHref} className="hover:underline" target="_blank" rel="noreferrer">
@@ -1026,15 +1032,16 @@ export function SpaceContactBlock({
       ),
     })
   }
-  if (hours) rows.push({ icon: <Clock className="h-4 w-4" aria-hidden />, text: hours })
-  if (phone) rows.push({ icon: <Phone className="h-4 w-4" aria-hidden />, text: <a href={`tel:${phone}`} className="hover:underline">{phone}</a> })
-  if (email) rows.push({ icon: <Mail className="h-4 w-4" aria-hidden />, text: <a href={`mailto:${email}`} className="hover:underline">{email}</a> })
+  if (hours) rows.push({ el: 'hours', icon: <Clock className="h-4 w-4" aria-hidden />, text: hours })
+  if (phone) rows.push({ el: 'phone', icon: <Phone className="h-4 w-4" aria-hidden />, text: <a href={`tel:${phone}`} className="hover:underline">{phone}</a> })
+  if (email) rows.push({ el: 'email', icon: <Mail className="h-4 w-4" aria-hidden />, text: <a href={`mailto:${email}`} className="hover:underline">{email}</a> })
   if (linkHref) {
     // Stored-XSS guard: `website` is stored trim-only (profile-data), so an operator could save a
     // `javascript:`/`data:` URL that renders here on the PUBLIC profile. normalizeHttpUrl allows only
     // http/https (defaulting a bare host to https); an unsafe URL renders as plain text, never a live href.
     const safeLinkHref = normalizeHttpUrl(linkHref)
     rows.push({
+      el: 'linkLabel',
       icon: <Link2 className="h-4 w-4" aria-hidden />,
       text: safeLinkHref ? (
         <a href={safeLinkHref} className="hover:underline" target="_blank" rel="noreferrer">{linkLabel || linkHref}</a>
@@ -1057,9 +1064,9 @@ export function SpaceContactBlock({
   return (
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
-      <ul className="space-y-3">
+      <ul className="space-y-3" data-el-group>
         {rows.map((r, i) => (
-          <li key={i} className={`flex items-start gap-3 text-body-sm ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
+          <li key={i} data-el={r.el} className={`flex items-start gap-3 text-body-sm ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
             <span className={`mt-0.5 shrink-0 ${ink ? 'text-primary' : 'text-primary-strong'}`}>{r.icon}</span>
             <span className="min-w-0 break-words">{r.text}</span>
           </li>
@@ -1110,7 +1117,7 @@ function TeamCardTile({ card, ink }: { card: TeamCard; ink?: boolean }) {
   // A picked member links to their profile; a manual entry is a plain card.
   if (card.href) {
     return (
-      <InfoCard ink={ink} className="text-center transition-colors hover:border-primary/40">
+      <InfoCard ink={ink} root={false} className="text-center transition-colors hover:border-primary/40">
         <Link href={card.href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
           {body}
         </Link>
@@ -1118,7 +1125,7 @@ function TeamCardTile({ card, ink }: { card: TeamCard; ink?: boolean }) {
     )
   }
   return (
-    <InfoCard ink={ink} className="text-center">
+    <InfoCard ink={ink} root={false} className="text-center">
       {body}
     </InfoCard>
   )
@@ -1141,14 +1148,14 @@ export function SpaceTeamBlock({
   // Honest-empty on the LIVE page; the stub keeps the section placeable in the editor.
   if (cards.length === 0 && !editing) return null
   return (
-    <div>
+    <div data-el-root>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {cards.length === 0 ? (
         <EditorStub label="Team" hint="Introduce the people behind this space" />
       ) : (
-        <div className="grid gap-6 grid-cols-2 sm:grid-cols-3">
+        <div data-el="members" className="grid gap-6 grid-cols-2 sm:grid-cols-3">
           {cards.map((card, i) => (
-            <TeamCardTile key={i} card={card} ink={ink} />
+            <div key={i} data-el={`members.${i}`} className="contents"><TeamCardTile card={card} ink={ink} /></div>
           ))}
         </div>
       )}
@@ -1207,10 +1214,10 @@ export function SpaceCTABlock({
   if (!heading && !hasCta) return null
   return (
     <InfoCard ink={ink} className={`text-center${accent ? ' border-primary/30 bg-primary-bg/30' : ''}`}>
-      {heading && <h2 className={`font-section text-lead font-bold ${ink ? 'text-on-ink' : 'text-text'}`}><InlineText text={heading} /></h2>}
-      {body && <p className={`mx-auto mt-2 max-w-xl text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>{body}</p>}
+      {heading && <h2 data-el="heading" className={`font-section text-lead font-bold ${ink ? 'text-on-ink' : 'text-text'}`}><InlineText text={heading} /></h2>}
+      {body && <p data-el="body" className={`mx-auto mt-2 max-w-xl text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>{body}</p>}
       {hasCta && (
-        <div className="mt-5 flex justify-center">
+        <div className="mt-5 flex justify-center" data-el="ctaLabel">
           <CtaButton href={ctaHref as string} label={ctaLabel as string} variant="primary" onInk={ink} withArrow />
         </div>
       )}
@@ -1245,11 +1252,11 @@ export function SpaceActionBlock({
     <InfoCard ink={ink} className={`text-center${accent ? ' border-primary/30 bg-primary-bg/30' : ''}`}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {body && (
-        <p className={`mx-auto mt-2 max-w-xl text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
+        <p data-el="body" className={`mx-auto mt-2 max-w-xl text-body-sm leading-relaxed ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
           {body}
         </p>
       )}
-      <div className="mt-5 flex justify-center">
+      <div className="mt-5 flex justify-center" data-el="ctaLabel">
         <CtaButton href={href} label={ctaLabel} variant="primary" onInk={ink} withArrow />
       </div>
     </InfoCard>
@@ -1286,17 +1293,18 @@ export function SpaceSectionTitleBlock({
   }
   const centered = align === 'center'
   return (
-    <div className={centered ? 'text-center' : ''}>
+    <div data-el-root className={centered ? 'text-center' : ''}>
       {eyebrow && (
-        <p className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
+        <p data-el="eyebrow" className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
           {eyebrow}
         </p>
       )}
-      <h2 className={`font-section mt-1.5 text-display-h3 font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>
+      <h2 data-el="heading" className={`font-section mt-1.5 text-display-h3 font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>
         {heading}
       </h2>
       {subheading && (
         <p
+          data-el="subheading"
           className={`mt-3 max-w-2xl text-body leading-relaxed ${centered ? 'mx-auto' : ''} ${
             ink ? 'text-on-ink-muted' : 'text-muted'
           }`}
@@ -1347,20 +1355,22 @@ export function SpaceCalloutBlock({
   const centered = align === 'center'
   return (
     <div
+      data-el-root
       className={`rounded-card border p-8 sm:p-10 ${ink ? 'border-on-ink/15 bg-on-ink/5' : 'border-primary/25 bg-primary-bg'} ${
         centered ? 'text-center' : ''
       }`}
     >
       {eyebrow && (
-        <p className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
+        <p data-el="eyebrow" className={`font-eyebrow text-2xs font-bold uppercase tracking-eyebrow ${ink ? 'text-primary' : 'text-primary-strong'}`}>
           {eyebrow}
         </p>
       )}
       {heading && (
-        <h2 className={`font-section mt-1.5 text-page-title font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>{heading}</h2>
+        <h2 data-el="heading" className={`font-section mt-1.5 text-page-title font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>{heading}</h2>
       )}
       {body && (
         <p
+          data-el="body"
           className={`mt-3 max-w-2xl text-body leading-relaxed ${centered ? 'mx-auto' : ''} ${
             ink ? 'text-on-ink-muted' : 'text-muted'
           }`}
@@ -1369,7 +1379,7 @@ export function SpaceCalloutBlock({
         </p>
       )}
       {hasCta && (
-        <div className={`mt-6 flex ${centered ? 'justify-center' : ''}`}>
+        <div data-el="ctaLabel" className={`mt-6 flex ${centered ? 'justify-center' : ''}`}>
           <CtaButton href={ctaHref as string} label={ctaLabel as string} variant="primary" onInk={ink} withArrow />
         </div>
       )}
@@ -1442,7 +1452,7 @@ export function SpaceBusinessBlock({
     <InfoCard ink={ink}>
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {hasRating && (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
+        <div data-el="rating" className="mb-6 flex flex-wrap items-center gap-3">
           <span className={`text-3xl font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>
             {ratingNum.toLocaleString()}
           </span>
@@ -1460,7 +1470,7 @@ export function SpaceBusinessBlock({
         </div>
       )}
       {shownLinks.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div data-el="links" className="flex flex-wrap gap-2">
           {shownLinks.map((l, i) => {
             const meta = BUSINESS_PLATFORM_META[l.platform || 'website'] ?? BUSINESS_PLATFORM_META.website
             const Icon = meta.icon
@@ -2279,8 +2289,8 @@ export const profileComponents: Record<string, ComponentConfig> = {
     render: ({ eyebrow, title, body, submitLabel, successMessage, puck }) => {
       const slug = ((puck?.metadata?.links as { slug?: string | null } | undefined)?.slug ?? null) || null
       return (
-        <AnchorSection anchor="join">
-          <ContactFormBlock
+        <AnchorSection anchor="join" root>
+          <div data-el="form"><ContactFormBlock
             slug={slug}
             eyebrow={(eyebrow as string) || undefined}
             title={(title as string) || undefined}
@@ -2288,7 +2298,7 @@ export const profileComponents: Record<string, ComponentConfig> = {
             showMessage={false}
             submitLabel={(submitLabel as string) || undefined}
             successMessage={(successMessage as string) || undefined}
-          />
+          /></div>
         </AnchorSection>
       )
     },

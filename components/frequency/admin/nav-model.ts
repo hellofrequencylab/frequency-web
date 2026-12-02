@@ -17,6 +17,8 @@ export interface AdminNavLeaf {
   /** The job group a child link sits in (a section's sub-heading, ADR-1745); the sidebar draws a heading
    *  wherever it changes. Omitted on top-level rows. */
   group?: string
+  /** Extra paths that also belong to this link (the other tabs of its tab family, SCAN-1446). */
+  match?: string[]
 }
 
 /** A top-level sidebar row. `children` render beneath it while it is active (an admin world's pages);
@@ -71,14 +73,14 @@ export function activeNav(
   let item: AdminNavItem | null = null
   let top = -1
   for (const candidate of items) {
-    const score = bestScore([candidate.href, ...(candidate.children ?? []).map((c) => c.href), ...(candidate.match ?? [])], pathname, search)
+    const score = bestScore([candidate.href, ...(candidate.children ?? []).flatMap((c) => [c.href, ...(c.match ?? [])]), ...(candidate.match ?? [])], pathname, search)
     if (score > top) { top = score; item = candidate }
   }
   if (!item) return { item: null, leaf: null }
   let leaf: AdminNavLeaf | null = null
   let leafTop = -1
   for (const child of item.children ?? []) {
-    const score = hrefScore(child.href, pathname, search)
+    const score = bestScore([child.href, ...(child.match ?? [])], pathname, search)
     if (score > leafTop) { leafTop = score; leaf = child }
   }
   return { item, leaf }

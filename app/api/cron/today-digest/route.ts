@@ -17,9 +17,21 @@ import { log } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 async function handler(req: NextRequest) {
   const denied = rejectUnauthorizedCron(req)
   if (denied) return denied
+
+  // Runbook gate step 2: `?only=<profile id>` sends that one teammate a test copy, even with the switch off,
+  // on its own log key so their real morning digest still goes out. Same CRON_SECRET as the cron.
+  const only = req.nextUrl.searchParams.get('only')
+  if (only) {
+    if (!UUID.test(only)) return NextResponse.json({ error: 'only must be a profile id' }, { status: 400 })
+    const result = await runTodayDigests({ limit: 1, only })
+    log.info('cron.today_digest.test_send', { ...result })
+    return NextResponse.json({ ok: true, test: true, ...result })
+  }
 
   if (!todayDigestEnabled()) {
     log.info('cron.today_digest.skipped', { reason: 'switch_off' })

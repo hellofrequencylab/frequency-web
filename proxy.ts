@@ -116,7 +116,11 @@ export async function proxy(request: NextRequest) {
   // Its pages rewrite to the /hosted site route; a deeper Space path lands on the site's own page and
   // anything else deeper 404s there, never sending a visitor to Frequency (ADR-1723). A few string
   // compares, no database call (lib/sites/host.ts).
-  const site = routeSiteHost(request.headers.get('host'), pathname, request.nextUrl.search, APP_HOSTS)
+  // A built preview also serves a Site at /hosted/<host> on its *.vercel.app address (LIVE-2693), so a Site
+  // change can be checked before production. Previews sit behind Vercel's login.
+  const site = routeSiteHost(request.headers.get('host'), pathname, request.nextUrl.search, APP_HOSTS, {
+    previewHosted: process.env.VERCEL_ENV === 'preview',
+  })
   if (site.kind === 'redirect') return NextResponse.redirect(site.location, site.permanent ? 308 : 307)
   // The internal site route asked for directly on Frequency's host (never a second copy of a site), or a
   // path a website does not have.
@@ -626,6 +630,10 @@ export const config = {
     // billed middleware event that did a Supabase session read for a file no one is signed in to.
     // Same test as the crawler files: never a human's landing page, never tenanted, never behind auth.
     //
+    // `feature-photo-hint.js` (SCAN-1265) is the async hint /features loads from <head> to start the linked
+    // feature's photo early. A proxy pass would add a session read to the one request it exists to speed up,
+    // and write a first-touch record whose landing page is a script.
+    //
     // `/.well-known/*` (LIVE-714) are the app association files (app/.well-known/). Apple and Google
     // fetch them with no cookies and need a plain 200 with no hop, so a session refresh and a
     // first-touch cookie on them were pure noise.
@@ -633,7 +641,7 @@ export const config = {
     // `mp4` and `webm` (LIVE-2521) sit beside the image extensions for the same reason the images do:
     // a file in public/ is never tenanted. On a custom domain the proxy rewrote a clip request into
     // the hosted site, which answered 404, so the aidentyack.com background loop never played.
-    '/((?!_next/static|_next/image|_site-theme-assets(?:/|$)|favicon.ico|api/v1(?:/|$)|api/status(?:/|$)|\\.well-known/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|llms-full\\.txt$|sw\\.js$|offline\\.html$|manifest\\.json$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)',
+    '/((?!_next/static|_next/image|_site-theme-assets(?:/|$)|favicon.ico|api/v1(?:/|$)|api/status(?:/|$)|\\.well-known/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|llms-full\\.txt$|sw\\.js$|offline\\.html$|manifest\\.json$|feature-photo-hint\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)',
     // A SPACE WEBSITE'S OWN CRAWLER FILES (PROG-E10 phase 4, LIVE-783). The entry above skips
     // robots.txt, sitemap.xml and llms.txt on every host, so a Space's domain would serve Frequency's. This arm
     // runs the proxy for exactly those two files on any host that is NOT one of Frequency's own, and

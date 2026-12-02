@@ -7,6 +7,8 @@ import { leadRecipients, resolveOwner } from '@/lib/crm/lead-notify'
 import { enqueueEmail, emailButton, emailShell, EMAIL_P } from '@/lib/email'
 import { palette } from '@/lib/theme/palette'
 import { CREATOR_CALL_URL } from './creator-call'
+import { callSpaceOwner, onCreatorDealClaimed } from '@/lib/crm/creator-deal'
+import { startCreatorConcierge } from '@/lib/concierge/creator-concierge'
 
 // A CLAIMED FOUND EVENT IS A WARM CREATOR LEAD (LIVE-2651).
 //
@@ -98,7 +100,13 @@ export async function onEventClaimed(ev: ClaimedEvent): Promise<{ contactId: str
         displayName: name,
         email: claimer.email,
         source: 'event_claim',
+        // Daniel holds a creator deal until a call has a host (owner card 2026-12-01 23:52Z).
+        ownerId: await callSpaceOwner(),
       }))
+    // One "Reach out" to-do, due within the hour, so Today holds the team to it (LIVE-2691).
+    if (out.dealId) {
+      await onCreatorDealClaimed({ spaceId, dealId: out.dealId, contactId: captured.contactId, name, email: claimer.email, eventTitle: title })
+    }
 
     await notifyTeamOfClaim(admin, spaceId, {
       contactId: captured.contactId,
@@ -106,6 +114,15 @@ export async function onEventClaimed(ev: ClaimedEvent): Promise<{ contactId: str
       email: claimer.email,
       title,
       eventUrl: `${APP_URL}/events/${ev.slug}`,
+    })
+
+    // Vera's scheduling notes (LIVE-2670). Queued now; each one re-checks its switches when it runs.
+    await startCreatorConcierge({
+      contactId: captured.contactId,
+      profileId: ev.claimerProfileId,
+      email: claimer.email,
+      name,
+      eventTitle: title,
     })
   } catch {
     /* best-effort: the claim already stands */

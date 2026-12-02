@@ -12,7 +12,8 @@ import {
   productOwnerProfileId,
   journeySlugForProduct,
 } from '@/lib/commerce/products'
-import { createCommerceCheckout, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import { createCommerceCheckout, deliveriesForSession, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { canListNew } from '@/lib/commerce/selling'
 import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
@@ -161,7 +162,7 @@ export async function startCheckoutAction(
    *  to. Without it the fallback re-asks for elements, gets another client secret, finds no `url`
    *  and dead-ends the buyer -- the live 2026-09-15 ticket failure. */
   opts?: { forceHosted?: boolean },
-): Promise<{ url?: string; clientSecret?: string; sessionId?: string; error?: string; signInRequired?: true }> {
+): Promise<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean; error?: string; signInRequired?: true }> {
   const buyerProfileId = await getMyProfileId()
   // 🔴 A SIGNED-OUT BUYER GETS A ROUTE, NOT A DEAD STRING. This used to answer `'Sign in to buy.'`
   // and nothing else: the control printed that sentence under itself and the visitor was left to
@@ -193,7 +194,7 @@ export async function startCheckoutAction(
   // `sessionId` rides ALONGSIDE the secret, never instead of it: it is what lets the control settle
   // the purchase from its own success handler instead of waiting on the webhook. See
   // `settleCommerceOrderAction` below.
-  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId }
+  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping }
   return { url: r.url }
 }
 
@@ -230,7 +231,7 @@ export async function startGuestCheckoutAction(input: {
    *  Without it the fallback re-asks for elements and dead-ends the buyer — the live 2026-09-15
    *  ticket failure, which cost two Stripe sessions and two pending rows per buyer. */
   forceHosted?: boolean
-}): Promise<{ url?: string; clientSecret?: string; sessionId?: string; error?: string }> {
+}): Promise<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean; error?: string }> {
   // Silent success for the honeypot, CLAIMING NOTHING. No url, no secret, no error: telling a bot
   // it was caught only teaches it to stop filling the field, and a success that claimed something
   // would tell a human whose browser autofilled a hidden field that they had bought a thing they
@@ -271,7 +272,7 @@ export async function startGuestCheckoutAction(input: {
     ui: input.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
   })
   if (r.error) return { error: r.error }
-  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId }
+  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping }
   return { url: r.url }
 }
 
@@ -295,7 +296,9 @@ export async function startGuestCheckoutAction(input: {
 // can do with an id that is not theirs is settle a purchase that genuinely happened -- precisely
 // what the webhook does, unprompted, seconds later. Nothing is read back but a boolean, and the
 // per-IP limiter is what stops that boolean being used to enumerate session ids.
-export async function settleCommerceOrderAction(sessionId: string): Promise<{ settled: boolean }> {
+export async function settleCommerceOrderAction(
+  sessionId: string,
+): Promise<{ settled: boolean; deliveries?: OrderDelivery[] }> {
   if (!sessionId || !sessionId.startsWith('cs_')) return { settled: false }
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   // ⚠️ `whenUnconfigured: 'allow'`, matching `settleTicketAction`, and for the same reason: this
@@ -306,7 +309,13 @@ export async function settleCommerceOrderAction(sessionId: string): Promise<{ se
     return { settled: false }
   }
   try {
-    return { settled: await recordCommerceOrderFromSessionId(sessionId) }
+    const settled = await recordCommerceOrderFromSessionId(sessionId)
+    // SCAN-1463: hand the buyer what they bought right here (codes, download, link), not only by email.
+    const deliveries = await deliveriesForSession(sessionId).catch((err: unknown) => {
+      console.error('[commerce] could not read the order hand-over for the confirmation', err)
+      return [] as OrderDelivery[]
+    })
+    return deliveries.length ? { settled, deliveries } : { settled }
   } catch (e) {
     // NEVER fatal to the buyer. They paid; the webhook still owes them the order, and a thrown
     // reconcile must not turn a successful payment into an error screen. Loud, because a swallowed

@@ -78,6 +78,9 @@
 # (N of 150) computed over every Space's founding_members row. founding_members is service-role only
 # (lib/founding/status.ts) and the count is cross-tenant by nature; only the count and the caller's own
 # Space's seat number ever leave this file.
+# lib/billing/partner-split.ts (added 2026-12-02, LIVE-2667): the 50/50 partner split runs from the Stripe
+# webhook and the reconcile-transfers cron (no session). It reads two fixed partner profiles' payout account,
+# a Space's name for the payout notice, and writes the partner's own bell; no id comes from a browser.
 # lib/billing/founding-year-record.ts (added 2026-11-25, LIVE-2541): writes the Space's founding_members row
 # when a Founding Year is PAID. The caller is the Stripe webhook (no session) or the on-page settle, which
 # re-fetches the session from Stripe; founding_members is reached only through the service role everywhere
@@ -858,6 +861,7 @@ lib/billing/donation-receipt.ts
 lib/billing/founder-seats.ts
 lib/billing/founding-year-record.ts
 lib/billing/manual-agreements.ts
+lib/billing/partner-split.ts
 lib/billing/payout-prompt-resolve.ts
 lib/billing/pricing-prices.ts
 lib/billing/receipt-email.ts
@@ -949,6 +953,7 @@ lib/comms/space-inbox-address.ts
 lib/comms/support-chat.ts
 lib/comms/tenant-reply-alias.ts
 lib/comms/workspace.ts
+lib/concierge/creator-concierge.ts
 lib/connections/connection-settings-actions.ts
 lib/connections/connection-settings.ts
 lib/connections/crm-sync.ts
@@ -977,6 +982,7 @@ lib/crm/client-plan.ts
 lib/crm/contact-allowance.ts
 lib/crm/contact-consent.ts
 lib/crm/contacts-roster.ts
+lib/crm/creator-deal.ts
 lib/crm/engagement-stats.ts
 lib/crm/frameworks.ts
 lib/crm/free-program-consent.ts

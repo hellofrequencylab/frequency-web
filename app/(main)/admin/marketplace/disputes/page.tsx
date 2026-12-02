@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StatCard } from '@/components/ui/stat-card'
@@ -73,12 +74,12 @@ export default async function MarketplaceDisputesPage() {
 
   return (
     <AdminTemplate
-      title="Disputes"
-      eyebrow="Marketplace"
+      title="Market"
+      eyebrow="Platform"
       description="Buyer-filed disputes and refund requests on orders. Approving a refund moves money only when payments are turned on; otherwise the decision is recorded."
-      back={{ href: '/admin/marketplace', label: 'Marketplace' }}
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketplace/disputes" />
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Open" value={open} icon={ShieldAlert} />
         <StatCard label="Refunded" value={refunded} />

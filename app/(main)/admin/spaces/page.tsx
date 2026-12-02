@@ -282,7 +282,7 @@ export default async function SpacesHealthPage({ searchParams }: { searchParams:
               <h2 className="text-body-sm font-semibold text-text">Import a business</h2>
               <p className="mt-0.5 text-meta text-muted">
                 Paste a website or social links. The importer researches, verifies every commercial fact,
-                and drafts a full Space you review before it goes live. Seeds land unlisted as a demo.
+                and drafts a full Space you review before it goes live. Seeds land unlisted.
               </p>
             </div>
           </div>

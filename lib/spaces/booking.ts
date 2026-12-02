@@ -1108,7 +1108,7 @@ const BLOCK_HORIZON_DAYS = 365
  *  generator the staff calendar draws from, honouring `exception_dates`: every landing from `fromISO`
  *  to BLOCK_HORIZON_DAYS out is a block, and a deliberately skipped date is NOT. A rule-less row is
  *  handed through untouched, exactly as before. */
-async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
+export async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
   try {
     const fromMs = new Date(fromISO).getTime()
     const slack = new Date(fromMs - 86400000).toISOString()
@@ -2631,6 +2631,10 @@ export async function afterBookingPlaced(
   await scheduleBookingReminder(placed.bookingId, placed.startsAt)
   // BOOK-020: thanks, a book-again link and a review ask, a couple of hours after the session ends.
   await scheduleBookingFollowUp(placed.bookingId, placed.endsAt)
+  // LIVE-2690: a creator call moves (or opens) the booker's deal on Frequency's pipeline. Best-effort.
+  await import('@/lib/crm/creator-deal')
+    .then((m) => m.onCreatorCallBooked(placed.bookingId))
+    .catch(() => {})
   if (!('profileId' in booker)) return
   // Log the booking onto the member's Space timeline (event attendance shows on Resonance, ADR-796).
   // Keyed to THIS booking row so a member who books, cancels, and re-books logs each occurrence.

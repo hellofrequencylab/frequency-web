@@ -45,6 +45,7 @@ import { receiptEmailFor } from '@/lib/billing/receipt-address'
 import { commercePaymentMethodParams } from './payment-methods'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { sendOrderReceipts } from './order-receipt'
+import { deliverDigitalOrder, readOrderDeliveries, type OrderDelivery } from './digital-delivery'
 import type { CheckoutInput, CommerceVariant, OrderOwnerKind, ServiceConfig } from './types'
 import { SHIP_TO_COUNTRIES, cartNeedsShipping, shippingDetailsFromSession } from './shipping'
 import { emitDisputeLost } from '@/lib/trust/emitters'
@@ -111,6 +112,9 @@ export interface CommerceCheckoutResult {
    */
   sessionId?: string
   error?: string
+  /** True when the session collects a shipping address (a physical line). The on-page form then
+   *  shows Stripe's address field above the card (SCAN-1461), so the buyer never leaves the page. */
+  collectShipping?: boolean
   /** The pending order's id (Phase 4: lets a service booking link its hold to the order it will settle). */
   orderId?: string
 }
@@ -197,6 +201,9 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
 }
 
 /** Validate a single-seller cart, record a pending order + items, return Checkout URL. */
+/** Product kinds a signed-out buyer may pay for with just an email (SCAN-1462). */
+const GUEST_BUYABLE_KINDS = new Set(['journey', 'physical', 'digital'])
+
 export async function createCommerceCheckout(input: CheckoutInput): Promise<CommerceCheckoutResult> {
   if (!input.items?.length) return { error: 'Your cart is empty.' }
   if (!stripe) return { error: 'Payments aren’t turned on yet.' }
@@ -222,12 +229,13 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   if (products.length !== ids.length) return { error: 'Some items are no longer available.' }
   if (products.some((p) => p.status !== 'active')) return { error: 'Some items are no longer on sale.' }
 
-  // 🔴 THE GUEST ENTRY IS JOURNEY-ONLY (LIVE-396). The schema and the claim door are general; this
-  // is not. A Journey is account-bound access that `claim_guest_orders` + `enrolByOrder` can hand
-  // over on sign-in with nothing else owed. A physical good would owe a shipping address, stock and
-  // a returns path to somebody with no account, and none of that is answered. Enforced here because
-  // this is the only writer of a new order, so no future caller can widen it by accident.
-  if (guestEmail && products.some((p) => p.product_kind !== 'journey')) {
+  // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
+  // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale
+  // too, like an event ticket: the address is collected on the page (SCAN-1461), the receipt goes
+  // to the typed email, the seller sees that email on the order, and a refund runs from the Space's
+  // Orders tab. A service, booking or ticket keeps its own door and is still refused here. Enforced
+  // here because this is the only writer of a new order, so no caller can widen it by accident.
+  if (guestEmail && products.some((p) => !GUEST_BUYABLE_KINDS.has(p.product_kind))) {
     return { error: 'Sign in to buy this.' }
   }
 
@@ -540,20 +548,14 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   const receiptEmail = guestEmail ?? (buyerProfileId ? await receiptEmailFor(buyerProfileId) : null)
   const gaMeta = await checkoutGaMetadata()
 
-  // LIVE-346: a physical cart needs a carrier address. Nothing on the buy path collects one
-  // in-app (startCheckoutAction never passes `shipping`), so Stripe is the validator. The
-  // shared on-page form has no Address Element, so a physical cart uses hosted Checkout —
-  // the only surface that can take the address today. Digital / Journey / booking stay on-page.
+  // LIVE-346: a physical cart needs a carrier address, and Stripe is the validator
+  // (`shipping_address_collection` below). ONE-PAGE CHECKOUT (SCAN-1461, owner 2026-12-01: "We do
+  // not want people going to a Stripe page to pay for products"): the on-page form now draws Stripe's
+  // Shipping Address Element for a physical cart and lists every line (the Card processing line
+  // included) above the Pay button, so neither reason to send the buyer to the hosted page is left.
+  // Hosted stays only as the fallback a caller asks for after the on-page form fails.
   const needsShipping = cartNeedsShipping(products.map((p) => p.product_kind))
-  // A cart carrying the Card processing line also opens hosted: the line has to be seen before
-  // paying, and only the hosted page lists line items (lib/billing/guest-card-fee.ts).
-  const ui: CheckoutUi = needsShipping || guestFee > 0 ? 'hosted' : requestedUi
-  if (needsShipping && requestedUi === 'elements') {
-    console.error(
-      '[commerce] physical goods need a Stripe-validated shipping address; using hosted checkout',
-      { orderId },
-    )
-  }
+  const ui: CheckoutUi = requestedUi
 
   let session: Stripe.Checkout.Session
   try {
@@ -676,7 +678,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     return { error: CHECKOUT_START_FAILED }
   }
 
-  return { ...handed, orderId }
+  return { ...handed, orderId, ...(needsShipping && handed.clientSecret ? { collectShipping: true } : {}) }
 }
 
 /** Mark a never-paid pending order 'failed' so nothing dangles (L6-03). Guarded on status='pending' so it
@@ -859,6 +861,15 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
 
       // Stable recipient keys dedupe the existing notification/outbox writes even if a checkpoint fails.
       await runStep('receipts', async () => {
+        // SCAN-1463: issue gift card codes and gather download and link hand-overs BEFORE the
+        // receipt, so the receipt carries them. Idempotent; a failure costs the automatic hand-over
+        // (logged, the seller can still send it by hand), never the receipt or the settle.
+        let deliveries: OrderDelivery[] = []
+        try {
+          deliveries = (await deliverDigitalOrder(db(), row.id)) ?? []
+        } catch (err) {
+          console.error('[commerce] digital delivery failed; the receipt goes without it', { orderId: row.id, err })
+        }
         await sendOrderReceipts({
           id: row.id,
           ownerKind: row.owner_kind,
@@ -869,6 +880,7 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
           currency: row.currency,
           // The address Stripe collected is the only way to reach a buyer with no account.
           buyerEmail: session.customer_details?.email ?? null,
+          ...(deliveries.length ? { deliveries } : {}),
         }, { strict: true })
       })
     } finally {
@@ -1402,4 +1414,22 @@ export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Prom
   console.warn('[commerce] dispute lost; recording it as a refund', { orderId: order.id, disputeId: dispute.id, taken })
   await recordCommerceRefund(paymentIntentId, taken < order.amount_cents ? { refundedCents: taken, notify: false } : { notify: false })
   if (order.funds_flow === 'separate') await reverseSplitTransfers(order.id, taken)
+}
+
+/**
+ * What a paid Checkout Session's order hands over, for the on-page confirmation (SCAN-1463): the
+ * gift card codes, the download, the link. Empty until the order is paid, and empty for anything
+ * that ships. The session id is the buyer's own (it only ever reaches the browser that paid), and
+ * the receipt email carries the same things.
+ */
+export async function deliveriesForSession(sessionId: string): Promise<OrderDelivery[]> {
+  if (!sessionId || !sessionId.startsWith('cs_')) return []
+  const { data } = await db()
+    .from('commerce_orders')
+    .select('id')
+    .eq('stripe_checkout_session_id', sessionId)
+    .in('status', ['paid', 'fulfilled'])
+  const out: OrderDelivery[] = []
+  for (const r of (data ?? []) as { id: string }[]) out.push(...(await readOrderDeliveries(db(), r.id)))
+  return out
 }

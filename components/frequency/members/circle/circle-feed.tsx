@@ -7,7 +7,6 @@ import { getCircleContext } from '@/lib/circles/active-circle'
 import { ARRIVAL_NAMES_SHOWN, ARRIVAL_WINDOW_DAYS, arrivalNames, newArrivals } from '@/lib/circles/arrivals'
 import { getMyDispatchScopes } from '@/lib/feed/my-dispatch-scopes'
 import { loadFeedPage } from '@/lib/feed/feed-page'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { isoDaysAgo } from '@/lib/utils'
 import { PostItem } from '@/components/frequency/members/feed/posts'
 import { FqAvatar } from '@/components/frequency/members/shared/avatar'
@@ -43,12 +42,11 @@ export async function FqCircleFeed() {
   const names = arrivalNames(arrivals, Math.max(0, arrivalTotal - ARRIVAL_NAMES_SHOWN))
   const viewerRole = canManage ? 'host' : isCrew ? 'crew' : 'member'
 
-  const [dispatchScopes, loaded, hideDemo] = await Promise.all([
+  const [dispatchScopes, loaded] = await Promise.all([
     isMember && canManage ? getMyDispatchScopes() : Promise.resolve([]),
     myProfileId ? loadFeedPage({ profileId: myProfileId, sort: 'recent', scopeId: circle.id }) : Promise.resolve(null),
-    viewerHidesDemo(),
   ])
-  const rows = loaded && loaded.kind === 'ok' ? loaded.items.filter((p) => !(hideDemo && p.is_demo)) : []
+  const rows = loaded && loaded.kind === 'ok' ? loaded.items : []
   const pinned = rows.filter((p) => p.is_pinned)
   const rest = rows
     .filter((p) => !p.is_pinned)

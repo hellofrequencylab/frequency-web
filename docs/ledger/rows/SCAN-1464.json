@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1464",
+  "title": "A Space redeems its gift card codes by hand from the Orders tab, in part or in full, with a history",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/orders-tab.tsx",
+    "ref": "Owner ruling 2026-12-01 23:57Z on the decision card: \"Hand redeem now, online later\". Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Premise re-tested (ADR-1082) at e5e6dfc5: true. SCAN-1463 issues gift card codes onto the order, but a seller had no way to look one up or take value off it; a buyer's code was a string with nothing behind it at the desk.\n\nBuilt, no migration: the Orders tab gains a gift card desk (gift-card-desk.tsx). The team types a code (case, spaces and missing dashes forgiven), sees its value, what is left, who bought it, and every past redemption, then takes some or all of it with an optional note. lookupGiftCardAction and redeemGiftCardAction are gated by gateSpaceWrite. The read is scoped to owner_space_id, so another Space's code reads as not found. The write is guarded on the balance it read (a contains filter on code + balanceCents), so two people redeeming at once cannot both spend the same value: the second is told to look again. A refunded or cancelled order's code is refused. Redemptions are kept on the code with who and when.\n\nNot in this row: spending a code at Frequency checkout (later, per the ruling).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1464.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on e5e6dfc5 (no Space redeem, no guard, no actions, no desk on Orders). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

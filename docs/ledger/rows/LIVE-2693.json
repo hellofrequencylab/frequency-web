@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2693",
+  "title": "A built preview serves a Site at /hosted/<host>, so a Site change is checked before production",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "proxy.ts",
+    "ref": "LIVE-1862 measurement 2026-12-02 (thread 'Serve theme CSS as a static file'); coordinator asked for the preview route then the de-duplication"
+  },
+  "detail": "FOUND 2026-12-02 while measuring LIVE-1862: lib/sites/host.ts treats every *.vercel.app host as the app, so /hosted/* answered 404 on a preview and no Site change could be seen before production.\n\nFIX. routeSiteHost takes previewHosted; proxy.ts passes it only when VERCEL_ENV is preview. Then /hosted/<host>[/<page>] on a *.vercel.app address rewrites to the Site route, the same rewrite a site domain gets (no session read). Production, frequencylocal.com and every site domain still 404 /hosted (host.test.ts pins all three). Links inside the Site stay root-relative, so a click leaves the Site on a preview; that is fine for checking one page. Previews sit behind Vercel's login.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2693.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

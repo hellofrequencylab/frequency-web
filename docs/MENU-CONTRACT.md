@@ -94,17 +94,24 @@ link). The member shell carries one door into each console; the console carries 
 | --- | --- |
 | Overview | (the `/admin` exec read) |
 | Community | Spaces & groups · People · Activity · Trust & safety |
-| Content | Library · Rewards · Assets (Loom Studio, Elements) |
+| Content | Library · Rewards · Assets (Loom Studio) |
 | Growth | Acquisition (incl. QR Studio) · Onboarding (Funnels holds the Default Funnel as a tab) · Marketing |
 | People & Messages | Engine · Audiences |
 | Vera AI | Assistant · Intelligence |
-| Platform | Site · Commerce (incl. Market) · Accounts · Tools |
+| Platform | Today · Commerce (Market) · Accounts · Tools · Settings (every platform switch and configuration page: Menu, Pages, Page layout, Themes, Elements, Roles, Payments, Pricing, Text messages, Connections, Onboarding, AI) |
 
 **Each link carries its own leaf's gate**, not its section's (this replaces ADR‑390's section stamp and
 retires the reason ADR‑979 gave Loom Studio a section of its own). Every leaf states its page's gate:
 the eleven `FROZEN_GATE_DEBT` rows were fixed on the catalog side (ADR‑1746), the list is empty, and
 there is no per‑item `gate` override. `lib/menus/gates.test.ts` pins the sections, one place per href,
 and that every `STUDIO_LEAVES` row is reachable.
+
+**Tab families (SCAN‑1446).** Pages that do one job are ONE sidebar link with a tab strip on the page.
+Declare it on the group's leaf refs in `ADMIN_NAV_SPECS`: the lead carries `family` (the link's name) and
+`tab`; each other member carries `tabOf: '<lead leaf id>'` and `tab`. Every member stays a listed leaf with
+its own address and gate, so the catalog, the dashboard and gate parity do not change. The sidebar folds
+the family (`foldTabFamilies`), and each page renders `<AdminFamilyTabs page="/admin/…" />`, which lists
+only the tabs the viewer can open. Families: Seeders (Businesses · Listings · Events), Market (Catalog · Orders · Reports · Disputes · Reviews), QR Studio (Codes · Scans), Practices (Library · Health).
 
 **One IA, three surfaces (ADR‑1746).** The `/admin` dashboard's sections (`ADMIN_GROUP_SPECS`) are
 DERIVED from `ADMIN_NAV_SPECS`: the same seven, same order, same labels, each card bucketed under its

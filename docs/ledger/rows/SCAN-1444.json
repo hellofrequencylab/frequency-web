@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1444",
+  "title": "Admin rail labels match the pages they open, and retired names leave operator pages",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'; these are changes 6 and 7"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found admin rail labels that opened a page with a different title, and retired names on operator pages.\n\nFIX. 'Member Roster' opened 'People & lists': both are 'Members'. 'Text messages' opened 'SMS': the page is 'Text messages'. 'Entry points' opened 'Bring people in': the page is 'Entry points'. 'Market' opened 'Marketplace': the page is 'Market' (NAMING.md keeps Marketplace for the umbrella only). 'Creator tips' opened 'Vera's tips': the label is 'Vera's tips'. The Market page said 'Shop' for the first-party store, which NAMING.md reserves for the per-Space tab: it says 'Frequency Store'. The theme editor no longer prints the retired look's slug to operators, and two seeder lines stop calling a seeded Space a demo. Page eyebrows 'Studio' and 'Operations' on two Platform pages read 'Platform'.\n\nNOT DONE HERE. Folding the Vera page's tab links into one rail link breaks the pin that every operator leaf is listed (lib/menus/gates.test.ts, ADR-1745); it goes with the Vera AI change. 'Deals' opening 'Pipeline' belongs to the Projects work.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1444.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

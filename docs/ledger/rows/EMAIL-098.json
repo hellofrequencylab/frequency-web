@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-098",
+  "title": "The Business of Community reads $398 or included with a Founding Year, and its buttons book the creator call",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Owner ruling 2026-12-01 (card: \"$398, sold by call for now\"); the house Space has no payout account, so a paid core course cannot check out yet"
+  },
+  "detail": "BEFORE. /courses/business-of-community called the workshop free everywhere (title, hero pill, chips, FAQ, Course schema, llms-full) and 'Save your seat' opened the free Week 1 event. Daniel's plan is $398 on its own, included with a Founding Year paid by December 31.\n\nFIX. One small module (lib/courses/boc-offer.ts) holds the price and the line. The course page, its Week 1 page, the FAQ cost answer, the route title and description, the fallback Course schema (free: false) and llms-full say $398 or included with a Founding Year paid by December 31. 'Book a call to join' opens the creator call (CREATOR_CALL_URL, lib/events/creator-call.ts). /pricing's Founding section adds the course-included line until the end of December 31 Pacific (bocBonusLive) and a 'Book a 15-minute call with Daniel' link. 'Read Week 1 free' stays: Week 1 is a free preview. The inclusion sentence comes from bocPriceLine() (lib/courses/boc-offer.ts), read at render time, so the course page, Week 1, the FAQ and llms-full.txt stop promising it after December 31. The Week 1 preview email for this course offers the price and the call instead of a free seat, and llms.txt no longer calls it free.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-098.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

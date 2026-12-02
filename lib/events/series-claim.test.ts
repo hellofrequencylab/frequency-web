@@ -69,4 +69,12 @@ describe("isSameSeries (LIVE-2634)", () => {
       ),
     ).toBe(false);
   });
+  it("reads a repeat's start in its own zone, not as true UTC (SCAN-1472)", () => {
+    // 10:00 Pacific on Dec 1 is stored as 10:00 UTC parts; the real now is 16:00 UTC (08:00 Pacific).
+    const evening = { startsAt: "2026-12-01T10:00:00Z", timeZone: "America/Los_Angeles" };
+    expect(isSameSeries(claimed, { ...row({}), ...evening }, now)).toBe(true);
+    // 07:00 Pacific already began an hour ago.
+    const morning = { startsAt: "2026-12-01T07:00:00Z", timeZone: "America/Los_Angeles" };
+    expect(isSameSeries(claimed, { ...row({}), ...morning }, now)).toBe(false);
+  });
 });

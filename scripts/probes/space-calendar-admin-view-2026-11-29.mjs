@@ -33,7 +33,7 @@ const audience = code('lib/calendar/audience.ts')
 if (!/export async function loadTeamCalendarSuite\(/.test(loader) || !/loadAdminCalendar\(/.test(loader))
   f.push('there is no one team-calendar loader that reads every event, Pencil and private date')
 const views = code('components/calendar-suite/space-calendar-views.tsx')
-if (!/loadTeamCalendarSuite\(/.test(tab) || !/<SpaceCalendarViews\b[\s\S]*suite=\{loaded\.suite\}[\s\S]*publicView=\{publicCalendar\}/.test(tab))
+if (!/loadTeamCalendarSuite\(/.test(tab) || !/<SpaceCalendarViews\b[\s\S]*suite=\{\{\s*\.\.\.loaded\.suite,[\s\S]*publicView=\{publicCalendar\}/.test(tab))
   f.push('an admin does not get both the Team view (team calendar) and the Public view on the Space Calendar tab')
 if (!/initial=\{asksForPublicCalendar\(query\) \? 'public' : 'team'\}/.test(tab))
   f.push('the tab does not open on the Team view (or on the Public view for ?as=public)')
@@ -47,12 +47,13 @@ if (!/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.suite\} home="tab" \/>/.te
 // console"): Public view is the page's own address with ?as=public, and the console's is the console.
 if (!/label: 'Team view'/.test(audience) || /'Admin view'/.test(audience) || !/\?as=public/.test(audience) || !/settings\/calendar/.test(audience))
   f.push('the Team view / Public view links do not keep each view on its own page')
-if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} \/>/.test(consolePage))
+if (!/loadTeamCalendarSuite\(/.test(consolePage) || !/<SuiteFullscreen\b[\s\S]*<CalendarSuite \{\.\.\.loaded\.suite\} needs=\{needs\} \/>/.test(consolePage))
   f.push('the console does not draw the shared calendar inside the same Fullscreen')
-// The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994): every job it
-// held is still one press away from the calendar.
-if (!/<CalendarDoors doors=\{doors\}/.test(consolePage) || !['todos', 'plans', 'shared', 'events'].every((k) => new RegExp(`key: '${k}'`).test(consolePage)))
-  f.push('the console lost a door to its edit tools (To-dos, Plans, Shared with you, Manage events)')
+// The desk under the console calendar became one line of doors (SCAN-1397, ADR-1994). To-dos moved to
+// Today and Plans to the Projects place, so their doors left on the owner's ask (SCAN-1456, 2026-12-01);
+// Shared with you and Manage events are still one press away from the calendar.
+if (!/<CalendarDoors doors=\{doors\}/.test(consolePage) || !['shared', 'events'].every((k) => new RegExp(`key: '${k}'`).test(consolePage)))
+  f.push('the console lost a door to its edit tools (Shared with you, Manage events)')
 if (!/fixed inset-0/.test(full) || !/aria-modal/.test(full) || !/Escape/.test(full))
   f.push('Fullscreen does not cover the window as a dialog that Escape closes')
 if (!/createPortal\(/.test(full) || !/document\.body/.test(full))

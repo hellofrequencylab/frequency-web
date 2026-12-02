@@ -8,7 +8,7 @@
 // is a function in REWRITTEN below, with what the old check got wrong written above it. A rewritten
 // check prints what it found, so a red run names the files. Daniel approved a fifth on 2026-11-18
 // 17:52Z (project thread, answer "4. A": retime the dead-code check to what is deletable now):
-// SCAN-1240. No other entry in CHECKS was changed.
+// SCAN-1240. A sixth on 2026-12-02 01:38Z (card "Yes, retime and close"): SCAN-1243. No other entry in CHECKS was changed.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -214,6 +214,32 @@ const REWRITTEN = {
     console.log(`SCAN-1240 space email program assertions run under vitest: ${runs ? 'ok' : 'RED (scripts/space-email-program.test.ts missing)'}`)
     return !back.length && !importers.length && runs
   },
+
+  // SCAN-1243. The finding: the enforced CSP allowed 'unsafe-inline' scripts. The old check grepped
+  // next.config.ts, which is the policy every STATIC page still gets: Next 16 stamps a nonce only on
+  // per-request renders, so nonce-ing marketing, help, discover and Space sites would make them all
+  // dynamic. The fix shipped as a per-request nonce policy for member-app pages (ADR-1954,
+  // docs/security/csp-nonce.md), enforced in production since 2026-11-30 18:09Z. Daniel approved the
+  // retime on 2026-12-02 01:38Z (card: "Yes, retime and close"). Green means: the strict policy swaps
+  // 'unsafe-inline' in script-src for the nonce and 'strict-dynamic'; enforce mode sends it as the
+  // enforced header; the proxy sets it on member documents; the unit test still forbids
+  // 'unsafe-inline' in it; and the switch is documented.
+  'SCAN-1243': () => {
+    const lib = 'lib/security/csp-nonce.ts'
+    const src = existsSync(lib) ? code(lib) : ''
+    const build = src.slice(src.indexOf('export function buildNoncePolicy'), src.indexOf('export function buildCompatPolicy'))
+    const proxy = existsSync('proxy.ts') ? code('proxy.ts') : ''
+    const test = existsSync('lib/security/csp-nonce.test.ts') ? readFileSync('lib/security/csp-nonce.test.ts', 'utf8') : ''
+    const checks = [
+      ['strict policy swaps unsafe-inline for nonce + strict-dynamic', /'nonce-\$\{opts\.nonce\}'/.test(build) && /'strict-dynamic'/.test(build) && /startsWith\('script-src '\)\)\s*return directive\.replace\("'unsafe-inline'", strict\)/.test(build)],
+      ['enforce mode sends it as Content-Security-Policy', /envFlag\(CSP_NONCE_ENFORCE_FLAG\)\)\s*return 'enforce'/.test(src) && /mode === 'enforce' \? 'Content-Security-Policy'/.test(src)],
+      ['proxy sets it on member documents', /nonceCspFor\(request, pathname\)/.test(proxy) && /res\.headers\.set\(csp\.header, csp\.policy\)/.test(proxy)],
+      ['unit test forbids unsafe-inline in the strict script-src', test.includes("not.toMatch(/script-src[^;]*'unsafe-inline'/)")],
+      ['switch listed in .env.example and RUNBOOKS', /^CSP_NONCE_ENFORCE=/m.test(readFileSync('.env.example', 'utf8')) && readFileSync('docs/RUNBOOKS.md', 'utf8').includes('CSP_NONCE_ENFORCE=1')],
+    ]
+    for (const [name, ok] of checks) console[ok ? 'log' : 'error'](`SCAN-1243 ${name}: ${ok ? 'ok' : 'RED'}`)
+    return checks.every(([, ok]) => ok)
+  },
 }
 
 const CHECKS = {
@@ -249,7 +275,6 @@ const CHECKS = {
   "SCAN-1239": "(grep -q rateLimitOk app/api/csp-report/route.ts && grep -q rateLimitOk app/api/status/queue-lag/route.ts) && (grep -q rateLimitOk app/api/track/route.ts && grep -q rateLimitOk app/api/observe/route.ts) && (test $(grep -l FLOWWEB_OUTCOMES_SECRET app/api/webhooks/*/route.ts | wc -l) -le 1) && (grep -rq rateLimitConfigured .github/workflows)",
   "SCAN-1241": "(test $(git grep -E 'function (money|formatPrice|formatMoney)\\(' -- 'app' 'components' 'lib' ':!*.test.*' | wc -l) -le 2) && (test $(git grep -E 'toLocale(Date|Time)String' -- 'app' 'components' ':!*.test.*' | wc -l) -le 100)",
   "SCAN-1242": "(node -e \"const b=require('./scripts/adoption-baselines.json');const e=(b.entries||b);const x=(Array.isArray(e)?e:Object.values(e)).find(k=>k.key==='raw-input');process.exit(x.baseline<=60?0:1)\") && (test $(git grep -c '<button' -- 'app/join/(induction)/induction.tsx' | cut -d: -f2) -le 5) && (test $(grep -v '^#' scripts/templates-baseline.txt | grep -c .) -le 42)",
-  "SCAN-1243": "! grep -qE \"script-src 'self' 'unsafe-inline'\" next.config.ts"
 }
 
 const id = process.argv[2]

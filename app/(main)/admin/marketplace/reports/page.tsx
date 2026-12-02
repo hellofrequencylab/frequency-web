@@ -1,5 +1,6 @@
 import { Flag } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
@@ -51,12 +52,12 @@ export default async function MarketplaceReportsPage() {
 
   return (
     <AdminTemplate
-      title="Reports"
-      eyebrow="Marketplace"
+      title="Market"
+      eyebrow="Platform"
       description="Member-filed reports across listings, products, and profiles. Acting on one resolves it; nothing is deleted."
-      back={{ href: '/admin/marketplace', label: 'Marketplace' }}
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketplace/reports" />
       <AdminSection
         title="Open queue"
         description={resolved > 0 ? `${resolved} already resolved.` : undefined}

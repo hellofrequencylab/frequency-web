@@ -11,6 +11,7 @@ import {
   CheckoutElementsProvider,
   ExpressCheckoutElement,
   PaymentElement,
+  ShippingAddressElement,
   useCheckout,
 } from '@stripe/react-stripe-js/checkout'
 import type { Stripe } from '@stripe/stripe-js'
@@ -69,10 +70,13 @@ function appearanceFromTokens(): Record<string, unknown> {
  */
 function PayForm({
   priceLabel,
+  collectShipping = false,
   onFellBack,
   onDone,
 }: {
   priceLabel?: string
+  /** Draw Stripe's shipping address field above the card (SCAN-1461). */
+  collectShipping?: boolean
   onFellBack: () => void
   /** Paid without leaving the page. The panel settles, then swaps to its confirmation. */
   onDone: () => void
@@ -107,6 +111,14 @@ function PayForm({
   }
 
   const checkout = result.checkout
+  // ── EVERY LINE, ON THIS PAGE (SCAN-1461) ────────────────────────────────────────────────────
+  // A session with more than one line (an added Card processing line, a cart) used to be sent to
+  // the hosted page because only it listed the lines before payment. They are listed here instead,
+  // from the session itself, with the session's own total on the Pay button, so what the buyer
+  // reads is what Stripe charges. One line needs no list: the caller's price label already says it.
+  const lines = checkout.lineItems ?? []
+  const showLines = lines.length > 1
+  const payLabel = showLines ? checkout.total?.total?.amount : priceLabel
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -235,6 +247,31 @@ function PayForm({
 
           Wallets stay `auto`, never `never`. Apple Pay and Google Pay are the fastest paths a
           phone has, and whether they appear is the DEVICE's answer, not ours. */}
+      {showLines && (
+        <dl className="space-y-1 text-body-sm">
+          {lines.map((l) => (
+            <div key={l.id} className="flex items-baseline justify-between gap-3">
+              <dt className="min-w-0 truncate text-muted">
+                {l.name}
+                {l.quantity > 1 ? ` × ${l.quantity}` : ''}
+              </dt>
+              <dd className="shrink-0 tabular-nums text-text">{l.total.amount}</dd>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1 font-semibold">
+            <dt className="text-text">Total</dt>
+            <dd className="tabular-nums text-text">{checkout.total.total.amount}</dd>
+          </div>
+        </dl>
+      )}
+      {/* A physical good: Stripe's own address field, validated by Stripe, written to the session
+          and read back onto the order when it settles (LIVE-346). Above the card, like any shop. */}
+      {collectShipping && (
+        <div className="space-y-1">
+          <p className="text-meta font-semibold text-subtle">Ship to</p>
+          <ShippingAddressElement />
+        </div>
+      )}
       {!ready && <CardSkeleton />}
       <PaymentElement
         onReady={() => setReady(true)}
@@ -281,7 +318,7 @@ function PayForm({
       {ready && (
         <Button type="submit" disabled={busy} className="w-full">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {priceLabel ? `Pay ${priceLabel}` : 'Pay'}
+          {payLabel ? `Pay ${payLabel}` : 'Pay'}
         </Button>
       )}
     </form>
@@ -291,6 +328,7 @@ function PayForm({
 export default function CheckoutForm({
   clientSecret,
   priceLabel,
+  collectShipping = false,
   onFellBack,
   onDone,
 }: {
@@ -311,6 +349,8 @@ export default function CheckoutForm({
   /** Shown on the submit button as "Pay <label>". Omitted where the control has no single price
    *  to name (a cart, a variable order): the button then reads simply "Pay". */
   priceLabel?: string
+  /** The session collects a shipping address; draw the address field (SCAN-1461). */
+  collectShipping?: boolean
   /** Called when the form cannot be used at all, so the caller can send the buyer to Stripe. */
   onFellBack: () => void
   /** Called once the payment succeeded WITHOUT leaving the page. */
@@ -373,7 +413,7 @@ export default function CheckoutForm({
         },
       }}
     >
-      <PayForm priceLabel={priceLabel} onFellBack={onFellBack} onDone={onDone} />
+      <PayForm priceLabel={priceLabel} collectShipping={collectShipping} onFellBack={onFellBack} onDone={onDone} />
     </CheckoutElementsProvider>
   )
 }

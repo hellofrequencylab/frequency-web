@@ -4,8 +4,12 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShoppingBag } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
-import { startCheckoutAction, settleCommerceOrderAction } from './commerce-actions'
+import Link from 'next/link'
+import { Input, Label } from '@/components/ui/field'
+import { startCheckoutAction, startGuestCheckoutAction, settleCommerceOrderAction } from './commerce-actions'
 import CheckoutPanel from '@/components/billing/checkout-panel'
+import { OrderHandover } from '@/components/marketplace/order-handover'
+import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { trackClient } from '@/components/analytics/track-provider'
 
@@ -48,6 +52,15 @@ export function BuyButton({
   const [error, setError] = useState<string | null>(null)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [collectShipping, setCollectShipping] = useState(false)
+  // What a digital order hands over, shown in the confirmation (SCAN-1463).
+  const [deliveries, setDeliveries] = useState<OrderDelivery[]>([])
+  // THE GUEST DOOR (SCAN-1462): a signed-out buyer pays with just an email, like an event ticket.
+  // The address is where the receipt (and a download, link or gift card code) is sent.
+  const [guest, setGuest] = useState(false)
+  const [email, setEmail] = useState('')
+  const [company, setCompany] = useState('')
+  const [signInHref, setSignInHref] = useState('/sign-in')
 
   async function buy() {
     setError(null)
@@ -59,19 +72,35 @@ export function BuyButton({
     // buyer is actually reading. Without it this branch printed "Sign in to buy." and stopped,
     // which on a paid Journey is the whole signed-out path.
     if (res.signInRequired) {
+      // SCAN-1462: open the email field instead of leaving the page. Signing in stays one tap away.
       const back = `${window.location.pathname}${window.location.search}`
-      // `router.push`, not a location assignment: /sign-in is an internal route, so a soft
-      // navigation keeps the app shell and the warm Stripe module this control just loaded.
-      router.push(`/sign-in?next=${encodeURIComponent(back)}`)
+      setSignInHref(`/sign-in?next=${encodeURIComponent(back)}`)
+      setGuest(true)
       return
     }
+    handOff(res)
+  }
+
+  /** Mount the on-page form, or follow a hosted URL, or say why not. */
+  function handOff(res: { clientSecret?: string; sessionId?: string; collectShipping?: boolean; url?: string; error?: string }) {
     // Branch on what CAME BACK, never on what was asked for: the server declines the on-page path
     // whenever it cannot be honoured, and the url branch catches that.
     if (res.clientSecret) {
       setSessionId(res.sessionId ?? null)
+      setCollectShipping(!!res.collectShipping)
       setClientSecret(res.clientSecret)
     } else if (res.url) window.location.href = res.url
     else setError(res.error ?? 'Could not start checkout.')
+  }
+
+  async function buyAsGuest(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    warmStripeBrowser()
+    const res = await startGuestCheckoutAction({ productId, variantId, email, company })
+    if (!res.clientSecret && !res.url && !res.error) return // honeypot: claim nothing
+    if (res.clientSecret || res.url) setGuest(false)
+    handOff(res)
   }
 
   /** The LAST line of defence: if the form cannot mount or confirm, ask again and take the URL.
@@ -82,9 +111,9 @@ export function BuyButton({
     setSessionId(null)
     setError('Opening secure checkout…')
     start(async () => {
-      const res = await startCheckoutAction(productId, variantId, {
-        forceHosted: true,
-      })
+      const res = guest || email
+        ? await startGuestCheckoutAction({ productId, variantId, email, forceHosted: true })
+        : await startCheckoutAction(productId, variantId, { forceHosted: true })
       if (res.url) window.location.href = res.url
       else setError('Could not start checkout. Please try again.')
     })
@@ -104,12 +133,48 @@ export function BuyButton({
         <ShoppingBag className="h-4 w-4" aria-hidden />
         {pending ? 'Starting…' : label}
       </button>
+      {guest && !clientSecret && (
+        <form onSubmit={(e) => start(() => buyAsGuest(e))} className="mt-3 space-y-2">
+          <Label htmlFor={`guest-email-${productId}`}>Your email</Label>
+          <Input
+            id={`guest-email-${productId}`}
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {/* Honeypot: hidden from sight, the accessibility tree and tab order. */}
+          <input
+            type="text"
+            name="company"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          />
+          <p className="text-meta text-muted">Your receipt and anything you buy are sent here. No account needed.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={pending} className={buttonClasses('primary', 'md')}>
+              {pending ? 'Starting…' : 'Continue to payment'}
+            </button>
+            <Link href={signInHref} className="text-body-sm text-muted underline-offset-2 hover:underline">
+              Sign in instead
+            </Link>
+          </div>
+        </form>
+      )}
       {error && <p className="mt-2 text-body-sm text-warning">{error}</p>}
       {clientSecret && (
         <div className="mt-3">
           <CheckoutPanel
             clientSecret={clientSecret}
             priceLabel={priceLabel}
+            collectShipping={collectShipping}
             onFellBack={fallBackToHosted}
             // 🔴 SETTLE FROM OUR OWN SUCCESS HANDLER. `confirm({ redirect: 'if_required' })` means
             // the card path never navigates, so the success URL's reconcile never runs and the
@@ -117,7 +182,11 @@ export function BuyButton({
             // Journey, the only thing that grants the enrolment. The panel waits for this before
             // it says the purchase is done, so the confirmation is true when it appears. It can
             // never fail the payment: a rejection is logged and the confirmation shows anyway.
-            onPaid={sessionId ? () => settleCommerceOrderAction(sessionId) : undefined}
+            onPaid={sessionId ? async () => {
+              const r = await settleCommerceOrderAction(sessionId)
+              if (r.deliveries?.length) setDeliveries(r.deliveries)
+            } : undefined}
+            doneExtra={deliveries.length ? <OrderHandover deliveries={deliveries} /> : undefined}
             // Closing after a completed payment either lands the buyer in what they bought, or
             // reloads so this page re-renders showing it.
             onClose={() => {
@@ -125,7 +194,8 @@ export function BuyButton({
               else window.location.reload()
             }}
             doneTitle={doneTitle}
-            doneBody={doneBody}
+            // A guest has no Orders page yet: name the address everything was sent to instead.
+            doneBody={email && !doneHref ? `A receipt is on its way to ${email}. Sign in with that address any time to see the order.` : doneBody}
           />
         </div>
       )}

@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { ConsoleDashboardTemplate } from '@/components/templates/console-templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { NewPracticeButton } from '@/components/studio/practice/new-practice-button'
@@ -31,6 +32,7 @@ export default async function AdminContentPracticesPage() {
       width="wide"
       actions={<NewPracticeButton label="Add practice" />}
     >
+      <AdminFamilyTabs page="/admin/content/practices" />
       <PageModules route="/admin/content/practices" />
     </ConsoleDashboardTemplate>
   )

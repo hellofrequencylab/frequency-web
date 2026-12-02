@@ -22,7 +22,7 @@ describe('buildAgenda', () => {
     ],
     tasks: [task({ id: 'done-today', done: true }), task({ id: 'tomorrow', due: '2026-10-22' }), task({ id: 'late', due: '2026-10-20' })],
   })
-  const days = buildAgenda(d, today, today, 'meld')
+  const days = buildAgenda(d, today, today)
   it('starts today and skips days with nothing on them', () => {
     expect(days[0].key).toBe(today)
     expect(days[0].rel).toBe('Today')
@@ -33,7 +33,7 @@ describe('buildAgenda', () => {
   })
   it('stops at 45 days', () => {
     expect(days.some((x) => x.key === '2026-12-30')).toBe(false)
-    expect(buildAgenda(d, today, today, 'meld', 80).some((x) => x.key === '2026-12-30')).toBe(true)
+    expect(buildAgenda(d, today, today, 80).some((x) => x.key === '2026-12-30')).toBe(true)
   })
   it('words the time range', () => {
     const rows = days[0].rows
@@ -46,20 +46,20 @@ describe('buildAgenda', () => {
   it('reads each to-do against its own day, not always "Due today"', () => {
     expect(days[0].rows.find((r) => r.id === 'done-today')?.range).toBe('Done')
     expect(days[1].rows.find((r) => r.id === 'tomorrow')?.range).toBe('Due')
-    const later = buildAgenda(d, '2026-10-01', today, 'meld') // cursor in the same month: starts today
+    const later = buildAgenda(d, '2026-10-01', today) // cursor in the same month: starts today
     expect(later[0].key).toBe(today)
-    const earlier = buildAgenda(data({ tasks: [task({ id: 'o', due: '2026-10-05' })] }), '2026-10-10', '2026-11-15', 'meld')
+    const earlier = buildAgenda(data({ tasks: [task({ id: 'o', due: '2026-10-05' })] }), '2026-10-10', '2026-11-15')
     expect(earlier[0].rows[0].range).toBe('Overdue')
   })
   it('lists items before to-dos, bands first', () => {
     expect(days[0].rows.map((r) => r.src)).toEqual(['item', 'item', 'item', 'todo'])
   })
   it('starts at the first of the month when the cursor is in another month', () => {
-    const nov = buildAgenda(data({ items: [item({ id: 'a', date: '2026-11-01' })] }), '2026-11-18', today, 'meld')
+    const nov = buildAgenda(data({ items: [item({ id: 'a', date: '2026-11-01' })] }), '2026-11-18', today)
     expect(nov[0].key).toBe('2026-11-01')
   })
   it('honours hidden tiles', () => {
-    const hidden = buildAgenda({ ...d, hidden: { todos: true, unavailable: true } }, today, today, 'meld')
+    const hidden = buildAgenda({ ...d, hidden: { todos: true, busy: true } }, today, today)
     expect(hidden.flatMap((x) => x.rows).some((r) => r.src === 'todo' || r.kind === 'unavailable')).toBe(false)
   })
 })

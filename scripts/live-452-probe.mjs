@@ -47,7 +47,10 @@ const need = (cond, message) => {
 }
 
 // ── 1. The Details panel sets the stage with one named control, and no Stage <select> remains ───
-need(/label="Stage"[\s\S]{0,160}segments=\{STAGE_SEGMENTS\}/.test(drawer), 'the Details panel no longer sets the stage with the Stage control')
+// SCAN-1454 (owner 2026-12-01, "Event, Pencil, Busy, To-do"): a DATE no longer sets its own stage. It is a
+// Pencil until Go live, and progress lives on the project. The project panel keeps the one Stage control.
+need(/label="Stage"/.test(drawer) && /segments=\{STAGE_SEGMENTS\}/.test(drawer), 'the Details panel has lost the project Stage control')
+need(!/edit\(\{ stage: next \}\)/.test(drawer), 'a date sets its own stage again (SCAN-1454: a date is a Pencil until Go live)')
 need(/STAGE_SEGMENTS = \[\s*\{ value: 'pencil'[^\]]*'planning'[^\]]*'production'[^\]]*'cancelled'/.test(drawer), 'the Stage control no longer offers Pencil, Planning, Production and the Cancelled exit, in that order')
 need(!/id="entry-stage"/.test(drawer) && !/<select/.test(drawer), 'a Stage <select> is back')
 need(/role="group"/.test(primitive) && /aria-label=\{label\}/.test(primitive), 'the kit stepper is not a named group')
@@ -59,10 +62,10 @@ need(/STAGE_PIPELINE[^\n]*=\s*\['pencil',\s*'planning',\s*'production'\]/.test(m
 need(/PUBLISH_LABEL\s*=\s*'Publish'/.test(model), 'the fourth step is no longer Publish')
 need(!/STAGE_PIPELINE[^\n]*cancelled/.test(model), 'Cancelled has crept into the pipeline as a step')
 need(/edit\(\{ stage: 'cancelled' \}\)/.test(drawer), 'the Details panel has lost its separate Cancel exit')
-need(/'Cancel the Plan' : 'Cancel'/.test(drawer), 'the exit no longer says when it cancels the whole Plan')
+need(/'Cancel the project' : 'Cancel'/.test(drawer), 'the exit no longer says when it cancels the whole project')
 
 // ── 3. A stage change writes through the same entry write as every other field ─────────────────
-need(/edit\(\{ stage: next \}\)/.test(drawer), 'the Stage control no longer goes through the Details edit seam')
+need(/actions\.setPlanStage\(plan\.id, planDoorStage\(next\)\)/.test(drawer), 'the project Stage control no longer writes through setPlanStage')
 need(/const next: EntryInput = \{ \.\.\.input/.test(edits), 'a stage edit no longer starts from the date\'s own input, so other fields would not carry over')
 
 // ── 4. The Publish door carries the entry id, and the Spark honours `pencil` alone ─────────────

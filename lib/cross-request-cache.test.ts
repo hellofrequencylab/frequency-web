@@ -113,18 +113,18 @@ describe('the census: what is cached, at which scope, under which tag', () => {
     expect(callers).toEqual([SEAM])
   })
 
-  it('exactly six row sources are cached across requests, each under its own tag', () => {
+  it('exactly five row sources are cached across requests, each under its own tag', () => {
     const sites = TREE.filter((f) => /\bcrossRequestCached\(/.test(sourceFor(f, { imports: true })))
       .map(rel)
       .sort()
-    expect(sites).toEqual([SOURCES, READ, FLAGS, SITE].sort())
+    expect(sites).toEqual([SOURCES, READ, SITE].sort())
 
     const read = src(READ)
     const sources = src(SOURCES)
-    const flags = src(FLAGS)
     expect(count(read, /\bcrossRequestCached\(/g)).toBe(2)
     expect(count(sources, /\bcrossRequestCached\(/g)).toBe(2)
-    expect(count(flags, /\bcrossRequestCached\(/g)).toBe(1)
+    // platform_flags left the census with the demo mode flag (LIVE-2636, 2026-12-01).
+    expect(count(src(FLAGS), /\bcrossRequestCached\(/g)).toBe(0)
     expect(count(src(SITE), /\bcrossRequestCached\(/g)).toBe(1)
 
     // menus (menus + menu_categories + menu_items + menu_rail_cards) and menu_settings
@@ -139,22 +139,17 @@ describe('the census: what is cached, at which scope, under which tag', () => {
     expect(between(sources, 'const appOverrideRows = crossRequestCached(', '\n)')).toContain(
       'tags: [CHROME_CACHE_TAGS.appOverrides]',
     )
-    // platform_flags
-    expect(between(flags, 'const demoModeFlagRow = crossRequestCached(', '\n)')).toContain(
-      'tags: [CHROME_CACHE_TAGS.platformFlags]',
-    )
     // the Space website's row, one tag per Space, expired by the owner's writes (refreshSite)
     expect(between(src(SITE), 'const read = crossRequestCached(', '\n')).toContain('tags: [siteCacheTag(norm)]')
   })
 
-  it('the six chrome loaders are deduped per request with React cache()', () => {
+  it('the five chrome loaders are deduped per request with React cache()', () => {
     const read = src(READ)
     expect(read).toMatch(/const getMenuCached = cache\(/)
     expect(read).toMatch(/export const getMenuSettings = cache\(/)
     const sources = src(SOURCES)
     expect(sources).toMatch(/export const loadCachedChromeOverrides = cache\(/)
     expect(sources).toMatch(/export const loadCachedAppOverrides = cache\(/)
-    expect(src(FLAGS)).toMatch(/export const demoModeEnabled = cache\(/)
     expect(src('lib/staff.ts')).toMatch(/export const getStaffMember = cache\(/)
   })
 
@@ -188,7 +183,6 @@ describe('the privilege rule: rows cross the boundary, viewers never do', () => 
       between(read, 'async function readMenuRows(', 'const menuRows = crossRequestCached('),
       between(read, 'const menuSettingsRow = crossRequestCached(', 'export const getMenuSettings'),
       src(SOURCES),
-      between(src(FLAGS), 'const demoModeFlagRow = crossRequestCached(', '\n)'),
       between(src('lib/spaces/store.ts'), 'export async function getPublicSpaceBySlugOrThrow(', '\n}'),
     ]
     for (const body of bodies) for (const re of VIEWER_SHAPED) expect(body).not.toMatch(re)
@@ -211,7 +205,6 @@ describe('the privilege rule: rows cross the boundary, viewers never do', () => 
     )
     expect(between(read, 'const menuSettingsRow = crossRequestCached(', '\n)')).toMatch(/if \(error\) throw new Error\(/)
     expect(count(src(SOURCES), /if \(error\) throw new Error\(/g)).toBe(2)
-    expect(between(src(FLAGS), 'const demoModeFlagRow = crossRequestCached(', '\n)')).toMatch(/if \(error\) throw new Error\(/)
     expect(between(src('lib/spaces/store.ts'), 'export async function getPublicSpaceBySlugOrThrow(', '\n}')).toMatch(
       /if \(error\) throw new Error\(/,
     )

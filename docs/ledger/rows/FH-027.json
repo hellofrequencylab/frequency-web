@@ -1,0 +1,9 @@
+{
+  "id": "FH-027",
+  "patch": {
+    "priority": "P3"
+  },
+  "append": {
+    "detail": "\n\n2026-12-02 open-work survey (Daniel asked to reorder for the Dec 31 sales push): lowered P1 to P3: Hunts switches stay off and Hunts is not in the December gameplan; raise again when a pilot is booked."
+  }
+}

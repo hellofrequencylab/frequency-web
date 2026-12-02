@@ -68,4 +68,13 @@ describe('notifyOwnerOfContactLead recipients', () => {
     expect(out).toEqual({ belled: false, emailed: false })
     expect(bells).toHaveLength(0)
   })
+
+  it('a website signup tells the owner someone subscribed, not that they messaged (EMAIL-099)', async () => {
+    await notifyOwnerOfContactLead({ ...base, ownerProfileId: 'owner', optedIn: true, signup: true })
+    expect(bells[0]?.body).toBe('Sam subscribed through your website')
+    const mail = mails[0] as unknown as { subject: string; text: string }
+    expect(mail.subject).toBe('Sam subscribed to Frequency')
+    expect(mail.text).toContain('just subscribed through the website for Frequency')
+    expect(mail.text).not.toContain('They did not leave a message.')
+  })
 })

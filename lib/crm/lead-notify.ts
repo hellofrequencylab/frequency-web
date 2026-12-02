@@ -50,6 +50,8 @@ interface LeadNotifyInput {
   message?: string | null
   /** Whether they ticked the opt-in box, so the operator knows if they may mail back in bulk. */
   optedIn?: boolean
+  /** A website Subscribe form (opted in, no message): someone joined the list, nobody is waiting on a reply (EMAIL-099). */
+  signup?: boolean
 }
 
 /** A profile's deliverable email + name. The address lives on the auth user, not the profile. */
@@ -138,7 +140,7 @@ export async function notifyOwnerOfContactLead(
           type: 'crm_contact_form',
           reference_type: 'contact',
           reference_id: input.contactId,
-          body: `${who} sent a message through your contact form`,
+          body: input.signup ? `${who} subscribed through your website` : `${who} sent a message through your contact form`,
         })
       belled = true
       } catch {
@@ -162,6 +164,7 @@ export async function notifyOwnerOfContactLead(
         keptOutOfCrm: !input.contactId,
         crmUrl,
         replyTo: input.fromEmail ?? null,
+        signup: input.signup === true,
       }))
       emailed = true
     }
@@ -191,7 +194,10 @@ export function buildContactLeadEmail(parts: {
   keptOutOfCrm: boolean
   crmUrl: string
   replyTo: string | null
+  /** Someone subscribed through a website form rather than writing in (EMAIL-099). */
+  signup?: boolean
 }): EmailPayload {
+  const signup = parts.signup === true
   const safeWho = escapeHtml(parts.who)
   const safeName = escapeHtml(parts.ownerName)
   const safeSpace = escapeHtml(parts.spaceName)
@@ -208,9 +214,10 @@ export function buildContactLeadEmail(parts: {
   const html = emailShell(
     [
       `<p data-fq="fq-p" style="${EMAIL_P}color:${palette.text};">Hi ${safeName},</p>`,
-      `<p data-fq="fq-p" style="${EMAIL_P}color:${palette.text};"><strong>${safeWho}</strong> just sent a message through the contact form on ${safeSpace}.</p>`,
-      bodyHtml,
-      `<p data-fq="fq-muted" style="${EMAIL_P}color:${palette.textMuted};">${escapeHtml(consentLine)}</p>`,
+      signup
+        ? `<p data-fq="fq-p" style="${EMAIL_P}color:${palette.text};"><strong>${safeWho}</strong> just subscribed through the website for ${safeSpace}. They are in your contacts as subscribed, so your next campaign reaches them.</p>`
+        : `<p data-fq="fq-p" style="${EMAIL_P}color:${palette.text};"><strong>${safeWho}</strong> just sent a message through the contact form on ${safeSpace}.</p>`,
+      ...(signup ? [] : [bodyHtml, `<p data-fq="fq-muted" style="${EMAIL_P}color:${palette.textMuted};">${escapeHtml(consentLine)}</p>`]),
       ...(limitLine ? [`<p data-fq="fq-muted" style="${EMAIL_P}color:${palette.textMuted};">${escapeHtml(limitLine)}</p>`] : []),
       `${emailButton(`Open your CRM`, parts.crmUrl)}`,
     ].join('\n'),
@@ -220,18 +227,15 @@ export function buildContactLeadEmail(parts: {
   const text = [
     `Hi ${parts.ownerName},`,
     '',
-    `${parts.who} just sent a message through the contact form on ${parts.spaceName}.`,
-    '',
-    parts.preview || 'They did not leave a message.',
-    '',
-    consentLine,
-    '',
+    ...(signup
+      ? [`${parts.who} just subscribed through the website for ${parts.spaceName}. They are in your contacts as subscribed, so your next campaign reaches them.`, '']
+      : [`${parts.who} just sent a message through the contact form on ${parts.spaceName}.`, '', parts.preview || 'They did not leave a message.', '', consentLine, '']),
     ...(limitLine ? [limitLine, ''] : []),
     `Open your CRM: ${parts.crmUrl}`,
   ].join('\n')
   return {
     to: parts.to,
-    subject: `${parts.who} messaged ${parts.spaceName}`,
+    subject: signup ? `${parts.who} subscribed to ${parts.spaceName}` : `${parts.who} messaged ${parts.spaceName}`,
     // REPLY-TO is the point of this email. The operator's instinct is to hit reply, and without
     // this that reply reaches the platform noreply instead of the person who wrote in.
     ...(parts.replyTo ? { replyTo: parts.replyTo } : {}),

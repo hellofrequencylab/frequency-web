@@ -171,7 +171,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'channels', href: '/admin/channels', label: 'Channels', desc: 'Topical and event channels.', icon: 'Radio', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Channels', worldOrder: 4,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
-  { id: 'members', href: '/admin/members', label: 'Member Roster', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
+  { id: 'members', href: '/admin/members', label: 'Members', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
     world: 'community', worldLabel: 'Members', worldOrder: 5,
     adminNav: { section: 'community', heading: 'People' } },
   { id: 'connections', href: '/admin/connections', label: 'Connection Settings', desc: 'Connection and friend request settings.', icon: 'Users', min: 'admin',
@@ -236,7 +236,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'content-training', href: '/admin/content/training', label: 'Role training', desc: 'The advancement curriculum each promotion teaches.', icon: 'GraduationCap', min: 'host', staffDomain: 'community',
     world: 'content', worldLabel: 'Training', worldOrder: 4,
     adminNav: { section: 'programs', heading: 'Content' } },
-  { id: 'content-tips', href: '/admin/content/tips', label: 'Creator tips', desc: 'Tips and prompts for content creators.', icon: 'Lightbulb', min: 'janitor',
+  { id: 'content-tips', href: '/admin/content/tips', label: "Vera's tips", desc: "The tips Vera drafts for members: review, approve, and see what went out.", icon: 'Lightbulb', min: 'janitor',
     world: 'content', worldLabel: 'Tips', worldOrder: 5,
     adminNav: { section: 'programs', heading: 'Content' } },
   { id: 'gamification', href: '/admin/gamification', label: 'Gamification & rewards', desc: 'Achievements, seasons, rewards.', icon: 'Trophy', min: 'host', staffDomain: 'community',
@@ -526,7 +526,17 @@ type StudioGate = { min: CommunityRole; staffDomain?: StaffDomain; staffLevel?: 
 /** A sub-page in an ADMIN_NAV group: a leaf id, with an optional label OVERRIDE (a shorter tab label
  *  than the leaf's canonical name). The gate is always the leaf's own row gate: a leaf that disagrees
  *  with its page is fixed on the leaf, never patched per menu (check:gate-parity). */
-type AdminNavLeafRef = { leaf: string; label?: string }
+type AdminNavLeafRef = {
+  leaf: string
+  label?: string
+  /** TAB FAMILY (SCAN-1446): pages that do one job read as ONE sidebar link with a tab strip on the page.
+   *  The lead names the family (`family`, the sidebar label); every member names its tab (`tab`), and a
+   *  non-lead member points at the lead's leaf id (`tabOf`). Every member stays a listed leaf with its own
+   *  gate and address, so the menu catalog, the dashboard and gate parity see no change. */
+  family?: string
+  tab?: string
+  tabOf?: string
+}
 type AdminNavGroupSpec = { heading?: string; leaves: readonly AdminNavLeafRef[] }
 type AdminNavSectionSpec = {
   href: string
@@ -542,7 +552,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
       { heading: 'Spaces & groups', leaves: [{ leaf: 'circles' }, { leaf: 'circle-templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
-      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }, { leaf: 'connections' }] },
+      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }, { leaf: 'support' }] },
     ],
@@ -550,16 +560,16 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/programs', label: 'Content', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Library', leaves: [{ leaf: 'content-practices' }, { leaf: 'content-practices-health' }, { leaf: 'content-journeys' }, { leaf: 'content-challenges' }, { leaf: 'content-seasons' }, { leaf: 'content-tips', label: 'Tips' }, { leaf: 'content-training', label: 'Training' }] },
+      { heading: 'Library', leaves: [{ leaf: 'content-practices', family: 'Practices', tab: 'Library' }, { leaf: 'content-practices-health', tabOf: 'content-practices', tab: 'Health' }, { leaf: 'content-journeys' }, { leaf: 'content-challenges' }, { leaf: 'content-seasons' }, { leaf: 'content-tips', label: 'Tips' }, { leaf: 'content-training', label: 'Training' }] },
       { heading: 'Rewards', leaves: [{ leaf: 'crew-tasks' }, { leaf: 'gamification', label: 'Gamification' }, { leaf: 'store' }] },
-      { heading: 'Assets', leaves: [{ leaf: 'library' }, { leaf: 'elements' }] },
+      { heading: 'Assets', leaves: [{ leaf: 'library' }] },
     ],
   },
   {
     href: '/admin/growth', label: 'Growth', min: 'host', staffDomain: 'marketing',
     groups: [
-      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr' }, { leaf: 'qr-stats' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
-      { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }, { leaf: 'onboarding-controls', label: 'Onboarding' }] },
+      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
+      { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
       { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }, { leaf: 'marketing-control-panel' }, { leaf: 'marketing-automations' }, { leaf: 'marketing-nurture' }] },
     ],
   },
@@ -578,7 +588,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
-      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-ai-controls' }, { leaf: 'vera-studio' }] },
+      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-studio' }] },
       { heading: 'Intelligence', leaves: [{ leaf: 'insights' }, { leaf: 'marketing-market-read' }, { leaf: 'marketing-agent' }] },
     ],
   },
@@ -586,10 +596,16 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
-      { heading: 'Site', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }] },
-      { heading: 'Commerce', leaves: [{ leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'marketplace' }, { leaf: 'marketplace-orders' }, { leaf: 'marketplace-reports' }, { leaf: 'marketplace-disputes' }, { leaf: 'marketplace-reviews' }] },
-      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'roles' }, { leaf: 'sms' }, { leaf: 'nonprofit-verifications' }] },
-      { heading: 'Tools', leaves: [{ leaf: 'business-seeder' }, { leaf: 'listing-seeder' }, { leaf: 'event-seeder' }, { leaf: 'audit' }] },
+      { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
+      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'nonprofit-verifications' }] },
+      { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
+      // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
+      // platform switch and configuration page in ONE group. They sat in four sections (Community,
+      // Content, Growth, Vera AI) and three Platform groups, so finding a switch meant knowing which
+      // team once owned it. A group, not an eighth section: the seven sections (ADR-1745) and the
+      // section-keyed `area_permissions` stay as they are, and each link keeps its own leaf gate, so
+      // moving a link here changes where it is listed, never who can open it.
+      { heading: 'Settings', leaves: [{ leaf: 'menu' }, { leaf: 'pages' }, { leaf: 'page-layout' }, { leaf: 'appearance' }, { leaf: 'elements' }, { leaf: 'roles' }, { leaf: 'payments' }, { leaf: 'pricing' }, { leaf: 'sms' }, { leaf: 'connections', label: 'Connections' }, { leaf: 'onboarding-controls', label: 'Onboarding' }, { leaf: 'vera-ai-controls', label: 'AI' }] },
     ],
   },
 ]
@@ -600,6 +616,33 @@ export function adminNavLeafGate(ref: AdminNavLeafRef): StudioGate | undefined {
   const leaf = LEAF_BY_ID.get(ref.leaf)
   if (!leaf) return undefined
   return { min: leaf.min, ...(leaf.staffDomain ? { staffDomain: leaf.staffDomain } : {}), ...(leaf.staffLevel ? { staffLevel: leaf.staffLevel } : {}) }
+}
+
+// ── TAB FAMILIES (SCAN-1446) ──
+/** One tab of a family: the page's leaf (its address and its own gate) and the tab's label. */
+type AdminTabFamilyTab = { leaf: StudioLeaf; label: string }
+/** Pages the sidebar lists as ONE link and the page head lists as tabs. */
+type AdminTabFamily = { lead: string; label: string; tabs: readonly AdminTabFamilyTab[] }
+
+/** Every tab family the console declares, lead first, in catalog order. PURE, derived from ADMIN_NAV_SPECS. */
+export const ADMIN_TAB_FAMILIES: readonly AdminTabFamily[] = ADMIN_NAV_SPECS.flatMap((section) =>
+  (section.groups ?? []).flatMap((group) =>
+    group.leaves.filter((ref) => ref.family).map((lead): AdminTabFamily => ({
+      lead: lead.leaf,
+      label: lead.family!,
+      tabs: group.leaves
+        .filter((ref) => ref.leaf === lead.leaf || ref.tabOf === lead.leaf)
+        .flatMap((ref) => {
+          const leaf = LEAF_BY_ID.get(ref.leaf)
+          return leaf ? [{ leaf, label: ref.tab ?? ref.label ?? leaf.label }] : []
+        }),
+    })),
+  ),
+)
+
+/** The family a page belongs to, by its address or its leaf id. Undefined for a page outside every family. */
+export function adminTabFamily(hrefOrLeaf: string): AdminTabFamily | undefined {
+  return ADMIN_TAB_FAMILIES.find((f) => f.tabs.some((t) => t.leaf.href === hrefOrLeaf || t.leaf.id === hrefOrLeaf))
 }
 
 // ── THE /admin DASHBOARD'S SEVEN SECTIONS (owner ruling 2026-10-14, ADR-1746) ──

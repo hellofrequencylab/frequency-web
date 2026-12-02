@@ -187,6 +187,7 @@ async function sendOne(
   people: Record<string, NeedsYouPerson>,
   notices: { tags: NeedsYouTagInput[]; notes: number },
   now: Date,
+  test = false,
 ): Promise<'sent' | 'quiet' | 'error'> {
   try {
     const inputs = spaces.map((s) => ({ ...s.input, tags: notices.tags }))
@@ -198,7 +199,8 @@ async function sendOne(
 
     // One a day per person: the log key dedupes a second fire on the same UTC day for email and push both.
     const email = await emailFor(admin, profileId)
-    const capKey = `today_digest:${profileId}:${now.toISOString().slice(0, 10)}`
+    // A test send (runbook gate step 2) keys on its own prefix, so it never uses up the person's real morning.
+    const capKey = `${test ? 'today_digest_test' : 'today_digest'}:${profileId}:${now.toISOString().slice(0, 10)}`
     const reservation = await reserveLifecycleSend(admin, { recipient: email ?? `profile:${profileId}`, profileId, kind: 'today_digest', dedupeKey: capKey, now })
     if (reservation === 'duplicate') return 'quiet'
     if (reservation !== 'reserved') return 'error'
@@ -236,9 +238,13 @@ async function sendOne(
 
 /**
  * The daily worker the cron calls. At most `limit` people per run, and it stops on the clock. A person
- * already sent today is skipped by the log key, so a re-run only redoes reads. Never throws.
+ * already sent today is skipped by the log key, so a re-run only redoes reads. With `only`, it sends one
+ * teammate a test copy on its own key, switch on or off (docs/RUNBOOKS.md "Morning digest", gate step 2).
+ * Never throws.
  */
-export async function runTodayDigests(opts: { now?: Date; limit?: number; exhausted?: () => boolean } = {}): Promise<TodayDigestRunResult> {
+export async function runTodayDigests(
+  opts: { now?: Date; limit?: number; exhausted?: () => boolean; only?: string } = {},
+): Promise<TodayDigestRunResult> {
   const out: TodayDigestRunResult = { candidates: 0, sent: 0, quiet: 0, errors: 0 }
   const now = opts.now ?? new Date()
   const limit = Math.max(1, opts.limit ?? 300)
@@ -263,14 +269,15 @@ export async function runTodayDigests(opts: { now?: Date; limit?: number; exhaus
         teamOf.set(id, set)
       }
     }
-    const recipients = [...teamOf.keys()]
+    // `only` is the test send: one teammate, on a test key, so the real run that morning still goes out.
+    const recipients = opts.only ? [...teamOf.keys()].filter((id) => id === opts.only) : [...teamOf.keys()]
     out.candidates = recipients.length
     const notices = await readNotices(admin, recipients.slice(0, limit), now)
 
     for (const profileId of recipients.slice(0, limit)) {
       if (exhausted()) break
       const mine = [...(teamOf.get(profileId) ?? [])].flatMap((id) => (bySpace.has(id) ? [bySpace.get(id)!] : []))
-      const res = await sendOne(admin, profileId, mine, people, { tags: notices.tags.get(profileId) ?? [], notes: notices.notes.get(profileId) ?? 0 }, now)
+      const res = await sendOne(admin, profileId, mine, people, { tags: notices.tags.get(profileId) ?? [], notes: notices.notes.get(profileId) ?? 0 }, now, Boolean(opts.only))
       out[res === 'sent' ? 'sent' : res === 'quiet' ? 'quiet' : 'errors'] += 1
     }
   } catch (err) {

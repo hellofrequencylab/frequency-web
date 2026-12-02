@@ -54,6 +54,9 @@ describe('holdMove', () => {
     expect(holdMove('2026-10-30', '2026-10-30')).toBe('hold') // the last day still holds
     expect(holdMove('2026-10-30', '2026-10-31')).toBe('release')
     expect(holdMove('2026-10-30', '2026-12-01')).toBe('release') // a missed run catches up
+    // With the morning digest on, the warning rides the digest; the release still happens (SCAN-1457).
+    expect(holdMove('2026-10-30', '2026-10-29', { digest: true })).toBe('hold')
+    expect(holdMove('2026-10-30', '2026-10-31', { digest: true })).toBe('release')
   })
 
   it('crosses a month and a year end', () => {

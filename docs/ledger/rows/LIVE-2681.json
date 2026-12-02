@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2681",
+  "title": "Setting a draft Circle to Active publishes it instead of showing a React error",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/admin-actions.ts",
+    "ref": "Toni Pitruzzello (House of Fates) QA item 32, owner thread 2026-12-02."
+  },
+  "detail": "FOUND 2026-12-02: on The Reprogramming Circle (status draft since 2026-06-25), picking Status Active in the Circle settings rail showed \"Minified React error #441\". #441 is React's redacted Server Components error: updateCircleSettings THREW its draft refusal (SCAN-688), and production strips a thrown server-action message, so the host saw a raw React error and no way forward. Fix: picking a live status on a draft now publishes it through publishCircleAction (the create gate, leadership allowance, circle_start reward and announcement all still run), every refusal in updateCircleSettings is returned as { error } instead of thrown, and the rail autosave (components/admin/rail/use-rail-autosave.ts refusalOf) shows a returned { error } instead of \"Saved\".",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/toni-qa-2026-12-02.mjs LIVE-2681",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
