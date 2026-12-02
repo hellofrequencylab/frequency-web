@@ -975,6 +975,7 @@ lib/crew/boost.ts
 lib/crew/circle-tasks.ts
 lib/crew/verification-queue.ts
 lib/crew/verify.ts
+lib/cron/calendar-sync.ts
 lib/crm/capture-context.ts
 lib/crm/classification.ts
 lib/crm/client-notes.ts

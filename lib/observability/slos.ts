@@ -192,7 +192,7 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'hourly',
     freshByMinutes: 120,
-    jobs: ['journey-prompt', 'practice-lifecycle', 'event-followups', 'embed-posts', 'calendar-holds', 'lifecycle-triggers'],
+    jobs: ['journey-prompt', 'practice-lifecycle', 'event-followups', 'embed-posts', 'calendar-holds', 'calendar-sync', 'lifecycle-triggers'],
     why: 'the daily Journey prompt at each member\'s local morning (ADR-1225); practice state transitions; the guest follow-up after a gathering (LIVE-802); the feed interest signal (LIVE-677)',
   },
   {
@@ -432,6 +432,7 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   { job: 'event-followups', reason: 'the guest follow-up after a gathering (LIVE-802); a missed hour is re-read by the next one inside its 24-hour window, and the dedupe key keeps it to one send' },
   { job: 'onboarding-throughput', reason: 'a read-only daily reading (LIVE-311); a miss delays a log line and the next run reads the same state' },
   { job: 'calendar-holds', reason: 'hourly release of lapsed Pencil holds and two push nudges (LIVE-1709), off until CALENDAR_HOLDS_ENABLED; every step is idempotent and retried next hour, so a miss delays a release or a nudge by an hour, never loses one' },
+  { job: 'calendar-sync', reason: 'the hourly Google Calendar sync of every connected Space (SCAN-1473); dark until CALENDAR_SYNC_CRON_ENABLED, Sync now still works by hand, a missed hour leaves busy time an hour older and the next run takes the Spaces touched longest ago first, each failure is written on that Space\'s settings row, and no Healthchecks check is free on the 20-check plan' },
   { job: 'launch-reminders', reason: 'the come-back notes to a person who stopped mid-launch (VLS-26); dark until LAUNCH_SYSTEM_ENABLED, a missed run is caught by the next quarter hour from the launch_email_log claim, and no Healthchecks check is free on the 20-check plan' },
   { job: 'create-space-draft-reminders', reason: 'the three notes to a person who saved a Create a Space draft and stopped (LIVE-1968); dark until CREATE_SPACE_DRAFT_REMINDERS_ENABLED, a missed run is caught by the next quarter hour from the create_space_draft_email_log claim, and no Healthchecks check is free on the 20-check plan' },
   { job: 'quiet-reengage', reason: 'the quiet-member re-engagement emails (LIVE-2265); dark until QUIET_REENGAGE_ENABLED and sends only owner-approved campaigns, a missed day is caught by the next from the seven-day catch-up window and the campaign send ledger, and no Healthchecks check is free on the 20-check plan' },

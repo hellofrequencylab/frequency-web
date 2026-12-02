@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1473",
+  "title": "Google Calendar sync runs on its own every hour for every connected Space, behind a switch",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/cron/calendar-sync.ts",
+    "ref": "Owner ruling, decision card 2026-12-02 00:19Z: \"Google Calendar sync also runs on its own every hour\" (option \"Hourly, in the background\"). ADR-2002, amending ADR-1976."
+  },
+  "detail": "FOUND 2026-12-02: a Google Calendar sync ran only when an owner or admin pressed Sync now (or answered a conflict, or right after connecting), on their own session (ADR-1976). An event edited here reached Google, and busy time added in Google reached the Space calendar, only at the next press, so a booking could land on a meeting added since (BOOK-023).\n\nFIX. A new hourly cron, calendar-sync (/api/cron/calendar-sync at :17), runs the same runCalendarSync for every connected Space through the service-role client (lib/cron/calendar-sync.ts). The store and the run take an optional db client, the session by default, so Sync now and the OAuth callback are unchanged. Before each Space the run re-proves authority: the connector, else the owner, must still be an owner or admin with Events on, and that person is the actor on the busy blocks. 50 Spaces a run, the ones touched longest ago first (so a Space that keeps failing goes to the back), the clock checked between Spaces, 60 writes per Space as before, and one Space failing never stops the others. No conflict answers are sent, so a conflict still waits for a person. Behind CALENDAR_SYNC_CRON_ENABLED (envFlag, .env.example, docs/RUNBOOKS.md Calendar sync), and it does nothing while calendar sync itself is not ready.\n\nOnce both switches are on, busy time and pushed edits are at most about an hour old without anyone pressing Sync now.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1473-calendar-sync-cron.mjs",
+    "note": "Fails on main before this change: no calendar-sync cron, route or switch."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
