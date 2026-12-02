@@ -4,15 +4,16 @@
   "lane": "live",
   "priority": "P3",
   "size": "XS",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar/plans-store.ts",
     "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs); handed to the Projects build thread"
   },
-  "detail": "FOUND 2026-12-02. listSpacePlans stops at 200 live projects ordered by updated_at. Since every open deal became a project (#5716), a busy Space can pass 200, and needs-you then treats to-dos on older projects as belonging to an archived one and drops them from Today. Production 2026-12-02: 14 live projects in all, so not biting yet.\n\nFIX. Page through, or raise the limit with a test that pins the count.",
+  "detail": "FOUND 2026-12-02. listSpacePlans stops at 200 live projects ordered by updated_at. Since every open deal became a project (#5716), a busy Space can pass 200, and needs-you then treats to-dos on older projects as belonging to an archived one and drops them from Today. Production 2026-12-02: 14 live projects in all, so not biting yet.\n\nFIX. Page through, or raise the limit with a test that pins the count.\n\nDONE 2026-12-02 (owner: \"All findings corrected and repaired\"). listSpacePlans reads live Plans in pages of 200 (range, ordered by updated_at then id) up to a 2,000 ceiling, and logs calendar.plan.list_ceiling when a Space reaches it instead of cutting silently. Test: lib/calendar/plans-store.list.test.ts.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/review-2026-12-01-projects.mjs SCAN-1476"
   },
+  "closed": "2026-12-02",
   "wave": "W7"
 }
