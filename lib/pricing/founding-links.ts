@@ -18,5 +18,6 @@ export function resolveFoundingStart(
   const slugs = viewer.signedIn ? viewer.spaceSlugs : []
   if (slugs.length === 0) return `/spaces/new?plan=${plan}`
   if (slugs.length > 1) return '/spaces/operating'
-  return `/spaces/${slugs[0]}/settings/billing`
+  // The plan page opens on the plan named, on Yearly, where the Founding price is (LIVE-2754).
+  return `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=year`
 }

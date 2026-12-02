@@ -57,3 +57,10 @@ export const HOSTS_BETA_TAG = 'beta_hosts'
 export function opensInHostsBeta(at: Date): boolean {
   return betaPhaseOn(pacificDay(at))?.id === 'hosts'
 }
+
+/** What a new self-serve Space costs to open, in a few words (owner 2026-12-02, LIVE-2754): free while the beta
+ *  is open (through the end of BETA_ENDS_ON, Pacific), and it comes with Crew after that. Read, never typed, so
+ *  no surface promises a Crew requirement before it exists or a free Space after it ends. PURE. */
+export function newSpacePlanLine(at: Date = new Date()): string {
+  return pacificDay(at) <= BETA_ENDS_ON ? 'Free during the beta' : 'Comes with Crew'
+}

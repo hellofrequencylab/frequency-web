@@ -172,7 +172,8 @@ describe('the copy rules', () => {
 
   it('promises 0% on your own people and never hints at deletion', () => {
     expect(crm.promise).toBe(METER_UPSELL_PROMISE)
-    expect(METER_UPSELL_PROMISE).toContain('0% on every plan')
+    // Crew sells nothing (owner 2026-12-02, LIVE-2754), so the promise is scoped to the plans that sell.
+    expect(METER_UPSELL_PROMISE).toContain('0% on every selling plan')
     for (const word of ['delete', 'deleted', 'removed', 'lose', 'lost', 'expire']) {
       expect(METER_UPSELL_PROMISE.toLowerCase(), `promise says "${word}"`).not.toContain(word)
     }

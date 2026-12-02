@@ -25,6 +25,7 @@ import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
+import { OWN_AUDIENCE_BPS } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
@@ -151,17 +152,18 @@ function offeringView(o: Offering, hue: string): PlanCardView {
 function frontPoints(o: Offering, founding: boolean): string[] {
   const lines: string[] = []
   if (o.id === 'crew') {
+    // Owner 2026-12-02 (LIVE-2754): Crew is every leadership tool on your own Space, donations and tips, no selling.
     lines.push(
+      'Every tool to lead your own Space: CRM, email, automations, website, team roles and Programs.',
+      'Donations and tips on your Space. No selling.',
       'Host more Circles, Events and Journeys.',
-      'Your own Space, taking donations and tips.',
-      'A Boost every month and a numbered member card.',
       'Every amount gets the same Crew.',
     )
   } else if (o.id === 'business' || o.id === 'nonprofit') {
     lines.push(
       'Everything in Crew.',
       'Paid tickets, memberships, a shop and booking deposits.',
-      'The full CRM, email and your own website, with the limits lifted.',
+      'The same tools with the limits lifted.',
     )
   } else if (o.id === 'collective') {
     lines.push(
@@ -178,6 +180,9 @@ function frontPoints(o: Offering, founding: boolean): string[] {
 
 /** Where a Founder seat is claimed: the session-free /pricing/founding/<plan> door (LIVE-2645). */
 const CLAIM_HREF = { business: foundingStartHref('business'), collective: foundingStartHref('collective') } as const
+
+/** What a seller pays on a sale to their own people, read from the fee module, never typed. */
+const OWN_AUDIENCE_RATE = `${OWN_AUDIENCE_BPS / 100}%`
 
 /** A front card: the offering's name, price and button, its own short lines, and while the Founding Year
  *  sells, the Founding price behind Yearly with a button that claims a Founder seat. */
@@ -356,7 +361,7 @@ export function FrequencyPricing({
           <h1 className="h-xl">
             Pick how you <em className="fq-iri-text">show up.</em>
           </h1>
-          <p>{`Join free. Back the community with Crew. Sell with Business. Partner with Collective. Your regulars are always 0% ${PLAN_STORY.plusProcessing}.`}</p>
+          <p>{`Join free. Run your Space with Crew. Sell with Business. Partner with Collective. On every selling plan your regulars are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}</p>
           <div className="ctas">
             <a className="btn fq-iri-btn" href="#plans">
               See the plans
@@ -544,7 +549,7 @@ export function FrequencyPricing({
                 leader runs their own.
               </p>
             </div>
-            <PlanLadderMotion spaces={spaces} partnerCap={COLLECTIVE_PARTNER_CAP} />
+            <PlanLadderMotion crew={members.find((o) => o.id === 'crew')} spaces={spaces} partnerCap={COLLECTIVE_PARTNER_CAP} />
             <div className="pm-split">
               <div className="sh">
                 <div className="label">
@@ -563,7 +568,7 @@ export function FrequencyPricing({
 
       <KeepGoing
         title="Pick your plan."
-        body={`Crew, Business or Collective. Your regulars stay at 0% ${PLAN_STORY.plusProcessing}.`}
+        body={`Crew, Business or Collective. On every selling plan your regulars stay at ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
         primary={{ href: '#plans', label: 'See the plans →' }}
         secondary={{ href: '#features', label: 'Compare features' }}
       />

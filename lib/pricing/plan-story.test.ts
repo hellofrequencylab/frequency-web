@@ -7,16 +7,19 @@ describe('public plan story', () => {
   // Owner 2026-11-19: "You can start a free space with a Crew account." The Oct 22 ruling (ADR-1818) stands.
   it('says a Space comes with Crew, and never that Crew is separate from hosting one', () => {
     expect(copy).toContain('A Space comes with Crew')
-    expect(PLAN_STORY.lines).toBe('People join free. Host free with Crew. You pay when you start charging.')
+    // Owner 2026-12-02 (LIVE-2754): Crew is paid, pay what you want, so "Host free with Crew" is retired.
+    expect(PLAN_STORY.lines).toBe('People join free. Crew runs your Space at a price you pick. Business sells.')
+    expect(copy).not.toMatch(/host free with crew|six tiers|hosting a space is free/i)
     expect(copy).not.toMatch(/separate personal membership|a space is separate from crew/i)
   })
 
   // Owner 2026-11-18 (ADR-1978): "Free spaces cannot sell." "If a Crew member starts a free space, they
   // can take donations." The fee-only free selling rate was withdrawn, so the neutral wording that
   // waited on it is replaced by the rule. Pin rewrite approved by the owner the same day.
-  it('says selling starts at Business and a free Space takes donations and tips only', () => {
+  // Owner 2026-12-02 (LIVE-2754): the plan that takes donations and tips is Crew, so the line names Crew.
+  it('says selling starts at Business and Crew takes donations and tips only', () => {
     expect(PLAN_STORY.selling).toContain('Selling starts at Business')
-    expect(PLAN_STORY.selling).toContain('A free Space sells nothing')
+    expect(PLAN_STORY.selling).toContain('Crew sells nothing')
     expect(PLAN_STORY.rate).toContain('one finder’s fee, charged once on their first purchase and capped')
     expect(PLAN_STORY.rate).toContain('Tips have no platform fee on any plan, though card processing still applies')
     expect(PLAN_STORY.selling).not.toContain('Free Spaces use the fee-only selling rate')
@@ -28,5 +31,11 @@ describe('public plan story', () => {
     expect(PLAN_STORY.founding).toContain('Founding Year is a separate paid first-year offer')
     expect(PLAN_STORY.founding).toContain('January 31, 2027')
     expect(PLAN_STORY.founding).not.toMatch(/grandfathered|as long as you keep|founder badge/i)
+  })
+
+  it('tells the three-plan story (LIVE-2754)', () => {
+    expect(PLAN_STORY.ladder).toContain('Three plans')
+    for (const plan of ['Crew', 'Business', 'Collective']) expect(PLAN_STORY.ladder).toContain(plan)
+    expect(PLAN_STORY.crew).toMatch(/CRM, email, automations, website, team roles and Programs/)
   })
 })

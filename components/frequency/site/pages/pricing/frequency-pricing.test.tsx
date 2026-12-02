@@ -87,11 +87,14 @@ describe('the motion graphics', () => {
 
 describe('the scroll-through calculator', () => {
   const html = render()
-  it('walks seven tiers and a picker, each with its own panel', () => {
+  // Owner 2026-12-02 (LIVE-2754): no Free Space step; Crew is where your own Space starts, Business is recommended.
+  it('walks six tiers and a picker, each with its own panel', () => {
     expect(html).toContain('id="path"')
-    expect(count(html, 'pc-panel')).toBe(8)
-    for (const tier of ['Visitor', 'Member', 'Crew', 'Free Space', 'Business', 'Collective', 'Network', 'Your turn'])
+    expect(count(html, 'pc-panel')).toBe(7)
+    for (const tier of ['Visitor', 'Member', 'Crew', 'Business', 'Collective', 'Network', 'Your turn'])
       expect(html).toContain(`>${tier}</p>`)
+    expect(html).not.toContain('>Free Space</p>')
+    expect(html).toContain('/ 06 · Recommended')
   })
   it('sits under the plan cards and steps with Back and Next', () => {
     expect(html.indexOf('id="plans"')).toBeLessThan(html.indexOf('id="path"'))
@@ -99,18 +102,21 @@ describe('the scroll-through calculator', () => {
     expect(html).toContain('aria-label="Previous step"')
     expect(html).toContain('aria-label="Next step"')
     expect(html).toContain('href="#path-end"')
-    for (const act of ['Welcome', 'Become a Member', 'Join the Crew', 'Start a Free Space', 'Launch your Business', 'Create with the Collective', 'Expand your Network'])
+    for (const act of ['Welcome', 'Become a Member', 'Join the Crew', 'Launch your Business', 'Create with the Collective', 'Expand your Network'])
       expect(html).toContain(`>${act}</p>`)
   })
   it('prices every step off the catalog, never the design file', () => {
     expect(html).toContain('<b>$49</b>')
     expect(html).toContain('<b>$99</b>')
     expect(html).toContain('<b>from $476</b><em>/mo, 3 chapters, then $59 each</em>')
-    expect(html).toContain('<b>$4.99</b>')
     expect(html).not.toContain('$599')
     const calc = html.slice(html.indexOf('id="path"'), html.indexOf('</section>', html.indexOf('id="path"')))
-    // The one place the word appears is the Collective's $99 label (owner 2026-10-22: "Make sure $99 is Beta Pricing").
-    expect(calc.replace(/Beta pricing/g, '')).not.toMatch(/beta/i)
+    // The Crew floor is read off the catalog on the Crew step (Crew is a plan now, not an add-on row, LIVE-2754).
+    expect(calc).toContain('$4.99')
+    // "Beta pricing" is retired everywhere; the one name is "Founding" (owner 2026-12-02, LIVE-2754).
+    expect(calc).not.toMatch(/beta/i)
+    expect(html).not.toMatch(/beta pric/i)
+    expect(calc).not.toContain('2 months free on yearly')
   })
   it('sends each button to a real door', () => {
     expect(html).toContain('href="/discover"')
@@ -144,7 +150,7 @@ describe('the add-ons', () => {
     expect(html).toContain('$5,000 once for setup')
   })
   it('says what comes with the plan, and the fee only on introductions', () => {
-    expect(rows.included.map((r) => r.key)).toEqual(['qr', 'boost', 'crew', 'seats', 'tips'])
+    expect(rows.included.map((r) => r.key)).toEqual(['qr', 'boost', 'seats', 'tips'])
     expect(html).toContain('We only earn on a customer we introduce.')
     expect(html).toContain('0% on a customer Frequency introduces, plus card processing')
   })

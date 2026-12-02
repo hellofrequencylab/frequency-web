@@ -25,6 +25,7 @@ import { NameStep, handleFromName, type SpaceVisibility } from '@/components/spa
 import { LookStep } from '@/components/spaces/create-flow/look-step'
 import type { MegaNicheId, MegaThemeId } from '@/lib/theme/mega-theme'
 import { SpacePicker, type PickerDone } from './space-picker'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 export interface SpaceModeChoice {
   id: string
@@ -237,7 +238,7 @@ export function CreateSpaceWizard({
             ['Tool setup', choice ? `${choice.label}: ${choice.hint}` : ''],
             ['Starting tools', (choice && presetLabels[choice.id]) || 'Every tool on'],
             ['Look', WIZARD_THEMES.find((t) => t.id === theme)?.label ?? 'Decide later'],
-            ['Plan', plan === 'free' ? 'Free, upgrade any time' : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`],
+            ['Plan', plan === 'free' ? `${newSpacePlanLine()}, upgrade any time` : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`],
             ['Visibility', visibility === 'network' ? 'Listed in the Spaces directory' : 'Private'],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
@@ -278,12 +279,12 @@ export function CreateSpaceWizard({
       kit={kitLabel ? { label: kitLabel, changeStepId: 'look' } : null}
       busy={pending}
       error={error}
-      recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? 'Free to start' : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
+      recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? newSpacePlanLine() : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
       summary={
         <>
           <p className="k">Your space</p>
           <p className="mt-2 break-words font-display text-card-title font-bold text-text">{name.trim() || 'Not named yet'}</p>
-          <p className="mt-1 text-meta text-muted">{plan === 'free' ? 'Free to start' : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`}</p>
+          <p className="mt-1 text-meta text-muted">{plan === 'free' ? newSpacePlanLine() : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`}</p>
           <dl className="mt-4 divide-y divide-border text-meta">
             {[
               ['Goals', intents.length ? WIZARD_INTENTS.filter((i) => intents.includes(i.id)).map((i) => i.label).join(', ') : 'Open'],

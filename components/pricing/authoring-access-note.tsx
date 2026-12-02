@@ -18,7 +18,7 @@ export type AuthoringKind = 'practice' | 'journey'
  *  Journeys are the program upsell (free publishes one). */
 function ruleLine(kind: AuthoringKind, paidOwner: boolean): string {
   if (kind === 'practice') {
-    return 'Anyone can draft practices and make them live in this space. Listing one in the public library takes Crew, which is free to start.'
+    return 'Anyone can draft practices and make them live in this space. Listing one in the public library takes Crew, at a price you pick.'
   }
   return paidOwner
     ? 'You can draft, publish, and list as many Journeys as you like.'

@@ -1036,22 +1036,23 @@ export const collectionsComponents: Record<string, ComponentConfig> = {
           ctaLabel: 'Start free', ctaHref: '/sign-in', ctaStyle: 'secondary',
         },
         {
-          // Crew is contribute what you want (ADR-1084, ADR-1709). No figure is typed here: a block
-          // default is outside the catalog, so the amount lives on /upgrade, which reads it.
+          // Crew is contribute what you want (ADR-1084, ADR-1709), and it runs your own Space (owner 2026-12-02,
+          // LIVE-2754). No figure is typed here: a block default is outside the catalog, so the amount lives on
+          // /upgrade, which reads it.
           name: 'Crew', price: 'Your pick', strikePrice: '', cadence: '/mo',
           priceNote: 'Contribute what you want. Every amount buys the same Crew.',
-          tagline: 'Back the community, host a little more.', highlight: 'featured', badge: 'none',
-          features: [{ text: 'More Circles, Events and Journeys of your own' }, { text: 'A monthly Boost for a Circle or Space' }, { text: 'Vera, unlimited' }],
-          ctaLabel: 'Join Crew', ctaHref: '/upgrade', ctaStyle: 'primary',
+          tagline: 'Run your own Space, at a price you pick.', highlight: 'normal', badge: 'none',
+          features: [{ text: 'Your own Space with every leadership tool' }, { text: 'Donations and tips' }, { text: 'Limits sized for a launch' }],
+          ctaLabel: 'Join Crew', ctaHref: '/upgrade', ctaStyle: 'secondary',
         },
         {
-          // The third way in is the free Space: hosting is free, and selling starts at Business
-          // (ADR-1709). It replaced a "Founding Steward" card that typed its own price.
-          name: 'Space', price: 'Free', strikePrice: '', cadence: 'forever',
-          priceNote: 'Selling starts at Business, when you are ready to charge.',
-          tagline: 'Host free. The whole thing.', highlight: 'normal', badge: 'none',
-          features: [{ text: 'Your page, Circles, Events and contacts' }, { text: 'Tips, with no platform fee, plus card processing' }],
-          ctaLabel: 'Start a Space', ctaHref: '/spaces', ctaStyle: 'secondary',
+          // Business is where selling starts (ADR-1709), and the featured card. It replaced a free "Space" card
+          // when the free Space rung was retired (LIVE-2754). The live key reads the price from the catalog.
+          name: 'Business', livePriceKey: 'business', price: '', strikePrice: '', cadence: '/mo',
+          priceNote: 'Selling starts here.',
+          tagline: 'Paid tickets, memberships, a shop and booking deposits.', highlight: 'featured', badge: 'none',
+          features: [{ text: 'Everything in Crew, with the limits lifted' }, { text: 'Paid tickets, memberships and a shop' }],
+          ctaLabel: 'Choose Business', ctaHref: '/pricing', ctaStyle: 'primary',
         },
       ],
       footnote: '',

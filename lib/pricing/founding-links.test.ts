@@ -16,7 +16,9 @@ describe('Founding Year buttons (LIVE-2645)', () => {
   })
 
   it('send an owner to their plan page, and someone with several to pick one', () => {
-    expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['studio'] })).toBe('/spaces/studio/settings/billing')
+    // LIVE-2754: the plan page opens on the named plan's Yearly, where the Founding price is.
+    expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['studio'] })).toBe('/spaces/studio/settings/billing?plan=business&period=year')
+    expect(resolveFoundingStart('collective', { signedIn: true, spaceSlugs: ['studio'] })).toBe('/spaces/studio/settings/billing?plan=collective&period=year')
     expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe('/spaces/operating')
   })
 
