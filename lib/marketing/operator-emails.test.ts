@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildOperatorEmail, CREATOR_CALL_PATH, operatorFocus, OPERATOR_DAYS, type OperatorFocus } from './operator-emails'
+import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
+import { buildOperatorEmail, operatorFocus, OPERATOR_DAYS, type OperatorFocus } from './operator-emails'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 
 const FOCI: OperatorFocus[] = ['packages', 'membership', 'ticketed', 'donations', 'venue', 'network', 'general']

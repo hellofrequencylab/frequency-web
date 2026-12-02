@@ -8,6 +8,8 @@ import { palette } from '@/lib/theme/palette'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { NextBestStep } from '@/lib/launch/next-best-step'
 import { WELCOME_OFFER } from '@/lib/offers/operator-offer'
+// The 15-minute creator call on Daniel's Space lives in one place (lib/events/creator-call.ts).
+import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
 export type OperatorDay = 0 | 1 | 3 | 7
 /** Every day that has copy (the stock catalog renders them all). */
@@ -17,8 +19,6 @@ export const OPERATOR_DAYS: readonly OperatorDay[] = [0, 1, 3, 7]
  *  line and the offer of a 15-minute call. Day 0, 3 and 7 stay as copy, unsent. */
 export const OPERATOR_SEND_DAYS: readonly OperatorDay[] = [1]
 
-/** The 15-minute creator call on Daniel's Space (service "Frequency creator call", 15 minutes, free). */
-export const CREATOR_CALL_PATH = '/spaces/danieltyack/book?service=480bf0fe-4b07-4ab2-9644-5841c05ddfe4'
 const CREATOR_CALL_LINE = 'Want a hand? Grab 15 minutes with Daniel, our founder, and we will set it up together.'
 const CREATOR_CALL_CTA = 'Book 15 minutes'
 
