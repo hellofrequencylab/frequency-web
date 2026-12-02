@@ -138,7 +138,6 @@
 @media (max-width:760px){[data-design="frequency"] [data-kit="site"] .pa-home .lv-stat{grid-template-columns:1fr}
 [data-design="frequency"] [data-kit="site"] .pa-home .lv-stat b{grid-row:auto}
 [data-design="frequency"] [data-kit="site"] .pa-home .lv-c{width:280px}}
-@keyframes wvflow{to{stroke-dashoffset:-24}}
 /* The hero is a screen tall, up to a point. An uncapped 100vh tracks every change to the viewport
    height, including the one a full-page capture makes when it extends the window past the fold: the
    hero grew with the window, the page grew with the hero, and the camera never held a still frame

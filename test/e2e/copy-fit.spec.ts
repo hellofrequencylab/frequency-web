@@ -1015,7 +1015,7 @@ async function reviewHomeCopyStates(page: Page, capture: (state: HomeCopyState) 
   const root = page.locator('[data-kit="site"]')
   await expect(root).toHaveCount(1)
   const states: HomeCopyState[] = []
-  const record = async (mode: 'p' | 'e', kind: HomeCopyState['kind'], stage: number | null, label: string, scope: string) => {
+  const record = async (mode: 'p' | 'e', kind: HomeCopyState['kind'], stage: null, label: string, scope: string) => {
     const state: HomeCopyState = { mode, actualSide: await root.getAttribute('data-side'), kind, stage, label, scope,
       paintedCopy: await page.evaluate(collectPaintedCopy, scope), report: await page.evaluate(inspectCopyGeometry, scope) }
     states.push(state)
