@@ -71,7 +71,8 @@ export interface StartConversationMessageInput {
   /** The signed-in actor sending the first message. */
   actorProfileId: string
   /** How the first message is authored on the thread. */
-  actorAuthorKind: 'staff' | 'leader'
+  /** 'vera' only for the Creator Concierge's fixed-template notes (LIVE-2670). */
+  actorAuthorKind: 'staff' | 'leader' | 'vera'
   /** The full From line (person or brand — the caller resolves identity). */
   from: string
   /** The custom Space identity `from` came from, when it did (SCAN-828): re-resolved at batch flush. */
