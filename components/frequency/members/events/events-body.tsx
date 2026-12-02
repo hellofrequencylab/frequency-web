@@ -20,6 +20,7 @@ import { FqAroundYouFrame } from './events-loading'
 import { ayMapItems, toAyMapPin } from './around-you-items'
 import { EventsAddBox, EventsAddBoxSlot } from './events-add-box'
 import { FqEventsMapLightbox, FqMapButton } from './events-map-lightbox'
+import { CardPhotoFallback } from './card-photo-fallback'
 import { HubLinks } from '@/components/frequency/members/shared/hub-links'
 import { hubLinks } from '@/components/frequency/members/shell/nav'
 
@@ -187,6 +188,8 @@ export function FqEventsBody({
 
   return (
     <>
+      {/* Card photos are the small copies (PERF-047); this swaps in the original where none exists yet. */}
+      <CardPhotoFallback />
       {/* The shared member header (owner, 2026-10-14: one uniform header, no photo on a hub page): the
           kicker, title and meta. ev-hero.is-plain in members-events.css drops the photo band; the editable
           copy (content.*) still feeds it. The search, filters, view and host actions sit in the toolbar

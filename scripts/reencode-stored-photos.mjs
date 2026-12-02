@@ -53,7 +53,8 @@ async function walk(prefix) {
     for (const item of data) {
       const path = prefix ? `${prefix}/${item.name}` : item.name
       if (item.id === null) {
-        if (path === BACKUP) continue
+        // The backups, and the card-size copies (PERF-047, scripts/make-card-photos.mjs), are not originals.
+        if (path === BACKUP || path === '_cards') continue
         out.push(...(await walk(path)))
       } else {
         out.push({ path, size: Number(item.metadata?.size ?? 0), type: String(item.metadata?.mimetype ?? '') })

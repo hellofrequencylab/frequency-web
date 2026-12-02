@@ -40,6 +40,23 @@ const PROBES = {
     if (/Object\.keys\(dealByPlan\)\.map\(\(id\) => \[id, 'client'\]\)/.test(place)) f.push('a linked deal still overrides the category a person picked')
     return f
   },
+  // Projects has a Messages view beside List and Board, the CRM inbox's shape: the Deals down the left, the
+  // picked one's full card (message box included) on the right (owner 2026-12-02: "In this view I want List,
+  // Board and Messages").
+  'SCAN-1555': () => {
+    const f = []
+    const model = code('lib/calendar/plans-place.ts')
+    if (!/PLANS_VIEWS = \['list', 'board', 'messages'\]/.test(model)) f.push('Projects has no Messages view')
+    const place = code('app/(main)/spaces/[slug]/settings/plans/plans-place.tsx')
+    if (!/\{ value: 'messages', label: 'Messages' \}/.test(place)) f.push('the view toggle does not offer Messages')
+    if (!/<PlansMessages/.test(place) || !/aria-label="Deals to message"/.test(place)) f.push('the Messages view has no people list on the left')
+    if (!/<PlanDrawer\s+inline/.test(place)) f.push('the picked Deal does not open its full card in place on the right')
+    const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (!/function PlanCardShell\(/.test(drawer) || !/data-plan-card-inline/.test(drawer)) f.push('the project card cannot draw in place')
+    const test = code('app/(main)/spaces/[slug]/settings/plans/plans-place.render.test.tsx')
+    if (!test.includes("['List', 'Board', 'Messages']")) f.push('no test pins List, Board, Messages')
+    return f
+  },
 }
 
 const id = process.argv[2]

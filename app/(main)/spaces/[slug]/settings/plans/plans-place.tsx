@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LayoutGrid, Plus } from 'lucide-react'
+import { LayoutGrid, MessageSquare, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
@@ -55,6 +55,7 @@ import { makeProjectADeal } from '../calendar/project-deal-actions'
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
   { value: 'list', label: 'List' },
   { value: 'board', label: 'Board' },
+  { value: 'messages', label: 'Messages' },
 ]
 
 /** The kinds a new Plan can be started as here. A Client Plan starts from its deal (lib/crm/client-plan.ts). */
@@ -311,6 +312,12 @@ export function PlansPlace({
     if (openId && state?.fqPlan === openId) window.history.back()
     else go({ plan: null, deal: null })
   }
+  // THE MESSAGES VIEW (owner 2026-12-02: "List, Board and Messages... about the same layout as our CRM
+  // messaging function. Click the user on the left with the full card on the right"). The people are the
+  // Deals: every Deal project down the left, the open one's full card, message box included, on the right.
+  const messageCards = filterColumns(columns, filterKinds, 'clients').flatMap((c) => c.cards).filter((c) => matchesProjectSearch(c.title, search))
+  const dealById = new Map((deals?.list ?? []).map((d) => [d.id, d] as const))
+  const contactByPlan = new Map(Object.entries(dealByPlan).map(([p, d]) => [p, dealById.get(d)?.contactName ?? null] as const))
   const looseColumn = showLoose ? <LooseDealsColumn deals={looseDeals} stageName={stageName} onOpen={onOpenDeal} pending={starting} /> : null
 
   return (
@@ -318,6 +325,7 @@ export function PlansPlace({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          {view === 'messages' ? null : (
           <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
@@ -331,6 +339,7 @@ export function PlansPlace({
               </button>
             ))}
           </div>
+          )}
             <div className="md:w-56">
               <label htmlFor={searchId} className="sr-only">
                 Search projects
@@ -340,7 +349,34 @@ export function PlansPlace({
           </div>
       </div>
 
-      {total === 0 ? (
+      {view === 'messages' ? (
+        <PlansMessages
+          cards={messageCards}
+          loose={looseDeals}
+          stageName={stageName}
+          contactByPlan={contactByPlan}
+          teamById={teamById}
+          openId={openPlan?.id ?? null}
+          onOpen={onOpen}
+          onOpenDeal={onOpenDeal}
+          pending={starting}
+          searching={search.trim()}
+          card={
+            <PlanDrawer
+              inline
+              slug={slug}
+              plan={openPlan}
+              entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
+              heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
+              hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
+              open={openPlan !== null}
+              onClose={closeOpen}
+              onSaved={() => router.refresh()}
+              onArchived={() => router.refresh()}
+            />
+          }
+        />
+      ) : total === 0 ? (
         <EmptyState
           variant="first-use"
           icon={LayoutGrid}
@@ -422,7 +458,7 @@ export function PlansPlace({
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
         hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
-        open={openPlan !== null}
+        open={openPlan !== null && view !== 'messages'}
         onClose={closeOpen}
         onSaved={() => router.refresh()}
         // The drawer closes itself after an archive; closing here too would step Back twice.
@@ -805,5 +841,87 @@ function LooseDealRow({ deal, stage, onOpen, pending }: { deal: ProjectDeal; sta
         <span className="hidden text-meta text-muted md:block">{deal.todos.length ? `${deal.todos.filter((t) => t.done).length}/${deal.todos.length}` : '0/0'}</span>
       </button>
     </li>
+  )
+}
+
+// THE MESSAGES VIEW, the CRM inbox's shape (components/admin/crm/conversation-workspace.tsx): the people on the
+// left, the picked one's full card on the right. On a phone the list shows until someone is picked, then the
+// card fills the screen and its Close comes back to the list.
+function PlansMessages({
+  cards,
+  loose,
+  stageName,
+  contactByPlan,
+  teamById,
+  openId,
+  onOpen,
+  onOpenDeal,
+  pending,
+  searching,
+  card,
+}: {
+  cards: PlansCard[]
+  loose: ProjectDeal[]
+  stageName: ReadonlyMap<string, string>
+  contactByPlan: ReadonlyMap<string, string | null>
+  teamById: ReadonlyMap<string, SuiteTeamMember>
+  openId: string | null
+  onOpen: (id: string) => void
+  onOpenDeal: (id: string) => void
+  pending: boolean
+  searching: string
+  card: ReactNode
+}) {
+  if (cards.length === 0 && loose.length === 0) {
+    return (
+      <EmptyState
+        variant={searching ? 'no-results' : 'first-use'}
+        icon={MessageSquare}
+        title={searching ? `Nobody matches "${searching}"` : 'No deals to message yet'}
+        description={searching ? 'Try a shorter word, or clear the search.' : 'Each Deal shows here with its card and message box. Start a project as a Deal, or file one under Deals.'}
+      />
+    )
+  }
+  const rowClass = (on: boolean) =>
+    `flex w-full items-center gap-3 rounded-control px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-surface-elevated' : 'hover:bg-surface-elevated'}`
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]" data-plans-messages>
+      <ul aria-label="Deals to message" className={`max-h-[72vh] space-y-1 overflow-y-auto rounded-card border border-border bg-surface p-1 lg:block lg:h-[calc(100dvh-13rem)] lg:max-h-none ${openId ? 'hidden' : ''}`}>
+        {cards.map((c) => {
+          const contact = contactByPlan.get(c.id)
+          const owner = c.team[0] ? teamById.get(c.team[0]) : undefined
+          return (
+            <li key={c.id}>
+              <button type="button" onClick={() => onOpen(c.id)} aria-current={openId === c.id ? 'true' : undefined} className={rowClass(openId === c.id)} data-message-row>
+                <Avatar src={null} name={contact || c.title} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body-sm font-semibold text-text">{c.title}</span>
+                  <span className="block truncate text-meta text-muted">{[contact && contact !== c.title ? contact : null, c.clientStage ? clientStageLabel(c.clientStage) : null].filter(Boolean).join(' · ') || 'Deal'}</span>
+                </span>
+                {owner ? <Avatar src={owner.avatarUrl} name={owner.name} size="xs" /> : null}
+              </button>
+            </li>
+          )
+        })}
+        {loose.map((d) => (
+          <li key={`deal-${d.id}`}>
+            <button type="button" onClick={() => onOpenDeal(d.id)} disabled={pending} className={rowClass(false)} data-message-row>
+              <Avatar src={null} name={d.contactName || d.title} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body-sm font-semibold text-text">{d.title}</span>
+                <span className="block truncate text-meta text-muted">{[d.contactName, stageName.get(d.stageId ?? '')].filter(Boolean).join(' · ') || 'Deal'}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {openId ? (
+        card
+      ) : (
+        <div className="hidden rounded-card border border-dashed border-border lg:flex lg:h-[calc(100dvh-13rem)] lg:flex-col lg:items-center lg:justify-center lg:p-6">
+          <p className="text-body-sm text-muted">Pick someone on the left to see their card and message them.</p>
+        </div>
+      )}
+    </div>
   )
 }

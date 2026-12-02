@@ -42,7 +42,7 @@ const PROBES = {
   'SCAN-1438': () => {
     const f = []
     const model = code('lib/calendar/plans-place.ts')
-    if (!/PLANS_VIEWS = \['list', 'board'\]/.test(model)) f.push('the Projects views are not List then Board')
+    if (!/PLANS_VIEWS = \['list', 'board'(, 'messages')?\]/.test(model)) f.push('the Projects views do not start List then Board')
     if (!/: 'list'\n\}/.test(model)) f.push('a plain Projects link does not open the List')
     if (existsSync(new URL('app/(main)/spaces/[slug]/settings/plans/plans-timeline.tsx', root))) f.push('the Timeline tab is still there')
     const place = code(PLACE)
