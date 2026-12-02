@@ -99,7 +99,7 @@ export function planPencilItIn(raw: unknown, today: string): { data: PencilItInP
   if (holdDays < 0) return { error: 'Hold for 3, 7 or 14 days.' }
   const playbookId = typeof r.playbookId === 'string' ? r.playbookId : ''
   const playbook = playbookId ? findPlaybook(playbookId) : undefined
-  if (playbookId && !playbook) return { error: 'That playbook is not here.' }
+  if (playbookId && !playbook) return { error: 'That template is not here.' }
   const timeZone = typeof r.timeZone === 'string' ? r.timeZone.trim() : ''
   if (!isValidTimeZone(timeZone)) return { error: 'The calendar needs a time zone.' }
 

@@ -1,5 +1,7 @@
 // Which other dates a claim on one posted event carries with it (LIVE-2634). PURE, no I/O.
 
+import { eventInstant } from '@/lib/time/zone';
+
 /** The fields that tie one posted date to the rest of its series. */
 export interface SeriesKey {
   id: string;
@@ -21,7 +23,7 @@ export interface SeriesKey {
  */
 export function isSameSeries(
   claimed: SeriesKey,
-  candidate: SeriesKey & { startsAt: string | null },
+  candidate: SeriesKey & { startsAt: string | null; timeZone?: string | null },
   now: Date,
 ): boolean {
   if (candidate.id === claimed.id) return false;
@@ -34,8 +36,8 @@ export function isSameSeries(
   if ((candidate.spaceId ?? null) !== (claimed.spaceId ?? null)) return false;
   if ((candidate.organizerName ?? null) !== (claimed.organizerName ?? null))
     return false;
-  return (
-    !!candidate.startsAt &&
-    new Date(candidate.startsAt).getTime() >= now.getTime()
-  );
+  // starts_at keeps the event's wall clock as UTC parts, so "still ahead" reads it in the event's own zone
+  // (SCAN-1472); comparing the raw parts with the real now was off by the zone's offset (8 hours in winter).
+  const startsAt = eventInstant(candidate.startsAt, candidate.timeZone);
+  return !!startsAt && startsAt.getTime() >= now.getTime();
 }

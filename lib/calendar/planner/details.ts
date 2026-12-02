@@ -175,7 +175,7 @@ export function planItemEdit(item: SuiteItem, edit: ItemEdit): EditOutcome {
   if (refused) return { kind: 'refused', line: refused }
   if (edit.title !== undefined && !edit.title.trim()) return { kind: 'refused', line: 'Give the date a title.' }
   if (edit.stage && edit.stage !== 'cancelled' && !entryKind((item.entryInput as EntryInput).kind)?.isPencil) {
-    return { kind: 'refused', line: 'Only a Pencil, a Plan date or a production has stages.' }
+    return { kind: 'refused', line: 'Only a Pencil or a project date has stages.' }
   }
   if (changesNothing(item, edit)) return { kind: 'noop' }
   const input = item.entryInput as EntryInput

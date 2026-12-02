@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1497",
+  "title": "The morning digest can send one teammate a test copy before it goes on, without using up their real morning",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/cron/today-digest/route.ts",
+    "ref": "Open work survey 2026-12-02; owner card 'Turn on the morning digest with this copy?' answered 'Turn it on as written' (01:27Z), which asks for one test send to the owner first"
+  },
+  "detail": "FOUND 2026-12-02. Runbook gate step 2 asked for a run against production, but the cron could only send every teammate of every active Space at once (Royal Temple, House of Fates and Vanta owners included), and the once-a-day key is the UTC date, so an evening test would also have skipped everyone's real digest the next morning.\n\nFIX. `/api/cron/today-digest?only=<profile id>` (same CRON_SECRET) sends that one teammate, switch on or off, logged as today_digest_test, so the real run still goes out. Runbook step 2 names it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1497-digest-test-send.mjs"
+  },
+  "wave": "W7"
+}

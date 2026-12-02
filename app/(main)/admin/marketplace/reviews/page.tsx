@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Star, EyeOff } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -64,12 +65,12 @@ export default async function MarketplaceReviewsPage() {
 
   return (
     <AdminTemplate
-      title="Reviews"
-      eyebrow="Marketplace"
+      title="Market"
+      eyebrow="Platform"
       description="Every rating members left on a listing or Space Shop item. Hiding one takes it off the listing; nothing is deleted, so you can restore it."
-      back={{ href: '/admin/marketplace', label: 'Marketplace' }}
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketplace/reviews" />
       <div className="mb-8 grid grid-cols-2 gap-3">
         <StatCard label="Live reviews" value={counts.visible} icon={Star} />
         <StatCard label="Hidden" value={counts.hidden} icon={EyeOff} />

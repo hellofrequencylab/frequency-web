@@ -17,6 +17,19 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(adminTabFamily('/admin/audit')).toBeUndefined()
   })
 
+  it('declares the Market family: Catalog, Orders, Reports, Disputes, Reviews (SCAN-1447)', () => {
+    const market = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Market')!
+    expect(market.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
+      ['Catalog', '/admin/marketplace'],
+      ['Orders', '/admin/marketplace/orders'],
+      ['Reports', '/admin/marketplace/reports'],
+      ['Disputes', '/admin/marketplace/disputes'],
+      ['Reviews', '/admin/marketplace/reviews'],
+    ])
+    const rows = foldTabFamilies(market.tabs.map((t) => leaf(t.leaf.href, t.leaf.label, { group: 'Commerce' })))
+    expect(rows.map((r) => [r.label, r.href])).toEqual([['Market', '/admin/marketplace']])
+  })
+
   it('every family has a lead and at least two tabs, and no page sits in two families', () => {
     const seen = new Set<string>()
     for (const family of ADMIN_TAB_FAMILIES) {

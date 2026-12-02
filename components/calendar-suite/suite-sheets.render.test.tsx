@@ -200,7 +200,7 @@ describe('Command bar', () => {
   it('finds a Plan by name', () => {
     open()
     type(input(), 'supper')
-    expect(q('.cal-cmd-list')?.textContent).toContain('Plan · Pencil')
+    expect(q('.cal-cmd-list')?.textContent).toContain('Project · Pencil')
   })
 
   it('keeps the bar open and says why when a create fails', async () => {

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2678",
+  "title": "Layers lists each section's elements, and a click on the rail or the page brings the other into view",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/shell.tsx",
+    "ref": "Owner 2026-12-02 00:51Z (project thread Sync editor blocks with the layers rail): \"Make sure every block syncs to every content blip. When a user clicks on the rail links or on page area, the other should snap into view.\" LIVE-2600 phase 2, Layers per element (ADR-1998)."
+  },
+  "detail": "BEFORE. Layers in the website editor listed sections (and blocks inside columns) only. A click on a title, button, card or picture on the canvas selected its section and, for words only, the inspector field; nothing named the element to the rail, a non-text element reached no field, the rail never scrolled to the picked row, and a block picked inside a column did not scroll the canvas to its section. Audit (scripts/check-element-names.mjs harness): 269 blocks in 31 families name 2,217 elements with data-el; 9 families still name none (profile, circles, dynamic, roles and role-*, free-human-calendar, free-human-wheel), held by LIVE-2600 phase 1.\n\nFIX. One element name joins all three panes (lib/sites/editor/element-sync.ts). The selected section reports the elements it draws (sectionElements) and Layers lists them as rows under its row, labelled from the block's fields, with a words, picture or button icon. A rail row picks its element: the canvas lights it (data-site-el-selected, its move handles wake), scrolls it into view when it is off screen, and the inspector opens its card and scrolls to its field (elementFocus). A canvas click names the innermost element it landed in (elementAt): its row lights and scrolls into view in Layers and the inspector scrolls to its field; a click on the section's own space picks the section. A block picked inside a column scrolls its section into view (sectionIdFor).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-2678.mjs",
+    "note": "Fails on main: Layers lists sections only and a canvas click names no element. Passes once Layers lists the selected section's elements and a pick on either side lights and scrolls the other and the inspector field; tests: lib/sites/editor/element-sync.test.ts, components/sites/editor/canvas.elements.test.tsx, components/sites/editor/shell.elements.test.tsx."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

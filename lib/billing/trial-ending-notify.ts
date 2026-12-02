@@ -20,8 +20,11 @@ function trialEndLabel(unixSeconds: number): string {
 }
 
 /** The first charge as "$49 a month", summed over the subscription's items. Null when any item has no
- *  readable price, so the email never states a guessed amount (LIVE-1132 follow-up, EMAIL-095). */
-export function trialAmountLabel(sub: Pick<Stripe.Subscription, 'items'>): string | null {
+ *  readable price, so the email never states a guessed amount (LIVE-1132 follow-up, EMAIL-095). Null too
+ *  when a discount is attached (a welcome or Network coupon): list prices would overstate the charge
+ *  (EMAIL-102), and the email reads fine without the amount. */
+export function trialAmountLabel(sub: Pick<Stripe.Subscription, 'items'> & { discounts?: unknown[] | null; discount?: unknown }): string | null {
+  if ((Array.isArray(sub.discounts) && sub.discounts.length > 0) || sub.discount) return null
   const items = sub.items?.data ?? []
   if (items.length === 0) return null
   let cents = 0

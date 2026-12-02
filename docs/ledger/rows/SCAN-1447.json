@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1447",
+  "title": "Admin console: Market is one link with Catalog, Orders, Reports, Disputes and Reviews tabs",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found Market on five sidebar links (Market, Market orders, Market reports, Market disputes, Market reviews), and the Market page repeating four of them as header buttons. The four sub-pages were titled Orders, Reports, Disputes and Reviews under a Marketplace eyebrow, a name the product retired.\n\nFIX. One tab family (SCAN-1446 mechanism): the sidebar shows one Market link, all five pages are titled Market under Platform, and a tab strip (Catalog, Orders, Reports, Disputes, Reviews) replaces the header buttons and the back links. The product edit page says Market, not Marketplace.\n\nNOT CHANGED. No address, page gate or leaf; all five pages share one gate (admin or platform staff). The stat cards on the Catalog tab still link to their queues.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1447.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}
