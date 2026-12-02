@@ -6,7 +6,10 @@ const bad = []
 
 const emails = read('lib/marketing/operator-emails.ts')
 if (!/export const OPERATOR_SEND_DAYS: readonly OperatorDay\[\] = \[1\]/.test(emails)) bad.push('the operator run still sends more than day 1')
-if (!emails.includes("CREATOR_CALL_PATH = '/spaces/danieltyack/book?service=480bf0fe-4b07-4ab2-9644-5841c05ddfe4'")) bad.push('the day 1 email does not offer the creator call')
+// The call link lives in one place (lib/events/creator-call.ts); the day 1 email reads it from there.
+const call = read('lib/events/creator-call.ts')
+if (!/export const CREATOR_CALL_PATH = `\/spaces\/\$\{CREATOR_CALL_SPACE_SLUG\}\/book\?service=\$\{CREATOR_CALL_SERVICE_ID\}`/.test(call)) bad.push('the creator call has no single path to offer')
+if (!emails.includes("import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'") || !/\$\{CREATOR_CALL_PATH\}/.test(emails)) bad.push('the day 1 email does not offer the creator call')
 if (!emails.includes('PLAN_STORY.crewSpace')) bad.push('the Crew line is gone')
 
 const lifecycle = read('lib/marketing/operator-lifecycle.ts')

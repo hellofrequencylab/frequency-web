@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2733",
+  "title": "The creator call link is written in one place, so the operator email follows when the call moves",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/marketing/operator-emails.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs), follows EMAIL-096"
+  },
+  "detail": "FOUND 2026-12-02 in the review of EMAIL-096. lib/marketing/operator-emails.ts carried its own CREATOR_CALL_PATH with the service id written out, beside lib/events/creator-call.ts (\"Change the service here, nowhere else\"). Moving the call to another booking service would have left the day 1 operator email on the old one.\n\nFIX (owner 2026-12-02: \"All findings corrected and repaired\"). creator-call.ts exports CREATOR_CALL_PATH, CREATOR_CALL_URL is built from it, and the operator email imports it. EMAIL-096's probe pinned the old literal; it now checks the email reads the shared path (pin updated under the owner's ask, listed in the PR).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2733-creator-call-one-place.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
