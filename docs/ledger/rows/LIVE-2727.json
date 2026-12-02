@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2727",
+  "title": "Members, Space owners and staff can save what a member card opens",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/member-cards/store.ts",
+    "ref": "House of Fates triple check 2026-12-02 (project thread: Verify every House of Fates asset works). Owner 2026-12-02 03:05Z: \"did you program her membership card to go to her spotlight?\""
+  },
+  "detail": "FOUND 2026-12-02. Toni's card (No. 2, registered to House of Fates) had no face, so a tap opened the Space page. Setting it to her Spotlight by SQL showed why no one had set one: card_faces' owner columns carry PARTIAL unique indexes (WHERE profile_id / space_id IS NOT NULL), and ON CONFLICT (space_id) fails with 42P10 'no unique or exclusion constraint matching'. writeMyFace, writeSpaceFace and the staff setMemberCardLink all upserted with onConflict, so every save failed and the editor said it could not save.\n\nFIX. saveFaceRow (lib/member-cards/save-face-row.ts) reads the owner's row, updates it by id or inserts the first one, and logs a failed write. No SQL. Toni's face was set by hand on 2026-12-02 (mode link, her Spotlight).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2727.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
