@@ -52,50 +52,45 @@ export function PricingAddOns({ addOns, spaces }: { addOns: AddOnGroups; spaces:
   })
   return (
     <>
-      <section className="sec pb-sec" id="addons" data-screen-label="02c Add-ons">
+      <section className="sec pb-sec" id="addons" data-screen-label="04 Add-ons and fees">
         <div className="wrap">
           <div className="sh">
             <div className="label">
-              <b>Add-ons</b>Everything you can add
-            </div>
-            <h2 className="h-l">Add-ons and extras, with their prices.</h2>
-            <p className="pb-note">
-              Every plan already runs the whole product. These are the extras you can add, and the things that come
-              with a plan and are never sold on their own.
-            </p>
-          </div>
-          <h3 className="pa-h">Add to a plan</h3>
-          <ul className="pa-grid">
-            {addOns.paid.map((row) => (
-              <AddOnCard key={row.key} row={row} />
-            ))}
-          </ul>
-          <h3 className="pa-h">Comes with the plan</h3>
-          <ul className="pa-grid">
-            {addOns.included.map((row) => (
-              <AddOnCard key={row.key} row={row} />
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="sec pb-sec" id="sales" data-screen-label="02d What we earn">
-        <div className="wrap">
-          <div className="sh">
-            <div className="label">
-              <b>What you pay on sales</b>Only on introductions
+              <b>Need more?</b>Add-ons and fees, one click down
             </div>
             <h2 className="h-l">{`We only earn on a customer we introduce. Your own people are 0% on every plan, ${PLAN_STORY.plusProcessing}.`}</h2>
-            <p className="pb-note">{PLAN_STORY.rate}</p>
+            <p className="pb-note">
+              Every plan already runs the whole product. The extras you can add, what comes with a plan, and the fee on
+              each kind of sale are all here.
+            </p>
           </div>
-          <ul className="pa-fees">
-            {fees.map((f) => (
-              <li key={f.id}>
-                <b>{f.label}</b>
-                <span>{feeText(f.fee)}</span>
-              </li>
-            ))}
-          </ul>
+          <details className="pb-compare">
+            <summary className="btn btn-ghost fq-iri-rim">See add-ons and fees</summary>
+            <h3 className="pa-h">Add to a plan</h3>
+            <ul className="pa-grid">
+              {addOns.paid.map((row) => (
+                <AddOnCard key={row.key} row={row} />
+              ))}
+            </ul>
+            <h3 className="pa-h">Comes with the plan</h3>
+            <ul className="pa-grid">
+              {addOns.included.map((row) => (
+                <AddOnCard key={row.key} row={row} />
+              ))}
+            </ul>
+            <h3 className="pa-h" id="sales">
+              What you pay on sales
+            </h3>
+            <p className="pb-note">{PLAN_STORY.rate}</p>
+            <ul className="pa-fees">
+              {fees.map((f) => (
+                <li key={f.id}>
+                  <b>{f.label}</b>
+                  <span>{feeText(f.fee)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
       </section>
     </>
