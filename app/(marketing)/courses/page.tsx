@@ -17,7 +17,7 @@ export const revalidate = 3600
 const PATH = '/courses'
 const TITLE = `${LIBRARY_NAME}: free training for people who gather others`
 const DESCRIPTION =
-  'Creator Lab is Frequency’s free training library for community hosts: live workshops and short self-paced courses on the business of community and the craft of holding a room.'
+  'Creator Lab is Frequency’s free training library for community hosts: live workshops and short self-paced courses on the business of community and the craft of hosting.'
 const IMAGE = '/brand/frequency/photos/boc-circle-dusk.jpg'
 
 export const metadata: Metadata = {
