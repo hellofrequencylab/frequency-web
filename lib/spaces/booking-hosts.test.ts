@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookedByTurns, cleanHostIds, cleanHostMode, freeHosts, hostsByTurn, rangesForHost, type HostedRange, type ServiceHosts } from './booking-hosts'
+import { bookedByTurns, cleanHostIds, cleanHostMode, freeHosts, hostsByTurn, onlyHost, rangesForHost, type HostedRange, type ServiceHosts } from './booking-hosts'
 
 const HOUR = 3_600_000
 const T0 = Date.parse('2027-01-12T18:00:00.000Z')
@@ -57,5 +57,23 @@ describe('service hosts (BOOK-019)', () => {
     expect(cleanHostIds(['ben', 'zed', 'ana', 'ben', 7], team)).toEqual(['ben', 'ana'])
     expect(cleanHostIds('ana', team)).toEqual([])
     expect(cleanHostIds(['ana', 'ben'], team, 1)).toEqual(['ana'])
+  })
+})
+
+describe('pick a host (LIVE-2849)', () => {
+  it('narrows a by-turns service to the host the booker picked', () => {
+    expect(onlyHost(turns, 'ben')).toEqual({ mode: 'turns', hostIds: ['ben'] })
+  })
+  it('changes nothing for no pick, an unknown host, or a service not booked by turns', () => {
+    expect(onlyHost(turns, null)).toBe(turns)
+    expect(onlyHost(turns, 'zed')).toBe(turns)
+    const together: ServiceHosts = { mode: 'together', hostIds: ['ana', 'ben'] }
+    expect(onlyHost(together, 'ana')).toBe(together)
+    expect(onlyHost(null, 'ana')).toBeNull()
+  })
+  it('keeps a picked host free of the other host’s bookings but busy on their own', () => {
+    const only = onlyHost(turns, 'ana')!
+    expect(freeHosts(only, T0, T0 + HOUR, [range(0, 1, 'ben')])).toEqual(['ana'])
+    expect(freeHosts(only, T0, T0 + HOUR, [range(0, 1, 'ana')])).toEqual([])
   })
 })

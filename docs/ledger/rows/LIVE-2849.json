@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2849",
+  "title": "The free walkthrough books through Frequency with a team of reps: Any available or a named person",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Owner 2026-12-02 21:06Z (project thread 'Plan creator outreach and signup funnel'): 'We need a separate booking page for these calls. I don't want them through Daniel Tyack's space. I want them through Frequency but feature both Daniel Tyack and Feargal Walsh as a rep they can book with. Make it like booking at a studio with multiple reps. You can select any or one.'"
+  },
+  "detail": "Premise re-tested (ADR-1082) at b5fcf8db: true. The walkthrough was a service on the Daniel Tyack Space. Services could already have several hosts booked by turns (BOOK-019: a time stays open until every host is busy, and the booking goes to the free host with the fewest bookings ahead), but a booker could not pick a person, and a host's own calendar never counted.\n\nBuilt, in the shared booking core so any Space can use it: (1) onlyHost narrows a by-turns service to the host a booker picked, in both the open-time read and the booking write (member and guest doors); an unknown id or a service not booked by turns falls back to any free host. (2) readHostOwnBlocks makes each host busy on their own Space's calendar (days off and the Google calendar mirrored into it), so one team page respects each person's diary. (3) Services booked by turns with two or more hosts carry their reps (name from the profile), and the booking page shows 'With: Any available' plus a chip per person; picking one reloads the times to theirs. (4) The walkthrough link now opens the Frequency Space's 'Frequency walkthrough' service, and a creator deal's holder before a call is the walkthrough's first listed rep, because the Frequency Space has no owner.\n\nData 2026-12-02 (prod, no schema): on the Frequency Space, service 'Frequency walkthrough' (e04a1d31, 10 minutes, free, by turns) with reps Daniel Tyack then Feargal; a default schedule (15-minute buffers, a day's notice, 14 days out, Los Angeles) and Mon to Thu 9:00 to 17:00 windows, copied from the Daniel Tyack Space. The old service there stays live for links already sent. Pins updated for this change: the live-2733 probe's service id, and booking-actions.test.ts now expects the rep argument. No SQL migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2849.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on b5fcf8db (call on a personal Space, no rep pick). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -10,17 +10,17 @@
 // NO em dashes, never "AI Engine" (the add-on is listed as Vera AI, 2026-07 overhaul; the Resonance Engine is the machinery, ADR-590), marketing email is
 // "Email + Automations" (never "Dispatch", a reserved broadcast term), the Space site is "Profile and
 // brand" / "your page", the CRM tool is "Contacts", the scheduler is "Bookings", the code tool is
-// "QR Studio". The free tier RUNS THE BUSINESS: it hosts, holds a contact list, and takes donations and tips, on
-// launch-sized limits. Selling starts at Business (ADR-1709, the five-tier ladder).
+// "QR Studio". Crew RUNS THE SPACE: every leadership tool, a contact list, donations and tips, on launch-sized
+// limits, at a price the owner picks. Selling starts at Business (owner 2026-12-02, the three plans, LIVE-2903).
 //
 // 🔴 THE ARGUMENT FOR PAYING IS MONEY, NOT MORE (LIVE-255). Every door says the same sentence in its
-// own words: PEOPLE JOIN FREE, BUSINESSES HOST FREE, YOU PAY WHEN YOU START CHARGING. The one thing
+// own words: PEOPLE JOIN FREE, CREW RUNS YOUR SPACE, BUSINESS IS WHEN YOU START CHARGING. The one thing
 // that genuinely needs a plan is named plainly, because naming it is what makes the promise checkable:
 // taking payments (paid tickets, memberships, donations, shop checkout, booking deposits) opens at
 // Business, and tips come with Crew (ADR-1709, ADR-1978). Do not reintroduce a "paid does more / lifts
 // the caps / unlocks" beat here, and that includes a SECTION TITLE (LIVE-255). Do not reintroduce the
 // retired ADR-914 framing either (LIVE-911): six spark cards titled a plan as the reason for the
-// repeat, selling email, reminders and nudges as plan features, and a free Space runs them
+// repeat, selling email, reminders and nudges as plan features, and Crew runs them
 // (PLAN_STORY.paid). The spark cards now name
 // the repeat they serve with no plan attached, and every line that SELLS says Business beside it.
 // Every 0% or "nothing taken" promise carries "plus card processing": Frequency takes no finder’s fee
@@ -35,6 +35,7 @@ import { priceStringsFrom, defaultPricingInput } from '@/lib/pricing/pricing-pag
 import type { PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { formatBps, formatCents } from '@/lib/pricing/display'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
+import { openSpaceLine } from '@/lib/core/launch-dates'
 import { networkTakeRateBpsForPlan, networkTakeRateFromStored } from '@/lib/billing/pricing-keys'
 
 // ── The small, consistent feature-icon set (drawn once, house tokens) ─────────────────────────────
@@ -49,8 +50,9 @@ export interface FunnelHero {
    *  when absent. Keep it ~55 chars including the "· Frequency" title template. */
   seoTitle?: string
   subhead: string
-  /** Under the CTA row, e.g. "No card. Free while you grow." */
-  microcopy: string
+  /** Under the CTA row. Omitted on every door today: the renderer reads doorMicrocopy(), so the shared
+   *  "Free to join" line and its beta date are worked out when the page renders, not when this module loads. */
+  microcopy?: string
   /** The quiet trust line; a real stat can swap in later. */
   trustLine: string
 }
@@ -73,11 +75,11 @@ export interface FunnelFeature {
  *  (lib/pricing/pricing-page.ts) so they never drift; the config carries only the row's identity + the
  *  take-rate / value wording. `kind` selects which catalog figure the component reads. */
 export interface FunnelPriceRow {
-  kind: 'free' | 'business' | 'nonprofit' | 'network' | 'resonance'
-  /** The plan name shown, e.g. "Free", "Business", "+ Vera AI" (the add-on's public name; `kind`
+  kind: 'crew' | 'business' | 'nonprofit' | 'network' | 'resonance'
+  /** The plan name shown, e.g. "Crew", "Business", "+ Vera AI" (the add-on's public name; `kind`
    *  stays `resonance`, the machinery's id, ADR-590). */
   name: string
-  /** The right-hand descriptor, e.g. "Host free, and tips carry no platform fee, plus card processing", "AI that works
+  /** The right-hand descriptor, e.g. "Every leadership tool on your own Space, with donations and tips at no platform fee", "AI that works
    *  for you". Rates come from the shared RATE map, never typed here. */
   detail: string
   /** Featured row (the one the niche is steered toward). */
@@ -114,7 +116,7 @@ export interface FunnelConfig {
   /** The 3-row pricing beat + the break-even caption + the fee note. */
   pricing: { header: string; intro: string; rows: FunnelPriceRow[]; breakEvenCaption: string; note: string }
   faq: FunnelFaq[]
-  finalCta: { header: string; subhead: string; microcopy: string }
+  finalCta: { header: string; subhead: string; microcopy?: string }
   /** The Loop section copy: a setup line ABOVE the diagram (intro) + a plain payoff line BELOW it, so a
    *  cold visitor understands exactly how a practice grows here. Falls back to the shared LOOP_COPY. */
   loop?: { header?: string; intro?: string; payoff?: string }
@@ -122,7 +124,7 @@ export interface FunnelConfig {
   assuranceBar?: readonly string[]
   /** Give the Loop diagram extra prominence (rendered again after HowItWorks). Community builders. */
   loopProminent?: boolean
-  /** The verified-501c3 route: pricing shows Free / Nonprofit / +Resonance and "on what you raise". */
+  /** The verified-501c3 route: pricing shows Crew / Business at Non Profit pricing / +Vera AI and "on what you raise". */
   nonprofit?: boolean
 }
 
@@ -197,8 +199,9 @@ const RATE = {
   business: formatBps(networkTakeRateBpsForPlan('business', rates)),
   cap: formatCents(rates.capCents),
 }
-/** The free-tier row's honest descriptor: a free Space hosts, and takes donations and tips (it comes with Crew). */
-const FREE_ROW_DETAIL = 'Host free, with donations and tips at no platform fee, plus card processing'
+/** The Crew row's honest descriptor (owner 2026-12-02, LIVE-2903): Crew runs your own Space with every
+ *  leadership tool, and takes donations and tips. It sells nothing; that is Business. */
+const CREW_ROW_DETAIL = 'Every leadership tool on your own Space, with donations and tips at no platform fee, plus card processing'
 /** The business row's descriptor: selling opens here, with the introduction fee beside it. */
 const NETWORK_ROW_DETAIL = 'One home for every chapter, each with its own page, calendar and leaders'
 const BUSINESS_ROW_DETAIL = `Selling starts here, ${RATE.business} once per introduced customer, never more than ${RATE.cap}`
@@ -207,17 +210,17 @@ function breakEvenCaption(keep: string): string {
   return `No fee on ${keep}, ever, only card processing. One finder’s fee, ${RATE.business} and never more than ${RATE.cap}, applies once, to the first purchase from a customer the network introduces. Your plan subscription and card processing are separate.`
 }
 
-/** The shared pricing-beat intro. It leads with the promise, not the plan: hosting is free, and that
- *  is the point; Business is what a Space takes when it starts charging (ADR-1709). The per-niche
- *  clause names the moment a door's reader would actually step up. */
+/** The shared pricing-beat intro. It leads with the three plans (owner 2026-12-02, LIVE-2903): joining is
+ *  free, Crew runs your Space at a price you pick, and Business is what a Space takes when it starts
+ *  charging (ADR-1709). The per-niche clause names the moment a door's reader would actually step up. */
 function pricingIntro(stepUp: string): string {
-  return `People join free, hosting is free with Crew, and you pay when you start charging. A free Space includes hosting tools within its allowances, and takes donations and tips with no platform fee, plus card processing. Selling starts at Business. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`
+  return `${PLAN_STORY.lines} Crew comes with every leadership tool on your own Space, and takes donations and tips with no platform fee, plus card processing. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`
 }
 
 /** The shared what-does-it-cost FAQ answer, with the per-niche "no finder’s fee on ..." clause and an
  *  optional extra sentence (the community-builders Collective line). One template, five doors. */
 function costAnswer(keep: string, extra = ''): string {
-  return `${PLAN_STORY.crewSpace} You pay for Business when you start charging: Business is ${P.businessList} a month, or two months free if you pay for the year, and it opens paid tickets, memberships, bookings and your shop. Frequency takes one finder’s fee, ${RATE.business} and never more than ${RATE.cap}, on the first purchase from a customer the network introduces, and 0% on the people already yours. There's no fee on ${keep}, only card processing.${extra} A free Space runs your page, contacts, bookings and events, and takes donations and tips with no platform fee, plus card processing. You always see the full number, nothing hidden.`
+  return `${PLAN_STORY.crewSpace} You pay for Business when you start charging: Business is ${P.businessList} a month, or two months free if you pay for the year, and it opens paid tickets, memberships, bookings and your shop. Frequency takes one finder’s fee, ${RATE.business} and never more than ${RATE.cap}, on the first purchase from a customer the network introduces, and 0% on the people already yours. There's no fee on ${keep}, only card processing.${extra} Crew runs your page, contacts, email, bookings and events, and takes donations and tips with no platform fee, plus card processing. You always see the full number, nothing hidden.`
 }
 
 
@@ -234,8 +237,7 @@ const COACHES_FUNNEL: FunnelConfig = {
     h1: "You're good with people. Keep the paperwork out of the way.",
     seoTitle: "Bookings and community for coaches and guides",
     subhead:
-      "Share your sessions, take bookings and keep in touch with the people you meet. Give your community a place to find your next workshop.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Bookings in one app, Venmo in another, client notes on your phone? For healers, coaches and bodyworkers in North County: one page where clients book, pay and hear from you.",
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -286,7 +288,7 @@ const COACHES_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When your practice starts charging for sessions and packages, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -296,7 +298,7 @@ const COACHES_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own bookings') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can I take my contacts with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will my clients need to download anything?', a: 'No. They book and pay from a link.' },
     { q: 'What if I also run classes or events?', a: "It grows with you. The same Space handles memberships, tickets, and check-in when you're ready." },
@@ -305,7 +307,6 @@ const COACHES_FUNNEL: FunnelConfig = {
   finalCta: {
     header: "Put your next session on the calendar.",
     subhead: "Share your practice, add your available times and let clients book from your page.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -320,8 +321,7 @@ const STUDIOS_FUNNEL: FunnelConfig = {
     h1: "You teach the class. Keep the bookings close.",
     seoTitle: "Classes and community for studios",
     subhead:
-      "Share your schedule, greet people at the door and invite them to the next class. Give your studio community a place to find the details.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Schedule on Instagram, payments at the desk, members in a group text? For yoga, dance and movement studios in North County: one schedule people book from.",
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -372,7 +372,7 @@ const STUDIOS_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When your studio starts selling classes and memberships, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -382,7 +382,7 @@ const STUDIOS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the memberships you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can I take my members with me?', a: 'Yes, any time. Export your whole member list whenever you want.' },
     { q: 'Will my members need to download anything?', a: 'No. They book and pay from a link, and check in with a QR code.' },
     { q: 'What if I also run workshops or events?', a: 'It grows with you. The same Space handles tickets, one-off workshops, and check-in when you’re ready.' },
@@ -391,7 +391,6 @@ const STUDIOS_FUNNEL: FunnelConfig = {
   finalCta: {
     header: "Make a place for your studio community.",
     subhead: "Share your schedule, welcome members and keep a way to tell them about the next class.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -406,8 +405,7 @@ const EVENTS_FUNNEL: FunnelConfig = {
     h1: "A great gathering deserves a way to remember the people in it.",
     seoTitle: "Tickets and community events for local hosts",
     subhead:
-      "Post your community gathering, offer tickets on Business and check guests in. Keep a way to invite people to your next date.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Posting everywhere and still guessing who will show? For sound baths, ecstatic dance, workshops and retreats in North County: RSVPs, tickets and check-in on one page.",
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -458,7 +456,7 @@ const EVENTS_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When your events start selling tickets, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -468,7 +466,7 @@ const EVENTS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the tickets you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can I take my guest list with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
     { q: 'Will my guests need to download anything?', a: 'No. They buy and check in from a link and a QR code.' },
     { q: 'What if I also run memberships or classes?', a: 'It grows with you. The same Space handles memberships and recurring classes when you’re ready.' },
@@ -477,7 +475,6 @@ const EVENTS_FUNNEL: FunnelConfig = {
   finalCta: {
     header: "Share your next event.",
     subhead: "Add the date, offer free RSVPs, or sell tickets on Business, and tell guests what to expect.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -492,8 +489,7 @@ const VENUES_FUNNEL: FunnelConfig = {
     h1: "A home for every group that meets in your space.",
     seoTitle: "Community gatherings and calendars for venues",
     subhead:
-      "Show the community groups that meet at your venue, share their dates and welcome guests at the door.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Every group that uses your space books by text? For studios, halls and cafes in North County: put their dates on one calendar and welcome guests at the door.",
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -544,7 +540,7 @@ const VENUES_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When the room starts selling tickets or passes, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -554,7 +550,7 @@ const VENUES_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the tickets and passes you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Do the groups that use my room need accounts?', a: 'Hosts do, and it is free. Their guests only need a link.' },
     { q: 'Can I take my list with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
     { q: 'Is my guest information private?', a: 'Yes. Your contacts are yours, held securely, never sold.' },
@@ -562,11 +558,10 @@ const VENUES_FUNNEL: FunnelConfig = {
   finalCta: {
     header: "Give local groups a place to gather.",
     subhead: "Add your venue, bring the hosts together on your calendar and share the dates with guests.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
-// ── Config #5: Nonprofits (nonprofit:donations; the assurance bar + pricing swap to the Non Profit plan) ─
+// ── Config #5: Nonprofits (nonprofit:donations; the assurance bar swaps, and Business shows at Non Profit pricing) ─
 
 const NONPROFITS_FUNNEL: FunnelConfig = {
   slug: 'nonprofits',
@@ -578,8 +573,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     h1: "The people who believe in your work deserve to be known. We take no cut.",
     seoTitle: "Donations and community programs for Non Profits",
     subhead:
-      "Give supporters a place to find your community programs and gatherings. Take donations on the Non Profit plan, with no finder’s fee, plus card processing.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Supporters come to the event, then you lose touch until the next ask? For North County Non Profits: your programs, gatherings and donors in one place.",
     trustLine: 'No finder’s fee on what you raise, plus card processing.',
   },
   metaDescription:
@@ -594,7 +588,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     steps: [
       { title: "Share your organization.", body: "Describe your work and add the programs people can join." },
       { title: "Bring your supporters.", body: "Import your supporter list or share your Frequency card after a conversation." },
-      { title: "Open donations.", body: "Verify your 501(c)(3) status to take one-time and recurring gifts on the Non Profit plan." },
+      { title: "Open donations.", body: "Take one-time and recurring gifts with Crew. Verify your 501(c)(3) status for Non Profit pricing when you sell." },
     ],
     caption: "Start with the next program.",
   },
@@ -602,7 +596,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     {
       icon: "spark",
       title: "Offer one-time and recurring giving.",
-      body: "On the Non Profit plan, take donations and keep donor details with your supporter contacts. Verified 501(c)(3) organizations pay no finder’s fee on donations, only card processing.",
+      body: "With Crew, take donations and keep donor details with your supporter contacts. There is no platform fee on a donation, only card processing.",
     },
     {
       icon: "calendar",
@@ -627,29 +621,28 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     payoff: "Share your programs and ways to give, record the support you receive, then send a note about what’s happening next.",
   },
   pricing: {
-    header: 'Free to start. Nothing taken on what you raise.',
-    intro: 'Start free, and host free while you grow. Donations open on the Non Profit plan, flat and never per seat, for verified 501(c)(3) organizations, with no finder’s fee on what you raise.',
+    header: 'Free to join. Nothing taken on what you raise.',
+    intro: `${PLAN_STORY.lines} Donations and tips come with Crew, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
-      { kind: 'nonprofit', name: 'Non Profit', detail: '0% on what you raise', featured: true },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
+      { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
-    breakEvenCaption: 'No finder’s fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee on the Non Profit plan.',
+    breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
     note: 'We never take a share of your donations. Your supporters export any time, so you are never locked in.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Taking donations is the Non Profit plan, ${P.nonprofit} a month flat, never per seat, for verified 501(c)(3) organizations, and there is no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Donations and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Do you take a cut of donations?', a: 'No. We never take a share of a donation. Card processing is the only fee on a gift, and it goes to the card processor, not to us.' },
     { q: 'Can I take my supporters with me?', a: 'Yes, any time. Export your whole supporter list whenever you want.' },
-    { q: 'How do we get the Non Profit plan?', a: 'Verify your 501(c)(3) status and the flat Non Profit plan opens, with the full toolkit and donations built in.' },
+    { q: 'How do we get Non Profit pricing?', a: 'Verify your 501(c)(3) status in your Space settings. Non Profit pricing then applies when you choose Business.' },
     { q: 'Is my supporter information private?', a: 'Yes. Your contacts are yours, held securely, never sold.' },
   ],
   finalCta: {
     header: "Make a place for the people behind your work.",
-    subhead: "Share your programs, keep in touch with supporters and offer donations on the Non Profit plan.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+    subhead: "Share your programs, keep in touch with supporters and offer donations with Crew.",
   },
 }
 
@@ -666,8 +659,7 @@ const NETWORKS_FUNNEL: FunnelConfig = {
     h1: "Every chapter is its own circle. Keep them connected.",
     seoTitle: "Chapters and shared calendars for networks",
     subhead:
-      "Give each chapter a place to share its gatherings, with a Network calendar where people can find community events across locations.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+      "Every chapter in its own group chat? For networking groups and clubs across North County: a page for each chapter and one calendar across every town.",
     trustLine: 'Each chapter runs on its own Space.',
   },
   metaDescription:
@@ -715,10 +707,10 @@ const NETWORKS_FUNNEL: FunnelConfig = {
     payoff: "Add a chapter, invite its leaders and show its dates on the network calendar. Central admins can look across the chapters together.",
   },
   pricing: {
-    header: 'Start free. Add the Network when you’re ready.',
+    header: 'Free to join. Add the Network when you’re ready.',
     intro: pricingIntro('When your chapters start charging, each one is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'network', name: 'Network', detail: NETWORK_ROW_DETAIL, featured: true },
     ],
     breakEvenCaption: breakEvenCaption('what your chapters sell to their own people'),
@@ -727,14 +719,13 @@ const NETWORKS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need all my chapters to start?', a: 'You can plan your chapter list before setting up the Network. Check the Network plan on the pricing page for included chapters and minimums.' },
     { q: 'What does it cost?', a: costAnswer('what your chapters sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can a chapter leave with its people?', a: 'Yes. Contacts export any time, so nothing is locked in.' },
     { q: 'Is member information private?', a: 'Yes. Contacts are held securely and never sold.' },
   ],
   finalCta: {
     header: "Keep your chapters connected.",
     subhead: "Give chapter leaders their own Spaces, share the network calendar and see your organization together.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -753,7 +744,6 @@ const GENERAL_FUNNEL: FunnelConfig = {
     seoTitle: "A page, bookings and contacts for local businesses",
     subhead:
       "Share your hours and services, take bookings and keep in touch with the customers you meet. Give your regulars a place to find what is on.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -804,7 +794,7 @@ const GENERAL_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When your business starts charging for bookings or a shop, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -814,7 +804,7 @@ const GENERAL_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and your hours. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own bookings and sales') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can I take my contacts with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will my customers need to download anything?', a: 'No. They book and pay from a link.' },
     { q: 'What if I also sell things or run events?', a: "It grows with you. The same Space handles a shop, tickets and check-in when you're ready." },
@@ -823,7 +813,6 @@ const GENERAL_FUNNEL: FunnelConfig = {
   finalCta: {
     header: "Put your business on one page.",
     subhead: "Share your hours, take bookings and keep in touch with the customers you meet.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -839,7 +828,6 @@ const CLUBS_FUNNEL: FunnelConfig = {
     seoTitle: "Meetups, members and dues for clubs and groups",
     subhead:
       "Share your meetups, welcome new members and keep everyone in the loop. Give your group a page that is more than a chat thread.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
   metaDescription:
@@ -890,7 +878,7 @@ const CLUBS_FUNNEL: FunnelConfig = {
     header: 'One honest price.',
     intro: pricingIntro('When your group starts collecting dues or selling tickets, that is Business.'),
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
@@ -900,16 +888,15 @@ const CLUBS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a meetup. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own dues and tickets') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Can I take my member list with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will members need to download anything?', a: 'No. They RSVP and pay from a link.' },
-    { q: 'Do we have to charge anything?', a: 'No. A free Space runs your page, meetups and member list. Business is there when dues or tickets come up.' },
+    { q: 'Do we have to charge anything?', a: 'No. Crew runs your page, meetups and member list, at a price you pick. Business is there when dues or tickets come up.' },
     { q: 'Is member information private?', a: 'Yes. Your contacts are yours, held securely, never sold.' },
   ],
   finalCta: {
     header: "Give your group a front door.",
     subhead: "Post the next meetup, welcome newcomers and keep the whole group in the loop.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
   },
 }
 
@@ -924,7 +911,6 @@ const FAITH_FUNNEL: FunnelConfig = {
     seoTitle: "Gatherings, groups and giving for spiritual communities",
     subhead:
       "Share your services and small groups, welcome newcomers and offer giving with no finder’s fee, plus card processing.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: 'No finder’s fee on what you raise, plus card processing.',
   },
   metaDescription:
@@ -939,7 +925,7 @@ const FAITH_FUNNEL: FunnelConfig = {
     steps: [
       { title: "Share your community.", body: "Describe who you are, when you gather and how someone can join a group." },
       { title: "Bring your people.", body: "Import your directory or share your Frequency card after a service." },
-      { title: "Open giving.", body: "Verify your 501(c)(3) status to take one-time and recurring gifts on the Non Profit plan." },
+      { title: "Open giving.", body: "Take one-time and recurring gifts with Crew. Verify your 501(c)(3) status for Non Profit pricing when you sell." },
     ],
     caption: "Start with the next service.",
   },
@@ -957,7 +943,7 @@ const FAITH_FUNNEL: FunnelConfig = {
     {
       icon: "spark",
       title: "Offer one-time and recurring giving.",
-      body: "On the Non Profit plan, take gifts from your page. Verified 501(c)(3) organizations pay no finder’s fee on giving, only card processing.",
+      body: "With Crew, take gifts from your page. There is no platform fee on a gift, only card processing.",
     },
     {
       icon: "envelope",
@@ -972,29 +958,28 @@ const FAITH_FUNNEL: FunnelConfig = {
     payoff: "Share your gatherings and ways to give, remember the people you welcome, then tell them what is on next.",
   },
   pricing: {
-    header: 'Free to start. Nothing taken on what you raise.',
-    intro: 'Start free, and host free while you grow. Giving opens on the Non Profit plan, flat and never per seat, for verified 501(c)(3) organizations, with no finder’s fee on what you raise.',
+    header: 'Free to join. Nothing taken on what you raise.',
+    intro: `${PLAN_STORY.lines} Giving and tips come with Crew, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
     rows: [
-      { kind: 'free', name: 'Free', detail: FREE_ROW_DETAIL },
-      { kind: 'nonprofit', name: 'Non Profit', detail: '0% on what you raise', featured: true },
+      { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
+      { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
-    breakEvenCaption: 'No finder’s fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee on the Non Profit plan.',
+    breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
     note: 'We never take a share of your giving. Your people export any time, so you are never locked in.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Taking gifts is the Non Profit plan, ${P.nonprofit} a month flat, never per seat, for verified 501(c)(3) organizations, and there is no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, free, and it is ready when the town opens.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Giving and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
+    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
     { q: 'Do you take a cut of giving?', a: 'No. We never take a share of a gift. Card processing is the only fee, and it goes to the card processor, not to us.' },
     { q: 'Can I take my directory with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
-    { q: 'How do we get the Non Profit plan?', a: 'Verify your 501(c)(3) status and the flat Non Profit plan opens, with the full toolkit and giving built in.' },
+    { q: 'How do we get Non Profit pricing?', a: 'Verify your 501(c)(3) status in your Space settings. Non Profit pricing then applies when you choose Business.' },
     { q: 'Is our directory private?', a: 'Yes. Your contacts are yours, held securely, never sold.' },
   ],
   finalCta: {
     header: "Give your people one place to find each other.",
-    subhead: "Share your gatherings, welcome newcomers and offer giving on the Non Profit plan.",
-    microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
+    subhead: "Share your gatherings, welcome newcomers and offer giving with Crew.",
   },
 }
 
@@ -1049,7 +1034,15 @@ export function assuranceItems(config: FunnelConfig): readonly string[] {
   return config.assuranceBar ?? (config.nonprofit ? ASSURANCE_NONPROFIT : ASSURANCE_BASE)
 }
 
-/** The Start-free FALLBACK: the Space directory, where a signed-in operator creates a free Space. This was
+/** The microcopy under a door's call to action (owner 2026-12-02, LIVE-2903): a door's own line when it
+ *  has one, else free to join and a Space with Crew, the beta date read from openSpaceLine. A function the
+ *  renderer calls, so a warm server or a page built before the beta ends never keeps the beta line after it
+ *  (the /for route's ISR window bounds how long a built page can lag). PURE given `at`. */
+export function doorMicrocopy(microcopy?: string, at: Date = new Date()): string {
+  return microcopy ?? `Free to join. ${openSpaceLine(at)}`
+}
+
+/** The Start-free FALLBACK: the Space directory, where a signed-in operator opens a Space. This was
  *  the literal every door button carried until 2026-09-07 (ADR-1238), while the niche destination map sat
  *  with no runtime reader. It survives only for a door whose `niche` has no destination row: running such a
  *  visitor through the induction would land them on the Beta waitlist, which is a worse promise than the

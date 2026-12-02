@@ -6,7 +6,9 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveStageManagerAccess } from '@/lib/crm/stages'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
 import { readDealEmailStart, readStoredDealDraft, recordDealEmailSent, spaceContactIdByEmail } from '@/lib/crm/deal-email'
-import { writeDealDraft } from '@/lib/crm/deal-drafts'
+import { dealFill, writeDealDraft } from '@/lib/crm/deal-drafts'
+import { DEAL_EMAIL_TEMPLATES, dealTemplateById, hasUnfilledTemplate, templateForDeal } from '@/lib/crm/deal-email-templates'
+import { midTan } from '@/lib/crm/first-touch-check'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
@@ -22,7 +24,6 @@ import { startSpaceConversationAction } from '../../crm/conversations-actions'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DENIED = 'You do not have access to this deal.'
 const NO_DEAL = 'This project has no deal yet.'
-
 async function gate(slug: string, planId: string) {
   if (typeof slug !== 'string' || typeof planId !== 'string' || !UUID_RE.test(planId)) return null
   const auth = await resolveStageManagerAccess(slug)
@@ -32,27 +33,60 @@ async function gate(slug: string, planId: string) {
   return { spaceId: auth.spaceId, me: caller.id }
 }
 
-/** Who the drawer's composer addresses, and Vera's waiting note when the deal has one. */
+/** Who the drawer's composer addresses, the notes it can start from, and Vera's waiting note when the deal has one. */
 export async function loadDealEmail(
   slug: string,
   planId: string,
-): Promise<ActionResult<{ email: string | null; name: string | null; draft: { subject: string; body: string } | null }>> {
+): Promise<
+  ActionResult<{
+    email: string | null
+    name: string | null
+    templates: { id: string; label: string }[]
+    suggested: string | null
+    draft: { subject: string; body: string } | null
+  }>
+> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
   const start = await readDealEmailStart(g.spaceId, planId)
   if (!start) return fail(NO_DEAL)
-  return ok({ email: start.email, name: start.name, draft: await readStoredDealDraft(g.spaceId, start.dealId) })
+  const space = await getVisibleSpaceBySlug(slug, g.me)
+  const root = space?.type === 'root'
+  return ok({
+    email: start.email,
+    name: start.name,
+    templates: root ? DEAL_EMAIL_TEMPLATES.map((t) => ({ id: t.id, label: t.label })) : [],
+    suggested: root ? templateForDeal(start.facts.source, start.facts.stage, start.facts).id : null,
+    draft: await readStoredDealDraft(g.spaceId, start.dealId),
+  })
 }
 
-/** Vera's note for this deal, kept on the deal. The words land in the composer; a person edits and sends them. */
-export async function draftDealEmailWithVera(slug: string, planId: string): Promise<ActionResult<{ subject: string; body: string }>> {
+/** One outreach template, filled with this deal's name, the sender and the tagged links (LIVE-2840). Words only. */
+export async function startDealEmailFromTemplate(slug: string, planId: string, templateId: string): Promise<ActionResult<{ subject: string; body: string }>> {
+  const g = await gate(slug, planId)
+  if (!g) return fail(DENIED)
+  const start = await readDealEmailStart(g.spaceId, planId)
+  if (!start) return fail(NO_DEAL)
+  const t = dealTemplateById(templateId)
+  if (!t) return fail('That template is gone. Pick another.')
+  const space = await getVisibleSpaceBySlug(slug, g.me)
+  const f = space ? await dealFill(space, g.me, t, start.name, start.facts.notes) : null
+  if (!f) return fail('Templates are only on Frequency\'s own deals.')
+  return ok(f.filled)
+}
+
+/** Vera's note for this deal, kept on the deal (LIVE-2778). The words land in the composer; a person edits and sends them. */
+export async function draftDealEmailWithVera(slug: string, planId: string, templateId?: string | null): Promise<ActionResult<{ subject: string; body: string }>> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
   const space = await getVisibleSpaceBySlug(slug, g.me)
   if (!space) return fail(DENIED)
-  const draft = await writeDealDraft({ spaceId: g.spaceId, planId, senderId: g.me, space })
-  if (!draft) return fail('Vera could not write this one right now. Write it yourself, or try again in a minute.')
-  return ok(draft)
+  // On Frequency's own deals Vera starts from the founder note for what kind of lead this is (LIVE-2980); another
+  // Space's deal has no base note. Either way her draft passes the checks before anyone sees it, or it is held.
+  const result = await writeDealDraft({ spaceId: g.spaceId, planId, senderId: g.me, space, templateId })
+  if (!result) return fail('Vera could not write this one right now. Write it yourself, or try again in a minute.')
+  if ('held' in result) return fail(`Vera held this draft: ${result.held} Write it yourself, or add a true line to the notes and try again.`)
+  return ok({ subject: result.draft.subject, body: result.draft.body })
 }
 
 /** Send the email the person wrote or approved, then log it on the deal and the project. */
@@ -67,7 +101,10 @@ export async function sendDealEmail(
   if (!start) return fail(NO_DEAL)
   const to = String(input?.email ?? '').trim().toLowerCase()
   const subject = String(input?.subject ?? '').trim()
-  const sent = await startSpaceConversationAction(slug, { email: to, subject, body: String(input?.body ?? '') })
+  if (hasUnfilledTemplate(subject) || hasUnfilledTemplate(String(input?.body ?? ''))) {
+    return fail('Swap the [Add one line about them] line for something true about them before sending.')
+  }
+  const sent = await startSpaceConversationAction(slug, { email: to, subject, body: midTan(String(input?.body ?? '')) })
   if (isError(sent)) return sent
   // The send found or made this Space's contact for the address; the deal links to it when it had none.
   await recordDealEmailSent({

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2826",
+  "title": "Subscribe page cut to one line per step and answer, ending on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/frequency-subscribe.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 28685524: true. /subscribe (noindex) carried a two-sentence lede, three two-sentence steps, four questions (the confirm question repeated step two) and a closing link to /the-community; no paid step.\n\nAudience: 8 signed-out sessions in 60 days (beacon); readers already here who want to stay in touch. The email form stays the first-screen ask. Built: the lede says what the notes are about (Circles, classes and events around North County); each step and answer is one short line; the repeated confirm question and the closing link are cut. The page ends on the one paid step: Join Crew to /pricing, with 'Or join free' as a quiet link. No price is typed. The visible questions and the FAQPage node stay one list. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/subscribe-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 28685524 (no Join Crew closer). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -243,7 +243,7 @@ export const WING_MENUS: WingMenu[] = [
       { href: featureHref('doorqr'), photo: `${PHOTO}gathering-04.jpg`, kicker: 'Door QR', title: 'Remember everyone who walked in' },
       { href: featureHref('standing'), photo: `${PHOTO}day-park-yoga.jpg`, kicker: 'Standing', title: 'Nobody can buy their way up' },
     ],
-    foot: { line: 'Host free. We only earn when we help your community grow.', cta: { href: ROUTES.createSpace, label: 'Open your Space' } },
+    foot: { line: 'Host with Crew. We only earn when we help your community grow.', cta: { href: ROUTES.createSpace, label: 'Open your Space' } },
   },
 ]
 
@@ -272,7 +272,7 @@ const PAGE_INDEX: SiteLink[] = [
   { href: ROUTES.home, label: 'Home', hint: 'Gather like it matters', icon: 'circle' },
   { href: ROUTES.people, label: 'For people', hint: 'Find your Circle', icon: 'circle' },
   { href: ROUTES.spaces, label: 'For spaces', hint: 'Open your Space', icon: 'space' },
-  { href: ROUTES.pricing, label: 'Pricing', hint: 'Free, Business, Collective, Network', icon: 'tip' },
+  { href: ROUTES.pricing, label: 'Pricing', hint: 'Crew, Business, Collective', icon: 'tip' },
   { href: ROUTES.stories, label: 'Stories', hint: 'Hosts and Spaces', icon: 'message' },
   { href: ROUTES.about, label: 'The Lab', hint: 'Third spaces, 2028', icon: 'breath' },
   { href: FIRST_NIGHT, label: 'Your first gathering', hint: 'What to expect', icon: 'checkin' },

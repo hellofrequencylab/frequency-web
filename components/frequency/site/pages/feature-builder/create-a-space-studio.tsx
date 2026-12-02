@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { handleFrom, type FeatureDraft } from '@/lib/feature-builder/draft'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
 export const CREATE_SPACE_H1 = 'A home for what you run, live in 5 minutes.'
@@ -89,7 +90,7 @@ export function CreateASpaceStudio({ signedIn, done, error, next }: { signedIn: 
         headline: CREATE_SPACE_H1.replace(/ in 5 minutes\.$/, ''),
         sub: CREATE_SPACE_SUB,
         publishLabel: 'Create my Space',
-        claimLine: 'Sign in with Google or your email and your Space is made straight away. Free to start, no card.',
+        claimLine: `Sign in with Google or your email and your Space is made straight away. ${newSpacePlanLine()}.`,
       }}
       signedIn={signedIn}
       done={done}

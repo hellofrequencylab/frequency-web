@@ -28,6 +28,28 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import {
+  loadDealEnrollQueue,
+  enrollApprovedDeals,
+  veraDealLine,
+  type DealQueue,
+  type DealEnrollApproval,
+} from '@/lib/crm/deal-enroll'
+import {
+  normalizeDripMode,
+  normalizeFromName,
+  normalizeDailyCap,
+  outreachFromAddress,
+  personalEmailBody,
+  PERSONAL_DAILY_CAP_MAX,
+  type DripMode,
+} from '@/lib/spaces/drip-personal'
+import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { isSpaceEmailEnabled } from '@/lib/spaces/email'
+import { envStringOrNull } from '@/lib/env/string'
+import { getCachedUser } from '@/lib/auth'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { FOUNDER_DAILY_CAP, FOUNDER_FROM_NAME, founderSequenceSeeds } from '@/lib/crm/founder-outreach-copy'
+import {
   SPACE_AUTOMATION_TRIGGERS,
   SPACE_AUTOMATION_ACTIONS,
   SPACE_AUTOMATION_TEMPLATES,
@@ -169,6 +191,10 @@ function table(name: string): Query {
 const RULE_COLS = 'id, name, trigger_event, action_type, action_config, enabled, created_at, space_id'
 const SEQ_COLS = 'id, name, audience, enabled, created_at, space_id'
 const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, body, enabled'
+// LIVE-2930: the personal-mode columns. Lists read them when they exist and fall back to the columns
+// above on a database without them, so the surface never goes empty between merge and apply.
+const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap`
+const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
 
 function mapRule(r: Row): SpaceAutomationRule {
   return {
@@ -190,7 +216,34 @@ function mapStep(r: Row): SpaceDripStep {
     subject: String(r.subject ?? ''),
     body: String(r.body ?? ''),
     enabled: r.enabled !== false,
+    replyInThread: r.reply_in_thread === true,
   }
+}
+
+/**
+ * Validate a sequence's send settings (LIVE-2930). Marketing carries no person, cap or thread. Personal
+ * needs nothing extra (the From name falls back to the Space name, the cap to 30) but cleans what it gets:
+ * a From name with no header-breaking characters, and a whole-number cap from 1 to 30. Pure.
+ */
+export function validateSequenceSettings(input: {
+  mode?: unknown
+  fromName?: unknown
+  dailyCap?: unknown
+}): { mode: DripMode; fromName: string | null; dailyCap: number | null } | { error: string } {
+  const mode = normalizeDripMode(input.mode)
+  if (input.mode !== undefined && input.mode !== null && input.mode !== mode) {
+    return { error: 'Pick how this sequence sends.' }
+  }
+  if (mode === 'marketing') return { mode, fromName: null, dailyCap: null }
+  const rawCap = input.dailyCap
+  const hasCap = rawCap !== undefined && rawCap !== null && rawCap !== ''
+  if (hasCap) {
+    const n = Number(rawCap)
+    if (!Number.isInteger(n) || n < 1 || n > PERSONAL_DAILY_CAP_MAX) {
+      return { error: `Set a daily limit from 1 to ${PERSONAL_DAILY_CAP_MAX}.` }
+    }
+  }
+  return { mode, fromName: normalizeFromName(input.fromName), dailyCap: hasCap ? normalizeDailyCap(rawCap) : null }
 }
 
 // ── Shared authz: resolve the Space + the editor gate in one place ──────────────────────────────
@@ -323,24 +376,27 @@ export async function deleteSpaceRule(spaceId: string, id: string): Promise<Acti
 export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequence[]> {
   if (!spaceId) return []
   try {
-    const seqRows = await new Promise<Row[]>((resolve) => {
-      table('space_drip_sequences')
-        .select(SEQ_COLS)
-        .eq('space_id', spaceId)
-        .order('created_at', { ascending: false })
-        .then(({ data, error }) => resolve(error || !data ? [] : data), () => resolve([]))
-    })
+    // LIVE-2930: the personal columns first; on an error (a database without them) the original columns.
+    const readRows = (name: string, cols: string, orderBy: string, ascending: boolean) =>
+      new Promise<Row[] | null>((resolve) => {
+        table(name)
+          .select(cols)
+          .eq('space_id', spaceId)
+          .order(orderBy, { ascending })
+          .then(({ data, error }) => resolve(error || !data ? null : data), () => resolve(null))
+      })
+    const seqRows =
+      (await readRows('space_drip_sequences', SEQ_COLS_PERSONAL, 'created_at', false)) ??
+      (await readRows('space_drip_sequences', SEQ_COLS, 'created_at', false)) ??
+      []
     if (seqRows.length === 0) return []
 
     // Load ALL steps for this Space in one query (space_id-scoped), then group by sequence. Ordered by
     // step_order so each sequence's steps read top to bottom.
-    const stepRows = await new Promise<Row[]>((resolve) => {
-      table('space_drip_steps')
-        .select(STEP_COLS)
-        .eq('space_id', spaceId)
-        .order('step_order', { ascending: true })
-        .then(({ data, error }) => resolve(error || !data ? [] : data), () => resolve([]))
-    })
+    const stepRows =
+      (await readRows('space_drip_steps', STEP_COLS_PERSONAL, 'step_order', true)) ??
+      (await readRows('space_drip_steps', STEP_COLS, 'step_order', true)) ??
+      []
     const stepsBySeq = new Map<string, SpaceDripStep[]>()
     for (const s of stepRows) {
       const key = String(s.sequence_id)
@@ -356,6 +412,9 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
       enabled: r.enabled !== false,
       steps: stepsBySeq.get(String(r.id)) ?? [],
       createdAt: (r.created_at as string) ?? null,
+      mode: normalizeDripMode(r.mode),
+      fromName: normalizeFromName(r.from_name),
+      dailyCap: typeof r.daily_cap === 'number' ? r.daily_cap : null,
     }))
   } catch {
     return []
@@ -380,7 +439,7 @@ async function readSequence(id: string, spaceId: string): Promise<Row | null> {
 /** Create an (empty) drip sequence. Gated on canEditProfile. Steps are added separately. */
 export async function createSpaceSequence(
   spaceId: string,
-  input: { name: unknown; audience?: unknown },
+  input: { name: unknown; audience?: unknown; mode?: unknown; fromName?: unknown; dailyCap?: unknown },
 ): Promise<ActionResult<{ id: string }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
@@ -388,11 +447,18 @@ export async function createSpaceSequence(
   const name = normalizeName(input.name)
   if (!name) return fail('Give your sequence a name.')
   const audience = definitionToFilter(input.audience)
+  const settings = validateSequenceSettings(input)
+  if ('error' in settings) return fail(settings.error)
 
   const createdBy = await getMyProfileId()
+  // A marketing sequence writes exactly the row it always did; only a personal one names the new columns.
+  const personal =
+    settings.mode === 'personal'
+      ? { mode: 'personal', from_name: settings.fromName, daily_cap: settings.dailyCap }
+      : {}
   try {
     const { data, error } = await table('space_drip_sequences')
-      .insert([{ space_id: spaceId, name, audience, created_by: createdBy }])
+      .insert([{ space_id: spaceId, name, audience, created_by: createdBy, ...personal }])
       .select(SEQ_COLS)
       .maybeSingle()
     if (error || !data) return fail('Could not create the sequence. Try again.')
@@ -402,19 +468,46 @@ export async function createSpaceSequence(
   }
 }
 
+/** Change how a sequence sends (LIVE-2930): marketing or personal, the From name and the daily limit.
+ *  Gated on canEditProfile AND the sequence belonging to the Space (the write binds id AND space_id). */
+export async function updateSpaceSequenceSettings(
+  spaceId: string,
+  id: string,
+  input: { mode?: unknown; fromName?: unknown; dailyCap?: unknown },
+): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const settings = validateSequenceSettings(input)
+  if ('error' in settings) return fail(settings.error)
+  try {
+    const { error } = await table('space_drip_sequences')
+      .update({ mode: settings.mode, from_name: settings.fromName, daily_cap: settings.dailyCap })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error) return fail('Could not update the sequence. Try again.')
+  } catch {
+    return fail('Could not update the sequence. Try again.')
+  }
+  return ok()
+}
+
 /** Add a step to a sequence. Gated on canEditProfile AND the sequence belonging to the Space (re-read
  *  pinned to space_id; the step row stamps the sequence's space_id for a direct tenancy binding). The
  *  new step is appended (step_order = current max + 1). Fail-closed. */
 export async function addSequenceStep(
   spaceId: string,
   sequenceId: string,
-  input: { subject: unknown; body: unknown; delayHours: unknown },
+  input: { subject: unknown; body: unknown; delayHours: unknown; replyInThread?: unknown },
 ): Promise<ActionResult<{ id: string }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
 
   const seq = await readSequence(sequenceId, spaceId)
   if (!seq) return fail('Sequence not found.')
+  // LIVE-2930: a personal step may answer in the thread the first step opened. Written only when set, so a
+  // database without the column still takes every ordinary step.
+  const thread = input.replyInThread === true ? { reply_in_thread: true } : {}
 
   const valid = validateStep(input.subject, input.body, input.delayHours)
   if ('error' in valid) return fail(valid.error)
@@ -441,6 +534,7 @@ export async function addSequenceStep(
           delay_hours: valid.delayHours,
           subject: valid.subject,
           body: valid.body,
+          ...thread,
         },
       ])
       .select(STEP_COLS)
@@ -450,6 +544,33 @@ export async function addSequenceStep(
   } catch {
     return fail('Could not add the step. Try again.')
   }
+}
+
+/** Edit a step's subject, body, wait and reply-in-thread (LIVE-2936). The same gate and validation as
+ *  addSequenceStep; the write binds both id AND space_id, so a step from another Space is "not found".
+ *  Fail-closed. */
+export async function updateSequenceStep(
+  spaceId: string,
+  stepId: string,
+  input: { subject: unknown; body: unknown; delayHours: unknown; replyInThread?: unknown },
+): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const valid = validateStep(input.subject, input.body, input.delayHours)
+  if ('error' in valid) return fail(valid.error)
+  const patch: Row = { subject: valid.subject, body: valid.body, delay_hours: valid.delayHours }
+  const write = (p: Row) =>
+    table('space_drip_steps').update(p).eq('id', stepId).eq('space_id', spaceId).select('id').maybeSingle()
+  try {
+    // LIVE-2930: reply_in_thread when the column exists; a plain step still saves on a database without it.
+    let { data, error } = await write({ ...patch, reply_in_thread: input.replyInThread === true })
+    if (error && input.replyInThread !== true) ({ data, error } = await write(patch))
+    if (error) return fail('Could not save the step. Try again.')
+    if (!data) return fail('Step not found.')
+  } catch {
+    return fail('Could not save the step. Try again.')
+  }
+  return ok()
 }
 
 /** Delete a step. Gated on canEditProfile AND the step belonging to the Space (write binds both id AND
@@ -528,6 +649,189 @@ export async function startSequenceForAudience(
   // four serial round trips per contact. The count is the rows that were actually created.
   const { enrolled } = await enrollContactsInSequence(spaceId, sequenceId, recipients)
   return ok({ enrolled })
+}
+
+// ── ENROLL FROM DEALS (LIVE-2937) ──────────────────────────────────────────────────────────────────
+// The founder outreach review queue. All three take the same gate as Start (editor role AND the automation
+// entitlement), because enrolling is the runner lever. Nothing here sends: the drip runner's personal path
+// sends later, in its window, under its cap, re-running every consent gate.
+
+/** The review queue for a sequence: lead-stage Deals that fit it, each with a draft line. Reads only. */
+export async function dealEnrollQueue(
+  spaceId: string,
+  sequenceId: string,
+  source: string | null,
+): Promise<ActionResult<DealQueue>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const queue = await loadDealEnrollQueue(spaceId, sequenceId, source?.trim() || null)
+  return queue ? ok(queue) : fail('Could not load Deals for this sequence. Try again.')
+}
+
+/** Enroll only the rows the person approved, each with its line and the facts its first email fills from. */
+export async function enrollDealsInSequence(
+  spaceId: string,
+  sequenceId: string,
+  approvals: DealEnrollApproval[],
+): Promise<ActionResult<{ enrolled: number; leftOut: number }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  if (!Array.isArray(approvals)) return fail('Pick who to enroll.')
+  const res = await enrollApprovedDeals(spaceId, sequenceId, approvals)
+  return 'error' in res ? fail(res.error) : ok(res)
+}
+
+/** Vera's one line for a Deal, for the person to read and edit. */
+export async function dealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to manage automation.')
+  const line = await veraDealLine(spaceId, dealId, profileId)
+  return line ? ok({ line }) : fail('Vera could not write a line for this one. Write it yourself.')
+}
+
+// ── TEST SEND: one personal step to the editor's own inbox (LIVE-2938) ───────────────────────────────
+
+/** The sample values a test send fills a step with. `callLink` is the walkthrough booking link. Pure. */
+function dripTestMergeValues(callLink: string, siteUrl: string) {
+  return dripMergeValues({
+    contactName: 'Daniel',
+    personalLine: 'I saw your Sunday Sound Bath at the community center and loved the idea.',
+    context: { event_name: 'Sunday Sound Bath', claim_link: `${siteUrl}/claim/sample` },
+    callLink,
+  })
+}
+
+/**
+ * Send ONE personal step to the signed-in editor's OWN account email, never to a contact (LIVE-2938), so the
+ * owner reads exactly what a contact would get: the From name on the outreach address, the step filled with
+ * sample merge values, the P.S. way out and the postal line, with "[Test]" before the subject. Works on a
+ * paused sequence. It enrolls nobody and touches no stop rule. Gated on canEditProfile and on the step
+ * belonging to the Space. With OUTREACH_FROM_DOMAIN unset it sends nothing and says so.
+ */
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const outreach = outreachFromAddress(envStringOrNull('OUTREACH_FROM_DOMAIN'))
+  if (!outreach) return fail('The outreach sending address is not set up yet, so nothing was sent.')
+  const user = await getCachedUser()
+  const to = user?.email?.trim().toLowerCase() ?? ''
+  if (!to) return fail('Your account has no email to send the test to.')
+
+  const readOne = (name: string, cols: string, id: string) =>
+    new Promise<Row | null>((resolve) => {
+      table(name)
+        .select(cols)
+        .eq('id', id)
+        .eq('space_id', spaceId)
+        .maybeSingle()
+        .then(({ data, error }) => resolve(error ? null : data), () => resolve(null))
+    })
+  const step = await readOne('space_drip_steps', STEP_COLS, stepId)
+  if (!step) return fail('Step not found.')
+  const seq = await readOne('space_drip_sequences', SEQ_COLS_PERSONAL, String(step.sequence_id))
+  if (!seq || normalizeDripMode(seq.mode) !== 'personal') return fail('Test sends are for personal sequences.')
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('Space not found.')
+
+  const [{ SITE_URL }, { CREATOR_CALL_URL }, { buildSpaceUnsubscribeUrl }, { enqueueEmail, listUnsubscribeHeaders }, { formatDisplayName }, { bodyToHtml }] =
+    await Promise.all([
+      import('@/lib/site'),
+      import('@/lib/events/creator-call'),
+      import('@/lib/unsubscribe-tokens'),
+      import('@/lib/email'),
+      import('@/lib/comms/from-address'),
+      import('@/lib/comms/email-template'),
+    ])
+  const values = dripTestMergeValues(CREATOR_CALL_URL, SITE_URL)
+  const fromName = formatDisplayName(normalizeFromName(seq.from_name) ?? space.brandName ?? space.name)
+  const unsubscribeUrl = buildSpaceUnsubscribeUrl({ baseUrl: SITE_URL, spaceId, email: to })
+  const subject = `[Test] ${fillDripMergeFields(String(step.subject ?? ''), values, { inline: true })}`.slice(0, 200)
+  const body = personalEmailBody(fillDripMergeFields(String(step.body ?? ''), values), unsubscribeUrl)
+  try {
+    await enqueueEmail({
+      to,
+      from: fromName ? `${fromName} <${outreach}>` : outreach,
+      subject,
+      html: bodyToHtml(body),
+      text: body,
+      headers: listUnsubscribeHeaders(unsubscribeUrl),
+    })
+  } catch {
+    return fail('Could not send the test. Try again.')
+  }
+  // The real sends hold while this Space's email switch is off, so say so beside a test that went out.
+  const emailOff = !(await isSpaceEmailEnabled(spaceId).catch(() => true))
+  return ok({ to, emailOff })
+}
+
+// ── FOUNDER SEQUENCES: load Daniel's outreach into the Frequency Space (LIVE-2938) ──────────────────
+
+/**
+ * Write the four founder sequences (lib/crm/founder-outreach-copy.ts) into the Frequency Space as PERSONAL
+ * sequences from Daniel, 30 a day, created OFF: nothing sends until an editor reads one and turns it on.
+ * Idempotent by NAME: a sequence already there is left alone (edits Daniel made stay). Steps are plain rows,
+ * so the step editor edits them. Gated on canEditProfile; only the Frequency Space takes it.
+ */
+export async function loadFounderSequences(spaceId: string): Promise<ActionResult<{ added: number }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const space = await getSpaceById(spaceId)
+  if (!space || space.slug !== CREATOR_CALL_SPACE_SLUG) return fail('Founder sequences load into the Frequency Space only.')
+
+  const have = new Set((await listSpaceSequences(spaceId)).map((s) => s.name))
+  const createdBy = await getMyProfileId()
+  let added = 0
+  for (const seed of founderSequenceSeeds()) {
+    if (have.has(seed.name)) continue
+    let sequenceId: string
+    try {
+      const { data, error } = await table('space_drip_sequences')
+        .insert([
+          {
+            space_id: spaceId,
+            name: normalizeName(seed.name),
+            audience: {},
+            enabled: false,
+            created_by: createdBy,
+            mode: 'personal',
+            from_name: FOUNDER_FROM_NAME,
+            daily_cap: FOUNDER_DAILY_CAP,
+          },
+        ])
+        .select(SEQ_COLS)
+        .maybeSingle()
+      if (error || !data) return fail('Could not add the founder sequences. Try again.')
+      sequenceId = String(data.id)
+    } catch {
+      return fail('Could not add the founder sequences. Try again.')
+    }
+    const rows = seed.steps.map((s) => ({
+      sequence_id: sequenceId,
+      space_id: spaceId,
+      step_order: s.stepOrder,
+      delay_hours: normalizeDelayHours(s.delayHours),
+      subject: normalizeSubject(s.subject),
+      body: normalizeBody(s.body),
+      reply_in_thread: s.replyInThread,
+    }))
+    const { error: stepError } = await new Promise<{ error: unknown }>((resolve) => {
+      table('space_drip_steps')
+        .insert(rows)
+        .then(({ error }) => resolve({ error }), (e) => resolve({ error: e }))
+    })
+    if (stepError) {
+      // No half sequence: drop it so a second press loads it whole.
+      await table('space_drip_sequences').delete().eq('id', sequenceId).eq('space_id', spaceId).maybeSingle()
+      return fail('Could not add the founder sequence steps. Try again.')
+    }
+    added++
+  }
+  return ok({ added })
 }
 
 // ── TEMPLATES: one-tap pre-built sequences (ADR-796) ─────────────────────────────────────────────

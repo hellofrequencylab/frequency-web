@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 
 const bad = []
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
-const sql = read('supabase/migrations/20270347400000_crm_deal_vera_draft.sql')
+const sql = read('supabase/migrations/20270348300000_crm_deal_vera_draft.sql')
 if (!/add column if not exists vera_draft jsonb/.test(sql)) bad.push('a deal has nowhere to keep Vera\'s note')
 const drafts = read('lib/crm/deal-drafts.ts')
 if (!/export async function draftWaitingDeals/.test(drafts) || !/\.is\('vera_draft', null\)/.test(drafts)) bad.push('nothing drafts the open deals that have no note')

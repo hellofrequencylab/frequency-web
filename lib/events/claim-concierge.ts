@@ -16,7 +16,7 @@ import { startCreatorConcierge } from '@/lib/concierge/creator-concierge'
 // they found their own event live, signed in, and took it. Until now the claim changed one column
 // and nobody heard about it (4 claims ever, none followed up). Owner ruling 2026-12-01 (claim
 // thread): every claim opens a lead on Frequency's own pipeline and tells the team, and the
-// organizer's next step is a 15-minute call with Daniel.
+// organizer's next step is a free 10-minute walkthrough (owner 2026-12-02, LIVE-2841).
 //
 // Everything here is BEST-EFFORT and runs AFTER the claim has landed. A failed capture, deal or
 // notice never undoes or fails the claim.
@@ -176,7 +176,7 @@ function buildClaimNoticeEmail(p: {
     [
       P(`Hi ${escapeHtml(p.ownerName)},`),
       P(`<strong>${escapeHtml(p.who)}</strong> just claimed <strong>${escapeHtml(p.title)}</strong> on Frequency.`),
-      P(`Reach them within the hour while it is fresh: ${escapeHtml(p.email)}. They were offered a 15-minute call with Daniel.`),
+      P(`Reach them within the hour while it is fresh: ${escapeHtml(p.email)}. They were offered a free 10-minute walkthrough.`),
       emailButton('See their event', p.eventUrl),
     ].join('\n'),
     { text: 'You are receiving this because you are on the Frequency team.', unsubscribe: false },
@@ -185,7 +185,7 @@ function buildClaimNoticeEmail(p: {
     `Hi ${p.ownerName},`,
     '',
     `${p.who} just claimed ${p.title} on Frequency.`,
-    `Reach them within the hour while it is fresh: ${p.email}. They were offered a 15-minute call with Daniel (${CREATOR_CALL_URL}).`,
+    `Reach them within the hour while it is fresh: ${p.email}. They were offered a free 10-minute walkthrough (${CREATOR_CALL_URL}).`,
     '',
     `See their event: ${p.eventUrl}`,
   ].join('\n')

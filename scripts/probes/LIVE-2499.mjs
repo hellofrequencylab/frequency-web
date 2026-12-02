@@ -21,7 +21,7 @@ for (const slug of ['coaches-and-healers', 'studios', 'event-hosts', 'venues', '
 for (const r of rows) if (!existsSync(`public${r.src}`)) bad.push(`${r.slug}: ${r.src} is not in public/`)
 const srcs = rows.map((r) => r.src)
 if (new Set(srcs).size !== srcs.length) bad.push('two door rows share a photo')
-if (!/className="fo-jump"/.test(index)) bad.push('no jump links to each door')
+// LIVE-2806 (owner 2026-12-02, decision card 19:11Z): the jump-link row is cut (fewer link rows); each door keeps its anchor id.
 if (!/id=\{c\.slug\} className="fo-door"/.test(index)) bad.push('door rows have no anchor ids')
 if (!css.includes(`${P}.fo-door:nth-child(even) .fo-door-ph{grid-column:6/span 7}`)) bad.push('even rows do not swap the photo side')
 if (!css.includes(`${P}.fo-door{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))`)) bad.push('door rows are not a twelve-column split')

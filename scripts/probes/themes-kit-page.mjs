@@ -17,7 +17,11 @@ if (!bad.length) {
   for (const id of ['new-world', 'network', 'services', 'designer', 'bold', 'temple', 'cyberwitch', 'wildheart', 'nocturne']) {
     if (!data.includes(`'${id}'`) && !data.includes(`"${id}"`) && !new RegExp(`\\b${id}\\b`).test(data)) bad.push(`no kit ${id}`)
   }
-  if (!readFileSync('lib/seo/frequency-pages.ts', 'utf8').includes('Nine looks')) bad.push('SEO copy still says Seven looks')
+  // LIVE-2807 (owner 2026-12-02, decision card 19:11Z): the lede names the reader instead of a kit count, so the SEO
+  // copy is pinned to that lede, and an old fixed count (Seven or Nine looks) must not come back.
+  const seo = readFileSync('lib/seo/frequency-pages.ts', 'utf8')
+  if (!seo.includes('one look for your website, Spotlight and emails')) bad.push('SEO copy does not carry the /themes lede')
+  if (/(Seven|Nine) looks/.test(seo)) bad.push('SEO copy states a fixed look count again')
 }
 if (bad.length) {
   console.error(bad.join('\n'))

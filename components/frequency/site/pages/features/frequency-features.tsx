@@ -11,6 +11,11 @@
 // glass, and each job is a sticky side heading beside a bento of feature panels (the first one leads,
 // an open one spans the row). Signal lines divide the jobs; dotted connectors join a feature's steps.
 // Layout styles: .pa-tour in site-pages-showcase.css.
+//
+// THE STRIP-DOWN (owner 2026-12-02, LIVE-2805): less copy, more space, creators and hosts first, one paid step at
+// the end. The Spaces half comes first (hero tour map, jump bar and sections), the hero names who it is for and
+// their pain, the plans note row is cut, and the closing band is the one paid step: Founding Year pricing at
+// /pricing, with free as a quiet link. No price is typed here: /pricing reads the catalog.
 
 import '@/app/themes/active/site-pages-a'
 import '@/app/themes/active/site-pages-b'
@@ -19,6 +24,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { FEATURE_FALLBACK, ROUTES } from '@/lib/frequency/site-nav'
 import { SITE } from '../shared/links'
 import { aura, photo, photoBg, photoImg } from '../shared/parts'
@@ -106,7 +112,7 @@ const COVER: Record<Half['id'], { src: string; alt: string }> = {
 function TourMap() {
   return (
     <nav className="tour-map fq-panel" aria-label="Feature tour">
-      {[PEOPLE, SPACES].map((half) => (
+      {[SPACES, PEOPLE].map((half) => (
         <div className={`tm-half half-${half.id === 'people' ? 'p' : 'e'}`} key={half.id}>
           <a className="tm-k" href={`#${half.id}`}>
             <b>{half.label}</b>
@@ -236,9 +242,9 @@ export function FrequencyFeatures() {
               <span>Features</span>
             </nav>
             <h1 className="h-xl">
-              Want to gather? <em className="fq-iri-text">Start with the next date.</em>
+              Five apps for one class? <em className="fq-iri-text">Use one.</em>
             </h1>
-            <p>Find a community gathering or host one yourself. Open a feature to see the steps, from choosing a Circle to welcoming guests.</p>
+            <p>For teachers, healers and hosts in North County. Your page, calendar, check-in, email and payments in one place. Open a feature to see the steps.</p>
           </div>
           <TourMap />
         </div>
@@ -246,17 +252,17 @@ export function FrequencyFeatures() {
 
       <div className="jump">
         <nav aria-label="Jump to">
-          <a href="#people" style={jumpColour('--fq-x-aqua-neon')} data-j="people">
-            For people <i>{featureCount(PEOPLE)}</i>
-          </a>
           <a href="#spaces" style={jumpColour('--fq-x-sun-neon')} data-j="spaces">
             For spaces <i>{featureCount(SPACES)}</i>
+          </a>
+          <a href="#people" style={jumpColour('--fq-x-aqua-neon')} data-j="people">
+            For people <i>{featureCount(PEOPLE)}</i>
           </a>
         </nav>
       </div>
 
-      <HalfSection half={PEOPLE} label="02 For people" />
-      <HalfSection half={SPACES} label="03 For spaces" />
+      <HalfSection half={SPACES} label="02 For spaces" />
+      <HalfSection half={PEOPLE} label="03 For people" />
       {
         // OPEN THE LINKED FEATURE BEFORE THE FIRST PAINT (SCAN-1265). A `#f-…` link (the /the-quest redirect
         // lands on #f-zaps) used to open its panel only after hydration, so on a slow phone the open panel
@@ -281,19 +287,12 @@ export function FrequencyFeatures() {
         />
       }
 
-      <section className="sec">
-        <div className="wrap">
-          <p className="pb-note">
-            Ready to pick a plan? <Link href={ROUTES.pricing}>See plans and pricing</Link>.
-          </p>
-        </div>
-      </section>
-
       <KeepGoing
-        title="Ready when you are."
-        body="Free for people. Free for Spaces until you charge."
-        primary={{ href: SITE.people, label: 'Find your Circle →' }}
-        secondary={{ href: SITE.spaces, label: 'Open your Space' }}
+        kicker="Founding Year"
+        title="Get paid. Keep your people."
+        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        primary={{ href: SITE.pricing, label: 'See Founding Year pricing' }}
+        quiet={{ href: SITE.createSpace, label: 'Or open your Space free' }}
       />
     </div>
   )

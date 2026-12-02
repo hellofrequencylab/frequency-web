@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { Select } from '@/components/ui/select'
 import { type FqIconName } from '@/components/frequency/icon'
 import { isError } from '@/lib/action-result'
+import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 import { isSafeSlug } from '@/lib/theme/validate'
 import { createSpace } from '@/lib/spaces/provision'
 import { SPACE_MANIFEST } from '@/lib/studio/entities/space'
@@ -25,6 +27,7 @@ import { NameStep, handleFromName, type SpaceVisibility } from '@/components/spa
 import { LookStep } from '@/components/spaces/create-flow/look-step'
 import type { MegaNicheId, MegaThemeId } from '@/lib/theme/mega-theme'
 import { SpacePicker, type PickerDone } from './space-picker'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 export interface SpaceModeChoice {
   id: string
@@ -103,6 +106,8 @@ export function CreateSpaceWizard({
   // A plan hint that arrived already chosen starts past the plan step's question, not past the step.
   const [index, setIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // The door a refusal names (a new Space after the beta needs Crew: /upgrade, LIVE-2902).
+  const [errorHref, setErrorHref] = useState<string | null>(null)
   // The picker runs first when it is on; its answers (or the door's niche) ride into createSpace.
   const [picking, setPicking] = useState(pickerEnabled)
   const [picked, setPicked] = useState<PickerDone>({ niche: arrivedNiche, action: null, feel: null, site: null })
@@ -126,6 +131,7 @@ export function CreateSpaceWizard({
   function submit() {
     if (!choice) return
     setError(null)
+    setErrorHref(null)
     start(async () => {
       const result = await createSpace({
         type: choice.type,
@@ -143,7 +149,10 @@ export function CreateSpaceWizard({
         site: picked.site,
       })
       // createSpace redirects on success, so we only reach here on a returned error.
-      if (result && isError(result)) setError(result.error)
+      if (result && isError(result)) {
+        setError(result.error)
+        setErrorHref('href' in result ? result.href : null)
+      }
     })
   }
 
@@ -237,7 +246,7 @@ export function CreateSpaceWizard({
             ['Tool setup', choice ? `${choice.label}: ${choice.hint}` : ''],
             ['Starting tools', (choice && presetLabels[choice.id]) || 'Every tool on'],
             ['Look', WIZARD_THEMES.find((t) => t.id === theme)?.label ?? 'Decide later'],
-            ['Plan', plan === 'free' ? 'Free, upgrade any time' : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`],
+            ['Plan', plan === 'free' ? `${newSpacePlanLine()}, upgrade any time` : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`],
             ['Visibility', visibility === 'network' ? 'Listed in the Spaces directory' : 'Private'],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
@@ -278,12 +287,19 @@ export function CreateSpaceWizard({
       kit={kitLabel ? { label: kitLabel, changeStepId: 'look' } : null}
       busy={pending}
       error={error}
-      recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? 'Free to start' : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
+      footerNote={
+        error && errorHref ? (
+          <Link href={errorHref} className="font-semibold text-text underline underline-offset-2">
+            See {ENTITLEMENT_LABEL.crew}
+          </Link>
+        ) : undefined
+      }
+      recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? newSpacePlanLine() : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
       summary={
         <>
           <p className="k">Your space</p>
           <p className="mt-2 break-words font-display text-card-title font-bold text-text">{name.trim() || 'Not named yet'}</p>
-          <p className="mt-1 text-meta text-muted">{plan === 'free' ? 'Free to start' : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`}</p>
+          <p className="mt-1 text-meta text-muted">{plan === 'free' ? newSpacePlanLine() : `${WIZARD_PLAN_COPY[plan].label}, checkout after setup`}</p>
           <dl className="mt-4 divide-y divide-border text-meta">
             {[
               ['Goals', intents.length ? WIZARD_INTENTS.filter((i) => intents.includes(i.id)).map((i) => i.label).join(', ') : 'Open'],

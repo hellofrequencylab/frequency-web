@@ -247,6 +247,14 @@ function seedStep(o: Partial<StepRow> = {}): void {
 }
 
 describe('runDueSpaceDrips', () => {
+  // LIVE-2936: merge fields are filled at send time in marketing mode too ("there" with no name on file).
+  it('fills merge fields in a marketing step subject', async () => {
+    seedEnrollment()
+    seedStep({ step_order: 1, subject: 'Hi {{first_name}}, about {{event_name}}' })
+    await runDueSpaceDrips()
+    expect(sendCalls).toEqual([{ spaceId: 'space-A', subject: 'Hi there, about' }])
+  })
+
   it('claims a due enrollment, sends its current step, advances to the next step', async () => {
     const enr = seedEnrollment()
     seedStep({ step_order: 1, subject: 'Step 1' })

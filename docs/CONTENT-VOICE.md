@@ -84,6 +84,14 @@ Never say a free Space or a personal account sells. Crew is "contribute what you
 kit and backing the community, never a lower fee. Collective is named in member copy as the plan for
 groups of groups.
 
+🔴 **AMENDED ([ADR-2006](DECISIONS.md), 2026-12-02, owner rulings): three plans.** Write the offer as three
+plans, **Crew, Business, Collective**, from `PLAN_STORY.ladder` (Crew runs your own Space, Business sells,
+Collective connects), with joining free as one line, never a plan or a card. Never present a free Space as
+a plan: a Space opened during the beta stays free, and after it a new Space runs on Crew; read the date
+from `lib/core/launch-dates.ts` in code. Crew is "pay what you want" and runs the owner's own Space with
+donations and tips; it never sells. Non Profit is a switch, Network is for one organization with chapters,
+and the first-year offer is **Founding**, never "Beta pricing". The five-tier sentence above is history.
+
 🔴 **AMENDED again ([ADR-1978](DECISIONS.md), 2026-11-18): yours stay yours.** Say it in these words and
 never invent another rule:
 
@@ -188,8 +196,8 @@ Seeker who happens to run a practice.
 
 | Archetype | Who | Comes for | Tier path |
 |---|---|---|---|
-| Portfolio Teacher | Women 28 to 45 teaching at several studios, part-time | A page, workshop tickets, a student list they keep | Free Space, then Business |
-| Second-Act Practitioner | Career-changers 45 to 62: coaches, bodyworkers, energy workers | Booking, intake, a CRM with notes | Free Space, then Business |
+| Portfolio Teacher | Women 28 to 45 teaching at several studios, part-time | A page, workshop tickets, a student list they keep | Crew, then Business |
+| Second-Act Practitioner | Career-changers 45 to 62: coaches, bodyworkers, energy workers | Booking, intake, a CRM with notes | Crew, then Business |
 | Studio Keeper | Owners of studios with 1 to 10 staff | Schedule, memberships, staff seats, migration help | Business, then Collective |
 | Network Steward | Leaders of many small groups and small nonprofits | One home for many groups, dues, donations | Non Profit or Collective |
 

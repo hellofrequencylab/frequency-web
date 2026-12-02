@@ -702,7 +702,7 @@ function PlanRateLine({ rate, ink }: { rate?: string; ink: boolean }) {
   )
 }
 
-/** The single-figure price lockup: struck list anchor + "Beta price" tag when the
+/** The single-figure price lockup: struck list anchor + "Founding" tag (the one name, LIVE-2754) when the
  *  offering genuinely carries one, the monthly headline, the yearly beside it. */
 function PlanPrice({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
   const long = plan.price.length > 8
@@ -725,7 +725,7 @@ function PlanPrice({ plan, ink }: { plan: ResolvedPlan; ink: boolean }) {
               ink ? 'text-primary' : 'text-primary-strong'
             }`}
           >
-            Beta price
+            Founding
           </span>
         </span>
       )}
@@ -1415,7 +1415,7 @@ export const dawnComponents: Record<string, ComponentConfig> = {
         {
           icon: 'HandHeart',
           title: 'One honest price',
-          body: 'Zero percent on your own bookings, plus card processing. Hosting is free and selling starts at Business. One price, no surprise invoices.',
+          body: 'Zero percent on your own bookings, plus card processing. A Space comes with Crew at a price you pick, and selling starts at Business. No surprise invoices.',
         },
         {
           icon: 'Home',
@@ -1648,58 +1648,60 @@ export const dawnComponents: Record<string, ComponentConfig> = {
       // READ, never typed (ADR-916, ADR-1337, ADR-1350). ADR-1363 wrote the last two sentences of
       // this kicker BY HAND as "PLAN_STORY.paid's argument in the band's own voice", and said plainly
       // that the derivation was refused on the artifact rather than the code. The leaf module
-      // (ADR-1368) removed that cost, so the argument is now READ and only the two-ladder framing
-      // this block exists to set up is still the block's own. It derives `.paid`, not `.rate`,
+      // (ADR-1368) removed that cost, so the argument is now READ and only the joining line
+      // ahead of it is still the block's own. It derives `.paid`, not `.rate`,
       // because `.paid` is the sentence that was being retyped: the band's plan cards already carry
       // the live rate, and ending a plan band on the rate is the framing ADR-1350 decision 2 retired.
       kicker:
-        'Two lines. One for you as a member, one for the Space you run. ' +
+        'Joining is free. ' +
         PLAN_STORY.paid,
+      // The three plans (owner 2026-12-02, LIVE-2754): Crew runs your Space, Business sells and is featured,
+      // Collective partners. Joining free is the kicker's line, not a card. Every price is bound live.
       plans: [
-        {
-          livePriceKey: 'member',
-          name: 'Member',
-          tagline: 'Belong to everything.',
-          price: 'Free',
-          strikePrice: '',
-          yearly: '',
-          billing: 'Free forever. No card.',
-          trial: '',
-          forWho: 'Anyone who wants to find their people, go to things, and join Circles.',
-          rate: '',
-          featured: 'normal',
-          ctaLabel: 'Find your Circle',
-          ctaHref: '/join',
-        },
         {
           livePriceKey: 'crew',
           name: 'Crew',
-          tagline: 'Back the community, host a little more.',
+          tagline: 'Run your own Space, at a price you pick.',
           price: '',
           strikePrice: '',
           yearly: '',
           billing: 'Monthly or yearly.',
           trial: '',
-          forWho: 'Members who want to back Frequency and host more on their own: more Circles, Events and Journeys, and a monthly Boost. Contribute what you want.',
+          forWho: PLAN_STORY.crew,
           rate: '',
           featured: 'normal',
           ctaLabel: 'Join Crew',
           ctaHref: '/upgrade',
         },
         {
-          livePriceKey: 'free',
-          name: 'Space',
-          tagline: 'Host free. The whole thing.',
-          price: 'Free',
+          livePriceKey: 'business',
+          name: 'Business',
+          tagline: 'Selling starts here.',
+          price: '',
           strikePrice: '',
           yearly: '',
-          billing: 'Free forever. No card.',
+          billing: 'Monthly or yearly.',
           trial: '',
-          forWho: 'Anyone opening a Space: every business tool with launch-sized limits, with donations and tips. Selling starts at Business.',
+          forWho: 'Anyone ready to charge: paid tickets, memberships, a shop and booking deposits, with the limits lifted.',
           rate: '',
           featured: 'featured',
-          ctaLabel: 'Start a Space',
-          ctaHref: '/spaces',
+          ctaLabel: 'Choose Business',
+          ctaHref: '/pricing',
+        },
+        {
+          livePriceKey: 'collective',
+          name: 'Collective',
+          tagline: 'Grow together without giving anything up.',
+          price: '',
+          strikePrice: '',
+          yearly: '',
+          billing: 'Monthly or yearly.',
+          trial: '',
+          forWho: PLAN_STORY.collective,
+          rate: '',
+          featured: 'normal',
+          ctaLabel: 'See Collective',
+          ctaHref: '/pricing',
         },
       ],
       strip: [],

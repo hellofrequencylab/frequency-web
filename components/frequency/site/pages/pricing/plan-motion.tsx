@@ -1,5 +1,6 @@
 // THE PRICING MOTION GRAPHICS (design handoff "Pricing page infographics redesign", 2026-10-21): three
-// figures that explain the Space ladder, Collective against Network, and what you pay on sales. Server
+// figures, now the one that explains Collective against Network (the ladder picture went with the plan
+// ladder, LIVE-2950). Server
 // Components, CSS only: motion is keyframes in app/themes/frequency/site-pages-b.css (`.pm-*`), hover and
 // keyboard reveals are :hover / :focus-visible, and every animation stops under prefers-reduced-motion
 // (the tooltips and the numbers stay).
@@ -9,12 +10,7 @@
 // colours are the kit's tokens (see `.pm` in the sheet); there is no hex in this file.
 import Link from 'next/link'
 import { ROUTES } from '@/lib/frequency/site-nav'
-import { formatCents } from '@/lib/pricing/display'
-import { INDEPENDENT_CONTACT_HREF } from '@/lib/pricing/network-contact'
-import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
-import type { Offering } from '@/lib/pricing/pricing-grid'
-import { splitPrice } from './split-price'
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
@@ -31,163 +27,6 @@ function Tip({ id, title, children }: { id: string; title: string; children: Rea
   )
 }
 
-/** A price in the figure's type. Monthly and yearly are both printed; the kit's `data-period-show` rule
- *  (the same switch the plan cards use) shows the one that is on. */
-function Price({ label, yearly, anchor }: { label: string; yearly?: string | null; anchor?: string | null }) {
-  const one = (text: string, show?: 'month' | 'year', withAnchor?: boolean) => {
-    const { lead, amount, per } = splitPrice(text)
-    return (
-      <span className="pm-price" data-period-show={show}>
-        {withAnchor && anchor && (
-          <s className="pm-was">
-            <span className="sr-only">Was </span>
-            {anchor}/mo
-          </s>
-        )}
-        <span className="ig-n">
-          {lead && <small className="pm-lead">{lead}</small>}
-          {amount}
-          {per && <small>{per}</small>}
-        </span>
-      </span>
-    )
-  }
-  return yearly ? (
-    <>
-      {one(label, 'month', true)}
-      {one(yearly, 'year')}
-    </>
-  ) : (
-    one(label, undefined, true)
-  )
-}
-
-/** 01 · The Space plans. Four columns on a dashed horizon, each with a floating motif: a quiet ring (Free),
- *  a gold orb (Business), three orbs with a dot travelling between them (Collective) and a small orbiting
- *  system (Network). Hover or focus a motif for what the plan adds. */
-export function PlanLadderMotion({ spaces, partnerCap }: { spaces: readonly Offering[]; partnerCap: number }) {
-  const by = new Map(spaces.map((o) => [o.id, o]))
-  const free = by.get('free')
-  const business = by.get('business')
-  const collective = by.get('collective')
-  const network = by.get('network')
-  const nonprofit = by.get('nonprofit')
-  if (!free || !business || !collective || !network) return null
-  const baseChapter = `${formatCents(NETWORK_PLAN.baseCents)} + ${formatCents(NETWORK_PLAN.chapterCents)} a chapter, ${NETWORK_PLAN.includedChapters} at the least, from ${formatCents(NETWORK_PLAN.monthlyCents)}`
-  return (
-    <figure className="pm-fig" aria-labelledby="pm-ladder-h">
-      <figcaption className="pm-head">
-        <span className="ig-k">The Space plans</span>
-        <h3 id="pm-ladder-h">From one Space to a whole network</h3>
-      </figcaption>
-      <div className="pm-ladder">
-        <div className="pm-col" style={vars({ '--pm-c': 'var(--fq-x-aqua-neon)' })}>
-          <div className="pm-stage">
-            <div className="pm-float" style={vars({ '--pm-d': '6s' })}>
-              <div className="pm-hit" tabIndex={0} role="group" aria-label={`${free.label}: what it adds`} aria-describedby="pm-t-free">
-                <span className="pm-ring" />
-                <Tip id="pm-t-free" title="Host free. The whole thing.">
-                  {`Comes with Crew, and hosting is free after that. Donations and tips only, with no platform fee on your own people, ${PLAN_STORY.plusProcessing}.`}
-                </Tip>
-              </div>
-            </div>
-          </div>
-          <div className="pm-cap">
-            <span className="ig-k">{free.label}</span>
-            <Price label={free.monthly} />
-            <em>A Space runs.</em>
-          </div>
-        </div>
-
-        <div className="pm-col" style={vars({ '--pm-c': 'var(--fq-x-sun-neon)' })}>
-          <div className="pm-stage">
-            <div className="pm-float" style={vars({ '--pm-d': '7s', '--pm-o': '-2s' })}>
-              <div className="pm-hit" tabIndex={0} role="group" aria-label={`${business.label}: what it adds`} aria-describedby="pm-t-business">
-                <span className="pm-orb pm-orb-lg" />
-                <Tip id="pm-t-business" title="Selling starts here.">
-                  {`Paid tickets, memberships, a shop and booking deposits, with the limits lifted. ${business.trial ?? ''}`}
-                </Tip>
-              </div>
-            </div>
-          </div>
-          <div className="pm-cap">
-            <span className="ig-k">{business.label}</span>
-            <Price label={business.monthly} yearly={business.yearly} anchor={business.listAnchor} />
-            <em>Business sells.</em>
-          </div>
-        </div>
-
-        <div className="pm-col is-rec" style={vars({ '--pm-c': 'var(--pm-pink)' })}>
-          <div className="pm-stage">
-            {collective.featured && <span className="pm-flag">Recommended</span>}
-            <div className="pm-float" style={vars({ '--pm-d': '8s', '--pm-o': '-4s' })}>
-              <div className="pm-hit" tabIndex={0} role="group" aria-label={`${collective.label}: what it adds`} aria-describedby="pm-t-collective">
-                <span className="pm-tri" aria-hidden="true">
-                  <svg viewBox="0 0 128 116">
-                    <path d="M64 26 L24 90 L104 90 Z" />
-                    <circle className="pm-trav" r="2.5" />
-                  </svg>
-                  <span className="pm-orb pm-orb-me" />
-                  <span className="pm-orb pm-orb-a" />
-                  <span className="pm-orb pm-orb-b" />
-                </span>
-                <Tip id="pm-t-collective" title="Grow together without giving anything up.">
-                  {`A hub that links up to ${partnerCap} partner Spaces, a shared calendar and Vera AI included. ${collective.betaNote ?? ''}`}
-                </Tip>
-              </div>
-            </div>
-          </div>
-          <div className="pm-cap">
-            <span className="ig-k">{collective.label}</span>
-            <Price label={collective.monthly} yearly={collective.yearly} anchor={collective.listAnchor} />
-            {collective.listAnchor && <span className="pm-pill">Beta pricing</span>}
-            <em>Collective unites.</em>
-          </div>
-        </div>
-
-        <div className="pm-col" style={vars({ '--pm-c': 'var(--fq-x-magenta-neon)' })}>
-          <div className="pm-stage">
-            <div className="pm-float" style={vars({ '--pm-d': '9s', '--pm-o': '-1s' })}>
-              <div className="pm-hit pm-hit-net" tabIndex={0} role="group" aria-label={`${network.label}: what it adds`} aria-describedby="pm-t-network">
-                <span className="ig-orbit pm-mini" style={vars({ '--fq-s': '152px' })} aria-hidden="true">
-                  <span className="o" style={vars({ '--fq-i': '0px', '--fq-t': '46s' })}>
-                    <i style={vars({ '--fq-a': '10deg', '--fq-d': '12px', '--fq-c': 'var(--fq-x-magenta-neon)' })} />
-                    <i style={vars({ '--fq-a': '150deg', '--fq-d': '9px', '--fq-c': 'var(--fq-x-sun-neon)' })} />
-                    <i style={vars({ '--fq-a': '270deg', '--fq-d': '10px', '--fq-c': 'var(--fq-x-aqua-neon)' })} />
-                  </span>
-                  <span className="o" style={vars({ '--fq-i': '16%', '--fq-t': '30s' })}>
-                    <i style={vars({ '--fq-a': '60deg', '--fq-d': '8px', '--fq-c': 'var(--fq-x-aqua-neon)' })} />
-                    <i style={vars({ '--fq-a': '200deg', '--fq-d': '10px', '--fq-c': 'var(--pm-pink)' })} />
-                  </span>
-                  <span className="core pm-core" />
-                </span>
-                <Tip id="pm-t-network" title="Run every chapter as one organization.">
-                  {`Starts with ${NETWORK_PLAN.includedChapters} chapters at ${formatCents(NETWORK_PLAN.chapterCents)} a month each, up to ${NETWORK_PLAN.maxChapters}.${nonprofit ? ` Verified non profits pay ${formatCents(NETWORK_PLAN.nonprofitBaseCents)} plus ${formatCents(NETWORK_PLAN.nonprofitChapterCents)} a chapter.` : ''}`}
-                </Tip>
-              </div>
-            </div>
-          </div>
-          <div className="pm-cap">
-            <span className="ig-k">{network.label}</span>
-            <Price label={network.monthly} yearly={network.yearly} />
-            <span className="pm-sub">{baseChapter}</span>
-            <em>Network grows.</em>
-          </div>
-        </div>
-      </div>
-      <p className="pm-foot">
-        <span>Hover or tap a plan for what it adds.</span>
-        {nonprofit && <span>{`Non Profit ${nonprofit.monthly}, everything Business does.`}</span>}
-      </p>
-      <p className="pm-foot pm-indep">
-        <span>
-          {`Past ${NETWORK_PLAN.maxChapters} chapters, or want your own brand and domain? Independent Network starts at ${formatCents(NETWORK_PLAN.independentYearFromCents)} a year plus a ${formatCents(NETWORK_PLAN.independentSetupCents)} setup.`}{' '}
-          <a href={INDEPENDENT_CONTACT_HREF}>Talk to us about Independent</a>
-        </span>
-      </p>
-    </figure>
-  )
-}
 
 /** 02 · Collective or Network, as two living pictures. Collective: three separate owners on a dashed
  *  triangle with a dot travelling it and a shared calendar at the centre. Network: one organization with

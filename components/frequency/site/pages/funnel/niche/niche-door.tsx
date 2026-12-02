@@ -3,9 +3,14 @@
 // (lib/marketing/funnel-config.ts, so the page, the metadata and the structured data cannot disagree), every
 // price row reads the catalog through priceForRow, and the photos, feed, planets and tool previews are the
 // design's data (lib/marketing/funnel-design.ts). Every "Open your Space" is funnelStartHref(config), the
-// niche's `/join?seq=<niche>` sequence (ADR-1238). Section order is the design's: Hero, Your Space, How it
-// works, Features, See it working (with the town's week), The loop, Interlude, Cost, Questions, Founder,
-// Two doors.
+// niche's `/join?seq=<niche>` sequence (ADR-1238). Section order: Hero, Your Space, How it works, See it working
+// (with the town's week), Cost, Questions, and the paid step.
+//
+// THE STRIP-DOWN (owner 2026-12-02, LIVE-2806): less copy, more space, creators and hosts first, and one paid step
+// at the end. The design's Features grid, The loop, the Interlude band, the Founder note and the "Stay in the loop"
+// door are cut; the cost section keeps the catalog's rows with no buttons of its own, and the closing door is the
+// one paid step (Founding Year pricing at /pricing) with the free start as a quiet text link. No price is typed in
+// this file: the rows read the catalog (priceForRow) and /pricing reads it too.
 //
 // Server component. The motion lives in five small client islands next to this file (hero card, galaxy,
 // tool tabs, loop ring, guide form) and the pill; the kit's FX layer supplies the [data-px] parallax and the
@@ -21,25 +26,24 @@ import { NICHE_DESIGN, NICHE_PHOTO_DIR, type StepScreen } from '@/lib/marketing/
 import {
   FUNNEL_CTA_LABEL,
   FUNNEL_SECONDARY_LABEL,
-  MISSION_COPY,
   assuranceItems,
+  doorMicrocopy,
   funnelStartHref,
   type FunnelConfig,
 } from '@/lib/marketing/funnel-config'
 import { FOUNDING_PLACE, OPENING_DATE_LABEL } from '@/lib/site'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { PAID_STEP_CTA } from '@/components/frequency/site/pages/feature-builder/paid-step'
 import { ROUTES as SITE } from '@/lib/frequency/site-nav'
 import '@/app/themes/active/site-niche'
 import { NicheGalaxy } from './galaxy'
-import { NicheGuideForm } from './guide-form'
 import { NicheHeroCard } from './hero-panel'
-import { NicheLoopRing } from './loop-ring'
 import { NicheStartPill } from './start-pill'
 import { NicheTools } from './tools'
 
 const TAP = 'Tap a tool to read what you can do with it.'
 const OPENING = `Opening ${OPENING_DATE_LABEL}`
 const PX_STEPS = ['.05', '.16', '.27']
-const PX_FEATURES = ['.04', '.14', '.08', '.18']
 
 /** The little app screen under a how-it-works step. */
 function StepScreenView({ kind }: { kind: StepScreen }) {
@@ -131,6 +135,13 @@ function StepScreenView({ kind }: { kind: StepScreen }) {
   }
 }
 
+/** The closing door's one line on what the paid plan is for. Names the plan, never its price (/pricing reads the catalog). */
+function paidLine(config: FunnelConfig): string {
+  if (config.slug === 'networks') return 'Network gives every chapter its own Space under one home. The pricing page has the Founding Year plans.'
+  if (config.nonprofit) return 'Non Profit is for organizations that take donations and run programs. The pricing page has the Founding price.'
+  return `Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`
+}
+
 /** "Thu 7:00pm" into the date tile's two lines: "Thu" over "7pm". */
 function tile(when: string): [string, string] {
   const m = /^(\S+)\s+(\d{1,2})(?::\d{2})?\s*(am|pm)$/i.exec(when)
@@ -140,9 +151,8 @@ function tile(when: string): [string, string] {
 export function NicheDoor({ config, week }: { config: FunnelConfig; week: readonly SiteEvent[] }) {
   const d = NICHE_DESIGN[config.slug]
   if (!d) return null
-  const { hero, problem, howItWorks, features, pricing, faq, finalCta } = config
+  const { hero, problem, howItWorks, pricing, faq, finalCta } = config
   const start = funnelStartHref(config)
-  const loop = config.loop ?? {}
   const hasWeek = week.length > 0
 
   return (
@@ -212,7 +222,7 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
               <FreeSpotlightButton surface="door" detail={config.slug} />
             </div>
             <p className="nk-micro">
-              <span>{hero.microcopy}</span>
+              <span>{doorMicrocopy(hero.microcopy)}</span>
               <span className="nk-trust">{hero.trustLine}</span>
             </p>
           </div>
@@ -271,32 +281,6 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
         </div>
       </section>
 
-      {/* 04 Features */}
-      <section className="sec" id="kit" data-energy="flow" data-screen-label="04 Features">
-        <div className="wrap">
-          <div className="sh nk-rise">
-            <div className="label">
-              <b>What you get</b>Four things, working together
-            </div>
-            <h2 className="h-l">Built around the people you meet.</h2>
-          </div>
-          <div className="nk-feat">
-            {features.map((f, i) => (
-              <div key={f.title} className="pop" data-px={PX_FEATURES[i]}>
-                <span className="pglow" />
-                <article className={f.soft ? 'pc nk-feature soft' : 'pc nk-feature'}>
-                  <span className="ic">
-                    <FqIcon name={d.featureIcons[i]} />
-                  </span>
-                  <h3>{f.title}</h3>
-                  <p>{f.body}</p>
-                </article>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* 05 See it working */}
       <section className="sec" id="example" data-energy="flow" data-screen-label="05 See it working">
         <div className="fq-aura" style={{ '--fq-aura-opacity': 0.22 } as React.CSSProperties} />
@@ -345,47 +329,6 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
         </div>
       </section>
 
-      {/* 06 How people come back */}
-      <section className="sec nk-loop" data-energy="flow" data-screen-label="06 How people come back">
-        <div className="wrap split" style={{ alignItems: 'center' }}>
-          <div>
-            <div className="sh" style={{ marginBottom: 28 }}>
-              <div className="label">
-                <b>Keep in touch</b>Meet, remember, invite
-              </div>
-              <h2 className="h-l">{loop.header}</h2>
-            </div>
-            <p className="body-l">{loop.intro}</p>
-            <p className="nk-pay">{loop.payoff}</p>
-          </div>
-          <NicheLoopRing />
-        </div>
-      </section>
-
-      {/* 06b Interlude */}
-      <section className="nk-inter" data-screen-label="06b Interlude">
-        <div className="bg" data-px="2.2" aria-hidden="true">
-          <Image
-            className="nk-bgimg"
-            src={`${NICHE_PHOTO_DIR}/${d.interlude}`}
-            alt=""
-            fill
-            sizes="100vw"
-            quality={60}
-          />
-        </div>
-        <div className="shade" />
-        <div className="fq-grain" />
-        <div className="wrap">
-          <span className="label">
-            <b>Frequency</b>
-          </span>
-          <p className="h-xl">
-            Gather like it <em className="fq-iri-text">matters.</em>
-          </p>
-        </div>
-      </section>
-
       {/* 07 What it costs */}
       <section className="sec nk-cost" id="pricing" data-energy="still" data-screen-label="07 What it costs">
         <div className="wrap">
@@ -420,7 +363,7 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
                           </s>
                         )}{' '}
                         {price}
-                        {row.kind !== 'free' && ' a month'}
+                        {' a month'}
                       </span>
                     )}
                   </div>
@@ -435,17 +378,6 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
               <li key={a}>{a}</li>
             ))}
           </ul>
-          <div className="ctas" style={{ marginTop: 28 }}>
-            <Link className="btn fq-iri-btn" href={start}>
-              {FUNNEL_CTA_LABEL}
-            </Link>
-            <Link className="btn btn-ghost fq-iri-rim" href={SITE.pricing}>
-              Every plan
-            </Link>
-          </div>
-          <p className="nk-pnote">
-            Want to see everything it does? <Link href={SITE.features ?? SITE.help}>See every feature</Link>.
-          </p>
         </div>
       </section>
 
@@ -470,61 +402,25 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
         </div>
       </section>
 
-      {/* 09 Founder note */}
-      <section className="sec" data-energy="flow" data-screen-label="09 Founder note">
-        <span className="rings" aria-hidden="true" />
-        <div className="wrap nk-fd">
-          <div className="nk-fph fq-iri-rim">
-            <Image
-              data-px=".26"
-              src={`${NICHE_PHOTO_DIR}/daniel-tyack.jpg`}
-              alt="Daniel Tyack, founder of Frequency"
-              fill
-              sizes="(max-width: 960px) 100vw, 40vw"
-              quality={75}
-            />
-          </div>
-          <div>
-            <div className="sh" style={{ marginBottom: 28 }}>
-              <div className="label">
-                <b>A note from the founder</b>
-              </div>
-            </div>
-            <blockquote>
-              <p>{MISSION_COPY.header}</p>
-              <p className="body-l">{MISSION_COPY.body}</p>
-            </blockquote>
-            <cite>
-              <span>
-                Daniel Tyack<small>Founder, Frequency</small>
-              </span>
-            </cite>
-          </div>
-        </div>
-      </section>
-
-      {/* 10 Two doors */}
-      <section className="sec kg" id="start" data-energy="charge" data-screen-label="10 Two doors">
+      {/* 10 The paid step */}
+      <section className="sec kg" id="start" data-energy="charge" data-screen-label="10 Founding Year">
         <div className="wrap">
           <div className="doors nk-doors">
-            <div className="door go">
+            {/* One door now, so it spans the two-door grid. */}
+            <div className="door go" style={{ gridColumn: '1 / -1' }}>
               <div className="fq-aura" style={{ '--fq-aura-opacity': 0.5 } as React.CSSProperties} />
               <span className="rings" aria-hidden="true" />
-              <span className="k">Start now</span>
+              <span className="k">Founding Year</span>
               <h3>{finalCta.header}</h3>
-              <p id="nk-csub">{finalCta.subhead}</p>
+              <p id="nk-csub">{paidLine(config)}</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <Link className="btn fq-iri-btn" href={start}>
-                  {FUNNEL_CTA_LABEL}
+                <Link className="btn fq-iri-btn" href={SITE.pricing}>
+                  {PAID_STEP_CTA}
                 </Link>
-                <span className="sm">{finalCta.microcopy}</span>
+                <Link className="sm" href={start}>
+                  Or open your Space free
+                </Link>
               </div>
-            </div>
-            <div className="door">
-              <span className="k">Not yet</span>
-              <h3>Stay in the loop.</h3>
-              <p>Launch news for {FOUNDING_PLACE}, and short notes on getting set up.</p>
-              <NicheGuideForm formId={`nk-${config.niche}`} />
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import '@/app/themes/active/pricing-box'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { isError } from '@/lib/action-result'
 import CheckoutPanel from '@/components/billing/checkout-panel'
@@ -21,8 +22,11 @@ import {
   toggleMembership,
 } from '@/app/(main)/upgrade/actions'
 import { INDEPENDENT_CONTACT_HREF } from '@/lib/pricing/network-contact'
+import { yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 import {
+  PRICING_FRONT_KEYS,
   PRICING_TIER_KEYS,
+  pricingTierFromParam,
   tierForSpacePlan,
   type PricingBoxData,
   type PricingPersonalContext,
@@ -32,9 +36,11 @@ import {
 } from '@/lib/pricing/member-pricing'
 
 // THE MEMBER PRICING BOX (design_handoff_member_pricing). One compact plan picker for every member surface:
-// six rungs on one ladder (Member, Crew, Space, Business, Collective, Network), a detail panel for the
-// selected rung, a lightweight comparison grid and an inline checkout under the button. It replaces the old
-// plan ladder and the per-allowance boxes everywhere (/offer, Space billing, /upgrade, the limit prompts).
+// the three plans on one ladder (Crew, Business, Collective; owner 2026-12-02, LIVE-2754), Network one click
+// down, joining free as a line, a detail panel for the selected rung, a lightweight comparison grid and an
+// inline checkout under the button. It replaces the old plan ladder and the per-allowance boxes everywhere
+// (/offer, Space billing, /upgrade, the limit prompts). A link can open it on a plan and a period
+// (`initialPlan`, `initialPeriod`), so a Founding Year button lands on that plan's Yearly.
 //
 // 🔴 IT DRAWS WHAT IT IS GIVEN. Every price, allowance and fee arrives resolved from the catalog
 // (lib/pricing/member-pricing.ts); nothing here is typed or computed beyond choosing a column. The checkout
@@ -68,26 +74,54 @@ const money = (cents: number): string => {
   return Number.isInteger(dollars) ? `$${dollars.toLocaleString('en-US')}` : `$${dollars.toFixed(2)}`
 }
 
+/** The rung the box opens on: the plan a link named, else the next plan up from the current one (never past
+ *  Collective), else Business for a Space and Crew for a person. PURE. */
+function openingTier(current: PricingTierKey | null, focus: 'space' | 'personal', named: PricingTierKey | null): PricingTierKey {
+  if (named) return named
+  if (current === 'network') return 'network'
+  if (current === null) return focus === 'space' ? 'business' : 'crew'
+  const i = PRICING_FRONT_KEYS.indexOf(current)
+  return PRICING_FRONT_KEYS[Math.min(i + 1, PRICING_FRONT_KEYS.length - 1)]!
+}
+
+/** A rung's tint, by its place on the whole ladder. PURE. */
+const tintOf = (key: PricingTierKey): string => PRICING_TIERS_TINT[PRICING_TIER_KEYS.indexOf(key)]!
+
 export function MemberPricingBox({
   data,
   focus,
   personal,
   space,
+  initialPlan,
+  initialPeriod,
 }: {
   data: PricingBoxData
   /** Which axis the "current" mark and the opening selection follow. */
   focus: 'space' | 'personal'
   personal: PricingPersonalContext
   space: PricingSpaceContext | null
+  /** A plan named by the link that opened the page (`?plan=`). Unknown values are ignored. */
+  initialPlan?: string | null
+  /** A period named by the link (`?period=year`). Without one, a named plan that carries a Founding Year opens
+   *  on Yearly, where the Founding price is. */
+  initialPeriod?: string | null
 }) {
   const router = useRouter()
   const tiers = data.tiers
+  const byKey = useMemo(() => new Map(tiers.map((t) => [t.key, t] as const)), [tiers])
+  const tierOf = (key: PricingTierKey): PricingTier => byKey.get(key)!
   const spaceTier: PricingTierKey | null = space ? tierForSpacePlan(space.plan) : null
-  const current: PricingTierKey = focus === 'space' && spaceTier ? spaceTier : personal.tier
-  const currentIndex = Math.max(0, PRICING_TIER_KEYS.indexOf(current))
+  const current: PricingTierKey | null = focus === 'space' ? spaceTier : personal.tier === 'crew' ? 'crew' : null
+  const named = pricingTierFromParam(initialPlan)
 
-  const [selected, setSelected] = useState<PricingTierKey>(PRICING_TIER_KEYS[Math.min(currentIndex + 1, 5)] ?? 'collective')
-  const [period, setPeriod] = useState<Period>('month')
+  const [selected, setSelected] = useState<PricingTierKey>(() => openingTier(current, focus, named))
+  const [period, setPeriod] = useState<Period>(() =>
+    initialPeriod === 'year' || initialPeriod === 'month'
+      ? initialPeriod
+      : named && tiers.find((t) => t.key === named)?.foundingYear
+        ? 'year'
+        : 'month',
+  )
   const [nonprofit, setNonprofit] = useState<boolean>(space?.verified ?? false)
   const [entered, setEntered] = useState(false)
   const [dotsIn, setDotsIn] = useState(false)
@@ -109,9 +143,11 @@ export function MemberPricingBox({
   const wheel = useRef({ lastEvent: 0, lastStep: 0, acc: 0 })
   const requestId = useRef(0)
 
-  const selectedIndex = PRICING_TIER_KEYS.indexOf(selected)
-  const tier = tiers[selectedIndex]!
-  const tint = PRICING_TIERS_TINT[selectedIndex]!
+  // The ladder shows the three plans; Network joins it once it is chosen or is the current plan.
+  const visible: readonly PricingTierKey[] = selected === 'network' || current === 'network' ? PRICING_TIER_KEYS : PRICING_FRONT_KEYS
+  const selectedIndex = visible.indexOf(selected)
+  const tier = tierOf(selected)
+  const tint = tintOf(selected)
   const yearly = period === 'year'
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -184,7 +220,7 @@ export function MemberPricingBox({
       if (open || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return
       const w = wheel.current
       const dir = e.deltaY > 0 ? 1 : -1
-      const next = PRICING_TIER_KEYS[PRICING_TIER_KEYS.indexOf(selected) + dir]
+      const next = visible[visible.indexOf(selected) + dir]
       const now = performance.now()
       const gap = now - w.lastEvent
       w.lastEvent = now
@@ -202,7 +238,7 @@ export function MemberPricingBox({
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [open, selected, choose])
+  }, [open, selected, choose, visible])
 
   // Price count-up, written straight into the text node (never a re-render per frame).
   useLayoutEffect(() => {
@@ -214,8 +250,10 @@ export function MemberPricingBox({
     const from = prev.cents
     const prefix = tier.from ? 'From ' : ''
     node.nodeValue = `${prefix}${whole(from)}`
-    const start = performance.now()
+    // The clock starts on the first frame's own timestamp, so nothing impure runs in the effect body.
+    let start = -1
     const step = (now: number) => {
+      if (start < 0) start = now
       const k = Math.min(1, (now - start) / 520)
       const eased = 1 - Math.pow(1 - k, 3)
       node.nodeValue = k < 1 ? `${prefix}${whole(from + (price - from) * eased)}` : priceText
@@ -230,29 +268,21 @@ export function MemberPricingBox({
   const actionFor = useCallback(
     (t: PricingTier): Action => {
       const idx = PRICING_TIER_KEYS.indexOf(t.key)
-      if (t.key === 'member') {
-        if (personal.tier === 'member') return { kind: 'current', label: 'Your current plan' }
-        // Crew is the only paid personal tier, so going back to Member is leaving Crew: the free beta toggle,
-        // or the billing page once billing is live.
-        return personal.betaOpen
-          ? { kind: 'beta', label: 'Back to Member' }
-          : { kind: 'link', label: 'Manage Crew in Billing', href: '/settings/billing' }
-      }
       if (t.key === 'crew') {
         if (personal.tier === 'crew') return { kind: 'current', label: 'Your current plan' }
         if (personal.betaOpen) return { kind: 'beta', label: 'Join the Crew, free during beta' }
         if (personal.crewSellable) return { kind: 'crew', label: 'Join the Crew' }
         return { kind: 'disabled', label: 'Crew opens soon' }
       }
-      // Space rungs.
-      if (!space) return { kind: 'link', label: t.key === 'space' ? 'Open a Space' : `Open a Space for ${t.name}`, href: '/spaces/new' }
+      // The plans that sell.
+      if (!space) return { kind: 'link', label: `Open a Space for ${t.name}`, href: '/spaces/new' }
       if (spaceTier === t.key) return { kind: 'current', label: 'Your current plan' }
       if (space.inherited) return { kind: 'disabled', label: 'Included through your Network' }
       if (space.managed) return { kind: 'disabled', label: 'Managed by the crew. Reach out to change it' }
       if (!space.canBuy) return { kind: 'disabled', label: 'Only the Space owner can change the plan' }
-      const spaceIdx = spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 2
+      // A free Space sits under every plan that sells, so each one is an upgrade.
+      const spaceIdx = spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 0
       const verb = idx > spaceIdx ? 'Upgrade to' : 'Switch to'
-      if (t.key === 'space') return { kind: 'portal', label: `${verb} ${t.name}` }
       if (nonprofit && t.nonprofitMonthlyCents !== null && !space.verified) {
         return { kind: 'link', label: 'Get verified for Non Profit pricing', href: `/spaces/${space.slug}/settings/billing/verify` }
       }
@@ -359,7 +389,7 @@ export function MemberPricingBox({
   /** Press a rung's button, from the panel or the comparison row. */
   const activate = useCallback(
     (key: PricingTierKey) => {
-      const t = tiers[PRICING_TIER_KEYS.indexOf(key)]!
+      const t = tiers.find((x) => x.key === key)!
       if (key !== selected) {
         // Selecting changes nothing else; the second press acts. Mirrors the prototype's openCo(k).
         choose(key)
@@ -392,14 +422,15 @@ export function MemberPricingBox({
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
-    const next = PRICING_TIER_KEYS[selectedIndex + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0)]
+    const next = visible[selectedIndex + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0)]
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && next) {
       e.preventDefault()
       choose(next)
     }
   }
 
-  const nextTier = tiers[selectedIndex + 1]
+  const nextKey = visible[selectedIndex + 1]
+  const nextTier = nextKey ? tierOf(nextKey) : null
   // The mark carries the viewer's real plan label (Non Profit, Independent), not just the rung it sits on.
   const currentMark = focus === 'space' && space ? (space.plan as Parameters<typeof TierChip>[0]['tier']) : personal.tier
   const swapStyle: CSSProperties = swapping
@@ -408,7 +439,8 @@ export function MemberPricingBox({
 
   // ── the checkout's order summary ─────────────────────────────────────────────────────────────────
   const isCrewCheckout = action.kind === 'crew'
-  const summaryCents = isCrewCheckout ? (crewValid ? (yearly ? crewAmount * 10 : crewAmount) : 0) : price ?? 0
+  // Crew yearly is the same math the server charges (yearlyFromMonthly), never a typed multiple.
+  const summaryCents = isCrewCheckout ? (crewValid ? (yearly ? yearlyFromMonthly(crewAmount) : crewAmount) : 0) : price ?? 0
   // The Founding Year (LIVE-2541) is paid today, so it never shows the trial line.
   const foundingYear = yearly && !nonprofit && !isCrewCheckout && tier.foundingYear ? tier.foundingYear : null
   const trial = !isCrewCheckout && !foundingYear && data.trialDays > 0
@@ -424,7 +456,7 @@ export function MemberPricingBox({
       aria-label="Plans"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{ '--pbx-tint': tint } as CSSProperties}
+      style={{ '--pbx-tint': tint, '--pbx-n': visible.length } as CSSProperties}
     >
       <div className="pbx-head pbx-rise" style={{ '--pbx-dy': '18px' } as CSSProperties}>
         <div className="pbx-head-copy">
@@ -441,15 +473,15 @@ export function MemberPricingBox({
         </div>
         <div className="pbx-period" role="radiogroup" aria-label="Billing period">
           <button type="button" role="radio" aria-checked={!yearly} onClick={() => changePeriod('month')}>Monthly</button>
-          <button type="button" role="radio" aria-checked={yearly} onClick={() => changePeriod('year')}>Yearly · 2 months free</button>
+          <button type="button" role="radio" aria-checked={yearly} onClick={() => changePeriod('year')}>{data.yearlyTag ? `Yearly · ${data.yearlyTag}` : 'Yearly'}</button>
         </div>
       </div>
 
       <div ref={ladderRef} className="pbx-ladder pbx-rise" style={{ '--pbx-dy': '24px', '--pbx-delay': '120ms' } as CSSProperties} role="tablist" aria-label="Plans" tabIndex={0} onKeyDown={onKey}>
         <div className="pbx-rungs">
           <div className="pbx-track" aria-hidden="true" />
-          <div className="pbx-fill" aria-hidden="true" style={{ width: entered ? `${((selectedIndex / 5) * 83.33).toFixed(2)}%` : '0%' }} />
-          {tiers.map((t, i) => (
+          <div className="pbx-fill" aria-hidden="true" style={{ width: entered ? `${((selectedIndex / visible.length) * 100).toFixed(2)}%` : '0%' }} />
+          {visible.map(tierOf).map((t, i) => (
             <button
               key={t.key}
               type="button"
@@ -459,7 +491,7 @@ export function MemberPricingBox({
               aria-controls="pbx-panel"
               tabIndex={-1}
               className={`pbx-rung${i < selectedIndex ? ' is-passed' : ''}`}
-              style={{ '--pbx-tint': PRICING_TIERS_TINT[i], '--pbx-dot-delay': dotsIn ? '0ms' : `${180 + i * 70}ms` } as CSSProperties}
+              style={{ '--pbx-tint': tintOf(t.key), '--pbx-dot-delay': dotsIn ? '0ms' : `${180 + i * 70}ms` } as CSSProperties}
               onClick={() => choose(t.key)}
             >
               <span className="pbx-group">{t.group}</span>
@@ -474,7 +506,7 @@ export function MemberPricingBox({
       <div id="pbx-panel" role="tabpanel" aria-labelledby={`pbx-tab-${selected}`} className="pbx-panel pbx-rise" style={{ '--pbx-dy': '40px', '--pbx-delay': '360ms', ...swapStyle } as CSSProperties}>
         <div className="pbx-orb" aria-hidden="true" />
         <div className="pbx-left">
-          <span className="pbx-step">{selectedIndex + 1} of 6</span>
+          <span className="pbx-step">{selectedIndex + 1} of {visible.length}</span>
           <span className="pbx-tier">
             {tier.name} <em>{tier.verb}</em>
           </span>
@@ -486,12 +518,12 @@ export function MemberPricingBox({
           <p className="pbx-fit">{tier.fit}</p>
           <p className="pbx-note">
             {nonprofit && tier.nonprofitMonthlyCents !== null
-              ? `Verified nonprofit price, no finder’s fee. ${yearly ? 'Ten months of the monthly price.' : 'Or two months free yearly.'}`
+              ? `Verified nonprofit price, no finder’s fee. ${data.yearlyNote}`
               : tier.note[period]}
           </p>
         </div>
         <div className="pbx-right">
-          <span className="pbx-lead">{selectedIndex > 2 ? `Everything in ${tiers[selectedIndex - 1]!.name}, plus` : 'What you get'}</span>
+          <span className="pbx-lead">{selectedIndex > 0 ? `Everything in ${tierOf(visible[selectedIndex - 1]!).name}, plus` : 'What you get'}</span>
           {tier.features.map((f, i) => (
             <span key={f} className="pbx-feature" style={{ '--pbx-feature-tr': swapping ? 'none' : `opacity 360ms ease ${80 + i * 55}ms,transform 460ms cubic-bezier(.18,1.3,.4,1) ${80 + i * 55}ms` } as CSSProperties}>
               {f}
@@ -625,23 +657,24 @@ export function MemberPricingBox({
         <div className="pbx-compare" role="group" aria-label={`Side by side, ${data.allowances} allowances compared`}>
           <div className="pbx-grid">
             <span />
-            {tiers.map((t, i) => (
-              <button key={t.key} type="button" className={`pbx-chead${t.key === selected ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': PRICING_TIERS_TINT[i] } as CSSProperties} onClick={() => choose(t.key)}>
+            {visible.map(tierOf).map((t) => (
+              <button key={t.key} type="button" className={`pbx-chead${t.key === selected ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': tintOf(t.key) } as CSSProperties} onClick={() => choose(t.key)}>
                 {t.name}
               </button>
             ))}
             {data.comparison.map((row) => (
-              <RowCells key={row.label} label={row.label} cells={row.cells} selectedIndex={selectedIndex} />
+              <RowCells key={row.label} label={row.label} cells={visible.map((k) => row.cells[PRICING_TIER_KEYS.indexOf(k)] ?? '–')} keys={visible} selected={selected} />
             ))}
             <span className="pbx-cell is-label" />
-            {tiers.map((t, i) => {
+            {visible.map(tierOf).map((t) => {
               const a = actionFor(t)
               const isCurrent = a.kind === 'current'
-              const label = isCurrent ? 'Current' : t.key === 'member' ? 'Back' : t.key === 'crew' ? (personal.tier === 'crew' ? 'Current' : 'Join') : i > (spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 2) ? 'Upgrade' : 'Switch'
-              const up = !isCurrent && (t.key === 'crew' ? personal.tier === 'member' : t.key !== 'member' && i > (spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 2))
+              const above = PRICING_TIER_KEYS.indexOf(t.key) > (spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 0)
+              const label = isCurrent ? 'Current' : t.key === 'crew' ? 'Join' : above ? 'Upgrade' : 'Switch'
+              const up = !isCurrent && (t.key === 'crew' ? personal.tier === 'member' : above)
               return (
-                <span key={t.key} className={`pbx-cell is-cta${i === selectedIndex ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': PRICING_TIERS_TINT[i] } as CSSProperties}>
-                  <button type="button" className={`pbx-pill${up ? ' is-up' : ''}`} disabled={isCurrent || (a.kind === 'disabled' && t.key === 'member')} onClick={() => activate(t.key)}>
+                <span key={t.key} className={`pbx-cell is-cta${t.key === selected ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': tintOf(t.key) } as CSSProperties}>
+                  <button type="button" className={`pbx-pill${up ? ' is-up' : ''}`} disabled={isCurrent} onClick={() => activate(t.key)}>
                     {label}
                   </button>
                 </span>
@@ -652,10 +685,32 @@ export function MemberPricingBox({
       </div>
 
       <div className="pbx-foot2">
+        {/* Joining free is a line, not a rung (owner 2026-12-02). A Crew member steps back to it from here. */}
+        <span className="pbx-join">
+          {data.joinLine}{' '}
+          {personal.tier === 'crew' ? (
+            personal.betaOpen ? (
+              <button type="button" className="pbx-quiet" onClick={joinBeta} disabled={pending}>
+                Go back to a free membership
+              </button>
+            ) : (
+              <Link href="/settings/billing">Manage Crew in Billing</Link>
+            )
+          ) : null}
+        </span>
         <button type="button" className="pbx-np" role="switch" aria-checked={nonprofit} onClick={() => { setNonprofit((v) => !v); setSession(null) }}>
           <i aria-hidden="true" />
           Verified nonprofit, no finder’s fee
         </button>
+        {/* Network is one click down, never a headline plan. */}
+        {visible.includes('network') ? null : (
+          <span>
+            Running chapters?{' '}
+            <button type="button" className="pbx-quiet" onClick={() => choose('network')}>
+              See {tierOf('network').name}
+            </button>
+          </span>
+        )}
         <span>
           White label? <a href={INDEPENDENT_CONTACT_HREF}>Ask about Independent</a>
         </span>
@@ -664,13 +719,13 @@ export function MemberPricingBox({
   )
 }
 
-/** One comparison row: the label, then a cell per rung, the selected column tinted. */
-function RowCells({ label, cells, selectedIndex }: { label: string; cells: string[]; selectedIndex: number }) {
+/** One comparison row: the label, then a cell per shown rung, the selected column tinted. */
+function RowCells({ label, cells, keys, selected }: { label: string; cells: string[]; keys: readonly PricingTierKey[]; selected: PricingTierKey }) {
   return (
     <>
       <span className="pbx-cell is-label">{label}</span>
       {cells.map((v, i) => (
-        <span key={i} className={`pbx-cell${v === '–' ? ' is-none' : ''}${i === selectedIndex ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': PRICING_TIERS_TINT[i] } as CSSProperties}>
+        <span key={keys[i]} className={`pbx-cell${v === '–' ? ' is-none' : ''}${keys[i] === selected ? ' pbx-col-on' : ''}`} style={{ '--pbx-tint': PRICING_TIERS_TINT[PRICING_TIER_KEYS.indexOf(keys[i]!)] } as CSSProperties}>
           {v}
         </span>
       ))}

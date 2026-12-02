@@ -11,6 +11,7 @@ import { loadCatalogConfig, isValidPwywAmount } from '@/lib/pricing/catalog-conf
 import { formatCents } from '@/lib/pricing/display'
 import { yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 import { rateLimitOk } from '@/lib/rate-limit'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 import { type ActionResult, ok, fail, safeErrorMessage } from '@/lib/action-result'
 
 // Membership is the ENTITLEMENT axis (profiles.membership_tier), orthogonal to the
@@ -59,6 +60,10 @@ export async function toggleMembership(): Promise<ActionResult<{ tier: string }>
     .eq('id', profile.id)
 
   if (error) return fail(safeErrorMessage(error))
+
+  // A tier write like any other (LIVE-2901): the owner's Spaces follow their billed Crew. A no-op while
+  // CREW_SPACE_TOOLS is off, and it never throws.
+  await syncCrewSpaceEntitlements(profile.id)
 
   revalidatePath('/', 'layout')
   return ok({ tier: next })

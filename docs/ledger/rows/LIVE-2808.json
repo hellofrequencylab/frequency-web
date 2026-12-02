@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2808",
+  "title": "Strip down /vs and /vs/<tool>: lede names hosts, one button per hero, Where to start band and room lines cut, Founding Year paid closer",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/frequency-compare.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): the home sample approved (PR #5861); fan the same process out to every other marketing page, creators and hosts first, one paid step per page; pin updates approved on the decision card at 19:11Z"
+  },
+  "detail": "Premise re-tested (ADR-1082) at origin/main 2026-12-02: true. The /vs lede named no reader and leaned on room imagery ('the standing room underneath'), the hero carried three buttons, the detail page repeated them in a 'Where to start' band with a typed 0%, comparisons.ts kept two 'standing room' lines, and both closers were free-first. Built: the hub lede names teachers, healers and hosts in North County and the route description follows it; each hero keeps one button; the Where to start band is cut; the room lines are reworded; both pages close on Founding Year pricing at /pricing with the free Space as a quiet link, the lock-in date read from launch-dates. No price is typed. GA4 (Nov 4 to Dec 1, bots removed): /vs is not among the pages real North County readers engage with; beacon shows /vs 10 and /vs/meetup 5 signed-out sessions over 60 days.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2808.mjs",
+    "checked": "2026-12-02",
+    "evidence": "node scripts/probes/LIVE-2808.mjs fails on origin/main ('/vs does not say who it is for') and passes on claude/strip-vs."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

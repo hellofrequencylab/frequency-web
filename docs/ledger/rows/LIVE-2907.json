@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2907",
+  "title": "Join Crew on the pricing page sends a signed-out visitor to sign-in, not the home page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "proxy.ts",
+    "ref": "Owner 2026-12-02 pricing strip-down, live check of /pricing after LIVE-2903 shipped"
+  },
+  "detail": "FOUND 2026-12-02 (live check of frequencylocal.com/pricing, signed out). The Crew card's Join Crew button links to /upgrade. /upgrade is not in the proxy's protected set, so the (main) layout sent a signed-out visitor to the home page before the page's own redirect to /sign-in ran: fetch('/upgrade') from the live site ended at https://frequencylocal.com/. The cheapest plan on the front of /pricing had no way in for a new visitor.\n\nFIX. /upgrade joins SESSION_ROUTES in proxy.ts (exact match, like /offer), so a signed-out request goes to /sign-in?next=/upgrade. Sign-in offers Create a new account and carries next through the magic link, so the visitor lands on the Crew picker after signing up.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2907-join-crew-signed-out.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -13,13 +13,21 @@ import {
   setSpaceRuleEnabled as setSpaceRuleEnabledImpl,
   deleteSpaceRule as deleteSpaceRuleImpl,
   createSpaceSequence as createSpaceSequenceImpl,
+  updateSpaceSequenceSettings as updateSpaceSequenceSettingsImpl,
   instantiateAutomationTemplate as instantiateAutomationTemplateImpl,
   addSequenceStep as addSequenceStepImpl,
+  updateSequenceStep as updateSequenceStepImpl,
   deleteSequenceStep as deleteSequenceStepImpl,
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
   deleteSpaceSequence as deleteSpaceSequenceImpl,
   startSequenceForAudience as startSequenceForAudienceImpl,
+  dealEnrollQueue as dealEnrollQueueImpl,
+  enrollDealsInSequence as enrollDealsInSequenceImpl,
+  dealLineWithVera as dealLineWithVeraImpl,
+  sendSequenceStepTest as sendSequenceStepTestImpl,
+  loadFounderSequences as loadFounderSequencesImpl,
 } from '@/lib/spaces/automation'
+import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { type ActionResult } from '@/lib/action-result'
 
 // The automation surface lives at /spaces/<slug>/settings/automation. Revalidate it so the rule +
@@ -70,9 +78,22 @@ export async function deleteSpaceRule(
 export async function createSpaceSequence(
   spaceId: string,
   slug: string,
-  input: { name: string; audience?: unknown },
+  input: { name: string; audience?: unknown; mode?: string; fromName?: string | null; dailyCap?: number | null },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await createSpaceSequenceImpl(spaceId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Change how a sequence sends: marketing or personal, From name, daily limit (LIVE-2930). Gated on
+ *  canEditProfile (see the implementation). */
+export async function updateSpaceSequenceSettings(
+  spaceId: string,
+  slug: string,
+  id: string,
+  input: { mode: string; fromName?: string | null; dailyCap?: number | null },
+): Promise<ActionResult> {
+  const res = await updateSpaceSequenceSettingsImpl(spaceId, id, input)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }
@@ -95,9 +116,39 @@ export async function addSequenceStep(
   spaceId: string,
   slug: string,
   sequenceId: string,
-  input: { subject: string; body: string; delayHours: number },
+  input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await addSequenceStepImpl(spaceId, sequenceId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Edit a step's subject, body, wait and reply-in-thread (LIVE-2936). Gated on canEditProfile (see the
+ *  implementation). */
+export async function updateSequenceStep(
+  spaceId: string,
+  slug: string,
+  stepId: string,
+  input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
+): Promise<ActionResult> {
+  const res = await updateSequenceStepImpl(spaceId, stepId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Send one personal step to the editor's own email, as a test (LIVE-2938). Gated on canEditProfile (see the
+ *  implementation). Changes nothing, so nothing to revalidate. */
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
+  return sendSequenceStepTestImpl(spaceId, stepId)
+}
+
+/** Load Daniel's founder sequences into the Frequency Space, paused (LIVE-2938). Gated on
+ *  canEditProfile (see the implementation). */
+export async function loadFounderSequences(spaceId: string, slug: string): Promise<ActionResult<{ added: number }>> {
+  const res = await loadFounderSequencesImpl(spaceId)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }
@@ -147,4 +198,32 @@ export async function startSequenceForAudience(
   const res = await startSequenceForAudienceImpl(spaceId, sequenceId)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
+}
+
+// ── Enroll from Deals (LIVE-2937) ───────────────────────────────────────────────────────────────
+
+/** The founder outreach review queue for a sequence. Reads only. Gated like Start (see the implementation). */
+export async function loadDealEnrollQueue(
+  spaceId: string,
+  sequenceId: string,
+  source: string | null,
+): Promise<ActionResult<DealQueue>> {
+  return dealEnrollQueueImpl(spaceId, sequenceId, source)
+}
+
+/** Enroll the approved Deals into a personal sequence. Nothing sends here. Gated like Start. */
+export async function enrollDealsInSequence(
+  spaceId: string,
+  slug: string,
+  sequenceId: string,
+  approvals: DealEnrollApproval[],
+): Promise<ActionResult<{ enrolled: number; leftOut: number }>> {
+  const res = await enrollDealsInSequenceImpl(spaceId, sequenceId, approvals)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Vera's one line for a Deal, for the person to edit. Gated like Start. */
+export async function writeDealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
+  return dealLineWithVeraImpl(spaceId, dealId)
 }

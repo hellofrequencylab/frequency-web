@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2951",
+  "title": "Shorten /pricing below the ladder: Network with its picture, add-ons one click down, six questions",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-02, pricing evolution concept (pricing-ladder-concept.html), \"This is a vibe. Build it\""
+  },
+  "detail": "Owner 2026-12-02: \"Overall, I want it simplified and more coherent.\" The approved concept cut the page from nine sections to a ladder and a short tail.\n\nBEFORE (after LIVE-2950). Below the ladder the page still had the feature grid, a Network section, two add-on and fee sections, eight questions, and a separate Collective or Network section whose ladder picture walked the plans a third time.\n\nFIX. The Collective or Network section is cut: its one-line answer (different owners is a Collective, one owner with chapters is a Network) and its owners picture move into the Network section, and the ladder picture that repeated the ladder is removed. The add-ons, what comes with a plan and the fee on each kind of sale become one section with the detail behind a click (#addons and #sales still land there). The page and its FAQPage schema show six questions: how pricing works, what Crew gets you, selling fees, the Founding Year, downgrading, leaving with your people. The other questions stay in the full set for the help center.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2951-pricing-tail.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

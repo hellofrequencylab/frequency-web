@@ -13,6 +13,7 @@ import { kitAccentFill } from '@/lib/create-space/preview-site'
 import { nicheModeChoice } from '@/lib/create-space/niche-choices'
 import { resolveOnboardingNicheSeed } from '@/lib/create-space/niche-choices.server'
 import { createSpace, type CreateSpaceInput } from '@/lib/spaces/provision'
+import type { SpaceCreateRefusal } from '@/lib/pricing/space-limits'
 import { getSpaceById, getSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { recordLaunchEvent } from './events'
 import type { LaunchSnapshot } from './state'
@@ -26,9 +27,11 @@ const HANDLE_TRIES = 4
  *  createSpace ends by redirecting the owner to the Space's setup, which throws; that throw is the signal that it
  *  succeeded, so it is caught here and the Space read back by its handle and checked to be this person's. Any other
  *  throw is not ours to swallow. A returned value is createSpace's own failure line. */
-export async function makeSpace(profileId: string, input: CreateSpaceInput): Promise<{ spaceId: string } | { error: string }> {
+export async function makeSpace(profileId: string, input: CreateSpaceInput): Promise<{ spaceId: string } | { error: string } | SpaceCreateRefusal> {
   try {
     const res = await createSpace(input)
+    // A refusal that names a door (a new Space after the beta needs Crew, LIVE-2902) keeps it, so /launch can link it.
+    if (res && 'href' in res) return { error: res.error, href: res.href }
     return { error: res && 'error' in res ? res.error : 'We could not make your Space. Try again.' }
   } catch (err) {
     if (!isRedirectError(err)) throw err
@@ -41,7 +44,7 @@ export async function makeSpace(profileId: string, input: CreateSpaceInput): Pro
  *  name, or the one a visitor claimed on /create-a-space (`carry`); a taken one is retried with a suffix. The Theme Kit
  *  and the accent they picked dress the new Space (the accent becomes its brand colour, which the Space page, this
  *  Spotlight and the website all wear). Returns the Space's handle, or the line to show. */
-export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string }> {
+export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
   let space = launch.spaceId ? await getSpaceById(launch.spaceId) : null
 
   if (!space) {
@@ -55,6 +58,7 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
       const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), ...plan })
       if ('error' in made) {
         last = made.error
+        if ('href' in made) return made
         if (!/already taken/i.test(made.error)) return { error: made.error }
         continue
       }

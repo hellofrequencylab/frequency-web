@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2841",
+  "title": "The creator call is a free 10-minute walkthrough, and the December beta is the Creator Beta",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/creator-call.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Plan creator outreach and signup funnel'): 'For book a call don't make it about working with Daniel. Make it Book a Walkthrough or whatever best practice marketing would be'; the December beta is named the Creator Beta. The production service 480bf0fe is already renamed 'Frequency walkthrough', 10 minutes."
+  },
+  "detail": "Premise re-tested (ADR-1082) at afb044bb9: true. CREATOR_CALL_LABEL read 'Book a 15-minute call with Daniel'; the claimed-event panels, /pricing, the day 1 operator email, the claim notice to the team and Vera's concierge notes all offered 15 minutes with Daniel, and the home host button said 'Join the Hosts Beta'.\n\nBuilt: CREATOR_CALL_LABEL is 'Book a free 10-minute walkthrough' and /pricing reads it for both its links. The claimed-event panels say 'Book a free 10-minute walkthrough and we will help you set up the rest.' The day 1 operator email offers a free 10-minute walkthrough ('Book a walkthrough'). Vera's concierge notes offer a free 10-minute walkthrough with the Frequency team, the booked note says 'Your walkthrough is booked for', and the price/refund handoff says someone from our team will answer, usually within a day. The FlowWeb reply to-do says 'offer the walkthrough' (dedupe reads the 'Reply to ' prefix, unchanged). The Business of Community pages and course email keep a call (it sells a course) but say 10 minutes. The Vera deal email prompt asks for 'a short call or a coffee'. The December phase is named the Creator Beta in BETA_PHASES, the home button and the beta_hosts tag label; the id 'hosts', the tag key beta_hosts and the function names are unchanged. Pins updated: operator-emails.test.ts test title and comment, launch-dates.test.ts describe title; probe comments only in EMAIL-096, LIVE-2742, EMAIL-098, beta-phases, live-2646, live-2651, live-2690, live-2733 (no check changed).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2841.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on afb044bb9 (label, six files offering the call with Daniel, home button and phase name). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

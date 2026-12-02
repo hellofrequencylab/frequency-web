@@ -4,26 +4,28 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ABOUT — the DAWN 2 rebuild, expressed in blocks (owner directive: the template
-// IS the page). Mirrors the coded rebuild in app/(marketing)/about/page.tsx
-// (commit 6395fe4, itself built to design_handoff/dawn/ui_kits/marketing/
-// about.html): the photographic hero with the glass fact dock, the rule-amber
-// story beats on the reading measure, one PhotoBeat, the ink principles band,
-// the arc-top figure row, the numbered asks, and the dark close. Same structure,
-// same copy — the template render and the coded fallback are visually equivalent.
-// 2026-11-04 (LIVE-2166, owner: "make each a different layout"): the story beats are now photo-led
-// FounderChapters and the principles a PrincipleOrbit (components/page-editor/blocks/site-story.tsx);
-// same words, same H2s and H3s.
+// IS the page). 2026-11-04 (LIVE-2166, owner: "make each a different layout"): the
+// story beats are photo-led FounderChapters and the principles a PrincipleOrbit
+// (components/page-editor/blocks/site-story.tsx).
+//
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2822): less copy, more space, one paid
+// membership step at the end. The real readers are a few hundred North County
+// locals checking who is behind Frequency, so the page is the story in three
+// short chapters, the four rules, the Lab's dated plan and the questions. Cut:
+// the third chapter (the circle), the arc photo trio (it retold the story) and the
+// "what we hand you" timeline. The hero's zero-percent fact and the principle that typed
+// fee terms are gone: no price, fee or percentage is typed here.
 //
 // CONTRACT:
 //  • One `const L` layout literal, reused on every block so the rhythm stays even.
 //  • Compose ONLY from registered blocks (lib/page-editor/config.tsx). Canon terms
 //    verbatim (Circle, Journey, Frequency Lab). No em dashes. Sentence-case
 //    headings. Contractions always. Honest at day zero: the only numbers are the
-//    real story's (2020, a thousand at sunrise, 0% on your own bookings).
+//    real story's (2020, a thousand at sunrise) and the Lab's planning year.
 //  • Movement-register language stays RATIONED (CONTENT-VOICE §6d): the one
 //    rationed line rides the PhotoBeat.
-//  • CTA SYSTEM: the hero carries the Seeker entry (/start); the closing ink
-//    CallToAction carries the shared beta CTA. Never stack two buttons.
+//  • CTA SYSTEM: the hero carries the member entry and a quiet host door; the
+//    closing ink CallToAction carries the one paid step, Join Crew to /pricing.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const L = { spaceTop: 'default', spaceBottom: 'default', visibility: 'all' } as const
@@ -41,19 +43,19 @@ export const data: Data = {
         title: 'The third place is gone. We hand people the tools to bring it back.',
         titleAccent: '',
         subtitle:
-          "It started on a beach in 2020: no guru, no brand, just a thousand strangers who needed each other. We learned what it takes to make that last. Now we put it in the hands of the people who start the next one.",
+          'It started on a cliff above Moonlight Beach in Encinitas: a thousand strangers breathing together at sunrise. Now we give that to the people who host the next one.',
         image: '/images/site/moonlight-1.jpg',
         focal: 'center',
         minHeight: 'auto',
         facts: [
           { value: '2020', label: 'A cliff at dawn' },
           { value: '1,000', label: 'Strangers at sunrise' },
-          { value: '0%', label: 'On your own bookings, plus card processing' },
+          { value: '2028', label: 'The first Lab, planned' },
         ],
         ctaPrimaryLabel: BETA_CTA_LABEL,
         ctaPrimaryHref: BETA_CTA_HREF,
-        ctaSecondaryLabel: '',
-        ctaSecondaryHref: '',
+        ctaSecondaryLabel: 'I host a class or circle',
+        ctaSecondaryHref: '/spaces',
         note: '',
         tone: 'surface',
         width: 'default',
@@ -62,10 +64,8 @@ export const data: Data = {
       },
     },
 
-    // ── The story, told as photo-led chapters on a dotted spine (owner 2026-11-04, "make each a
-    // different layout"): the founder's portrait opens it, then the cliff, the circle and the fade, each
-    // beat beside its own photograph. Same four beats, same words, same H2s (FounderChapters,
-    // components/page-editor/blocks/site-story.tsx). ──────────────────────────
+    // ── The story, told as photo-led chapters on a dotted spine: the founder's portrait opens it, then
+    // the cliff and the fade, each beat beside its own photograph (FounderChapters). ──────────────────
     {
       type: 'FounderChapters',
       props: {
@@ -79,7 +79,7 @@ export const data: Data = {
             alt: 'Daniel Tyack, founder of Frequency',
             caption: 'Daniel Tyack, founder',
             title: 'A hunger nobody could name.',
-            body: "We didn't set out to start a company. We set out to find each other, and discovered that the places built to hold people had quietly disappeared.\n\nThe corner café, the town square, the gathering ground: the third spaces that aren't home and aren't work, where you're known by name and missed when you don't show up. We traded them for feeds and followers, ended up surrounded yet unseen, and felt the loss long before we could explain it. No company is going to hand the third place back. People rebuild it, one Circle at a time, and it began the only honest way it could: with a handful of people on a cliff at dawn.",
+            body: "The corner café, the town square: the places where you're known by name and missed when you don't show up. We traded them for feeds, and felt the loss long before we could explain it.",
           },
           {
             label: '02',
@@ -87,23 +87,15 @@ export const data: Data = {
             alt: 'A wide circle of people with their arms around each other on a clifftop above the ocean',
             caption: '',
             title: 'It started on a cliff at dawn.',
-            body: `In a season when everyone felt cut off, a few people in ${FOUNDING_PLACE} started meeting on the bluffs above Moonlight Beach. Just breath, cold air, and each other: no membership, no marketing, no one in charge.\n\nWord got out the way real things do: one person bringing another. Within eighteen months, close to a thousand people were showing up to breathe together at sunrise, drawn by nothing but a hunger for something real that none of them could quite name.`,
+            body: `In 2020 a few people in ${FOUNDING_PLACE} started meeting on the bluffs above Moonlight Beach. Just breath, cold air and each other. Within eighteen months, close to a thousand were showing up at sunrise.`,
           },
           {
             label: '03',
-            image: '/images/site/song-circle.jpg',
-            alt: 'People sitting in a circle on a seaside deck, two of them playing guitars',
-            caption: '',
-            title: 'No stage. No followers. Just a circle.',
-            body: "There was no guru on a stage and no audience in rows. People sat in a circle on the grass, passed instruments around, moved and breathed and actually talked. The point was never to watch someone perform belonging. It was to practice it together.\n\nThat shape mattered more than we understood at the time. A leader you follow can leave, burn out, or let you down. A circle holds itself. The thing we'd stumbled into wasn't a following at all. It was a community that could carry its own weight.",
-          },
-          {
-            label: '04',
             image: '/images/site/sunset.jpg',
             alt: 'The sun setting over the ocean beside a sandstone bluff and a lifeguard tower',
             caption: '',
             title: 'And then it fell apart.',
-            body: "A thousand people, and nowhere to put them. No home, no infrastructure, no way to hold what had been built. It ran entirely on a few people's energy, and energy runs out. When it faded, it faded fast.\n\nBut it left something behind: a painfully clear picture of exactly what to build so that next time, it could last. Not more hype. Not a bigger personality. A format anyone can run, a model that doesn't depend on anyone's stamina, a way to stay open to everyone, and a real home to grow into.",
+            body: "A thousand people and nowhere to put them. It ran on a few people's energy, and energy runs out. It left a clear picture of what to build so the next one lasts.",
           },
         ],
         layout: L,
@@ -120,14 +112,13 @@ export const data: Data = {
         eyebrow: 'Why we exist',
         line: 'Somewhere to belong, near you.',
         lineAccent: 'near you',
-        note: "We think the answer to the loneliest era in history is a folding chair with your name on it. We're not building a following. We're building infrastructure.",
+        note: "Not a following. Infrastructure for the people who keep a group going.",
         focal: 'center',
         layout: L,
       },
     },
 
-    // ── What we believe: the four principles held around one orb, the design system's orbit
-    // (PrincipleOrbit). Same H2, same four H3s and lines. ─────────────────────────
+    // ── What we believe: the four principles held around one orb (PrincipleOrbit). ─────────────────
     {
       type: 'PrincipleOrbit',
       props: {
@@ -140,104 +131,24 @@ export const data: Data = {
           {
             icon: 'compass',
             title: 'Guru-free',
-            body: "No charismatic founder to follow, no one to put on a pedestal. The community is the point, not any single voice at the front of the room. A real person started this, and it's built to not need him.",
+            body: 'No one on a pedestal. The community is the point, not any one voice.',
           },
           {
             icon: 'crew',
             title: 'Leaderful, not leader-dependent',
-            body: "Everyone holds a piece of it. Leaders rise from the people who keep showing up. Designed to outlast any one person, so it can't collapse the moment a few people get tired.",
+            body: 'Leaders rise from the people who keep showing up, so it never rests on one person.',
           },
           {
             icon: 'wallet',
             title: 'One honest price',
-            body: "Hosting is free, and selling starts at Business. Zero percent on your own people, always, plus card processing. We earn one capped finder’s fee only on a customer the network introduces, once. One price, no surprise invoices, and your data leaves with you any month you want.",
+            body: `${PLAN_STORY.lines} Every plan is on the pricing page, and your data leaves with you any month.`,
           },
           {
             icon: 'home',
             title: 'A third place',
-            body: "Not home, not work: a real place to exhale, reset, and be missed when you don't show up. Built to be returned to, not scrolled past.",
+            body: 'Not home, not work: somewhere to exhale and be missed when you skip it.',
           },
         ],
-        layout: L,
-      },
-    },
-
-    // ── The arc — cream rises back out of the ink on the shoulder. ─────────────
-    {
-      type: 'PhotoTrio',
-      props: {
-        id: 'ab-arc',
-        eyebrow: 'The arc',
-        title: 'From a beach to your city.',
-        titleAccent: '',
-        kicker: 'One circle at a time, the way it always spread.',
-        intro: '',
-        items: [
-          {
-            image: '/images/site/moonlight-2.jpg',
-            alt: 'A gathering on the bluffs at Moonlight Beach at sunrise',
-            title: '2020 · A cliff at Moonlight Beach',
-            caption:
-              'A handful of people start meeting at dawn to breathe and reconnect. No brand, no plan, just a standing time and a place to be.',
-          },
-          {
-            image: '/images/site/971634cd-1d52-4b3a-a0ab-5713d395d58a.jpg',
-            alt: 'People in a quiet moment of breathwork together outdoors at golden hour',
-            title: '2021 · A thousand people, no home',
-            caption:
-              "Word of mouth carries it to nearly a thousand. It proves the hunger is real, and proves that without a home, even the most beautiful thing can't hold.",
-          },
-          {
-            image: '/images/site/lab-storefront.jpg',
-            alt: 'The storefront of the first Frequency Lab taking shape',
-            title: `Today · Founding in ${FOUNDING_PLACE}`,
-            caption:
-              'The blueprint becomes real: the tools handed to anyone who wants to start a Circle, a physical home taking root, and a model that keeps the doors open to everyone. The first Circles are forming.',
-          },
-        ],
-        footnote:
-          'Next, it spreads the only way it ever has: person to person, circle to circle, city by city, following the people who start them.',
-        shape: 'arc',
-        texture: 'dots',
-        tone: 'surface',
-        layout: L,
-      },
-    },
-
-    // ── What we hand you — the rebuild, said as three plain things. ────────────
-    {
-      type: 'BuildTimeline',
-      props: {
-        id: 'ab-asks',
-        eyebrow: 'Why the rebuild is deliberate',
-        title: "We're handing it back to ordinary people.",
-        titleAccent: '',
-        kicker: 'Not recreating a moment. Building the foundations the first one never had.',
-        intro: '',
-        items: [
-          {
-            label: '01',
-            title: 'The first-night script',
-            body: "You don't have to build a community from scratch. You set out the chairs for one Circle, and we hand you the rest.",
-            highlight: 'normal',
-          },
-          {
-            label: '02',
-            title: 'A structure past week three',
-            body: "The simple structure that keeps a group alive past week three, and a model that doesn't depend on anyone's stamina.",
-            highlight: 'normal',
-          },
-          {
-            label: '03',
-            title: 'A season and a bench',
-            body: 'A few weeks of gatherings to walk through together, and a bench of people who have done it before.',
-            highlight: 'normal',
-          },
-        ],
-        footnote: '',
-        texture: 'none',
-        flow: 'soft',
-        tone: 'canvas',
         layout: L,
       },
     },
@@ -249,28 +160,28 @@ export const data: Data = {
       type: 'BuildTimeline',
       props: {
         id: 'ab-lab',
-        eyebrow: 'The Lab · community first, building second',
+        eyebrow: 'The Lab',
         title: 'Where this actually is.',
         titleAccent: '',
-        kicker: 'A third space the community is planning: not home, not work, a real room to move, warm up and switch off in person.',
-        intro: "We want to understand the people and groups who would use a place before planning the building. There's nothing to sell yet, so there are no membership rates here.",
+        kicker: 'A third space the community is planning, in person.',
+        intro: "There's nothing to sell yet, so there are no membership rates here.",
         items: [
           {
             label: 'Now',
-            title: 'Circles, in borrowed rooms.',
-            body: "Circles meet in parks, living rooms and rented studios. Check a Circle's own plans for its location and schedule.",
+            title: 'Circles, in borrowed spaces.',
+            body: 'Circles meet in parks, living rooms and rented studios across North County.',
             highlight: 'normal',
           },
           {
             label: '2027',
             title: 'Site and permits.',
-            body: `The plan includes finding a site in ${FOUNDING_PLACE}, reviewing zoning, and planning the facilities.`,
+            body: `Finding a site in ${FOUNDING_PLACE} and planning the facilities.`,
             highlight: 'normal',
           },
           {
             label: '2028',
             title: 'The first Lab is planned.',
-            body: 'The first building is planned for 2028. Future locations would depend on what we learn and what each town needs.',
+            body: 'More would depend on what we learn and what each town needs.',
             highlight: 'normal',
           },
         ],
@@ -282,10 +193,9 @@ export const data: Data = {
       },
     },
 
-    // ── The explainer, as questions (SCAN-1017). These five answers came over from the retired
-    // /what-is-frequency page, which told this page's story a second time at three times the length;
-    // the Accordion block emits the FAQPage node, so the answer engines that quoted that page quote
-    // this one. Money lines read PLAN_STORY, never a retyped figure.
+    // ── The explainer, as questions (SCAN-1017). These answers came over from the retired
+    // /what-is-frequency page; the Accordion block emits the FAQPage node, so the answer engines that
+    // quoted that page quote this one. Money lines read PLAN_STORY, never a retyped figure.
     {
       type: 'Accordion',
       props: {
@@ -296,37 +206,37 @@ export const data: Data = {
         items: [
           {
             q: 'What is Frequency?',
-            a: `${CATEGORY_LINE} Frequency is small local Circles that meet on a rhythm, nearby Events, and the tools the people who host them need to grow together. It is built to rebuild the third place: the spaces that are not home and not work where you are known by name.`,
+            a: `${CATEGORY_LINE} Frequency is small local Circles that meet on a rhythm, nearby Events, and the tools the people who host them need. It is built to rebuild the third place: somewhere that is not home and not work where you are known by name.`,
           },
           {
             q: 'How does Frequency work?',
-            a: 'In three steps. Pick something you like doing, join a Circle near you (a small group that meets on a set rhythm), and show up in person. The same handful of faces keep landing in the same room, which is how strangers become regulars and regulars become friends. The app handles who is meeting, where and when, then gets out of the way.',
+            a: 'Pick something you like doing, join a Circle near you (a small group that meets on a set rhythm), and show up in person. The same faces keep turning up, which is how strangers become regulars.',
           },
           {
             q: 'Is Frequency a social media app?',
-            a: 'No. There is no feed to perform belonging for and no follower count to chase. The whole point is to get the same few people into the same real room on a regular rhythm. Success looks like you closing the app and walking into a room, not opening it again.',
+            a: 'No. There is no feed and no follower count. The point is to get the same few people together in person on a regular rhythm.',
           },
           {
             q: 'How does Frequency make money?',
-            a: `${PLAN_STORY.lines} ${PLAN_STORY.selling} We earn a share only of the business the network sends a Space, never of the people a Space brings itself, and the full ladder is on the pricing page.`,
+            a: `${PLAN_STORY.lines} ${PLAN_STORY.selling} The full ladder is on the pricing page.`,
           },
           {
             q: 'Where is Frequency available?',
-            a: `Frequency is taking root in ${FOUNDING_PLACE} first, where the first Circles are forming, and the first Lab is planned for 2028. It spreads the way real community always has: person to person, one Circle and one city at a time.`,
+            a: `Frequency is starting in ${FOUNDING_PLACE}: Encinitas, Carlsbad, Oceanside, Vista, Escondido and San Diego. It spreads person to person, one Circle and one town at a time.`,
           },
           // The Lab's short answers, from the retired /vision page (and /the-lab before it). One FAQ
           // block per page, so they join this one rather than emit a second FAQPage node.
           {
             q: 'What is The Lab?',
-            a: `The Lab is a third space the Frequency community is planning: not home, not work, a real room to move, warm up in the sauna, cool down in the plunge, and switch off in person. The first one is planned for 2028 in ${FOUNDING_PLACE}. It is not open yet.`,
+            a: `The Lab is a third space the Frequency community is planning: movement, a sauna, a cold plunge and space to switch off in person. The first one is planned for 2028 in ${FOUNDING_PLACE}. It is not open yet.`,
           },
           {
             q: 'When will The Lab open?',
-            a: 'The first Lab is planned for 2028, with site and permit work planned for 2027. Those are planning dates. Nothing at The Lab is bookable yet, and you can browse Circles and Events near you in the meantime.',
+            a: 'The first Lab is planned for 2028, with site and permit work planned for 2027. Those are planning dates. Nothing at The Lab is bookable yet.',
           },
           {
             q: 'What will be inside The Lab?',
-            a: 'The plan includes movement studios, a cedar thermal circuit, a cold plunge pool, a no-alcohol connection bar, and a flexible events floor. Details may change as the site is planned.',
+            a: 'The plan includes movement studios, a cedar thermal circuit, a cold plunge pool, a no-alcohol connection bar and a flexible events floor. Details may change as the site is planned.',
           },
         ],
         emphasis: { scale: 'default', accent: 'none' },
@@ -337,17 +247,18 @@ export const data: Data = {
       },
     },
 
-    // ── Close — the dark beat, the one button on the page. ─────────────────────
+    // ── Close: the one paid step (owner 2026-12-02). Crew, to /pricing, which reads the catalog. The
+    // free path is the hero's member entry above. ─────────────────────────────────────────────────
     {
       type: 'CallToAction',
       props: {
         id: 'ab-cta',
-        eyebrow: '',
-        heading: 'Be one of the first.',
+        eyebrow: 'Crew',
+        heading: 'Back the place you gather.',
         headingAccent: '',
-        body: "This time it gets a home, and it gets you. Pick your way in, and we'll point you at the first move.",
-        ctaPrimaryLabel: BETA_CTA_LABEL,
-        ctaPrimaryHref: BETA_CTA_HREF,
+        body: 'Crew is pay what you want. It keeps Frequency independent and gives you the tools to start a Circle of your own.',
+        ctaPrimaryLabel: 'Join Crew',
+        ctaPrimaryHref: '/pricing',
         ctaSecondaryLabel: '',
         ctaSecondaryHref: '',
         emphasis: { scale: 'default', accent: 'none' },

@@ -1,16 +1,18 @@
-// THE MEMBER PRICING BOX, its data. One pure builder that turns the plan catalog into the six rungs the
-// member-area pricing box draws (Member, Crew, Space, Business, Collective, Network): the fit line, five
-// features, the price per interval, the Non Profit price and the comparison grid.
+// THE MEMBER PRICING BOX, its data. One pure builder that turns the plan catalog into the rungs the
+// member-area pricing box draws: the three plans first (Crew, Business, Collective), then Network, which the
+// box keeps one click down (owner 2026-12-02, LIVE-2754). Joining free is a line, not a rung. Per rung: the
+// fit line, five features, the price per interval, the Non Profit price and the comparison grid.
 //
 // 🔴 EVERY FIGURE IS READ, NEVER TYPED (ADR-916, lib/pricing/plan-story.ts). Prices come from the catalog the
 // checkout bills from (spacePlanPriceCents, NETWORK_PLAN, the PWYW config), allowances from
-// PLACEHOLDER_METER_LIMITS, fees from the resolved take-rate vector. A price or limit change moves this box with
-// no copy edit. Plan NAMES and verbs are the canon (docs/NAMING.md).
+// PLACEHOLDER_METER_LIMITS, fees from the resolved take-rate vector, the yearly note from ANNUAL_MONTHS_FREE. A
+// price or limit change moves this box with no copy edit. Plan NAMES and verbs are the canon (docs/NAMING.md).
 //
 // PURE and framework-free: the server loader (member-pricing-load.ts) resolves the IO and hands the inputs in;
 // the client box (components/pricing/member-pricing-box.tsx) only draws what it is given. Copy follows
 // docs/CONTENT-VOICE.md: plain, no em dashes, and no "0%" or "no fee" without "plus card processing".
 
+import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { foundingYearCents, foundingYearNote, foundingYearOpen } from '@/lib/billing/founding-year'
 import { NETWORK_PLAN, SPACE_PLAN_LABEL } from './plans'
 import { SPACE_PLAN_PRICE_CENTS, spacePlanPriceCents } from './feature-tiers'
@@ -19,17 +21,27 @@ import { FEATURE_METERS } from './feature-meters'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL, networkFoundingOpen } from './beta'
 import { COLLECTIVE_PARTNER_CAP } from './pricing-grid'
 import { PLAN_STORY } from './plan-story'
-import { CREW_PERKS } from '@/lib/crew/perks'
-import { yearlyFromMonthly, type NetworkTakeRate } from '@/lib/billing/pricing-keys'
+import { yearlyNote, yearlyTag } from './display'
+import { ANNUAL_MONTHS_FREE, yearlyFromMonthly, type NetworkTakeRate } from '@/lib/billing/pricing-keys'
 import { formatPriceCents } from '@/lib/commerce/types'
 
-export const PRICING_TIER_KEYS = ['member', 'crew', 'space', 'business', 'collective', 'network'] as const
+/** Every rung the box can show, in ladder order. Network is last and sits one click down. */
+export const PRICING_TIER_KEYS = ['crew', 'business', 'collective', 'network'] as const
 export type PricingTierKey = (typeof PRICING_TIER_KEYS)[number]
+/** The three plans the box opens on (owner 2026-12-02): Crew, Business, Collective. */
+export const PRICING_FRONT_KEYS: readonly PricingTierKey[] = ['crew', 'business', 'collective']
+
+/** A plan name from a URL (`?plan=`) as a rung, or null. The Non Profit plans ride their rung. PURE. */
+export function pricingTierFromParam(raw: string | null | undefined): PricingTierKey | null {
+  if (raw === 'nonprofit') return 'business'
+  if (raw === 'nonprofit_collective') return 'collective'
+  return (PRICING_TIER_KEYS as readonly string[]).includes(raw ?? '') ? (raw as PricingTierKey) : null
+}
 
 /** One rung of the box, every price already resolved to cents on the server. */
 export interface PricingTier {
   key: PricingTierKey
-  /** The ladder group label: "You" for the personal rungs, "Space" for the rest. */
+  /** The ladder group label: "You" for Crew, "Space" for the plans that sell. */
   group: 'You' | 'Space'
   name: string
   verb: string
@@ -40,14 +52,14 @@ export interface PricingTier {
   pwyw: boolean
   /** The monthly price charged today, or null when the rung has none (Crew). 0 is free. */
   monthlyCents: number | null
-  /** The yearly price (ten months of the monthly), or null. */
+  /** The yearly price (yearlyFromMonthly of the monthly), or null. */
   yearlyCents: number | null
   /** The verified Non Profit monthly and yearly price, or null when there is none to quote. */
   nonprofitMonthlyCents: number | null
   nonprofitYearlyCents: number | null
   /** The price reads as "From": Network starts at its first three chapters. */
   from: boolean
-  /** The list anchor when the charged price is a Founding or Beta price under it. */
+  /** The list anchor when the charged price is a Founding price under it. */
   listMonthlyCents: number | null
   listYearlyCents: number | null
   /** A one-sentence note under the price, per interval. */
@@ -73,6 +85,12 @@ export interface PricingBoxData {
   crew: PricingCrew
   /** Trial days on a Space plan checkout (the operator setting, default 14). 0 means none. */
   trialDays: number
+  /** "Yearly is two months free.", read from the constant the yearly charge uses. */
+  yearlyNote: string
+  /** The short tag beside the Yearly switch ("2 months free"), from the same constant. */
+  yearlyTag: string
+  /** Joining is a line under the plans, never a rung. */
+  joinLine: string
 }
 
 interface PricingBoxInput {
@@ -107,50 +125,28 @@ function copy(input: PricingBoxInput) {
   const crewCircles = limit('circle_host', 'crew')
   const crewEvents = limit('event_create', 'crew')
   const crewJourneys = limit('journey_publish', 'crew')
-  const memberCircles = limit('circle_host', 'free')
-  const memberEvents = limit('event_create', 'free')
   const partnerCap = COLLECTIVE_PARTNER_CAP
   const bizSeats = limit('space_team', 'business')
   const bizQr = limit('space_qr', 'business')
   const colQr = limit('space_qr', 'collective')
+  // Crew's own Space runs at today's free Space meter sizes (owner 2026-12-02), read from the free rung.
   const freeContacts = limit('space_crm', 'free')
   const freeEmail = limit('space_email', 'free')
   // ONE finder's fee on every selling plan (ADR-1978): the rate and its cap, read from the vector.
   const finder = findersFee(input.takeRate.paid, input.takeRate.capCents)
 
   return {
-    member: {
-      verb: 'joins',
-      fit: 'Where everyone starts. Find your people and show up.',
-      features: [
-        'Join Circles and go to Events',
-        `Host ${n(memberCircles)} Circle and ${n(memberEvents)} upcoming Events`,
-        'Plans from your people in one feed',
-        'Streaks, Zaps and Gems for showing up',
-        'Free, always',
-      ],
-    },
     crew: {
-      verb: 'hosts',
-      fit: 'For when you want to give back and gather a few more people.',
-      // Five lines. A perk is listed only once something is behind it (lib/crew/perks.ts `live`).
+      verb: 'runs',
+      // Owner 2026-12-02 (LIVE-2754): Crew runs your own Space with every leadership tool, plus donations and
+      // tips. No selling.
+      fit: 'Your own Space with every leadership tool, at a price you pick. Donations and tips, no selling.',
       features: [
+        'Every leadership tool: CRM, email, automations, website, team roles and Programs',
+        `Up to ${n(freeContacts)} contacts and ${n(freeEmail)} emails a month, with bookings`,
+        `Donations and tips, no platform fee, ${PLAN_STORY.plusProcessing}`,
         `Room to host more: ${n(crewCircles)} Circles, ${n(crewEvents)} upcoming Events and ${n(crewJourneys)} Journeys`,
         'Vera without the daily cap',
-        'A monthly Boost for a Circle or Space you love',
-        ...CREW_PERKS.filter((p) => p.live).map((p) => p.label),
-        'A Space comes with Crew',
-      ].slice(0, 5),
-    },
-    space: {
-      verb: 'runs',
-      fit: 'A home for your community, studio or practice. Free, and yours to keep.',
-      features: [
-        'Your page, Circles, Events, Practices and Journeys',
-        `Up to ${n(freeContacts)} contacts and ${n(freeEmail)} emails a month`,
-        'Bookings and one active automation',
-        `Donations and tips, 0% on your own people, ${PLAN_STORY.plusProcessing}`,
-        'Limits sized for a launch. A full meter never removes what you built',
       ],
     },
     business: {
@@ -189,26 +185,27 @@ function copy(input: PricingBoxInput) {
   } as const
 }
 
-/** The comparison rows. A cell is a short word, a check or a dash. */
+/** The comparison rows, one cell per rung in PRICING_TIER_KEYS order (Crew, Business, Collective, Network).
+ *  A cell is a short word, a check or a dash. */
 function comparison(input: PricingBoxInput): PricingBoxData['comparison'] {
-  const memberCircles = limit('circle_host', 'free')
   // One fee, three columns: each selling plan reads its own rung, and they agree (ADR-1978).
   const cap = input.takeRate.capCents
   const colRate = findersFee(input.takeRate.collective, cap)
   const bizRate = findersFee(input.takeRate.paid, cap)
   const netRate = findersFee(input.takeRate.network, cap)
   const rows: [string, string[]][] = [
-    ['Host Circles and Events', [`${n(memberCircles)} Circle`, 'More', YES, YES, YES, YES]],
-    ['Your page and website', [NONE, NONE, 'Page', 'Full site', 'Full site', 'Full site']],
-    ['Contacts, email, bookings', [NONE, NONE, 'Launch', 'Higher', 'Higher', 'Higher']],
-    ['Tips, no platform fee, plus card processing', [NONE, YES, YES, YES, YES, YES]],
-    ['Donations', [NONE, NONE, YES, YES, YES, YES]],
-    ['Tickets, memberships, shop', [NONE, NONE, NONE, YES, YES, YES]],
-    ['Vera AI', [NONE, NONE, NONE, 'Add-on', YES, YES]],
-    ['Custom domain', [NONE, NONE, NONE, 'Add-on', YES, YES]],
-    ['Partner Spaces', [NONE, NONE, NONE, NONE, YES, NONE]],
-    ['Chapters', [NONE, NONE, NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],
-    ['Finder’s fee, once per customer we introduce', [NONE, NONE, NONE, bizRate, colRate, netRate]],
+    ['Host Circles and Events', ['More', YES, YES, YES]],
+    ['Your page and website', ['Site', 'Full site', 'Full site', 'Full site']],
+    ['Contacts, email, bookings', ['Launch', 'Higher', 'Higher', 'Higher']],
+    ['CRM, automations, team roles, Programs', [YES, YES, YES, YES]],
+    ['Tips, no platform fee, plus card processing', [YES, YES, YES, YES]],
+    ['Donations', [YES, YES, YES, YES]],
+    ['Tickets, memberships, shop', [NONE, YES, YES, YES]],
+    ['Vera AI', [NONE, 'Add-on', YES, YES]],
+    ['Custom domain', [NONE, 'Add-on', YES, YES]],
+    ['Partner Spaces', [NONE, NONE, YES, NONE]],
+    ['Chapters', [NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],
+    ['Finder’s fee, once per customer we introduce', [NONE, bizRate, colRate, netRate]],
   ]
   return rows.map(([label, cells]) => ({ label, cells }))
 }
@@ -255,13 +252,16 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
     }
   }
 
-  const yearNote = 'Ten months of the monthly price.'
-  const monthNote = 'Or two months free yearly.'
+  // Both notes read the constant the yearly charge uses (yearlyFromMonthly), never a typed month count.
+  const annual = yearlyNote()
+  const monthNote = annual
+  const yearNote = `Billed once a year. ${annual}`
   const paidNote = { month: monthNote, year: yearNote }
 
+  // "Founding" is the one name for the offer (owner 2026-12-02); "Beta pricing" is retired.
   const founding =
     colList > colNow
-      ? `Beta pricing, ${dollars(colList)} a month at list. Offer ends ${COLLECTIVE_FOUNDING_ENDS_LABEL}, and the price is yours for as long as you keep the plan. `
+      ? `Founding price, ${dollars(colList)} a month at list. Offer ends ${COLLECTIVE_FOUNDING_ENDS_LABEL}, and the price is yours for as long as you keep the plan. `
       : ''
 
   // Open while it can be bought and a Founder seat is left (LIVE-2542). An unknown count keeps it open,
@@ -269,26 +269,18 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
   const fyOpen = foundingYearOpen(now) && (input.founderSeatsLeft == null || input.founderSeatsLeft > 0)
 
   const netFounding = networkFoundingOpen(now)
-    ? ` First-year Founding offer: ${NETWORK_PLAN.foundingYearMonths} months instead of ten, through ${COLLECTIVE_FOUNDING_ENDS_LABEL}.`
+    ? ` First-year Founding offer: ${NETWORK_PLAN.foundingYearMonths} months instead of ${12 - ANNUAL_MONTHS_FREE}, through ${COLLECTIVE_FOUNDING_ENDS_LABEL}.`
     : ''
 
   const tiers: PricingTier[] = [
-    tier('member', 'You', 'Member', c.member, {
-      monthlyCents: 0,
-      note: { month: 'Free, always.', year: 'Free, always.' },
-    }),
     tier('crew', 'You', 'Crew', c.crew, {
       pwyw: true,
       monthlyCents: null,
       yearlyCents: null,
       note: {
-        month: 'Contribute what you want. Every amount buys the same Crew.',
-        year: 'Contribute what you want. Yearly is ten months of your monthly amount.',
+        month: 'Pick what you pay. Every amount gets the same Crew.',
+        year: `Pick what you pay. ${annual}`,
       },
-    }),
-    tier('space', 'Space', 'Space', c.space, {
-      monthlyCents: 0,
-      note: { month: 'Free to keep.', year: 'Free to keep.' },
     }),
     tier('business', 'Space', SPACE_PLAN_LABEL.business, c.business, {
       monthlyCents: bizNow,
@@ -300,7 +292,8 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
         ? {
             yearlyCents: foundingYearCents('business'),
             listYearlyCents: yearlyFromMonthly(bizNow),
-            note: { month: monthNote, year: foundingYearNote('business') },
+            // The monthly Founding Business (LIVE-2952): free through January 31, then $49 a month, locked.
+            note: { month: foundingMonthNote(), year: foundingYearNote('business') },
             foundingYear: { cents: foundingYearCents('business') },
           }
         : {}),
@@ -329,7 +322,16 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
   const allowances =
     Object.values(FEATURE_METERS).filter((m) => m.axis === 'plan').length +
     Object.values(FEATURE_METERS).filter((m) => m.axis === 'tier').length
-  return { tiers, comparison: comparison(input), allowances, crew: input.crew, trialDays: input.trialDays }
+  return {
+    tiers,
+    comparison: comparison(input),
+    allowances,
+    crew: input.crew,
+    trialDays: input.trialDays,
+    yearlyNote: annual,
+    yearlyTag: yearlyTag(),
+    joinLine: 'Joining Frequency is free, always.',
+  }
 }
 
 /** The Space the box buys for. Null on the box means the viewer owns no Space yet. */
@@ -362,8 +364,8 @@ export interface PricingPersonalContext {
 }
 
 /** Which rung a Space plan label sits on in the box. Independent rides Business, the Non Profit plans ride their
- *  rung, and anything unknown is the free Space. PURE. */
-export function tierForSpacePlan(plan: string | null | undefined): PricingTierKey {
+ *  rung, and a free Space (or anything unknown) sits on none of the paid rungs: null. PURE. */
+export function tierForSpacePlan(plan: string | null | undefined): PricingTierKey | null {
   switch (plan) {
     case 'business':
     case 'nonprofit':
@@ -375,6 +377,6 @@ export function tierForSpacePlan(plan: string | null | undefined): PricingTierKe
     case 'network':
       return 'network'
     default:
-      return 'space'
+      return null
   }
 }

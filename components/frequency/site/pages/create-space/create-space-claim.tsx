@@ -145,7 +145,7 @@ export function SaveCard({ draft, handle, siteName, kitLabel, coverSrc, trapped,
           </form>
           <button type="button" className="cs-email-go" onClick={sendLink} disabled={pending}>Email my link to {email || 'my email'}</button>
           <BotCheck key={botRound} onToken={setBotToken} />
-          <p className="cs-fine cs-fine-c">No password, no card. Saving makes your free account and host profile. You agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link>.</p>
+          <p className="cs-fine cs-fine-c">No password. Saving makes your free account and host profile. You agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link>.</p>
         </>
       )}
     </div>

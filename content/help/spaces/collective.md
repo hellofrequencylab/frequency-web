@@ -5,7 +5,7 @@ category: spaces
 order: 19
 group: Money and plans
 published: 2026-10-06
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [billing, collective]
 keywords: [partners, partner spaces, shared calendar, cross listing, member spaces, co-host split, group of spaces]
@@ -16,7 +16,7 @@ Collective is for separate groups that work together. If you run a community and
 
 If one organization runs many chapters, that is [Network](/help/spaces/network) instead.
 
-It sits above Business on the Space ladder: members join, Crew hosts, a Space runs, Business adds tools, Collective connects, and Network unites.
+Collective is the top of the three plans: Crew, Business, Collective.
 
 ## See what Collective includes
 

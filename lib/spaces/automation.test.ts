@@ -205,11 +205,32 @@ import {
   deleteSpaceRule,
   createSpaceSequence,
   addSequenceStep,
+  updateSequenceStep,
   deleteSequenceStep,
   setSpaceSequenceEnabled,
   deleteSpaceSequence,
   startSequenceForAudience,
+  validateSequenceSettings,
 } from './automation'
+
+// LIVE-2930: how a sequence sends.
+describe('validateSequenceSettings (LIVE-2930)', () => {
+  it('a marketing sequence carries no person or cap', () => {
+    expect(validateSequenceSettings({})).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })
+    expect(validateSequenceSettings({ mode: 'marketing', fromName: 'X', dailyCap: 5 })).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })
+  })
+
+  it('a personal sequence cleans its From name and takes a cap from 1 to 30', () => {
+    expect(validateSequenceSettings({ mode: 'personal', fromName: ' Daniel Tyack ', dailyCap: 12 })).toEqual({ mode: 'personal', fromName: 'Daniel Tyack', dailyCap: 12 })
+    expect(validateSequenceSettings({ mode: 'personal', fromName: '', dailyCap: null })).toEqual({ mode: 'personal', fromName: null, dailyCap: null })
+    expect(validateSequenceSettings({ mode: 'personal', dailyCap: 31 })).toEqual({ error: 'Set a daily limit from 1 to 30.' })
+    expect(validateSequenceSettings({ mode: 'personal', dailyCap: 0 })).toEqual({ error: 'Set a daily limit from 1 to 30.' })
+  })
+
+  it('refuses an unknown mode', () => {
+    expect(validateSequenceSettings({ mode: 'blast' })).toEqual({ error: 'Pick how this sequence sends.' })
+  })
+})
 
 beforeEach(() => {
   rec.calls = []
@@ -286,6 +307,25 @@ describe('automation permission gating', () => {
     const res = await addSequenceStep('space-A', 'seq1', { subject: 's', body: 'b', delayHours: 24 })
     expect('error' in res).toBe(true)
     expect(rec.calls.some((c) => c.verb === 'insert')).toBe(false)
+  })
+
+  // LIVE-2936: editing a step takes the same gate and validation as adding one, and binds space_id.
+  it('updateSequenceStep is gated, validates, and binds the step id AND space_id', async () => {
+    canEdit = false
+    expect('error' in (await updateSequenceStep('space-A', 'step1', { subject: 's', body: 'b', delayHours: 24 }))).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(false)
+
+    canEdit = true
+    expect(await updateSequenceStep('space-A', 'step1', { subject: '  ', body: 'b', delayHours: 24 })).toEqual({
+      error: 'Give the step a subject.',
+    })
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(false)
+
+    const res = await updateSequenceStep('space-A', 'step1', { subject: 'Hi {{first_name}}', body: 'b', delayHours: 48 })
+    expect('error' in res).toBe(false)
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'eq' && c.col === 'id' && c.val === 'step1')).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'eq' && c.col === 'space_id' && c.val === 'space-A')).toBe(true)
   })
 })
 

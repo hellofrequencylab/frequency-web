@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2821",
+  "title": "Spaces page stripped down for teachers and hosts: their pain first, three steps, and one Founding Year step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/spaces/frequency-spaces.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3c8b0150: true. /spaces ran four photo chapters each with a two-link row, the ranked map, five type cards, an eight-row Features sheet, four questions (one typing finder's-fee terms), four builder guides and a free-only Keep going band; the Grow chapter typed '0% on your regulars'. Nothing on it offered the Founding Year.\n\nAudience: the buyers are solo and small-team North County teachers and hosts (yoga, breathwork, sound, dance, circles, coaches and healers; 44 of 46 Spaces are business Spaces). GA4 (Nov 4 to Dec 1): about 300 real users, almost all North County, mostly phones.\n\nBuilt: the H1 stays; the lede leads with the host's pain (schedule, payments and people in three places) and names the North County calendar. Three chapters with one line each; the type cards name the practices and keep their /for doors (SCAN-1017). Cut: Grow, every link row, the Features sheet, the guides and the free-only band. The cost answer names no fee and still names Network (LIVE-991). The closer is the one paid step: See Founding Year pricing to /pricing, with 'Or open your Space free' as a quiet link. No price is typed. SEO lede follows the visible lede.\n\nPin changed with the owner's approval (decision card 19:11Z): scripts/probes/marketing-showcase-layouts.mjs drops the cut show-sheet marker.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/spaces-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3c8b0150 (no Founding Year closer, link rows and KeepGoing present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

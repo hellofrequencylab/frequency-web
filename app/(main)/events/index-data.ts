@@ -6,6 +6,7 @@
 // is unchanged (mirrors lib/circles/index-data.ts).
 
 import { formatDateShort } from '@/lib/format-date'
+import { cardPhotoPath } from '@/lib/events/card-photo'
 import type { HostSpaceEmbed } from '@/lib/events/platform-credit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -679,7 +680,10 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   const coverFocus: Record<string, string> = {}
   for (const e of events) {
     if (e.cover_image_path) {
-      const { data } = admin.storage.from('event-media').getPublicUrl(e.cover_image_path)
+      // The CARD-SIZE copy (PERF-047, lib/events/card-photo.ts): a card never needs the full upload, and
+      // the first card's photo is this page's largest paint. CardPhotoFallback swaps in the original
+      // for a photo uploaded since the last card run.
+      const { data } = admin.storage.from('event-media').getPublicUrl(cardPhotoPath(e.cover_image_path))
       if (data?.publicUrl) coverUrls[e.id] = data.publicUrl
     } else if (e.poster_path) {
       const signed = posterUrlByPath.get(e.poster_path)

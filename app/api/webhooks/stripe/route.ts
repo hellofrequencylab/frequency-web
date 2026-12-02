@@ -66,6 +66,7 @@ import { reconcileBundleSubscription } from '@/lib/billing/bundle-seats'
 import { grantBetaFounding } from '@/lib/billing/beta-founding'
 import { foundingPaymentSignal } from '@/lib/billing/founding-payment'
 import { recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
+import { activateFoundingMonthFromInvoice, recordFoundingMonthFromSession, releaseFoundingMonthOnCancel } from '@/lib/billing/founding-month-record'
 import { dealWonOnPayment } from '@/lib/crm/deal-won'
 import { lapseFoundingStatus } from '@/lib/founding/status'
 import { revokeFoundingOnRefund, revokeFoundingOnChargeback } from '@/lib/billing/founding-revoke'
@@ -99,6 +100,7 @@ import { partnerSplitFromInvoice, partnerSplitFromSession, partnerSplitAfterChar
 import { recordDomainPurchaseFromSession, abandonDomainPurchaseFromSession } from '@/lib/sites/domain-purchase'
 import { track } from '@/lib/analytics/track'
 import { purchaseConversionFromSession, trialStartFromSession } from '@/lib/analytics/purchase'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -206,6 +208,10 @@ export async function POST(req: Request) {
     // A stale event returns { applied:false } WITHOUT an error (correct state preserved) and
     // is acked normally; only a real DB error throws.
     if (error) throw new Error(`setTier(${profileId}) failed: ${error.message}`)
+    // Crew Space tools follow the owner's billed Crew (LIVE-2901): granted on active / past_due,
+    // cleared on cancel. It re-reads the profile, so a stale event changes nothing. A no-op while
+    // CREW_SPACE_TOOLS is off, and it never throws, so the tier write above always acks.
+    await syncCrewSpaceEntitlements(profileId)
   }
 
   // The payout-channel recorders, in the order they have always run. ONE list, consumed by both
@@ -230,6 +236,8 @@ export async function POST(req: Request) {
     await recordDomainPurchaseFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
     await recordFoundingYearFromSession(s)
+    // LIVE-2952: a monthly Founding Business holds a Founder seat from its completed checkout.
+    await recordFoundingMonthFromSession(s)
     // LIVE-2667: a Business of Community payment (its Payment Link carries partner_split=1) splits 50/50
     // between the partners through Dec 31. It no-ops on every other session.
     await partnerSplitFromSession(s)
@@ -367,7 +375,11 @@ export async function POST(req: Request) {
         // ahead of the member path for the same reason as a Space sub — the payer is buying seats,
         // not a personal membership. Seating is one atomic RPC and throws on failure, so a partial
         // seat is impossible and Stripe redelivers.
-        if ((await reconcileBundleSubscription(sub, event.created)).handled) break
+        if ((await reconcileBundleSubscription(sub, event.created)).handled) {
+          // The bundle owner pays for Crew (LIVE-2901): their Spaces follow it. No-op with the switch off.
+          await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
+          break
+        }
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           // Resolve the paid tier from the VALIDATED subscription metadata first (stamped at
@@ -429,6 +441,9 @@ export async function POST(req: Request) {
 
       case 'customer.subscription.deleted': {
         const sub = event.data.object as Stripe.Subscription
+        // LIVE-2952: a monthly Founding Business that ends before its first $49 gives the seat back (owner
+        // card 2026-12-02). A no-op for every other subscription, and it never throws.
+        await releaseFoundingMonthOnCancel(sub)
         // Pricing P2: a deleted Space subscription reverts the plan to free / cancels the membership.
         // The event keeps the deletion in the same ordering stream as the updates — and its lifecycle
         // rank (deleted > updated > created) means a same-second sibling can never revert it.
@@ -436,7 +451,11 @@ export async function POST(req: Request) {
         // A deleted bundle subscription EMPTIES the bundle: every seat is restored to what it held
         // before the bundle seated it (never below), and the household link is cleared. `terminal`
         // because THIS EVENT is the cancellation; it must not depend on reading a status back.
-        if ((await reconcileBundleSubscription(sub, event.created, { terminal: true })).handled) break
+        if ((await reconcileBundleSubscription(sub, event.created, { terminal: true })).handled) {
+          // The bundle ended: the owner's Spaces drop the Crew tools unless they pay on their own (LIVE-2901).
+          await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
+          break
+        }
         const profileId = sub.metadata?.profile_id
         if (profileId) {
           await setTier(profileId, 'free', null, 'canceled', event.created)
@@ -452,6 +471,9 @@ export async function POST(req: Request) {
         // FH-047S: a sponsor's paid invoice that names a Trail settlement. Dark until
         // HUNTS_COMMERCE_ENABLED, a no-op for every other invoice, and it never throws.
         await huntsAfterInvoicePaid(event.data.object as Stripe.Invoice)
+        // LIVE-2952: the first paid month of a monthly Founding Business makes the Founder real (badge, fee
+        // perk, the seat kept for good). A no-op for every other invoice, and it never throws.
+        await activateFoundingMonthFromInvoice(event.data.object as Stripe.Invoice)
         // ADR-1978: a Space membership's finder's fee is charged on its first payment only. Last, and
         // it may throw, so a failed update is redelivered rather than left to charge every renewal.
         await endMembershipFindersFee(event.data.object as Stripe.Invoice)

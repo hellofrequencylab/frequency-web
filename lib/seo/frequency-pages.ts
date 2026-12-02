@@ -75,7 +75,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Give your community a place to find your next class, Circle or event. Share dates on the local calendar and keep in touch with people who come.',
     shareTitle: 'For spaces · Frequency',
     headline: 'You’ve built a community. Let the people looking for one find it.',
-    lede: 'Give your community a place to find the next class, Circle or event. Share your dates on the local calendar and keep in touch with people who come.',
+    lede: 'Your schedule in one app, payments in another, your people in a group chat. One Space puts your classes, circles and events on the North County calendar.',
     crumbs: [{ name: 'For spaces', path: '/spaces' }],
   },
   // The Frequency-only routes (DAWN answers 404 on each). /features keeps the title and description it
@@ -87,8 +87,8 @@ export const FREQUENCY_PAGE_SEO = {
     description:
       'Find community gatherings or host one with Frequency. Explore local Circles, events, check-in and paid tickets and memberships.',
     shareTitle: 'Features · Frequency',
-    headline: 'Want to gather? Start with the next date.',
-    lede: 'Find a community gathering or host one yourself. Open a feature to see the steps, from choosing a Circle to welcoming guests.',
+    headline: 'Five apps for one class? Use one.',
+    lede: 'For teachers, healers and hosts in North County. Your page, calendar, check-in, email and payments in one place. Open a feature to see the steps.',
     crumbs: [{ name: 'Features', path: '/features' }],
   },
   // /stories has no published story yet: the page is an empty state and an invitation ("No stories
@@ -108,10 +108,10 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/themes',
     title: 'Theme Kits: pick the look for your Spotlight, Space and website',
     description:
-      'Nine looks for your website, with matching Spotlight and email surfaces where available. See what is ready and what is on the way.',
+      'Theme Kits for teachers, healers and hosts in North County: one look for your website, Spotlight and emails. See what is ready.',
     shareTitle: 'Frequency Theme Kits: pick a feel for your whole site',
     headline: 'Your site should look like you. Pick a feel.',
-    lede: 'Nine looks for your website, with matching Spotlight and email surfaces where available. Pick a feel, then check what is ready and what is on the way.',
+    lede: 'Teachers, healers and hosts in North County: one look for your website, Spotlight and emails. Pick a feel, then see what is ready.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Theme Kits', path: '/themes' },
@@ -131,10 +131,10 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/launch-your-website',
     title: 'Launch Your Website: a real site at your own address, in 5 minutes',
     description:
-      'Launch a free website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes.',
+      'Launch your website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes. Comes with Crew.',
     shareTitle: 'Launch your website on Frequency',
     headline: 'A real website, live in 5 minutes.',
-    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.',
+    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live at its own address.',
     crumbs: [{ name: 'Launch Your Website', path: '/launch-your-website' }],
   },
   emailMarketing: {
@@ -151,7 +151,7 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/create-a-space',
     title: 'Create a Space: a home for your group, business or cause',
     description:
-      'Create a free Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. Comes with Crew.',
+      'Open a Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. It comes with Crew.',
     shareTitle: 'Create a Space on Frequency',
     headline: 'A home for what you run, live in 5 minutes.',
     lede: 'For teachers, healers and hosts in North County. Classes on Instagram, payments on Venmo, your people in a group text? Put it all in one Space.',

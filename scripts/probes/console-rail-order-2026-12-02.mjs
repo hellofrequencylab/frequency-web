@@ -40,6 +40,38 @@ const PROBES = {
     if (/Object\.keys\(dealByPlan\)\.map\(\(id\) => \[id, 'client'\]\)/.test(place)) f.push('a linked deal still overrides the category a person picked')
     return f
   },
+  // Projects has a Messages view beside List and Board, the CRM inbox's shape: the Deals down the left, the
+  // picked one's full card (message box included) on the right (owner 2026-12-02: "In this view I want List,
+  // Board and Messages").
+  'SCAN-1555': () => {
+    const f = []
+    const model = code('lib/calendar/plans-place.ts')
+    if (!/PLANS_VIEWS = \['list', 'board', 'messages'\]/.test(model)) f.push('Projects has no Messages view')
+    const place = code('app/(main)/spaces/[slug]/settings/plans/plans-place.tsx')
+    if (!/\{ value: 'messages', label: 'Messages' \}/.test(place)) f.push('the view toggle does not offer Messages')
+    if (!/<PlansMessages/.test(place) || !/aria-label="Deals to message"/.test(place)) f.push('the Messages view has no people list on the left')
+    if (!/<PlanDrawer\s+inline/.test(place)) f.push('the picked Deal does not open its full card in place on the right')
+    const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (!/function PlanCardShell\(/.test(drawer) || !/data-plan-card-inline/.test(drawer)) f.push('the project card cannot draw in place')
+    const test = code('app/(main)/spaces/[slug]/settings/plans/plans-place.render.test.tsx')
+    if (!test.includes("['List', 'Board', 'Messages']")) f.push('no test pins List, Board, Messages')
+    return f
+  },
+  // The Deal's card carries the emails traded with its person, read from the CRM inbox's own threads, so the
+  // Messages tab reads like People & Messages (owner 2026-12-02).
+  'SCAN-1556': () => {
+    const f = []
+    const lib = code('lib/crm/deal-conversation.ts')
+    if (!/export async function readDealConversation\(/.test(lib) || !/getWorkspaceThread\(/.test(lib)) f.push("no reader pulls a deal person's emails from the CRM inbox threads")
+    const inbox = code('lib/comms/workspace.ts')
+    if (!/workspaceConversationIdsFor\(spaceId/.test(lib) || !/t\.spaceId === spaceId/.test(lib) || !/export async function workspaceConversationIdsFor\([\s\S]*?\.eq\('space_id', spaceId\)/.test(inbox)) f.push('the deal conversation is not scoped to the one Space')
+    const actions = code('app/(main)/spaces/[slug]/settings/calendar/deal-conversation-actions.ts')
+    if (!/resolveStageManagerAccess\(slug\)/.test(actions)) f.push('the deal conversation read is not gated like the message box')
+    const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (!/<DealConversation /.test(drawer)) f.push("the Deal's card does not show its conversation")
+    if (!existsSync(new URL('app/(main)/spaces/[slug]/settings/calendar/deal-conversation.render.test.tsx', root))) f.push('no test pins the conversation on the card')
+    return f
+  },
 }
 
 const id = process.argv[2]

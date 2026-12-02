@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2906",
+  "title": "The help center and the canon docs name the same three plans",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "content/help/spaces/plans-and-pricing.md",
+    "ref": "Owner 2026-12-02 (project thread Simplify pricing to three tiers, ADR-2006): R10 every surface names the same three plans, R13 one beta end date. Gap list confirmed by two skeptics (copy and content lane)."
+  },
+  "detail": "FOUND 2026-12-02 (fan-out sweep). The help center taught the six-tier ladder and a free Space plan and titled the Founding article The Beta offer, and NAMING, PRICING, PRICING-OPERATIONS, CONTENT-VOICE and the marketing brief kept the five- and six-tier canon and the Sept 1 clock.\n\nFIX. Help: plans-and-pricing, crew, what-crew-keeps-free, collective, create-a-space, teaching-across-studios, get-paid, billing and run-a-program say three plans, Crew runs your own Space (its tools switch on as the CREW_SPACE_TOOLS rollout reaches a Space, LIVE-2901), the new-Space rule (LIVE-2902) and Founding Year (beta-pricing retitled, slug kept). take-bookings, spotlight, your-website and menu-and-logo stop calling a free Space the free plan, and the Free Spotlight ad pack promises a free Space only with the beta. NAMING, PRICING, PRICING-OPERATIONS, CONTENT-VOICE and the marketing brief carry the 2026-12-02 ruling and mark the old ladder history; CHANGELOG has the entry; ADR-2006 records it. Copy only: no price, entitlement or subscription changed.\n\nSplit from LIVE-2904 so each change stays under the file budget. No probe or test pin changed here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2906-help-docs-copy.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

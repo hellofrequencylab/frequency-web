@@ -5,7 +5,7 @@ category: spaces
 order: 15
 group: Money and plans
 published: 2026-09-10
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [payouts]
 keywords: [payouts, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
@@ -90,7 +90,7 @@ You pay Frequency for your plan. That is a separate charge, and it is the only o
 
 ### Do I need a plan to take money?
 
-Yes. Only a paying account takes money. Paid tickets, paid memberships, shop checkout, booking deposits and priced Journeys open at Business. Donations open at Business too, with one exception: a free Space takes donations when its owner is a Crew member. Nothing else sells on a free Space. Hosting stays free, so you can build everything on a free Space and pick Business on the day you start charging. Nothing you built is lost either way. A payout account is what actually starts the money.
+Yes. Only a paying account takes money. Paid tickets, paid memberships, shop checkout, booking deposits and priced Journeys open at Business. Donations open at Business too, with one exception: a free Space takes donations when its owner is a Crew member. Nothing else sells on a free Space. You can build everything on Crew (or the free Space you opened during the beta) and pick Business on the day you start charging. Nothing you built is lost either way. A payout account is what actually starts the money.
 
 ### Who can take tips?
 

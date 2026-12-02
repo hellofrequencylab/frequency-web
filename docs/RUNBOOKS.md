@@ -930,6 +930,17 @@ Then set `CREATOR_CONCIERGE_ENABLED` to `1` and redeploy.
 
 **What to read when it looks wrong.** The contact's `meta.concierge` holds `status`, the times last offered, what was sent and a note on why Vera stopped. The team's bells (`crm_concierge`) say each hold, booking, stop and hand-off.
 
+## Walkthrough follow-ups
+
+`WALKTHROUGH_FOLLOWUPS_ENABLED` defaults off (LIVE-2938). Same `envFlag` contract (`1` / `true` / `on`). Two short notes from Daniel to someone who booked the free walkthrough (the Frequency Space service in `lib/events/creator-call.ts`), queued as `walkthrough_nudge` and `walkthrough_missed` outbox jobs that the existing `process-queue` cron runs:
+
+- **Picked a time, never confirmed.** A guest hold queues one nudge for 20 minutes later, while the 30-minute hold (`GUEST_HOLD_MINUTES`) is still open, so the confirm link still works. It skips a hold that was confirmed, whose time has passed, or whose person picked again. The note also carries the booking link in case another time suits better.
+- **Missed it.** The host pressing No-show on the creator Deal (or marking a member's walkthrough booking a no-show) queues a note now with the booking link. It skips a booking that started more than 20 hours ago.
+
+Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough_followups` on the root Space contact). They send through the conversation path, From "Daniel Tyack via Frequency", at the transactional consent bar, so an unsubscribed, suppressed or bounced address gets nothing. Copy: `lib/crm/founder-outreach-copy.ts`.
+
+**Gate before turning it on.** **owner**: read both notes in `walkthroughFollowupEmail`. **agent**: the walkthrough service's first rep (`space_service_type_hosts`) is Daniel, since the thread belongs to that profile. Then set `WALKTHROUGH_FOLLOWUPS_ENABLED` to `1` and redeploy. Turning it off stops new jobs, and queued ones send nothing.
+
 ## IndexNow ping
 
 `INDEXNOW_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `indexnow` cron (`/api/cron/indexnow`, daily 14:00 UTC) reads `app/sitemap.ts`, keeps the URLs whose `lastModified` is inside the last 26 hours and posts them once to `api.indexnow.org` with the key in `lib/seo/indexnow.ts`. It can only name URLs the sitemap already advertises. The key is public by protocol; the proof is `public/<key>.txt` at the site root.
@@ -1148,6 +1159,26 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 **Refunds and chargebacks:** each half is reversed pro rata on `charge.refunded` and `charge.dispute.created`, and paid out again on a won dispute. The cron keeps settling tagged payments until 2027-05-15.
 
 **Off:** set `PARTNER_SPLIT_PAUSED=1` and redeploy. Nothing is tagged or moved until it is blank again. A payment that came in while paused is not tagged; to include it, add metadata `partner_split=1` to its PaymentIntent in Stripe and the next cron pass splits it.
+
+## Crew Space tools
+
+`CREW_SPACE_TOOLS` (LIVE-2901, owner ruling 2026-12-02, `lib/pricing/billed-crew.ts`, `lib/pricing/crew-space-sync.ts`). Blank: nothing changes. On (`1` / `true` / `on`): every Space owned by a member who pays for Crew carries the management tools (the keys in `CREW_SPACE_ENTITLEMENT_KEYS`, `lib/pricing/plans.ts`) in its reserved `entitlements.crew` namespace, and `spaceEntitlements` unions them. The Space keeps `plan = 'free'`, so every meter stays at the free Space size and the payments gate keeps selling off. Sending identity and custom domain are never in the set.
+
+"Pays for Crew" is `isBilledCrew`: `membership_tier = 'crew'` and either `membership_payment_status` is `active` or `past_due`, or the status is unwritten but a Stripe member event was applied (`last_stripe_event_at`), or the profile owns a live Household / Circle bundle. A comp written into the column (no status, no Stripe event), a bundle seat, the beta grant and a community-membership grant never count. The sync runs after the Stripe webhook's tier and bundle writes, the Crew checkout return page, the beta toggle, Space create, Space claim and an owner transfer. It is idempotent, compare-and-swap on each Space, and never throws; while the switch is off it reads and writes nothing.
+
+**A new Space needs Crew after the beta** (LIVE-2902, R9, `newSpaceNeedsCrew` in `lib/pricing/space-limits.ts`). With the switch on and the beta's last instant passed (`BETA_CREW_PAYS_UNTIL`, `lib/pricing/paying-accounts.ts`, the one beta end), `createSpace` refuses a new self-serve Space unless the caller pays for Crew (`isBilledCrew`) or already owns a paid Space. The refusal names Crew and links /upgrade, in the create wizard and on the /launch Spotlight and Review steps alike (never a bare "try again"). A member who came from the Business or Collective card is told that plan is set up on a Space's billing page, so they join Crew first and move the new Space to that plan from there: a paid plan is bought per Space, so a Space has to exist first, and the card's plan hint only words the refusal, it never opens the gate. Whether a paid-plan start should skip Crew is the owner's call; until they say so, Crew comes first in every case. It does not wait on the `beta_grace` row. Claimed and seeded Spaces never pass through `createSpace`, and no Space that exists changes, so every Space open on that day stays free. With the switch off, creating a Space works as it does today.
+
+**Gate before turning it on:**
+1. The owner has said yes to Crew Space tools going live (the three-tier pricing change, R8).
+2. The Crew copy on /pricing and /upgrade names these tools for Crew (the R10 copy row is done), so nobody is offered a tool the page still sells as Business.
+3. On a preview deployment with the switch on, a test member with a billed Crew subscription (Stripe test key) owns a free Space whose CRM, Programs and Pages open, while its payments settings still say selling starts on Business. Cancel the test subscription: after the `customer.subscription.deleted` webhook the same Space reads locked again.
+4. Before the beta's last day passes with the switch on, /upgrade sells Crew at checkout, so the new-Space refusal's link leads somewhere a member can pay.
+
+**After turning it on:** a billed Crew owner's existing Spaces pick up the tools on their next billing event, Space create, claim or transfer. Members already on Crew before the switch need one pass before announcing it: run the backfill, [`scripts/maintenance/crew-space-backfill.mts`](../scripts/maintenance/crew-space-backfill.mts). It visits every `crew` profile and every owner of a Space that still holds `entitlements.crew`, and calls `syncCrewSpaceEntitlements` on each. Dry run by default (prints who would be granted or cleared); `--apply` writes and refuses unless the switch is on. Run it with the service-role env from the repo root: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./scripts/probe-ts.mjs scripts/maintenance/crew-space-backfill.mts`, read the dry run, then add `--apply`.
+
+**Watch:** `[crew-space-sync]` errors in the function logs (a profile or Space read failed, a write failed, or an owner has more Spaces than one pass reaches).
+
+**Off:** blank the variable and redeploy. The reader ignores `entitlements.crew` at once; the stored keys stay and do nothing while it is off. The sync writes nothing while off either, so an owner who stops paying in that time keeps stale keys: before turning it on again, run the same backfill (`--apply` once the switch is back on), which clears them.
 
 ## Card fee pass-through
 

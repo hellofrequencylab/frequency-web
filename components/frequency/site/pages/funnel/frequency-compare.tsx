@@ -6,9 +6,14 @@
 // The contrast is the kit's `.mx` matrix (templates/website/Pricing.html), one row per dimension, with
 // the tool's column and Frequency's. Money lines carry "plus card processing" in the same sentence
 // (LIVE-913), read from PLAN_STORY.
+//
+// THE STRIP-DOWN (owner 2026-12-02, LIVE-2808): creators and hosts first, one paid step at the end. The hub's lede
+// names the reader and their pain, each hero keeps one button, the detail page's "Where to start" band (a repeat of
+// the hero's buttons with a typed rate) is cut, the "standing room" lines are gone (no room imagery), and both pages
+// close on Founding Year pricing at /pricing with the free Space as a quiet link. No price is typed here.
 import Link from 'next/link'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
-import { PLAN_STORY } from '@/lib/pricing/plan-story'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { COMPARISONS, comparisonCopy, comparisonPath, type Comparison } from '@/lib/marketing/comparisons'
 import { FnHead, FnPhotoHero } from './parts'
 import { photoImg } from '../shared/parts'
@@ -35,20 +40,13 @@ export function FrequencyCompareIndex() {
               How Frequency <em className="fq-iri-text">compares.</em>
             </h1>
             <p className="fn-lede">
-              Most tools help you throw one event, share one link, or sell one ticket. Frequency is the standing room underneath: a
-              small Circle that keeps meeting in person. Hosting is free, selling starts at Business, and your own people are always
-              free. Here is how it stacks up against the tools you already know.
+              Classes on Meetup, tickets on Eventbrite, your people in a Facebook Group? For teachers, healers and hosts in North
+              County, here is how Frequency compares to the tools you already use.
             </p>
             <div className="ctas">
               {/* SCAN-1369: the people reading /vs are choosing a tool to run their community, so the Space builder leads. */}
               <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
                 {OPERATOR_CTA_LABEL} →
-              </Link>
-              <Link className="btn btn-ghost fq-iri-rim" href="/pricing">
-                See the honest pricing
-              </Link>
-              <Link className="btn btn-ghost fq-iri-rim" href="/discover">
-                Find a Circle near you
               </Link>
             </div>
           </div>
@@ -91,10 +89,11 @@ export function FrequencyCompareIndex() {
       </section>
 
       <KeepGoing
-        title="The tool is not the point. The people you keep seeing are."
-        body="Hosting is free, and so is joining. Open your Space for the people you gather, or find a Circle near you and start showing up."
-        primary={{ href: OPERATOR_CTA_HREF, label: `${OPERATOR_CTA_LABEL} →` }}
-        secondary={{ href: '/discover', label: 'Find a Circle near you' }}
+        kicker="Founding Year"
+        title="Get paid. Keep your people."
+        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
+        quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />
     </>
   )
@@ -116,16 +115,13 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
           <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
             {OPERATOR_CTA_LABEL} →
           </Link>
-          <Link className="btn btn-ghost fq-iri-rim" href="/discover">
-            Find a Circle near you
-          </Link>
         </div>
       </FnPhotoHero>
 
       {/* Answer-first: the honest difference, in the first lines. */}
       <section className="sec" data-screen-label="02 The difference">
         <div className="wrap">
-          <FnHead label="The short answer" title="The invite is the easy part. The standing room is the thing." />
+          <FnHead label="The short answer" title="The invite is the easy part. Getting people back is the thing." />
           <p className="fn-lede">{copy.lede}</p>
           <p className="pb-note">{comparison.forReader}</p>
         </div>
@@ -160,37 +156,6 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="fn-sec" data-screen-label="04 Where to start">
-        <div className="wrap">
-          <div className="band">
-            <div>
-              <span className="k">Where to start</span>
-              <h3>Keep {comparison.name} for what it does well.</h3>
-              <p>
-                {`If you want the part it does not do, the small group that keeps meeting, look at the Circles already gathering near you, then join one or start your own.`}
-                {comparison.moneyBeat
-                  ? ` And hosting is free. When you start charging, that is Business, with 0% on your own bookings, ${PLAN_STORY.plusProcessing}. That is the whole deal.`
-                  : ''}
-              </p>
-            </div>
-            <div className="ctas">
-              <Link className="btn fq-iri-btn" href={OPERATOR_CTA_HREF}>
-                {OPERATOR_CTA_LABEL} →
-              </Link>
-              {comparison.moneyBeat ? (
-                <Link className="btn btn-ghost fq-iri-rim" href="/pricing">
-                  See the honest pricing
-                </Link>
-              ) : (
-                <Link className="btn btn-ghost fq-iri-rim" href="/the-community">
-                  See how Circles work
-                </Link>
-              )}
-            </div>
           </div>
         </div>
       </section>
@@ -234,10 +199,11 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
       </section>
 
       <KeepGoing
-        title="Skip the one-off. Find a group that meets again."
-        body="Hosting is free, and so is joining. Open your Space for the people you gather, or find a Circle near you and come back."
-        primary={{ href: OPERATOR_CTA_HREF, label: `${OPERATOR_CTA_LABEL} →` }}
-        secondary={{ href: '/discover', label: 'Find a Circle near you' }}
+        kicker="Founding Year"
+        title="Get paid. Keep your people."
+        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
+        quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />
     </>
   )

@@ -1,6 +1,7 @@
 // The /pricing FAQ and the one fee helper it shares with the fee ladder. Split out of page.tsx so the
 // page reads as its sections; every answer is still built from the live model, so no answer can quote a
 // stale price (the reasoning lives on `pricingFaq` below).
+import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { annualDiscountNote, formatCents, trialNote } from '@/lib/pricing/display'
 import {
   memberOfferings,
@@ -12,7 +13,10 @@ import {
 import { MISSION_FRAMING, PLAN_STORY, paidWalls } from '@/lib/pricing/pricing-page'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { BETA_ENDS_DAY_LABEL, BETA_ENDS_ON } from '@/lib/core/launch-dates'
+
+/** The beta's closing year, read off the closing date so no year is typed into an answer. */
+const BETA_ENDS_YEAR = BETA_ENDS_ON.slice(0, 4)
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 
 /** The seats every plan includes, read off the ONE meter map so the answer can never quote a number the
@@ -20,7 +24,7 @@ import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 function seatsAnswer(): string {
   const seats = PLACEHOLDER_METER_LIMITS.space_team!
   const n = (tier: string) => String(seats[tier] ?? 0)
-  return `Every plan includes its operator seats: ${n('free')} on Free (the owner), ${n('business')} on Business, ${n('collective')} on Collective plus two per member Space, and ${n('network')} on Network, one per central admin.`
+  return `Every plan includes its operator seats: ${n('free')} on Crew (the owner), ${n('business')} on Business, ${n('collective')} on Collective plus two per member Space, and ${n('network')} on Network, one per central admin.`
 }
 
 /** The finder's fee on an offering that sells, rate and cap together, read off the offering. Never
@@ -30,15 +34,18 @@ function feeFigure(offering: Offering): string {
 }
 
 /** The answer-first FAQ, built from the live model so no answer can quote a stale price. Mirrored into
- *  the FAQPage schema, so the structured data matches the page. The five-tier ladder (ADR-1709): every
- *  plan name and figure reads off the offerings and the catalog, every argument off PLAN_STORY. */
+ *  the FAQPage schema, so the structured data matches the page. The three plans (owner 2026-12-02,
+ *  LIVE-2754): every plan name and figure reads off the offerings and the catalog, every argument off
+ *  PLAN_STORY. */
 export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] {
   const spaces = spaceOfferings(input)
-  const [member, crew] = memberOfferings(input)
+  const crew = memberOfferings(input).find((o) => o.id === 'crew')
   const extras = planExtras(input)
   const ai = extras.find((e) => e.key === 'ai')!
-  const ladder = spaces
-    .map((s) => `${s.label} is ${s.monthly}: ${s.tagline.toLowerCase()} ${s.forWho}`)
+  // The three plans, each read off its own offering: Crew, Business, Collective (owner 2026-12-02).
+  const threePlans = [crew, spaces.find((s) => s.id === 'business'), spaces.find((s) => s.id === 'collective')]
+    .filter((o): o is Offering => Boolean(o))
+    .map((o) => `${o.label} is ${o.monthly}. ${o.tagline}`)
     .join(' ')
   const trial = trialNote(input.values)
   const sellers = spaces.filter((s) => s.sells)
@@ -61,7 +68,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       ? [
           {
             q: 'What is the Founding Year offer?',
-            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
+            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. Rather pay monthly? Founding Business takes the same seats: ${foundingMonthNote()} It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
           },
         ]
       : []
@@ -91,11 +98,11 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
   return [
     {
       q: 'How does Frequency pricing work?',
-      a: `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} For you: ${member!.label} is free to join, and ${crew!.label} is ${crew!.monthly}, contribute what you want. For your Space: ${ladder} ${annualDiscountNote(input.values)}`,
+      a: `Joining is free. Then there are three plans. ${threePlans} ${PLAN_STORY.paid} ${annualDiscountNote(input.values)}`,
     },
     {
       q: 'Do I need Crew to open a Space?',
-      a: `A Space comes with Crew, the personal membership you fund at whatever amount you choose. Hosting the Space itself is free. The beta runs through ${BETA_ENDS_DAY_LABEL}, 2027, and until it ends anyone can open a Space without Crew. A free Space takes donations and tips, and selling starts at Business. Founding Member recognition is free; Founding Year is a separate paid first-year offer.`,
+      a: `A new Space comes with Crew, the plan you fund at whatever amount you choose. The beta runs through ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_YEAR}, and until it ends anyone can open a Space without Crew. Spaces opened before then, and creator Spaces you claim, stay free. Crew takes donations and tips, and selling starts at Business. Founding Member recognition is free; Founding Year is a separate paid first-year offer.`,
     },
     {
       q: 'How do selling fees work?',
@@ -111,7 +118,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
     {
       q: 'What is free?',
-      a: 'Joining Frequency and hosting a Space are free. A free Space takes donations and tips, because it comes with Crew, and sells nothing else. Tips carry no platform fee, though card processing still applies. Selling starts at Business.',
+      a: `Joining Frequency is free. During the beta a Space is free; after ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_YEAR}, a new Space comes with Crew, and the Spaces opened before then stay free. Crew takes donations and tips and sells nothing else. Tips carry no platform fee, though card processing still applies. Selling starts at Business.`,
     },
     ...betaFaq,
     {
@@ -122,7 +129,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     ...networkFaq,
     {
       q: 'What does Crew get me?',
-      a: `${PLAN_STORY.crew} ${crew!.label} is ${crew!.monthly}, and it lives on your personal upgrade page. Crew is separate from Space selling. Selling options and fees depend on the Space plan; see /pricing for current details.`,
+      a: `${PLAN_STORY.crew} ${crew!.label} is ${crew!.monthly}${crew!.yearly ? `, or ${crew!.yearly} yearly` : ''}, and you start it from your upgrade page. Crew sells nothing; selling starts at Business.`,
     },
     {
       q: 'How do team seats work?',
@@ -136,7 +143,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       q: 'Is there a free trial?',
       a: trial
         ? `${trial} on every paid Space plan, card upfront, cancel before it ends and you are not billed. Members need no trial: the free tier is the trial, for as long as you want it.`
-        : 'A free Space and a free membership are open-ended, so the free tier is the trial for as long as you want it.',
+        : 'A free membership is open-ended, so the free tier is the trial for as long as you want it.',
     },
     {
       q: 'What does yearly billing save?',
@@ -144,7 +151,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
     {
       q: 'What happens if I downgrade?',
-      a: 'Nothing disappears. Your contacts, posts, events, and history stay visible and stay yours, and you go back to the free limits. Selling stops, because a free Space sells nothing; donations and tips keep working while you have Crew. You can export your contacts and your data before, during, or after, anytime.',
+      a: 'Nothing disappears. Your contacts, posts, events, and history stay visible and stay yours, and you go back to the Crew limits. Selling stops, because Crew sells nothing; donations and tips keep working while you have Crew. You can export your contacts and your data before, during, or after, anytime.',
     },
     {
       q: 'Can I leave and take my people with me?',
@@ -157,16 +164,14 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
   ]
 }
 
-/** The eight questions the page shows (owner 2026-12-02, the three-plan strip-down: "super simple"). The
+/** The six questions the page shows (owner 2026-12-02, the three-plan strip-down: "super simple"; cut to six with the plan ladder, LIVE-2951). The
  *  rest stay in pricingFaq for the help center to draw on; the page and its FAQPage schema carry only these,
  *  in this order. A question missing from the model (Founding after it closes) is simply left out. */
 const FRONT_QUESTIONS = [
   'How does Frequency pricing work?',
   'What does Crew get me?',
-  'Do I need Crew to open a Space?',
   'How do selling fees work?',
   'What is the Founding Year offer?',
-  'Collective or Network: which one is mine?',
   'What happens if I downgrade?',
   'Can I leave and take my people with me?',
 ] as const

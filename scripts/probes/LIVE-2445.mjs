@@ -24,6 +24,7 @@ for (const f of ROOTS.flatMap((r) => walk(r))) {
 }
 assert.deepEqual(offenders, [], `retired fee copy is still published:\n${offenders.join('\n')}`)
 const spine = read('lib/pricing/plan-story.ts')
-assert.ok(spine.includes('A free Space sells nothing') && spine.includes('one finder’s fee, charged once on their first purchase and capped'), 'the plan story does not state the finder’s fee and the free Space rule')
+// LIVE-2754: the plan that takes donations and tips is Crew, so the spine names Crew.
+assert.ok(spine.includes('Crew sells nothing') && spine.includes('one finder’s fee, charged once on their first purchase and capped'), 'the plan story does not state the finder’s fee and the Crew rule')
 assert.ok(/function findersFeePhrase\(bps: number, capCents: number\)[\s\S]*?never more than \$\{formatCents\(capCents\)\}/.test(read('lib/pricing/pricing-grid.ts')), 'the pricing grid does not state the cap beside the rate')
 console.log('LIVE-2445: every reader-facing fee line states the finder’s fee, its cap, and the paying-account rule')

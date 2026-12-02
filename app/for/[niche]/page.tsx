@@ -48,10 +48,11 @@ export default async function FunnelDoorPage({ params }: { params: Promise<{ nic
   if (!config) notFound()
 
   const path = `/for/${niche}`
-  // The Offer is the entry price for the niche's plan (the flat Business/Nonprofit founding rate), from
-  // the same resolved catalog the copy interpolates.
-  const planKey = config.nonprofit ? 'nonprofit_seat' : 'business_base'
-  const priceCents = input.catalog[planKey].month.foundingCents
+  // The Offer is Business, where selling starts, at its founding monthly rate from the same resolved catalog
+  // the copy interpolates. Non Profit is a switch on Business for verified 501(c)(3) organizations, not a
+  // plan (owner 2026-12-02, LIVE-2903), so no door publishes it to search as a product of its own. A nonprofit
+  // door shows Business at Non Profit pricing, so its Offer is that price, and the schema matches the page.
+  const priceCents = (config.nonprofit ? input.catalog.nonprofit_seat : input.catalog.business_base).month.foundingCents
   // The town's week for the door's calendar strip (hidden when nothing is on). Anonymous read, ISR-safe.
   const week = (await getWhatsOn(3)).events
 
@@ -72,7 +73,7 @@ export default async function FunnelDoorPage({ params }: { params: Promise<{ nic
             ? []
             : [
                 productSchema({
-                  title: `Frequency ${config.nonprofit ? 'Non Profit' : 'Business'}`,
+                  title: 'Frequency Business',
                   description: config.hero.subhead,
                   priceCents,
                   currency: 'usd',

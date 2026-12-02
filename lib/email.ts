@@ -2255,7 +2255,7 @@ export async function sendCoursePreviewEmail(params: {
       offer
         ? `<p data-fq="fq-p" style="${pStyle}">
       ${run ? `<strong>The next Run:</strong> ${escapeHtml(run.label)}, ${escapeHtml(run.time)}, on Zoom. ` : ''}${escapeHtml(offer.priceLine)}
-      Book a 15-minute call and we will get you in.
+      Book a 10-minute call and we will get you in.
     </p>
     <p style="margin:0 0 28px;">${emailButton('Book a call to join', offer.callUrl)}</p>`
         : run
@@ -2285,7 +2285,7 @@ export async function sendCoursePreviewEmail(params: {
     `Read it now, no account needed: ${week1Url}`,
     '',
     offer
-      ? `${run ? `The next Run: ${run.label}, ${run.time}, on Zoom. ` : ''}${offer.priceLine} Book a 15-minute call and we will get you in: ${offer.callUrl}`
+      ? `${run ? `The next Run: ${run.label}, ${run.time}, on Zoom. ` : ''}${offer.priceLine} Book a 10-minute call and we will get you in: ${offer.callUrl}`
       : run
       ? `The next Run: ${run.label}, ${run.time}, on Zoom. Free. Save your seat: ${run.seatUrl}`
       : `The whole course is free on Frequency: ${courseUrl}`,

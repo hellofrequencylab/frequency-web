@@ -5,6 +5,7 @@ import { captureLead } from '@/lib/crm/lead-capture'
 import { createDealForCapturedLead } from '@/lib/crm/lead-deal'
 import { resolveOwner } from '@/lib/crm/lead-notify'
 import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { stopDripEnrollments } from '@/lib/spaces/drip-enroll'
 import {
   CREATOR_CALL_TODO_PREFIX,
   REACH_OUT_TODO_PREFIX,
@@ -21,7 +22,7 @@ import {
 
 // CREATOR DEALS, THE WRITES (LIVE-2690, deals flow plan 2026-12-01).
 //
-// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked 15-minute call.
+// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked free 10-minute walkthrough.
 // Owner card 2026-12-01 23:52Z: the call's host holds the deal once it is booked; Daniel holds it before.
 //
 // authz-delegated: nothing here takes a Space or a deal id from a person. Every write is bound to the
@@ -97,14 +98,71 @@ async function moveCreatorDeal(
   }
 }
 
-/** Who holds a creator deal before a call has a host: the creator-call Space's owner (Daniel). */
+/** Who holds a creator deal before a call has a host: the walkthrough's first listed rep (Daniel), else the
+ *  call Space's owner. The Frequency Space has no owner, so the rep list is the answer there (LIVE-2849). */
 export async function callSpaceOwner(): Promise<string | null> {
   try {
+    const { data: reps } = await db()
+      .from('space_service_type_hosts')
+      .select('profile_id')
+      .eq('service_type_id', CREATOR_CALL_SERVICE_ID)
+      .order('sort_order', { ascending: true })
+      .limit(1)
+    const first = (reps?.[0]?.profile_id as string) || null
+    if (first) return first
     const { data } = await db().from('spaces').select('owner_profile_id').eq('slug', CREATOR_CALL_SPACE_SLUG).maybeSingle()
     return (data?.owner_profile_id as string) ?? null
   } catch {
     return null
   }
+}
+
+/**
+ * Someone picked a walkthrough time as a guest (LIVE-2844). The booking itself waits for the confirm link,
+ * but the person does not: their root contact and an open deal (at the first stage, source creator_call)
+ * land now, with where they came from (utm, channel), so a guest who never clicks the confirm email is
+ * still a Deal someone can write to. Confirming later moves the same deal to Call booked
+ * (onCreatorCallBooked). Any other service is ignored. Never throws.
+ */
+export async function onCreatorCallHeld(input: {
+  serviceTypeId: string | null
+  email: string
+  name: string | null
+  acquisition?: Record<string, unknown> | null
+}): Promise<{ dealId: string | null }> {
+  const out = { dealId: null as string | null }
+  try {
+    if (input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return out
+    const spaceId = await getRootSpaceId()
+    if (!spaceId) return out
+    // LIVE-2938: picking a time is a yes, so the founder outreach drip stops now, not only once they confirm
+    // (a "grab any 10 minutes" follow-up to someone who just picked a time reads as a robot).
+    await stopDripEnrollments({ spaceId, email: input.email, reason: 'booked' })
+    const captured = await captureLead({
+      spaceId,
+      door: 'website_booking',
+      email: input.email,
+      displayName: input.name,
+      label: 'Picked a walkthrough time',
+      channel: 'system',
+      metadata: { source: 'creator_call_hold', ...(input.acquisition ? { acquisition: input.acquisition } : {}) },
+    })
+    if (!captured) return out
+    const open = await openCreatorDeal(spaceId, captured.contactId)
+    out.dealId =
+      open?.id ??
+      (await createDealForCapturedLead({
+        spaceId,
+        contactId: captured.contactId,
+        displayName: input.name,
+        email: input.email,
+        source: 'creator_call',
+        ownerId: await callSpaceOwner(),
+      }))
+  } catch {
+    /* best-effort: the hold already stands */
+  }
+  return out
 }
 
 /**
@@ -131,6 +189,9 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
 
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
+    // LIVE-2930: the walkthrough is booked, so Frequency's outreach drip to this person stops. The call may
+    // live in another Space; the outreach runs on the root Space, keyed by the booker's address.
+    await stopDripEnrollments({ spaceId, email, reason: 'booked' })
     const captured = await captureLead({
       spaceId,
       door: 'website_booking',
@@ -197,6 +258,8 @@ export async function onCreatorDealClaimed(input: {
   eventTitle: string
   now?: Date
 }): Promise<void> {
+  // LIVE-2930: the person claimed their event, so any outreach drip to them in this Space stops.
+  await stopDripEnrollments({ spaceId: input.spaceId, contactId: input.contactId, email: input.email, reason: 'claimed' })
   try {
     const { data: deal } = await db().from('crm_deals').select('owner_id').eq('id', input.dealId).eq('space_id', input.spaceId).maybeSingle()
     const holder = ((deal?.owner_id as string) || null) ?? (await callSpaceOwner())
@@ -272,6 +335,12 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
         created_by: by,
       },
     ])
+    // LIVE-2938: a no-show gets a same-day note from Daniel with the link to pick another time (switch-gated,
+    // once per booking).
+    if (outcome === 'no_show') {
+      const { scheduleWalkthroughMissedForContact } = await import('@/lib/crm/walkthrough-followups')
+      await scheduleWalkthroughMissedForContact((deal.contact_id as string) ?? null)
+    }
     return true
   } catch {
     return false
@@ -317,19 +386,26 @@ export async function creatorDealTouched(contactId: string, what: 'contacted' | 
 const FLOWWEB_REPLY_PREFIX = 'Reply to '
 
 /**
- * A FlowWeb lead wrote back (LIVE-2723, owner ask 2026-12-01: FlowWeb is an endless lead source).
- * Their root contact's open deal is reused, or one opens held by Daniel (source flowweb). It moves
- * forward to Contacted, and one "Reply to {name}" to-do lands for the holder, due now, so the warmest
- * moment to book a call sits in Today. A repeat FlowWeb post adds nothing. A lead who said no closes
- * an open deal as Lost. Never throws.
+ * A FlowWeb lead (LIVE-2723, owner ask 2026-12-01: FlowWeb is an endless lead source; LIVE-2842, owner card
+ * 2026-12-02: every FlowWeb lead is a Deal at Lead as soon as it arrives, so Daniel can write from Deals).
+ * Their root contact's open deal is reused, or one opens held by Daniel (source flowweb) at the first stage.
+ * Once a FlowWeb note has gone it moves forward to Contacted. On a reply it also gets one "Reply to {name}"
+ * to-do for the holder, due now, so the warmest moment sits in Today. A repeat FlowWeb post adds nothing. A
+ * lead who said no closes an open deal as Lost and never opens one. Never throws.
  */
-export async function onFlowwebLead(input: { contactId: string; email: string; name: string | null; replied: boolean; declined: boolean }): Promise<void> {
+export async function onFlowwebLead(input: {
+  contactId: string
+  email: string
+  name: string | null
+  sent?: boolean
+  replied: boolean
+  declined: boolean
+}): Promise<void> {
   try {
     if (input.declined) {
       await creatorDealTouched(input.contactId, 'lost')
       return
     }
-    if (!input.replied) return
     const spaceId = await getRootSpaceId()
     if (!spaceId) return
     let deal = await openCreatorDeal(spaceId, input.contactId)
@@ -345,7 +421,9 @@ export async function onFlowwebLead(input: { contactId: string; email: string; n
       deal = id ? { id, stageId: null, ownerId: null } : null
     }
     if (!deal) return
+    if (!input.sent && !input.replied) return
     await moveCreatorDeal(spaceId, deal, 'contacted')
+    if (!input.replied) return
     const { data: seen } = await db()
       .from('crm_tasks')
       .select('id')
@@ -362,7 +440,7 @@ export async function onFlowwebLead(input: { contactId: string; email: string; n
         space_id: spaceId,
         deal_id: deal.id,
         contact_id: input.contactId,
-        title: `${FLOWWEB_REPLY_PREFIX}${who} (FlowWeb) and offer the 15-minute call`.slice(0, 200),
+        title: `${FLOWWEB_REPLY_PREFIX}${who} (FlowWeb) and offer the walkthrough`.slice(0, 200),
         due_at: new Date().toISOString(),
         assignee_profile_id: holder,
         status: 'open',

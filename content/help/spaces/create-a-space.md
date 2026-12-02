@@ -5,7 +5,7 @@ category: spaces
 order: 1
 group: Get set up
 published: 2026-11-18
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [create-space]
 keywords: [open a space, start a business page, new space, space handle, list my business, launch your business, quick builder]
@@ -27,7 +27,7 @@ A Space is the home your practice, business or group keeps on Frequency. Creatin
 - **Signed in:** press finish and your Space is made right away.
 - **Not signed in:** continue with Google or ask for an email link. Your draft waits while you sign in, then your Space is made.
 
-A free Space comes with Crew. Taking payments needs Business; see [Plans and pricing](/help/spaces/plans-and-pricing).
+Through January 31, 2027, while the beta runs, a new Space is free, and it stays free after. After that, a new Space you open yourself needs Crew, which you pay what you want for. Taking payments needs Business; see [Plans and pricing](/help/spaces/plans-and-pricing).
 
 ## Build the rest the same way
 

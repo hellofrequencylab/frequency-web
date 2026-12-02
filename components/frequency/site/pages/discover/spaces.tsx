@@ -216,7 +216,7 @@ export function FrequencySpacesDirectory({
                 ? facet
                   ? `No ${facet} Spaces matched. Try a different filter or a wider search.`
                   : 'Try a different filter or a wider search.'
-                : 'A Space is the home a studio, a shop or a nonprofit keeps here, and the Circles and Events they host hang off it. Hosting is free, so if you run something in town, this is where it goes.'
+                : 'A Space is the home a studio, a shop or a nonprofit keeps here, and the Circles and Events they host hang off it. If you run something in town, open one with Crew, at a price you pick.'
             }
           >
             {filtering ? (

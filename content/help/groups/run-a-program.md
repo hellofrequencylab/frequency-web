@@ -4,7 +4,7 @@ description: For Space owners: turn your model into a Program so members anywher
 category: groups
 order: 5
 published: 2026-07-27
-updated: 2026-11-18
+updated: 2026-12-02
 audience: host
 featureKeys: [channels, circles]
 keywords: [blueprint, chapters, scale my model, flagship circle, pause program, refresh blueprint, expand to other cities]
@@ -21,7 +21,7 @@ Here as a member looking to join or start a Chapter? Read [Programs and Chapters
 
 Two things:
 
-- **A Space on the Business plan.** Programs are part of Business. See [plans and pricing](/help/spaces/plans-and-pricing) for what else it carries. During the open beta you can build one now and see how it goes. See [beta pricing](/help/spaces/beta-pricing) for how the beta works.
+- **A Space on the Business plan.** Programs are part of Business. See [plans and pricing](/help/spaces/plans-and-pricing) for what else it carries. During the open beta you can build one now and see how it goes. See [Founding Year and the beta](/help/spaces/beta-pricing) for how the beta works.
 - **One live Circle in your Space.** This is your flagship, the one your Program is modeled on. It has to be published and running. A draft cannot anchor a Program.
 
 You also need to be able to manage the Space. If you do not have a Circle yet, the Program page sends you to create one first.

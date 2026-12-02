@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, useTransition, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useState, useTransition, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -59,6 +59,7 @@ import { PlanOwnerField } from './plan-owner-field'
 import { PlanCategoryField } from './plan-category-field'
 import { ProjectLinkChips } from './project-link-chips'
 import { ProjectDealSection } from './project-deal-section'
+import { DealConversation } from './deal-conversation'
 import { ProjectScheduleFields } from './project-schedule-fields'
 import { askDeleteProject } from './project-delete-confirm'
 import { useThreadLive } from '@/components/threads/use-thread-live'
@@ -85,6 +86,7 @@ export function PlanDrawer({
   sharedFrom = null,
   heldDates = [],
   hasDeal = false,
+  inline = false,
 }: {
   slug: string
   plan: SpacePlan | null
@@ -105,6 +107,9 @@ export function PlanDrawer({
   heldDates?: readonly PlanHeldDate[]
   /** The project carries a deal: Delete then asks whether the deal goes too. */
   hasDeal?: boolean
+  /** THE MESSAGES VIEW (owner 2026-12-02: "Click the user on the left with the full card on the right"):
+   *  the same card drawn in place on the page, not as a side drawer. Close then clears the pick. */
+  inline?: boolean
 }) {
   const [pending, start] = useTransition()
   // The manifest fields' values, keyed by manifest path, and the one repeat's rows. Both are built
@@ -555,13 +560,7 @@ export function PlanDrawer({
     // Plan opens as a full-height drawer on the right, full width on a phone: the title stays pinned at
     // the top, the body scrolls on its own all the way down, and Save sits pinned at the bottom, so no
     // part of a long Plan is ever out of reach behind the page's own scroll.
-    <Dialog
-      open={open}
-      onClose={onClose}
-      align="drawer"
-      ariaLabelledBy="plan-drawer-title"
-      className="flex w-full max-w-xl flex-col bg-surface shadow-pop"
-    >
+    <PlanCardShell inline={inline} open={open} onClose={onClose}>
       <form onSubmit={save} className="flex min-h-0 flex-1 flex-col" data-plan-drawer>
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
@@ -606,6 +605,8 @@ export function PlanDrawer({
         {!isDeal && collaboratorsEl}
         {/* A deal's own block sits near the top on a deal; any other project keeps the offer under More (SCAN-1504). */}
         {shape === 'deal' && dealSection}
+        {/* The emails with this person, as People & Messages shows them (owner 2026-12-02, the Messages tab). */}
+        {shape === 'deal' && !readOnly && <DealConversation key={`talk-${plan.id}`} slug={slug} planId={plan.id} />}
 
         {/* ONE LINE PER TO-DO (2026-11-25). The list read as a wall: a full-width picker and a
             Notes button under every row, done and open mixed in the order they were added. Now
@@ -1130,6 +1131,22 @@ export function PlanDrawer({
         </div>
         </footer>
       </form>
+    </PlanCardShell>
+  )
+}
+
+/** The side drawer, or the same card in place on the page (the Messages view). */
+function PlanCardShell({ inline, open, onClose, children }: { inline: boolean; open: boolean; onClose: () => void; children: ReactNode }) {
+  if (inline) {
+    return open ? (
+      <section aria-labelledby="plan-drawer-title" className="flex min-h-[60vh] flex-col overflow-hidden rounded-card border border-border bg-surface lg:h-[calc(100dvh-13rem)] lg:min-h-0" data-plan-card-inline>
+        {children}
+      </section>
+    ) : null
+  }
+  return (
+    <Dialog open={open} onClose={onClose} align="drawer" ariaLabelledBy="plan-drawer-title" className="flex w-full max-w-xl flex-col bg-surface shadow-pop">
+      {children}
     </Dialog>
   )
 }

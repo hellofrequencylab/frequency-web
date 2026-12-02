@@ -1,9 +1,30 @@
 # Pricing & entitlements
 
-> ## ✅ CURRENT (the five-tier ladder): members join, Crew hosts, a Space runs, Business sells, Collective connects (ADR-1709, 2026-10-06).
+> ## ✅ CURRENT (three public plans): Crew, Business and Collective (ADR-2006, owner rulings 2026-12-02).
 >
-> Owner-ruled (the Frequency Pricing Ladder Report, 2026-10-06). **This overrides every banner and every
-> rule below it.** The banners that follow are kept as the record of how the model got here; each one
+> **This overrides every banner below it, including the ADR-1709 ladder.** Status lives in
+> [`docs/BUILD-BACKLOG.json`](BUILD-BACKLOG.json) (rows `LIVE-2751` page, `LIVE-2901` Crew Space tools,
+> `LIVE-2902` the new-Space rule, `LIVE-2754`, `LIVE-2903`, `LIVE-2904` and `LIVE-2906` copy). Figures are catalog data, never copy (ADR-916).
+>
+> 1. **Three plans.** **Crew**: pay what you want from the catalog floor, with a pre-picked amount and
+>    presets read from the Crew config; every amount gets the same Crew; yearly is ten months. Crew runs the
+>    owner's own Space with every leadership and management tool (contacts, email, automations, website,
+>    team roles, Programs) at today's free Space meter sizes, plus donations and tips, and never sells. The
+>    Space tools ride an `envFlag` rollout switch (LIVE-2901, gate in `docs/RUNBOOKS.md`). **Business** is
+>    where selling starts. **Collective** is separate groups that partner, with a Founding price under its list.
+> 2. **Joining is free**, and it is a line under the cards, not a plan.
+> 3. **A free Space is not a plan.** After the beta ends (`BETA_ENDS_ON`, Pacific) a new self-serve Space
+>    needs billed Crew. Spaces open before then, and claimed or seeded creator Spaces, stay free.
+> 4. **Beside the three.** Non Profit is a switch that swaps the verified prices onto the cards. Network sits
+>    below the fold ("Running chapters?"). Independent is "Talk to us". Add-ons are one click down.
+> 5. **Founding.** The Founding Year rides the Business and Collective cards (Yearly shows the Founding
+>    price and claims a Founder seat). "Founding" is the one name; "Beta pricing" is retired.
+> 6. **Nothing changes on its own.** No subscription, price or entitlement moves without the owner's yes.
+>
+> ## HISTORY (superseded by ADR-2006, 2026-12-02): the five-tier ladder, members join, Crew hosts, a Space runs, Business sells, Collective connects (ADR-1709, 2026-10-06).
+>
+> Owner-ruled (the Frequency Pricing Ladder Report, 2026-10-06). **This overrode every banner and every
+> rule below it until ADR-2006.** The banners that follow are kept as the record of how the model got here; each one
 > is marked HISTORY where ADR-1709 replaced it. Status lives in [`docs/BUILD-BACKLOG.json`](BUILD-BACKLOG.json)
 > (rows `LIVE-747` to `LIVE-767`, `HYG-165`, `OWN-094` to `OWN-096`).
 >

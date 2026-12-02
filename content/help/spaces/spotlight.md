@@ -5,7 +5,7 @@ category: spaces
 order: 4
 group: Get set up
 published: 2026-11-18
-updated: 2026-11-19
+updated: 2026-12-02
 audience: member
 featureKeys: [spotlight]
 keywords: [link in bio, links page, bio link, share my links, link clicks, qr code, publish my page]
@@ -57,7 +57,7 @@ A Space's Spotlight lives at `/spaces/your-handle/spotlight`. On the same screen
 - **Your own links**: links you add yourself.
 - **Clicks in the last 30 days**: which links and Link cards people pressed, most pressed first.
 
-Selling from a Link card needs a plan that takes payments. A Space on the free plan sees the upgrade offer in that spot.
+Selling from a Link card starts at Business. A free Space or a Space on Crew sees the upgrade offer in that spot.
 
 ## Questions
 

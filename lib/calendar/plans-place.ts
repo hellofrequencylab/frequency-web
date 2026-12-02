@@ -12,9 +12,9 @@ import type { StatusColumn } from './project-status-board'
 export type PlansColumn = StatusColumn
 export type PlansCard = PlansColumn['cards'][number]
 
-// Two views (owner 2026-12-01, the simplify audit: "List and Board"). The List opens first. Dated projects
+// Three views (owner 2026-12-01: "List and Board"; owner 2026-12-02: "List, Board and Messages"). The List opens first. Dated projects
 // draw as bars on the Calendar, and Templates live inside Start a project, so neither is a tab here.
-const PLANS_VIEWS = ['list', 'board'] as const
+const PLANS_VIEWS = ['list', 'board', 'messages'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
 /** The view a link asked for, else the List. An older link's `?view=timeline` or `?view=templates` lands on the List. */

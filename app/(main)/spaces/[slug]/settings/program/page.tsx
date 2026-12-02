@@ -32,7 +32,7 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { UpsellTease } from '@/components/upsell/upsell-tease'
 import { resolveSpaceTeaseGate } from '@/lib/pricing/tease-gate'
-import { programTeaseBody, programTeaseCta } from '@/lib/spaces/program-wall'
+import { programTeaseBody, programTeaseCta, programWallHref } from '@/lib/spaces/program-wall'
 import { listCirclesForSpace } from '@/lib/circles/store'
 import { listSpacePrograms, listChapters } from '@/lib/channels/programs'
 import { getSpacePlan } from '@/lib/calendar/plans-store'
@@ -115,6 +115,8 @@ export default async function SpaceProgramPage({
   // than any claim of a lock. Once the gates bite it becomes the ordinary tease. A Space that already
   // pays, by Stripe or by cash, and a Founding Business are resolved out inside the resolver.
   const programTease = staffViewing ? null : await resolveSpaceTeaseGate(space, 'program')
+  // The Crew door only helps when the Space OWNER holds Crew (LIVE-2901), so only the owner is sent there.
+  const viewerIsOwner = !!space.ownerProfileId && space.ownerProfileId === viewerProfileId
 
   return (
     <ConsoleFocusTemplate
@@ -134,10 +136,10 @@ export default async function SpaceProgramPage({
             live={programTease.live}
             locked={programTease.locked}
             notice={programTease.notice}
-            href={`/spaces/${slug}/settings/billing`}
+            href={programWallHref(slug, viewerIsOwner)}
             title="Keep running your model as a Program"
-            body={programTeaseBody()}
-            cta={programTeaseCta()}
+            body={programTeaseBody(viewerIsOwner)}
+            cta={programTeaseCta(viewerIsOwner)}
           />
         )}
         {errorMsg && (

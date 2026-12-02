@@ -10,8 +10,9 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn(async (): Promise<{ data: { email: string; name: string; draft: { subject: string; body: string } | null } }> => ({ data: { email: 'evelyn@revereimagery.com', name: 'Evelyn', draft: null } })),
   draft: vi.fn(async () => ({ data: { subject: 'Coffee this week?', body: 'Hi Evelyn,\n\nYour brand shoots...' } })),
   send: vi.fn(async () => ({ data: { ref: 'r1' } })),
+  fill: vi.fn(async () => ({ data: { subject: 'Your event is on the North County calendar', body: 'Hi Mara,\n\n[Add one line about them]\n\nPick a time: https://x' } })),
 }))
-vi.mock('./deal-email-actions', () => ({ loadDealEmail: mocks.load, draftDealEmailWithVera: mocks.draft, sendDealEmail: mocks.send }))
+vi.mock('./deal-email-actions', () => ({ loadDealEmail: mocks.load, draftDealEmailWithVera: mocks.draft, sendDealEmail: mocks.send, startDealEmailFromTemplate: mocks.fill }))
 
 import { DealEmailComposer } from './deal-email-composer'
 
@@ -57,5 +58,23 @@ describe('The message box on a Deal project', () => {
     expect(field('subject').value).toBe('Your Thursday shoots')
     expect(field('body').value).toBe('Hi Evelyn, waiting note')
     expect(button('Rewrite with Vera')).toBeTruthy()
+  })
+
+  it('starts from the suggested outreach template, and holds Send until the personal line is written (LIVE-2840)', async () => {
+    mocks.load.mockResolvedValueOnce({
+      data: { email: 'mara@example.com', name: 'Mara', templates: [{ id: 'found_event', label: 'Event organizer we listed' }], suggested: 'found_event' },
+    } as never)
+    await act(async () => root.render(<DealEmailComposer slug="frequency" planId="p1" />))
+    expect(mocks.draft).toHaveBeenCalledWith('frequency', 'p1', 'found_event')
+    const pick = field('template') as unknown as HTMLSelectElement
+    expect(pick.value).toBe('found_event')
+    await act(async () => {
+      pick.value = 'found_event'
+      pick.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(mocks.fill).toHaveBeenCalledWith('frequency', 'p1', 'found_event')
+    expect(field('body').value).toContain('[Add one line about them]')
+    expect(button('Send').disabled).toBe(true)
+    expect(host.textContent).toContain('for one true line about them')
   })
 })

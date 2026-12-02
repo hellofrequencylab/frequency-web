@@ -10,6 +10,7 @@ import { trackClient } from '@/components/analytics/track-provider'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { BUSINESS_ADDS, KEEP_IT_FREE_LINE } from '@/lib/pricing/payments-copy'
 import type { UpgradeOffer, UpgradeTarget } from '@/lib/pricing/business-offer'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 // THE UPGRADE MOMENT (ADR-1709 §2, LIVE-758). One panel wherever a host on a free tier sets a price:
 // an Event ticket, a membership tier, a booking deposit, a Journey, a shop listing. The payments gate
@@ -179,7 +180,7 @@ export function UpgradeMoment({
       </div>
 
       <p className="mt-2 text-2xs leading-relaxed text-muted">
-        {KEEP_IT_FREE_LINE} {slug ? priceLine : 'A Space hosts free, and taking payments comes with its Business plan.'}
+        {KEEP_IT_FREE_LINE} {slug ? priceLine : `A new Space: ${newSpacePlanLine()}. Taking payments comes with Business.`}
       </p>
 
       {session && slug && (

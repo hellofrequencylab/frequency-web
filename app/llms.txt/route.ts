@@ -17,10 +17,13 @@ import { COMPARISONS, comparisonCopy, comparisonPath } from '@/lib/marketing/com
 import {
   pricingLadderSummary,
   offeringLadderLabel,
+  publicPlanOfferings,
+  besidePlansLine,
   paidWallsPhrase,
   PLAN_STORY,
 } from '@/lib/pricing/pricing-page'
 import { loadPricingInput } from '@/lib/pricing/pricing-input'
+import { yearlyNote } from '@/lib/pricing/display'
 import { allOfferings, type Offering, type PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { countUpcomingPublicSeries } from '@/lib/events/series-seo'
 import { getAllCategories } from '@/lib/help/content'
@@ -66,10 +69,11 @@ function takeRateStory(input: PricingGridInput, offerings: Offering[]): string {
   // a lower rate plus the tools that build the list which takes that rate to zero", which is the
   // inverse of docs/CORE-MODEL.md. The reason and the rate are both PLAN_STORY now, one sentence
   // each, shared with /pricing so the corpus and the page cannot argue different models.
-  return `People join free, hosting is free with Crew, and you pay when you start charging. ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} What the rungs that do not sell take: ${notSelling}. ${PLAN_STORY.rate} The finder’s fee applies ONLY to a customer the network introduced, once, on their first purchase: ${rates}. It is 0% for good once the buyer is already yours, meaning they follow your Space, they are one of your members, they are in your contacts, or they have bought from you before. Frequency charges once for the introduction. After that they are your people, free.${walls === 'nothing' ? '' : ` What needs a paid plan: ${walls}.`}`
+  return `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} What the plans that do not sell take: ${notSelling}. ${PLAN_STORY.rate} The finder’s fee applies ONLY to a customer the network introduced, once, on their first purchase: ${rates}. It is 0% for good once the buyer is already yours, meaning they follow your Space, they are one of your members, they are in your contacts, or they have bought from you before. Frequency charges once for the introduction. After that they are your people, free.${walls === 'nothing' ? '' : ` What needs a paid plan: ${walls}.`}`
 }
 
-/** The plain "the ladder is X, then Y" sentence, priced from the same offerings. It states the price
+/** The plain "the plans are X, Y and Z" sentence, priced from the same offerings (the three public plans
+ *  since LIVE-2904: the caller passes publicPlanOfferings). It states the price
  *  a buyer pays today and nothing else: the "Opening Beta rate under the $X list" branch was dormant
  *  (no list anchor is set) and is gone (LIVE-912, LAUNCH-MARKETING-PLAN §7). */
 function ladderSentence(offerings: Offering[]): string {
@@ -92,10 +96,10 @@ export const revalidate = 86400
 const abs = (path: string) => `${SITE_URL}${path}`
 
 // The key public pages, each with a one-line description in the locked voice.
-const pages = (input: PricingGridInput, offerings: Offering[]): { path: string; label: string; desc: string }[] => [
+const pages = (input: PricingGridInput, plans: Offering[], all: Offering[]): { path: string; label: string; desc: string }[] => [
   { path: '/', label: 'Home', desc: `${SITE_NAME}. ${CATEGORY_LINE} The short version of who it is for and how it works.` },
   { path: '/the-community', label: 'The Community', desc: 'How you find your people, through Pillars, Channels, and Circles. For builders: host one Circle and we hand you the format and the first-night script.' },
-  { path: '/pricing', label: 'Pricing', desc: `Pricing for Spaces and members: people join free, hosting is free with Crew, and you pay when you start charging. You keep 100% of your own bookings, after card processing. ${takeRateStory(input, offerings)} The whole ladder: ${ladderSentence(offerings)}.` },
+  { path: '/pricing', label: 'Pricing', desc: `${takeRateStory(input, plans)} You keep 100% of your own bookings, after card processing. The plans: ${ladderSentence(plans)}. ${besidePlansLine(all)}` },
   // /features is a Frequency-design route (it 404s under DAWN, and app/sitemap.ts lists it only under
   // Frequency), so this list names it only when the deploy serves it. /vision merged into /about.
   ...(SITE_DESIGN === 'frequency'
@@ -105,7 +109,7 @@ const pages = (input: PricingGridInput, offerings: Offering[]): { path: string; 
     : []),
   // /what-is-frequency merged into /about (SCAN-1017): one explainer, with the FAQ on it.
   { path: '/about', label: 'About', desc: `What ${SITE_NAME} is, how it works (Circles and Events, with The Lab planned for 2028), why it exists, and the people building it.` },
-  { path: '/spaces', label: 'Spaces, for businesses and organizations', desc: 'How a venue, studio, practitioner or organization grows a Space on Frequency: host free, keep 100% of your own bookings after card processing, pay only on the business the network sends you. A Collective also gets a public partner page: the Spaces it partners with and one shared calendar of their events.' },
+  { path: '/spaces', label: 'Spaces, for businesses and organizations', desc: 'How a venue, studio, practitioner or organization grows a Space on Frequency: run it on Crew, keep 100% of your own bookings after card processing, pay only on the business the network sends you. A Collective also gets a public partner page: the Spaces it partners with and one shared calendar of their events.' },
   { path: '/help/spaces/your-website', label: 'Space websites', desc: 'Any Space can publish its pages as a standalone website on a free subdomain, or on its own domain with the custom domain add-on on Business and Non Profit (included with Collective). ' + THEME_LIBRARY_LINE + ' Guests book on the site without an account.' },
   { path: '/discover', label: 'Discover', desc: 'Live Circles and Events near you, sorted by Channel.' },
   { path: NORTH_COUNTY_PATH, label: 'North County San Diego', desc: `Community groups and local events in the founding towns: ${FOUNDING_CITIES.join(', ')}. Each town links to its own page.` },
@@ -286,7 +290,9 @@ async function citiesSection(): Promise<string[]> {
 
 export async function GET() {
   const [stats, input, help, cities] = await Promise.all([statsSection(), loadPricingInput(), helpSection(), citiesSection()])
-  const offerings = allOfferings(input)
+  // LIVE-2904: the corpus names the three public plans; the rest of the offerings ride one line beside them.
+  const all = allOfferings(input)
+  const plans = publicPlanOfferings(all)
   const out: string[] = [
     `# ${SITE_NAME}`,
     '',
@@ -309,13 +315,13 @@ export async function GET() {
     '',
     ...quickAnswerLines(
       [
-        ...quickAnswers({ ladder: ladderSentence(offerings), abs, memberThemes: SELECTABLE_SKINS.map((s) => s.label) }),
+        ...quickAnswers({ ladder: ladderSentence(plans), abs, memberThemes: SELECTABLE_SKINS.map((s) => s.label) }),
         // The local questions (SCAN-1223), the same four /llms-full.txt carries.
         ...localAnswers({ abs }),
       ],
     ),
     '## Key pages',
-    ...pages(input, offerings).map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
+    ...pages(input, plans, all).map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
     '',
     '## Live directories',
     ...DIRECTORIES.map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
@@ -334,9 +340,9 @@ export async function GET() {
     ...foundingSection(),
     ...cities,
     '## Pricing for Spaces (not a tax on your work)',
-    `The core promise: people join free, hosting is free with Crew, and you pay when you start charging. Selling starts at Business. Your own people are always free, on every tier, forever, and a business never pays for access to people. You keep 100% of the bookings and sales you bring in yourself. Frequency earns a share ONLY of the business the network sends you (a referral or a discovery inside the collective). ${PLAN_STORY.rate} The whole ladder: ${ladderSentence(offerings)}. Monthly or yearly, two months free.`,
+    `The core promise. ${PLAN_STORY.lines} Your own people are always free, on every tier, forever, and a business never pays for access to people. You keep 100% of the bookings and sales you bring in yourself. Frequency earns a share ONLY of the business the network sends you (a referral or a discovery inside the collective). ${PLAN_STORY.rate} The plans: ${ladderSentence(plans)}. ${besidePlansLine(all)} ${yearlyNote()}`,
     ...pricingLadderSummary(input),
-    takeRateStory(input, offerings),
+    takeRateStory(input, plans),
     '',
     '## Frequency by who you are (operator funnel doors)',
     ...funnelSlugs().map((slug) => {

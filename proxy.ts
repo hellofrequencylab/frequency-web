@@ -14,6 +14,7 @@ import { memberSpaceRewrite } from '@/lib/nav/member-space-rewrite'
 import { shouldWriteMarker } from '@/lib/nav/marker-cookie'
 import { frontDoorRedirect } from '@/lib/nav/front-door'
 import { anonFeedInShell, anonFeedRoute } from '@/lib/nav/anon-feed'
+import { anonEventsRewrite } from '@/lib/nav/anon-events'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { referralsEnabled, staffMfaRequiredFlag } from '@/lib/platform-flags'
 import { isFunnelSplashPath } from '@/lib/funnels/definitions'
@@ -78,9 +79,10 @@ const PROTECTED_PATHS = [
   '/settings',
 ]
 
-// The try-first funnel's session page (SCAN-1136). Exact match, not a prefix. Left to the (main) layout, a
-// signed-out visitor was sent to the home page before the page's own redirect to /sign-in ever ran.
-const SESSION_ROUTES = new Set(['/offer'])
+// The try-first funnel's session page (SCAN-1136), and /upgrade, where the /pricing Crew card sends everyone
+// (LIVE-2907). Exact match, not a prefix. Left to the (main) layout, a signed-out visitor was sent to the home page
+// before the page's own redirect to /sign-in ever ran, so "Join Crew" landed on the home page with no way back.
+const SESSION_ROUTES = new Set(['/offer', '/upgrade'])
 
 // CREATE A SPACE, SIGNED OUT (LIVE-1969, ADR-1933; owner 2026-11-02: every logged-out click on launch, build a
 // Space, Spotlight or website opens the wizard). /spaces/new used to be the funnel's second session page and a cold
@@ -500,6 +502,21 @@ export async function proxy(request: NextRequest) {
     const previewUrl = request.nextUrl.clone()
     previewUrl.pathname = FEED_PREVIEW_PATH
     const rewriteResponse = NextResponse.rewrite(previewUrl, {
+      request: { headers: withPath(request) },
+    })
+    supabaseResponse.cookies.getAll().forEach((cookie) => rewriteResponse.cookies.set(cookie))
+    return rewriteResponse
+  }
+
+  // THE SIGNED-OUT EVENTS INDEX (PERF-045, lib/nav/anon-events.ts). Same body in the light public frame at
+  // app/(public)/events-public, so a phone skips the member shell's script. The address stays /events and
+  // the query string rides along. That page is not a nonce route, so it keeps the static policy, as
+  // /feed-preview does.
+  const anonEventsPath = anonEventsRewrite(pathname, !!user)
+  if (anonEventsPath) {
+    const eventsUrl = request.nextUrl.clone()
+    eventsUrl.pathname = anonEventsPath
+    const rewriteResponse = NextResponse.rewrite(eventsUrl, {
       request: { headers: withPath(request) },
     })
     supabaseResponse.cookies.getAll().forEach((cookie) => rewriteResponse.cookies.set(cookie))

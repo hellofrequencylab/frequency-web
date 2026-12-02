@@ -16,7 +16,10 @@ export const REVIEW_ERRORS = {
   line: 'Add one line about what you do, in your own words.',
   retry: 'We could not publish that. Your words are kept here. Try again.',
 } as const
-export type ReviewErrorCode = keyof typeof REVIEW_ERRORS
+/** A new Space refused because it needs Crew after the beta (LIVE-2902). Its line and link come from
+ *  lib/pricing/space-limits.ts (newSpaceNeedsCrewLine, SPACE_NEEDS_CREW_HREF), so no plan name is typed here. */
+export const REVIEW_CREW_CODE = 'crew' as const
+export type ReviewErrorCode = keyof typeof REVIEW_ERRORS | typeof REVIEW_CREW_CODE
 
 const MAX_TAGLINE = 140
 const MAX_ABOUT = 4000

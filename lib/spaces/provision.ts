@@ -37,13 +37,16 @@ import { isSafeSlug } from '@/lib/theme/validate'
 import { type ActionResult, fail } from '@/lib/action-result'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { featureGatesLive } from '@/lib/pricing/settings'
-import { isPaidSpacePlan, spaceCreationBlockReason } from '@/lib/pricing/space-limits'
+import { isPaidSpacePlan, newSpaceNeedsCrew, spaceCreationBlock, type SpaceCreateRefusal } from '@/lib/pricing/space-limits'
+import { crewSpaceToolsOn } from '@/lib/pricing/billed-crew'
+import { BETA_CREW_PAYS_UNTIL, profilePaysForCrew } from '@/lib/pricing/paying-accounts'
 import { postCreateLanding } from '@/lib/spaces/setup'
 import { startSpaceFromNiche } from '@/lib/spaces/niche-start'
 import { resolvePicker } from '@/lib/spaces/space-picker'
 import { NEW_SPACE_THEME, isMegaThemeId, withMegaTheme } from '@/lib/theme/mega-theme'
 import { parseIntents, parsePlanHint, planWantsBilling } from '@/lib/spaces/create-wizard'
 import { recordEngagementEvent } from '@/lib/engagement/events'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 
 /** The fields the create wizard collects. `visibility` defaults to 'network' (discoverable). The
  *  `modeVariant` (the Focus, Space Modes M3) is optional: null resolves to the type's default Focus. */
@@ -150,24 +153,37 @@ async function rootEntityId(): Promise<string | null> {
  * it returns nothing on the happy path. Returns an ActionResult error on any guard failure so the
  * wizard can surface it inline.
  */
-export async function createSpace(input: CreateSpaceInput): Promise<ActionResult> {
+export async function createSpace(input: CreateSpaceInput): Promise<ActionResult | SpaceCreateRefusal> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to create a space.')
 
-  // FUNNEL GATE (ADR-810): cap how many spaces a member may create — Crew unlocks the first space, and
-  // owning a paid Business/Non Profit space unlocks unlimited. Gated on featureGatesLive() so while the
-  // gates are not live anyone can still create (today's behavior); the cap bites when the beta grace
-  // window ends (ADR-874), not the moment checkout opens. FAIL-SAFE: any read error inside
-  // listOwnedSpacePlans degrades to an empty list, never a false lockout of a paid member.
-  if (await featureGatesLive()) {
-    const caller = await getCallerProfile()
+  // FUNNEL GATES. Two rules, one read of the Spaces the caller owns:
+  //   * THE ONE-SPACE CAP (ADR-810): owning a paid Space unlocks more than one. Gated on
+  //     featureGatesLive(), so it bites when the beta grace window ends (ADR-874), not when checkout
+  //     opens.
+  //   * A NEW SPACE NEEDS CREW (LIVE-2902, R9): after the beta's last instant (BETA_CREW_PAYS_UNTIL, the
+  //     one beta end) and only with the CREW_SPACE_TOOLS switch on, a new self-serve Space needs the
+  //     caller to pay for Crew. Read through profilePaysForCrew, which past the beta is exactly the
+  //     billed-Crew predicate (isBilledCrew), never the comp-filled realMembershipTier. It does not wait
+  //     on the grace row. An owner of a paid Space passes. Claimed and seeded Spaces never come through
+  //     createSpace, and nothing here touches a Space that exists.
+  // FAIL-SAFE on the owned read: an error degrades to an empty list, never a false lockout of a paid
+  // owner. The Crew read fails closed, like every money read.
+  const capLive = await featureGatesLive()
+  const requireCrewForNew = newSpaceNeedsCrew({ flagOn: crewSpaceToolsOn(), now: new Date(), betaEndsAt: BETA_CREW_PAYS_UNTIL })
+  if (capLive || requireCrewForNew) {
     const owned = await listOwnedSpacePlans(profileId)
-    const blocked = spaceCreationBlockReason({
-      tier: caller?.realMembershipTier ?? 'free',
+    const ownsPaidSpace = owned.some((r) => isPaidSpacePlan(r.plan))
+    const blocked = spaceCreationBlock({
       ownedSpaceCount: owned.length,
-      ownsPaidSpace: owned.some((r) => isPaidSpacePlan(r.plan)),
+      ownsPaidSpace,
+      capLive,
+      requireCrewForNew,
+      billedCrew: requireCrewForNew && !ownsPaidSpace ? await profilePaysForCrew(profileId) : false,
+      // Words the refusal for a member who came from a paid plan's card; never a grant.
+      plan: input.plan,
     })
-    if (blocked) return fail(blocked)
+    if (blocked) return blocked.href ? { error: blocked.reason, href: blocked.href } : fail(blocked.reason)
   }
 
   // Type: only a provisionable type may be provisioned (the canonical list; an unknown / non-
@@ -313,11 +329,11 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // No onboarding email at creation (EMAIL-096): the owner is on the page right now, and the daily lifecycle run sends
   // the one day-1 email (lib/marketing/operator-emails.ts OPERATOR_SEND_DAYS).
 
-  // THE HOSTS BETA (owner 2026-12-01): a Space opened while the Hosts Beta is open tags its owner. Best-effort and
+  // THE CREATOR BETA (owner 2026-12-01): a Space opened while the Creator Beta is open tags its owner. Best-effort and
   // logged; a failed tag never blocks the Space.
   if (opensInHostsBeta(new Date())) {
     const { assignTag } = await import('@/lib/traits/tags')
-    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Hosts Beta owner'))
+    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Creator Beta owner'))
   }
 
   // Seat the owner as a Space admin (an explicit membership row, alongside owner_profile_id).
@@ -331,6 +347,10 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   await finishSpaceBirth(spaceId, type, birth)
   // The niche door starts the tools only when no explicit choice or Focus already picked a preset (ADR-1882).
   if (!birth.presetId) await startSpaceFromNiche(spaceId, picked.niche)
+  // A billed Crew owner's new Space is born with the Crew Space tools (LIVE-2901). After the birth writes
+  // above, so their read-modify-write of the entitlements blob cannot drop it. A no-op while
+  // CREW_SPACE_TOOLS is off; never throws.
+  await syncCrewSpaceEntitlements(profileId)
   // The theme the owner chose on /themes dresses the new Space (LIVE-SYS-7). Best-effort and logged: a failed
   // theme write never blocks the Space, and the owner can pick the theme again from the editor.
   // No pick ("Pick later", a door with no theme) starts the Space in New World (LIVE-2058): website, email, Spotlight

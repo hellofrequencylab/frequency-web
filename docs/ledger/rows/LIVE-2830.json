@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2830",
+  "title": "Adult-friendship guide keeps every answer, drops the fluff, room imagery and stacked buttons, and ends on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/friendship-as-an-adult.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; search articles keep their substance; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) on latest main: true. No published 'friendship-as-an-adult' document exists in production, so the spec is the page. The intro restated the answer and listed what the page covers, several beats repeated the same point, the copy leaned on room imagery ('the same room', 'a room you have not been to twice', 'A standing room with the same faces'), one step promised 'the fifth is when a familiar face starts to become a friend', the last section stacked four buttons, a media beat carried its own button, and the close was a free join line.\n\nEvery question H2, both step lists, the five-step reconnect HowTo and all eleven FAQ answers stay. Cut: the intro to its point, repeated paragraphs in four beats, the media beat's button, three of the four last-section buttons (two became inline links). 'Room' becomes 'place', 'group' or 'thing'; the friend outcome is softened to 'can become a friend'; the last media beat names what meets across North County. The close is the one paid step: Join Crew to /pricing. No price, fee or percentage is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/friendship-as-an-adult-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (close is the free join; room imagery and stacked secondary buttons present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

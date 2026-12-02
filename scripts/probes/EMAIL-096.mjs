@@ -1,4 +1,4 @@
-// EMAIL-096: a new Space owner gets one onboarding email (day 1) with the offer of a 15-minute call, not four.
+// EMAIL-096: a new Space owner gets one onboarding email (day 1) with the offer of a free 10-minute walkthrough, not four.
 import { readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')

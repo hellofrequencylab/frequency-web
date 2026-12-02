@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2937",
+  "title": "Enroll lead-stage Deals into a founder sequence from a review queue, one line and first email per person, nothing sent from the screen",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/deal-enroll.ts",
+    "ref": "Owner founder outreach funnel 2026-12-02: start a founder sequence for a set of Deals (Lead stage, by source) with a one-line personal opener per person, and see and edit each person's line and first email before anything is enrolled. Owner ruling 2026-12-02: no money words in any outreach copy, Vera's line included."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The only way into a Space drip sequence was Start over a saved audience (startSequenceForAudience) or a trigger rule; neither could carry the per-person personal_line and context columns LIVE-2930 added, and the founder sequences' merge fields (LIVE-2936) drop the claim-link and event lines when context is empty. Deals keep their facts (claim links, card emails) in the project notes; most have no contact row.\n\nBUILT. lib/crm/deal-enroll-core.ts (pure): screenDeal keeps open Deals in the Lead stage whose source picks this founder sequence (founderSequenceForSource with the Deal title and notes, so venues get the venue note), skips a claimed event, no published address (contact email, else the listed event's organizer contact, else the first email in the notes), unsubscribed or suppressed, and anyone already in this sequence or live in another; openerFromNotes drafts one sentence from the notes (skips links, labelled lines, hype, money words); holdReason holds a row with no line, a line with money words, or a listed event with no event name or claim link; enrollContext stores first_name, name, event_name and claim_link (the found event's /events/claim/<token>). lib/crm/deal-enroll.ts reads Deals, notes, events and enrollments space-scoped, runs canEmailContact at the transactional bar, and enrolls only approved rows through enrollContactsInSequence (now writing personal_line and context when given); a Deal with no contact gets one through captureLead (door event, consent unknown) and is linked to it. Ask Vera writes one line on request (haiku, deal-email budget, money words barred in the prompt) into the editable box. The review queue (components/spaces/automation/deal-enroll-queue.tsx) mounts in the Frequency Space's automation console: pick a personal sequence and source, edit each line, first name and event name, read the filled first email, untick to hold, Enroll N people. All three actions take requireAutomationEditor, the Start gate. Enroll refuses a sequence that is off, not personal, or has no step. Nothing sends here: the personal drip runner sends later in its window and under its cap, re-running every consent gate. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2937.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no lib/crm/deal-enroll-core.ts). Passes after; vitest lib/crm/deal-enroll-core.test.ts passed."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
