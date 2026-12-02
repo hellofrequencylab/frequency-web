@@ -30,6 +30,20 @@ const PROBES = {
     if (!/\['now', 'decide'\]/.test(code('lib/work/today-digest-core.ts'))) f.push('the morning digest does not mirror Do now and Decide')
     return f
   },
+  // The week by Today is seven day columns with no hour rows, and each row has a Move menu (Today,
+  // Tomorrow, Next week, pick a day) in place of the day-and-time popover.
+  'SCAN-1451': () => {
+    const f = []
+    const week = code('components/work/today-week.tsx')
+    const core = code('lib/work/today-week-core.ts')
+    if (/HOURS|hourLabel|slotMinute/.test(week) || /WEEK_FIRST_HOUR|slotMinute/.test(core)) f.push('the week by Today still has hour rows')
+    if (!/grid-cols-7/.test(week)) f.push('the week is not seven day columns')
+    const board = code('components/work/today-board.tsx')
+    if (!/<MoveMenu\b/.test(board) || !/moveChoices\(today\)/.test(board)) f.push('a row has no Move menu with quick days')
+    if (/type="time"/.test(board)) f.push('a row still asks for a time of day')
+    if (!/'Tomorrow'/.test(core) || !/'Next week'/.test(core)) f.push('the Move menu does not offer Tomorrow and Next week')
+    return f
+  },
 }
 
 const id = process.argv[2]

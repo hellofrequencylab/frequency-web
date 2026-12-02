@@ -1,17 +1,15 @@
 'use client'
 
-import { useState, type DragEvent, type ReactNode } from 'react'
-import { clockLabel } from '@/lib/calendar/planner/days'
+import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { NeedsYouModel, NeedsYouTodo } from '@/lib/work/needs-you-core'
-import { WEEK_FIRST_HOUR, WEEK_LAST_HOUR, hourLabel, placeOnWeek, slotMinute, weekDays, type WeekPlace } from '@/lib/work/today-week-core'
+import { placeOnWeek, weekDays, type WeekPlace } from '@/lib/work/today-week-core'
 
-// THE WEEK BESIDE TODAY (Phase 4 of the unified Projects plan: "Drag from Today onto a time on Week").
-// The coming seven days as a time grid next to Today's list. A to-do dragged from the list (or from
-// another hour here) onto an hour row is planned for that day at that time; dropped on the strip under a
-// day's name it is due that day with no time. The board (today-board.tsx) does the write through the
-// calendar's own moveSpaceTodo, so the calendar's Week shows the same block. lib/work/today-week-core.ts
-// lays it out. A phone has no drag: there each row's Plan button sets the day and time instead.
+// THE WEEK OVER TODAY (owner 2026-12-01, the simplify audit: "Seven day columns, no hours"). The coming
+// seven days as seven columns above Today's list on a wide screen. A to-do dragged from the list (or from
+// another day here) onto a day is due that day. The board (today-board.tsx) does the write through the
+// calendar's own moveSpaceTodo, so the calendar shows the same move. lib/work/today-week-core.ts lays it
+// out. A phone has no drag: there each row's Move menu sets the day instead.
 //
 // Styled by the console kit and semantic tokens only: Space themes never reach a console page.
 
@@ -21,17 +19,15 @@ export interface WeekHands {
   dragProps: (row: NeedsYouTodo) => Record<string, unknown>
   /** True while a to-do is in hand, so the grid lights its targets. */
   dragging: boolean
-  /** A drop: the to-do in hand goes to this day, at this minute or all day (null). */
-  onDrop: (day: string, startMin: number | null) => void
+  /** A drop: the to-do in hand is due this day. */
+  onDrop: (day: string) => void
 }
 
-const HOURS = Array.from({ length: WEEK_LAST_HOUR - WEEK_FIRST_HOUR + 1 }, (_, i) => WEEK_FIRST_HOUR + i)
-
-function Chip({ row, time, hands }: { row: NeedsYouTodo; time?: string; hands: WeekHands }) {
+function Chip({ row, hands }: { row: NeedsYouTodo; hands: WeekHands }) {
   return (
     <span
       {...hands.dragProps(row)}
-      title={time ? `${time} · ${row.title}` : row.title}
+      title={row.title}
       className="block truncate rounded-sm bg-primary-bg px-1 text-meta text-primary-strong [&[draggable=true]]:cursor-grab"
       data-week-chip={row.id}
     >
@@ -45,7 +41,7 @@ function Target({ id, over, setOver, hands, onDrop, className, children, label }
   over: string | null
   setOver: (id: string | null) => void
   hands: WeekHands
-  onDrop: (e: DragEvent<HTMLDivElement>) => void
+  onDrop: () => void
   className?: string
   children?: ReactNode
   label: string
@@ -69,7 +65,7 @@ function Target({ id, over, setOver, hands, onDrop, className, children, label }
       onDrop={(e) => {
         e.preventDefault()
         setOver(null)
-        onDrop(e)
+        onDrop()
       }}
     >
       {children}
@@ -77,76 +73,42 @@ function Target({ id, over, setOver, hands, onDrop, className, children, label }
   )
 }
 
-/** The seven days as a grid. Hidden below the console's wide breakpoint, where the list stands alone. */
+/** The seven days as columns. Hidden below the console's wide breakpoint, where the list stands alone. */
 export function TodayWeek({ model, moves, done, hands }: { model: NeedsYouModel; moves: Readonly<Record<string, WeekPlace>>; done: ReadonlySet<string>; hands: WeekHands }) {
   const [over, setOver] = useState<string | null>(null)
   const days = weekDays(model.today)
   if (days.length === 0) return null
   const cols = placeOnWeek(model, days, moves, done)
-  const grid = { gridTemplateColumns: '2.75rem repeat(7, minmax(0, 1fr))' }
 
   return (
     <section aria-label="This week" className="card overflow-hidden" data-today-week>
       <header className="flex items-baseline justify-between gap-2 border-b border-border px-3 py-2">
         <h2 className="text-body-sm font-semibold text-text">This week</h2>
-        <p className="text-meta text-muted">Drag a to-do onto a time</p>
+        <p className="text-meta text-muted">Drag a to-do onto a day</p>
       </header>
-      <div className="grid border-b border-border" style={grid}>
-        <span aria-hidden />
-        {cols.map(({ day }) => (
-          <p key={day.key} className={cn('px-1 py-1.5 text-center text-meta', day.isToday ? 'font-semibold text-primary-strong' : 'text-muted')}>
-            <span className="block">{day.isToday ? 'Today' : day.weekday}</span>
-            <span className="block tabular-nums">{day.date}</span>
-          </p>
-        ))}
-      </div>
-      <div className="grid border-b border-border" style={grid}>
-        <span className="self-center px-1 text-meta text-muted">All day</span>
-        {cols.map((col) => (
-          <Target
-            key={col.day.key}
-            id={`${col.day.key}|day`}
-            over={over}
-            setOver={setOver}
-            hands={hands}
-            onDrop={() => hands.onDrop(col.day.key, null)}
-            label={`${col.day.isToday ? 'Today' : `${col.day.weekday} ${col.day.date}`}, all day`}
-            className="flex min-h-9 flex-col gap-0.5 border-l border-border p-0.5"
-          >
-            {col.allDay.map((row) => (
-              <Chip key={row.id} row={row} hands={hands} />
-            ))}
-          </Target>
-        ))}
-      </div>
-      <div className="max-h-[32rem] overflow-y-auto">
-        {HOURS.map((hour) => (
-          <div key={hour} className="grid border-b border-border last:border-b-0" style={grid}>
-            <span className="px-1 pt-0.5 text-right text-meta tabular-nums text-muted">{hourLabel(hour)}</span>
-            {cols.map((col) => (
-              <Target
-                key={col.day.key}
-                id={`${col.day.key}|${hour}`}
-                over={over}
-                setOver={setOver}
-                hands={hands}
-                onDrop={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect()
-                  const fraction = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0
-                  hands.onDrop(col.day.key, slotMinute(hour, fraction))
-                }}
-                label={`${col.day.isToday ? 'Today' : `${col.day.weekday} ${col.day.date}`}, ${hourLabel(hour)}`}
-                className="flex min-h-9 flex-col gap-0.5 border-l border-border p-0.5"
-              >
-                {col.timed
-                  .filter((t) => t.hour === hour)
-                  .map((t) => (
-                    <Chip key={t.row.id} row={t.row} time={clockLabel(t.startMin)} hands={hands} />
-                  ))}
-              </Target>
-            ))}
-          </div>
-        ))}
+      <div className="grid grid-cols-7">
+        {cols.map((col) => {
+          const name = col.day.isToday ? 'Today' : `${col.day.weekday} ${col.day.date}`
+          return (
+            <Target
+              key={col.day.key}
+              id={col.day.key}
+              over={over}
+              setOver={setOver}
+              hands={hands}
+              onDrop={() => hands.onDrop(col.day.key)}
+              label={name}
+              className="flex min-h-24 flex-col gap-1 border-l border-border p-1.5 first:border-l-0"
+            >
+              <p className={cn('text-meta', col.day.isToday ? 'font-semibold text-primary-strong' : 'text-muted')}>
+                {col.day.isToday ? 'Today' : col.day.weekday} <span className="tabular-nums">{col.day.date}</span>
+              </p>
+              {col.rows.map((row) => (
+                <Chip key={row.id} row={row} hands={hands} />
+              ))}
+            </Target>
+          )
+        })}
       </div>
     </section>
   )

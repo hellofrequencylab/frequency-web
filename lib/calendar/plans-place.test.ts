@@ -43,13 +43,15 @@ describe('the kind chips', () => {
     expect(planKindLabel('feature')).toBe('Feature request')
   })
 
-  it('fall back to All and the Board for anything a link made up', () => {
+  it('fall back to All and the List for anything a link made up, retired views included', () => {
     expect(planKindFilter('nope')).toBe('all')
     expect(planKindFilter('clients')).toBe('clients')
     expect(planKindFilter('upkeep')).toBe('other')
     expect(planKindFilter('features')).toBe('other')
-    expect(plansView('nope')).toBe('board')
-    expect(plansView('templates')).toBe('templates')
+    expect(plansView('nope')).toBe('list')
+    expect(plansView('board')).toBe('board')
+    expect(plansView('templates')).toBe('list')
+    expect(plansView('timeline')).toBe('list')
   })
 })
 
@@ -95,7 +97,7 @@ describe('the board columns', () => {
 describe('the address', () => {
   it('leaves the defaults out and carries an open Plan', () => {
     expect(plansPlaceHref('meld')).toBe('/spaces/meld/settings/plans')
-    expect(plansPlaceHref('meld', { view: 'board', kind: 'all' })).toBe('/spaces/meld/settings/plans')
-    expect(plansPlaceHref('meld', { view: 'list', kind: 'clients', plan: 'p1' })).toBe('/spaces/meld/settings/plans?view=list&kind=clients&plan=p1')
+    expect(plansPlaceHref('meld', { view: 'list', kind: 'all' })).toBe('/spaces/meld/settings/plans')
+    expect(plansPlaceHref('meld', { view: 'board', kind: 'clients', plan: 'p1' })).toBe('/spaces/meld/settings/plans?view=board&kind=clients&plan=p1')
   })
 })
