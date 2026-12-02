@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1542",
+  "title": "The How Frequency works page's section dots lose their names on phones and are 10px targets",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/(brief)/build/how/brief.css",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit). /build/how has a fixed section rail (.rp-rail) of nine links whose only text is a span label. Under the narrow breakpoint brief.css sets `.rp-rail a span{display:none}`, which also removes the accessible name, so axe reports link-name (serious) on all nine at 390, and each link shrinks to 10x10px (WCAG 2.5.8 asks for 24px). Fix: hide the label visually with a clip (sr-only pattern) instead of display:none, and give each link a 24px hit area (padding or a ::before) while the dot stays 6px. The same CSS ships inside brief-html.ts for the design artifact; regenerate it from the same source.\n\nPROBE. Passes when brief.css no longer hides the rail labels with display:none.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1542-how-rail-names.mjs"
+  },
+  "wave": "W7"
+}
