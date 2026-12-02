@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2831",
+  "title": "Be-more-social guide keeps every answer, drops the fluff, the pricing aside, room imagery and stacked buttons, and ends on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-be-more-social.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; search articles keep their substance; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) on latest main: true. No published 'how-to-be-more-social' document exists in production, so the spec is the page. The intro listed what the page covers, most beats ran two long paragraphs that restated the answer, the copy leaned on room imagery ('the same room', 'one standing room', 'start the room yourself'), 'Where to start' carried a pricing aside ('Frequency never takes a cut of your own bookings') and a second stacked button, a media beat carried its own button, and the close was a free join line.\n\nEvery question H2, the three-step HowTo and all eleven FAQ answers stay. Cut: the intro to its point, repeated sentences in seven beats, the pricing aside, the media beat's button and the second button (the Circle guide became an inline link). 'Room' becomes 'place', 'group' or 'there'; 'wellbeing circles' becomes 'breathwork circles'; the last media beat names what meets across North County. The close is the one paid step: Join Crew to /pricing. No price, fee or percentage is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/how-to-be-more-social-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (close is the free join; pricing aside, room imagery and stacked secondary button present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
