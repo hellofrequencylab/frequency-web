@@ -47,7 +47,7 @@ async function resolveProjectEditor(slug: string, planId: string) {
 export async function loadProjectDeal(
   slug: string,
   planId: string,
-): Promise<ActionResult<{ available: boolean; deal: ProjectDeal | null; stages: { id: string; name: string }[]; canEdit: boolean }>> {
+): Promise<ActionResult<{ available: boolean; deal: ProjectDeal | null; stages: { id: string; name: string; kind: string }[]; canEdit: boolean }>> {
   const editor = await resolveProjectEditor(slug, planId)
   if (!editor) return fail(DENIED)
   const { space, caps } = editor
@@ -60,7 +60,7 @@ export async function loadProjectDeal(
   const row = dealId ? await getDeal(dealId, space.id) : null
   const rootId = space.type === 'root' ? space.id : null
   const deal = row ? (projectDeals([row], await getSpaceTasks(space.id), (id) => dealHref(id, space, rootId))[0] ?? null) : null
-  return ok({ available: true, deal, stages: stages.map((s) => ({ id: s.id, name: s.name })), canEdit })
+  return ok({ available: true, deal, stages: stages.map((s) => ({ id: s.id, name: s.name, kind: s.kind })), canEdit })
 }
 
 /** Turn this project into a deal: a deal in this Space's pipeline, titled like the project, linked to it.

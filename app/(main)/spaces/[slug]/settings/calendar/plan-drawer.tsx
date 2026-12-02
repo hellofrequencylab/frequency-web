@@ -424,6 +424,50 @@ export function PlanDrawer({
       : PLAN_RAIL.fields.filter((f) => f.path !== 'stage')
   const dealSection = <ProjectDealSection key={`deal-${plan.id}`} slug={slug} planId={plan.id} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
 
+  // THE DEAL SHAPE (owner 2026-12-02: "clarify and minimize the options"). A deal leads with its own
+  // workspace (stage, money, the message box), and its days, collaborators, saved links and comments wait
+  // under one fold. Every other project keeps these blocks where they always were.
+  const isDeal = shape === 'deal'
+  const scheduleEl = (
+    <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
+  )
+  const collaboratorsEl = (
+    <>
+      {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
+      <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
+    </>
+  )
+  const repeatsEl = (
+    <>
+      {PLAN_RAIL.repeats.filter((def) => !isDeal || def.arrayPath === 'links').map((def) => (
+        <div key={def.arrayPath} className="space-y-2">
+          <RailManifestRepeat
+            def={def}
+            rows={rows[def.arrayPath] ?? []}
+            onChange={(next) => setRows((cur) => ({ ...cur, [def.arrayPath]: next }))}
+            max={REPEAT_CAP[def.arrayPath]}
+            disabled={pending || readOnly}
+          />
+          {REPEAT_NOTE[def.arrayPath] && <p className="text-meta text-muted">{REPEAT_NOTE[def.arrayPath]}</p>}
+        </div>
+      ))}
+    </>
+  )
+  const commentsEl = (
+    <div className="grid gap-1" data-plan-comments>
+      <p className={labelClasses}>Comments</p>
+      <PlanCommentThread
+        slug={slug}
+        planId={plan.id}
+        taskId={null}
+        comments={comments}
+        onChanged={() => refreshComments(plan.id)}
+        people={assignees}
+        placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
+      />
+    </div>
+  )
+
   const readinessLabel = readOnly
     ? 'Held by the host Space'
     : readinessFailed
@@ -540,11 +584,11 @@ export function PlanDrawer({
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>}
           </dl>
           {/* The project's days and the owner's status, with the automatic Overdue flag (SCAN-1417). */}
-          <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
+          {!isDeal && scheduleEl}
           {shape === 'event' && readinessFailed && (
             <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}
-          {shape !== 'simple' && gaps && gaps.length > 0 && (
+          {!isDeal && shape !== 'simple' && gaps && gaps.length > 0 && (
             <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
               <p className="font-medium">{client ? 'Still to do' : 'Still needed before this can go live'}</p>
               <ul className="mt-1 list-disc pl-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
@@ -554,8 +598,7 @@ export function PlanDrawer({
         </div>
         {/* Every link the project holds, one tap away: saved links and anything in the notes (owner ask 2026-12-02). */}
         <ProjectLinkChips notes={values.notes} links={(rows.links ?? []).map((row) => ({ url: row.url ?? '', label: row.label ?? '' }))} />
-        {/* Who is working this project, beside its owner (SCAN-1411). Keyed by the project so it reloads. */}
-        <PlanCollaborators key={plan.id} slug={slug} planId={plan.id} readOnly={readOnly} />
+        {!isDeal && collaboratorsEl}
         {/* A deal's own block sits near the top on a deal; any other project keeps the offer under More (SCAN-1504). */}
         {shape === 'deal' && dealSection}
 
@@ -588,6 +631,8 @@ export function PlanDrawer({
               Add
             </Button>
           </div>
+          {/* A deal's to-dos are dated one by one; the count-from-the-date tools are an event's (owner 2026-12-02: minimize). */}
+          {!isDeal && (<>
           <div className="flex flex-wrap items-end gap-2">
             <div className="grid gap-1">
               <label htmlFor="plan-todo-offset" className={labelClasses}>
@@ -637,6 +682,7 @@ export function PlanDrawer({
             when the date moves.
           </p>
           </>)}
+          </>)}
         </div>
 
         {/* THE MANIFEST FORM (PROG-CAL2). Field order, labels, kinds and option lists are
@@ -657,7 +703,7 @@ export function PlanDrawer({
             />
             {/* THE CLIENT STAGES (SCAN-1405): a client Plan moves between its own four stages here,
                 in place of the event steps and the "Production opens" picker. */}
-            {client && (
+            {client && !isDeal && (
               <div className="grid gap-1">
                 <label htmlFor="plan-client-stage" className={labelClasses}>
                   Stage
@@ -680,35 +726,26 @@ export function PlanDrawer({
             and the one line naming what the parser will drop, because the repeat has no per-row
             error channel yet. A group added to the manifest and written by the action appears
             here with nothing to change. */}
-        {PLAN_RAIL.repeats.map((def) => (
-          <div key={def.arrayPath} className="space-y-2">
-            <RailManifestRepeat
-              def={def}
-              rows={rows[def.arrayPath] ?? []}
-              onChange={(next) => setRows((cur) => ({ ...cur, [def.arrayPath]: next }))}
-              max={REPEAT_CAP[def.arrayPath]}
-              disabled={pending || readOnly}
-            />
-            {REPEAT_NOTE[def.arrayPath] && <p className="text-meta text-muted">{REPEAT_NOTE[def.arrayPath]}</p>}
-          </div>
-        ))}
+        {!isDeal && repeatsEl}
 
         {/* THE THREAD (PROG-CAL7 Together, LIVE-542). Both teams talk about the Plan here, and the
             guest reads and writes it from the read-only drawer too: it is the one door a guest has
             from the day the share is accepted. A written comment is a record (no update policy);
             the author may take their own back and the thread says so in place. */}
-        <div className="grid gap-1" data-plan-comments>
-          <p className={labelClasses}>Comments</p>
-          <PlanCommentThread
-            slug={slug}
-            planId={plan.id}
-            taskId={null}
-            comments={comments}
-            onChanged={() => refreshComments(plan.id)}
-            people={assignees}
-            placeholder={sharedFrom ? `A word for ${sharedFrom} and your team. Type @ to tag someone.` : 'A word for everyone on this project. Type @ to tag someone.'}
-          />
-        </div>
+        {!isDeal && commentsEl}
+        {/* A DEAL KEEPS ITS EXTRAS ONE FOLD DOWN (owner 2026-12-02: "clarify and minimize the options"): the
+            days and status, who else works it, its saved links and the team's comments. */}
+        {isDeal && (
+          <details className="rounded-control border border-border px-3 py-2" data-plan-deal-details>
+            <summary className="cursor-pointer text-body-sm font-semibold text-text">Details, links and comments</summary>
+            <div className="mt-3 space-y-4">
+              {scheduleEl}
+              {collaboratorsEl}
+              {repeatsEl}
+              {commentsEl}
+            </div>
+          </details>
+        )}
 
         {/* DATES ARE AN EVENT'S BUSINESS (SCAN-1504): the Pencil's dates, Find a time and the calendar link show on
             a project that lands on a date, and nowhere else. */}
