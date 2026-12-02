@@ -39,6 +39,9 @@ export const TRAIT_SEGMENT_PREFIX = 'seg:'
 
 export const BUILTIN_SEGMENTS: { key: SegmentKey; label: string }[] = [
   { key: 'members', label: 'All members (not unsubscribed)' },
+  // EMAIL-099 (2026-12-01): the Founding Year price emails go to members who do not already hold a Founder seat. Same
+  // rule as `members`, minus the owner of every Space with an active founding_members row (and a seat's own profile).
+  { key: 'members_not_founders', label: 'All members except Founding Members (no active Founder seat)' },
   { key: 'subscribed_members', label: 'Subscribed members only' },
   // Entire contact list — EVERYONE in the root-space contact book: members, site sign-ups, AND the
   // imported list (source='import', which has no Frequency account). Unlike every other builtin, this
@@ -191,6 +194,25 @@ async function recipientsForProfileIds(
     .map((c) => ({ contactId: c.id, email: c.email as string, profileId: c.profile_id as string }))
 }
 
+/** The profiles that already hold an active Founder seat: each seat's own profile and the owner of its Space.
+ *  A read error THROWS, so a send to `members_not_founders` stops instead of reaching people who already paid. */
+async function founderProfileIds(db: ReturnType<typeof createAdminClient>): Promise<Set<string>> {
+  const { data: seats, error } = await db.from('founding_members').select('space_id, profile_id').eq('status', 'active')
+  if (error) throw new Error(`Could not read Founder seats: ${error.message}`)
+  const out = new Set<string>()
+  const spaceIds: string[] = []
+  for (const seat of seats ?? []) {
+    if (seat.profile_id) out.add(seat.profile_id as string)
+    if (seat.space_id) spaceIds.push(seat.space_id as string)
+  }
+  if (spaceIds.length) {
+    const { data: spaces, error: spaceErr } = await db.from('spaces').select('owner_profile_id').in('id', spaceIds)
+    if (spaceErr) throw new Error(`Could not read Founder Spaces: ${spaceErr.message}`)
+    for (const sp of spaces ?? []) if (sp.owner_profile_id) out.add(sp.owner_profile_id as string)
+  }
+  return out
+}
+
 /** Every row of a contacts query, paged (see readAllPages). */
 function readContactRows(q: ReturnType<typeof platformContacts>) {
   const ordered = q.order('id')
@@ -322,9 +344,10 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
   // contacts that came in through the Beta waitlist capture (source = 'beta_waitlist').
   if (parsed.slug === 'beta_waitlist') q = q.eq('source', 'beta_waitlist')
 
+  const founders = parsed.slug === 'members_not_founders' ? await founderProfileIds(db) : null
   const data = await readContactRows(q)
   return data
-    .filter((c) => c.profile_id && c.email)
+    .filter((c) => c.profile_id && c.email && !founders?.has(c.profile_id as string))
     .map((c) => ({ contactId: c.id, email: c.email as string, profileId: c.profile_id as string }))
 }
 
