@@ -1,0 +1,20 @@
+{
+  "id": "PERF-042",
+  "title": "Re-save the oversized photos already in storage at the size new uploads get",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "scripts/reencode-stored-photos.mjs",
+    "ref": "public page speed re-measure 2026-12-02 (PERF-041); owner decision card 2026-12-02 15:25Z"
+  },
+  "detail": "PERF-012 web-sizes every new upload over 600 KB (2000 px, q82) and the owner ruled out the paid optimizer, but photos stored before 2026-11-19 or put in storage by import scripts kept their weight. On 2026-12-02 /events painted at 7.3 s on a throttled phone (run 46801374555), 5.6 s of it downloading event-media/the-group/headers/the-group-header.jpg (2.3 MB). event-media held 34 JPEG/PNG/WebP objects over 600 KB, 43.6 MB in all (12 under spaces/, the rest event covers). Owner card 2026-12-02 15:25Z: \"Yes, re-encode the big ones\". Fix: scripts/reencode-stored-photos.mjs, run by the dispatch-only reencode-photos workflow (service-role secret), re-encodes each in the same format at the same path, keeps the result only when 10% smaller, and copies the original to _originals/<path> first; a second run skips anything already backed up. Dry run by default. library-media (52 objects over 600 KB, member library and intake) is out of this row's scope.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-042.mjs",
+    "note": "Fails on main: no job re-saves stored photos. Passes when a dispatch-only job applies the PERF-012 size to stored photos and backs each original up before overwriting it."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
