@@ -978,6 +978,7 @@ lib/crm/client-plan.ts
 lib/crm/contact-allowance.ts
 lib/crm/contact-consent.ts
 lib/crm/contacts-roster.ts
+lib/crm/creator-deal.ts
 lib/crm/engagement-stats.ts
 lib/crm/frameworks.ts
 lib/crm/free-program-consent.ts
