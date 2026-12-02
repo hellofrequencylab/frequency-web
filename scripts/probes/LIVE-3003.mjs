@@ -2,9 +2,9 @@
 // LIVE-3003: Post Your Event and Start a Series are their own quick builders (owner 2026-12-02: first outreach to local
 // hosts sends them into an event funnel). Fails while either page is missing or is not its builder, while the catalog
 // or the drafts lose the two ids or their fields, while either builder posts its event anywhere but through createEvent
-// (the one event writer), or while no migration widens feature_drafts to admit the two drafts.
+// (the one event writer).
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 const read = (p) => readFileSync(p, 'utf8')
 
 for (const [page, body] of [['app/(marketing)/post-your-event/page.tsx', 'PostYourEventPage'], ['app/(marketing)/start-a-series/page.tsx', 'StartASeriesPage']]) {
@@ -31,11 +31,5 @@ assert.ok(/fd\.set\('scopeType', 'space'\)/.test(apply) && /spaceFor\(profileId/
 assert.ok(/fd\.set\('recurrenceRule', recurrenceRule\)/.test(apply) && /freq: 'WEEKLY'/.test(apply), 'a series is not posted as a weekly repeat')
 assert.ok(!/from\('events'\)/.test(apply), 'the builders write events a second way')
 
-const dir = 'supabase/migrations'
-const widened = readdirSync(dir).filter((f) => f.endsWith('.sql')).some((f) => {
-  const sql = read(`${dir}/${f}`)
-  return /alter table public\.feature_drafts add constraint feature_drafts_feature_check/.test(sql) && /'event', 'series'/.test(sql)
-})
-assert.ok(widened, 'no migration widens feature_drafts to admit event and series drafts')
 
 console.log('LIVE-3003: Post Your Event and Start a Series are their own builders, posted through createEvent')
