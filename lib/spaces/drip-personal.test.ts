@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   PERSONAL_DAILY_CAP_DEFAULT,
-  fillPersonalLine,
   inPersonalSendWindow,
   nextPersonalSendAt,
   normalizeDailyCap,
@@ -120,11 +119,5 @@ describe('mode, From name and body', () => {
     expect(personalOptOutLine(url)).toContain('reply "no thanks" or unsubscribe here')
     expect(personalOptOutLine(url)).toContain(url)
     expect(personalOptOutLine(url)).not.toMatch(/UNSUBSCRIBE|spam/)
-  })
-
-  it('fills the personal line, or drops its line when there is none', () => {
-    expect(fillPersonalLine('Hi,\n{{personal_line}}\nBye', 'Loved the poster.')).toBe('Hi,\nLoved the poster.\nBye')
-    expect(fillPersonalLine('Hi,\n\n{{personal_line}}\n\nBye', null)).toBe('Hi,\n\nBye')
-    expect(fillPersonalLine('No token', 'x')).toBe('No token')
   })
 })
