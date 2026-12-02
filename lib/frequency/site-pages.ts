@@ -68,7 +68,8 @@ export const DEFAULT_PAGE: SitePageState = { mood: 'page', energy: 'flow', hues:
 
 /** The README's table, by route. The Features row joins when its route does. */
 export const SITE_PAGES: Record<string, SitePageState> = {
-  [ROUTES.home]: { mood: 'home', energy: 'charge', hues: ['a', 'v', 'm'], side: 'p', locked: false },
+  // Home opens on the Host side (owner 2026-12-02: creators and hosts first); a stored choice still wins.
+  [ROUTES.home]: { mood: 'home', energy: 'charge', hues: ['a', 'v', 'm'], side: 'e', locked: false },
   [ROUTES.people]: { mood: 'people', energy: 'flow', hues: ['a', 'v', 'c'], side: 'p', locked: true },
   // The design's Spaces header sent its CTA to Join.html#spaces; an operator door opens the wizard now (LIVE-1969).
   [ROUTES.spaces]: {

@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const read = path => readFileSync(path, 'utf8')
 const home = read('components/frequency/site/pages/home/frequency-home.tsx')
-const weave = read('components/frequency/site/pages/home/weave-data.ts')
-const copy = `${home}\n${weave}`
+const copy = home
 for (const retired of ['Nudges while they’re still in the room', 'Members land in their Circle', 'Recurring support that drops people into their Circle', 'Six weeks, same group', '+25 Zaps for being there']) {
   assert(!copy.includes(retired), `Home still contains an unqualified claim: ${retired}`)
 }
-assert(/See \/pricing for current ticket options and fees/.test(home), 'Home Event card must point to /pricing for ticket options and fees')
-assert(/who introduced the buyer\. See \/pricing for current rates/.test(home.replace(/\s+/g, ' ')), 'Home must say fees depend on plan and who introduced the buyer, and point to /pricing')
-assert(weave.includes('Paid tickets and memberships start at Business'), 'Weave payment story must state the paid-feature tier')
+// Owner 2026-12-02 (thread card, "Yes, update the pins"): the Event card, the Pass it on fee line and the
+// Weave are cut. Home now states no fee or ticket terms; its one paid step names the plans and sends both
+// readers to /pricing, which reads the catalog.
+assert(!/\$\d|\d+% (fee|finder|off|take)/i.test(home), 'Home must not type a price or fee; /pricing reads the catalog')
+assert(/Business is for hosts who sell tickets and memberships/.test(home.replace(/\s+/g, ' ')), 'Home closer must state that selling starts at Business')
+assert(/href=\{SITE\.pricing\}>\s*See Founding Year pricing/.test(home) && /href=\{SITE\.pricing\}>\s*Join Crew/.test(home), 'Home closer must send both readers to /pricing')
 assert(!/sign-up steps/.test(home), 'Home no longer states a sign-up step count (the Join interface owns it)')
 console.log('Home payment, membership, attendance and sign-up qualifications pass.')
