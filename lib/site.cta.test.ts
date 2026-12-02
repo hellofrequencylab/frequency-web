@@ -30,6 +30,8 @@ import {
   APPROVED_CTA_LABELS,
   BETA_CTA_SECONDARY_LABEL,
   CTA_LABEL_COMPACT,
+  PAID_STEP_CTA_LABELS,
+  PAID_STEP_HREF,
 } from './site'
 import { FUNNEL_CTA_LABEL } from './marketing/funnel-config'
 
@@ -100,12 +102,17 @@ describe('the approved CTA set', () => {
     // which is how five of the seven original labels got there. The guard found two the audit had
     // missed on its first run: about.ts and the-lab.ts.
     const approved = new Set<string>([...APPROVED_CTA_LABELS, 'Come in', ''])
+    // The paid step (owner ruling 2026-12-02): a closer's one paid ask. Accepted only when the very next
+    // prop sends it to /pricing, so it cannot become a fourth sign-up verb.
+    const paid = new Set<string>(PAID_STEP_CTA_LABELS)
     const offenders: string[] = []
     for (const file of templateFiles()) {
       const src = strip(readFileSync(file, 'utf8'))
       const base = path.basename(file)
       for (const m of src.matchAll(/ctaPrimaryLabel:\s*['"`]([^'"`]*)['"`]/g)) {
         if (approved.has(m[1])) continue
+        const next = src.slice((m.index ?? 0) + m[0].length).match(/^,\s*ctaPrimaryHref:\s*'([^']*)'/)
+        if (paid.has(m[1]) && next?.[1] === PAID_STEP_HREF) continue
         if (NOT_ACQUISITION.get(base) === m[1]) continue
         offenders.push(`${base} -> "${m[1]}"`)
       }

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2822",
+  "title": "About page stripped down to the story, the rules and the Lab, ending on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/about.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3c8b0150: true. No published 'about' document exists in production (pages row is a draft with no published_data), so the template is the page. It ran nine blocks: a hero with a '0%' fact, four long founder chapters, a photo beat, four principles (one typing zero-percent and finder's-fee terms), an arc photo trio that retold the story, a three-step 'what we hand you' timeline, the Lab timeline, eight questions and a close that only offered the free beta.\n\nAudience: GA4 (Nov 4 to Dec 1) has about 300 real users, almost all North County, mostly on phones; /about is a trust check for both members and hosts.\n\nBuilt: the hero names Moonlight Beach in Encinitas, swaps the '0%' fact for the Lab's planning year, and adds a quiet 'I host a class or circle' door to /spaces beside the member entry. Three chapters with two short sentences each (the circle chapter cut), principles cut to one line each with no fee terms, arc trio and asks timeline cut, Lab timeline and all eight questions kept and trimmed (the availability answer names the towns). The close is the one paid step: Join Crew to /pricing. No price, fee or percentage is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/about-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3c8b0150 (close is the free beta CTA; '0%' and finder's-fee lines present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
