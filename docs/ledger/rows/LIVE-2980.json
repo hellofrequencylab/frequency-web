@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2980",
+  "title": "A Deal's first email is written from one spec of how Daniel writes, and anything off-voice or off-rule is held",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/first-touch-check.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Draft Deal emails with Vera from Projects'): 'The email Vera drafted was terrible for a first touch. This is supposed to feel like the Founder reaching out to neighbors.' then 'Fix it and keep it as relaxed and human as possible.'"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Vera's draft to Baba Coffee (a FlowWeb venue lead) ran 147 words in seven paragraphs: the creator pitch ('stitching five tools'), the Creator Beta, the 10 founding businesses case study, two UTM links with &amp; entities. Causes: the LIVE-2840 templates were pitch copy filled word for word; the template was picked by source, so a coffee shop got the creator note; the FlowWeb source line said 'They replied to an earlier note from us' (false); the notes held only who and where, so the personal line was invented; nothing checked a draft before it was shown. Built: the first notes are now the approved founder-voice copy (listed event with its claim link, someone who hosts, a place that hosts, someone we met, the day-3 follow-up), signed 'Daniel, founder of Frequency', no booking link or tracking in email 1; the note is picked by kind of lead (FlowWeb hunt or venue words pick the venue note); the greeting reads the person in brackets ('Baba Coffee (Robert Pastor)' is Robert) and greets a group as 'there'; Vera reads their own page (SSRF-guarded lib/ai/web) for one true line, must name the words it rests on, and her draft passes checkDealEmail (under 90 words, one question, no links but allowed ones, no utm or entities, no pitch words, no 'creator' for a place, the line found in what we know) or goes back once with the reasons and is then held with them. With nothing true in the notes or their page, Vera does not write. Pins updated for the requested change: scripts/probes/LIVE-2840.mjs (template ids and the Vera hand-off line), lib/crm/deal-email-templates.test.ts and lib/ai/deal-email-core.test.ts (old pitch assertions). Then (owner 2026-12-02: 'listing is ALWAYS free ... don't mention any money stuff. This is just a hey neighbor, come check out the beta' and 'set it up so it feels like me talking and doesn't break the rules'): lib/crm/outreach-voice.ts is the voice spec drawn from Daniel's own sends (the Nov 17 note to Sean, the Nov 18 sound-bath outreach); Vera's brief is that spec plus one real gold note per lead type; a second, cheaper read (haiku) scores every draft on six criteria and holds below 10 of 12; checkDealEmail bans money talk, call or walkthrough asks in a first note, 'Creator Beta', feature words and more than one '!'; lib/crm/outreach-voice-examples.ts holds 24 gold and 16 bad notes run through the checks on every CI run. The human copy is the 'How Daniel writes' doc (https://claude.ai/artifact/GSYHrsP29GrCwfdCL9t2KV).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2980.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main before this change (pitch copy and utm in the templates, no venue note, no checks, no page read). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

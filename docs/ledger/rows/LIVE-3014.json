@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3014",
+  "title": "Deal email links are Frequency short links, not long tracked addresses",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/outreach-short-link.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Draft Deal emails with Vera from Projects'), on a Baba Coffee draft showing two long utm_ links: 'Fix these links. I want the shortlink Frequency system.'"
+  },
+  "detail": "Premise re-tested (ADR-1082) on main: true. fillFor in deal-email-actions.ts filled the templates with outreachLinks' raw addresses carrying utm_source=deal_email&utm_medium=founder_email&utm_campaign=creator-beta-dec&utm_content=<template>, so the person saw the tags in the email.\n\nBuilt: lib/crm/outreach-short-link.ts makes (or reuses, per title and target) a qr_codes row with destination_type 'url' and returns its /q/<slug> short link, the same system the Link Generator and FlowWeb use. The tags stay on the row's target, so attribution survives and /q logs each open. The Deal composer fills every template link through it. If the table cannot be reached, the email gets the plain page with no tags, never the long address. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3014.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no outreachShortLink; composer fills tagged links). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

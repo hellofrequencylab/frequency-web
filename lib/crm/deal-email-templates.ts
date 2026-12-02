@@ -1,28 +1,32 @@
-// THE OUTREACH TEMPLATES FOR A DEAL'S FIRST EMAIL (LIVE-2840, owner ask 2026-12-02: "meaningful templated
-// emails, inviting them into Frequency to be a part of the collective and to be a part of the creator beta").
+// THE FIRST EMAIL ON A DEAL, IN THE FOUNDER'S OWN VOICE (LIVE-2840, rewritten for LIVE-2980 after the owner
+// read a Vera draft on 2026-12-02: "terrible for a first touch. This is supposed to feel like the Founder
+// reaching out to neighbors ... keep it as relaxed and human as possible").
 //
-// One template per way we found the person, plus one follow-up. Each has ONE ask (book the 10-minute walkthrough) and one
-// quiet second link (start free). Both the Draft email composer ("Start from") and Vera read these: Vera keeps
-// the template's shape, ask and links, and swaps the [Add one line about them] marker for one true line from
-// the deal's notes. PURE: no IO, so it is unit-tested. Beta name ruled 2026-12-02: "Creator Beta".
+// The copy follows lib/crm/outreach-voice.ts, drawn from Daniel's own sends: a neighbor in
+// North County, one true line about how we came across them, "come check out the beta", one question, signed the
+// way Daniel signs. No money talk at all (owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff"). Email 1 has no
+// booking link and no tracking. Its one link is the way in: the listed event's claim link, or for everyone else the
+// 12-minute launch (owner 2026-12-02: "a little call to action that takes them into the funnel ... host their events /
+// create a space"). The template is picked by what KIND of lead this is (an event we listed, someone who hosts, a place
+// that hosts, someone we met), so a coffee shop is never called a creator. PURE: no IO, so it is unit-tested.
 
-export const OUTREACH_BETA_NAME = 'Creator Beta'
+// The name the beta goes by in a first note (owner 2026-12-02: "come check out the beta"). Never "Creator Beta" to a
+// stranger: a coffee shop is not a creator.
+const OUTREACH_BETA_NAME = 'beta'
 
-/** Owner idea 2026-12-02: ten founding businesses get hands-on help in exchange for a case study. */
-const CASE_STUDY_LINE = "We're also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study."
-
-
-/** The line a person (or Vera) replaces with something true and specific about them. Send refuses while it stands. */
+/** The line a person (or Vera) replaces with one true, specific sentence about them. Send refuses while it stands. */
 export const PERSONAL_LINE = '[Add one line about them]'
 
-type DealTemplateId = 'found_event' | 'local_group' | 'flowweb' | 'business_card' | 'follow_up'
+type DealTemplateId = 'found_event' | 'come_host' | 'venue' | 'business_card' | 'follow_up'
 
 export interface DealEmailTemplate {
   id: DealTemplateId
   /** What the composer's "Start from" list shows. */
   label: string
-  /** crm_deals.source values this template is the first pick for. */
-  sources: readonly string[]
+  /** What Vera is told about this kind of lead, so she knows who she is writing to. */
+  who: string
+  /** True for email 1: no booking link, no tracking, one question, under 90 words. */
+  firstTouch: boolean
   subject: string
   body: string
 }
@@ -30,118 +34,71 @@ export interface DealEmailTemplate {
 export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
   {
     id: 'found_event',
-    label: 'Event organizer we listed',
-    sources: ['found_event', 'event_claim', 'claim'],
-    subject: 'Your event is on the North County calendar',
-    body: `Hi {first_name},
+    label: 'An event we listed',
+    who: 'Someone who runs a gathering we came across and listed on Frequency for them, unclaimed. We have never written to them.',
+    firstTouch: true,
+    subject: 'your {thing}',
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
-Running a gathering takes a lot of quiet work: the posts, the reminders, the payments, the group chat that never sleeps.
+I added it to Frequency so more neighbors around here can find it. It's yours if you want it: {claim_link}
 
-${PERSONAL_LINE}
+Want to come check it out?
 
-I'm {sender_first} from Frequency, a community collective here in North County. We built it so creators can run all of that in one place and get found by people nearby. We already listed your event so locals can find it, and it's yours to claim whenever you like.
-
-All of December is our ${OUTREACH_BETA_NAME}: everything you need to run your community is free to try through January 31. No card.
-
-${CASE_STUDY_LINE}
-
-Book a free 10-minute walkthrough and we'll set up your page together.
-Pick a time: {call_link}
-
-Rather look around first? Start free: {start_link}
-
-{sender}
-Frequency`,
+{sign_off}`,
   },
   {
-    id: 'local_group',
-    label: 'Local group organizer',
-    sources: ['local_group', 'whatsapp', 'import', 'meetup'],
-    subject: 'The group you hold together',
-    body: `Hi {first_name},
+    id: 'come_host',
+    label: 'Someone who hosts around here',
+    who: 'A teacher, coach, healer, artist or organizer who hosts gatherings around North County. We came across them online. We have never written to them.',
+    firstTouch: true,
+    subject: 'your {thing}',
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
-Keeping a local group going by hand is real work. Chats, sign-ups, reminders, and always one more spreadsheet.
+I'm Daniel, a neighbor here in North County. We're beta launching Frequency here, and I'd love for you to come check it out.
 
-${PERSONAL_LINE}
+Want to get your events up? It takes about 12 minutes to set up your page: {start_link}
 
-I'm {sender_first} from Frequency, a community collective for North County creators and hosts. It gives your group one home: events, RSVPs, messages and payments together, next to neighbors looking for what you run.
-
-December is our ${OUTREACH_BETA_NAME}. Everything you need to run your group is free to try through January 31.
-
-${CASE_STUDY_LINE}
-
-Book a free 10-minute walkthrough and we'll build your group's page together.
-Pick a time: {call_link}
-
-Or start on your own: {start_link}
-
-{sender}
-Frequency`,
+{sign_off}`,
   },
   {
-    id: 'flowweb',
-    label: 'Creator we found online',
-    sources: ['flowweb'],
-    subject: 'What you are building, {first_name}',
-    body: `Hi {first_name},
+    id: 'venue',
+    label: 'A place that hosts the community',
+    who: 'A local business or venue (a cafe, shop, studio, farm or hall) where gatherings happen. Not a creator. We came across them online. We have never written to them.',
+    firstTouch: true,
+    subject: 'hello from a neighbor',
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
-Building something for your people usually means stitching five tools together and still shouting into the feed.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now. I'd love for you to come check it out.
 
-${PERSONAL_LINE}
+Want to list what you host? It takes about 12 minutes to set up your page: {start_link}
 
-I'm {sender_first} from Frequency, a community collective of creators, teachers and hosts, with the tools to run events, memberships and bookings in one place. I think what you do belongs in it.
-
-This December we're opening the doors as our ${OUTREACH_BETA_NAME}: everything you need to run your community, free to try through January 31.
-
-${CASE_STUDY_LINE}
-
-Book a free 10-minute walkthrough and we'll show you around and set things up together.
-Pick a time: {call_link}
-
-Or poke around first: {start_link}
-
-{sender}
-Frequency`,
+{sign_off}`,
   },
   {
     id: 'business_card',
     label: 'Someone we met',
-    sources: ['business_card', 'owner_added', 'referral', 'lead_contact_form'],
-    subject: 'Good to meet you, {first_name}',
-    body: `Hi {first_name},
+    who: 'Someone Daniel met in person or was introduced to. They know who he is.',
+    firstTouch: true,
+    subject: 'good meeting you',
+    body: `Hey {first_name}, good meeting you! ${PERSONAL_LINE}
 
-Good to meet you, and thanks for the card.
+We're beta launching Frequency here in North County, and I'd love for you to come check it out. If you want to get your events up, it takes about 12 minutes: {start_link}
 
-${PERSONAL_LINE}
+Want to grab a coffee sometime and shoot some ideas around?
 
-A quick reminder of what we're up to: Frequency is a community collective for North County creators and hosts. Events, bookings, memberships and your people in one place, with a local crowd looking for what you do.
-
-December is our ${OUTREACH_BETA_NAME}, so everything you need to run your community is free to try through January 31.
-
-${CASE_STUDY_LINE}
-
-Book a free 10-minute walkthrough and we'll set up your page together.
-Pick a time: {call_link}
-
-Or start on your own: {start_link}
-
-{sender}
-Frequency`,
+{sign_off}`,
   },
   {
     id: 'follow_up',
     label: 'Follow-up, a few days later',
-    sources: [],
-    subject: 'Still up for a 10-minute walkthrough?',
-    body: `Hi {first_name},
+    who: 'Someone we already wrote to once, a few days ago, who has not replied.',
+    firstTouch: false,
+    subject: 'your {thing}',
+    body: `Hey {first_name}, just floating this back up in case it got buried.
 
-Floating this back up in case it got buried. The ${OUTREACH_BETA_NAME} runs through December, and it all stays free to try through January 31.
+If you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: {call_link}
 
-If a 10-minute walkthrough works, grab any time here: {call_link}
-
-If now isn't the moment, no worries at all. Reply "later" and I'll check back in the new year.
-
-{sender}`,
+{sign_off}`,
   },
 ]
 
@@ -151,37 +108,77 @@ export function dealTemplateById(id: string | null | undefined): DealEmailTempla
   return (id && BY_ID.get(id as DealTemplateId)) || null
 }
 
-/** The template a deal starts from: the follow-up once we have written to them, else by how we found them.
- *  An unknown source falls back to the business-card note, the plainest of the four. */
-export function templateForDeal(source: string | null | undefined, stage: string | null | undefined): DealEmailTemplate {
+const LISTED = ['found_event', 'event_claim', 'claim']
+const MET = ['business_card', 'owner_added', 'referral', 'lead_contact_form', 'contact_form']
+// A place, not a person who teaches: the FlowWeb hunt says so, or the business is plainly a venue.
+const VENUE_HUNT = /hunt:\s*(businesses that host|venues)/i
+const VENUE_WORD = /\b(coffee|cafe|café|espresso|brewery|brewing|taproom|winery|wine bar|bar|pub|restaurant|bakery|bookstore|book shop|shop|boutique|market|gallery|farm|ranch|hotel|venue|hall|kitchen)\b/i
+
+/** The template a deal starts from: the follow-up once we have written to them, else by what kind of lead this is.
+ *  An unknown source that is not a venue is someone who hosts. */
+export function templateForDeal(
+  source: string | null | undefined,
+  stage: string | null | undefined,
+  lead?: { title?: string | null; notes?: string | null },
+): DealEmailTemplate {
   if (stage && /^contacted$/i.test(stage.trim())) return BY_ID.get('follow_up')!
   const key = (source ?? '').trim().toLowerCase()
-  return DEAL_EMAIL_TEMPLATES.find((t) => t.sources.includes(key)) ?? BY_ID.get('business_card')!
+  if (LISTED.includes(key)) return BY_ID.get('found_event')!
+  if (MET.includes(key)) return BY_ID.get('business_card')!
+  const org = /^Organization:\s*(.+)$/im.exec(lead?.notes ?? '')?.[1] ?? ''
+  if (VENUE_HUNT.test(lead?.notes ?? '') || VENUE_WORD.test(`${lead?.title ?? ''} ${org}`)) return BY_ID.get('venue')!
+  return BY_ID.get('come_host')!
+}
+
+// Words that name a group, not a person: "San Diego Watercolor Society" reads "Hey there", never "Hey San".
+const ORG_WORD = /\b(society|college|university|school|group|team|collective|club|studio|studios|center|centre|church|foundation|association|company|co\.?|llc|inc|coffee|cafe|café|farm|gallery|shop|community|network|lab|labs|collab|project|organizer|unknown)\b/i
+
+/** The first name to greet: the person in brackets ("Baba Coffee (Robert Pastor)" is Robert), else the first word
+ *  of a name that reads as a person's, else null ("Hey there"). */
+export function greetingName(name: string | null | undefined): string | null {
+  const s = (name ?? '').trim()
+  if (!s) return null
+  const inParens = /\(([^)]+)\)/.exec(s)?.[1]?.trim()
+  const person = inParens && !ORG_WORD.test(inParens) ? inParens : s.replace(/\([^)]*\)/g, '').trim()
+  if (!person || ORG_WORD.test(person) || /[:?!@]/.test(person)) return null
+  const first = person.split(/\s+/)[0]
+  return /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(first) ? first : null
+}
+
+/** Daniel signs the way he really does ("Daniel Tyack", then "Founder"; owner 2026-12-02); anyone else signs with their own
+ *  first name and Frequency. */
+function signOffFor(senderName: string): string {
+  const first = senderName.trim().split(/\s+/)[0] || senderName.trim()
+  return /^daniel$/i.test(first) ? 'Daniel Tyack\nFounder' : `${first}\nFrequency`
 }
 
 interface TemplateFill {
   name: string | null
   senderName: string
-  callLink: string | null
-  startLink: string | null
+  /** What the subject calls their thing ("Friday breathwork"), else a plain fallback. */
+  thing?: string | null
+  /** The event's claim link from the notes; only the listed-event note uses it. */
+  claimLink?: string | null
+  /** The booking link; only the follow-up uses it. */
+  callLink?: string | null
+  /** Where a first note sends them to start hosting (owner 2026-12-02: "a little call to action that takes them into
+   *  the funnel"): the 12-minute launch, plain, no tracking. */
+  startLink?: string | null
 }
 
-const firstWord = (s: string | null | undefined) => (s ?? '').trim().split(/\s+/)[0] ?? ''
-
-/** Fill a template's merge fields. A missing first name reads "Hi there"; a missing link drops its whole line. */
+/** Fill a template's merge fields. A missing first name reads "Hey there"; a missing link drops its sentence. */
 export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>, f: TemplateFill): { subject: string; body: string } {
-  const first = firstWord(f.name)
+  const first = greetingName(f.name)
   const sub = (s: string) =>
     s
-      .replace(/Hi \{first_name\}/g, first ? `Hi ${first}` : 'Hi there')
-      .replace(/, \{first_name\}/g, first ? `, ${first}` : '')
-      .replace(/\{first_name\}/g, first)
-      .replace(/\{sender_first\}/g, firstWord(f.senderName) || f.senderName)
-      .replace(/\{sender\}/g, f.senderName)
-  const lines = t.body.split('\n').filter((l) => !(l.includes('{call_link}') && !f.callLink) && !(l.includes('{start_link}') && !f.startLink))
-  const body = sub(lines.join('\n'))
-    .replace(/\{call_link\}/g, f.callLink ?? '')
-    .replace(/\{start_link\}/g, f.startLink ?? '')
+      .replace(/Hey \{first_name\}/g, first ? `Hey ${first}` : 'Hey there')
+      .replace(/\{first_name\}/g, first ?? '')
+      .replace(/\{thing\}/g, (f.thing ?? '').trim() || 'events')
+      .replace(/\{sign_off\}/g, signOffFor(f.senderName))
+  const body = sub(t.body)
+    .replace(/: \{claim_link\}/, f.claimLink ? `: ${f.claimLink}` : '.')
+    .replace(/: \{call_link\}/, f.callLink ? `: ${f.callLink}` : '.')
+    .replace(/: \{start_link\}/, f.startLink ? `: ${f.startLink}` : '.')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   return { subject: sub(t.subject).trim(), body }
@@ -189,12 +186,12 @@ export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>,
 
 /** True while the personal-line marker (or any unfilled merge field) is still in the words. */
 export function hasUnfilledTemplate(text: string): boolean {
-  return text.includes(PERSONAL_LINE) || /\{(first_name|sender_first|sender|call_link|start_link)\}/.test(text)
+  return text.includes(PERSONAL_LINE) || /\{(first_name|thing|sign_off|claim_link|call_link|start_link)\}/.test(text)
 }
 
-/** The outreach links, tagged so a booking or a new Space says it came from a Deal email. */
-export function outreachLinks(appUrl: string, callPath: string, templateId: string): { callLink: string; startLink: string } {
-  const utm = `utm_source=deal_email&utm_medium=founder_email&utm_campaign=creator-beta-dec&utm_content=${encodeURIComponent(templateId)}`
-  const join = (p: string) => `${appUrl}${p}${p.includes('?') ? '&' : '?'}${utm}`
-  return { callLink: join(callPath), startLink: join('/create-a-space') }
+const CLAIM_RE = /https:\/\/(?:www\.)?frequencylocal\.com\/events\/claim\/[A-Za-z0-9_-]+/
+
+/** The first event claim link written in a deal's notes (found-event organizer research writes one per series). */
+export function claimLinkInNotes(notes: string | null | undefined): string | null {
+  return CLAIM_RE.exec(notes ?? '')?.[0] ?? null
 }
