@@ -284,6 +284,16 @@ export const CTA_LABEL_COMPACT = "Get started";
  *  is the door itself, not a call to walk through it. */
 export const APPROVED_CTA_LABELS = [BETA_CTA_LABEL, HOST_CTA_LABEL, OPERATOR_CTA_LABEL] as const;
 
+// ── THE PAID STEP (owner ruling 2026-12-02, LIVE-2822) ──────────────────────
+// Every marketing page ends on ONE paid membership step: "Join Crew" for a member, "See Founding Year
+// pricing" for a host. Both go to /pricing, which reads the catalog, so neither label carries a price.
+// They are not acquisition verbs (those stay the three above, the sign-up doors); they are the closer's
+// one paid ask, so lib/site.cta.test.ts accepts them as a closer's primary and nothing else.
+export const CREW_CTA_LABEL = "Join Crew";
+export const FOUNDING_YEAR_CTA_LABEL = "See Founding Year pricing";
+export const PAID_STEP_HREF = "/pricing";
+export const PAID_STEP_CTA_LABELS = [CREW_CTA_LABEL, FOUNDING_YEAR_CTA_LABEL] as const;
+
 // The lighter secondary path, paired beside the primary as a quiet text link (never
 // a second button). For the Seeker who is not ready to host; routes into the same
 // open induction, which branches by intent.
