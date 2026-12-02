@@ -19,9 +19,10 @@ import {
 describe('the kind chips', () => {
   // Owner 2026-12-01: "Deals are just a thing you can do with Projects": the client kind reads Deals.
   // Owner 2026-12-01: "Deals can be a type of project. Event can be another. Feature Request another."
-  // Owner 2026-12-01, the simplify audit: four chips. Every other type sits under Other.
-  it('read All, Events, Deals, Other', () => {
-    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'Events', 'Deals', 'Other'])
+  // Owner 2026-12-01, the simplify audit: four chips. Owner 2026-12-02: "All | To Do | Events | Deals", so
+  // every other type sits under To Do.
+  it('read All, To Do, Events, Deals', () => {
+    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'To Do', 'Events', 'Deals'])
   })
 
   it('put every stored target kind under exactly one chip besides All', () => {
@@ -33,11 +34,11 @@ describe('the kind chips', () => {
 
   it('map the real target_kind values', () => {
     expect(matchesPlanKind('event', 'events')).toBe(true)
-    expect(matchesPlanKind('program', 'other')).toBe(true)
-    expect(matchesPlanKind('journey', 'other')).toBe(true)
-    expect(matchesPlanKind('feature', 'other')).toBe(true)
+    expect(matchesPlanKind('program', 'todo')).toBe(true)
+    expect(matchesPlanKind('journey', 'todo')).toBe(true)
+    expect(matchesPlanKind('feature', 'todo')).toBe(true)
     expect(matchesPlanKind('client', 'clients')).toBe(true)
-    expect(matchesPlanKind('maintenance', 'other')).toBe(true)
+    expect(matchesPlanKind('maintenance', 'todo')).toBe(true)
     expect(matchesPlanKind('maintenance', 'events')).toBe(false)
     expect(matchesPlanKind('anything', 'all')).toBe(true)
     expect(planKindLabel('maintenance')).toBe('Upkeep')
@@ -48,8 +49,9 @@ describe('the kind chips', () => {
   it('fall back to All and the List for anything a link made up, retired views included', () => {
     expect(planKindFilter('nope')).toBe('all')
     expect(planKindFilter('clients')).toBe('clients')
-    expect(planKindFilter('upkeep')).toBe('other')
-    expect(planKindFilter('features')).toBe('other')
+    expect(planKindFilter('upkeep')).toBe('todo')
+    expect(planKindFilter('features')).toBe('todo')
+    expect(planKindFilter('other')).toBe('todo')
     expect(plansView('nope')).toBe('list')
     expect(plansView('board')).toBe('board')
     expect(plansView('templates')).toBe('list')
@@ -107,8 +109,8 @@ describe('the board columns', () => {
 
   it('keep only the Plans the chip names', () => {
     const kinds = { old: 'event', live: 'event', fix: 'maintenance' }
-    const other = filterColumns(columns, kinds, 'other')
-    expect(other.flatMap((c) => c.cards.map((x) => x.id))).toEqual(['fix'])
+    const todo = filterColumns(columns, kinds, 'todo')
+    expect(todo.flatMap((c) => c.cards.map((x) => x.id))).toEqual(['fix'])
     expect(filterColumns(columns, kinds, 'all').flatMap((c) => c.cards).length).toBe(3)
   })
 })
