@@ -14,53 +14,72 @@ Status of the work this measures lives in [`docs/BUILD-BACKLOG.json`](../BUILD-B
 
 The current reading. The SCAN-1265 probe reads the `/the-quest` row of the throttled-phone table below, so a re-measure replaces these tables.
 
-- **When:** 2026-11-17, 04:25 to 04:45 UTC, production deploy `5c91495a` (#5153) or later, after #5146, #5149, #5150, #5151, #5152 and #5153.
-- **Run:** `e2e-manual` run 44017021840 on production. The method is the same as the first reading. 222 passed, 0 failed.
+- **When:** 2026-12-02, 04:58 to 05:22 UTC, production after #5799 and #5843 (the Quest photo hint), workflow ref `0cb7e894`.
+- **Run:** `e2e-manual` run 46813651604, job 143229817711, on production. The method is the same as the first reading. 237 passed, 0 failed.
 
 ### phone 390, throttled
 
 | Page | TTFB ms | FCP ms | LCP ms | LCP element | CLS | Blocking ms | Script KB (decoded) | Image KB | Total KB | Requests | Console errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| / | 198 | 2332 | 2332 | img image | 0.001 | 3309 | 586 (1737) | 667 | 1510 | 66 | 0 |
-| /pricing | 188 | 2216 | 2784 | div image | 0 | 1344 | 674 (2035) | 454 | 1400 | 70 | 0 |
-| /the-community | 192 | 2384 | 2776 | img image | 0.001 | 998 | 665 (2007) | 619 | 1543 | 71 | 0 |
-| /discover | 185 | 1820 | 1992 | div image | 0 | 357 | 665 (2007) | 244 | 1153 | 60 | 0 |
-| /for/studios | 186 | 1700 | 1700 | h1 | 0.002 | 452 | 591 (1748) | 213 | 1056 | 60 | 0 |
-| /themes | 185 | 1468 | 1916 | h1 | 0 | 409 | 755 (2490) | 1041 | 2111 | 75 | 0 |
-| /about | 185 | 1624 | 2028 | img image | 0 | 275 | 661 (2002) | 241 | 1146 | 58 | 0 |
-| /spaces | 191 | 1828 | 2244 | div image | 0.001 | 363 | 664 (2007) | 335 | 1255 | 67 | 0 |
-| /the-quest | 340 | 1648 | 4664 | img image | 0.001 | 314 | 559 (1697) | 325 | 1149 | 58 | 0 |
-| /create-a-space | 188 | 1844 | 2264 | h1 | 0 | 409 | 747 (2424) | 350 | 1408 | 68 | 0 |
+| / | 196 | 2344 | 2344 | img image | 0.001 | 2977 | 478 (1415) | 668 | 1442 | 61 | 0 |
+| /pricing | 190 | 2292 | 2948 | div image | 0 | 1360 | 520 (1531) | 363 | 1159 | 62 | 0 |
+| /the-community | 195 | 2648 | 3184 | img image | 0.001 | 1172 | 493 (1455) | 620 | 1376 | 63 | 0 |
+| /discover | 189 | 1828 | 2252 | div image | 0 | 338 | 477 (1412) | 244 | 964 | 49 | 0 |
+| /for/studios | 185 | 1624 | 1788 | h1 | 0.002 | 394 | 483 (1426) | 213 | 940 | 51 | 0 |
+| /themes | 190 | 1472 | 1928 | h1 | 0 | 363 | 680 (2229) | 389 | 1456 | 73 | 0 |
+| /about | 187 | 1640 | 2036 | img image | 0 | 240 | 492 (1451) | 242 | 977 | 49 | 0 |
+| /spaces | 188 | 1864 | 2316 | div image | 0.001 | 369 | 493 (1455) | 335 | 1116 | 60 | 0 |
+| /the-quest | 348 | 1920 | 2372 | img image | 0 | 323 | 478 (1414) | 248 | 995 | 54 | 0 |
+| /create-a-space | 188 | 1544 | 1576 | h1 | 0 | 329 | 661 (2132) | 72 | 981 | 54 | 0 |
 
 ### phone 390
 
 | Page | TTFB ms | FCP ms | LCP ms | LCP element | CLS | Blocking ms | Script KB (decoded) | Image KB | Total KB | Requests | Console errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| / | 47 | 380 | 396 | img image | 0 | 5 | 584 (1737) | 667 | 1550 | 66 | 0 |
-| /pricing | 47 | 324 | 324 | div image | 0 | 12 | 675 (2035) | 454 | 1462 | 71 | 0 |
-| /the-community | 53 | 292 | 292 | img image | 0 | 0 | 665 (2007) | 762 | 1823 | 76 | 0 |
-| /discover | 48 | 272 | 272 | div image | 0 | 0 | 664 (2007) | 245 | 1211 | 61 | 0 |
-| /for/studios | 48 | 276 | 276 | h1 | 0 | 0 | 591 (1748) | 214 | 1128 | 61 | 0 |
-| /themes | 48 | 212 | 596 | h1 | 0 | 0 | 753 (2490) | 1043 | 2111 | 74 | 0 |
-| /about | 49 | 256 | 256 | img image | 0 | 0 | 661 (2002) | 417 | 1321 | 61 | 0 |
-| /spaces | 49 | 296 | 296 | div image | 0 | 0 | 665 (2007) | 409 | 1351 | 69 | 0 |
-| /the-quest | 72 | 292 | 292 | h1 | 0 | 0 | 560 (1697) | 521 | 1346 | 63 | 0 |
-| /create-a-space | 48 | 340 | 340 | h1 | 0 | 2 | 747 (2424) | 408 | 1467 | 69 | 0 |
+| / | 49 | 388 | 388 | img image | 0 | 24 | 478 (1415) | 667 | 1442 | 61 | 0 |
+| /pricing | 48 | 280 | 288 | div image | 0 | 14 | 520 (1531) | 454 | 1316 | 65 | 0 |
+| /the-community | 49 | 276 | 276 | img image | 0 | 0 | 494 (1455) | 765 | 1780 | 70 | 0 |
+| /discover | 50 | 312 | 312 | div image | 0 | 0 | 479 (1412) | 271 | 991 | 50 | 0 |
+| /for/studios | 50 | 272 | 272 | h1 | 0 | 0 | 485 (1426) | 214 | 1017 | 53 | 0 |
+| /themes | 49 | 280 | 300 | h1 | 0 | 0 | 681 (2229) | 387 | 1456 | 74 | 0 |
+| /about | 49 | 252 | 308 | img image | 0 | 0 | 492 (1451) | 416 | 1161 | 54 | 0 |
+| /spaces | 49 | 324 | 324 | div image | 0 | 0 | 494 (1455) | 410 | 1191 | 62 | 0 |
+| /the-quest | 74 | 304 | 616 | img image | 0 | 0 | 479 (1414) | 379 | 1135 | 59 | 0 |
+| /create-a-space | 48 | 368 | 368 | h1 | 0 | 0 | 662 (2132) | 71 | 981 | 54 | 0 |
 
 ### desktop 1280
 
 | Page | TTFB ms | FCP ms | LCP ms | LCP element | CLS | Blocking ms | Script KB (decoded) | Image KB | Total KB | Requests | Console errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| / | 52 | 368 | 476 | div image | 0.002 | 49 | 584 (1737) | 690 | 1642 | 70 | 0 |
-| /pricing | 50 | 384 | 400 | div image | 0 | 20 | 674 (2035) | 357 | 1421 | 76 | 0 |
-| /the-community | 46 | 372 | 372 | h1 | 0 | 0 | 664 (2007) | 297 | 1249 | 83 | 0 |
-| /discover | 48 | 324 | 328 | div image | 0 | 0 | 660 (2007) | 187 | 1098 | 67 | 0 |
-| /for/studios | 47 | 404 | 404 | img image | 0.031 | 5 | 591 (1748) | 198 | 1117 | 66 | 0 |
-| /themes | 49 | 244 | 712 | h1 | 0 | 4 | 754 (2490) | 1213 | 2445 | 87 | 0 |
-| /about | 48 | 284 | 284 | img image | 0 | 0 | 660 (2002) | 318 | 1278 | 67 | 0 |
-| /spaces | 52 | 352 | 352 | div image | 0 | 0 | 663 (2007) | 342 | 1311 | 75 | 0 |
-| /the-quest | 71 | 384 | 576 | img image | 0.002 | 1 | 561 (1697) | 365 | 1193 | 68 | 0 |
-| /create-a-space | 48 | 364 | 364 | h1 | 0.016 | 7 | 746 (2424) | 217 | 1292 | 75 | 0 |
+| / | 47 | 328 | 428 | div image | 0.002 | 54 | 478 (1415) | 533 | 1367 | 63 | 0 |
+| /pricing | 50 | 360 | 360 | div image | 0 | 24 | 519 (1531) | 356 | 1266 | 70 | 0 |
+| /the-community | 48 | 364 | 364 | h1 | 0 | 0 | 494 (1455) | 297 | 1080 | 74 | 0 |
+| /discover | 46 | 340 | 340 | div image | 0 | 2 | 478 (1412) | 186 | 1015 | 55 | 0 |
+| /for/studios | 49 | 364 | 364 | img image | 0.031 | 1 | 482 (1426) | 200 | 996 | 56 | 0 |
+| /themes | 50 | 344 | 752 | div general-site.webp | 0 | 0 | 680 (2229) | 1214 | 2505 | 86 | 0 |
+| /about | 49 | 272 | 272 | img image | 0 | 0 | 491 (1451) | 320 | 1108 | 57 | 0 |
+| /spaces | 52 | 356 | 392 | div image | 0 | 0 | 493 (1455) | 342 | 1142 | 64 | 0 |
+| /the-quest | 79 | 380 | 704 | img image | 0.001 | 0 | 480 (1414) | 365 | 1140 | 66 | 0 |
+| /create-a-space | 47 | 416 | 416 | h1 | 0 | 0 | 662 (2132) | 61 | 964 | 58 | 0 |
+
+## Change since the 2026-11-17 04:25 reading
+
+SCAN-1265: the `/the-quest` redirect lands on `/features#f-zaps`, and the linked photo is its slow-phone LCP. #5799 moved that photo's preload from an inline script (which waits for every stylesheet) to an async hint script in `<head>`; #5843 fetches that hint at high priority, because an async script is fetched at low priority and Chrome held it behind the stylesheets and fonts. On this run the photo request starts 385 ms after the first byte (1648 ms on the run before #5843), loads in 1101 ms and paints 539 ms later. The other rows moved with the work of other rows since 11-17 (PERF-013, PERF-014, PERF-015, PERF-041 and others), not this one.
+
+#### Slow phone (390, throttled)
+
+| Page | LCP ms before → after | CLS before → after | Blocking ms before → after |
+|---|---|---|---|
+| / | 2332 → 2344 | 0.001 → 0.001 | 3309 → 2977 |
+| /pricing | 2784 → 2948 | 0 → 0 | 1344 → 1360 |
+| /the-community | 2776 → 3184 | 0.001 → 0.001 | 998 → 1172 |
+| /discover | 1992 → 2252 | 0 → 0 | 357 → 338 |
+| /for/studios | 1700 → 1788 | 0.002 → 0.002 | 452 → 394 |
+| /themes | 1916 → 1928 | 0 → 0 | 409 → 363 |
+| /about | 2028 → 2036 | 0 → 0 | 275 → 240 |
+| /spaces | 2244 → 2316 | 0.001 → 0.001 | 363 → 369 |
+| /the-quest | 4664 → 2372 | 0.001 → 0 | 314 → 323 |
+| /create-a-space | 2264 → 1576 | 0 → 0 | 409 → 329 |
 
 ## Change since the 23:21 reading
 
