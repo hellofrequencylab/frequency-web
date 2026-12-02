@@ -2,7 +2,6 @@ import '@/app/themes/active/kit-members'
 import '@/app/themes/active/members-shell'
 import { CommerceLastVisited } from '@/components/marketplace/commerce-last-visited'
 import { JsonLd } from '@/components/json-ld'
-import { ViewerProvider } from '@/components/layout/viewer-chrome'
 import { FqEventsBody } from '@/components/frequency/members/events/events-body'
 import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
 import { breadcrumbSchema, eventsListingSchema } from '@/lib/jsonld'
@@ -32,6 +31,10 @@ export default async function EventsPublicPage({
   const data = await getEventsIndexData(sp)
   // The Marketplace cookie, exactly as app/(main)/events/page.tsx stamps it (LIVE-243).
   const onCommerceFace = sp.price === 'paid'
+  // NO ViewerProvider here (PERF-046). Nothing in the events body reads useViewer, and the provider's
+  // module (components/layout/viewer-chrome.tsx) drags the user menu, mega menu, nav registry and Studio
+  // draft code (~350 KB of source this frame does not otherwise load) onto every signed-out phone, plus
+  // a /api/viewer fetch.
   const jsonLd = [
     breadcrumbSchema([
       { name: 'Home', path: '/' },
@@ -41,7 +44,7 @@ export default async function EventsPublicPage({
   ]
 
   return (
-    <ViewerProvider>
+    <>
       <JsonLd data={jsonLd} />
       <ScrapeTrapLink />
       {onCommerceFace && <CommerceLastVisited surface="events" />}
@@ -49,6 +52,6 @@ export default async function EventsPublicPage({
       <div data-kit="members" data-theme="commons" data-energy="flow" className="fqm-public-view">
         <FqEventsBody data={data} params={sp} />
       </div>
-    </ViewerProvider>
+    </>
   )
 }
