@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
 import { SuiteFullscreen } from '@/components/calendar-suite/suite-fullscreen'
@@ -19,6 +20,7 @@ import { EventShareApprovals } from '@/components/events/event-share-approvals'
 import { listIncomingShareRequestsForSpace } from '@/lib/events/event-share'
 import { calendarViewCookieName } from '@/lib/calendar/admin-views'
 import { CalendarSuite } from '@/components/calendar-suite/calendar-suite'
+import { CalendarTodayLine } from '@/components/calendar-suite/calendar-today-line'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { SpaceCalendarViews } from '@/components/calendar-suite/space-calendar-views'
 import { CalendarWorkspace } from '@/components/spaces/calendar-workspace'
@@ -99,6 +101,13 @@ export default async function SpaceCalendarConsolePage({
     <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} skyMarkers={loaded.suite.sky} showTeamLink={false} />
   )
   const todos = loaded?.todos ?? []
+  // The line above the calendar is Today's own count (one rule, not two), streamed in beside the calendar.
+  const needs =
+    canManage && viewerProfileId ? (
+      <Suspense fallback={null}>
+        <CalendarTodayLine space={{ id: space.id, slug: space.slug, name: brandName, timeZone: space.timeZone }} viewerId={viewerProfileId} />
+      </Suspense>
+    ) : null
   const coHostRequests = featureLocked ? [] : await listIncomingShareRequestsForSpace(space.id)
 
   // The deep-management table below the calendar: duplicate / cancel / delete per event.
@@ -178,10 +187,10 @@ export default async function SpaceCalendarConsolePage({
             // the same page with different views of the calendar. Make sure console links stay in the
             // console."): the switch flips in place, so Public view never sends the team to the member side.
             <SpaceCalendarViews
-              suite={loaded.suite}
+              suite={{ ...loaded.suite, needs }}
               team={
                 <SuiteFullscreen label={`${brandName} calendar`}>
-                  <CalendarSuite {...loaded.suite} />
+                  <CalendarSuite {...loaded.suite} needs={needs} />
                 </SuiteFullscreen>
               }
               publicView={publicCalendar}

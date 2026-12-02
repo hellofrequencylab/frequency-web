@@ -15,7 +15,9 @@ import { calendarViewCookieName, firstSearchParam } from '@/lib/calendar/admin-v
 import { asksForPublicCalendar, audienceHref } from '@/lib/calendar/audience'
 import { cookies } from 'next/headers'
 import { loadTeamCalendarSuite } from '@/lib/calendar/team-suite'
+import { Suspense } from 'react'
 import { SpaceCalendarViews } from '@/components/calendar-suite/space-calendar-views'
+import { CalendarTodayLine } from '@/components/calendar-suite/calendar-today-line'
 import dynamic from 'next/dynamic'
 import { CALENDAR_NAME } from '@/lib/calendar/name'
 
@@ -130,7 +132,16 @@ export default async function SpaceCalendarPage({
     <>
       <ConsoleSheet />
       <SpaceCalendarViews
-        suite={loaded.suite}
+        suite={{
+          ...loaded.suite,
+          // Today's own count above the team calendar, for someone who runs it (one rule, not two).
+          needs:
+            canManage && viewerProfileId ? (
+              <Suspense fallback={null}>
+                <CalendarTodayLine space={{ id: space.id, slug: space.slug, name: space.brandName ?? space.name, timeZone: space.timeZone }} viewerId={viewerProfileId} />
+              </Suspense>
+            ) : null,
+        }}
         publicView={publicCalendar}
         initial={asksForPublicCalendar(query) ? 'public' : 'team'}
         label={`${brandName} calendar`}
