@@ -43,7 +43,7 @@ const RETIRED_CHIPS = ['other', 'programs', 'upkeep', 'features', 'general']
 /** THE CATEGORY A PERSON PICKS (owner 2026-12-02: "I need to be able to categorize each project. I want each
  *  category to show here."). The three chips besides All, which the List also groups by and the drawer sets.
  *  A project's category is its stored type folded onto the chips: one source of truth, no second column. */
-export type ProjectCategory = Exclude<PlanKindFilter, 'all'>
+type ProjectCategory = Exclude<PlanKindFilter, 'all'>
 export const PROJECT_CATEGORIES = PLAN_KIND_FILTERS.filter((f) => f.key !== 'all') as readonly { key: ProjectCategory; label: string; targets: readonly TargetKind[] }[]
 
 /** The category a project of this stored type sits under. An unknown type reads as To Do. */
