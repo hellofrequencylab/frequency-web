@@ -12,7 +12,7 @@ import {
   type PricingDefaults,
   type PricingFlagKey,
 } from '@/lib/pricing/settings'
-import { betaGraceActive } from '@/lib/pricing/beta'
+import { betaGraceActive, gatesDayFromGraceUntil } from '@/lib/pricing/beta'
 import { loadCatalogConfig, type CatalogConfig } from '@/lib/pricing/catalog-config'
 import { type FoundingConfig } from '@/lib/pricing/founding'
 import { FEATURE_GATES, loadFeatureGateOverrides, mergeGate, type FeatureGate } from '@/lib/pricing/gates'
@@ -67,6 +67,8 @@ export interface PricingConsoleData {
     gatesLive: boolean
     /** The `beta_grace.until` date, or null when no grace window is configured. */
     graceUntil: string | null
+    /** The first enforced day `graceUntil` names, in the home zone (Pacific), '' when none. */
+    graceDay: string
     /** Is the grace window still open at read time? */
     graceOpen: boolean
   }
@@ -167,6 +169,7 @@ export async function getPricingConsoleData(): Promise<PricingConsoleData> {
       billingLive: configured && masterLive,
       gatesLive: configured && masterLive && !betaGraceActive(grace),
       graceUntil: grace.until,
+      graceDay: gatesDayFromGraceUntil(grace.until),
       graceOpen: betaGraceActive(grace),
     },
     gates,

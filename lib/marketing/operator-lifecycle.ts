@@ -8,12 +8,13 @@ import { enqueueEmail, listUnsubscribeHeaders } from '@/lib/email'
 import { buildUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { reserveLifecycleSend, releaseLifecycleSend } from '@/lib/lifecycle/cap-io'
-import { buildOperatorEmail, operatorFocus, OPERATOR_DAYS, type OperatorDay } from '@/lib/marketing/operator-emails'
+import { buildOperatorEmail, operatorFocus, OPERATOR_SEND_DAYS, type OperatorDay } from '@/lib/marketing/operator-emails'
 import { loadInventory } from '@/lib/launch/inventory-io'
 import { nextBestStep, type NextBestStep } from '@/lib/launch/next-best-step'
 import { log } from '@/lib/log'
 import { hourInZone } from '@/lib/time/zone'
 import { HOME_TZ } from '@/lib/time/home-zone'
+import { readOperatorOffer } from '@/lib/offers/operator-offer'
 
 const DAY_MS = 86_400_000
 /** A send is due for the day after its mark. The cron runs hourly, so each Space's day window holds a stretch of its
@@ -40,12 +41,20 @@ type OperatorSpaceRow = {
   owner_profile_id: string | null
   created_at: string
   time_zone?: string | null
+  plan?: string | null
+}
+
+/** The live welcome clock's end in Pacific, or null when none is running. Pure. */
+function welcomeEndsLabelFor(meta: unknown, now: number): string | null {
+  const offer = readOperatorOffer(meta, now)
+  if (offer.status !== 'live') return null
+  return new Date(offer.endsAtMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: HOME_TZ })
 }
 
 /** The one email due for a Space of this age, or null. Pure. */
 export function operatorDayDue(ageDays: number): OperatorDay | null {
-  for (const day of [...OPERATOR_DAYS].reverse()) {
-    if (day === 0) continue // day 0 is sent when the Space is created, not by the daily run
+  for (const day of [...OPERATOR_SEND_DAYS].reverse()) {
+    if (day === 0) continue // day 0 never comes from the daily run
     if (ageDays >= day && ageDays < day + GRACE_DAYS) return day
   }
   return null
@@ -63,10 +72,10 @@ export async function sendOperatorEmailForSpace(
   if (!space.owner_profile_id || !space.slug) return 'skipped'
   const { data: profileData } = await admin
     .from('profiles')
-    .select('display_name, auth_user_id')
+    .select('display_name, auth_user_id, meta')
     .eq('id', space.owner_profile_id)
     .maybeSingle()
-  const profile = profileData as { display_name: string | null; auth_user_id: string | null } | null
+  const profile = profileData as { display_name: string | null; auth_user_id: string | null; meta?: unknown } | null
   if (!profile?.auth_user_id) return 'skipped'
   const { data: userData } = await admin.auth.admin.getUserById(profile.auth_user_id)
   const email = userData?.user?.email
@@ -100,6 +109,7 @@ export async function sendOperatorEmailForSpace(
     spaceSlug: space.slug,
     next,
     baseUrl,
+    welcomeEndsLabel: day === 0 || (space.plan ?? 'free') !== 'free' ? null : welcomeEndsLabelFor(profile.meta, Date.now()),
   })
   // The cross-email cap (EMAIL-064, EMAIL-047): one lifecycle email a day, three a week per person, reserved right before
   // the enqueue. Nothing is claimed here but the outbox key, so 'capped' or 'error' leaves the day due for a later run
@@ -125,11 +135,11 @@ export async function sendOperatorLifecycle(
   opts: { limit: number; now?: Date },
 ): Promise<OperatorLifecycleResult> {
   const now = opts.now ?? new Date()
-  const since = new Date(now.getTime() - (Math.max(...OPERATOR_DAYS) + GRACE_DAYS) * DAY_MS).toISOString()
+  const since = new Date(now.getTime() - (Math.max(...OPERATOR_SEND_DAYS) + GRACE_DAYS) * DAY_MS).toISOString()
   const result: OperatorLifecycleResult = { sent: 0, skipped: 0, failed: 0 }
   const { data, error } = await admin
     .from('spaces')
-    .select('id, name, slug, type, mode_variant, preferences, owner_profile_id, created_at, time_zone')
+    .select('id, name, slug, type, mode_variant, preferences, owner_profile_id, created_at, time_zone, plan')
     .eq('status', 'active')
     .neq('type', 'root')
     .gte('created_at', since)

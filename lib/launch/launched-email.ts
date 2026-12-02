@@ -30,7 +30,7 @@ const SUBJECT = "You're live. Here's where people find you."
 const PREHEADER = 'Your Spotlight, your Space and your site are up.'
 const HEADING = "You're live."
 const LEAD = [
-  "Most people never get this far. You set the whole thing up, and it's out there now.",
+  "You set the whole thing up, and it's out there now.",
   'Here is where people find you:',
 ]
 const NUDGE = 'One small thing that makes a difference: send your Spotlight link to three people today. A text is enough.'

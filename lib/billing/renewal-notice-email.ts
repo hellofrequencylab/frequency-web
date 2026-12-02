@@ -7,7 +7,7 @@ import { palette } from '@/lib/theme/palette'
 type RenewalTouch = 'reminder_30' | 'reminder_7' | 'overdue'
 
 /** The per-touch copy. Plain voice, no urgency theater, no em dashes (CONTENT-VOICE §10): the
- *  reader learns the date, the locked rate, and that the crew handles the rest. */
+ *  reader learns the date, the locked rate, and that the Frequency team handles the rest. */
 export function renewalTouchCopy(
   touch: RenewalTouch,
   planLabel: string,
@@ -21,7 +21,7 @@ export function renewalTouchCopy(
       inapp: `Your ${planLabel} plan renews on ${dateLabel}. Your rate stays locked at ${rateLabel}.`,
       body: [
         `The ${planLabel} plan for ${spaceName} renews on ${dateLabel}.`,
-        `Your rate stays locked at ${rateLabel}. The crew will reach out about payment closer to the date. Nothing you need to do today.`,
+        `Your rate stays locked at ${rateLabel}. The Frequency team will reach out about payment closer to the date. Nothing you need to do today.`,
       ],
     }
   }
@@ -31,13 +31,13 @@ export function renewalTouchCopy(
       inapp: `Your ${planLabel} plan renews on ${dateLabel}, one week out. Your locked rate: ${rateLabel}.`,
       body: [
         `The ${planLabel} plan for ${spaceName} renews on ${dateLabel}, one week from now.`,
-        `Your locked rate is ${rateLabel}. If payment is already arranged with the crew, you are all set. Questions? Just reply.`,
+        `Your locked rate is ${rateLabel}. If payment is already arranged with the Frequency team, you are all set. Questions? Just reply.`,
       ],
     }
   }
   return {
     subject: `Your ${planLabel} plan payment is due`,
-    inapp: `Payment for your ${planLabel} plan came due on ${dateLabel}. Reach out to the crew to settle up.`,
+    inapp: `Payment for your ${planLabel} plan came due on ${dateLabel}. Reach out to the Frequency team to settle up.`,
     body: [
       `Payment for the ${planLabel} plan on ${spaceName} came due on ${dateLabel}.`,
       `Your rate stays locked at ${rateLabel}. Contact the Frequency team to arrange payment.`,

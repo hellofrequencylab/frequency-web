@@ -10,7 +10,8 @@
 //   MEGA MENUS    FQ_NAV: at most 2 columns × 3 rows a section, the photo cards, the footer call to
 //                 action and the Frequency website row (FQ_SITE_LINKS).
 //   LEFT RAIL     FQ_SHORTCUTS (at most 7) and Your Circles.
-//   AVATAR        FQ_ACCOUNT_MENU (at most 8, Sign out included): personal and account. The about and
+//   AVATAR        FQ_ACCOUNT_MENU (at most 8, Sign out included): personal and account. ONE door into
+//                 Settings; plan and billing is a tab of that page (SCAN-1441). The about and
 //                 policy pages ride under it as a small text row (FQ_ABOUT_LINKS), not as items.
 //   RAIL FOOT     FQ_WORK_MENU (at most 5): Your Spaces (each Space into its console), Create,
 //                 Creator Lab (the Core Courses), Leadership (host tools), Admin console (staff). Your Spaces and Create are lifted to
@@ -292,7 +293,6 @@ export const FQ_WORK_GROUP_ICON: Readonly<Record<string, FqIconName>> = {
 export const FQ_ACCOUNT_MENU: readonly FqMenuRow[] = [
   { group: 'Account', label: 'View profile', href: '{profile}', icon: 'user' },
   { group: 'Account', label: 'Settings', href: '/settings', icon: 'settings' },
-  { group: 'Account', label: 'Plan & billing', href: '/settings/billing', icon: 'wallet' },
   { group: 'Account', label: 'Drafts', href: '/drafts', icon: 'edit', gate: 'member' },
   { group: 'Account', label: 'Help & support', href: '/help', icon: 'help' },
   { group: 'Account', label: 'Report a bug', action: 'bug', icon: 'flag' },

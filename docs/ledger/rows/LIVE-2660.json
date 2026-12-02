@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2660",
+  "title": "Welcome offer for new Space owners from February 1: a 7-day clock, 10% off the first year of Business or Collective, applied by the server at checkout",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/welcome-coupon.ts",
+    "ref": "Owner cards 2026-12-01 (project thread Plan a sign-up offer countdown for Spaces): 10% off the first year; 7 days; Stripe coupons applied by the server, no public code"
+  },
+  "detail": "ASKED 2026-12-01. Daniel saw Tapstitch's sign-up coupon that turns into a header countdown and wanted the same for the Spaces / Business funnel. Strategy: https://claude.ai/artifact/XmfHYsjKujrU9s8zBqYuHn. He picked 10% off the first year, a 7-day clock, and server-applied coupons.\n\nBEFORE. The personal clock ran 72 hours and was capped at the beta end, so after the beta every new clock was born expired: a new owner got no offer and paid list with no notice.\n\nFIX. After the Founding close (COLLECTIVE_FOUNDING_ENDS_AT): the clock runs 7 days, uncapped, and starts only for an owner whose first Space was made at or after the close (a beta owner had the Founding offers; a second, later discount would make January 31 untrue). While it is live, checkout applies the coupon space-welcome-first-year (10% off, repeating 12 months, Business and Collective products only; created on first use by lib/billing/welcome-coupon.ts, since the Stripe connector here has no write access) as `discounts` on the Checkout Session, never stacked with a locked price, a private beta grant, a Founding Year or a Network coupon. The session expires with the clock (31 minutes at the least, 24 hours at the most). If the coupon cannot be read or made, checkout refuses and logs rather than sell without the discount on screen. The strip reads 'Your welcome offer, 10% off your first year of Business or Collective, ends in'; /offer explains it. Repeating 12 months covers 12 monthly invoices or the first yearly invoice, even after the 14-day trial; renewal is list.\n\nEMAILS. No new send and no new sequence, so the email caps are untouched: while the clock is live, each existing owner email after day 0 (lib/marketing/operator-emails.ts; day 1, 3 and 7 today, day 1 only once the funnel cleanup lands) carries one line, 'Your welcome offer is still open: 10% off your first year of Business or Collective, taken off at checkout. It closes <date> Pacific.', for owners whose Space is still on the free plan.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2660-welcome-offer.mjs"
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

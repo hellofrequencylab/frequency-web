@@ -24,6 +24,7 @@
 // `spaces` is not in the generated DB types yet, so the insert/uniqueness read reach the table
 // through the untyped admin client (ADR-246), exactly like lib/spaces/membership.ts.
 
+import { HOSTS_BETA_TAG, opensInHostsBeta } from '@/lib/core/launch-dates'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -43,7 +44,6 @@ import { resolvePicker } from '@/lib/spaces/space-picker'
 import { NEW_SPACE_THEME, isMegaThemeId, withMegaTheme } from '@/lib/theme/mega-theme'
 import { parseIntents, parsePlanHint, planWantsBilling } from '@/lib/spaces/create-wizard'
 import { recordEngagementEvent } from '@/lib/engagement/events'
-import { sendOperatorEmailForSpace } from '@/lib/marketing/operator-lifecycle'
 
 /** The fields the create wizard collects. `visibility` defaults to 'network' (discoverable). The
  *  `modeVariant` (the Focus, Space Modes M3) is optional: null resolves to the type's default Focus. */
@@ -310,13 +310,15 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
     },
   }).catch(() => {})
 
-  // DAY 0 OF THE OPERATOR EMAILS (LIVE-1141): the welcome goes out the moment the Space opens. Best-effort; the daily
-  // lifecycle run sends day 1, 3 and 7 from the same Space row, and the outbox key keeps this one to a single send.
-  void sendOperatorEmailForSpace(
-    createAdminClient(),
-    { id: spaceId, name, slug, type, mode_variant: modeVariant ?? null, owner_profile_id: profileId, created_at: new Date().toISOString() },
-    0,
-  ).catch(() => {})
+  // No onboarding email at creation (EMAIL-096): the owner is on the page right now, and the daily lifecycle run sends
+  // the one day-1 email (lib/marketing/operator-emails.ts OPERATOR_SEND_DAYS).
+
+  // THE HOSTS BETA (owner 2026-12-01): a Space opened while the Hosts Beta is open tags its owner. Best-effort and
+  // logged; a failed tag never blocks the Space.
+  if (opensInHostsBeta(new Date())) {
+    const { assignTag } = await import('@/lib/traits/tags')
+    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Hosts Beta owner'))
+  }
 
   // Seat the owner as a Space admin (an explicit membership row, alongside owner_profile_id).
   await addSpaceMember({ spaceId, profileId, role: 'admin', status: 'active' })

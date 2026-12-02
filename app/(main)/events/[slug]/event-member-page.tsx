@@ -7,6 +7,8 @@ import { Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
+import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { buttonClasses } from '@/components/ui/button'
 import { ClaimRequestCta } from './claim-request-cta'
 import { doorNoteFor } from './door-note'
 import { HostRequestCta } from './host-request-cta'
@@ -2126,11 +2128,6 @@ export default async function EventDetailPage({
                 <span className="t1">This event has been cancelled.</span>
               </div>
             )}
-            {claimed === '1' && isHost && (
-              <div className="panel" role="status">
-                <span className="t1">It is yours. You are the host now, so you can edit anything on this page.</span>
-              </div>
-            )}
             {ticketedCents !== null && (
               <div className="panel" role="status">
                 <span className="t1">
@@ -2144,7 +2141,20 @@ export default async function EventDetailPage({
           </>
         }
         bodyLead={
-          claim && isUnclaimedPosted && extra?.claim_token && claim === extra.claim_token ? (
+          claimed === '1' && isHost ? (
+            <div className="soft row wrap" role="status">
+              <span className="grow stack">
+                <span className="h3">It is yours. Now let&rsquo;s fill it.</span>
+                <span className="t2">
+                  You are the host now, so you can edit anything on this page. Your event is live where people
+                  nearby look for things to do. Book 15 minutes with Daniel and he will help you set up the rest.
+                </span>
+              </span>
+              <a className="btn pa lg" href={CREATOR_CALL_URL}>
+                {CREATOR_CALL_LABEL}
+              </a>
+            </div>
+          ) : claim && isUnclaimedPosted && extra?.claim_token && claim === extra.claim_token ? (
             <div className="soft row wrap">
               <span className="grow stack">
                 <span className="h3">Is this your event?</span>
@@ -2412,9 +2422,18 @@ export default async function EventDetailPage({
           )}
 
           {claimed === '1' && isHost && (
-            <div className="mb-4 inline-flex items-center gap-2 rounded-2xl border border-success bg-success-bg/40 px-4 py-2.5 text-body-sm font-semibold text-success">
-              <Check className="h-4 w-4" />
-              It is yours. You are the host now, so you can edit anything on this page.
+            <div className="mb-4 rounded-2xl border border-success bg-success-bg/40 px-4 py-3" role="status">
+              <p className="inline-flex items-center gap-2 text-body-sm font-semibold text-success">
+                <Check className="h-4 w-4" />
+                It is yours. You are the host now, so you can edit anything on this page.
+              </p>
+              <p className="mt-1 text-body-sm text-text">
+                Your event is live where people nearby look for things to do. Book 15 minutes with Daniel and he
+                will help you set up the rest.
+              </p>
+              <a className={`mt-3 ${buttonClasses('primary', 'sm')}`} href={CREATOR_CALL_URL}>
+                {CREATOR_CALL_LABEL}
+              </a>
             </div>
           )}
 

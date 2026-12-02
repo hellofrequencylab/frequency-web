@@ -32,7 +32,7 @@ vi.mock('../calendar/plan-drawer', () => ({
     open && plan ? <div data-testid="drawer">{plan.title}</div> : null,
 }))
 
-import { PlansPlace } from './plans-place'
+import { PlansPlace, StartPlanButton } from './plans-place'
 
 const today = '2026-11-29'
 const own = { id: 's', role: 'Host' as const, status: 'accepted' as const }
@@ -82,7 +82,6 @@ function draw() {
         kindById={kindById}
         plans={plans}
         pencilByPlan={{}}
-        playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}
         team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
       />,
     ),
@@ -91,6 +90,7 @@ function draw() {
 
 describe('the Plans page', () => {
   it('draws the Board by status (Active, Deferred, Done) and folds a Pencil whose dates all passed', () => {
+    nav.search = 'view=board'
     draw()
     const board = host.querySelector('[aria-label="Projects by status"]')!
     expect(Array.from(board.querySelectorAll('section h2')).map((h) => h.textContent)).toEqual(['Active', 'Deferred', 'Done'])
@@ -101,14 +101,14 @@ describe('the Plans page', () => {
   })
 
   it('keeps only the kind the chip names', () => {
-    nav.search = 'kind=upkeep'
+    nav.search = 'kind=other'
     draw()
     expect(host.textContent).toContain('Fix the roof')
     expect(host.textContent).not.toContain('Spring retreat')
   })
 
-  it('lists compact rows with kind, status, next date and to-dos done', () => {
-    nav.search = 'view=list'
+  // Owner 2026-12-01, the simplify audit: the List opens first.
+  it('opens on the List: compact rows with type, status, next date and to-dos done', () => {
     draw()
     const list = host.querySelector('ul[aria-label="Projects"]')!
     expect(list.textContent).toContain('Spring retreat')
@@ -116,16 +116,28 @@ describe('the Plans page', () => {
     expect(list.textContent).toContain('1/2')
   })
 
-  it('shows the Templates with Start from template and Save as template', () => {
-    nav.search = 'view=templates'
+  // Owner 2026-12-01, the simplify audit: Templates live inside Start a project, not on a tab.
+  it('keeps the Templates inside Start a project, with Start from template and Save as template', () => {
     draw()
-    expect(host.textContent).toContain('Open house')
-    expect(host.textContent).toContain('Start from template')
-    expect(host.textContent).toContain('Save as template')
+    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board'])
+    act(() =>
+      root.render(
+        <StartPlanButton slug="meld" playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}>
+          Start a project
+        </StartPlanButton>,
+      ),
+    )
+    act(() => host.querySelector('button')!.click())
+    const templates = document.querySelector('[data-start-templates]')!
+    expect(templates.textContent).toContain('Or start from a template (1)')
+    expect(templates.textContent).toContain('Open house')
+    expect(templates.textContent).toContain('Start from template')
+    expect(templates.textContent).toContain('Save as template')
   })
 
   it('opens a Plan in the one Plan drawer by ?plan=', () => {
     const pushState = vi.spyOn(window.history, 'pushState')
+    nav.search = 'view=board'
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())
@@ -133,7 +145,7 @@ describe('the Plans page', () => {
     expect(pushState).not.toHaveBeenCalled()
     const edit = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Edit')!
     act(() => edit.click())
-    expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?plan=retreat')
+    expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?view=board&plan=retreat')
     nav.search = 'plan=retreat'
     draw()
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
@@ -141,6 +153,7 @@ describe('the Plans page', () => {
 
   it('a card tap shows Status, Owner, Edit and Delete in place, and Status saves', async () => {
     const actions = await import('../calendar/project-deal-actions')
+    nav.search = 'view=board'
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())

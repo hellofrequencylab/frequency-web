@@ -18,8 +18,9 @@ import type { SmsPreferences } from './sms-actions'
 // The Notifications SECTION of the unified Settings page (DAWN 2 screen pass). This is
 // the server half that used to be app/(main)/settings/notifications/page.tsx, unchanged
 // in behavior: the channels × topics grid (NotificationsForm), the SMS opt-in card
-// (SmsForm), and the consent scopes (ConsentScopesForm). The old /settings/notifications
-// route now redirects here.
+// (SmsForm). The consent scopes (ConsentScopesForm) are privacy choices, so they render on the
+// Privacy tab through ConsentSection below (SCAN-1441). The old /settings/notifications route
+// redirects here.
 //
 // The sms_* columns + sms_consent are not in the generated DB types yet (migration
 // 20260626010000, unapplied) — read them through loose row shapes (ADR-246). Defaults
@@ -57,20 +58,6 @@ export async function NotificationsSection() {
   const initial: NotificationSettings = prefsRow
     ? { ...DEFAULT_SETTINGS, ...(prefsRow as unknown as Partial<NotificationSettings>) }
     : DEFAULT_SETTINGS
-
-  // Current consent state for the member-controllable scopes. hasConsent falls back to
-  // each scope's default when the member has never recorded a choice.
-  const [marketing, aiMemory, analytics] = await Promise.all([
-    hasConsent(profile.id, 'email_marketing'),
-    hasConsent(profile.id, 'ai_memory'),
-    hasConsent(profile.id, 'analytics'),
-  ])
-  const consentInitial: ConsentScopeState = {
-    email_lifecycle: true, // governed by per-category unsubscribe, not shown as a toggle
-    email_marketing: marketing,
-    ai_memory: aiMemory,
-    analytics: analytics,
-  }
 
   // SMS preferences live on the same notification_preferences row (typed columns).
   const smsPreferences: SmsPreferences = {
@@ -126,8 +113,6 @@ export async function NotificationsSection() {
       {/* One Mute switch per Space/Circle the member belongs to. Scoped to that subject
           only: the grid above is untouched by anything this card writes. */}
       <SubjectMutesForm initial={muteSubjects} />
-      <div className="pt-2" />
-      <ConsentScopesForm initial={consentInitial} />
     </div>
   )
 }
@@ -135,4 +120,30 @@ export async function NotificationsSection() {
 function maskNumber(e164: string): string {
   const last4 = e164.replace(/\D/g, '').slice(-4)
   return `••• ••• ${last4}`
+}
+
+/** Privacy and consent (marketing email, Vera's memory, product analytics): the Privacy tab's switches.
+ *  The same form and server action the Notifications tab used to end with. */
+export async function ConsentSection() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) notFound()
+  const { data: profile } = await supabase.from('profiles').select('id').eq('auth_user_id', user.id).maybeSingle()
+  if (!profile) notFound()
+
+  // Current consent state for the member-controllable scopes. hasConsent falls back to
+  // each scope's default when the member has never recorded a choice.
+  const [marketing, aiMemory, analytics] = await Promise.all([
+    hasConsent(profile.id, 'email_marketing'),
+    hasConsent(profile.id, 'ai_memory'),
+    hasConsent(profile.id, 'analytics'),
+  ])
+  const consentInitial: ConsentScopeState = {
+    email_lifecycle: true, // governed by per-category unsubscribe, not shown as a toggle
+    email_marketing: marketing,
+    ai_memory: aiMemory,
+    analytics: analytics,
+  }
+
+  return <ConsentScopesForm initial={consentInitial} />
 }

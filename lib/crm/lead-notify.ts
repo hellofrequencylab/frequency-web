@@ -53,7 +53,7 @@ interface LeadNotifyInput {
 }
 
 /** A profile's deliverable email + name. The address lives on the auth user, not the profile. */
-async function resolveOwner(admin: Admin, profileId: string): Promise<{ email: string; name: string } | null> {
+export async function resolveOwner(admin: Admin, profileId: string): Promise<{ email: string; name: string } | null> {
   try {
     const { data } = await admin
       .from('profiles')
@@ -79,7 +79,7 @@ async function resolveOwner(admin: Admin, profileId: string): Promise<{ email: s
  * read error is the same as nobody.
  */
 const ADMIN_RECIPIENT_CAP = 10
-async function leadRecipients(admin: Admin, spaceId: string, ownerProfileId: string | null): Promise<string[]> {
+export async function leadRecipients(admin: Admin, spaceId: string, ownerProfileId: string | null): Promise<string[]> {
   const owner = (ownerProfileId ?? '').trim()
   if (owner) return [owner]
   if (!spaceId) return []

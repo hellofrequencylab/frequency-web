@@ -1038,6 +1038,7 @@ lib/event-recurrence.ts
 lib/events/broadcast-audience.ts
 lib/events/cancellation.ts
 lib/events/capacity.ts
+lib/events/claim-concierge.ts
 lib/events/claim-trust.ts
 lib/events/cohosts.ts
 lib/events/connectors.ts

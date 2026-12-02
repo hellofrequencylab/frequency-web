@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
@@ -18,7 +17,6 @@ import { dealHref } from '@/lib/crm/deal-href'
 import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { statusBoard } from '@/lib/calendar/project-status-board'
-import { WorkloadStrip } from '@/components/work/workload-strip'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
@@ -111,10 +109,10 @@ export default async function SpacePlansPage({
       back={consoleBack(slug, 'programs')}
       eyebrow={brandName}
       title="Projects"
-      description="Everything your team has on the way, from a first Pencil to opening night."
+      description="Everything your team is working on, who owns it and when it is due."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug}>Start a project</StartPlanButton> : undefined}
+      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks}>Start a project</StartPlanButton> : undefined}
     >
       {featureLocked ? (
         <FeatureLockedNotice
@@ -133,23 +131,15 @@ export default async function SpacePlansPage({
         />
       ) : (
         <>
-        {/* Team this week (Phase 5): who carries what, loaded on its own so the board never waits. */}
-        <div className="mb-6 empty:hidden">
-          <Suspense fallback={null}>
-            <WorkloadStrip space={space} />
-          </Suspense>
-        </div>
         <PlansPlace
           slug={space.slug}
           columns={columns}
           kindById={kindById}
           plans={ownPlans}
           pencilByPlan={loaded.pencilByPlan}
-          playbooks={loaded.playbooks}
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
-          todayKey={loaded.suite.todayKey}
         />
         </>
       )}

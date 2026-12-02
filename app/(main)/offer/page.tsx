@@ -9,6 +9,7 @@ import { BillingBody } from '../spaces/[slug]/settings/billing/billing-body'
 import { StatCard } from '@/components/ui/stat-card'
 import { FOUNDING_YEAR, founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
 import { collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
+import { WELCOME_OFFER } from '@/lib/offers/operator-offer'
 
 // THE BETA OFFER, full page. Reached automatically once a new Space owner has built something, and from
 // the countdown strip afterwards. Opening it starts the person's clock (once, ever); the plan ladder
@@ -17,7 +18,7 @@ import { collectiveFoundingOpen, COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pr
 // has run out the offer is gone: this page sends the person to their Space's plain plan page.
 
 export const metadata = {
-  title: 'Your Beta offer',
+  title: 'Your offer',
   robots: { index: false, follow: false },
 }
 
@@ -53,9 +54,13 @@ export default async function OfferPage({ searchParams }: { searchParams: Promis
 
   return (
     <FocusTemplate
-      eyebrow="Beta offer"
+      eyebrow={sharedDeadline ? 'Founding offer' : 'Welcome offer'}
       title={`${space.name} is ready. Keep it going.`}
-      description={`This offer window closes ${endsLabel} Pacific. The beta runs through ${BETA_ENDS_LABEL}, 2027. Review the current plan options, prices and fees below. Founding Member recognition is free; Founding Year is a separate paid first-year offer. Check /pricing for current Founding Year availability, eligibility and terms.`}
+      description={
+        sharedDeadline
+          ? `This offer window closes ${endsLabel} Pacific. The beta runs through ${BETA_ENDS_LABEL}, 2027. Review the current plan options, prices and fees below. Founding Member recognition is free; Founding Year is a separate paid first-year offer. Check /pricing for current Founding Year availability, eligibility and terms.`
+          : `Your welcome offer: ${WELCOME_OFFER.line}. It is taken off at checkout and closes ${endsLabel} Pacific. After the first year your plan renews at its regular price. The plans and prices below are before the discount.`
+      }
       back={{ href: `/spaces/${space.slug}`, label: 'Back to your Space' }}
       width="wide"
     >

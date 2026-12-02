@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1451",
+  "title": "The week by Today is seven day columns, with a Move menu on each row",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/work/today-week.tsx",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Seven day columns, no hours\"."
+  },
+  "detail": "FOUND 2026-12-01: the week beside Today was a time grid, fourteen hour rows by seven days, and production held no to-do with a time of day, so the busiest thing on the page had never held a block. Each row also carried a day-and-time popover. Fix: the week is seven day columns over the list on a wide screen (it stays in view while the list scrolls); drag a to-do onto a day and it is due that day, through the calendar's own moveSpaceTodo, with the same Undo and the same put-back on a refused write. A time the calendar's own Week gave a to-do is kept when its day changes here. Each row's clock button opens a Move menu: Today, Tomorrow, Next week, Pick a day, No day. Pins updated for this ask: scripts/probes/today-inbox-2026-12-01.mjs SCAN-1430 (drop on a time, PlanButton), lib/work/today-week-core.test.ts, components/work/today-week.render.test.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1451",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

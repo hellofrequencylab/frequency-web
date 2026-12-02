@@ -52,7 +52,7 @@ function input(over: Partial<NeedsYouSpaceInput> = {}): NeedsYouSpaceInput {
 }
 
 describe('dueSection and dueLabel', () => {
-  it('sorts a day into Overdue, Today, Coming up or Not scheduled yet', () => {
+  it('sorts a day into its bucket: overdue, today, soon or unscheduled', () => {
     expect(dueSection('2026-11-28', TODAY)).toBe('overdue')
     expect(dueSection(TODAY, TODAY)).toBe('today')
     expect(dueSection('2026-11-30', TODAY)).toBe('soon')
@@ -117,24 +117,27 @@ describe('buildNeedsYou', () => {
     people: { me: { id: 'me', name: 'Maya', avatarUrl: null }, them: { id: 'them', name: 'Leo', avatarUrl: null } },
   }
 
-  it('groups Mine in the plan’s order: what I handed out waits on others, nobody’s to-dos wait under Decide', () => {
+  it('groups Mine into Do now, Decide and Later: late then today, what I handed out closing Later, nobody’s to-dos only counted', () => {
     const model = buildNeedsYou(data, 'me', 'mine')
     const ids = Object.fromEntries(model.sections.map((s) => [s.key, s.rows.map((r) => r.id)]))
-    expect(model.sections.map((s) => s.title)).toEqual(['Overdue', 'Today', 'Tagged me', 'Waiting on others', 'Not scheduled yet', 'Decide', 'Coming up'])
-    expect(ids).toEqual({ overdue: ['late'], today: ['today'], tagged: [], waiting: ['handed'], unscheduled: ['nodate'], decide: ['free', 'free-deal'], soon: ['soon', 'later'] })
-    expect(model.summary).toBe('1 overdue · 1 due today · 2 to decide')
+    expect(model.sections.map((s) => s.title)).toEqual(['Do now', 'Decide', 'Later'])
+    expect(ids).toEqual({ now: ['late', 'today'], decide: [], later: ['soon', 'later', 'nodate', 'handed'] })
+    expect(model.counts).toEqual({ overdue: 1, today: 1, tagged: 0, waiting: 1, unscheduled: 1, decide: 0, soon: 2, total: 6 })
+    expect(model.unclaimed).toBe(2)
+    expect(model.summary).toBe('1 overdue · 1 due today')
   })
 
-  it('shows everyone’s to-dos under Everyone, with whose they are, and nothing waits on others', () => {
+  it('shows everyone’s to-dos under Everyone, with whose they are, nobody’s by their day, and nothing waits on others', () => {
     const model = buildNeedsYou(data, 'me', 'everyone')
-    const soon = model.sections.find((s) => s.key === 'soon')!.rows
-    expect(soon.map((r) => r.id)).toEqual(['theirs', 'soon', 'handed', 'later'])
+    const soon = model.sections.find((s) => s.key === 'later')!.rows
+    expect(soon.map((r) => r.id)).toEqual(['theirs', 'soon', 'handed', 'free', 'later', 'free-deal', 'nodate'])
+    expect(model.sections.find((s) => s.key === 'decide')!.rows).toEqual([])
     expect(soon[0]).toMatchObject({ kind: 'todo', mine: false, assignee: { name: 'Leo' } })
     expect(model.counts.waiting).toBe(0)
   })
 
   it('links a Plan to-do to its Plan drawer and a deal to-do to its deal, and only a Plan to-do can be claimed', () => {
-    const model = buildNeedsYou(data, 'me', 'mine')
+    const model = buildNeedsYou(data, 'me', 'everyone')
     const all = model.sections.flatMap((s) => s.rows)
     expect(all.find((r) => r.id === 'late')).toMatchObject({ overdue: true, parent: { kind: 'plan', title: 'Solstice gathering', href: '/spaces/royal-temple/settings/plans?plan=p1' } })
     expect(all.find((r) => r.id === 'soon')).toMatchObject({ parent: { kind: 'deal', title: 'Acme retreat', href: '/spaces/royal-temple/crm/deals/d1' } })
@@ -170,7 +173,7 @@ describe('projects on Today', () => {
     expect(isProjectOverdue({ dueOn: null }, TODAY)).toBe(false)
   })
 
-  it('puts Overdue projects under Overdue, Mine keeping my own (LIVE-2652: no Blocked or At risk)', () => {
+  it('puts Overdue projects under Do now, Mine keeping my own (LIVE-2652: no Blocked or At risk)', () => {
     const plans = [
       owned({ id: 'late', dueOn: '2026-11-20', status: 'active' }),
       owned({ id: 'parked', dueOn: '2026-11-20', status: 'deferred' }),
@@ -180,7 +183,7 @@ describe('projects on Today', () => {
     expect(projectRows(input({ plans }), 'me', 'mine').map((r) => r.id)).toEqual(['project-overdue-late'])
     expect(projectRows(input({ plans }), 'me', 'everyone').map((r) => r.id)).toContain('project-overdue-leos')
     const model = buildNeedsYou({ spaces: [input({ plans })] }, 'me')
-    expect(model.sections.find((s) => s.key === 'overdue')!.rows[0]).toMatchObject({ title: 'late', sub: 'Project was due Nov 20', href: '/spaces/royal-temple/settings/plans?plan=late' })
+    expect(model.sections.find((s) => s.key === 'now')!.rows[0]).toMatchObject({ title: 'late', sub: 'Project was due Nov 20', href: '/spaces/royal-temple/settings/plans?plan=late' })
   })
 })
 

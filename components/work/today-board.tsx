@@ -15,20 +15,21 @@ import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import { cn } from '@/lib/utils'
 import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTag, NeedsYouTodo } from '@/lib/work/needs-you-core'
-import { canPlanTodo, planLine, type WeekPlace } from '@/lib/work/today-week-core'
+import { canPlanTodo, moveChoices, planLine, type WeekPlace } from '@/lib/work/today-week-core'
 import { assignPlanTodo, moveSpaceTodo, setSpaceTaskDone } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
 import { addQuickItem } from '@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions'
 import { archiveNotice } from '@/app/(main)/inbox/actions'
 import { TodayWeek, type WeekHands } from './today-week'
 
 // TODAY, the client half (SCAN-1399; the one inbox, Phase 4 of the unified Projects plan). Draws the one
-// needs-you model (lib/work/needs-you-core.ts) as compact rows, in the plan's order: Overdue, Today,
-// Tagged me, Waiting on others, Not scheduled yet, Decide, Coming up. Every write goes through the
+// needs-you model (lib/work/needs-you-core.ts) as compact rows in three sections (owner 2026-12-01, the
+// simplify audit): Do now, Decide, and Later, which stays folded until it is opened. To-dos nobody has
+// are one line on Mine that opens Everyone, where each can be claimed. Every write goes through the
 // existing actions (tick off, claim and quick add are the calendar's to-do actions; Done on a tag is the
 // Inbox's own Done), so Today is a view over the same rows and never a second store. A write that fails
-// puts the row back and says so. Beside the list on a wide screen sits the coming week (today-week.tsx):
-// drag a to-do onto a time to plan it, through the calendar's own moveSpaceTodo. Each row's Plan button
-// does the same with a day and a time, for a phone and the keyboard.
+// puts the row back and says so. Over the list on a wide screen sits the coming week (today-week.tsx):
+// drag a to-do onto a day to move it, through the calendar's own moveSpaceTodo. Each row's Move menu
+// does the same (Today, Tomorrow, Next week, or pick a day), for a phone and the keyboard.
 //
 // Styled by the console kit and semantic tokens only: Space themes never reach a console page.
 
@@ -43,9 +44,7 @@ const DECISION_ICON: Record<NeedsYouDecision['decision'], FqIconName> = {
 }
 
 const SECTION_TONE: Partial<Record<NeedsYouModel['sections'][number]['key'], 'warning' | 'primary'>> = {
-  overdue: 'warning',
-  today: 'primary',
-  tagged: 'primary',
+  now: 'primary',
   decide: 'primary',
 }
 
@@ -187,11 +186,9 @@ function TagRow({ row, showSpace, done, busy, onDone }: { row: NeedsYouTag; show
   )
 }
 
-/** The keyboard and phone path to the Week: pick a day and, if you like, a time. */
-function PlanButton({ row, today, place, busy, onPlan }: { row: NeedsYouTodo; today: string; place: WeekPlace; busy: boolean; onPlan: (row: NeedsYouTodo, day: string | null, startMin: number | null) => void }) {
+/** The keyboard and phone path to the Week: Today, Tomorrow, Next week, or pick a day. */
+function MoveMenu({ row, today, place, busy, onMove }: { row: NeedsYouTodo; today: string; place: WeekPlace; busy: boolean; onMove: (row: NeedsYouTodo, day: string | null) => void }) {
   const [open, setOpen] = useState(false)
-  const [day, setDay] = useState(place.due ?? today)
-  const [time, setTime] = useState(place.startMin == null ? '' : `${String(Math.floor(place.startMin / 60)).padStart(2, '0')}:${String(place.startMin % 60).padStart(2, '0')}`)
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -208,36 +205,34 @@ function PlanButton({ row, today, place, busy, onPlan }: { row: NeedsYouTodo; to
     }
   }, [open])
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!day) return
-    const [h, m] = time.split(':').map(Number)
+  const pick = (day: string | null) => {
     setOpen(false)
-    onPlan(row, day, time && Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null)
+    onMove(row, day)
   }
 
   return (
     <div ref={box} className="relative shrink-0">
-      <Button type="button" variant="ghost" size="xs" disabled={busy} aria-expanded={open} aria-label={`Plan: ${row.title}`} title="Plan a day and time" onClick={() => setOpen((v) => !v)}>
+      <Button type="button" variant="ghost" size="xs" disabled={busy} aria-expanded={open} aria-label={`Move: ${row.title}`} title="Move to another day" onClick={() => setOpen((v) => !v)}>
         <FqIcon name="clock" size={14} />
       </Button>
       {open ? (
-        <form onSubmit={submit} className="card absolute right-0 top-full z-20 mt-2 flex w-64 flex-col gap-3 p-4 shadow-pop" data-today-plan>
-          <Field label="Day">
-            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
-          </Field>
-          <Field label="Time" hint="Leave it empty for all day.">
-            <Input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} />
-          </Field>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-              Cancel
+        <div className="card absolute right-0 top-full z-20 mt-2 flex w-56 flex-col gap-1 p-2 shadow-pop" data-today-move>
+          {moveChoices(today).map((c) => (
+            <Button key={c.label} type="button" variant="ghost" size="sm" className="justify-start" disabled={place.due === c.day} onClick={() => pick(c.day)}>
+              {c.label}
             </Button>
-            <Button type="submit" size="sm" disabled={!day}>
-              Plan it
-            </Button>
+          ))}
+          <div className="border-t border-border px-2 pb-1 pt-2">
+            <Field label="Pick a day">
+              <Input type="date" defaultValue={place.due ?? ''} onChange={(e) => e.target.value && pick(e.target.value)} />
+            </Field>
           </div>
-        </form>
+          {place.due ? (
+            <Button type="button" variant="ghost" size="sm" className="justify-start" onClick={() => pick(null)}>
+              No day
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )
@@ -264,8 +259,8 @@ function TodoRow({
   onDone: (row: NeedsYouTodo, done: boolean) => void
   onClaim: (row: NeedsYouTodo) => void
   viewer: { name: string; avatarUrl: string | null }
-  /** Set when this to-do can be planned on the Week: its place, the drag, and the Plan button's write. */
-  plan?: { today: string; place: WeekPlace; dragProps: Record<string, unknown>; onPlan: (row: NeedsYouTodo, day: string | null, startMin: number | null) => void }
+  /** Set when this to-do can be moved to another day: its place, the drag, and the Move menu's write. */
+  plan?: { today: string; place: WeekPlace; dragProps: Record<string, unknown>; onMove: (row: NeedsYouTodo, day: string | null) => void }
 }) {
   const context = [
     row.parent ? (
@@ -314,7 +309,7 @@ function TodoRow({
           Claim
         </Button>
       ) : null}
-      {plan && !done ? <PlanButton row={row} today={plan.today} place={plan.place} busy={busy} onPlan={plan.onPlan} /> : null}
+      {plan && !done ? <MoveMenu row={row} today={plan.today} place={plan.place} busy={busy} onMove={plan.onMove} /> : null}
     </li>
   )
 }
@@ -327,6 +322,7 @@ export function TodayBoard({
   canEdit,
   showSpace = false,
   emptyAction,
+  unclaimedHref,
 }: {
   model: NeedsYouModel
   viewerId: string | null
@@ -335,6 +331,8 @@ export function TodayBoard({
   /** The Console's Today names each row's Space. */
   showSpace?: boolean
   emptyAction?: { href: string; label: string }
+  /** On Mine: where the to-dos nobody has are listed (Everyone). Absent on Everyone, which lists them. */
+  unclaimedHref?: string
 }) {
   const router = useRouter()
   const [busy, start] = useTransition()
@@ -405,7 +403,7 @@ export function TodayBoard({
         setError(res.error)
         return
       }
-      setPlanned({ line: planLine(day, startMin), undo: () => onPlan(row, before.due, before.startMin) })
+      setPlanned({ line: planLine(day), undo: () => onPlan(row, before.due, before.startMin) })
       router.refresh()
     })
   }
@@ -433,14 +431,17 @@ export function TodayBoard({
         }
       : {}
 
+  // A new day keeps the time the calendar gave the to-do; taking the day off takes the time with it.
+  const onMove = (row: NeedsYouTodo, day: string | null) => onPlan(row, day, day ? placeOf(row).startMin : null)
+
   const hands: WeekHands = {
     dragProps,
     dragging,
-    onDrop: (day, startMin) => {
+    onDrop: (day) => {
       const row = inHand.current
       inHand.current = null
       setDragging(false)
-      if (row) onPlan(row, day, startMin)
+      if (row) onMove(row, day)
     },
   }
 
@@ -461,9 +462,20 @@ export function TodayBoard({
   }
 
   const shown = model.sections.filter((s) => s.rows.length > 0)
+  // One quiet line for the to-dos nobody has: they are handed out on Everyone, never stacked under Decide.
+  const unclaimed =
+    unclaimedHref && model.unclaimed > 0 ? (
+      <p className="text-body-sm text-muted" data-today-unclaimed>
+        {model.unclaimed === 1 ? '1 to-do nobody has yet.' : `${model.unclaimed} to-dos nobody has yet.`}{' '}
+        <Link href={unclaimedHref} className="font-semibold text-text hover:underline">
+          Hand them out
+        </Link>
+      </p>
+    ) : null
 
   if (shown.length === 0) {
     return (
+      <div className="flex flex-col gap-4">
       <EmptyState
         variant="cleared"
         title="You're clear for today."
@@ -476,8 +488,44 @@ export function TodayBoard({
           ) : undefined
         }
       />
+      {unclaimed}
+      </div>
     )
   }
+
+  const rowsOf = (section: NeedsYouModel['sections'][number]) => (
+    <ul className="card divide-y divide-border" data-today-section={section.key} aria-label={section.title}>
+      {section.rows.map((row) =>
+        row.kind === 'decision' ? (
+          <DecisionRow key={row.id} row={row} showSpace={showSpace} />
+        ) : row.kind === 'tag' ? (
+          <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
+        ) : (
+          <TodoRow
+            key={row.id}
+            row={row}
+            showSpace={showSpace}
+            canEdit={canEdit}
+            done={done.has(row.id)}
+            claimedByMe={claimed.has(row.id)}
+            busy={busy}
+            onDone={onDone}
+            onClaim={onClaim}
+            viewer={viewer}
+            plan={canPlanTodo(row, canEdit) && model.today ? { today: model.today, place: placeOf(row), dragProps: dragProps(row), onMove } : undefined}
+          />
+        ),
+      )}
+    </ul>
+  )
+  const headOf = (section: NeedsYouModel['sections'][number]) => (
+    <span className="inline-flex items-center gap-2">
+      {section.title}
+      <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
+        {section.rows.length}
+      </Badge>
+    </span>
+  )
 
   const list = (
     <div className="flex min-w-0 flex-col gap-6" data-today-board>
@@ -494,54 +542,35 @@ export function TodayBoard({
           </Button>
         </p>
       ) : null}
-      {shown.map((section) => (
-        <AdminFrameSection
-          key={section.key}
-          title={
-            <span className="inline-flex items-center gap-2">
-              {section.title}
-              <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
-                {section.rows.length}
-              </Badge>
-            </span>
-          }
-        >
-          <ul className="card divide-y divide-border" data-today-section={section.key} aria-label={section.title}>
-            {section.rows.map((row) =>
-              row.kind === 'decision' ? (
-                <DecisionRow key={row.id} row={row} showSpace={showSpace} />
-              ) : row.kind === 'tag' ? (
-                <TagRow key={row.id} row={row} showSpace={showSpace} done={done.has(row.id)} busy={busy} onDone={onTagDone} />
-              ) : (
-                <TodoRow
-                  key={row.id}
-                  row={row}
-                  showSpace={showSpace}
-                  canEdit={canEdit}
-                  done={done.has(row.id)}
-                  claimedByMe={claimed.has(row.id)}
-                  busy={busy}
-                  onDone={onDone}
-                  onClaim={onClaim}
-                  viewer={viewer}
-                  plan={canPlanTodo(row, canEdit) && model.today ? { today: model.today, place: placeOf(row), dragProps: dragProps(row), onPlan } : undefined}
-                />
-              ),
-            )}
-          </ul>
-        </AdminFrameSection>
-      ))}
+      {shown.map((section) =>
+        section.key === 'later' ? (
+          // Later stays folded: what is coming up, what has no day yet and what waits on someone else are
+          // one click away and never crowd what needs doing now.
+          <details key={section.key} className="group flex flex-col" data-today-later>
+            <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-text [&::-webkit-details-marker]:hidden">
+              <FqIcon name="chevron" size={16} className="shrink-0 text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+              <h2 className="h3">{headOf(section)}</h2>
+            </summary>
+            <div className="mt-3">{rowsOf(section)}</div>
+          </details>
+        ) : (
+          <AdminFrameSection key={section.key} title={headOf(section)}>
+            {rowsOf(section)}
+          </AdminFrameSection>
+        ),
+      )}
+      {unclaimed}
     </div>
   )
 
   if (!model.today) return list
-  // Wide screens: the list and the week side by side, the week held in view while the list scrolls.
+  // Wide screens: the week of days sits over the list and stays in view while the list scrolls.
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:items-start">
-      {list}
-      <aside className="hidden xl:sticky xl:top-4 xl:block">
+    <div className="flex flex-col gap-6">
+      <div className="hidden xl:sticky xl:top-4 xl:z-10 xl:block">
         <TodayWeek model={model} moves={moves} done={done} hands={hands} />
-      </aside>
+      </div>
+      {list}
     </div>
   )
 }

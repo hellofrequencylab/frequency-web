@@ -51,7 +51,7 @@ When you have seen what is new, the feed says **You're caught up** and points yo
 - Join more [Circles](/help/getting-started/join-a-circle) to bring more life into your feed.
 - React and comment. A feed gets good when people talk to each other.
 - Quiet feed? That usually means it is time to join another Circle or show up to an event in person.
-- Want to change how far Nearby reaches, or hide the short reason on each post? Open **Settings**, then **Feed**. See [Your settings](/help/getting-started/your-settings).
+- Want to change how far Nearby reaches, or hide the short reason on each post? Open **Settings**, then **Preferences**. See [Your settings](/help/getting-started/your-settings).
 
 ## Related
 
