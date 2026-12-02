@@ -42,11 +42,12 @@ const PROBES = {
     if (!/<Dialog\b[^>]*open=\{!!door\}/.test(code(`${CAL}/calendar-doors.tsx`))) f.push('a door does not open one panel at a time')
     return f
   },
-  // The Plan pop-up is split into tabs, names the owner, and only says Production at Production.
+  // The Plan pop-up folds what is rarely needed, names the owner, and only says Production at Production.
   'SCAN-1342': () => {
     const d = code(DRAWER)
     const f = []
-    if (!/role="tablist"|<Tabs\b|SegmentedControl/.test(d)) f.push('the Plan pop-up is one long dialog with no tabs')
+    // The four tabs became one page with More and History folds (owner 2026-12-01 simplify audit, SCAN-1504).
+    if (!/data-plan-more/.test(d) || !/data-plan-history/.test(d)) f.push('the Plan pop-up is one long dialog with nothing folded away')
     if (/production record/.test(d)) f.push('every Plan is labelled a "production record", even at Pencil')
     if (/'Assigned teammate'/.test(d)) f.push('the owner reads "Assigned teammate" instead of a name')
     return f

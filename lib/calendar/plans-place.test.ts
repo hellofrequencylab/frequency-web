@@ -12,6 +12,7 @@ import {
   plansPlaceHref,
   matchesProjectSearch,
   needsADate,
+  projectShape,
   plansView,
 } from './plans-place'
 
@@ -117,5 +118,19 @@ describe('the address', () => {
     expect(plansPlaceHref('meld')).toBe('/spaces/meld/settings/plans')
     expect(plansPlaceHref('meld', { view: 'list', kind: 'all' })).toBe('/spaces/meld/settings/plans')
     expect(plansPlaceHref('meld', { view: 'board', kind: 'clients', plan: 'p1' })).toBe('/spaces/meld/settings/plans?view=board&kind=clients&plan=p1')
+  })
+})
+
+describe('projectShape: the type decides what the project drawer shows (SCAN-1504)', () => {
+  it('reads a deal as a deal, whatever type carries it', () => {
+    expect(projectShape('client', false)).toBe('deal')
+    expect(projectShape('event', true)).toBe('deal')
+    expect(projectShape('general', true)).toBe('deal')
+  })
+  it('gives dates and readiness to what becomes a Production', () => {
+    for (const t of ['event', 'program', 'journey']) expect(projectShape(t, false)).toBe('event')
+  })
+  it('keeps every other project to the plain page', () => {
+    for (const t of ['maintenance', 'feature', 'general', 'something-new']) expect(projectShape(t, false)).toBe('simple')
   })
 })
