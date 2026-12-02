@@ -39,7 +39,7 @@ export const TRAIT_SEGMENT_PREFIX = 'seg:'
 
 export const BUILTIN_SEGMENTS: { key: SegmentKey; label: string }[] = [
   { key: 'members', label: 'All members (not unsubscribed)' },
-  // EMAIL-099 (2026-12-01): the Founding Year price emails go to members who do not already hold a Founder seat. Same
+  // EMAIL-100 (2026-12-01): the Founding Year price emails go to members who do not already hold a Founder seat. Same
   // rule as `members`, minus the owner of every Space with an active founding_members row (and a seat's own profile).
   { key: 'members_not_founders', label: 'All members except Founding Members (no active Founder seat)' },
   { key: 'subscribed_members', label: 'Subscribed members only' },

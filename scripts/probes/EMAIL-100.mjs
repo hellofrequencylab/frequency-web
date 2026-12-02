@@ -1,4 +1,4 @@
-// EMAIL-099: the Founding Year price emails can go to members who do not already hold a Founder seat.
+// EMAIL-100: the Founding Year price emails can go to members who do not already hold a Founder seat.
 import { readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
@@ -11,7 +11,7 @@ if (!src.includes('!founders?.has(')) bad.push('the audience does not leave Foun
 if (!/throw new Error\(`Could not read Founder seats/.test(src)) bad.push('a failed seat read does not stop the send')
 
 if (bad.length) {
-  console.error('EMAIL-099 FAIL\n- ' + bad.join('\n- '))
+  console.error('EMAIL-100 FAIL\n- ' + bad.join('\n- '))
   process.exit(1)
 }
-console.log('EMAIL-099 PASS')
+console.log('EMAIL-100 PASS')

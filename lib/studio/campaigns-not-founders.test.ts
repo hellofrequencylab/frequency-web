@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 
-// resolveSegment('members_not_founders') (EMAIL-099): the Founding Year price emails skip anyone who already holds an
+// resolveSegment('members_not_founders') (EMAIL-100): the Founding Year price emails skip anyone who already holds an
 // active Founder seat, as the seat's own profile or as the owner of its Space. A lapsed seat does not count, and a
 // failed seat read stops the send instead of mailing people who already paid.
 

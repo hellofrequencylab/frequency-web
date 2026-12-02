@@ -1,5 +1,5 @@
 {
-  "id": "EMAIL-099",
+  "id": "EMAIL-100",
   "title": "The Founding Year price emails can skip members who already hold a Founder seat",
   "lane": "live",
   "priority": "P2",
@@ -12,7 +12,7 @@
   "detail": "BEFORE. Email Studio had no audience that left out people who already paid, so the four Founding Year price emails (segment members) would also reach every Founder seat holder.\n\nFIX. New built-in audience members_not_founders: the members audience minus each active founding_members seat's own profile and the owner of its Space. A lapsed seat does not count. A failed seat read throws, so the send stops instead of mailing Founders. Test: lib/studio/campaigns-not-founders.test.ts. The four price drafts move to this audience once it is on main.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-099.mjs"
+    "cmd": "node scripts/probes/EMAIL-100.mjs"
   },
   "closed": "2026-12-02",
   "wave": "W7"
