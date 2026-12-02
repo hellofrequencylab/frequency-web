@@ -113,10 +113,14 @@ interface DueEnrollmentRow {
 }
 
 /** A sequence's send settings (LIVE-2930). Before the migration every sequence reads as marketing. */
+const PAUSED_RECHECK_MS = 60 * 60_000
+
 interface SequenceMode {
   mode: DripMode
   fromName: string | null
   dailyCap: number | null
+  /** The sequence's on/off switch. A personal sequence that is off holds its people (LIVE-2936). */
+  enabled: boolean
 }
 
 /** One drip step, as read for a send. */
@@ -275,6 +279,13 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
       if (!seqMode) {
         seqMode = await readSequenceMode(db, row.space_id, row.sequence_id)
         modes.set(row.sequence_id, seqMode)
+      }
+      if (seqMode.mode === 'personal' && !seqMode.enabled) {
+        // OFF means nobody hears from this sequence, including people already in it: hold and look
+        // again in an hour. Turning it back on resumes them where they were. (Marketing is unchanged.)
+        await hold(db, row.id, row.current_step, new Date(Date.now() + PAUSED_RECHECK_MS).toISOString())
+        held++
+        continue
       }
       if (seqMode.mode === 'personal') {
         const ctx = row.context && typeof row.context === 'object' ? row.context : {}
@@ -457,7 +468,7 @@ async function readSequenceMode(
   spaceId: string,
   sequenceId: string,
 ): Promise<SequenceMode> {
-  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null }
+  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null, enabled: true }
   try {
     const q = db.from('space_drip_sequences') as unknown as {
       select: (c: string) => {
@@ -469,7 +480,7 @@ async function readSequenceMode(
       }
     }
     const { data, error } = await q
-      .select('mode, from_name, daily_cap')
+      .select('mode, from_name, daily_cap, enabled')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -478,6 +489,7 @@ async function readSequenceMode(
       mode: normalizeDripMode(data.mode),
       fromName: normalizeFromName(data.from_name),
       dailyCap: typeof data.daily_cap === 'number' ? data.daily_cap : null,
+      enabled: data.enabled !== false,
     }
   } catch {
     return marketing

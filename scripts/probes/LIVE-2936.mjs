@@ -26,6 +26,7 @@ need(/FIRST_NAME_FALLBACK = 'there'/.test(merge), 'first_name does not fall back
 need(/html: renderCampaignHtml\(fillDripMergeFields\(step\.body, merge\)/.test(runner), 'marketing sends do not fill merge fields')
 need(/personalEmailBody\(fillDripMergeFields\(step\.body, merge\), unsubscribeUrl\)/.test(runner), 'personal sends do not fill merge fields')
 need(/callLink: CREATOR_CALL_URL/.test(runner), '{{call_link}} is not the walkthrough booking link')
+need(/seqMode\.mode === 'personal' && !seqMode\.enabled/.test(runner), 'a personal sequence that is turned off still sends to people already in it')
 
 if (fails.length) { console.error('LIVE-2936 FAIL:\n- ' + fails.join('\n- ')); process.exit(1) }
 console.log('LIVE-2936 ok: drip steps are editable in place and merge fields fill per contact in both modes.')
