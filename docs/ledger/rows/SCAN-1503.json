@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1503",
+  "title": "The morning digest reaches teammates past the first 300 and reads only open to-dos",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/work/today-digest.ts",
+    "ref": "Found 2026-12-02 by the double-check pass over the day's work (project thread \"Double-check today's work for bugs\"), handed to the Calendar and Today simplify thread."
+  },
+  "detail": "FOUND 2026-12-02: two limits in the morning digest (SCAN-1425). (1) readSpaceWork read a Space's newest 500 to-dos of every status and filtered to open afterwards, so a Space with more than 500 newer done to-dos lost open ones from the digest. (2) runTodayDigests took recipients.slice(0, 300) with no cursor, so quiet teammates used up the cap and anyone past position 300 never got a digest, with nothing logged. Fix: listTasks takes a status filter applied in the query and the digest asks for open only; every teammate's digest is composed first from work already in hand (no extra reads), people already sent today are read from lifecycle_send_log, and the cap is spent only on people with a digest to send (pickDigestRecipients, unit tested). Anyone who still does not fit is counted as deferred in the cron response and logged as work.today_digest.deferred. Notices are read 300 ids at a time. Not changed: the 300 per run budget (ADR-1252) and the once a day schedule, so more than 300 real digests in one morning would still defer the rest, now visibly. Also noted, not fixed here: the one-a-day key only holds while LIFECYCLE_CAP_ENABLED is on; with it off a second cron fire the same day would send again. No SQL. TODAY_DIGEST_ENABLED is still off.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1503-digest-limits.mjs",
+    "note": "Passes once the digest reads open to-dos only and the cap is spent only on people with a digest to send."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

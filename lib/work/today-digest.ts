@@ -34,7 +34,7 @@ import { envFlag } from '@/lib/env/string'
 import { log } from '@/lib/log'
 import { palette } from '@/lib/theme/palette'
 import { buildNeedsYou, type NeedsYouPerson, type NeedsYouSpaceInput, type NeedsYouTagInput } from './needs-you-core'
-import { buildTodayDigest } from './today-digest-core'
+import { buildTodayDigest, pickDigestRecipients, type TodayDigest } from './today-digest-core'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
@@ -45,6 +45,7 @@ export function todayDigestEnabled(): boolean {
 
 const TAG_WINDOW_MS = 30 * 86_400_000
 const NOTE_WINDOW_MS = 24 * 60 * 60 * 1000
+const NOTICE_CHUNK = 300
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -66,6 +67,8 @@ interface TodayDigestRunResult {
   sent: number
   quiet: number
   errors: number
+  /** People with a digest to send who did not fit in this run. Above zero, the run was cut off. */
+  deferred: number
 }
 
 /** The few reads this file chains over tables the generated types do not carry yet (crm_tasks), kept
@@ -102,7 +105,7 @@ async function spacesWithWork(admin: Admin): Promise<DigestSpace[]> {
 async function readSpaceWork(admin: Admin, space: DigestSpace, now: Date): Promise<SpaceWork> {
   const [plansRes, tasks, team] = await Promise.all([
     loose(admin).from('space_plans').select(PLAN_COLS).eq('space_id', space.id).is('archived_at', null).limit(500),
-    listTasks({ spaceId: space.id, limit: 500 }),
+    listTasks({ spaceId: space.id, status: 'open', limit: 500 }),
     getSpaceTeam(space.id),
   ])
   const plans: SpacePlan[] = ((plansRes.data ?? []) as Parameters<typeof mapPlanRow>[0][]).map(mapPlanRow)
@@ -111,7 +114,7 @@ async function readSpaceWork(admin: Admin, space: DigestSpace, now: Date): Promi
       space: { id: space.id, slug: space.slug, name: space.name },
       today: dayKeyIn(space.timeZone, now),
       plans,
-      tasks: tasks.filter((t) => t.status === 'open'),
+      tasks,
       // No session here to read which Productions went public, so the digest counts none as waiting to
       // publish: that decision shows on Today itself, where the calendar reads it properly.
       publishedPlanIds: plans.filter((p) => p.stage === 'production').map((p) => p.id),
@@ -124,7 +127,12 @@ async function readSpaceWork(admin: Admin, space: DigestSpace, now: Date): Promi
 async function readNotices(admin: Admin, profileIds: string[], now: Date): Promise<{ tags: Map<string, NeedsYouTagInput[]>; notes: Map<string, number> }> {
   const tags = new Map<string, NeedsYouTagInput[]>()
   const notes = new Map<string, number>()
-  if (profileIds.length === 0) return { tags, notes }
+  // 300 ids a read keeps the request line short however many teammates there are.
+  for (let i = 0; i < profileIds.length; i += NOTICE_CHUNK) await readNoticeChunk(admin, profileIds.slice(i, i + NOTICE_CHUNK), now, tags, notes)
+  return { tags, notes }
+}
+
+async function readNoticeChunk(admin: Admin, profileIds: string[], now: Date, tags: Map<string, NeedsYouTagInput[]>, notes: Map<string, number>): Promise<void> {
   try {
     const { data, error } = await admin
       .from('notifications')
@@ -138,7 +146,7 @@ async function readNotices(admin: Admin, profileIds: string[], now: Date): Promi
       .limit(5000)
     if (error) {
       log.warn('work.today_digest.notices_failed', { db_error: error.message })
-      return { tags, notes }
+      return
     }
     const noteSince = now.getTime() - NOTE_WINDOW_MS
     for (const n of data ?? []) {
@@ -154,7 +162,37 @@ async function readNotices(admin: Admin, profileIds: string[], now: Date): Promi
   } catch (err) {
     log.warn('work.today_digest.notices_failed', { error: err instanceof Error ? err.message : String(err) })
   }
-  return { tags, notes }
+}
+
+/** Who already has today's digest, from the send log (empty while the lifecycle cap is off, since nothing
+ *  is logged then). A failed read answers empty: sendOne's own key still stops a second send. */
+async function sentToday(admin: Admin, now: Date): Promise<Set<string>> {
+  const day = now.toISOString().slice(0, 10)
+  try {
+    // A test copy logs under the same kind on its own key (`today_digest_test:`), so read the key, not the kind alone.
+    const { data, error } = await admin.from('lifecycle_send_log').select('profile_id, dedupe_key').eq('kind', 'today_digest').gte('sent_at', `${day}T00:00:00.000Z`).limit(5000)
+    if (error) return new Set()
+    const rows = (data ?? []) as { profile_id: string | null; dedupe_key: string | null }[]
+    return new Set(rows.flatMap((r) => (r.profile_id && r.dedupe_key === `today_digest:${r.profile_id}:${day}` ? [r.profile_id] : [])))
+  } catch {
+    return new Set()
+  }
+}
+
+interface Composed {
+  digest: TodayDigest
+  todayUrl: string
+}
+
+/** One person's digest from the work already read, or null when there is nothing to say. Pure. */
+function composeFor(profileId: string, spaces: SpaceWork[], people: Record<string, NeedsYouPerson>, notices: { tags: NeedsYouTagInput[]; notes: number }): Composed | null {
+  if (spaces.length === 0) return null
+  const inputs = spaces.map((s) => ({ ...s.input, tags: notices.tags }))
+  const model = buildNeedsYou({ spaces: inputs, people }, profileId, 'mine')
+  const home = spaces.find((s) => model.sections.some((sec) => sec.rows.some((r) => r.space.id === s.input.space.id))) ?? spaces[0]
+  const todayUrl = `${BASE_URL}/spaces/${home.input.space.slug}/settings/today`
+  const digest = buildTodayDigest(model, { quietNotes: notices.notes, baseUrl: BASE_URL, todayUrl })
+  return digest ? { digest, todayUrl } : null
 }
 
 /** A profile's send address, through its auth user. Null when there is none. */
@@ -179,23 +217,10 @@ function digestEmailHtml(bodyHtml: string, unsubscribeUrl: string): string {
   })
 }
 
-/** Send one person their digest. Never throws. */
-async function sendOne(
-  admin: Admin,
-  profileId: string,
-  spaces: SpaceWork[],
-  people: Record<string, NeedsYouPerson>,
-  notices: { tags: NeedsYouTagInput[]; notes: number },
-  now: Date,
-  test = false,
-): Promise<'sent' | 'quiet' | 'error'> {
+/** Send one person the digest composed for them. Never throws. */
+async function sendOne(admin: Admin, profileId: string, composed: Composed, now: Date, test = false): Promise<'sent' | 'quiet' | 'error'> {
   try {
-    const inputs = spaces.map((s) => ({ ...s.input, tags: notices.tags }))
-    const model = buildNeedsYou({ spaces: inputs, people }, profileId, 'mine')
-    const home = spaces.find((s) => model.sections.some((sec) => sec.rows.some((r) => r.space.id === s.input.space.id))) ?? spaces[0]
-    const todayUrl = `${BASE_URL}/spaces/${home.input.space.slug}/settings/today`
-    const digest = buildTodayDigest(model, { quietNotes: notices.notes, baseUrl: BASE_URL, todayUrl })
-    if (!digest) return 'quiet'
+    const { digest, todayUrl } = composed
 
     // One a day per person: the log key dedupes a second fire on the same UTC day for email and push both.
     const email = await emailFor(admin, profileId)
@@ -237,15 +262,16 @@ async function sendOne(
 }
 
 /**
- * The daily worker the cron calls. At most `limit` people per run, and it stops on the clock. A person
- * already sent today is skipped by the log key, so a re-run only redoes reads. With `only`, it sends one
+ * The daily worker the cron calls. At most `limit` digests sent per run, and it stops on the clock. The
+ * cap counts only people with something to send who have not had today's (pickDigestRecipients), and
+ * anyone left over is counted in `deferred` and logged. With `only`, it sends one
  * teammate a test copy on its own key, switch on or off (docs/RUNBOOKS.md "Morning digest", gate step 2).
  * Never throws.
  */
 export async function runTodayDigests(
   opts: { now?: Date; limit?: number; exhausted?: () => boolean; only?: string } = {},
 ): Promise<TodayDigestRunResult> {
-  const out: TodayDigestRunResult = { candidates: 0, sent: 0, quiet: 0, errors: 0 }
+  const out: TodayDigestRunResult = { candidates: 0, sent: 0, quiet: 0, errors: 0, deferred: 0 }
   const now = opts.now ?? new Date()
   const limit = Math.max(1, opts.limit ?? 300)
   const exhausted = opts.exhausted ?? (() => false)
@@ -272,14 +298,33 @@ export async function runTodayDigests(
     // `only` is the test send: one teammate, on a test key, so the real run that morning still goes out.
     const recipients = opts.only ? [...teamOf.keys()].filter((id) => id === opts.only) : [...teamOf.keys()]
     out.candidates = recipients.length
-    const notices = await readNotices(admin, recipients.slice(0, limit), now)
+    const notices = await readNotices(admin, recipients, now)
+    const noticesOf = (id: string) => ({ tags: notices.tags.get(id) ?? [], notes: notices.notes.get(id) ?? 0 })
+    const spacesOf = (id: string) => [...(teamOf.get(id) ?? [])].flatMap((sid) => (bySpace.has(sid) ? [bySpace.get(sid)!] : []))
 
-    for (const profileId of recipients.slice(0, limit)) {
-      if (exhausted()) break
-      const mine = [...(teamOf.get(profileId) ?? [])].flatMap((id) => (bySpace.has(id) ? [bySpace.get(id)!] : []))
-      const res = await sendOne(admin, profileId, mine, people, { tags: notices.tags.get(profileId) ?? [], notes: notices.notes.get(profileId) ?? 0 }, now, Boolean(opts.only))
-      out[res === 'sent' ? 'sent' : res === 'quiet' ? 'quiet' : 'errors'] += 1
+    // Compose everyone first (no reads: the work is already in hand), so the cap is spent only on people
+    // with a digest to send who have not had today's. A test send ignores the log: it has its own key.
+    const sent = opts.only ? new Set<string>() : await sentToday(admin, now)
+    const composed = new Map<string, Composed>()
+    for (const id of recipients) {
+      if (sent.has(id)) continue
+      const c = composeFor(id, spacesOf(id), people, noticesOf(id))
+      if (c) composed.set(id, c)
     }
+    const pick = pickDigestRecipients(recipients.map((id) => ({ profileId: id, hasDigest: composed.has(id), alreadySent: sent.has(id) })), limit)
+    out.quiet = pick.quiet
+    out.deferred = pick.deferred
+
+    let done = 0
+    for (const profileId of pick.send) {
+      if (exhausted()) break
+      const res = await sendOne(admin, profileId, composed.get(profileId)!, now, Boolean(opts.only))
+      out[res === 'sent' ? 'sent' : res === 'quiet' ? 'quiet' : 'errors'] += 1
+      done += 1
+    }
+    // Cut off by the clock: the people not reached count as deferred too.
+    out.deferred += pick.send.length - done
+    if (out.deferred > 0) log.warn('work.today_digest.deferred', { deferred: out.deferred, candidates: out.candidates })
   } catch (err) {
     log.warn('work.today_digest.run_failed', { error: err instanceof Error ? err.message : String(err) })
   }
