@@ -63,7 +63,8 @@ const PROBES = {
     const f = []
     const lib = code('lib/crm/deal-conversation.ts')
     if (!/export async function readDealConversation\(/.test(lib) || !/getWorkspaceThread\(/.test(lib)) f.push("no reader pulls a deal person's emails from the CRM inbox threads")
-    if (!/\.eq\('space_id', spaceId\)/.test(lib)) f.push('the deal conversation is not scoped to the one Space')
+    const inbox = code('lib/comms/workspace.ts')
+    if (!/workspaceConversationIdsFor\(spaceId/.test(lib) || !/t\.spaceId === spaceId/.test(lib) || !/export async function workspaceConversationIdsFor\([\s\S]*?\.eq\('space_id', spaceId\)/.test(inbox)) f.push('the deal conversation is not scoped to the one Space')
     const actions = code('app/(main)/spaces/[slug]/settings/calendar/deal-conversation-actions.ts')
     if (!/resolveStageManagerAccess\(slug\)/.test(actions)) f.push('the deal conversation read is not gated like the message box')
     const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
