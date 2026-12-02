@@ -433,6 +433,33 @@ jobs:
           echo "$REPORT" > cron.txt
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
+      # ── Cron heartbeat ARRIVALS (SCAN-1502) ─────────────────────────────────────────────────
+      #
+      # The step above proves the wiring and, correctly, cannot say whether pings LAND. This one
+      # asks the monitor: for every job in CRON_MONITORED, is there a Healthchecks check, and is it
+      # up? Read-only: the key is a Healthchecks READ-ONLY API key (project Settings, API Access),
+      # stored as the HEALTHCHECKS_API_KEY repository secret by the owner. It can list checks and
+      # nothing else; the ping URLs are not even in its answer. Without the secret the step says so
+      # in one line and does not guess.
+      - name: Cron heartbeat arrivals
+        id: hcarrivals
+        env:
+          HEALTHCHECKS_API_KEY: ${{ secrets.HEALTHCHECKS_API_KEY }}
+        run: |
+          set +e
+          if [ -z "$HEALTHCHECKS_API_KEY" ]; then
+            echo "skipped=1" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ Cron heartbeat arrivals skipped — add a Healthchecks read-only API key as the HEALTHCHECKS_API_KEY secret to arm it." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl -sS -H "X-Api-Key: $HEALTHCHECKS_API_KEY" "https://healthchecks.io/api/v3/checks/" > hcchecks.json
+          REPORT=$(node scripts/maintenance/heartbeat-arrivals.mjs hcchecks.json 2>&1)
+          CODE=$?
+          echo "$REPORT"
+          { echo "## Cron heartbeat arrivals"; echo "$REPORT"; echo ""; } >> "$GITHUB_STEP_SUMMARY"
+          echo "$REPORT" > hcarrivals.txt
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
       # ── Community Collective phase gate (ADR-811) ────────────────────────────────────────────
       #
       # WHY HERE AND NOT IN ci.yml's GUARD ARRAY (moved 2026-08-12). Everything else in that array
@@ -542,7 +569,7 @@ jobs:
       #    `steps.adoption.outputs.code != '0'` for the same reason: 1 is a class above its
       #    baseline on main, anything else is the ratchet itself failing to read.
       - name: Report to a tracking issue on delta
-        if: steps.audit.outputs.code != '0' || steps.advisors.outputs.code == '1' || steps.ledger.outputs.code == '1' || steps.menudrift.outputs.code == '1' || steps.livecatalog.outputs.code == '1' || steps.cron.outputs.code != '0' || steps.collective.outputs.code != '0' || steps.adoption.outputs.code != '0' || steps.backlogsweep.outputs.code != '0' || steps.dbusage.outputs.code != '0' || steps.proveit.outputs.code != '0'
+        if: steps.audit.outputs.code != '0' || steps.advisors.outputs.code == '1' || steps.ledger.outputs.code == '1' || steps.menudrift.outputs.code == '1' || steps.livecatalog.outputs.code == '1' || steps.cron.outputs.code != '0' || steps.hcarrivals.outputs.code == '1' || steps.collective.outputs.code != '0' || steps.adoption.outputs.code != '0' || steps.backlogsweep.outputs.code != '0' || steps.dbusage.outputs.code != '0' || steps.proveit.outputs.code != '0'
         uses: actions/github-script@v9
         with:
           script: |
@@ -558,6 +585,7 @@ jobs:
               read('livecatalog.txt') && ('### Live catalog\n```\n' + read('livecatalog.txt') + '\n```'),
               read('menudrift.txt') && ('### Public header menu drift\n' + read('menudrift.txt')),
               read('cron.txt') && ('### Cron heartbeat coverage\n' + read('cron.txt')),
+              read('hcarrivals.txt') && ('### Cron heartbeat arrivals\n' + read('hcarrivals.txt')),
               read('collective.txt') && ('### Community Collective phase gate\n' + read('collective.txt')),
               read('adoption.txt') && ('### Design-debt ratchet (main)\n' + read('adoption.txt')),
               read('backlogsweep.txt') && ('### Backlog full sweep (--probes=all)\n' + read('backlogsweep.txt')),
