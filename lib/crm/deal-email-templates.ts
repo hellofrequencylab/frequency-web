@@ -41,7 +41,7 @@ ${PERSONAL_LINE}
 
 I'm {sender_first} from Frequency, a community collective here in North County. We built it so creators can run all of that in one place and get found by people nearby. We already listed your event so locals can find it, and it's yours to claim whenever you like.
 
-All of December is our ${OUTREACH_BETA_NAME}: every tool open and free to try through January 31. No card.
+All of December is our ${OUTREACH_BETA_NAME}: everything you need to run your community is free to try through January 31. No card.
 
 ${CASE_STUDY_LINE}
 
@@ -66,7 +66,7 @@ ${PERSONAL_LINE}
 
 I'm {sender_first} from Frequency, a community collective for North County creators and hosts. It gives your group one home: events, RSVPs, messages and payments together, next to neighbors looking for what you run.
 
-December is our ${OUTREACH_BETA_NAME}. Everything is open and free to try through January 31.
+December is our ${OUTREACH_BETA_NAME}. Everything you need to run your group is free to try through January 31.
 
 ${CASE_STUDY_LINE}
 
@@ -91,7 +91,7 @@ ${PERSONAL_LINE}
 
 I'm {sender_first} from Frequency, a community collective of creators, teachers and hosts, with the tools to run events, memberships and bookings in one place. I think what you do belongs in it.
 
-This December we're opening everything up as our ${OUTREACH_BETA_NAME}: every tool, free to try through January 31.
+This December we're opening the doors as our ${OUTREACH_BETA_NAME}: everything you need to run your community, free to try through January 31.
 
 ${CASE_STUDY_LINE}
 
@@ -116,7 +116,7 @@ ${PERSONAL_LINE}
 
 A quick reminder of what we're up to: Frequency is a community collective for North County creators and hosts. Events, bookings, memberships and your people in one place, with a local crowd looking for what you do.
 
-December is our ${OUTREACH_BETA_NAME}, so everything is open and free to try through January 31.
+December is our ${OUTREACH_BETA_NAME}, so everything you need to run your community is free to try through January 31.
 
 ${CASE_STUDY_LINE}
 
@@ -135,7 +135,7 @@ Frequency`,
     subject: 'Still up for a 10-minute walkthrough?',
     body: `Hi {first_name},
 
-Floating this back up in case it got buried. The ${OUTREACH_BETA_NAME} runs through December, and everything stays free to try through January 31.
+Floating this back up in case it got buried. The ${OUTREACH_BETA_NAME} runs through December, and it all stays free to try through January 31.
 
 If a 10-minute walkthrough works, grab any time here: {call_link}
 
