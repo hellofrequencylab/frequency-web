@@ -23,6 +23,7 @@
 //   header      saveJourneyMeta         the cover and logo (self-saving Loom picks) + the overlay
 //   delivery    setJourneyRewards + setJourneyDelivery   one manifest section, two actions
 //   visibility  setJourneyVisibility    its own flow: publish, moderation state, Vera's rank gate
+//   remix       setJourneyRemixMode     the owner's remix switch (JRN-035); absent on a Core Course
 //   attributes  setJourneyAttributes    discovery
 //   meeting     setJourneyMeeting       both touchpoints, one jsonb column
 //
@@ -72,6 +73,9 @@ export const JOURNEY_DELIVERY_WRITES = ['completion_gems', 'drip_interval_days',
 /** The column `setJourneyVisibility` writes. (`status` is set by that action, never by the author.) */
 export const JOURNEY_VISIBILITY_WRITES = ['visibility'] as const
 
+/** The column `setJourneyRemixMode` writes (JRN-035). */
+export const JOURNEY_REMIX_WRITES = ['remix_mode'] as const
+
 /** The columns `setJourneyAttributes` writes. */
 export const JOURNEY_ATTRIBUTE_WRITES = ['difficulty', 'category', 'tags', 'daily_minutes', 'enroll_cap', 'space_tier_id'] as const
 
@@ -90,6 +94,7 @@ export interface JourneyRailPlan {
   header: RailForm
   delivery: RailForm
   visibility: RailForm
+  remix: RailForm
   attributes: RailForm
   meeting: RailForm
 }
@@ -102,6 +107,7 @@ export const JOURNEY_RAIL: JourneyRailPlan = {
   header: railForm(JOURNEY_MANIFEST, JOURNEY_HEADER_WRITES),
   delivery: railForm(JOURNEY_MANIFEST, JOURNEY_DELIVERY_WRITES),
   visibility: railForm(JOURNEY_MANIFEST, JOURNEY_VISIBILITY_WRITES),
+  remix: railForm(JOURNEY_MANIFEST, JOURNEY_REMIX_WRITES),
   attributes: railForm(JOURNEY_MANIFEST, JOURNEY_ATTRIBUTE_WRITES),
   meeting: railForm(JOURNEY_MANIFEST, JOURNEY_MEETING_WRITES),
 }
