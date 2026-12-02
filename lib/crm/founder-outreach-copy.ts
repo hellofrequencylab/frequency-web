@@ -227,13 +227,14 @@ export function founderSequenceSeeds(): { key: FounderSequenceKey; name: string;
 // ── WALKTHROUGH FOLLOW-UPS (LIVE-2938) ──────────────────────────────────────────────────────────────
 // Two short notes to someone who booked the walkthrough, sent by lib/crm/walkthrough-followups.ts behind
 // WALKTHROUGH_FOLLOWUPS_ENABLED. Each goes at most once per booking.
-//   nudge:  they picked a time but never pressed the confirm link; about 2 hours after the hold.
+//   nudge:  they picked a time but never pressed the confirm link; 20 minutes after the hold, while the
+//           30-minute hold (GUEST_HOLD_MINUTES) is still open, so the confirm link still works.
 //   missed: the host marked the walkthrough a no-show; the same day, with a link to pick another time.
 
 export type WalkthroughFollowupKind = 'nudge' | 'missed'
 
 /** How long after a hold the nudge goes out. */
-export const WALKTHROUGH_NUDGE_DELAY_MS = 2 * 60 * 60 * 1000
+export const WALKTHROUGH_NUDGE_DELAY_MS = 20 * 60 * 1000
 /** A missed note that could not go out within this long of the walkthrough's start is dropped, never late. */
 const WALKTHROUGH_MISSED_STALE_MS = 20 * 60 * 60 * 1000
 
@@ -257,7 +258,7 @@ export function walkthroughFollowupEmail(
         '',
         'Looks like you picked a time. Tap the link in the confirm email to lock it in.',
         '',
-        `If that link has run out, no problem. You can pick a time again here: ${input.rebookUrl}`,
+        `Or if another time works better, grab one here: ${input.rebookUrl}`,
         '',
         SIGN_OFF,
       ].join('\n'),

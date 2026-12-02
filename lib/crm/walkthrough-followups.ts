@@ -19,7 +19,7 @@ import {
 } from './founder-outreach-copy'
 
 // WALKTHROUGH FOLLOW-UPS (LIVE-2938). Two short notes from Daniel to someone who booked the free walkthrough:
-//   - picked a time but never pressed the confirm link: one nudge about 2 hours after the hold;
+//   - picked a time but never pressed the confirm link: one nudge 20 minutes after the hold, while it is still open;
 //   - missed it (the host pressed No-show on the Deal, or marked a member's booking a no-show): the same day,
 //     with the booking link to pick another time.
 // Both ride the existing outbox (the process-queue cron) as delayed jobs; no new cron. Each job is keyed per
@@ -65,7 +65,7 @@ function facts(r: Row): WalkthroughBookingFacts {
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
-/** Queue the nudge for a walkthrough hold, about 2 hours out. Any other service is ignored. Never throws. */
+/** Queue the nudge for a walkthrough hold, 20 minutes out, inside the 30-minute hold. Any other service is ignored. Never throws. */
 export async function scheduleWalkthroughNudge(input: { bookingId: string; serviceTypeId: string | null }): Promise<void> {
   try {
     if (!walkthroughFollowupsOn() || input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return

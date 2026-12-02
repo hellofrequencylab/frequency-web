@@ -934,7 +934,7 @@ Then set `CREATOR_CONCIERGE_ENABLED` to `1` and redeploy.
 
 `WALKTHROUGH_FOLLOWUPS_ENABLED` defaults off (LIVE-2938). Same `envFlag` contract (`1` / `true` / `on`). Two short notes from Daniel to someone who booked the free walkthrough (the Frequency Space service in `lib/events/creator-call.ts`), queued as `walkthrough_nudge` and `walkthrough_missed` outbox jobs that the existing `process-queue` cron runs:
 
-- **Picked a time, never confirmed.** A guest hold queues one nudge for 2 hours later. It skips a hold that was confirmed, whose time has passed, or whose person picked again. Note: a guest hold lapses after 30 minutes (`GUEST_HOLD_MINUTES`), so the note also carries the booking link.
+- **Picked a time, never confirmed.** A guest hold queues one nudge for 20 minutes later, while the 30-minute hold (`GUEST_HOLD_MINUTES`) is still open, so the confirm link still works. It skips a hold that was confirmed, whose time has passed, or whose person picked again. The note also carries the booking link in case another time suits better.
 - **Missed it.** The host pressing No-show on the creator Deal (or marking a member's walkthrough booking a no-show) queues a note now with the booking link. It skips a booking that started more than 20 hours ago.
 
 Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough_followups` on the root Space contact). They send through the conversation path, From "Daniel Tyack via Frequency", at the transactional consent bar, so an unsubscribed, suppressed or bounced address gets nothing. Copy: `lib/crm/founder-outreach-copy.ts`.
