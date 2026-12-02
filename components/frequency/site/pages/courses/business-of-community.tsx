@@ -7,7 +7,7 @@
 // Photos are Frequency's own gatherings (owner upload 2026-11-18), served through next/image (photoImg).
 // The week titles are the workshop's own names (owner 2026-11-18): The Engine, The Container, The
 // Gathering, The Exchange, each with its meeting under it. Every "Join for $398" opens the course's Stripe Payment Link
-// (BOC_PAYMENT_LINK, owner 2026-12-02), with a quiet "or book a 15-minute call first" beside it for people who want to
+// (BOC_PAYMENT_LINK, owner 2026-12-02), with a quiet "or book a 10-minute call first" beside it for people who want to
 // talk before they pay (owner 2026-12-01). It used to open the call only, and before that the free Week 1 event.
 //
 // The questions are BOC_FAQ (lib/page-editor/templates/business-of-community.ts), the same list the
@@ -220,7 +220,7 @@ function SaveSeat() {
 function CallFirst() {
   return (
     <a className="boc-m" href={CREATOR_CALL_URL}>
-      Or book a 15-minute call first
+      Or book a 10-minute call first
     </a>
   )
 }

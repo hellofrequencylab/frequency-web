@@ -1,7 +1,7 @@
 // The Business of Community offer, in one small module so the pricing page and the course pages read the same line
 // without pulling the editor template in. Owner ruling 2026-12-01: $398 on its own, included with a Founding Year
 // paid by December 31. Owner 2026-12-02: sold through a Stripe Payment Link on the Frequency account (the house Space
-// has no payout account yet); the 15-minute call stays beside it for people who want to talk first.
+// has no payout account yet); the 10-minute call stays beside it for people who want to talk first.
 
 export const BOC_PRICE = '$398'
 

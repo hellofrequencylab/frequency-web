@@ -1,6 +1,6 @@
 // LIVE-2742: The Business of Community page sells the course through its live $398 Stripe Payment Link (owner
 // 2026-12-02). Every main button opens the link, the link is one constant in lib/courses/boc-offer.ts, and the
-// 15-minute call stays beside it as the talk-first door.
+// 10-minute call stays beside it as the talk-first door.
 import { readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')

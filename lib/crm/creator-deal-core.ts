@@ -2,7 +2,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 
 // CREATOR DEALS, THE PURE HALF (LIVE-2690, deals flow plan 2026-12-01).
 //
-// A creator deal on Frequency's own pipeline has one goal: a booked 15-minute call. Its stages are
+// A creator deal on Frequency's own pipeline has one goal: a booked free 10-minute walkthrough (the creator call). Its stages are
 // Lead, Contacted, Call booked, Call held, Won, Lost (owner card 2026-12-01 23:52Z renamed Qualified to
 // Call booked and Proposal to Call held). The deal moves itself at the moments the system can see,
 // and every move leaves one to-do with a person and a time, so it shows in Today and on the calendar.

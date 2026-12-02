@@ -314,11 +314,11 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // No onboarding email at creation (EMAIL-096): the owner is on the page right now, and the daily lifecycle run sends
   // the one day-1 email (lib/marketing/operator-emails.ts OPERATOR_SEND_DAYS).
 
-  // THE HOSTS BETA (owner 2026-12-01): a Space opened while the Hosts Beta is open tags its owner. Best-effort and
+  // THE CREATOR BETA (owner 2026-12-01): a Space opened while the Creator Beta is open tags its owner. Best-effort and
   // logged; a failed tag never blocks the Space.
   if (opensInHostsBeta(new Date())) {
     const { assignTag } = await import('@/lib/traits/tags')
-    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Hosts Beta owner'))
+    await assignTag(profileId, HOSTS_BETA_TAG, { context: { spaceId } }).catch(() => console.error('[createSpace] could not tag the Creator Beta owner'))
   }
 
   // Seat the owner as a Space admin (an explicit membership row, alongside owner_profile_id).

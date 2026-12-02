@@ -6,6 +6,8 @@
 // Owner rulings 2026-12-01 (claim thread): the emails come from Frequency and are signed "The
 // Frequency team"; a footer line says Frequency's assistant helps write the replies (California
 // Bus. & Prof. Code 17941, a bot used to encourage a sale must not hide that it is one).
+// Owner ruling 2026-12-02 (LIVE-2841): the call is a free 10-minute walkthrough with the Frequency
+// team, not a call with one person.
 
 import { HOME_TZ } from '@/lib/time/home-zone'
 
@@ -67,7 +69,7 @@ export function introMessage(w: Who, slots: Slot[], timeZone: string, bookUrl: s
       '',
       `Thanks for claiming ${w.eventTitle}. It is live on Frequency now, where people nearby look for things to do, and you can edit anything on the page.`,
       '',
-      'Daniel, who started Frequency, likes to spend 15 minutes with each organizer: how your gatherings run, what is hard right now, and how to get more of the right people through the door.',
+      'We offer every organizer a free 10-minute walkthrough with the Frequency team: how your gatherings run, what is hard right now, and how to get more of the right people through the door.',
       '',
       timesBlock(slots, timeZone, bookUrl),
     ]),
@@ -83,10 +85,10 @@ export function followUpMessage(
 ): ConciergeMessage {
   const lead =
     kind === 'day2'
-      ? `Just checking in. ${w.eventTitle} is up on Frequency and ready for people to find. A quick call with Daniel is the fastest way to get the rest set up.`
+      ? `Just checking in. ${w.eventTitle} is up on Frequency and ready for people to find. A free 10-minute walkthrough is the fastest way to get the rest set up.`
       : kind === 'day5'
-        ? 'Last nudge from me on this one. If a 15-minute call with Daniel would help, grab a time below. If now is not right, no reply needed.'
-        : 'One more thing before the year ends. Daniel is holding a few calls this week for organizers who want to start January set up on Frequency.'
+        ? 'Last nudge from me on this one. If a free 10-minute walkthrough would help, grab a time below. If now is not right, no reply needed.'
+        : 'One more thing before the year ends. We are holding a few walkthroughs this week for organizers who want to start January set up on Frequency.'
   return {
     subject: `Re: ${w.eventTitle} is yours on Frequency`,
     body: signOff([hi(w), '', lead, '', timesBlock(slots, timeZone, bookUrl)]),
@@ -106,7 +108,7 @@ export function bookedMessage(w: Who, startsAt: string, timeZone: string): Conci
     body: signOff([
       hi(w),
       '',
-      `You are booked with Daniel on ${slotLabel(startsAt, timeZone)} (${zoneLabel(timeZone)}). A confirmation with the details is on its way.`,
+      `Your walkthrough is booked for ${slotLabel(startsAt, timeZone)} (${zoneLabel(timeZone)}). A confirmation with the details is on its way.`,
       '',
       'If anything changes, just reply here.',
     ]),
@@ -116,6 +118,6 @@ export function bookedMessage(w: Who, startsAt: string, timeZone: string): Conci
 export function handoffMessage(w: Who): ConciergeMessage {
   return {
     subject: `Re: ${w.eventTitle} is yours on Frequency`,
-    body: signOff([hi(w), '', 'Thanks for the note. Daniel will answer this one himself, usually within a day.']),
+    body: signOff([hi(w), '', 'Thanks for the note. Someone from our team will answer this one, usually within a day.']),
   }
 }

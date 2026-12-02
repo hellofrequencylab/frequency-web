@@ -52,10 +52,10 @@ const SIG = 'Gather like it matters.'
 const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 const BETA_CTA = 'Join the beta'
 
-/** The host path's button (owner 2026-12-01, Hosts Beta "Real but light"): it opens the Space builder, and
- *  names the Hosts Beta while that phase is open. Read at revalidation, hourly. */
+/** The host path's button (owner 2026-12-01, Creator Beta "Real but light"): it opens the Space builder, and
+ *  names the Creator Beta while that phase is open (renamed from the Hosts Beta, owner 2026-12-02, LIVE-2841). Read at revalidation, hourly. */
 function hostsBetaCta(): string {
-  return opensInHostsBeta(new Date()) ? 'Join the Hosts Beta' : 'Open your Space'
+  return opensInHostsBeta(new Date()) ? 'Join the Creator Beta' : 'Open your Space'
 }
 
 /** The fold's floating photos: [file, data-d depth, position + size]. Verbatim from the design. */
