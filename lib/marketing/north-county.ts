@@ -10,7 +10,7 @@
 // Voice: docs/marketing/voice-and-language-guide.md. No em dashes, no health claims. PURE: no
 // Supabase, no React, no Next.
 
-import { FOUNDING_CITIES, FOUNDING_PLACE, OPENING_DATE_LABEL } from '@/lib/site'
+import { FOUNDING_CITIES, FOUNDING_PLACE } from '@/lib/site'
 import { localAnswers } from '@/lib/marketing/quick-answers'
 
 export const NORTH_COUNTY_PATH = '/north-county-san-diego'
@@ -66,4 +66,4 @@ export const NORTH_COUNTY_TITLE = 'Community groups and local events in North Co
 export const NORTH_COUNTY_DESCRIPTION =
   'Find local community groups and things to do in Encinitas, Carlsbad, Oceanside, Vista, San Marcos, Escondido and the coastal towns between. Free to join.'
 
-export const NORTH_COUNTY_LEDE = `Small groups that meet in person, and the public Events they hold, across ${FOUNDING_PLACE}. Frequency opens on ${OPENING_DATE_LABEL}. Pick your town, join free, and start the group you wish already existed.`
+export const NORTH_COUNTY_LEDE = `Yoga on the grass, sound baths, breathwork, ecstatic dance, hikes and circles across ${FOUNDING_PLACE}. Pick your town, find something this week, and go. Free to join.`
