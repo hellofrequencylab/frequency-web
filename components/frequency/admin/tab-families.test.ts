@@ -64,6 +64,11 @@ describe('admin tab families (SCAN-1446)', () => {
     ])
   })
 
+  it('declares Conversations: Inbox, Support tickets (SCAN-1466)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Conversations')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([['Inbox', '/admin/crm/conversations'], ['Support tickets', '/admin/support']])
+  })
+
   it('a family of tabs on one address stays lit by its query, and leaves the other tabs of that page alone', () => {
     const vera: AdminNavItem = {
       key: 'vera', label: 'Vera AI', href: '/admin/vera-ai', icon: 'vera',

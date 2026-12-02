@@ -1,5 +1,6 @@
 import { LifeBuoy } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar } from '@/components/admin/filter-bar'
@@ -64,12 +65,14 @@ export default async function AdminSupportPage({
 
   return (
     <AdminTemplate
-      title="Support"
+      title="Conversations"
       icon={LifeBuoy}
-      eyebrow="Studio"
+      eyebrow="People & Messages"
       description="Bug reports and support requests from members. Triage, reply, and track them to resolution."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/support" />
+
       <AdminSection title={`${tickets.length} ticket${tickets.length === 1 ? '' : 's'}`}>
         <FilterBar
           search="q"
