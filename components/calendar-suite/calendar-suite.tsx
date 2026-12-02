@@ -321,6 +321,19 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     setQuick(null)
     setSheet('command')
   }, [])
+  // ONE WAY TO ADD (SCAN-1455): the rail's Add button and the P key open the same small card a click on
+  // a day opens, on the day the calendar is on. The full sheet is one link away inside the card.
+  const openAdd = useCallback(() => {
+    if (!canEdit) {
+      moves.say('You can look at this calendar but not change it.', 'neutral')
+      return
+    }
+    const r = box.current?.getBoundingClientRect()
+    if (!r) return
+    setSheet(null)
+    setRailOpen(false)
+    setQuick({ day: cursor, startMin: null, x: Math.max(8, (r.width - 340) / 2), y: 96, box: { width: r.width, height: r.height } })
+  }, [canEdit, moves, cursor])
   const openSettings = useCallback(() => {
     setQuick(null)
     setSheet('settings')
@@ -375,12 +388,12 @@ export function CalendarSuite(props: CalendarSuiteProps) {
       if (action.type === 'view') chooseView(action.view)
       else if (action.type === 'today') goToday()
       else if (action.type === 'page') page(action.delta)
-      else if (action.type === 'pencil') openPencil()
+      else if (action.type === 'pencil') openAdd()
       else if (action.type === 'ask') openCommand()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chooseView, goToday, page, openPencil, openCommand])
+  }, [chooseView, goToday, page, openAdd, openCommand])
 
   // A click on empty calendar asks for a quick add there, placed from the click inside the calendar's box.
   const askQuick = useCallback(
@@ -477,7 +490,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           onToggleLayer={toggleLayer}
           onPickDay={pickDay}
           onSelect={select}
-          onPencil={() => openPencil()}
+          onAdd={openAdd}
           title={titleNode}
         />
       </aside>
@@ -628,7 +641,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           y={quick.y}
           box={quick.box}
           onClose={() => setQuick(null)}
-          onMore={(title) => openPencil({ day: quick.day, title })}
+          onMore={(title, day) => openPencil({ day, title })}
           onAdd={async (input) => {
             const failed = await make.quick({ ...input, durMin: 60 })
             if (!failed) setQuick(null)

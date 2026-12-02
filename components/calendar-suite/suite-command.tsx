@@ -110,7 +110,7 @@ export function SuiteCommand({
             variant="seamless"
             className="cal-cmd-input placeholder:text-current/50!"
             value={text}
-            placeholder="Tell Vera what to add, find or open"
+            placeholder="Search, or tell Vera what to add"
             aria-label="Command"
             role="combobox"
             aria-expanded="true"

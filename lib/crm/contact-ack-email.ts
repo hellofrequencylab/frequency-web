@@ -32,6 +32,10 @@ interface ContactAckParts {
   baseUrl: string
   /** True when the visitor has no session, so the note adds a quiet way to join. */
   signedOut: boolean
+  /** A website Subscribe form: they joined the Space's list rather than sending a message (EMAIL-099). */
+  signup?: boolean
+  /** The per-Space unsubscribe link, shown on a signup receipt so a mistaken or unwanted signup is one click to undo. */
+  unsubscribeUrl?: string | null
 }
 
 const PREHEADER = 'Your message reached them.'
@@ -40,6 +44,11 @@ const NO_REPLY = 'This note is just a receipt, so there is no need to reply to i
 const CTA = 'Visit the Space page'
 const JOIN_LEAD = 'New to Frequency?'
 const JOIN_LINK = 'Join free'
+const SIGNUP_PREHEADER = 'You are on the list.'
+const SIGNUP_NEXT = (space: string) => `You will hear from ${space} when they have news to share. Every email they send has a link to stop at any time.`
+const SIGNUP_WHY = (space: string) => `You are getting this note because this email address was used to subscribe to ${space}.`
+const SIGNUP_UNSUB = 'Not you, or changed your mind?'
+const SIGNUP_UNSUB_LINK = 'Unsubscribe'
 const WHY = (space: string) => `You are getting this one note because this email address was used on the contact form for ${space}. If that was not you, you can ignore it.`
 
 /** A single line of plain text: no markup, no line breaks, bounded. Used for the subject and the greeting. */
@@ -55,34 +64,41 @@ export function buildContactAckEmail(parts: ContactAckParts): EmailPayload {
   const spaceUrl = `${base}/spaces/${encodeURIComponent(parts.slug)}`
   const joinUrl = `${base}/join`
 
-  const subject = `Thanks for writing to ${space}`
+  const signup = parts.signup === true
+  const subject = signup ? `You are on the ${space} list` : `Thanks for writing to ${space}`
+  const heading = signup ? 'You are in.' : 'Thanks, we got it.'
   const greeting = first ? `Hi ${first},` : 'Hi,'
-  const lead = `Thanks for reaching out to ${space}. We got your message.`
-  const next = NEXT(space)
-  const why = WHY(space)
+  const lead = signup ? `Thanks for subscribing to ${space}.` : `Thanks for reaching out to ${space}. We got your message.`
+  const next = signup ? SIGNUP_NEXT(space) : NEXT(space)
+  const why = signup ? SIGNUP_WHY(space) : WHY(space)
 
   const p = (s: string) => `<p data-fq="fq-p" style="${EMAIL_P}color:${palette.text};">${escapeHtml(s)}</p>`
   const muted = (s: string) => `<p data-fq="fq-muted" style="${EMAIL_P}font-size:14px;color:${EMAIL_MUTED};">${escapeHtml(s)}</p>`
+  const unsubUrl = signup && parts.unsubscribeUrl ? parts.unsubscribeUrl : null
+  const unsubRow = unsubUrl
+    ? `<p data-fq="fq-muted" style="${EMAIL_P}font-size:14px;color:${EMAIL_MUTED};">${escapeHtml(SIGNUP_UNSUB)} <a href="${escapeHtml(unsubUrl)}" style="color:${palette.emailHeading};font-weight:600;">${escapeHtml(SIGNUP_UNSUB_LINK)}</a></p>`
+    : ''
   const joinRow = parts.signedOut
     ? `<p data-fq="fq-muted" style="${EMAIL_P}font-size:14px;color:${EMAIL_MUTED};">${escapeHtml(JOIN_LEAD)} <a href="${escapeHtml(joinUrl)}" style="color:${palette.emailHeading};font-weight:600;">${escapeHtml(JOIN_LINK)}</a></p>`
     : ''
 
   const html = emailShell(
     [
-      `<h1 data-fq="fq-h1" style="${EMAIL_H1}">${escapeHtml('Thanks, we got it.')}</h1>`,
+      `<h1 data-fq="fq-h1" style="${EMAIL_H1}">${escapeHtml(heading)}</h1>`,
       p(greeting),
       p(lead),
       p(next),
       emailButton(escapeHtml(CTA), spaceUrl),
       muted(NO_REPLY),
+      unsubRow,
       joinRow,
     ].join('\n'),
     { text: escapeHtml(why), unsubscribe: false },
-    { preheader: PREHEADER, title: subject },
+    { preheader: signup ? SIGNUP_PREHEADER : PREHEADER, title: subject },
   )
 
   const text = [
-    'Thanks, we got it.',
+    heading,
     '',
     greeting,
     '',
@@ -93,6 +109,7 @@ export function buildContactAckEmail(parts: ContactAckParts): EmailPayload {
     `${CTA}: ${spaceUrl}`,
     '',
     NO_REPLY,
+    ...(unsubUrl ? ['', `${SIGNUP_UNSUB} ${SIGNUP_UNSUB_LINK}: ${unsubUrl}`] : []),
     ...(parts.signedOut ? ['', `${JOIN_LEAD} ${JOIN_LINK}: ${joinUrl}`] : []),
     '',
     why,

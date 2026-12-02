@@ -250,8 +250,8 @@ export function SuiteHeader({
         </IconButton>
         <SuiteFullscreenToggle />
         <button type="button" className="btn cal-ask" onClick={onAsk}>
-          <FqIcon name="vera" size={16} />
-          <span className="cal-ask-t">Ask Vera or search</span>
+          <FqIcon name="search" size={16} />
+          <span className="cal-ask-t">Search</span>
           <kbd className="cal-kbd">/</kbd>
         </button>
       </div>

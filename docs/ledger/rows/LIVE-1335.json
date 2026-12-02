@@ -1,6 +1,9 @@
 {
   "id": "LIVE-1335",
   "append": {
-    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. Its remaining gates are owner steps: OWN-011 (Google verification) and one live Bing acceptance on a verified custom-domain root."
+    "detail": "\n\n2026-11-30 owner ruling (ADR-2000): no longer waits for the Jan 1 2027 launch. Its remaining gates are owner steps: OWN-011 (Google verification) and one live Bing acceptance on a verified custom-domain root.\n\n2026-12-02 open-work survey (Daniel asked to reorder for the Dec 31 sales push): lowered P1 to P2: no December revenue lift; its gates are owner steps (OWN-011)."
+  },
+  "patch": {
+    "priority": "P2"
   }
 }

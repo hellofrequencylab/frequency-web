@@ -7,7 +7,7 @@ import { dayInZone, eventInstant, resolveZone } from '@/lib/time/zone'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
 import { applyGoogleCalendarOp, listGoogleCalendarWindow } from './google'
-import { freshCalendarTokens, type CalendarProvider } from './oauth'
+import { refreshCalendarTokens, type CalendarProvider } from './oauth'
 import { busyBlocks, diffBusy, planPush, type LocalEvent, type SyncConflict } from './plan'
 import {
   insertMirroredBlocks,
@@ -85,7 +85,13 @@ export async function runCalendarSync(
   const connection = await readSyncConnection(space.id, provider)
   if (!connection || connection.state !== 'connected') return { ok: false, pushed: 0, busy: 0, conflicts: [], error: 'not_connected' }
   const stored = await openSyncTokens(connection)
-  const tokens = stored ? await freshCalendarTokens(stored) : null
+  const outcome = stored ? await refreshCalendarTokens(stored) : ({ kind: 'refused' } as const)
+  if (outcome.kind === 'retry') {
+    // Google or the network hiccuped while refreshing: the grant may be fine, so say try again, not reconnect.
+    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'The last sync did not finish. Try again in a moment.' })
+    return { ok: false, pushed: 0, busy: 0, conflicts: connection.conflicts, error: 'failed' }
+  }
+  const tokens = outcome.kind === 'ok' ? outcome.tokens : null
   if (!tokens) {
     await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'Google stopped accepting this connection. Connect it again.' })
     return { ok: false, pushed: 0, busy: 0, conflicts: connection.conflicts, error: 'reconnect' }
@@ -132,9 +138,11 @@ export async function runCalendarSync(
       if (result.kind === 'done') pushed++
     }
 
-    // PULL: busy time from today on, mirrored as Unavailable blocks.
+    // PULL: busy time that is still running or still ahead, mirrored as Unavailable blocks. Judged by its END
+    // (SCAN-1471): a trip from last week to Friday is busy today, and Google already returns it (timeMin is
+    // matched against an event's end).
     const fromWall = `${today}T00:00:00Z`
-    const wanted = busyBlocks(remote.events, zone).filter((b) => Date.parse(b.startsAt) >= Date.parse(fromWall))
+    const wanted = busyBlocks(remote.events, zone).filter((b) => Date.parse(b.endsAt) > Date.parse(fromWall))
     const mirrored = await listMirroredBlocks(space.id, provider, fromWall)
     const stale = mirrored.filter((m) => m.connectionId !== connection.id)
     const diff = diffBusy(wanted, mirrored.filter((m) => m.connectionId === connection.id))

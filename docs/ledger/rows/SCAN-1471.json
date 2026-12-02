@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1471",
+  "title": "Google Calendar sync keeps busy time that began before today, and a passing refresh failure no longer says connect again",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar-sync/run.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs), Google Calendar sync just switched on"
+  },
+  "detail": "FOUND 2026-12-02. (1) The pull kept only busy blocks that STARTED today or later, though Google returns every event still running (timeMin is matched on an event's end). A trip from Nov 28 to Dec 5 added after Nov 28 never showed as Busy for Dec 2 to 5, and a block mirrored before it began was never re-read, so deleting it in Google never removed it. (2) Any token-refresh failure, including a Google 503, a 429 or a timeout, recorded 'Google stopped accepting this connection. Connect it again.'\n\nFIX. The wanted list and listMirroredBlocks both judge a block by its end (ends after the start of the Space's today). refreshCalendarTokens (lib/calendar-sync/oauth.ts) tells a refused grant from a passing failure; the run records 'The last sync did not finish. Try again in a moment.' for the second. freshCalendarTokens keeps its old answer for other callers.\n\nNOT DONE. Sync stays on demand (Sync now), as ADR-1976 chose; a background run is an owner decision.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1471-calendar-sync-busy-and-refresh.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
