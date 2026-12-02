@@ -21,7 +21,7 @@ interface QuickAnswer {
 /** The member themes a picker offers on this deploy, e.g. ["Default", "Bold"]. Passed in, so this
  *  module stays free of the theme registry and the caller decides what the build offers. */
 export function quickAnswers(opts: {
-  /** The whole priced ladder in one phrase, e.g. "Member free, Crew from $5, ...". Left out, the cost
+  /** The three priced plans in one phrase, e.g. "Crew from $5, Business ...". Left out, the cost
    *  answer points at /pricing instead (the home FAQ, which reads no offerings). */
   ladder?: string
   /** Absolute URL builder, so links resolve per environment. */
@@ -44,7 +44,7 @@ export function quickAnswers(opts: {
     },
     {
       q: `How much does ${SITE_NAME} cost?`,
-      a: `${PLAN_STORY.lines} ${PLAN_STORY.selling}${ladder ? ` The ladder: ${ladder}.` : ''} Full pricing: ${abs('/pricing')}.`,
+      a: `${PLAN_STORY.lines} ${PLAN_STORY.selling}${ladder ? ` The plans: ${ladder}.` : ''} Full pricing: ${abs('/pricing')}.`,
     },
     {
       q: `Does ${SITE_NAME} take a cut of tips or my own bookings?`,

@@ -156,7 +156,8 @@ describe('the Supporter DISPLAY surfaces are gone (ADR-878)', () => {
     expect(ladder).not.toMatch(/Supporter/)
     const memberLines = ladder.split('\n').filter((l) => /^- (Member|Crew):/.test(l)).join('\n')
     expect(memberLines).not.toContain('$12')
-    expect(ladder).toContain('- Member: Free.')
+    // LIVE-2904 (owner 2026-12-02): joining free is a line beside the three plans, not a '- Member:' rung.
+    expect(ladder).toContain('Joining is free, and it is not a plan.')
     expect(ladder).toContain('- Crew: from $4.99/mo')
   })
 

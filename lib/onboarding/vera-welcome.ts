@@ -8,6 +8,8 @@
 // the AI kernel is live, and they're unit-tested. No em dashes in member-visible
 // copy (house style).
 
+import { BETA_ENDS_FULL_LABEL, betaOverAt } from '@/lib/core/launch-dates'
+
 interface VeraWelcomeContext {
   firstName: string | null
   /** Their answer to "what are you hoping to find here?" (verbatim). */
@@ -17,8 +19,11 @@ interface VeraWelcomeContext {
   /** City label, e.g. "Encinitas, CA". */
   location: string | null
   /** The persona they picked at intake (profiles.meta.persona). Branches the opening (ADR-1715): a
-   *  host is handed one Circle, a practitioner a free Space; everyone else keeps the tour. */
+   *  host is handed one Circle, a practitioner their own Space; everyone else keeps the tour. */
   persona?: string | null
+  /** The instant the line is built, so the practitioner line can say the right thing about a new Space
+   *  either side of the beta end (LIVE-2904). Defaults to now. */
+  now?: Date
 }
 
 /** Which vector spot-illustration a slide shows (see components/onboarding/
@@ -38,6 +43,15 @@ export interface VeraOpening {
   suggestions: string[]
   /** We already learned them at induction, so the chat resumes mid-arc. */
   stage: 'orient'
+}
+
+/** What a new Space costs, either side of the beta end (LIVE-2904, R9, R13). The beta runs THROUGH
+ *  BETA_ENDS_FULL_LABEL (betaOverAt is false all of that day), so the line says "by", never "before".
+ *  It names no Crew tools, so it needs no rollout caveat. PURE given `now`. */
+function newSpaceLine(now: Date | undefined): string {
+  return betaOverAt(now ?? new Date())
+    ? 'A new Space runs on Crew, and you pay what you want.'
+    : `A Space you open by ${BETA_ENDS_FULL_LABEL} stays free. After that, a new one runs on Crew, and you pay what you want.`
 }
 
 /** Tidy a free-text field for inline quoting: trim, unwrap stray quotes, collapse
@@ -79,8 +93,8 @@ export function buildWelcomeSlides(ctx: VeraWelcomeContext): DeckSlide[] {
   // Slides 2-7 — the tour, told in the four nouns (LIVE-258). Space, Circle, Event and
   // Practice are what this place is made of, and Circles are the heart, so the deck opens on
   // home, spends its weight on Circles, then Events, then the Practice you keep between them,
-  // and closes the tour on the Space that hosts it all (hosting is free, which is the whole
-  // shape of the model). The Quest — Zaps, Journeys, season ranks — had a slide of its own here
+  // and closes the tour on the Space that hosts it all (LIVE-2904: what a new Space costs reads newSpaceLine).
+  // The Quest — Zaps, Journeys, season ranks — had a slide of its own here
   // until 2026-09-09, teaching a member to collect points before they had met a single person.
   // It is now one line inside the Practice slide: a side thing we all do together, not the centre.
   const tour: DeckSlide[] = [
@@ -112,7 +126,7 @@ export function buildWelcomeSlides(ctx: VeraWelcomeContext): DeckSlide[] {
       art: 'spaces',
       eyebrow: 'Who hosts',
       title: 'Spaces are the hosts.',
-      body: 'A Space is the home a studio, a shop or a nonprofit keeps here. Hosting is free, so the people who run things in your town put their Circles and Events where you will actually find them. Open one yourself whenever you want.',
+      body: `A Space is the home a studio, a shop or a nonprofit keeps here, so the people who run things in your town put their Circles and Events where you will actually find them. ${newSpaceLine(ctx.now)} Open one whenever you want.`,
     },
     {
       art: 'vera',
@@ -134,7 +148,9 @@ export function buildVeraOpening(ctx: VeraWelcomeContext): VeraOpening {
   const interests = clean(ctx.interests, 120)
   const greet = first ? `Welcome in, ${first}.` : 'Welcome in.'
 
-  // A host gets the start-one-Circle handoff, a practitioner gets the free Space (ADR-1715, LIVE-796).
+  // A host gets the start-one-Circle handoff, a practitioner gets their own Space (ADR-1715, LIVE-796).
+  // LIVE-2904: no "free Space" and no "Hosting is free". A Space opened in the beta stays free; after the
+  // beta a new Space runs on Crew. The date is read from lib/core/launch-dates.ts.
   if (ctx.persona === 'builder') {
     return {
       message: `${greet} You said you want to host. The easiest start is one Circle: we hand you the format, a first-night plan and backup, so you're not building a community from scratch. Want to start one?`,
@@ -144,8 +160,8 @@ export function buildVeraOpening(ctx: VeraWelcomeContext): VeraOpening {
   }
   if (ctx.persona === 'practitioner') {
     return {
-      message: `${greet} You've got something to offer. Open a free Space: one page for what you do, your Events and the people who come back. Hosting is free. Want to open one?`,
-      suggestions: ['Open a free Space', 'What does a Space do?', 'Find a circle first'],
+      message: `${greet} You've got something to offer. Open your Space: one page for what you do, your Events and the people who come back. ${newSpaceLine(ctx.now)} Want to open one?`,
+      suggestions: ['Open your Space', 'What does a Space do?', 'Find a circle first'],
       stage: 'orient',
     }
   }

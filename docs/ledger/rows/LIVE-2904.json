@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2904",
+  "title": "The llms corpora, onboarding, nudges, the trial email and Vera name the same three plans",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/pricing-page.ts",
+    "ref": "Owner 2026-12-02 (project thread Simplify pricing to three tiers, ADR-2006): R10 every surface names the same three plans, R13 one beta end date. Gap list confirmed by two skeptics (copy and content lane)."
+  },
+  "detail": "FOUND 2026-12-02 (fan-out sweep). /pricing and PLAN_STORY moved to three plans (LIVE-2751, LIVE-2754), but /llms.txt and /llms-full.txt still printed every rung (a Free Space, Member and Non Profit line) and pricingLadderSummary listed seven, and Vera, onboarding, the personas, the completion nudges, the trial email and the Vera create rationale promised a free Space and free hosting.\n\nFIX. pricing-page.ts gains publicPlanOfferings and besidePlansLine (PUBLIC_PLAN_IDS stays module-private), and pricingLadderSummary, /llms.txt and /llms-full.txt print the three plans with joining, the Non Profit switch and Network on one line beside them. The switch is described by what it does (nonprofit prices on the plans, no finder’s fee), never priced like a fourth plan, and the /pricing corpus entry says the three plans once. The llms copy reads PLAN_STORY as LIVE-2754 left it, and the yearly line stays yearlyNote(). lib/core/launch-dates.ts gains BETA_ENDS_FULL_LABEL and betaOverAt; Vera's practitioner line and Spaces slide read them and say a Space opened BY that day stays free, since the beta runs through it, and a new one runs on Crew after. Onboarding steps, personas, personas-core and next-step stop promising a free Space or free hosting. The trial email says the Space stays open without selling instead of naming a free plan. The Vera create rationale says what canCreateSpace enforces (first Space open, more than one needs a paid Space) and that newSpaceNeedsCrew (LIVE-2902) asks for billed Crew after the beta. No price, entitlement, pricing_settings row or Stripe object changed.\n\nPINS UPDATED. lib/onboarding/vera-welcome.test.ts, lib/marketing/quick-answers.test.ts, lib/pricing/pricing-model.test.ts, lib/pricing/supporter-retired.test.ts and app/llms.txt/route.test.ts pinned the old ladder lines and the free Space, and now pin the three-plan ones (the llms test reads PLAN_STORY.ladder instead of retyping it).\n\nNOT HERE. The help center and the canon docs are LIVE-2906. PLAN_STORY is unchanged (LIVE-2754 owns it), so its typed beta date in PLAN_STORY.founding stays until that row's pin moves. The quick answers already read BETA_ENDS_DAY_LABEL. Daniel's launch email drafts (outside the repo) still need his edit before each send: say a Space opened during the beta stays free and a new self-serve Space needs Crew after it, and read the Founding Year figures from /pricing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2904-three-plan-copy.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

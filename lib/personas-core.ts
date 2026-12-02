@@ -50,10 +50,11 @@ export const PERSONA_META: Record<
     tagline: 'Practitioners starting a second career and teachers who work across studios',
     // LIVE-709 (ADR-1675) named only live money paths. LIVE-761 (ADR-1709) moves them: personal
     // selling is off on every personal tier and selling starts at Business, so the promise is now
-    // "host free, take tips, and sell from a Business Space". Every path it names is a live
+    // "host free, take tips, and sell from a Business Space" (LIVE-2904: now "your Space runs on Crew, with
+    // donations and tips"; a free Space is not a plan). Every path it names is a live
     // PayoutChannel (lib/billing/payout-prompt.ts); lib/personas-practitioner-promise.test.ts holds both
     // halves.
-    unlocks: 'Get paid for what you already do. Open a Space and host for free, with tips open from day one. When you start charging, Business sells your tickets, bookings, memberships, Journeys and Market products.',
+    unlocks: 'Get paid for what you already do. Open your own Space, with donations and tips. When you start charging, Business sells your tickets, bookings, memberships, Journeys and Market products.',
     tools: [
       { label: 'Host an event', href: '/events/new' },
       { label: 'List a product', href: '/market/sell' },
