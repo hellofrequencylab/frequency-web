@@ -81,6 +81,11 @@ const BACKYARD_IMAGE = '/brand/frequency/photos/gathering-03.jpg'
 const FRIENDS_IMAGE = '/images/site/group-of-friends.jpg'
 const HOOPS_IMAGE = '/images/site/hula-hoop-party.jpg'
 
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2830): a search article keeps its substance (every question H2,
+// the step lists, the reconnect HowTo, every FAQ answer) and loses only fluff, repetition and stacked CTAs.
+// The intro is cut to its point, two beats lose their repeated paragraph, the four-button row and the media
+// beat's button go, "room" imagery goes, the last beat names what meets across North County, and the close
+// is the one paid step: Join Crew to /pricing. No price, fee or percentage is typed.
 export const spec: ArticleSpec = {
   slug: 'friendship-as-an-adult',
   // Warm and conversational: the questions are asked and answered, the photos overlap like snapshots.
@@ -88,7 +93,7 @@ export const spec: ArticleSpec = {
   eyebrow: 'Adult friendship',
   title: 'How to make friends as an adult',
   subtitle:
-    'You used to make friends without trying. Now it feels like a second job. Here is what changed, and the small, repeatable thing that actually works.',
+    'You used to make friends without trying. Now it feels like a second job. Here is what changed, and the small thing that works.',
   image: HERO_IMAGE,
   alt: 'A group of friends gathered together on the beach',
   heroCtaLabel: 'Find a Circle near you',
@@ -97,7 +102,7 @@ export const spec: ArticleSpec = {
   answer:
     'You make friends as an adult by going back to the same place, with the same people, more than once. That is the whole trick, and almost nobody says it out loud.',
   intro:
-    'Friendship needs repeated, unplanned time with the same faces. School, college, and your first jobs handed you that for free, so friendships formed on their own. Take it away and nothing replaces it by default. The part nobody taught us is how to build that proximity on purpose. The good news: it is a skill, which means it is learnable, and it is simpler than it sounds. Whether you are starting over in a new city, hunting for people who get you, or trying to reach back to a friend you drifted from, the move underneath all three is the same one.',
+    'Friendship needs repeated, unplanned time with the same faces. School, college and your first jobs handed you that for free. Take it away and nothing replaces it by default. Building it on purpose is a skill, and it is simpler than it sounds, whether you are new in town, looking for people who get you, or reaching back to an old friend.',
   openingBeat: {
     kind: 'statement',
     text: 'You did not get worse at friendship. The easy ways to meet people disappeared.',
@@ -109,7 +114,7 @@ export const spec: ArticleSpec = {
       question: 'Why is it so hard to make friends after 30?',
       answer:
         'Because friendship used to be a side effect, and now it has to be a choice. Proximity used to be free; now you have to build it.',
-      body: 'Every easy friendship you have ever made probably came from being stuck in the same place as someone, over and over: a hallway, a dorm, a first job. You did not network. You just kept running into the same people. By your thirties that constant exposure is gone, replaced by a calendar full of obligations and a commute that ends at your own front door. You move, you partner up, the old crew scatters, and your week fills with people you work with but would not call on a Saturday.',
+      body: 'Every easy friendship you have ever made probably came from being stuck in the same place as someone, over and over: a hallway, a dorm, a first job. You did not network. You just kept running into the same people. By your thirties that constant exposure is gone, replaced by a calendar full of obligations and a commute that ends at your own front door. You move, you partner up, the old friends scatter, and your week fills with people you would not call on a Saturday.',
       beat: {
         kind: 'media',
         image: PLAY_IMAGE,
@@ -118,7 +123,7 @@ export const spec: ArticleSpec = {
         alt2: 'Adults holding the edge of a rainbow parachute together on a grassy bluff by the sea',
         eyebrow: 'What actually builds it',
         title: 'Repetition, not chemistry.',
-        body: 'The myth is that you make a friend in one magic conversation. The reality is that friendship is built from repetition: the same faces, the same room, enough times that small talk wears a groove into something real.\n\nA one-off mixer almost never produces a friend. A thing that meets every Thursday eventually does, almost without you noticing. The chemistry shows up after the reps, not before them.',
+        body: 'Friendship is built from repetition: the same faces, the same place, enough times that small talk wears a groove into something real.\n\nA one-off mixer almost never produces a friend. A thing that meets every Thursday often does. The chemistry shows up after the reps, not before them.',
         side: 'left',
       },
     },
@@ -133,7 +138,7 @@ export const spec: ArticleSpec = {
         },
         {
           name: 'Go back more than once',
-          text: 'The second visit is when a stranger starts to become a familiar face. The fifth is when a familiar face starts to become a friend.',
+          text: 'The second visit is when a stranger starts to become a familiar face. Over a few more, a familiar face can become a friend.',
         },
         {
           name: 'Let the rhythm do the work',
@@ -142,8 +147,8 @@ export const spec: ArticleSpec = {
       ],
       beat: {
         kind: 'statement',
-        text: 'The secret is not better small talk. It is the same room, more than once.',
-        accent: 'It is the same room, more than once.',
+        text: 'The secret is not better small talk. It is the same place, more than once.',
+        accent: 'It is the same place, more than once.',
       },
     },
     // ── Absorbed: find-like-minded-people ──────────────────────────────────────
@@ -151,7 +156,7 @@ export const spec: ArticleSpec = {
       question: 'How do I find like-minded people, not just more people?',
       answer:
         'Lead with the thing you actually care about and go where it is done in person, on a schedule. Do not look for friends in the abstract. Let the shared thing do the sorting.',
-      body: 'Like-minded is less about agreeing on everything and more about caring about the same things in the same way. You can disagree about plenty and still be deeply like-minded, because what you have in common is what you point your attention at. So pick one interest, value, or practice, find a small group built around it that meets again, and show up. Everyone in that room already chose the same thing, so you start halfway to your people instead of from zero.',
+      body: 'Like-minded is less about agreeing on everything and more about caring about the same things in the same way. You can disagree about plenty and still be deeply like-minded, because what you have in common is what you point your attention at. So pick one interest, value, or practice, find a small group built around it that meets again, and show up. Everyone there already chose the same thing, so you start halfway to your people.',
       beats: [
         {
           kind: 'media',
@@ -161,13 +166,13 @@ export const spec: ArticleSpec = {
           alt2: 'People sitting on rugs and cushions in a leafy backyard, gathered in easy conversation',
           eyebrow: 'What actually works',
           title: 'Lead with the thing, not the search.',
-          body: 'The mistake is to go looking for like-minded people directly, as if they were the goal you walk in for. They are almost never found that way. They are found sideways, as the people who happen to be in the room you came to for the thing itself.\n\nA room organized around a shared thing has already done the hard filtering. The people who keep showing up for it are, almost by definition, your kind of people. If it feels like nobody gets you, it is usually because the rooms you are in were chosen by accident, not around what you care about most.',
+          body: 'Like-minded people are rarely found by looking for them directly. They are found sideways, as the people who happen to be at the thing you came for.\n\nA group built around a shared thing has already done the filtering. The people who keep showing up for it are, almost by definition, your kind of people.',
           side: 'right',
         },
         {
           kind: 'statement',
-          text: 'Your people are not hiding. They are in a room you have not been to twice.',
-          accent: 'They are in a room you have not been to twice.',
+          text: 'Your people are not hiding. They are at a thing you have not been to twice.',
+          accent: 'They are at a thing you have not been to twice.',
         },
       ],
     },
@@ -175,8 +180,8 @@ export const spec: ArticleSpec = {
     {
       question: 'What if I moved here and do not know anyone?',
       answer:
-        'Pick one recurring thing near your new place and become a regular at it fast. A new city has plenty of one-off events; what you need is the same room more than once.',
-      body: 'A move wipes years of small overlaps to zero on day one. Back home you had the same gym, the same neighbors, the same faces at the same places, and friendships formed off all that accidental repetition. It is not that the people in your new city are colder. You just have not been in the same room as anyone here twice yet. The instinct is to say yes to everything and meet as many people as possible. The thing that actually works is smaller and more boring: pick one standing time and become a regular, not a tourist.',
+        'Pick one recurring thing near your new place and become a regular at it fast. A new city has plenty of one-off events; what you need is the same place more than once.',
+      body: 'A move wipes years of small overlaps to zero on day one. Back home you had the same gym, the same neighbors, the same faces at the same places, and friendships formed off all that accidental repetition. It is not that the people here are colder. You just have not been in the same place as anyone twice yet. Skip saying yes to everything: pick one standing time and become a regular, not a tourist.',
       steps: [
         {
           name: 'Choose recurring over one-off',
@@ -199,7 +204,7 @@ export const spec: ArticleSpec = {
         alt2: 'A group of friends sitting close together on a low wall, smiling for the camera',
         eyebrow: 'If you work from home',
         title: 'Build the contact your commute used to hand you.',
-        body: 'When there is no office and no shared hallway, nobody is handing you faces on repeat. So a standing weekly group is not a nice-to-have, it is the main way you will meet anyone at all. Put one recurring thing in your week and protect it like a meeting.\n\nIt does not have to be big. One small group, same time each week, is enough to turn a city full of strangers into a few people who know your name. This is the same engine that makes friendship work at any age, just run in a place where you are starting from scratch.',
+        body: 'With no office and no shared hallway, nobody is handing you faces on repeat. A standing weekly group is the main way you will meet anyone at all. Put one recurring thing in your week and protect it like a meeting.\n\nIt does not have to be big. One small group, same time each week, can turn a town full of strangers into a few people who know your name.',
         side: 'left',
       },
     },
@@ -208,7 +213,7 @@ export const spec: ArticleSpec = {
       question: 'How do I reconnect with old friends who drifted?',
       answer:
         'Send one short, warm message that names a real memory, keep it light instead of apologetic, and offer one easy plan to actually see them. You did not fall out. You just stopped sending the text.',
-      body: 'The thing that keeps most people stuck is not the friend, it is the story that too much time has passed to be allowed to reach out. It has not. The person on the other end almost certainly misses the same easy thing you do, and is waiting for someone to be the first to reach back. Be that someone, keep it small, and let the rest follow. Here is the whole move, in five plain steps:',
+      body: 'What keeps most people stuck is the story that too much time has passed to reach out. It has not. The person on the other end probably misses the same easy thing you do. Be the one who reaches back, and keep it small. Five plain steps:',
       howTo: {
         name: 'How to reconnect with an old friend',
         intro:
@@ -246,7 +251,7 @@ export const spec: ArticleSpec = {
       question: 'What if I am too shy or too busy?',
       answer:
         'Then a standing schedule is your friend. You do not need to be charming; you need to keep turning up.',
-      body: 'Shy people make excellent regulars. When a group meets on a set rhythm, the pressure to perform drops away, because nobody is trying to win the room in one night. You just become the person who is always there, and being reliably present is what turns a stranger into a familiar face and a familiar face into a friend. Busy is the same problem: one recurring slot beats ten good intentions you never act on.',
+      body: 'Shy people make excellent regulars. When a group meets on a set rhythm, the pressure to perform drops away, because nobody is trying to impress anyone in one night. You just become the person who is always there, and being reliably present is what turns a stranger into a familiar face. Busy is the same problem: one recurring slot beats ten good intentions you never act on.',
       beat: {
         kind: 'media',
         image: HOOP_IMAGE,
@@ -254,23 +259,17 @@ export const spec: ArticleSpec = {
         image2: HOOPS_IMAGE,
         alt2: 'Friends hula hooping together on a lawn above the coast',
         eyebrow: 'Where this lands',
-        title: 'A standing room with the same faces.',
-        body: 'A Circle is a small group around something you care about that meets on a set rhythm, so the same handful of people keep ending up in the same room. That is the repetition that makes friends, built in on purpose, and it is exactly the sorting a new city or a random social calendar never does for you.\n\nA Channel is what the Circle is about: one of the seven topics, from movement to creative to human relating. You pick what you practice, and the standing time does the slow work of turning a room of strangers into your people. Reach out to an old friend, then bring them into a room that meets again, so a friendship never has to rebuild from zero a second time.',
+        title: 'A standing time with the same faces.',
+        body: 'A Circle is a small group around something you care about that meets on a set rhythm, so the same handful of people keep running into each other. That is the repetition that makes friends, built in on purpose.\n\nAcross North County there are yoga classes, breathwork and sound baths, dance nights, hikes and circles to try, from Encinitas to Escondido. Pick one, go, and bring an old friend next time.',
         side: 'right',
-        ctaLabel: 'See how the community works',
-        ctaHref: '/the-community',
       },
     },
     {
       question: 'Where to start',
       answer:
-        'You can browse the Circles and events already happening near you and find a room to walk into, or read how the whole thing fits together first. Either way, the move is the same: pick one standing time and go back more than once. Frequency is built to help every local group get going, so if the room you want does not exist near you yet, that is the cue to start it.',
-      links: [
-        { label: 'Find a Circle near you', href: '/discover', variant: 'primary' },
-        { label: 'See how the community works', href: '/the-community', variant: 'secondary' },
-        { label: 'Read: lonely but not alone', href: '/loneliness', variant: 'secondary' },
-        { label: 'Or start the room yourself', href: '/how-to-start-a-circle', variant: 'secondary' },
-      ],
+        'Browse the Circles and events already happening near you, pick one standing time, and go back more than once.',
+      body: 'If the group you want does not exist yet, that is the cue to [start it](/how-to-start-a-circle). Feeling it more than most weeks? Read [lonely but not alone](/loneliness).',
+      links: [{ label: 'Find a Circle near you', href: '/discover', variant: 'primary' }],
     },
   ],
 
@@ -305,7 +304,7 @@ export const spec: ArticleSpec = {
     },
     {
       q: 'Where do I find people who share my interests?',
-      a: 'Go to where the interest is practiced in person, not just discussed online. A standing class, a recurring group, a regular meetup around the thing itself puts you in a room of people who already chose it. Online you find people who like the same thing; in a room that meets again, you find the ones who like it enough to keep showing up.',
+      a: 'Go to where the interest is practiced in person, not just discussed online. A standing class, a recurring group, a regular meetup around the thing itself puts you among people who already chose it. Online you find people who like the same thing; in a group that meets again, you find the ones who like it enough to keep showing up.',
     },
     {
       q: 'How do I reconnect with an old friend I have lost touch with?',
@@ -327,9 +326,13 @@ export const spec: ArticleSpec = {
     accent: 'on purpose.',
   },
 
+  // The one paid step (owner 2026-12-02): Crew, to /pricing, which reads the catalog. The free path is the
+  // hero's and the last section's "Find a Circle near you".
   close: {
     heading: 'Friendship is just a standing plan you keep.',
-    body: 'Frequency hands you a room that meets on a rhythm, so the same people keep showing up. Join free and find yours.',
+    body: 'Crew is pay what you want. It keeps Frequency independent and gives you the tools to start a Circle of your own.',
+    ctaLabel: 'Join Crew',
+    ctaHref: '/pricing',
   },
 }
 
