@@ -14,7 +14,6 @@ const { rpc, createAdminClient } = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient }))
-vi.mock('@/lib/demo-preference', () => ({ viewerHidesDemo: async () => false }))
 vi.mock('@/lib/feed/viewer-resonance', () => ({ getViewerResonanceMap: async () => new Map() }))
 vi.mock('@/lib/connections/resonance', () => ({ getMyOrbit: async () => [] }))
 vi.mock('@/lib/feed/post-origin', () => ({ buildScopeContextResolver: async () => () => null }))

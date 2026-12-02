@@ -16,7 +16,6 @@ function frequencyStyle(selector: string, prop: string | RegExp, value?: string,
   return frequencyRules.some(rule=>rule.selector.includes(selector) && (!media || (rule.parent.type==='atrule' && rule.parent.params===media)) && rule.nodes.some(node=>node.type==='decl' && (typeof prop === 'string' ? node.prop===prop : prop.test(node.prop ?? '')) && (value===undefined || node.value===value)))
 }
 
-import { DemoBadge } from './demo-badge'
 import { FeaturedBadge } from './featured-badge'
 import { StarterBadge } from './starter-badge'
 import { SupporterBadge } from '../supporter-badge'
@@ -172,7 +171,6 @@ describe('Badge shape', () => {
 // says it through the primitive rather than a hand-rolled class string.
 describe('the mounted status pills compose Badge', () => {
   const CASES = [
-    { name: 'Demo', node: <DemoBadge />, tone: 'warning' as const, label: 'Demo' },
     { name: 'Featured', node: <FeaturedBadge />, tone: 'signal' as const, label: 'Featured' },
     { name: 'Starter', node: <StarterBadge />, tone: 'primary' as const, label: 'Starter' },
     { name: 'Supporter', node: <SupporterBadge />, tone: 'signal' as const, label: 'Supporter' },

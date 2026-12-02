@@ -9,7 +9,6 @@ import { blendRank, feedNowMs } from '@/lib/feed/blend-rank'
 import { getViewerResonanceMap } from '@/lib/feed/viewer-resonance'
 import { getPostInterest } from '@/lib/feed/post-interest'
 import { FeedPeopleStrip } from './feed-people-strip'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import {
   viewerInEventDispatchArea,
   viewerInDispatchAudience,
@@ -328,28 +327,17 @@ function dispatchCandidates(admin: AdminClient) {
 
 // The admin client bypasses RLS, so this banner must re-apply the public listing gate
 // itself (mirrors app/(main)/events/index-data.ts public query): only genuinely public,
-// published, non-circle/space events, and drop demo rows for a viewer who has opted out.
-// Without these, a private / draft / circle-only / standalone event would surface in
-// every member's feed.
-function nearestPublicEvent(admin: AdminClient, hideDemoEvents: boolean) {
-  return hideDemoEvents
-    ? admin.from('events').select('id, title, starts_at, location, slug')
-        .eq('status', 'published')
-        .eq('visibility', 'public')
-        .eq('scope_type', 'public')
-        .eq('is_cancelled', false)
-        .eq('is_demo', false)
-        .gte('starts_at', upcomingEventFloor())
-        .order('starts_at', { ascending: true })
-        .limit(1)
-    : admin.from('events').select('id, title, starts_at, location, slug')
-        .eq('status', 'published')
-        .eq('visibility', 'public')
-        .eq('scope_type', 'public')
-        .eq('is_cancelled', false)
-        .gte('starts_at', upcomingEventFloor())
-        .order('starts_at', { ascending: true })
-        .limit(1)
+// published, non-circle/space events. Without these, a private / draft / circle-only /
+// standalone event would surface in every member's feed.
+function nearestPublicEvent(admin: AdminClient) {
+  return admin.from('events').select('id, title, starts_at, location, slug')
+    .eq('status', 'published')
+    .eq('visibility', 'public')
+    .eq('scope_type', 'public')
+    .eq('is_cancelled', false)
+    .gte('starts_at', upcomingEventFloor())
+    .order('starts_at', { ascending: true })
+    .limit(1)
 }
 
 export async function FeedList({
@@ -385,11 +373,6 @@ export async function FeedList({
   // a pure popularity sort.
   const fetchSort = sort === 'story' ? 'recent' : sort === 'popular' ? 'relevant' : sort
 
-  // Member-level beta-content toggle: drop seeded demo posts for an opted-out viewer (the
-  // global demo_mode already removes them when it's off). A cookie read, no round trip, and
-  // it MUST resolve before the wave below because the nearest-event query is shaped by it.
-  const hideDemoEvents = await viewerHidesDemo()
-
   // Which optional reads this render wants. Both guards are the ones that always stood here:
   // the resonance map is built for the "For you" lens only (every other lens would pay for a
   // map it never reads), and the furniture rail (lead Dispatch + nearest event) shows on the
@@ -409,7 +392,7 @@ export async function FeedList({
     withInterest(loadPosts({ myProfileId, circleIds, showPublicLayer, sort, fetchSort, nearby }), resonanceFor),
     resonanceFor ? getViewerResonanceMap(resonanceFor) : null,
     furnitureFor ? dispatchCandidates(admin) : null,
-    furnitureFor ? nearestPublicEvent(admin, hideDemoEvents) : null,
+    furnitureFor ? nearestPublicEvent(admin) : null,
     // Viewer context for the Event-Dispatch gate (visibility + surrounding-area reach).
     // Resolved once; reused for every candidate. `nearby` already carries the member's
     // home + radius from the page.
@@ -419,10 +402,7 @@ export async function FeedList({
   if (loaded.kind === 'error') {
     return <FeedError retryHref={retryHref} />
   }
-  let rawPosts: RawPost[] = loaded.items
-  if (hideDemoEvents) {
-    rawPosts = rawPosts.filter((p) => !(p as { is_demo?: boolean }).is_demo)
-  }
+  const rawPosts: RawPost[] = loaded.items
 
   // The "For you" lens (sort='relevant') is the BLENDED resonance rank (Phase 1,
   // ADR-414 → docs/RESONANCE-FEED-ARCHITECTURE.md §3): proximity + graph + recency +

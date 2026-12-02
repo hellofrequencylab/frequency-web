@@ -41,12 +41,13 @@ describe('the FeedList body runs three waves, not five', () => {
     expect(bodyEnd).toBeGreaterThan(bodyStart)
   })
 
-  it('awaits exactly four times: the cookie, wave 1, the scope resolver, the Dispatch pick', () => {
+  it('awaits exactly three times: wave 1, the scope resolver, the Dispatch pick', () => {
     // The old body carried ten: two createClient(), two supabase.rpc(), the cookie, the resonance
-    // map, the scope resolver, the dispatch/event pair, the viewer context, and the pick.
+    // map, the scope resolver, the dispatch/event pair, the viewer context, and the pick. The
+    // demo cookie await went with demo content (LIVE-2636, 2026-12-01).
     const awaits = body.match(/\bawait\b/g) ?? []
-    expect(awaits).toHaveLength(4)
-    expect(body).toContain('const hideDemoEvents = await viewerHidesDemo()')
+    expect(awaits).toHaveLength(3)
+    expect(body).not.toContain('viewerHidesDemo')
     expect(body).toContain('await Promise.all([')
     expect(body).toContain('const resolveScope = await buildScopeContextResolver(')
     expect(body).toContain('latestDispatch = await pickLeadDispatch(candidates, viewer)')
@@ -57,7 +58,7 @@ describe('the FeedList body runs three waves, not five', () => {
     expect(wave).toContain('loadPosts({')
     expect(wave).toContain('getViewerResonanceMap(resonanceFor)')
     expect(wave).toContain('dispatchCandidates(admin)')
-    expect(wave).toContain('nearestPublicEvent(admin, hideDemoEvents)')
+    expect(wave).toContain('nearestPublicEvent(admin)')
     expect(wave).toContain('resolveDispatchViewer(admin, furnitureFor, nearby)')
   })
 
@@ -66,11 +67,6 @@ describe('the FeedList body runs three waves, not five', () => {
     expect(body).not.toContain('await resolveDispatchViewer(')
     expect(body).not.toContain('await supabase.rpc(')
     expect(body).not.toContain('await createClient()')
-  })
-
-  it('the cookie resolves BEFORE the wave, because the nearest-event query is shaped by it', () => {
-    expect(body.indexOf('await viewerHidesDemo()')).toBeLessThan(waveStart)
-    expect(body.indexOf('await viewerHidesDemo()')).toBeGreaterThan(-1)
   })
 
   it('the scope resolver still runs after the posts it depends on, on the ranked scope ids', () => {
@@ -98,14 +94,14 @@ describe('the guards the waves did not move', () => {
     expect(body.slice(errorAt, errorAt + 120)).toContain('return <FeedError retryHref={retryHref} />')
   })
 
-  it('the nearest-event banner still re-applies the public listing gate on both demo branches', () => {
+  it('the nearest-event banner still re-applies the public listing gate', () => {
     const fnAt = feed.indexOf('function nearestPublicEvent(')
     const fn = feed.slice(fnAt, feed.indexOf('export async function FeedList(', fnAt))
-    expect((fn.match(/\.eq\('status', 'published'\)/g) ?? []).length).toBe(2)
-    expect((fn.match(/\.eq\('visibility', 'public'\)/g) ?? []).length).toBe(2)
-    expect((fn.match(/\.eq\('scope_type', 'public'\)/g) ?? []).length).toBe(2)
-    expect((fn.match(/\.eq\('is_cancelled', false\)/g) ?? []).length).toBe(2)
-    expect((fn.match(/\.eq\('is_demo', false\)/g) ?? []).length).toBe(1)
+    expect((fn.match(/\.eq\('status', 'published'\)/g) ?? []).length).toBe(1)
+    expect((fn.match(/\.eq\('visibility', 'public'\)/g) ?? []).length).toBe(1)
+    expect((fn.match(/\.eq\('scope_type', 'public'\)/g) ?? []).length).toBe(1)
+    expect((fn.match(/\.eq\('is_cancelled', false\)/g) ?? []).length).toBe(1)
+    expect(fn).not.toContain('is_demo')
   })
 
   it('the feed RPCs still go through readFeedRpc, so an error is never the empty state', () => {

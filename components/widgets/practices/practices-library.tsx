@@ -21,8 +21,6 @@ import { EntityCard } from '@/components/cards/entity-card'
 import { PracticeAuthor } from '@/components/practice/practice-author'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 
 // Layout module (ADR-270/294): the faceted Practice LIBRARY — the full-width, paginated,
 // filterable grid. It's a layout block like any other, but unlike the personal blocks it is
@@ -74,7 +72,6 @@ export async function PracticesLibrary() {
   const pillarSubs = activePillar ? subcategories.filter((s) => s.domain_id === activePillar.id) : []
   const activeSub = pillarSubs.find((s) => s.slug === get('sub')) ?? null
 
-  const hideDemo = !(await demoModeEnabled()) || (await viewerHidesDemo())
 
   const result = await searchLibraryPractices({
     q: qParam,
@@ -84,7 +81,6 @@ export async function PracticesLibrary() {
     sort,
     page,
     pageSize: PAGE_SIZE,
-    hideDemo,
     includeHidden: showHidden,
   })
 

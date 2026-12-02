@@ -7,6 +7,7 @@ import { leadRecipients, resolveOwner } from '@/lib/crm/lead-notify'
 import { enqueueEmail, emailButton, emailShell, EMAIL_P } from '@/lib/email'
 import { palette } from '@/lib/theme/palette'
 import { CREATOR_CALL_URL } from './creator-call'
+import { startCreatorConcierge } from '@/lib/concierge/creator-concierge'
 
 // A CLAIMED FOUND EVENT IS A WARM CREATOR LEAD (LIVE-2651).
 //
@@ -106,6 +107,15 @@ export async function onEventClaimed(ev: ClaimedEvent): Promise<{ contactId: str
       email: claimer.email,
       title,
       eventUrl: `${APP_URL}/events/${ev.slug}`,
+    })
+
+    // Vera's scheduling notes (LIVE-2670). Queued now; each one re-checks its switches when it runs.
+    await startCreatorConcierge({
+      contactId: captured.contactId,
+      profileId: ev.claimerProfileId,
+      email: claimer.email,
+      name,
+      eventTitle: title,
     })
   } catch {
     /* best-effort: the claim already stands */
