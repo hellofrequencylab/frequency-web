@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2752",
+  "title": "Email the person on a Deal straight from its project, with a Vera draft to start from",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/deal-email-composer.tsx",
+    "ref": "Owner ask 2026-12-02 (Projects thread): \"Expand the projects functions a bit. I want to be able to draft an email to the person from the deal, directly from Project management. Have a Vera option that writes a well targeted email.\""
+  },
+  "detail": "VERIFIED on main 0e61f922 (2026-12-02): the project drawer's Deal section showed stage, value and close date only. Emailing the person meant leaving Projects for People & Messages and retyping who they are. 60 of 82 open deals have no contact row; most hold their facts (card email, events, claim links, goal) only in the project notes.\n\nFIX. A Draft email button on a Deal project's drawer (editors only) opens a composer: To (the deal's contact, else the first email in the project notes, always editable), Subject, Message. Write with Vera fills Subject and Message from the deal: title, name, stage, lead source (business card, found event, contact form, added by name), the project notes (events, claim links) and, in Frequency's own Space, the 15-minute call link; goal a coffee or a call, house voice (withVoice), facts only, no em dashes. Feature key deal-email ($1/day). Vera drafts only: the person edits and presses Send. Send runs startSpaceConversationAction, so the Space's consent, unsubscribe, suppression and mute gates still refuse, a new address becomes a consent-unknown contact, and replies land in the Space's conversations. After a send: an email line on the deal timeline and the project activity, the deal links to the contact when it had none, an open deal moves forward to Contacted (never back) and its open Reach out to-do closes, the same moves Vera's own first note makes (LIVE-2740 era creator-deal flow). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2752.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

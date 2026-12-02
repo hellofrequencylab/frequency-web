@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { dealEmailPrompt, emailInNotes, parseDealEmail } from './deal-email-core'
+
+const facts = {
+  title: 'Breath & Sound by the Sea',
+  contactName: 'Mara',
+  source: 'found_event',
+  stage: 'Lead',
+  notes: 'Claim link: https://frequencylocal.com/events/claim/abc\nGoal: coffee or call.',
+  senderName: 'Daniel',
+  spaceName: 'Frequency',
+  callLink: 'https://frequencylocal.com/call',
+}
+
+describe('dealEmailPrompt', () => {
+  it('carries the deal, the lead source, the notes and the call link', () => {
+    const p = dealEmailPrompt(facts)
+    expect(p).toContain('Deal: Breath & Sound by the Sea')
+    expect(p).toContain('Their name: Mara')
+    expect(p).toContain('claim link')
+    expect(p).toContain('https://frequencylocal.com/events/claim/abc')
+    expect(p).toContain('Call link: https://frequencylocal.com/call')
+    expect(p).toContain('Sender: Daniel at Frequency')
+  })
+
+  it('says there is no call link when the Space has none', () => {
+    expect(dealEmailPrompt({ ...facts, callLink: null, contactName: null, notes: null })).toContain('Call link: none')
+  })
+})
+
+describe('parseDealEmail', () => {
+  it('reads a JSON answer and a fenced one', () => {
+    expect(parseDealEmail('{"subject":"Coffee?","body":"Hi Mara"}')).toEqual({ subject: 'Coffee?', body: 'Hi Mara' })
+    expect(parseDealEmail('```json\n{"subject":"Coffee?","body":"Hi"}\n```')).toEqual({ subject: 'Coffee?', body: 'Hi' })
+  })
+
+  it('takes the em dashes out', () => {
+    expect(parseDealEmail('{"subject":"Your events — a thought","body":"Hi — there"}')).toEqual({ subject: 'Your events, a thought', body: 'Hi, there' })
+  })
+
+  it('refuses anything that is not a subject and a body', () => {
+    expect(parseDealEmail('Sure, here is an email')).toBeNull()
+    expect(parseDealEmail('{"subject":"","body":"x"}')).toBeNull()
+    expect(parseDealEmail('["a"]')).toBeNull()
+  })
+})
+
+describe('emailInNotes', () => {
+  it('finds the card email in the notes', () => {
+    expect(emailInNotes('Local photographer.\nEmail: Evelyn@RevereImagery.com\nWeb: x')).toBe('evelyn@revereimagery.com')
+    expect(emailInNotes('No email here')).toBeNull()
+    expect(emailInNotes(null)).toBeNull()
+  })
+})
