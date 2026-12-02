@@ -22,7 +22,7 @@ export function elementLabel(name: string, fields?: FieldLabels): string {
 }
 
 /** What the element is, for its icon in the rail: a picture, a button or link, or words. */
-export function elementKind(name: string): LayerElement['kind'] {
+function elementKind(name: string): LayerElement['kind'] {
   const field = name.split('.')[0]
   if (/image|photo|picture|media|video|logo|avatar|gallery|map|sigil|ornament/i.test(field)) return 'picture'
   if (/cta|button|href|link|label$|action/i.test(field)) return 'action'
