@@ -317,6 +317,8 @@ const RETIRED_FLAG_KEYS = [
   'plan_whitelabel_enabled',
   // HYG-078 / ADR-1442. Unread since the Supporter rung left EntitlementTier (ADR-1106).
   'gamification_full_supporter',
+  // LIVE-2642. Demo content was removed (owner, 2026-12-01); 20270346760000 deletes the row.
+  'demo_mode',
 ] as const
 
 /** Every key named by a `delete from public.platform_flags ...` statement in any migration.
@@ -363,7 +365,6 @@ describe('retired platform_flags keys are deleted, and never read again', () => 
     // The positive control: a flag that is very much alive is NOT in the deleted set, so the walk
     // above is reading delete statements rather than matching every quoted string in the corpus.
     expect(deleted.has('vera_breaker_armed')).toBe(false)
-    expect(deleted.has('demo_mode')).toBe(false)
     // ...and the source walk really does see live flag keys, so an empty read cannot pass below.
     expect(sources.some((s) => s.src.includes('vera_breaker_armed'))).toBe(true)
   })
