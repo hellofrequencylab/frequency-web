@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1496",
+  "title": "The required test check runs as three parallel shards, so a PR's tests report in about 7 minutes instead of 15",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/ci.yml",
+    "ref": "Open work survey 2026-12-02 (project thread Prioritize all open and deferred work): Daniel asked to loosen CI so the queue lands faster"
+  },
+  "detail": "FOUND 2026-12-02. The required `test` job was the slowest gate on every PR: 888 s of its ~15 min was one step running the unit partition (690 s) and then the backlog contract (195 s) one after the other (measured on #5777). Every merge in the queue waited on it.\n\nFIX. The job is a matrix of three parallel shards: unit-1 and unit-2 (vitest --shard=1/2 and 2/2 of the unit partition) and backlog (the backlog contract plus the Services theme conformance step). A `test-result` job named `test` runs always and passes only when every shard succeeded, so the ruleset's required `test` context and apply-reviewed-migration's exact-head `test` check keep working unchanged. Nothing is skipped: every test still runs on every PR. A local run with no argument runs both partitions in order, as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1496-ci-test-shards.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
