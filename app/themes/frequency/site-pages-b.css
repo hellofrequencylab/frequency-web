@@ -113,6 +113,16 @@
 [data-design="frequency"] [data-kit="site"] .pb-period button{min-height:40px;padding:0 20px;border:none;border-radius:999px;background:transparent;color:var(--fq-text-body);font:600 var(--fq-text-body-s)/1 var(--fq-font-sans);cursor:pointer}
 [data-design="frequency"] [data-kit="site"] .pb-period button.on{background:var(--fq-text-strong);color:var(--fq-surface-card)}
 [data-design="frequency"] [data-kit="site"] .pb-period button:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:2px}
+/* The Non Profit switch (owner 2026-12-02): the Business card and the verified Non Profit card both render; the scope's data-np shows one. */
+[data-design="frequency"] [data-kit="site"] .pb-np{display:contents}
+[data-design="frequency"] [data-kit="site"] [data-np="off"] [data-np-show="on"],[data-design="frequency"] [data-kit="site"] [data-np="on"] [data-np-show="off"]{display:none}
+[data-design="frequency"] [data-kit="site"] .pb-np-wrap{display:flex;justify-content:center;margin:-12px auto 28px}
+[data-design="frequency"] [data-kit="site"] .pb-np-switch{min-height:40px;padding:0 18px;border:1px solid var(--fq-border-hair);border-radius:999px;background:var(--fq-surface-card);color:var(--fq-text-body);font:600 var(--fq-text-body-s)/1 var(--fq-font-sans);cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .pb-np-switch.on{background:var(--fq-text-strong);color:var(--fq-surface-card)}
+[data-design="frequency"] [data-kit="site"] .pb-np-switch:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:2px}
+/* The feature grid opens on a click, so the three cards stay the first thing a visitor compares. */
+[data-design="frequency"] [data-kit="site"] .pb-compare>summary{display:flex;width:max-content;margin:0 auto 24px;list-style:none;cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .pb-compare>summary::-webkit-details-marker{display:none}
 [data-design="frequency"] [data-kit="site"] .pb-period-note{margin:0;font-size:var(--fq-text-meta);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .pb-fig{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0}
 [data-design="frequency"] [data-kit="site"] .pb-amt{font:600 clamp(34px,19cqi,58px)/1 var(--fq-font-display);letter-spacing:-0.04em;font-variant-numeric:tabular-nums;color:var(--fq-text-strong);overflow-wrap:anywhere}

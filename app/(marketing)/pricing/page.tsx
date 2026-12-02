@@ -24,7 +24,7 @@ import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 import { calculatorModel } from '@/components/frequency/site/pages/pricing/calculator-model'
 import { FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
-import { pricingFaq } from './pricing-faq'
+import { pricingFaqFront } from './pricing-faq'
 import { founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
 import { founderSeatsTaken } from '@/lib/billing/founder-seats'
 
@@ -200,7 +200,7 @@ export default async function PricingPage() {
     )
   }
 
-  const faq = pricingFaq(input)
+  const faq = pricingFaqFront(input)
   // THE FOUNDING YEAR, IN PUBLIC (owner 2026-12-01, beta launch audit). Shown while it sells and a Founder
   // seat is left; the seat count is read at revalidation, and an unreadable count keeps the section up
   // without a number, the same way the checkout keeps selling.

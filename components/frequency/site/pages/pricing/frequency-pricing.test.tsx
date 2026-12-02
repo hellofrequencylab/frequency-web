@@ -36,7 +36,7 @@ describe('the Frequency pricing body', () => {
     const html = render()
     expect(count(html, 'Every feature, every plan.</h2>')).toBe(1)
     expect(count(html, 'Before you ask.</h2>')).toBe(1)
-    expect(count(html, 'Join free. Do more with Crew.</h2>')).toBe(1)
+    expect(count(html, 'Crew, Business or Collective.</h2>')).toBe(1)
     expect(count(html, '<table')).toBe(1)
   })
 
@@ -47,10 +47,18 @@ describe('the Frequency pricing body', () => {
     expect(new Set(qs).size).toBe(qs.length)
   })
 
-  it('crowns one plan, and every Space plan and personal tier gets a card', () => {
+  it('crowns one plan, and opens on three cards: Crew, Business, Collective (owner 2026-12-02)', () => {
     const html = render()
     expect(count(html, 'class="pb-flag"')).toBe(1)
-    expect(count(html, 'pop pb-plan')).toBe(spaceOfferings(input).length + memberOfferings(input).length)
+    // Three front cards, the verified Non Profit card behind its switch, and the Network card below the fold.
+    expect(count(html, 'pop pb-plan')).toBe(5)
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
+    const names = [...plans.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1])
+    expect(names).toEqual(['Crew', 'Business', 'Non Profit', 'Collective'])
+    expect(html).toContain('data-np="off"')
+    expect(plans).toContain('role="switch"')
+    expect(plans).not.toContain('>Member</h3>')
+    expect(plans).toContain('Join free, no card')
     // The featured column of the matrix is the featured card.
     expect(count(html, 'c is-feat"')).toBe(1)
   })
@@ -86,7 +94,7 @@ describe('the scroll-through calculator', () => {
       expect(html).toContain(`>${tier}</p>`)
   })
   it('sits under the plan cards and steps with Back and Next', () => {
-    expect(html.indexOf('id="spaces"')).toBeLessThan(html.indexOf('id="path"'))
+    expect(html.indexOf('id="plans"')).toBeLessThan(html.indexOf('id="path"'))
     expect(html.indexOf('id="path"')).toBeLessThan(html.indexOf('id="collective-or-network"'))
     expect(html).toContain('aria-label="Previous step"')
     expect(html).toContain('aria-label="Next step"')
@@ -166,13 +174,49 @@ describe('the pricing sheet', () => {
 
   it('gives every paid plan a yearly price behind the Monthly / Yearly switch', () => {
     const html = render()
-    // The calculator's own Monthly / Yearly switch makes a third.
-    expect(count(html, 'role="radiogroup"')).toBe(3)
+    // The plans' switch, and the calculator's own Monthly / Yearly switch.
+    expect(count(html, 'role="radiogroup"')).toBe(2)
     expect(html).toContain('aria-label="Billing period"')
     expect(html).toContain('data-period="month"')
     for (const o of spaceOfferings(input).filter((x) => x.monthlyCents > 0)) {
       expect(o.yearly, `${o.id} has no yearly price`).toBeTruthy()
     }
     expect(count(html, 'data-period-show="year"')).toBe(count(html, 'data-period-show="month"'))
+  })
+})
+
+describe('the Founding Year on the cards (owner 2026-12-02)', () => {
+  const html = renderToStaticMarkup(
+    <FrequencyPricing
+      members={memberOfferings(input)}
+      spaces={spaceOfferings(input)}
+      grid={spaceFeatureGrid(input)}
+      faq={pricingFaq(input)}
+      yearlyNote="Yearly is two months free."
+      calculator={calculatorModel(memberOfferings(input), spaceOfferings(input), input.catalog, 'Yearly is two months free.')}
+      addOns={pricingAddOns(input)}
+      founding={{ seatsLeft: 147 }}
+    />,
+  )
+  it('opens on Yearly and claims a Founder seat from the Business and Collective cards', () => {
+    expect(html).toContain('data-period="year"')
+    expect(html).toContain('href="/pricing/founding/business"')
+    expect(html).toContain('href="/pricing/founding/collective"')
+    expect(html).toContain('$441')
+    expect(html).toContain('147 of 150 numbered Founder seats are left.')
+    // No separate Founding section of cards above the plans any more.
+    expect(html).not.toContain('Business Founding Year</h3>')
+    expect(count(html, 'data-period-show="year"')).toBe(count(html, 'data-period-show="month"'))
+  })
+})
+
+describe('the page questions', () => {
+  it('shows eight, the front ones, in order', async () => {
+    const { pricingFaqFront } = await import('@/app/(marketing)/pricing/pricing-faq')
+    const qs = pricingFaqFront(input).map((f) => f.q)
+    expect(qs.length).toBeLessThanOrEqual(8)
+    expect(qs[0]).toBe('How does Frequency pricing work?')
+    expect(qs).toContain('What does Crew get me?')
+    expect(qs).not.toContain('What is the Vera AI add-on?')
   })
 })
