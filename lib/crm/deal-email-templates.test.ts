@@ -28,9 +28,9 @@ describe('founder outreach notes', () => {
 
   it('every first note is short, link-free but for a claim link, one question, and never pitches', () => {
     for (const t of DEAL_EMAIL_TEMPLATES) {
-      expect(`${t.subject}${t.body}`).not.toMatch(/[—–!]|utm_|case study|founding businesses|community collective|stitch|free|January|\$|trial|price/i)
+      expect(`${t.subject}${t.body}`).not.toMatch(/[—–]|utm_|case study|founding businesses|community collective|stitch|free|January|\$|trial|price/i)
       if (t.firstTouch) expect(t.body).toMatch(/come check it out/)
-      expect(t.body).toMatch(/10-minute|10 minutes/)
+      if (t.firstTouch) expect(t.body).not.toMatch(/walkthrough|10[- ]minute|creator|rsvp|booking/i)
       if (!t.firstTouch) continue
       expect(t.body).not.toContain('{call_link}')
       expect(t.body.split(/\s+/).length).toBeLessThan(90)
@@ -52,11 +52,11 @@ describe('founder outreach notes', () => {
     expect(claim).toBe('https://frequencylocal.com/events/claim/h9ut_W-x')
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: 'Mara Lin', senderName: 'Daniel Tyack', thing: 'friday breathwork', claimLink: claim })
     expect(out.subject).toBe('your friday breathwork')
-    expect(out.body.startsWith('Hi Mara, local here in North County.')).toBe(true)
-    expect(out.body).toContain(`take RSVPs: ${claim}`)
-    expect(out.body.endsWith('Daniel, founder of Frequency')).toBe(true)
+    expect(out.body.startsWith('Hi Mara, ')).toBe(true)
+    expect(out.body).toContain(`It's yours if you want it: ${claim}`)
+    expect(out.body.endsWith('Daniel Tyack\nFounder, Frequency')).toBe(true)
     expect(hasUnfilledTemplate(out.body)).toBe(true)
-    const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad.')
+    const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad, and it caught my eye.')
     expect(hasUnfilledTemplate(written)).toBe(false)
     expect(checkDealEmail({ subject: out.subject, body: written }, { firstTouch: true, allowedLinks: [claim!], knownText: 'Friday beach breathwork in Carlsbad', detailSource: 'Friday beach breathwork in Carlsbad' })).toEqual([])
   })
@@ -64,8 +64,8 @@ describe('founder outreach notes', () => {
   it('drops the claim sentence tail with no link, and someone else signs as themselves', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: null, senderName: 'Feargal Byrne' })
     expect(out.body.startsWith('Hi there,')).toBe(true)
-    expect(out.body).toContain('take RSVPs.')
+    expect(out.body).toContain("It's yours if you want it.")
     expect(out.body).not.toMatch(/\{|claim_link/)
-    expect(out.body.endsWith('Feargal, Frequency')).toBe(true)
+    expect(out.body.endsWith('Feargal\nFrequency')).toBe(true)
   })
 })

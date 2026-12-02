@@ -8,7 +8,7 @@
 
 const FIRST_TOUCH_MAX_WORDS = 90
 
-/** Pitch words a neighbor never writes. Matched case-blind on the subject and body. */
+/** Pitch words a neighbor never writes, from the spec's never-list. Matched case-blind on the subject and body. */
 const BANNED: readonly [RegExp, string][] = [
   [/case stud/i, 'a case study'],
   [/founding businesses/i, 'the founding businesses offer'],
@@ -22,7 +22,13 @@ const BANNED: readonly [RegExp, string][] = [
   [/hope (?:this|you're|you are)/i, '"I hope this finds you"'],
   [/\bi saw your\b/i, '"I saw your" (we came across it; we did not see it)'],
   [/game[- ]?changer|revolution|unlock|supercharge|seamless|leverage/i, 'marketing words'],
-  [/\b(?:love|admire) what you(?:'re| are)? do/i, 'a generic compliment'],
+  [/\b(?:love|admire) what you(?:'re| are)? doing\b/i, 'a generic compliment ("love what you\'re up to" only right after the detail)'],
+  // The spec's never-list (lib/crm/outreach-voice.ts section 5): a first note is not a pitch for a call or a feature.
+  [/walk-?through|\bdemo\b|\b10[- ]minutes?\b|quick call|book a time|pick a time|onboard/i, 'asking for a call or a demo'],
+  [/creator beta/i, '"Creator Beta" (it is "the beta")'],
+  [/\bbookings?\b|\brsvps?\b|in one place|dashboard|\bmemberships?\b/i, 'feature talk'],
+  [/reach(?:ing)? out|touch base|circle back|synergy|partnership|opportunity|excited to announce|thrilled/i, 'sales phrases'],
+  [/\bmidnight\b|full room|packed house|sold out/i, 'words the brand never uses'],
   // Owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff". A first note is "hey neighbor,
   // come check out the beta": no prices, no trials, no free-until dates.
   [/\$\s?\d|(?<!feel )\bfree\b|\bprices?\b|pricing|\bcosts?\b|\btrial\b|discount|\bpa(?:y|id|ying)\b|\bfees?\b|\bno card\b|\b(?:through|until|till) (?:jan|january|feb|february|the end of)/i, 'money talk'],
@@ -77,10 +83,13 @@ export function checkDealEmail(draft: { subject: string; body: string }, ctx: Fi
     if (!allowed.has(m.replace(/[.,)]+$/, ''))) out.push(`It carries a link it should not: ${m.slice(0, 80)}`)
   }
   if (/[[\]{}]/.test(all)) out.push('A bracket or merge field is left in.')
-  if (/!/.test(all)) out.push('It has an exclamation point.')
+  // Daniel uses one now and then on a warm line, never on the ask (outreach-voice.ts section 6).
+  if ((draft.body.match(/!/g) ?? []).length > 1 || /!/.test(draft.subject)) out.push('It has more than one exclamation point.')
+  if (/\?!|!\?/.test(all)) out.push('It shouts the question.')
   if (/[—–]/.test(all)) out.push('It has an em dash.')
   for (const [re, what] of BANNED) if (re.test(all)) out.push(`It reads like a pitch: ${what}.`)
   if (ctx.venue && /creator/i.test(all)) out.push('It calls a place a creator.')
+  else if (ctx.firstTouch && /\bcreators?\b/i.test(all)) out.push('It calls them a creator.')
   if (ctx.firstTouch) {
     const asks = (withoutSignOff(draft.body).replace(URL_RE, '').match(/\?/g) ?? []).length
     if (asks !== 1) out.push(asks === 0 ? 'It never asks a question.' : 'It asks more than one question.')

@@ -2,14 +2,16 @@
 // read a Vera draft on 2026-12-02: "terrible for a first touch. This is supposed to feel like the Founder
 // reaching out to neighbors ... keep it as relaxed and human as possible").
 //
-// The copy is the approved founder outreach sequence (plan doc "Founder outreach funnel"): a neighbor in
-// North County, one true line about how we came across them, "come check out the beta", one question, signed by
-// Daniel. No money talk at all (owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff"). Email 1 has no
+// The copy follows lib/crm/outreach-voice.ts, drawn from Daniel's own sends: a neighbor in
+// North County, one true line about how we came across them, "come check out the beta", one question, signed the
+// way Daniel signs. No money talk at all (owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff"). Email 1 has no
 // booking link and no tracking; only the listed-event note carries its claim link, because the listing is
 // theirs. The template is picked by what KIND of lead this is (an event we listed, someone who hosts, a place
 // that hosts, someone we met), so a coffee shop is never called a creator. PURE: no IO, so it is unit-tested.
 
-const OUTREACH_BETA_NAME = 'Creator Beta'
+// The name the beta goes by in a first note (owner 2026-12-02: "come check out the beta"). Never "Creator Beta" to a
+// stranger: a coffee shop is not a creator.
+const OUTREACH_BETA_NAME = 'beta'
 
 /** The line a person (or Vera) replaces with one true, specific sentence about them. Send refuses while it stands. */
 export const PERSONAL_LINE = '[Add one line about them]'
@@ -35,25 +37,25 @@ export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
     who: 'Someone who runs a gathering we came across and listed on Frequency for them, unclaimed. We have never written to them.',
     firstTouch: true,
     subject: 'your {thing}',
-    body: `Hi {first_name}, local here in North County. ${PERSONAL_LINE}
+    body: `Hi {first_name}, ${PERSONAL_LINE}
 
-I added it to Frequency, a local calendar I'm building for gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs: {claim_link}
+I added it to Frequency so more neighbors around here can find it. It's yours if you want it: {claim_link}
 
-We're in beta and I'd love for you to come check it out. Happy to set it up with you in a 10-minute walkthrough. Want that?
+Want to come check it out?
 
 {sign_off}`,
   },
   {
     id: 'come_host',
     label: 'Someone who hosts around here',
-    who: 'A teacher, coach, artist or organizer who hosts gatherings around North County. We came across them online. We have never written to them.',
+    who: 'A teacher, coach, healer, artist or organizer who hosts gatherings around North County. We came across them online. We have never written to them.',
     firstTouch: true,
     subject: 'your {thing}',
-    body: `Hi {first_name}, neighbor in North County here. ${PERSONAL_LINE}
+    body: `Hi {first_name}, ${PERSONAL_LINE}
 
-I'm building Frequency, a local home for teachers and organizers to list events, take bookings and keep their people in one place. We're in our ${OUTREACH_BETA_NAME} right now, and I'd love for you to come check it out.
+I'm Daniel, a neighbor here in North County. We're beta launching Frequency here, and I'd love for you to come check it out.
 
-Open to a 10-minute walkthrough sometime? No pressure either way.
+Would you be up for taking a look?
 
 {sign_off}`,
   },
@@ -63,25 +65,25 @@ Open to a 10-minute walkthrough sometime? No pressure either way.
     who: 'A local business or venue (a cafe, shop, studio, farm or hall) where gatherings happen. Not a creator. We came across them online. We have never written to them.',
     firstTouch: true,
     subject: 'hello from a neighbor',
-    body: `Hi {first_name}, neighbor in North County here. ${PERSONAL_LINE}
+    body: `Hi {first_name}, ${PERSONAL_LINE}
 
-I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta right now, and I'd love for you to come check it out.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now.
 
-Open to a 10-minute walkthrough sometime? No pressure either way.
+Want to come check it out?
 
 {sign_off}`,
   },
   {
     id: 'business_card',
     label: 'Someone we met',
-    who: 'Someone we met in person or were introduced to. They know who we are.',
+    who: 'Someone Daniel met in person or was introduced to. They know who he is.',
     firstTouch: true,
-    subject: 'good to meet you',
-    body: `Hi {first_name}, good to meet you. ${PERSONAL_LINE}
+    subject: 'good meeting you',
+    body: `Hey {first_name}, good meeting you! ${PERSONAL_LINE}
 
-I'm building Frequency, a local home for people around North County who run gatherings and offer their work. We're in beta right now, and I'd love for you to come check it out.
+We're beta launching Frequency here in North County, and I'd love for you to come check it out.
 
-Up for a coffee or a 10-minute walkthrough sometime?
+Want to grab a coffee sometime and shoot some ideas around?
 
 {sign_off}`,
   },
@@ -91,9 +93,9 @@ Up for a coffee or a 10-minute walkthrough sometime?
     who: 'Someone we already wrote to once, a few days ago, who has not replied.',
     firstTouch: false,
     subject: 'your {thing}',
-    body: `Hi {first_name},
+    body: `Hi {first_name}, just floating this back up in case it got buried.
 
-Quick follow-up in case this got buried. If you'd like a hand, grab any 10 minutes that suits you and we'll set up your page together: {call_link}
+If you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: {call_link}
 
 {sign_off}`,
   },
@@ -142,10 +144,11 @@ export function greetingName(name: string | null | undefined): string | null {
   return /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(first) ? first : null
 }
 
-/** "Daniel, founder of Frequency" when the founder writes; anyone else signs with their own first name. */
-export function signOffFor(senderName: string): string {
+/** Daniel signs the way he really does ("Daniel Tyack", then "Founder, Frequency"); anyone else signs with their own
+ *  first name and Frequency. */
+function signOffFor(senderName: string): string {
   const first = senderName.trim().split(/\s+/)[0] || senderName.trim()
-  return /^daniel$/i.test(first) ? 'Daniel, founder of Frequency' : `${first}, Frequency`
+  return /^daniel$/i.test(first) ? 'Daniel Tyack\nFounder, Frequency' : `${first}\nFrequency`
 }
 
 interface TemplateFill {

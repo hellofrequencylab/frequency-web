@@ -5,7 +5,8 @@ import { withVoice } from '@/lib/ai/voice'
 import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
 import { aiRateLimited } from '@/lib/ai/rate-limit'
 import { checkDealEmail, type FirstTouchContext } from '@/lib/crm/first-touch-check'
-import { DEAL_EMAIL_SYSTEM, dealEmailPrompt, parseDealEmail, type DealEmailFacts, type DealEmailDraft } from './deal-email-core'
+import { OUTREACH_CRITERIA, OUTREACH_GRADER_SYSTEM, OUTREACH_MIN_TOTAL } from '@/lib/crm/outreach-voice'
+import { DEAL_EMAIL_SYSTEM, dealEmailPrompt, gradePasses, gradePrompt, parseDealEmail, parseGrade, type DealEmailFacts, type DealEmailDraft } from './deal-email-core'
 
 // VERA WRITES THE FIRST NOTE ON A DEAL (owner ask 2026-12-02: "draft an email to the person from the deal,
 // directly from Project management. Have a Vera option that writes a well targeted email").
@@ -45,10 +46,32 @@ export async function veraDealEmail(
       if (!out) return null
       if ('hold' in out) return { held: out.hold }
       reasons = checkDealEmail(out, { ...check, detailSource: out.detailSource })
+      if (reasons.length) continue
+      reasons = await secondRead(out, check.knownText, actor)
       if (!reasons.length) return { draft: out }
     }
     return { held: reasons.join(' ') }
   } catch {
     return null
+  }
+}
+
+/** The rubric read. Its reasons, or none when it passes. A grader that errors or answers badly does not block a
+ *  draft the code checks already passed: those carry the rules, this carries the feel. */
+async function secondRead(draft: DealEmailDraft, knownText: string, actor: { profileId: string; spaceId: string }): Promise<string[]> {
+  try {
+    const res = await completeText({
+      accounting: { feature: FEATURE, profileId: actor.profileId, spaceId: actor.spaceId },
+      system: OUTREACH_GRADER_SYSTEM,
+      messages: [{ role: 'user', content: gradePrompt(draft, knownText) }],
+      tier: 'haiku',
+      maxTokens: 400,
+    })
+    const grade = parseGrade(res.text, OUTREACH_CRITERIA)
+    if (!grade || gradePasses(grade, OUTREACH_CRITERIA, OUTREACH_MIN_TOTAL)) return []
+    const low = OUTREACH_CRITERIA.filter((c) => (grade.scores[c] ?? 0) < 2).map((c) => `Scored low on ${c.replace(/_/g, ' ')}.`)
+    return [...low, ...grade.fixes]
+  } catch {
+    return []
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dealEmailPrompt, emailInNotes, parseDealEmail } from './deal-email-core'
+import { dealEmailPrompt, emailInNotes, gradePasses, gradePrompt, parseDealEmail, parseGrade } from './deal-email-core'
 
 const facts = {
   title: 'Breath & Sound by the Sea',
@@ -67,5 +67,26 @@ describe('dealEmailPrompt with an outreach template (LIVE-2840)', () => {
     expect(p).toContain('Base template (personalise it, keep the ask and links):')
     expect(p).toContain('Subject: Your event is on the calendar')
     expect(p).toContain('[Add one line about them]')
+  })
+})
+
+describe('the second read (LIVE-2980)', () => {
+  const C = ['a', 'b'] as const
+  it('reads a grade, and passes only with nothing at 0 and the total cleared', () => {
+    const g = parseGrade('{"scores":{"a":2,"b":1},"fixes":["Say where you found them."]}', C)
+    expect(g).toEqual({ scores: { a: 2, b: 1 }, total: 3, fixes: ['Say where you found them.'] })
+    expect(gradePasses(g!, C, 3)).toBe(true)
+    expect(gradePasses(g!, C, 4)).toBe(false)
+    expect(gradePasses(parseGrade('{"scores":{"a":2,"b":0}}', C)!, C, 1)).toBe(false)
+  })
+  it('refuses a grade that is missing a score or out of range', () => {
+    expect(parseGrade('{"scores":{"a":2}}', C)).toBeNull()
+    expect(parseGrade('{"scores":{"a":3,"b":1}}', C)).toBeNull()
+    expect(parseGrade('nope', C)).toBeNull()
+  })
+  it('hands the grader the draft and what we know', () => {
+    const p = gradePrompt({ subject: 'hi', body: 'Hi Robert' }, 'vinyl nights')
+    expect(p).toContain('vinyl nights')
+    expect(p).toContain('Hi Robert')
   })
 })

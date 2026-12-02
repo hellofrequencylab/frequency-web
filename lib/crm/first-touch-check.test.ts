@@ -38,25 +38,27 @@ const CLAIM = 'https://frequencylocal.com/events/claim/h9utWFldQ76anEFUtr6MIDKPl
 
 const GOLD_LISTED = {
   subject: 'your friday breathwork',
-  body: `Hi there, local here in North County. I came across your Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad.
+  body: `Hi there, I came across your Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad, and it caught my eye.
 
-I added it to Frequency, a local calendar I'm building for gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs: ${CLAIM}
+I added it to Frequency so more neighbors around here can find it. It's yours if you want it: ${CLAIM}
 
-We're in beta and I'd love for you to come check it out. Happy to set it up with you in a 10-minute walkthrough. Want that?
+Want to come check it out?
 
-Daniel, founder of Frequency`,
+Daniel Tyack
+Founder, Frequency`,
 }
 
 const BABA_PAGE = 'Baba Coffee Roasters. Small batch coffee roasted in Oceanside. Open mic every Thursday night on the patio.'
 const GOLD_VENUE = {
   subject: 'thursday open mic',
-  body: `Hi Robert, neighbor in North County here. I came across Baba Coffee and the open mic every Thursday night on your patio.
+  body: `Hi Robert, I came across the open mic every Thursday night on the patio at Baba Coffee. Love that Oceanside has a spot like that!
 
-I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta right now, and I'd love for you to come check it out.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.
 
-Open to a 10-minute walkthrough sometime? No pressure either way.
+Want to come check it out?
 
-Daniel, founder of Frequency`,
+Daniel Tyack
+Founder, Frequency`,
 }
 
 describe('the checks before a Deal email is shown', () => {
@@ -70,6 +72,8 @@ describe('the checks before a Deal email is shown', () => {
     expect(why).toMatch(/stitching/)
     expect(why).toMatch(/community collective/)
     expect(why).toMatch(/calls a place a creator/)
+    expect(why).toMatch(/a call or a demo/)
+    expect(why).toMatch(/Creator Beta/)
     expect(why).toMatch(/never asks a question/)
     expect(why).toMatch(/no true line about them/)
   })
@@ -90,11 +94,11 @@ describe('the checks before a Deal email is shown', () => {
 
   it('holds a second question, an exclamation point, a reply subject and "I saw your"', () => {
     const why = checkDealEmail(
-      { subject: 'Re: your event', body: GOLD_VENUE.body.replace('I came across', 'I saw your place! I came across').replace('No pressure either way.', 'Free Thursday?') },
+      { subject: 'Re: your event', body: GOLD_VENUE.body.replace('I came across', 'I saw your place! I came across').replace('Want to come check it out?', 'Want to come check it out? Coffee Thursday?') },
       { firstTouch: true, allowedLinks: [], knownText: BABA_PAGE, detailSource: 'Open mic every Thursday night on the patio', venue: true },
     ).join('\n')
     expect(why).toMatch(/more than one question/)
-    expect(why).toMatch(/exclamation/)
+    expect(why).toMatch(/more than one exclamation/)
     expect(why).toMatch(/pretends to be a reply/)
     expect(why).toMatch(/I saw your/)
   })
@@ -102,7 +106,7 @@ describe('the checks before a Deal email is shown', () => {
   it('holds any money talk: the listing is always free and a first note never says so', () => {
     const ctx = { firstTouch: true, allowedLinks: [], knownText: BABA_PAGE, detailSource: 'Open mic every Thursday night on the patio', venue: true }
     for (const line of ['Listing what you host is free through January 31.', 'Plans start at $49 a month.', 'Start a free trial.', 'There is no fee to list.']) {
-      expect(checkDealEmail({ ...GOLD_VENUE, body: GOLD_VENUE.body.replace("We're in beta right now", `${line} We're in beta right now`) }, ctx).join()).toMatch(/money talk/)
+      expect(checkDealEmail({ ...GOLD_VENUE, body: GOLD_VENUE.body.replace('and the beta is open now.', `and the beta is open now. ${line}`) }, ctx).join()).toMatch(/money talk/)
     }
   })
 })
