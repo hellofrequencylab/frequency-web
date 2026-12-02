@@ -12,7 +12,7 @@ import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studi
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
 export const EMAIL_MARKETING_H1 = 'Your first email, written in 4 minutes.'
-export const EMAIL_MARKETING_SUB = 'Write it here and it waits as a draft with your list. Nothing sends until you press Send. Free Spaces get 2 emails a month.'
+export const EMAIL_MARKETING_SUB = 'Came to one class, then went quiet? For teachers and hosts in North County: write your people a note. It waits as a draft until you press Send.'
 
 function steps(existing: string | undefined): readonly StudioStep[] {
   return [
