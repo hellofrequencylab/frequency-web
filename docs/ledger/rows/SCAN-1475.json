@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1475",
+  "title": "Delete forever removes a project and its dates in one step, leaving no loose pencils",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/calendar/plans-store.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs); handed to the Projects build thread"
+  },
+  "detail": "FOUND 2026-12-02 in the review of LIVE-2665. deleteSpacePlanRows deletes the project's pencils, then unlinks, then deletes the plan, as three session calls. If the last call fails the project survives without its dates; a teammate's only_me pencil is skipped by RLS and stays behind as a loose pencil once the foreign key nulls its plan.\n\nFIX. One SQL function (security definer, Space-gated) that deletes plan and entries together, or delete the plan first and clean up entries by id.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/review-2026-12-01-projects.mjs SCAN-1475"
+  },
+  "wave": "W7"
+}
