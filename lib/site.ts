@@ -289,8 +289,8 @@ export const APPROVED_CTA_LABELS = [BETA_CTA_LABEL, HOST_CTA_LABEL, OPERATOR_CTA
 // pricing" for a host. Both go to /pricing, which reads the catalog, so neither label carries a price.
 // They are not acquisition verbs (those stay the three above, the sign-up doors); they are the closer's
 // one paid ask, so lib/site.cta.test.ts accepts them as a closer's primary and nothing else.
-export const CREW_CTA_LABEL = "Join Crew";
-export const FOUNDING_YEAR_CTA_LABEL = "See Founding Year pricing";
+const CREW_CTA_LABEL = "Join Crew";
+const FOUNDING_YEAR_CTA_LABEL = "See Founding Year pricing";
 export const PAID_STEP_HREF = "/pricing";
 export const PAID_STEP_CTA_LABELS = [CREW_CTA_LABEL, FOUNDING_YEAR_CTA_LABEL] as const;
 
