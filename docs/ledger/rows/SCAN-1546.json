@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1546",
+  "title": "Every marketplace page carries the marketplace header's h1, so the sell and listing forms have two",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/frequency/members/marketplace/area-nav.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit, signed-in pass). The (marketplace) layout renders MarketAreaPin, whose FqMarketHeader (components/frequency/members/marketplace/area-nav.tsx) always prints <h1>Marketplace near you.</h1>. Pages under it add their own h1, so /market/sell, /market/manage, /classifieds/new, /housing/new and /housing/roommates each have two h1 at every width (390 to 2000): a screen reader's page title reads \"Marketplace near you\" on a form called \"List housing\". Fix: the header is the h1 only on the area index pages (or never, if each index has its own); elsewhere render the same text as a p or div with the same class.\n\nPROBE. Passes when FqMarketHeader no longer hard-codes an h1 for the marketplace title.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1546-market-header-one-h1.mjs"
+  },
+  "wave": "W7"
+}
