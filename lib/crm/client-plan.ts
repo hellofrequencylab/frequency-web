@@ -22,6 +22,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
 import { CLIENT_STAGE_START } from '@/lib/calendar/plans'
+import { dealHref } from '@/lib/crm/deal-href'
+import { getRootSpaceId } from '@/lib/crm/import/store'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_TITLE = 200
@@ -42,9 +44,16 @@ export function clientPlanHref(spaceSlug: string, planId: string): string {
 }
 
 /** The deal page a Client Plan links back to. PURE. Absolute, because a Plan link is validated as
- *  an http(s) url (lib/calendar/plans.ts `parsePlanLinks`). */
-export function clientPlanDealLink(dealId: string, baseUrl: string = SITE_URL): { url: string; label: string } {
-  return { url: `${baseUrl.replace(/\/$/, '')}/admin/crm/pipeline/${dealId}`, label: 'The deal on the Pipeline' }
+ *  an http(s) url (lib/calendar/plans.ts `parsePlanLinks`). The Console Pipeline page is staff-only,
+ *  so only the root Space's deals link there; any other Space's deal links to its own CRM page
+ *  (dealHref, the one rule). */
+export function clientPlanDealLink(
+  dealId: string,
+  space: { id: string; slug: string },
+  rootSpaceId: string | null,
+  baseUrl: string = SITE_URL,
+): { url: string; label: string } {
+  return { url: `${baseUrl.replace(/\/$/, '')}${dealHref(dealId, space, rootSpaceId)}`, label: 'The deal on the Pipeline' }
 }
 
 /** The Client Plan a deal already has, as the deal page shows it. */
@@ -185,7 +194,7 @@ export async function openClientPlanForDeal(input: {
       space_id: deal.space_id,
       title,
       target_kind: 'client',
-      links: [clientPlanDealLink(dealId)],
+      links: [clientPlanDealLink(dealId, { id: deal.space_id, slug }, await getRootSpaceId())],
       deal_id: dealId,
       contact_id: deal.contact_id,
       owner_profile_id: deal.owner_id ?? actorProfileId,

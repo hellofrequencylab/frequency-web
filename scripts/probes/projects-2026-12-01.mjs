@@ -26,6 +26,19 @@ const PROBES = {
     if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
     return f
   },
+  // Delete forever is narrower than editing (review 2026-12-02): only the project owner, its starter or a
+  // Space admin may delete, and a Client Plan in a non-root Space links to that Space's own deal page, not
+  // the staff-only Console Pipeline.
+  'LIVE-2666': () => {
+    const f = []
+    const actions = code(`${SETTINGS}/calendar/plan-actions.ts`)
+    const del = actions.slice(actions.indexOf('export async function deleteSpacePlan'))
+    if (!/mayDeleteProject\(/.test(del.slice(0, 900))) f.push('any Editor can still delete a teammate project for good')
+    if (!/isSpaceAdmin\) return true[\s\S]*ownerProfileId === viewerId \|\| plan\.createdBy === viewerId/.test(code('lib/calendar/project-delete-guard.ts'))) f.push('the delete rule is not owner, starter or Space admin')
+    const link = code('lib/crm/client-plan.ts')
+    if (/\/admin\/crm\/pipeline\/\$\{dealId\}/.test(link) || !/dealHref\(dealId, space, rootSpaceId\)/.test(link)) f.push('a Client Plan still links to the staff-only Console Pipeline')
+    return f
+  },
   // Delete forever, Deferred instead of Cancelled, and a put-away deal never comes back as a new project
   // (owner 2026-12-01 22:55Z: "just delete a mutafucka and make it go away forever... Call it Deferred").
   'LIVE-2665': () => {
