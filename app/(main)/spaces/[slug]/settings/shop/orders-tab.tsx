@@ -8,6 +8,7 @@ import { OrderFulfilmentControl } from '@/components/marketplace/order-fulfilmen
 import { OrderShareNote } from '@/components/marketplace/order-share-note'
 import { setOrderFulfillmentAction } from './shop-actions'
 import { RefundSaleButton } from './refund-sale-button'
+import { GiftCardDesk } from './gift-card-desk'
 
 // The Orders tab of the Shop console (ADR-596). A Space's sales + earnings, scoped by owner_space_id
 // (listOrdersForSeller filters owner_profile_id, which is null for a Space, so a Space's orders are
@@ -102,6 +103,9 @@ export async function OrdersTab({
         ) : null}
         <StatCard bordered size="sm" label="Refunded" value={earnings ? usd(earnings.refundedCents) : 'Unavailable'} icon={RotateCcw} />
       </div>
+
+      {/* The gift card desk (SCAN-1464): look a code up and take value off it by hand. No orders, no codes. */}
+      {!readOnly && <GiftCardDesk slug={slug} />}
 
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
         {rows.map((r) =>

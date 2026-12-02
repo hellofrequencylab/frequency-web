@@ -70,7 +70,7 @@ function Frame({ role, p, variant, media, children }: { role: RoleId; p: Props; 
       data-space-top={space(layout.spaceTop)}
       data-space-bottom={space(layout.spaceBottom)}
     >
-      <div data-part="inner">{children}</div>
+      <div data-part="inner" data-el-root>{children}</div>
     </section>
   )
 }
@@ -78,32 +78,32 @@ function Frame({ role, p, variant, media, children }: { role: RoleId; p: Props; 
 function Heading({ p, children }: { p: Props; children?: ReactNode }) {
   if (!str(p.eyebrow) && !str(p.title) && !str(p.lead)) return null
   return (
-    <div data-part="heading">
-      {str(p.eyebrow) && <p data-part="eyebrow">{str(p.eyebrow)}</p>}
-      {str(p.title) && <h2 data-part="title"><InlineText text={str(p.title)} /></h2>}
-      {str(p.lead) && <p data-part="lead">{str(p.lead)}</p>}
+    <div data-part="heading" data-el-group>
+      {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+      {str(p.title) && <h2 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+      {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
       {children}
     </div>
   )
 }
 
-function Cta({ label, href, kind, metadata }: { label: string; href: string; kind?: 'secondary'; metadata?: Props }) {
+function Cta({ label, href, kind, metadata, el }: { label: string; href: string; kind?: 'secondary'; metadata?: Props; el?: string }) {
   const to = label ? hrefOf(href, metadata) : null
-  return to ? <a data-part="cta" data-kind={kind} href={to} {...rel(to)}>{label}</a> : null
+  return to ? <a data-part="cta" data-kind={kind} data-el={el} href={to} {...rel(to)}>{label}</a> : null
 }
 
 function Actions({ p, metadata, a = 'primary', b = 'secondary' }: Ctx & { a?: string; b?: string }) {
-  const first = Cta({ label: str(p[`${a}Label`]), href: str(p[`${a}Href`]), metadata })
-  const second = Cta({ label: str(p[`${b}Label`]), href: str(p[`${b}Href`]), kind: 'secondary', metadata })
-  return first || second ? <div data-part="actions">{first}{second}</div> : null
+  const first = Cta({ label: str(p[`${a}Label`]), href: str(p[`${a}Href`]), metadata, el: `${a}Label` })
+  const second = Cta({ label: str(p[`${b}Label`]), href: str(p[`${b}Href`]), kind: 'secondary', metadata, el: `${b}Label` })
+  return first || second ? <div data-part="actions" data-el-group>{first}{second}</div> : null
 }
 
 /** Where a photo's crop sits ("50% 30%"): two percentages, or nothing (centred). Anything else is dropped. */
 const focusOf = (v: unknown) => (/^\d{1,3}% \d{1,3}%$/.test(str(v)) ? str(v) : undefined)
 
-function Media({ src, alt, focus }: { src: string | null; alt?: string; focus?: string }) {
+function Media({ src, alt, focus, el }: { src: string | null; alt?: string; focus?: string; el?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
-  return src ? <figure data-part="media"><img src={src} alt={alt ?? ''} loading="lazy" style={focus ? { objectPosition: focus } : undefined} /></figure> : null
+  return src ? <figure data-part="media" data-el={el}><img src={src} alt={alt ?? ''} loading="lazy" style={focus ? { objectPosition: focus } : undefined} /></figure> : null
 }
 
 /** A name that is a link when it has somewhere to go; the link stretches over the whole item (role-blocks-css). */
@@ -146,17 +146,17 @@ function HeroBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('hero', p.variant, metadata)
   const src = img(p.image)
   const showMedia = variant !== 'glow' && variant !== 'minimal'
-  const photo = showMedia ? <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} /> : null
   // A pinned print or a seal turns the photo into a stage that holds them (split and centre layouts; the full layout's photo is a backdrop).
-  const staged = !!photo && variant !== 'full' && (!!img(p.cardImage) || !!str(p.seal))
-  const media = staged ? <div data-part="stage">{photo}<Pin p={p} metadata={metadata} />{str(p.seal) && <Seal id={str(p.id) || 'hero'} text={str(p.seal)} />}</div> : photo
+  const staged = showMedia && !!src && variant !== 'full' && (!!img(p.cardImage) || !!str(p.seal))
+  const photo = showMedia ? <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} el={staged ? undefined : 'image'} /> : null
+  const media = staged ? <div data-part="stage" data-el="image">{photo}<Pin p={p} metadata={metadata} />{str(p.seal) && <Seal id={str(p.id) || 'hero'} text={str(p.seal)} />}</div> : photo
   return (
     <Frame role="hero" p={p} variant={variant} media={!!src && showMedia}>
       {variant === 'full' && media}
-      <div data-part="copy">
-        {str(p.eyebrow) && <p data-part="eyebrow">{str(p.eyebrow)}</p>}
-        {str(p.title) && <h1 data-part="title"><InlineText text={str(p.title)} /></h1>}
-        {str(p.lead) && <p data-part="lead">{str(p.lead)}</p>}
+      <div data-part="copy" data-el-group>
+        {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+        {str(p.title) && <h1 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h1>}
+        {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
         <Actions p={p} metadata={metadata} />
       </div>
       {variant !== 'full' && media}
@@ -172,9 +172,9 @@ function StepsBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="steps" p={p} variant={variant}>
       <Heading p={p} />
-      <ol data-part="list">
+      <ol data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'grid' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
             <span data-part="index">{variant === 'timeline' ? i + 1 : String(i + 1).padStart(2, '0')}</span>
             {str(s.title) && <h3 data-part="name">{str(s.title)}</h3>}
             {str(s.body) && <p data-part="body">{str(s.body)}</p>}
@@ -194,10 +194,10 @@ function OfferingsBlock({ p, metadata }: Ctx) {
   const items = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.title))
   return (
     <Frame role="offerings" p={p} variant={variant}>
-      <Heading p={p}>{str(p.actionLabel) && <div data-part="actions"><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} /></div>}</Heading>
-      <ul data-part="list">
+      <Heading p={p}>{str(p.actionLabel) && <div data-part="actions" data-el-group><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} el="actionLabel" /></div>}</Heading>
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'cards' || variant === 'split' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' || variant === 'split' ? '' : undefined}>
             <Media src={img(s.image)} />
             <div data-part="text">
               <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
@@ -340,9 +340,9 @@ function GatheringsBlock({ p, metadata, now = new Date() }: Ctx & { now?: Date }
   const rows = (live.length ? live : arr(p.items).slice(0, count).map((r) => ({ month: str(r.month), day: str(r.day), title: str(r.title), time: str(r.time), place: str(r.place), href: str(r.href) }))).filter((r) => r.title)
   const src = variant === 'split' ? img(p.image) : null
   const list = (
-    <ul data-part="list">
+    <ul data-part="list" data-el="items">
       {rows.map((r, i) => (
-        <li key={i} data-part="item" data-card={variant === 'rows' ? undefined : ''}>
+        <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'rows' ? undefined : ''}>
           <span data-part="date"><b>{r.month}</b><span>{r.day}</span></span>
           <div data-part="text">
             <Name text={r.title} href={r.href} metadata={metadata} />
@@ -360,11 +360,11 @@ function GatheringsBlock({ p, metadata, now = new Date() }: Ctx & { now?: Date }
   )
   return (
     <Frame role="gatherings" p={p} variant={variant} media={!!src}>
-      <Heading p={p}>{str(p.actionLabel) && <div data-part="actions"><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} /></div>}</Heading>
-      <div data-part="side">
-        <Media src={src} alt={str(p.alt)} />
+      <Heading p={p}>{str(p.actionLabel) && <div data-part="actions" data-el-group><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} el="actionLabel" /></div>}</Heading>
+      <div data-part="side" data-el-group>
+        <Media src={src} alt={str(p.alt)} el="image" />
         {ribbon}
-        {rows.length ? list : str(p.empty) ? <p data-part="empty">{str(p.empty)}</p> : null}
+        {rows.length ? list : str(p.empty) ? <p data-part="empty" data-el="empty">{str(p.empty)}</p> : null}
       </div>
     </Frame>
   )
@@ -381,11 +381,11 @@ function MembershipBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="membership" p={p} variant={variant}>
       <Heading p={p} />
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {plans.map((s, i) => {
           const isLead = i === featured
           return (
-            <li key={i} data-part="item" data-card={variant === 'table' ? undefined : ''} data-featured={isLead ? '' : undefined}>
+            <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'table' ? undefined : ''} data-featured={isLead ? '' : undefined}>
               <div data-part="text">
                 {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
                 <h3 data-part="name">{str(s.name)}</h3>
@@ -417,9 +417,9 @@ function ProofBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="proof" p={p} variant={variant}>
       <Heading p={p} />
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((q, i) => (
-          <li key={i} data-part="item" data-card={variant === 'wall' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'wall' ? '' : undefined}>
             <figure data-part="quote">
               {stars(q.rating) > 0 && <span data-part="rating" role="img" aria-label={`${stars(q.rating)} out of 5`}>{'★'.repeat(stars(q.rating))}</span>}
               <blockquote>{str(q.quote)}</blockquote>
@@ -437,7 +437,7 @@ function ProofBlock({ p, metadata }: Ctx) {
         ))}
       </ul>
       {stats.length > 0 && (
-        <ul data-part="stats">
+        <ul data-part="stats" data-el="stats">
           {stats.map((s, i) => <li key={i} data-part="stat"><b>{str(s.value)}</b><span>{str(s.label)}</span></li>)}
         </ul>
       )}
@@ -455,9 +455,9 @@ function FaqBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="faq" p={p} variant={variant}>
       <Heading p={p}><Actions p={p} metadata={metadata} /></Heading>
-      <div data-part="list">
+      <div data-part="list" data-el="items">
         {rows.map((f, i) => (
-          <details key={i} data-part="item" open={p.open === true || undefined}>
+          <details key={i} data-part="item" data-el={`items.${i}`} open={p.open === true || undefined}>
             <summary><span data-part="question">{f.question}</span></summary>
             {f.answer && <p data-part="answer">{f.answer}</p>}
           </details>
@@ -473,10 +473,10 @@ function CtaBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('cta', p.variant, metadata)
   return (
     <Frame role="cta" p={p} variant={variant}>
-      <div data-part="copy">
-        {str(p.eyebrow) && <p data-part="eyebrow">{str(p.eyebrow)}</p>}
-        {str(p.title) && <h2 data-part="title"><InlineText text={str(p.title)} /></h2>}
-        {str(p.lead) && <p data-part="lead">{str(p.lead)}</p>}
+      <div data-part="copy" data-el-group>
+        {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+        {str(p.title) && <h2 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+        {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
       </div>
       <Actions p={p} metadata={metadata} />
     </Frame>
@@ -485,7 +485,7 @@ function CtaBlock({ p, metadata }: Ctx) {
 
 // ── The nine roles that complete the set (LIVE-1859) ──────────────────────────────────────────
 
-const ctaOf = (p: Props, metadata: Props | undefined) => str(p.actionLabel) ? <div data-part="actions"><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} /></div> : null
+const ctaOf = (p: Props, metadata: Props | undefined) => str(p.actionLabel) ? <div data-part="actions" data-el-group><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} el="actionLabel" /></div> : null
 
 // ── Statement ──────────────────────────────────────────────────────────────────────────────
 
@@ -494,13 +494,13 @@ function StatementBlock({ p, metadata }: Ctx) {
   const phrases = variant === 'ticker' ? arr(p.items).filter((s) => str(s.text)) : []
   return (
     <Frame role="statement" p={p} variant={variant}>
-      <div data-part="copy">
-        {str(p.eyebrow) && <p data-part="eyebrow">{str(p.eyebrow)}</p>}
-        {str(p.title) && <h2 data-part="title"><InlineText text={str(p.title)} /></h2>}
-        {str(p.lead) && <p data-part="lead">{str(p.lead)}</p>}
+      <div data-part="copy" data-el-group>
+        {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+        {str(p.title) && <h2 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+        {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
         <Actions p={p} metadata={metadata} />
       </div>
-      {phrases.length > 0 && <ul data-part="list">{phrases.map((s, i) => <li key={i} data-part="item">{str(s.text)}</li>)}</ul>}
+      {phrases.length > 0 && <ul data-part="list" data-el="items">{phrases.map((s, i) => <li key={i} data-part="item" data-el={`items.${i}`}>{str(s.text)}</li>)}</ul>}
     </Frame>
   )
 }
@@ -511,15 +511,15 @@ function LetterBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('letter', p.variant, metadata)
   return (
     <Frame role="letter" p={p} variant={variant}>
-      <div data-part="copy" data-card={variant === 'card' ? '' : undefined}>
-        <div data-part="text">
-          {str(p.eyebrow) && <p data-part="eyebrow">{str(p.eyebrow)}</p>}
-          {str(p.title) && <h2 data-part="title"><InlineText text={str(p.title)} /></h2>}
-          {str(p.lead) && <p data-part="lead">{str(p.lead)}</p>}
+      <div data-part="copy" data-el-group data-card={variant === 'card' ? '' : undefined}>
+        <div data-part="text" data-el-group>
+          {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+          {str(p.title) && <h2 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+          {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
         </div>
-        <div data-part="side">
+        <div data-part="side" data-el-group>
           {p.form === true ? <RoleLetterForm slug={slugOf(metadata)} label={str(p.field)} buttonLabel={str(p.primaryLabel)} /> : <Actions p={p} metadata={metadata} b="none" />}
-          {str(p.note) && <p data-part="note">{str(p.note)}</p>}
+          {str(p.note) && <p data-part="note" data-el="note">{str(p.note)}</p>}
         </div>
       </div>
     </Frame>
@@ -534,11 +534,11 @@ const slugOf = (metadata: Props | undefined) => (isLiveRender(metadata) ? (metad
 
 function ContactRows({ rows, metadata }: { rows: Props[]; metadata?: Props }) {
   return (
-    <ul data-part="list">
+    <ul data-part="list" data-el="items">
       {rows.map((r, i) => {
         const to = str(r.href) ? hrefOf(str(r.href), metadata) : null
         return (
-          <li key={i} data-part="item">
+          <li key={i} data-part="item" data-el={`items.${i}`}>
             <span data-part="meta">{str(r.label)}</span>
             <span data-part="value">{to ? <a href={to} {...rel(to)}>{str(r.value)}</a> : str(r.value)}</span>
           </li>
@@ -556,12 +556,12 @@ function ContactBlock({ p, metadata }: Ctx) {
   if (p.form === true) {
     return (
       <Frame role="contact" p={p} variant={variant}>
-        <div data-part="copy">
+        <div data-part="copy" data-el-group>
           <Heading p={p} />
           {rows.length > 0 && <ContactRows rows={rows} metadata={metadata} />}
-          {str(p.note) && <p data-part="note">{str(p.note)}</p>}
+          {str(p.note) && <p data-part="note" data-el="note">{str(p.note)}</p>}
         </div>
-        <div data-part="side" data-card=""><RoleContactForm slug={slugOf(metadata)} buttonLabel={str(p.primaryLabel)} topics={lines(p.topics)} /></div>
+        <div data-part="side" data-el="form" data-card=""><RoleContactForm slug={slugOf(metadata)} buttonLabel={str(p.primaryLabel)} topics={lines(p.topics)} /></div>
       </Frame>
     )
   }
@@ -569,9 +569,9 @@ function ContactBlock({ p, metadata }: Ctx) {
     <Frame role="contact" p={p} variant={variant}>
       <Heading p={p}><Actions p={p} metadata={metadata} /></Heading>
       {(rows.length > 0 || str(p.note)) && (
-        <div data-part="side" data-card={variant === 'card' ? '' : undefined}>
+        <div data-part="side" data-el-group data-card={variant === 'card' ? '' : undefined}>
           {rows.length > 0 && <ContactRows rows={rows} metadata={metadata} />}
-          {str(p.note) && <p data-part="note">{str(p.note)}</p>}
+          {str(p.note) && <p data-part="note" data-el="note">{str(p.note)}</p>}
         </div>
       )}
     </Frame>
@@ -588,9 +588,9 @@ function StatsBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="stats" p={p} variant={variant}>
       <Heading p={p} />
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'cards' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' ? '' : undefined}>
             <b data-part="value">{str(s.value)}</b>
             <span data-part="label">{str(s.label)}</span>
             {str(s.note) && <span data-part="meta">{str(s.note)}</span>}
@@ -624,9 +624,9 @@ function ShopBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="shop" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'list' ? undefined : ''}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'list' ? undefined : ''}>
             <Media src={img(s.image)} alt={str(s.alt)} focus={focusOf(s.focus)} />
             <div data-part="text">
               {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
@@ -651,9 +651,9 @@ function LibraryBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="library" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'list' ? undefined : ''}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'list' ? undefined : ''}>
             <Media src={img(s.image)} />
             <div data-part="text">
               {str(s.kind) && <span data-part="kind">{str(s.kind)}</span>}
@@ -678,9 +678,9 @@ function PeopleBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="people" p={p} variant={variant}>
       <Heading p={p} />
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'grid' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
             <Media src={img(s.photo)} alt={str(s.name)} />
             <div data-part="text">
               <Name text={str(s.name)} href={str(s.href)} metadata={metadata} />
@@ -702,9 +702,9 @@ function GalleryBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="gallery" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item">
+          <li key={i} data-part="item" data-el={`items.${i}`}>
             {img(s.image) && img(s.video) ? (
               <figure data-part="media" data-video="">
                 {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
@@ -730,9 +730,9 @@ function ChaptersBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="chapters" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'grid' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
             <Media src={img(s.image)} />
             <div data-part="text">
               <Name text={str(s.name)} href={str(s.href)} metadata={metadata} />
@@ -756,9 +756,9 @@ function FirstVisitBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="firstvisit" p={p} variant={variant}>
       <Heading p={p} />
-      <ol data-part="list">
+      <ol data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'grid' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
             <span data-part="index">{i + 1}</span>
             <div data-part="text">
               {str(s.title) && <h3 data-part="name">{str(s.title)}</h3>}
@@ -781,11 +781,11 @@ function BookingBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="booking" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => {
           const to = str(s.href) ? hrefOf(str(s.href), metadata) : null
           return (
-            <li key={i} data-part="item" data-card={variant === 'cards' ? '' : undefined}>
+            <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' ? '' : undefined}>
               <div data-part="when">
                 {str(s.day) && <b data-part="day">{str(s.day)}</b>}
                 {str(s.time) && <span data-part="time">{str(s.time)}</span>}
@@ -812,20 +812,20 @@ function LocationsBlock({ p, metadata }: Ctx) {
   const address = live?.address || str(p.address)
   return (
     <Frame role="locations" p={p} variant={variant} media={!!src && variant === 'split'}>
-      <div data-part="copy">
+      <div data-part="copy" data-el-group>
         <Heading p={p} />
-        {address && <address data-part="address">{address}</address>}
+        {address && <address data-part="address" data-el="address">{address}</address>}
         {rows.length > 0 && (
-          <ul data-part="list">
+          <ul data-part="list" data-el="items">
             {rows.map((r, i) => (
-              <li key={i} data-part="item"><span data-part="meta">{str(r.label)}</span><span data-part="value">{str(r.value)}</span></li>
+              <li key={i} data-part="item" data-el={`items.${i}`}><span data-part="meta">{str(r.label)}</span><span data-part="value">{str(r.value)}</span></li>
             ))}
           </ul>
         )}
-        {str(p.areas) && !(live && p.sample === true) && <p data-part="note">{str(p.areas)}</p>}
+        {str(p.areas) && !(live && p.sample === true) && <p data-part="note" data-el="areas">{str(p.areas)}</p>}
         <Actions p={p} metadata={metadata} />
       </div>
-      {variant === 'split' && <Media src={src} alt={str(p.alt)} />}
+      {variant === 'split' && <Media src={src} alt={str(p.alt)} el="image" />}
     </Frame>
   )
 }
@@ -836,9 +836,9 @@ function BusinessBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="business" p={p} variant={variant}>
       <Heading p={p} />
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {items.map((s, i) => (
-          <li key={i} data-part="item" data-card={variant === 'grid' ? '' : undefined}>
+          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
             <h3 data-part="name">{str(s.name)}</h3>
             {str(s.body) && <p data-part="body">{str(s.body)}</p>}
           </li>
@@ -854,13 +854,13 @@ function StoryBlock({ p, metadata }: Ctx) {
   const lines = arr(p.items).filter((s) => str(s.text))
   return (
     <Frame role="story" p={p} variant={variant} media={!!src && variant === 'split'}>
-      <div data-part="copy">
+      <div data-part="copy" data-el-group>
         <Heading p={p} />
-        {lines.length > 0 && <div data-part="lines">{lines.map((s, i) => <p key={i} data-part="body">{str(s.text)}</p>)}</div>}
-        {str(p.quote) && <blockquote data-part="quote">{str(p.quote)}</blockquote>}
+        {lines.length > 0 && <div data-part="lines" data-el="items">{lines.map((s, i) => <p key={i} data-part="body" data-el={`items.${i}`}>{str(s.text)}</p>)}</div>}
+        {str(p.quote) && <blockquote data-part="quote" data-el="quote">{str(p.quote)}</blockquote>}
         <Actions p={p} metadata={metadata} />
       </div>
-      {variant === 'split' && <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} />}
+      {variant === 'split' && <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} el="image" />}
     </Frame>
   )
 }
