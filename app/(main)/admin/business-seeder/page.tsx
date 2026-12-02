@@ -15,6 +15,7 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { getCallerProfile } from '@/lib/auth'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { listBusinessImports } from './actions'
 import { StartImportForm } from './start-import-form'
 import { IntakeList } from './intake-list'
@@ -46,12 +47,13 @@ export default async function BusinessSeederPage() {
 
   return (
     <AdminTemplate
-      title="Business Seeder"
-      eyebrow="Operations"
+      title="Seeders"
+      eyebrow="Platform"
       icon={Building2}
       description="Paste a business's website, social handles, and any content. Frequency researches it, checks every commercial fact against a source, and hands you a reviewed draft to approve. Every seeded Space stays unlisted until you flip it live."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/business-seeder" />
       <AdminSection title="Start an import" description="Give at least a website, some content, or a name to research.">
         <StartImportForm />
       </AdminSection>
