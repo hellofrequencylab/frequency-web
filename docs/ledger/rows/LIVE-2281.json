@@ -1,0 +1,6 @@
+{
+  "id": "LIVE-2281",
+  "append": {
+    "detail": "\n\n2026-12-02 read-only production re-check (Frequency Community, SELECT only, aggregate counts; no pilot started, no flag, SQL write or Google event). Both experiment migrations are recorded as applied: 20270346050000 and the runs fix 20270346084000 (LIVE-2307), so the pilot can now be re-run and paused safely. State unchanged: 0 experiments, 0 assignments, no pilot ever drafted. Traffic unchanged: 87 profiles; 23 members with any nav.page_view in 28 days; 0 page views on /channels/<id> (where the treated Upcoming heading renders) in 28 days and 0 viewers there in 7 days; 2 event.rsvp outcomes in 28 days. The catalog needs 100 mature exposures per arm in a 7-day enrollment window, so the 2026-11-16 decision holds: do not start the pilot before launch traffic. Re-test after the January 1 launch. Row stays open."
+  }
+}
