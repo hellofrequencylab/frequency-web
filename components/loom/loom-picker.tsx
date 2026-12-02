@@ -11,11 +11,12 @@
 // trap). Drop it in anywhere: it resolves the caller's scopes itself, so the host needs no config.
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import dynamic from 'next/dynamic'
 import { useLoomPickerActions } from './picker-actions-context'
 import { renditionUrl } from '@/lib/library/rendition-url'
 import { Dialog } from '@/components/ui/dialog'
 import {
-  Upload, Loader2, ImageIcon, Sparkles, Tag as TagIcon, Building2, User, Check, X, Search, Shapes, Lock,
+  Upload, Loader2, ImageIcon, Sparkles, Tag as TagIcon, Building2, User, Check, X, Search, Shapes, Lock, Radio,
 } from 'lucide-react'
 import { loomScopes, loomScope as loomScopeAction, loomImages, uploadLoomImage, type LoomScope, type LoomPickerConfig } from '@/lib/loom/picker-actions'
 // The Icons view fetches from GET /api/site-icons rather than calling a server action. A server
@@ -36,11 +37,15 @@ import { Button } from '@/components/ui/button'
 // Fallback config until the resolved one loads (matches the registry defaults). The real config comes
 // from the element_settings master (role-gated), resolved server-side by loomScopes().
 const FALLBACK_CONFIG: LoomPickerConfig = {
-  tabs: { images: true, icons: true, elements: true, tags: true, spaces: true, airwaves: false },
+  tabs: { images: true, icons: true, elements: true, tags: true, spaces: true, airwaves: true },
   defaultScope: 'mine',
 }
 
-type View = 'images' | 'icons' | 'elements' | 'tags'
+// Airwaves in every Loom (LIVE-2683): the Recordings tab, loaded only when it opens so an image picker
+// never pays for the upload client.
+const LoomRecordingsView = dynamic(() => import('./loom-recordings-view'), { ssr: false })
+
+type View = 'images' | 'icons' | 'elements' | 'tags' | 'recordings'
 
 // The library_assets `kind`s each browse view pulls. Purpose-scoping intersects a caller's `kinds`
 // with these, so a photo picker never surfaces icons/audio and a logo picker can offer both.
@@ -184,11 +189,17 @@ export function LoomPicker({
   const showIcons = config.tabs.icons && wants('icon')
   const showElements = config.tabs.elements && (wants('image') || wants('element'))
   const showTags = config.tabs.tags && (showImages || showIcons)
+  // Recordings show in every Loom (owner 2026-12-02: "Airwaves in everyone's loom"), so a recording can
+  // be uploaded and its link copied from wherever the Loom opens. Picking one is offered only to a
+  // surface that takes audio or video; an image field never receives a recording.
+  const recordingsPickable = !!kinds && (kinds.includes('audio') || kinds.includes('video'))
+  const showRecordings = config.tabs.airwaves
   const availableViews: View[] = [
     ...(showImages ? ['images' as const] : []),
     ...(showIcons ? ['icons' as const] : []),
     ...(showElements ? ['elements' as const] : []),
     ...(showTags ? ['tags' as const] : []),
+    ...(showRecordings ? ['recordings' as const] : []),
   ]
   // The view actually shown: the user's selection when it is still offered, else the first available
   // one. Derived (not stored), so a narrowed purpose never needs a setState-in-effect to correct it.
@@ -212,7 +223,7 @@ export function LoomPicker({
 
   // Reload when scope / active view / tag change (query has its own debounce below).
   useEffect(() => {
-    if (!open) return
+    if (!open || activeView === 'recordings') return
     refresh({ scope, view: activeView, tag, q: query })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, scope, activeView, tag])
@@ -363,6 +374,11 @@ export function LoomPicker({
                   <TagIcon className="h-4 w-4 shrink-0" /> Tags
                 </button>
               )}
+              {showRecordings && (
+                <button type="button" onClick={() => { setView('recordings'); setTag(null) }} className={`${rail} ${activeView === 'recordings' ? railOn : railOff}`}>
+                  <Radio className="h-4 w-4 shrink-0" /> Recordings
+                </button>
+              )}
             </div>
 
             {/* Scope switcher — only in the multi-scope picker. When locked to a single scopeKey, the
@@ -390,8 +406,16 @@ export function LoomPicker({
             )}
           </aside>
 
-          {/* Main: upload box + grid (or tag list). min-h-0 so the grid body's own overflow-y-auto scrolls
-              inside the full-height mobile sheet instead of overflowing the clipped card. */}
+          {activeView === 'recordings' ? (
+            <LoomRecordingsView
+              key={scope}
+              scope={scope}
+              pickable={recordingsPickable}
+              onPick={(rec) => pick(rec.url, rec.assetId, null)}
+            />
+          ) : (
+          /* Main: upload box + grid (or tag list). min-h-0 so the grid body's own overflow-y-auto scrolls
+              inside the full-height mobile sheet instead of overflowing the clipped card. */
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {/* Upload box (click-multi + drag & drop) */}
             <div className="border-b border-border p-3">
@@ -542,6 +566,7 @@ export function LoomPicker({
               )}
             </div>
           </div>
+          )}
         </div>
 
         {/* Multi-select confirm bar */}
