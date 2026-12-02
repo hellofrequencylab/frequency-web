@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+
+// LIVE-2752: a Deal project's drawer drafts an email to the person on the deal. Vera fills the words; a
+// person presses Send. Nothing is sent before that press.
+
+const mocks = vi.hoisted(() => ({
+  load: vi.fn(async () => ({ data: { email: 'evelyn@revereimagery.com', name: 'Evelyn' } })),
+  draft: vi.fn(async () => ({ data: { subject: 'Coffee this week?', body: 'Hi Evelyn,\n\nYour brand shoots...' } })),
+  send: vi.fn(async () => ({ data: { ref: 'r1' } })),
+}))
+vi.mock('./deal-email-actions', () => ({ loadDealEmail: mocks.load, draftDealEmailWithVera: mocks.draft, sendDealEmail: mocks.send }))
+
+import { DealEmailComposer } from './deal-email-composer'
+
+let host: HTMLDivElement
+let root: Root
+beforeEach(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  Object.values(mocks).forEach((m) => m.mockClear())
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label)!
+const field = (suffix: string) => host.querySelector(`#deal-email-p1-${suffix}`) as HTMLInputElement | HTMLTextAreaElement
+
+describe('Draft email on a Deal project', () => {
+  it('opens addressed to the deal contact, lets Vera write, and sends only on Send', async () => {
+    await act(async () => root.render(<DealEmailComposer slug="frequency" planId="p1" />))
+    await act(async () => button('Draft email').click())
+    expect(mocks.load).toHaveBeenCalledWith('frequency', 'p1')
+    expect(field('to').value).toBe('evelyn@revereimagery.com')
+    expect(host.textContent).toContain('Email Evelyn')
+
+    await act(async () => button('Write with Vera').click())
+    expect(field('subject').value).toBe('Coffee this week?')
+    expect(field('body').value).toContain('Hi Evelyn')
+    expect(mocks.send).not.toHaveBeenCalled()
+
+    await act(async () => button('Send').click())
+    expect(mocks.send).toHaveBeenCalledWith('frequency', 'p1', { email: 'evelyn@revereimagery.com', subject: 'Coffee this week?', body: 'Hi Evelyn,\n\nYour brand shoots...' })
+    expect(host.textContent).toContain('Sent to evelyn@revereimagery.com')
+  })
+})

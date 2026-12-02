@@ -11,6 +11,7 @@ import type { ProjectDeal } from '@/lib/crm/project-deals'
 import { loadProjectDeal, makeProjectADeal } from './project-deal-actions'
 import { updateSpaceDeal } from '../../crm/deal-actions'
 import { moveSpaceDeal } from '../../crm/stage-actions'
+import { DealEmailComposer } from './deal-email-composer'
 
 // THE DEAL ON A PROJECT (owner 2026-12-01: "Deals are just a thing you can do with Projects"; ADR-2001).
 // Inside the one project drawer: a project that carries a deal shows its stage, value and expected close,
@@ -69,7 +70,11 @@ export function ProjectDealSection({ slug, planId, readOnly, onSaved }: { slug: 
         {deal ? <span className="text-meta text-muted">{formatMoney(deal.value, deal.currency)}</span> : null}
       </div>
       {deal ? (
-        <DealFields key={deal.id} slug={slug} deal={deal} stages={stages} canEdit={canEdit} onSaved={() => { setNotice('Deal saved.'); void load(); onSaved?.() }} onError={setError} />
+        <>
+          <DealFields key={`${deal.id}-${deal.stageId ?? ''}`} slug={slug} deal={deal} stages={stages} canEdit={canEdit} onSaved={() => { setNotice('Deal saved.'); void load(); onSaved?.() }} onError={setError} />
+          {/* Email the person on the deal, with a Vera draft to start from (owner ask 2026-12-02). */}
+          {canEdit ? <DealEmailComposer slug={slug} planId={planId} onSent={() => { void load(); onSaved?.() }} /> : null}
+        </>
       ) : canEdit ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-body-sm text-muted">Track a value, a stage and a close date for this project.</p>
