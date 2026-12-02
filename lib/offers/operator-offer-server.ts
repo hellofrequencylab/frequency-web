@@ -36,8 +36,12 @@ async function ownsFreeSpace(profileId: string): Promise<boolean> {
  *
  *  WELCOME OFFER ELIGIBILITY (owner cards 2026-12-01): only an owner whose first Space was made at or after
  *  the Founding close. An owner from the beta had the Founding offers as theirs; a second, later discount
- *  for them would make the January 31 deadline untrue. */
+ *  for them would make the January 31 deadline untrue.
+ *
+ *  And only an owner who still has a free Space (LIVE-2671): an owner who subscribed in the first day
+ *  has nothing left to decide, and a 10% countdown on what they already bought reads as a mistake. */
 async function offerIsDue(profileId: string): Promise<boolean> {
+  if (!(await ownsFreeSpace(profileId))) return false
   try {
     const db = createAdminClient()
     const { data: spaces } = await db
@@ -137,7 +141,8 @@ export async function offerBarState(
     return (await (dueP ?? ownsFreeSpace(profileId))) ? { endsAtMs: FOUNDING_CLOSE_MS, pending: false, shared: true } : null
   }
   const offer = readOperatorOffer(meta, Date.now())
-  if (offer.status === 'live') return { endsAtMs: offer.endsAtMs, pending: false }
+  // A running clock stops showing once the owner pays (LIVE-2671): the strip is for a decision still open.
+  if (offer.status === 'live') return (await ownsFreeSpace(profileId)) ? { endsAtMs: offer.endsAtMs, pending: false } : null
   if (offer.status === 'expired' || !operatesSpaces) return null
   return (await (dueP ?? offerIsDue(profileId))) ? { endsAtMs: null, pending: true } : null
 }
