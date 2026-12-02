@@ -40,9 +40,15 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
 /** A new code, e.g. GIFT-7KQ2-M9XA-P3RT (60 bits). Draws from Web Crypto. */
 export function newGiftCode(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
-  const bytes = random(12)
+  // Rejection sampling: only bytes below the largest multiple of the alphabet size are used, so every
+  // character is equally likely (a plain modulo would favour the first few letters).
+  const limit = 256 - (256 % ALPHABET.length)
   let out = ''
-  for (let i = 0; i < 12; i++) out += ALPHABET[bytes[i] % ALPHABET.length]
+  while (out.length < 12) {
+    for (const b of random(12)) {
+      if (b < limit && out.length < 12) out += ALPHABET[b % ALPHABET.length]
+    }
+  }
   return `GIFT-${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8, 12)}`
 }
 

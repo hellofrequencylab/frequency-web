@@ -76,3 +76,12 @@ describe('gift card codes (SCAN-1463)', () => {
     expect(redeemGiftCard(card, 1.5, null, NOW).ok).toBe(false)
   })
 })
+
+describe('gift card code randomness (SCAN-1463)', () => {
+  it('skips the bytes a modulo would bias, so every character is equally likely', () => {
+    const draws = [new Uint8Array(12).fill(255), new Uint8Array(12).fill(31)]
+    let i = 0
+    expect(newGiftCode(() => draws[i++])).toBe('GIFT-AAAA-AAAA-AAAA')
+    expect(i).toBe(2)
+  })
+})
