@@ -27,8 +27,7 @@ if (!/crew:[\s\S]*?CRM, email, automations, website, team roles and Programs/.te
 // 2. "Beta pricing" is retired on every surface a reader sees.
 for (const f of [
   'components/frequency/site/pages/pricing/plan-motion.tsx',
-  'components/frequency/site/pages/pricing/calculator-model.ts',
-  'components/frequency/site/pages/pricing/pricing-calculator.tsx',
+  'components/frequency/site/pages/pricing/plan-ladder.tsx',
   'components/frequency/site/pages/pricing/frequency-pricing.tsx',
   'components/pricing/member-pricing-box.tsx',
   'lib/pricing/member-pricing.ts',
@@ -61,12 +60,14 @@ if (!/searchParams/.test(billingPage) || !/initialPeriod=\{initialPeriod\}/.test
 if (!/initialPlan=\{initialPlan\}/.test(code('app/(main)/spaces/[slug]/settings/billing/billing-body.tsx'))) bad.push('the billing body does not pass the plan to the box')
 if (!/settings\/billing\?plan=\$\{plan\}&period=year/.test(code('lib/pricing/founding-links.ts'))) bad.push('a Founding Year link for an owner does not open on that plan, yearly')
 
-// 5. /pricing: the calculator, the plan picture and the FAQ name the three plans.
-const calcModel = code('components/frequency/site/pages/pricing/calculator-model.ts')
-if (/'free', 'business'/.test(calcModel) || /tier: 'Free Space'/.test(calcModel)) bad.push('the calculator still walks a Free Space step')
-if (!/plan: 'business',\s*npPlan: 'nonprofit',\s*recommended: true/.test(calcModel)) bad.push('the calculator does not recommend Business')
-const calc = code('components/frequency/site/pages/pricing/pricing-calculator.tsx')
-if (/2 months free/.test(calc) || /\/ 07/.test(calc)) bad.push('the calculator types "2 months free" or a fixed step count')
+// 5. /pricing: the plan ladder (which replaced the walk-through, owner 2026-12-02), the plan picture and the
+// FAQ name the three plans. The ladder has no Free Space step, opens on the featured plan (Business), and
+// types no yearly discount of its own.
+const ladder = code('components/frequency/site/pages/pricing/plan-ladder.tsx')
+const pricingBody = code('components/frequency/site/pages/pricing/frequency-pricing.tsx')
+if (!/LADDER_PLANS = \['member', \.\.\.FRONT_PLANS\]/.test(pricingBody) || /Free Space/.test(ladder)) bad.push('the ladder still walks a Free Space step')
+if (!/front\.find\(\(o\) => o\.featured\)/.test(pricingBody)) bad.push('the ladder does not open on the recommended plan')
+if (/2 months free/.test(ladder)) bad.push('the ladder types "2 months free"')
 const motion = code('components/frequency/site/pages/pricing/plan-motion.tsx')
 if (/by\.get\('free'\)/.test(motion) || /Host free/.test(motion)) bad.push('the plan picture still opens on a free Space column')
 const faq = code('app/(marketing)/pricing/pricing-faq.ts')

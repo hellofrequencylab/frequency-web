@@ -8,8 +8,9 @@ import ts from 'typescript'
 // Standalone actual React tests and the deployment browser matrix remain required.
 const require = createRequire(import.meta.url)
 const postcss = createRequire(require.resolve('@tailwindcss/postcss'))('postcss')
+// The pricing walk-through and its measure callback were retired with the plan ladder (owner 2026-12-02,
+// LIVE-2950): the ladder sizes by CSS alone, so there is no pricing callback left to bound.
 export const paths = {
-  pricing: 'components/frequency/site/pages/pricing/pricing-calculator.tsx',
   heading: 'components/page-editor/blocks/kit.tsx',
   niche: 'components/frequency/site/pages/funnel/niche/niche-door.tsx',
   blocksCss: 'app/themes/frequency/site-blocks.css',
@@ -33,26 +34,6 @@ function rules(source) { const found = []; postcss.parse(source).walkRules(rule 
 const declares = (rule, prop, value) => rule.nodes.some(n => n.type === 'decl' && n.prop === prop && n.value === value)
 
 export function verifyGeometrySources(source) {
-  const file = parse(paths.pricing, source.pricing)
-  const declarations = nodes(file, node => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'measure' && node.initializer && ts.isArrowFunction(node.initializer))
-  assert.equal(declarations.length, 1, 'one actual pricing measure callback')
-  const compiled = ts.transpileModule(`const measure = ${declarations[0].initializer.getText(file)};`, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-  }).outputText
-  function measurement(width, height, mobile) {
-    let size
-    const callback = new Function('visRef', 'getComputedStyle', 'setVisS', 'naturalFlow', `${compiled}; return measure`)(
-      { current: { clientWidth: width, clientHeight: height } },
-      () => ({ paddingLeft: '4px', paddingRight: '4px', paddingTop: '4px', paddingBottom: '40px' }),
-      value => { size = value }, () => mobile,
-    )
-    callback()
-    return size
-  }
-  for (const [width, height, mobile, expected] of [[358,394,true,350],[358,180,true,350],[1,1,true,120],[358,180,true,350],[358,180,false,136],[454,600,false,446],[700,300,false,256]]) {
-    assert.equal(measurement(width,height,mobile),expected,`pricing ${width}x${height} mobile=${mobile}`)
-  }
-
   // Bind the CSS selectors to actual JSX source owners, without claiming SSR proof.
   const heading = parse(paths.heading, source.heading)
   const bands = nodes(heading, node => ts.isJsxElement(node) && node.openingElement.tagName.getText(heading) === 'Band')
@@ -92,5 +73,5 @@ export function verifyBrowserTransport(source) {
 if (invokedDirectly(import.meta.url)) {
   verifyGeometrySources(Object.fromEntries(Object.entries(paths).map(([key,path]) => [key,readFileSync(path,'utf8')])))
   verifyBrowserTransport(readFileSync('next.config.ts', 'utf8'))
-  console.log('ok: actual pricing callback has one mobile fixed point; canonical containment CSS binds actual renderer source; browser reporting permits only its configured ingest origin. Browser/SSR proof remains separate.')
+  console.log('ok: canonical containment CSS binds actual renderer source; browser reporting permits only its configured ingest origin. Browser/SSR proof remains separate.')
 }
