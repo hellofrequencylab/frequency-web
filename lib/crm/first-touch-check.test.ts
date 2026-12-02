@@ -125,3 +125,11 @@ describe('what Vera may draw on', () => {
     expect(leadPageUrl(LISTED_NOTES)).toBeNull()
   })
 })
+
+describe('a follow-up', () => {
+  it('may offer the short look a first note never asks for', () => {
+    const body = "Hi Robert, just floating this back up in case it got buried.\n\nIf you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: https://frequencylocal.com/call\n\nDaniel Tyack\nFounder, Frequency"
+    expect(checkDealEmail({ subject: 'your vinyl nights', body }, { firstTouch: false, allowedLinks: ['https://frequencylocal.com/call'], knownText: '', detailSource: null })).toEqual([])
+    expect(checkDealEmail({ subject: 'your vinyl nights', body }, { firstTouch: true, allowedLinks: ['https://frequencylocal.com/call'], knownText: '', detailSource: null }).join()).toMatch(/a call or a demo/)
+  })
+})

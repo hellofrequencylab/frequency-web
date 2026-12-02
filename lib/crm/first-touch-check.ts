@@ -24,7 +24,6 @@ const BANNED: readonly [RegExp, string][] = [
   [/game[- ]?changer|revolution|unlock|supercharge|seamless|leverage/i, 'marketing words'],
   [/\b(?:love|admire) what you(?:'re| are)? doing\b/i, 'a generic compliment ("love what you\'re up to" only right after the detail)'],
   // The spec's never-list (lib/crm/outreach-voice.ts section 5): a first note is not a pitch for a call or a feature.
-  [/walk-?through|\bdemo\b|\b10[- ]minutes?\b|quick call|book a time|pick a time|onboard/i, 'asking for a call or a demo'],
   [/creator beta/i, '"Creator Beta" (it is "the beta")'],
   [/\bbookings?\b|\brsvps?\b|in one place|dashboard|\bmemberships?\b/i, 'feature talk'],
   [/reach(?:ing)? out|touch base|circle back|synergy|partnership|opportunity|excited to announce|thrilled/i, 'sales phrases'],
@@ -33,6 +32,9 @@ const BANNED: readonly [RegExp, string][] = [
   // come check out the beta": no prices, no trials, no free-until dates.
   [/\$\s?\d|(?<!feel )\bfree\b|\bprices?\b|pricing|\bcosts?\b|\btrial\b|discount|\bpa(?:y|id|ying)\b|\bfees?\b|\bno card\b|\b(?:through|until|till) (?:jan|january|feb|february|the end of)/i, 'money talk'],
 ]
+
+/** A first note never asks for a call or a demo; a follow-up may offer a short look. */
+const CALL_ASK = /walk-?through|\bdemo\b|\b10[- ]minutes?\b|quick call|book a time|pick a time|onboard/i
 
 const URL_RE = /\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+|\b[a-z0-9-]+\.(?:com|org|net|co|io|app|ly)\/[^\s<>()]*/gi
 
@@ -91,6 +93,7 @@ export function checkDealEmail(draft: { subject: string; body: string }, ctx: Fi
   if (ctx.venue && /creator/i.test(all)) out.push('It calls a place a creator.')
   else if (ctx.firstTouch && /\bcreators?\b/i.test(all)) out.push('It calls them a creator.')
   if (ctx.firstTouch) {
+    if (CALL_ASK.test(all)) out.push('It reads like a pitch: asking for a call or a demo.')
     const asks = (withoutSignOff(draft.body).replace(URL_RE, '').match(/\?/g) ?? []).length
     if (asks !== 1) out.push(asks === 0 ? 'It never asks a question.' : 'It asks more than one question.')
     const detail = norm(ctx.detailSource ?? '')
