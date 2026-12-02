@@ -115,8 +115,8 @@ const VITALS = `(() => {
     const start = res ? Math.max(ttfb, res.requestStart || res.startTime) : ttfb
     const end = res ? Math.max(start, res.responseEnd) : ttfb
     s.lcpDetail = {
-      el: el ? (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 4).join('.') : '')).slice(0, 120) : '?',
-      url: (e.url || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 160),
+      el: el ? (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ').filter(Boolean).slice(0, 4).join('.') : '')).slice(0, 120) : '?',
+      url: (e.url || '').replace(location.origin, '').slice(0, 160),
       loadDelayMs: Math.round(start - ttfb),
       loadMs: Math.round(end - start),
       renderDelayMs: Math.round(Math.max(0, e.startTime - end)),
