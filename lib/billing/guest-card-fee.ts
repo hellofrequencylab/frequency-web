@@ -10,8 +10,9 @@
 // TWO RULES THE THREE CHECKOUTS SHARE:
 // 1. The stored sale amount is what the buyer paid (price + the line). Every later reader already
 //    works the card fee from the amount and the sale's time, so no money table needs a new column.
-// 2. A session carrying the line opens on Stripe's hosted page, never the on-page card form: the
-//    hosted page lists the line before payment, and the on-page form shows no line items at all.
+// 2. The line must be seen before paying. Membership and donation sessions carrying it open on
+//    Stripe's hosted page, which lists it. The shop stays on the on-page form, which lists every
+//    line and the session total above Pay when there is more than one (SCAN-1461).
 //
 // Tickets are not here. A ticket does it with an all-in price (LIVE-2450), nothing added at checkout.
 

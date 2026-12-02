@@ -8,7 +8,7 @@ import { buildScopeContextResolver } from '@/lib/feed/post-origin'
 // field it needs. Kept local rather than exported from profile-feed to avoid a
 // circular-feeling dependency between the two feed views.
 const POST_SELECT = `
-  id, body, post_type, is_pinned, created_at, media_urls, is_demo,
+  id, body, post_type, is_pinned, created_at, media_urls,
   reaction_count, comment_count, engagement_score, scope_id, visibility,
   author:profiles!author_id ( id, display_name, handle, avatar_url, community_role ),
   reactions:post_reactions ( id, reaction_type, profile_id )

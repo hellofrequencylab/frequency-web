@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { AdminFrameSection } from '@/components/frequency/admin/admin-page-frame'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { Avatar } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -41,11 +40,6 @@ const DECISION_ICON: Record<NeedsYouDecision['decision'], FqIconName> = {
   'project-overdue': 'clock',
   blocked: 'flag',
   'at-risk': 'flag',
-}
-
-const SECTION_TONE: Partial<Record<NeedsYouModel['sections'][number]['key'], 'warning' | 'primary'>> = {
-  now: 'primary',
-  decide: 'primary',
 }
 
 /** The primary "Add to-do" button with its small composer beneath it. Lives in the page head. */
@@ -518,14 +512,6 @@ export function TodayBoard({
       )}
     </ul>
   )
-  const headOf = (section: NeedsYouModel['sections'][number]) => (
-    <span className="inline-flex items-center gap-2">
-      {section.title}
-      <Badge size="sm" tone={SECTION_TONE[section.key] ?? 'neutral'}>
-        {section.rows.length}
-      </Badge>
-    </span>
-  )
 
   const list = (
     <div className="flex min-w-0 flex-col gap-6" data-today-board>
@@ -549,12 +535,14 @@ export function TodayBoard({
           <details key={section.key} className="group flex flex-col" data-today-later>
             <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-text [&::-webkit-details-marker]:hidden">
               <FqIcon name="chevron" size={16} className="shrink-0 text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-              <h2 className="h3">{headOf(section)}</h2>
+              <h2 className="h3">{section.title}</h2>
+              {/* Folded, so its count says what is inside. The open sections show their rows; the line under the page title counts them. */}
+              <span className="text-body-sm tabular-nums text-muted">{section.rows.length}</span>
             </summary>
             <div className="mt-3">{rowsOf(section)}</div>
           </details>
         ) : (
-          <AdminFrameSection key={section.key} title={headOf(section)}>
+          <AdminFrameSection key={section.key} title={section.title}>
             {rowsOf(section)}
           </AdminFrameSection>
         ),

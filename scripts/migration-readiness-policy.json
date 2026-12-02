@@ -8202,20 +8202,6 @@
           "headMode": "100644"
         },
         {
-          "file": "app/(main)/spaces/[slug]/settings/plans/plans-timeline.render.test.tsx",
-          "status": "modified",
-          "sha256": "27ca3dbb784cf96f420218429f948857380ba3b16885596c3335d3b466392acf",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "app/(main)/spaces/[slug]/settings/plans/plans-timeline.tsx",
-          "status": "modified",
-          "sha256": "8dbe55a3cc26672f90c3f77c3852ce075d85cd2e7de779fa29dcc40199415f3f",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
           "file": "components/calendar-suite/suite-project-bars.render.test.tsx",
           "status": "modified",
           "sha256": "8fe0151966cff4de9e4b4d4a137f79ea9961a16270ae05c71c9d9c1424a7b5d0",
@@ -8232,7 +8218,7 @@
         {
           "file": "lib/calendar/project-bars.test.ts",
           "status": "modified",
-          "sha256": "2cb0dbc20acbbbff2284cad6f68b5ec21de82f38341854f346f49a58f875a1f9",
+          "sha256": "0714d63bda8cd3a870d1ccbbfd4495d86a4e271b3569beaaaec7407e2fd236a5",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8253,14 +8239,7 @@
         {
           "file": "lib/work/needs-you-core.test.ts",
           "status": "modified",
-          "sha256": "75901eb75d07030694f58c064ea2a634cc4919ebc1f7839c4b9d3ad0dfd82bb6",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/work/needs-you-core.ts",
-          "status": "modified",
-          "sha256": "aacffd1bb6d8f752e96d3d8c0de216fb5ffce83d114cd77c92303bd724f281cd",
+          "sha256": "9bd3b19dbbe6b505cb1b0bfce428156ec62afad605b5dffaf1b5d1e32cfed713",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8274,7 +8253,7 @@
         {
           "file": "scripts/probes/project-types-2026-12-01.mjs",
           "status": "modified",
-          "sha256": "792a2368bc013b80bdf403ab1c9ba1bde29bad08e75bdec907531b75b947d527",
+          "sha256": "8d5ae6836cb2fc37b858f38028fe3b6592712d43b57bfd1cfd273fe8a0963b58",
           "baseMode": "100644",
           "headMode": "100644"
         },

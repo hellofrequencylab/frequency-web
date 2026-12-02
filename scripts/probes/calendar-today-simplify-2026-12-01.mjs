@@ -44,6 +44,32 @@ const PROBES = {
     if (!/'Tomorrow'/.test(core) || !/'Next week'/.test(core)) f.push('the Move menu does not offer Tomorrow and Next week')
     return f
   },
+  // The team strip waits for a team (two people holding to-dos), the section headings carry no count
+  // badges, and Today says "project", not "Plan".
+  'SCAN-1452': () => {
+    const f = []
+    const strip = code('components/work/workload-strip.tsx')
+    if (!/model\.holders < 2\) return null/.test(strip)) f.push('the team strip shows for one person')
+    if (!/row\.open > 0/.test(strip)) f.push('the team strip gives a card to people with nothing open')
+    const board = code('components/work/today-board.tsx')
+    if (/<Badge\b/.test(board)) f.push('Today still badges its section headings')
+    if (/A shared Plan/.test(code('lib/work/needs-you-core.ts'))) f.push('Today still says "A shared Plan"')
+    return f
+  },
+  // One count of what is waiting: the line above the calendar is Today's own summary, and the calendar
+  // has no counting rule of its own left.
+  'SCAN-1453': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (/needsYouSummary|from '@\/lib\/calendar\/planner\/needs-you'/.test(suite)) f.push('the calendar still counts what is waiting by its own rule')
+    if (/export function needsYouSummary/.test(code('lib/calendar/planner/needs-you.ts'))) f.push('the calendar keeps a second summary of what is waiting')
+    const line = code('components/calendar-suite/calendar-today-line.tsx')
+    if (!/loadNeedsYou\(\{ viewerId, scope: \{ space \}, who: 'mine' \}\)/.test(line)) f.push('the line above the calendar does not read Today')
+    for (const page of ['app/(main)/spaces/[slug]/settings/calendar/page.tsx', 'app/(main)/spaces/[slug]/(profile)/calendar/page.tsx']) {
+      if (!/<CalendarTodayLine\b/.test(code(page))) f.push(`${page} does not show Today's count above the calendar`)
+    }
+    return f
+  },
 }
 
 const id = process.argv[2]

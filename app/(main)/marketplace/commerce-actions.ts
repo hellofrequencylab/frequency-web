@@ -161,7 +161,7 @@ export async function startCheckoutAction(
    *  to. Without it the fallback re-asks for elements, gets another client secret, finds no `url`
    *  and dead-ends the buyer -- the live 2026-09-15 ticket failure. */
   opts?: { forceHosted?: boolean },
-): Promise<{ url?: string; clientSecret?: string; sessionId?: string; error?: string; signInRequired?: true }> {
+): Promise<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean; error?: string; signInRequired?: true }> {
   const buyerProfileId = await getMyProfileId()
   // 🔴 A SIGNED-OUT BUYER GETS A ROUTE, NOT A DEAD STRING. This used to answer `'Sign in to buy.'`
   // and nothing else: the control printed that sentence under itself and the visitor was left to
@@ -193,7 +193,7 @@ export async function startCheckoutAction(
   // `sessionId` rides ALONGSIDE the secret, never instead of it: it is what lets the control settle
   // the purchase from its own success handler instead of waiting on the webhook. See
   // `settleCommerceOrderAction` below.
-  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId }
+  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping }
   return { url: r.url }
 }
 
@@ -230,7 +230,7 @@ export async function startGuestCheckoutAction(input: {
    *  Without it the fallback re-asks for elements and dead-ends the buyer — the live 2026-09-15
    *  ticket failure, which cost two Stripe sessions and two pending rows per buyer. */
   forceHosted?: boolean
-}): Promise<{ url?: string; clientSecret?: string; sessionId?: string; error?: string }> {
+}): Promise<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean; error?: string }> {
   // Silent success for the honeypot, CLAIMING NOTHING. No url, no secret, no error: telling a bot
   // it was caught only teaches it to stop filling the field, and a success that claimed something
   // would tell a human whose browser autofilled a hidden field that they had bought a thing they
@@ -271,7 +271,7 @@ export async function startGuestCheckoutAction(input: {
     ui: input.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
   })
   if (r.error) return { error: r.error }
-  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId }
+  if (r.clientSecret) return { clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping }
   return { url: r.url }
 }
 

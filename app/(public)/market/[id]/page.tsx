@@ -34,6 +34,7 @@ import { listActiveVariants } from '@/lib/commerce/variants'
 import { effectiveVariantPriceCents, effectiveVariantStock, isBookableServiceKind, describePrice } from '@/lib/commerce/types'
 import type { ServiceConfig, Price } from '@/lib/commerce/types'
 import { PriceInput } from '@/components/commerce/price-input'
+import { DELIVERY_PROMISE, readDelivery } from '@/lib/commerce/delivery'
 
 // ListingDetailTemplate draws the kit's listing page; this page's own purchase panel and its plain-text
 // states follow it into the kit (`.panel`, `.btn pa`, `.t2`). The islands inside (Buy, variants, booking,
@@ -236,10 +237,13 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
   // bookings, sold-out and connect-only states keep the purchase panel below.
   const buyInHero = !isService && !soldOut && !connectOnly && !hasVariants && !journeyPlan
 
+  // What the buyer gets and when (SCAN-1460): a download, a gift card code, a link, or a shipped good.
+  const delivery = journeyPlan ? null : readDelivery(product.productKind, product.metadata)
   const trust =
-    sellerVerified || (isService && (svc.durationMin || svc.cancellationWindowHours)) ? (
+    sellerVerified || delivery || (isService && (svc.durationMin || svc.cancellationWindowHours)) ? (
       <div className={'row wrap t2'}>
         {sellerVerified && <VerifiedBadge verified withLabel />}
+        {delivery && <span>{DELIVERY_PROMISE[delivery.mode]}</span>}
         {isService && (svc.durationMin || svc.cancellationWindowHours) && (
           <span>
             {svc.durationMin ? `${svc.durationMin} minutes` : null}

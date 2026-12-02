@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2640",
+  "title": "The demo viewer cookie, the demo_mode reader, the Demo badge and the practices, listings and feed demo reads are removed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/platform-flags.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. Fifth of the demo removal rows (LIVE-2636 to LIVE-2639 before it); the last code row.\n\nBEFORE. lib/demo-preference.ts read the fq_hide_demo cookie (skipped on anonymous renders, LIVE-500); lib/platform-flags.ts cached demo_mode across requests (one of six cached sources, LIVE-181) and exposed demoContentExists; components/ui/demo-badge.tsx drew the Demo pill. The feed awaited the cookie before its first wave (LIVE-179) and shaped the nearest-event banner by it; the members feed, Circle feed, profile feeds and post card carried is_demo; the practices library, stats, Pillar pages, backlinks and search took hideDemo; listings, the classified tiles and the marketplace filtered is_demo; journey-plans kept a demo-only bulk delete.\n\nFIX. The cookie module, the badge and the demo_mode reader are deleted; every caller and reader drops the option, the column and the badge. The platform_flags cross-request source goes with the reader (five cached sources now; the platformFlags tag stays for the writer). Pins updated with the change (owner rule 2026-12-01): LIVE-179 counts 3 awaits, LIVE-181 counts four cached sources, LIVE-500 drops the cookie arm; the feed waves, cross-request cache, anonymous render, badge, a11y, search provider, practices discovery and Pillar pagination tests drop their demo cases; the platform_flags reader floor is 9.\n\nNEXT. LIVE-2641: the SQL that deletes the four demo store products and the demo_mode row, rewrites the 13 functions, the view and the index that read is_demo, and drops the column from ten tables; then the commerce, sitemap and recurrence reads of the column and the generated types.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2640-demo-cookie-flag-badge-gone.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

@@ -36,10 +36,8 @@
 //
 // WHERE THE SEAM DOES NOT REACH, because a boundary you have not named is one you will trip over.
 // `getCachedUser` catches everything that RESOLVES A VIEWER. It does not catch code that reads a
-// cookie DIRECTLY without asking who the viewer is — that code has to answer for itself. There is
-// one such reader on the public Space render today, `viewerHidesDemo` (lib/demo-preference.ts), and
-// it checks this flag for that reason. A per-viewer cookie added anywhere on a public render is the
-// one shape to look for; it will not be caught here.
+// cookie DIRECTLY without asking who the viewer is — that code has to answer for itself. A per-viewer
+// cookie added anywhere on a public render is the one shape to look for; it will not be caught here.
 //
 // SCOPE: this is for a route that is ALREADY anonymous by construction. It is never a way to drop
 // privileges inside a member render — a signed-in surface that wants a public view of something

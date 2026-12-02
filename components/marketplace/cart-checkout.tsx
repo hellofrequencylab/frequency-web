@@ -20,6 +20,7 @@ export function CartCheckout({ priceLabel }: { priceLabel?: string }) {
   const [error, setError] = useState<string | null>(null)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [collectShipping, setCollectShipping] = useState(false)
 
   async function pay() {
     setError(null)
@@ -28,6 +29,7 @@ export function CartCheckout({ priceLabel }: { priceLabel?: string }) {
     const res = await startCartCheckoutAction()
     if (res.clientSecret) {
       setSessionId(res.sessionId ?? null)
+      setCollectShipping(!!res.collectShipping)
       setClientSecret(res.clientSecret)
     } else if (res.url) window.location.href = res.url
     else {
@@ -68,6 +70,7 @@ export function CartCheckout({ priceLabel }: { priceLabel?: string }) {
           <CheckoutPanel
             clientSecret={clientSecret}
             priceLabel={priceLabel}
+            collectShipping={collectShipping}
             onFellBack={fallBackToHosted}
             onPaid={async () => {
               if (sessionId) await settleCommerceOrderAction(sessionId)

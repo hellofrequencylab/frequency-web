@@ -8,6 +8,7 @@ import { listSpaceCatalog } from '@/lib/commerce/products'
 import { listVariantsForProducts } from '@/lib/commerce/variants'
 import { marketGroupForKind, type CommerceProduct, type ServiceConfig } from '@/lib/commerce/types'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
+import { DELIVERY_LABEL, deliveryGap, readDelivery } from '@/lib/commerce/delivery'
 import { ItemForm } from './item-form'
 import { ShippingProfilesSection } from './shipping-profiles-section'
 import {
@@ -125,6 +126,9 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
             const svc = serviceOf(p)
             const policy = svc ? servicePolicyLine(svc) : ''
             const group = marketGroupForKind(p.productKind)
+            // How it reaches the buyer (SCAN-1460), and what is missing before it can (a download with no link).
+            const delivery = readDelivery(p.productKind, p.metadata)
+            const gap = delivery ? deliveryGap(delivery) : null
             return (
               <div
                 key={p.id}
@@ -148,12 +152,13 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-center gap-1.5">
                     <span className="rounded-pill bg-surface-elevated px-2 py-0.5 text-2xs font-semibold text-muted">
-                      {GROUP_LABEL[group]}
+                      {delivery ? DELIVERY_LABEL[delivery.mode] : GROUP_LABEL[group]}
                     </span>
                     <span className="text-body-sm font-bold text-text">{priceLabel(p)}</span>
                   </div>
                   <p className="mt-1.5 line-clamp-2 font-semibold text-text">{p.title}</p>
                   {policy && <p className="mt-0.5 line-clamp-1 text-meta text-muted">{policy}</p>}
+                  {gap && !readOnly && <p className="mt-0.5 text-meta text-warning">{gap}</p>}
 
                   {!readOnly && (
                     <div className="mt-auto pt-3">
@@ -224,6 +229,7 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
                             tags: p.tags,
                             marketPublished: p.marketPublished,
                             variants: variantsByProduct.get(p.id) ?? [],
+                            metadata: p.metadata,
                           }}
                         />
                       </details>
