@@ -312,3 +312,65 @@ export async function creatorDealTouched(contactId: string, what: 'contacted' | 
     /* best-effort: Vera's note already went */
   }
 }
+
+/** The FlowWeb reply to-do (LIVE-2723). Its prefix is how a repeat FlowWeb post finds it. */
+const FLOWWEB_REPLY_PREFIX = 'Reply to '
+
+/**
+ * A FlowWeb lead wrote back (LIVE-2723, owner ask 2026-12-01: FlowWeb is an endless lead source).
+ * Their root contact's open deal is reused, or one opens held by Daniel (source flowweb). It moves
+ * forward to Contacted, and one "Reply to {name}" to-do lands for the holder, due now, so the warmest
+ * moment to book a call sits in Today. A repeat FlowWeb post adds nothing. A lead who said no closes
+ * an open deal as Lost. Never throws.
+ */
+export async function onFlowwebLead(input: { contactId: string; email: string; name: string | null; replied: boolean; declined: boolean }): Promise<void> {
+  try {
+    if (input.declined) {
+      await creatorDealTouched(input.contactId, 'lost')
+      return
+    }
+    if (!input.replied) return
+    const spaceId = await getRootSpaceId()
+    if (!spaceId) return
+    let deal = await openCreatorDeal(spaceId, input.contactId)
+    if (!deal) {
+      const id = await createDealForCapturedLead({
+        spaceId,
+        contactId: input.contactId,
+        displayName: input.name,
+        email: input.email,
+        source: 'flowweb',
+        ownerId: await callSpaceOwner(),
+      })
+      deal = id ? { id, stageId: null, ownerId: null } : null
+    }
+    if (!deal) return
+    await moveCreatorDeal(spaceId, deal, 'contacted')
+    const { data: seen } = await db()
+      .from('crm_tasks')
+      .select('id')
+      .eq('space_id', spaceId)
+      .eq('deal_id', deal.id)
+      .like('title', `${FLOWWEB_REPLY_PREFIX}%`)
+      .limit(1)
+    if (seen?.length) return
+    const { data: row } = await db().from('crm_deals').select('owner_id').eq('id', deal.id).maybeSingle()
+    const holder = ((row?.owner_id as string) || null) ?? (await callSpaceOwner())
+    const who = (input.name ?? '').trim() || input.email
+    await db().from('crm_tasks').insert([
+      {
+        space_id: spaceId,
+        deal_id: deal.id,
+        contact_id: input.contactId,
+        title: `${FLOWWEB_REPLY_PREFIX}${who} (FlowWeb) and offer the 15-minute call`.slice(0, 200),
+        due_at: new Date().toISOString(),
+        assignee_profile_id: holder,
+        status: 'open',
+        est_minutes: 5,
+        created_by: holder,
+      },
+    ])
+  } catch {
+    /* best-effort: the FlowWeb sync already stands */
+  }
+}
