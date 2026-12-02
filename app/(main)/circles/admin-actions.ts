@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { publishCircleAction } from '@/app/(main)/circles/remix-actions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCircleCapabilities } from '@/lib/core/load-capabilities'
 import { getMyProfileId } from '@/lib/auth'
@@ -327,26 +328,38 @@ export async function dropCircleChallenge(
 /** Patch the day-to-day circle settings in place. Re-checks circle.editSettings
  *  before writing; leaves host_id / hub_id untouched (host/hub reassignment stays
  *  in the full admin editor). */
-export async function updateCircleSettings(id: string, slug: string, fd: FormData) {
+export async function updateCircleSettings(
+  id: string,
+  slug: string,
+  fd: FormData,
+): Promise<{ ok: true } | { error: string }> {
+  // SCAN-1466: every refusal here is a RETURN, never a throw. A thrown server-action message is
+  // redacted in production (React error #441), so a host who picked "Active" on a draft saw a raw
+  // React error instead of the reason. The rail's autosave reads `{ error }` and shows it.
   const caps = await getCircleCapabilities(id)
-  if (!caps.has('circle.editSettings')) throw new Error('Unauthorized')
+  if (!caps.has('circle.editSettings')) return { error: 'You do not have permission to change this circle.' }
 
   const admin = createAdminClient()
 
-  // SCAN-688: a DRAFT leaves draft only through the builder's Publish (publishCircleAction), which
-  // runs the create gate, the leadership allowance, the circle_start reward, the conversion goal
-  // and the pinned announcement. The rail always sends `status`, so a draft that is handed any
-  // other value here would go live around all of that. Read the stored status first and refuse.
+  // SCAN-688: a DRAFT leaves draft only through publishCircle, which runs the create gate, the
+  // leadership allowance, the circle_start reward, the conversion goal and the pinned announcement.
+  // The rail always sends `status`, so picking a live status on a draft PUBLISHES it through that same
+  // path (SCAN-1466) rather than writing the column around it. A refusal from any gate comes back
+  // as the readable reason.
   const requestedStatus = fd.get('status') as Database['public']['Enums']['group_status']
   const { data: stored } = await admin.from('circles').select('status').eq('id', id).maybeSingle()
   if (stored?.status === 'draft' && requestedStatus !== 'draft') {
-    throw new Error('This circle is still a draft. Publish it from the builder to go live.')
+    try {
+      await publishCircleAction(id)
+    } catch (err) {
+      return { error: err instanceof Error && err.message ? err.message : 'Could not publish this circle. Try again.' }
+    }
   }
 
   const { error } = await admin
     .from('circles')
     .update({
-      name: (fd.get('name') as string).trim(),
+      name: ((fd.get('name') as string) ?? '').trim(),
       about: ((fd.get('about') as string) ?? '').trim() || null,
       type: fd.get('type') as Database['public']['Enums']['circle_type'],
       member_cap: parseInt(fd.get('member_cap') as string, 10) || 12,
@@ -356,13 +369,14 @@ export async function updateCircleSettings(id: string, slug: string, fd: FormDat
       ...(fd.has('unlisted') ? { unlisted: fd.get('unlisted') === 'on' } : {}),
     })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Could not save that. Try again.' }
 
   revalidatePath(`/circles/${slug}`)
   revalidatePath('/circles')
   revalidatePath(`/discover/circles/${slug}`)
   revalidatePath('/discover/circles')
   revalidatePath('/sitemap.xml')
+  return { ok: true }
 }
 
 /** Turn a database refusal into something a host can act on. `trg_circles_access_shape` raises
