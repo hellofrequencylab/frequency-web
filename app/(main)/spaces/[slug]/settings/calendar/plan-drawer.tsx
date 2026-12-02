@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Dialog } from '@/components/ui/dialog'
+import { DrawerResizeHandle } from '@/components/ui/drawer-resize-handle'
 import { Button } from '@/components/ui/button'
 import { Input, labelClasses } from '@/components/ui/field'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -1145,7 +1146,10 @@ function PlanCardShell({ inline, open, onClose, children }: { inline: boolean; o
     ) : null
   }
   return (
-    <Dialog open={open} onClose={onClose} align="drawer" ariaLabelledBy="plan-drawer-title" className="flex w-full max-w-xl flex-col bg-surface shadow-pop">
+    // DRAG TO RESIZE (owner 2026-12-02: "make the drawer draggable to make larger / smaller"): the left edge
+    // pulls it wider or narrower, and the width is remembered; a phone keeps it full screen.
+    <Dialog open={open} onClose={onClose} align="drawer" ariaLabelledBy="plan-drawer-title" className="relative flex w-full max-w-xl flex-col bg-surface shadow-pop sm:max-w-[var(--drawer-w,36rem)]">
+      <DrawerResizeHandle storageKey="fq-project-drawer-width" label="Resize this project" />
       {children}
     </Dialog>
   )

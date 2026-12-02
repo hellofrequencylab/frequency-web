@@ -72,6 +72,19 @@ const PROBES = {
     if (!existsSync(new URL('app/(main)/spaces/[slug]/settings/calendar/deal-conversation.render.test.tsx', root))) f.push('no test pins the conversation on the card')
     return f
   },
+  // The project drawer drags wider or narrower from its left edge, the width is remembered, and a phone keeps
+  // it full screen (owner 2026-12-02: "make the drawer draggable to make larger / smaller").
+  'SCAN-1557': () => {
+    const f = []
+    const handle = code('components/ui/drawer-resize-handle.tsx')
+    if (!/export function DrawerResizeHandle\(/.test(handle) || !/setProperty\('--drawer-w'/.test(handle)) f.push('there is no drag handle that sets the drawer width')
+    if (!/localStorage\.setItem\(key/.test(handle)) f.push('the drawer width is not remembered')
+    if (!/hidden [^"]*sm:flex/.test(handle)) f.push('the handle shows on a phone, where the drawer should stay full screen')
+    const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (!/<DrawerResizeHandle storageKey=/.test(drawer) || !/sm:max-w-\[var\(--drawer-w,36rem\)\]/.test(drawer)) f.push('the project drawer does not use the drag handle')
+    if (!existsSync(new URL('components/ui/drawer-resize-handle.test.tsx', root))) f.push('no test pins the resize')
+    return f
+  },
 }
 
 const id = process.argv[2]

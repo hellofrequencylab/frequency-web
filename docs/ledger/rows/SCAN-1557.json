@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1557",
+  "title": "The project drawer drags wider or narrower from its left edge and remembers the width; a phone keeps it full screen",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx",
+    "ref": "Owner 2026-12-02: \"Also make the drawer draggable to make larger / smaller\""
+  },
+  "detail": "FOUND 2026-12-02: the Plan drawer was fixed at max-w-xl (36rem), so a Deal's message box and links were cramped. Fix: DrawerResizeHandle (components/ui/drawer-resize-handle.tsx), a grab bar on the drawer's left edge that sets --drawer-w on the panel; the panel reads it as sm:max-w-[var(--drawer-w,36rem)]. Width clamps between 360px and the window less 48px, is saved per person in this browser (localStorage fq-project-drawer-width) and restored when the drawer opens. Arrow keys nudge 32px, Enter or double-click resets. Hidden below sm, so a phone keeps the full-screen drawer. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1557",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
