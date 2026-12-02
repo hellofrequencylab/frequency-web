@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2903",
+  "title": "The rest of the public site says free to join and open a Space with Crew",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/marketing/funnel-config.ts",
+    "ref": "Owner 2026-12-02 (three plans: Crew, Business, Collective; joining free is a line; a new self-serve Space needs Crew after the beta). Requirements R2, R9, R10, R13 (strategy/three-tier/REQUIREMENTS.md), marketing copy gap list"
+  },
+  "detail": "FOUND 2026-12-02 (three-tier fan-out sweep, each gap checked by two skeptics). Outside /pricing the public site still sold a free Space as a plan: every /for door opened its pricing beat on a Free row and said 'No card' under its call to action, the nonprofit and faith doors called Non Profit a plan and published it as a Product in structured data, /features tagged Programs, email and first-timer nudges Business, the /create-a-space, /launch-your-website and /email-marketing pages and builders promised 'free, no card' and typed the beta end date and the email allowance, and /spaces, /vs, the theme kits, the quick answers, the SEO descriptions, six page-editor templates and one DAWN block default said 'hosting is free'.\n\nFIX. The doors open on a Crew row priced from the pay-what-you-want floor, and their microcopy is doorMicrocopy(), which reads openSpaceLine() when the page renders, never at module load, so a warm server or a page built during the beta drops the beta line once it ends (lib/core/launch-dates.ts: open a Space with Crew, pay what you want, and one opened by BETA_ENDS_DAY_LABEL stays free). The door Crew row reads crewPriceLabel(). The nonprofit doors give donations and tips to Crew and show Business at Non Profit pricing, and every door's Product schema is Frequency Business, its Offer at the Non Profit price on the nonprofit doors so the schema matches the page. /features tags every Space tool Crew except Tickets and Memberships. The builders read newSpacePlanLine() and openSpaceLine(), their cost answers are built per render, and the email allowance reads the Space meter. The /launch-your-website builder line and its SEO lede no longer say the site goes live free. The menus, /spaces, /vs, discover, the host form, the theme kits, the quick answers, the comparisons, the SEO descriptions, the spaces, about, how-to-build-community, how-to-start-a-circle, what-is-frequency and home templates and the DAWN default say free to join and a Space with Crew, reading PLAN_STORY where a line repeats. what-is-frequency drops the Member tier card, names three plans (Crew, Business, Collective) and states Non Profit as a switch on Business. lib/theme/network-kit.test.ts pinned the old 'Space hosting is free' answer and now pins the Crew line.\n\nNOT HERE. The home page, the /create-a-space closing call and the door closers were stripped down on main (LIVE-2753, LIVE-2800 to LIVE-2804) and end on the shared Founding Year paid step; its quiet 'Or open your Space free' links are pinned by those rows' probes and stay true through the beta, so they are left for a follow-up. The pricing editor template is left for its own row (its visual baselines need a capture run). The member-app lane (create-wizard plan hints, the Spaces directory and Spaces body lines, the plan intent note) is its own row. The /for break-even graphic still plots a free Space rate against Business and needs a redesign for the three plans.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2903-marketing-copy.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

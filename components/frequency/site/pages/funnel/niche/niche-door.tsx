@@ -27,6 +27,7 @@ import {
   FUNNEL_CTA_LABEL,
   FUNNEL_SECONDARY_LABEL,
   assuranceItems,
+  doorMicrocopy,
   funnelStartHref,
   type FunnelConfig,
 } from '@/lib/marketing/funnel-config'
@@ -221,7 +222,7 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
               <FreeSpotlightButton surface="door" detail={config.slug} />
             </div>
             <p className="nk-micro">
-              <span>{hero.microcopy}</span>
+              <span>{doorMicrocopy(hero.microcopy)}</span>
               <span className="nk-trust">{hero.trustLine}</span>
             </p>
           </div>
@@ -362,7 +363,7 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
                           </s>
                         )}{' '}
                         {price}
-                        {row.kind !== 'free' && ' a month'}
+                        {' a month'}
                       </span>
                     )}
                   </div>

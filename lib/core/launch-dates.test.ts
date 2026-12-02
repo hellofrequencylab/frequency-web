@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BETA_ENDS_LABEL } from './beta-notices'
-import { BETA_PHASES, FOUNDING_MEMBER_COPY, LAUNCH_ON, betaPhaseOn, opensInHostsBeta, pacificDay } from './launch-dates'
+import { BETA_ENDS_DAY_LABEL, BETA_PHASES, FOUNDING_MEMBER_COPY, LAUNCH_ON, betaPhaseOn, openSpaceLine, opensInHostsBeta, pacificDay } from './launch-dates'
+import { doorMicrocopy } from '@/lib/marketing/funnel-config'
 import { FOUNDER_BADGE_ENDS_LABEL } from '@/lib/pricing/beta'
 
 describe('launch campaign dates', () => {
@@ -43,5 +44,24 @@ describe('the Creator Beta tag window (LIVE-2646)', () => {
     expect(opensInHostsBeta(new Date('2026-12-01T08:00:00Z'))).toBe(true)
     expect(opensInHostsBeta(new Date('2027-01-01T07:59:00Z'))).toBe(true)
     expect(opensInHostsBeta(new Date('2027-01-01T08:00:00Z'))).toBe(false)
+  })
+})
+
+// LIVE-2903: the open-a-Space line moves on the day the beta ends, and a /for door reads it when the page
+// renders, so nothing built during the beta keeps promising a free Space afterwards.
+describe('the open-a-Space line (LIVE-2903)', () => {
+  const during = new Date('2026-12-15T12:00:00Z')
+  const after = new Date('2027-02-01T12:00:00Z')
+  it('says a Space opened during the beta stays free, read from BETA_ENDS_DAY_LABEL', () => {
+    expect(openSpaceLine(during)).toBe(`Open a Space with Crew, pay what you want. Open it by ${BETA_ENDS_DAY_LABEL} and it stays free.`)
+  })
+  it('drops the beta after it ends', () => {
+    expect(openSpaceLine(after)).toBe('Open a Space with Crew, pay what you want.')
+    expect(openSpaceLine(after)).not.toMatch(/free/i)
+  })
+  it('the door microcopy is worked out at render, not frozen at load', () => {
+    expect(doorMicrocopy(undefined, during)).toBe(`Free to join. ${openSpaceLine(during)}`)
+    expect(doorMicrocopy(undefined, after)).toBe('Free to join. Open a Space with Crew, pay what you want.')
+    expect(doorMicrocopy('A door of its own.', after)).toBe('A door of its own.')
   })
 })

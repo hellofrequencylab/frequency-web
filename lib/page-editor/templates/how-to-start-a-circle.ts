@@ -126,7 +126,7 @@ export const spec: ArticleSpec = {
     },
     {
       question: 'What does it cost to start a Circle?',
-      answer: 'People join free. Host free with Crew. You pay when you start charging.',
+      answer: 'People join free. Host with Crew, at a price you pick. You pay when you start charging.',
       body: 'Crew is pay what you want, and it is what lets you host a Circle. If your Circle later grows into something you sell tickets or classes through, that is when a Space on Business comes in. Every plan is on the [pricing page](/pricing).',
     },
     {
@@ -192,7 +192,7 @@ export const spec: ArticleSpec = {
     },
     {
       q: 'What does it cost to start a Circle?',
-      a: 'People join free. Host free with Crew. You pay when you start charging. Crew is pay what you want, and it is what lets you host a Circle. If your Circle grows into something you sell tickets or classes through, that is when a Space on Business comes in. Every plan is on the pricing page.',
+      a: 'People join free. Host with Crew, at a price you pick. You pay when you start charging. Crew is pay what you want, and it is what lets you host a Circle. If your Circle grows into something you sell tickets or classes through, that is when a Space on Business comes in. Every plan is on the pricing page.',
     },
   ],
 

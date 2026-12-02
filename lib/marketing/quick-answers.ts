@@ -11,6 +11,7 @@
 import { CATEGORY_LINE, FOUNDING_CITIES, FOUNDING_PLACE, OPENING_DATE_LABEL, SITE_NAME, SITE_TAGLINE } from '@/lib/site'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { HOME_TZ } from '@/lib/time/zone'
+import { BETA_ENDS_DAY_LABEL, BETA_ENDS_ON } from '@/lib/core/launch-dates'
 
 interface QuickAnswer {
   q: string
@@ -51,11 +52,11 @@ export function quickAnswers(opts: {
     },
     {
       q: `How does ${SITE_NAME} work?`,
-      a: `Open What's happening (${abs('/discover/events')}), the calendar of public Events near you, or browse Circles (${abs('/discover/circles')}). Save your spot, show up, and check in at the door. Hosts start a Circle or open a Space for free, post Events, and take RSVPs. Selling starts at Business; a free Space takes donations and tips.${themes}`,
+      a: `Open What's happening (${abs('/discover/events')}), the calendar of public Events near you, or browse Circles (${abs('/discover/circles')}). Save your spot, show up, and check in at the door. Hosts start a Circle free, or open a Space with Crew, post Events, and take RSVPs. Selling starts at Business; Crew takes donations and tips.${themes}`,
     },
     {
       q: `Where is ${SITE_NAME} available?`,
-      a: `${SITE_NAME} opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can join and host during the beta, which runs through January 31, 2027. It is local-first, and anyone can join from anywhere: Circles and Events appear wherever hosts start them, and a city gets its own page (${abs('/discover/cities')}) once enough is happening there. Each Event is shown in its own local time; the community's home time zone is Pacific time (${HOME_TZ}).`,
+      a: `${SITE_NAME} opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can join and host during the beta, which runs through ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_ON.slice(0, 4)}. It is local-first, and anyone can join from anywhere: Circles and Events appear wherever hosts start them, and a city gets its own page (${abs('/discover/cities')}) once enough is happening there. Each Event is shown in its own local time; the community's home time zone is Pacific time (${HOME_TZ}).`,
     },
   ]
 }

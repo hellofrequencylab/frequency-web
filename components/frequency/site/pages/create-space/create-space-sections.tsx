@@ -9,6 +9,7 @@
 import Image from 'next/image'
 import { FqIcon } from '@/components/frequency/icon'
 import { PaidStep } from '@/components/frequency/site/pages/feature-builder/paid-step'
+import { openSpaceLine } from '@/lib/core/launch-dates'
 
 const PAINS = [
   {
@@ -31,7 +32,8 @@ const PAINS = [
   },
 ]
 
-const FAQ = [
+/** A function, so the cost answer reads the beta date when the page renders, not when the module loads. */
+const faq = () => [
   {
     q: 'Is my site public while I build?',
     a: 'No. Your website, Spotlight and host profile stay a private draft that only you can see. They go public when you publish from the launch page, after you open the link or continue with Google.',
@@ -42,7 +44,8 @@ const FAQ = [
   },
   {
     q: 'Does it cost anything to start?',
-    a: 'No. Every Space starts free, with no card. Selling tickets, sessions or memberships starts at Business, and the pricing page has the details.',
+    // Read, never typed (owner 2026-12-02, LIVE-2903): joining is free, and a Space comes with Crew.
+    a: `Joining is free. ${openSpaceLine()} Selling tickets, sessions or memberships starts at Business, and the pricing page has the details.`,
   },
   {
     q: 'Can I come back later?',
@@ -87,7 +90,7 @@ export function Questions() {
           <h2 id="cs-faq-h" className="cs-sec-h">Before you <em className="fq-iri-text">start.</em></h2>
         </div>
         <div className="cs-faq-list">
-          {FAQ.map((f) => (
+          {faq().map((f) => (
             <details key={f.q} className="cs-q">
               <summary className="cs-q-s">{f.q}<FqIcon name="plus" className="cs-q-i" /></summary>
               <p className="cs-q-a">{f.a}</p>

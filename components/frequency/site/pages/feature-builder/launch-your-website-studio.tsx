@@ -9,10 +9,11 @@ import { handleFrom, websiteKitFrom, type FeatureDraft } from '@/lib/feature-bui
 import { WIZARD_THEMES } from '@/lib/spaces/create-wizard'
 import { PREVIEW_FONT_SHEET, PREVIEW_KIT_ORDER, previewAccentVars, previewDefaultAccent, previewTokens } from '@/lib/theme/preview-tokens'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
 export const LAUNCH_WEBSITE_H1 = 'A real website, live in 5 minutes.'
-export const LAUNCH_WEBSITE_SUB = 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.'
+export const LAUNCH_WEBSITE_SUB = 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live at its own address.'
 
 /** The looks the builder offers: the same kits, labels and one-liners as the Theme Kit pages. */
 const LOOKS = WIZARD_THEMES.filter((t) => PREVIEW_KIT_ORDER.includes(t.id))
@@ -80,7 +81,7 @@ export function LaunchYourWebsiteStudio({ signedIn, done, error, next, spaceName
         headline: LAUNCH_WEBSITE_H1.replace(/ in 5 minutes\.$/, ''),
         sub: LAUNCH_WEBSITE_SUB,
         publishLabel: 'Put my website live',
-        claimLine: 'Sign in with Google or your email and your website goes live straight away. Free to start, no card.',
+        claimLine: `Sign in with Google or your email and your website goes live straight away. ${newSpacePlanLine()}.`,
       }}
       signedIn={signedIn}
       done={done}

@@ -8,6 +8,7 @@ import { Button, Section } from '@/components/marketing/marketing-ui'
 import { catalogItem } from '@/lib/billing/pricing-keys'
 import { formatLoadoutCents } from '@/lib/pricing/loadout'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
+import { crewPriceLabel } from '@/lib/pricing/feature-tiers'
 import {
   type FunnelConfig,
   type FunnelPriceRow,
@@ -17,6 +18,7 @@ import {
   LOOP_COPY,
   FUNNEL_FOOTER,
   assuranceItems,
+  doorMicrocopy,
   funnelStartHref,
 } from '@/lib/marketing/funnel-config'
 import {
@@ -86,7 +88,7 @@ export function FunnelHero({ config }: { config: FunnelConfig }) {
               {FUNNEL_SECONDARY_LABEL}
             </Button>
           </div>
-          <p className="mt-4 text-body-sm text-subtle">{hero.microcopy}</p>
+          <p className="mt-4 text-body-sm text-subtle">{doorMicrocopy(hero.microcopy)}</p>
           <p className="mt-6 eyebrow text-muted">{hero.trustLine}</p>
         </div>
         <div className="order-first lg:order-last">
@@ -235,9 +237,12 @@ export function LoopSection({ config, prominent = false, echo = false }: { confi
 // ── Pricing (3-row beat; dollar amounts read from the catalog so they never drift) ────────────────
 
 export function priceForRow(row: FunnelPriceRow): { price: string; anchor: string | null } {
-  // Free is a real price of zero, formatted by the same helper every other row uses, so the free row
-  // cannot be the one hardcoded dollar figure on the page.
-  if (row.kind === 'free') return { price: formatLoadoutCents(0), anchor: null }
+  // Crew is pay what you want (owner 2026-12-02, LIVE-2903), so the row reads crewPriceLabel(), the one place
+  // the Crew floor becomes words, with its first letter raised for the start of a price cell.
+  if (row.kind === 'crew') {
+    const label = crewPriceLabel()
+    return { price: label.charAt(0).toUpperCase() + label.slice(1), anchor: null }
+  }
   if (row.kind === 'resonance') {
     return { price: `+${formatLoadoutCents(catalogItem('addon_ai').month.foundingCents)}`, anchor: null }
   }
@@ -263,14 +268,14 @@ export function PricingBeat({ config }: { config: FunnelConfig }) {
       </div>
 
       <div className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-card border border-border">
-        {pricing.rows.map((row) => {
+        {pricing.rows.map((row, i) => {
           const { price, anchor } = priceForRow(row)
           return (
             <div
               key={row.kind}
               className={`flex items-center justify-between gap-4 px-5 py-5 sm:px-7 ${
                 row.featured ? 'bg-primary-bg' : 'bg-surface'
-              } ${row.kind !== 'free' ? 'border-t border-border' : ''}`}
+              } ${i > 0 ? 'border-t border-border' : ''}`}
             >
               <div>
                 <p className={`font-display text-lead uppercase ${row.featured ? 'text-primary-strong' : 'text-text'}`}>
@@ -283,7 +288,7 @@ export function PricingBeat({ config }: { config: FunnelConfig }) {
                   {anchor && <span className="text-body text-subtle line-through">{anchor}</span>}
                   <span className={`font-display text-page-title ${row.featured ? 'text-primary-strong' : 'text-text'}`}>{price}</span>
                 </span>
-                {row.kind !== 'free' && <span className="text-meta text-subtle">/mo</span>}
+                <span className="text-meta text-subtle">/mo</span>
               </div>
             </div>
           )
@@ -389,7 +394,7 @@ export function FinalCta({ config }: { config: FunnelConfig }) {
             {FUNNEL_CTA_LABEL}
           </Button>
         </div>
-        <p className="mt-4 text-body-sm text-on-ink-muted">{finalCta.microcopy}</p>
+        <p className="mt-4 text-body-sm text-on-ink-muted">{doorMicrocopy(finalCta.microcopy)}</p>
       </div>
     </Section>
   )
