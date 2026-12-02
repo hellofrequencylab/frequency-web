@@ -75,7 +75,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Give your community a place to find your next class, Circle or event. Share dates on the local calendar and keep in touch with people who come.',
     shareTitle: 'For spaces · Frequency',
     headline: 'You’ve built a community. Let the people looking for one find it.',
-    lede: 'Give your community a place to find the next class, Circle or event. Share your dates on the local calendar and keep in touch with people who come.',
+    lede: 'Your schedule in one app, payments in another, your people in a group chat. One Space puts your classes, circles and events on the North County calendar.',
     crumbs: [{ name: 'For spaces', path: '/spaces' }],
   },
   // The Frequency-only routes (DAWN answers 404 on each). /features keeps the title and description it
