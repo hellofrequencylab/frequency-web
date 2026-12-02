@@ -89,6 +89,9 @@ export async function makeProjectADeal(slug: string, planId: string): Promise<Ac
 export async function setProjectOwner(slug: string, planId: string, rawProfileId: unknown): Promise<ActionResult<void>> {
   const editor = await resolveProjectEditor(slug, planId)
   if (!editor) return fail(DENIED)
+  // EVERY PROJECT HAS AN OWNER (owner 2026-12-01 card: "Owner required, date nudged"). A project is handed
+  // to someone else, never left with nobody.
+  if (rawProfileId === null || rawProfileId === '') return fail('Every project has an owner. Hand it to someone else instead.')
   let owner: string | null = null
   let name = 'nobody'
   if (rawProfileId !== null && rawProfileId !== '') {
