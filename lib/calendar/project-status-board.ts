@@ -36,11 +36,15 @@ const STATUS_COLUMNS: readonly Omit<StatusColumn, 'cards'>[] = [
 
 type PlanFacts = { id: string; status?: string | null; archivedAt?: string | null; dueOn?: string | null }
 
-/** A project's column: put away (archived) or called off reads Deferred, whatever was stored. */
+/** A project's column is the status its owner picked (owner 2026-12-01 23:01Z), and a put-away
+ *  (archived) one reads Deferred. The board stage never overrides a project's own status: a project
+ *  whose dates were all called off stays where its owner put it, so setting it Active moves it.
+ *  Only a card with no project behind it (a loose deal) takes its column from its stage. */
 function boardStatusOf(plan: PlanFacts | undefined, stage: string): ProjectStatus {
-  const stored = projectStatus(plan?.status)
+  if (!plan) return stage === 'cancelled' ? 'deferred' : 'active'
+  const stored = projectStatus(plan.status)
   if (stored === 'done') return 'done'
-  if (plan?.archivedAt || stage === 'cancelled') return 'deferred'
+  if (plan.archivedAt) return 'deferred'
   return stored
 }
 

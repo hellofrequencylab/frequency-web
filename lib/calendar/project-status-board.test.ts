@@ -45,4 +45,11 @@ describe('statusBoard', () => {
     expect(active[1].overdue).toBe(false)
     expect(cols.flatMap((c) => c.cards).filter((c) => c.overdue).map((c) => c.id)).toEqual(['late'])
   })
+  it("follows the owner's pick over a called-off stage: Active stays Active, a loose deal follows its stage", () => {
+    const calledOff = { ...data, plans: data.plans.map((p) => (p.id === 'retreat' ? { ...p, stage: 'cancelled' as const } : p)) }
+    const board = statusBoard(buildBoard(calledOff, today, 's'), plans, today)
+    expect(board.find((c) => c.key === 'active')!.cards.map((c) => c.id)).toContain('retreat')
+    const loose = statusBoard([{ key: 'cancelled', label: 'Deferred', hint: '', cards: [{ id: 'deal-x', stage: 'cancelled' }] }] as never, [], today)
+    expect(loose.find((c) => c.key === 'deferred')!.cards.map((c) => c.id)).toEqual(['deal-x'])
+  })
 })
