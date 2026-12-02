@@ -10,6 +10,7 @@ import 'server-only'
 // "full" (which would stop every Founding Year sale on a blip). Each caller says what unknown means.
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { founderSeatInstant } from './founding-month'
 import { numberFounderSeats, type FounderSeatRow } from './founding-year'
 
 type SeatQuery = PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }>
@@ -18,15 +19,19 @@ type SeatQuery = PromiseLike<{ data: Record<string, unknown>[] | null; error: un
 async function founderSeatRows(): Promise<FounderSeatRow[] | null> {
   try {
     const db = createAdminClient() as unknown as {
-      from(t: string): { select(c: string): { not(c: string, op: string, v: null): SeatQuery } }
+      from(t: string): { select(c: string): { or(filter: string): SeatQuery } }
     }
-    const { data, error } = await db.from('founding_members').select('id, space_id, meta').not('meta->founding_year', 'is', null)
+    // A seat is a paid Founding Year, or a monthly Founding Business claim not yet given back (LIVE-2952).
+    const { data, error } = await db
+      .from('founding_members')
+      .select('id, space_id, meta')
+      .or('meta->founding_year.not.is.null,meta->founding_month.not.is.null')
     if (error || !data) return null
     const rows: FounderSeatRow[] = []
     for (const r of data) {
-      const fy = ((r.meta ?? {}) as { founding_year?: { paid_at?: unknown } }).founding_year
-      if (typeof r.space_id !== 'string' || typeof fy?.paid_at !== 'string') continue
-      rows.push({ spaceId: r.space_id, paidAt: fy.paid_at, id: String(r.id) })
+      const at = founderSeatInstant(r.meta)
+      if (typeof r.space_id !== 'string' || !at) continue
+      rows.push({ spaceId: r.space_id, paidAt: at, id: String(r.id) })
     }
     return rows
   } catch {
