@@ -40,9 +40,9 @@ const GOLD_LISTED = {
   subject: 'your friday breathwork',
   body: `Hi there, local here in North County. I came across your Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad.
 
-I added it to Frequency, a community calendar I'm building for people who run gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs, all free through January 31: ${CLAIM}
+I added it to Frequency, a local calendar I'm building for gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs: ${CLAIM}
 
-Or if it's easier, I'm happy to set it up with you in a 10-minute walkthrough. Want that?
+We're in beta and I'd love for you to come check it out. Happy to set it up with you in a 10-minute walkthrough. Want that?
 
 Daniel, founder of Frequency`,
 }
@@ -52,7 +52,7 @@ const GOLD_VENUE = {
   subject: 'thursday open mic',
   body: `Hi Robert, neighbor in North County here. I came across Baba Coffee and the open mic every Thursday night on your patio.
 
-I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. Listing what you host is free through January 31.
+I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta right now, and I'd love for you to come check it out.
 
 Open to a 10-minute walkthrough sometime? No pressure either way.
 
@@ -97,6 +97,13 @@ describe('the checks before a Deal email is shown', () => {
     expect(why).toMatch(/exclamation/)
     expect(why).toMatch(/pretends to be a reply/)
     expect(why).toMatch(/I saw your/)
+  })
+
+  it('holds any money talk: the listing is always free and a first note never says so', () => {
+    const ctx = { firstTouch: true, allowedLinks: [], knownText: BABA_PAGE, detailSource: 'Open mic every Thursday night on the patio', venue: true }
+    for (const line of ['Listing what you host is free through January 31.', 'Plans start at $49 a month.', 'Start a free trial.', 'There is no fee to list.']) {
+      expect(checkDealEmail({ ...GOLD_VENUE, body: GOLD_VENUE.body.replace("We're in beta right now", `${line} We're in beta right now`) }, ctx).join()).toMatch(/money talk/)
+    }
   })
 })
 

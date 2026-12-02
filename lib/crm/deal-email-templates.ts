@@ -3,7 +3,8 @@
 // reaching out to neighbors ... keep it as relaxed and human as possible").
 //
 // The copy is the approved founder outreach sequence (plan doc "Founder outreach funnel"): a neighbor in
-// North County, one true line about how we came across them, one question, signed by Daniel. Email 1 has no
+// North County, one true line about how we came across them, "come check out the beta", one question, signed by
+// Daniel. No money talk at all (owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff"). Email 1 has no
 // booking link and no tracking; only the listed-event note carries its claim link, because the listing is
 // theirs. The template is picked by what KIND of lead this is (an event we listed, someone who hosts, a place
 // that hosts, someone we met), so a coffee shop is never called a creator. PURE: no IO, so it is unit-tested.
@@ -36,9 +37,9 @@ export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
     subject: 'your {thing}',
     body: `Hi {first_name}, local here in North County. ${PERSONAL_LINE}
 
-I added it to Frequency, a community calendar I'm building for people who run gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs, all free through January 31: {claim_link}
+I added it to Frequency, a local calendar I'm building for gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs: {claim_link}
 
-Or if it's easier, I'm happy to set it up with you in a 10-minute walkthrough. Want that?
+We're in beta and I'd love for you to come check it out. Happy to set it up with you in a 10-minute walkthrough. Want that?
 
 {sign_off}`,
   },
@@ -50,7 +51,7 @@ Or if it's easier, I'm happy to set it up with you in a 10-minute walkthrough. W
     subject: 'your {thing}',
     body: `Hi {first_name}, neighbor in North County here. ${PERSONAL_LINE}
 
-I'm building Frequency, a local home for teachers and organizers to list events, take bookings and keep their people in one place. December is our ${OUTREACH_BETA_NAME}, so it's free to try through January 31.
+I'm building Frequency, a local home for teachers and organizers to list events, take bookings and keep their people in one place. We're in our ${OUTREACH_BETA_NAME} right now, and I'd love for you to come check it out.
 
 Open to a 10-minute walkthrough sometime? No pressure either way.
 
@@ -64,7 +65,7 @@ Open to a 10-minute walkthrough sometime? No pressure either way.
     subject: 'hello from a neighbor',
     body: `Hi {first_name}, neighbor in North County here. ${PERSONAL_LINE}
 
-I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. Listing what you host is free through January 31.
+I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta right now, and I'd love for you to come check it out.
 
 Open to a 10-minute walkthrough sometime? No pressure either way.
 
@@ -78,7 +79,7 @@ Open to a 10-minute walkthrough sometime? No pressure either way.
     subject: 'good to meet you',
     body: `Hi {first_name}, good to meet you. ${PERSONAL_LINE}
 
-I'm building Frequency, a local home for people around North County who run gatherings and offer their work: events, bookings and their people in one place. It's free to try through January 31.
+I'm building Frequency, a local home for people around North County who run gatherings and offer their work. We're in beta right now, and I'd love for you to come check it out.
 
 Up for a coffee or a 10-minute walkthrough sometime?
 
@@ -168,7 +169,7 @@ export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>,
       .replace(/\{thing\}/g, (f.thing ?? '').trim() || 'events')
       .replace(/\{sign_off\}/g, signOffFor(f.senderName))
   const body = sub(t.body)
-    .replace(/,? all free through January 31: \{claim_link\}/, f.claimLink ? `, all free through January 31: ${f.claimLink}` : ', all free through January 31.')
+    .replace(/: \{claim_link\}/, f.claimLink ? `: ${f.claimLink}` : '.')
     .replace(/: \{call_link\}/, f.callLink ? `: ${f.callLink}` : '.')
     .replace(/\n{3,}/g, '\n\n')
     .trim()

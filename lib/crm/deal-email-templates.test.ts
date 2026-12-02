@@ -28,7 +28,8 @@ describe('founder outreach notes', () => {
 
   it('every first note is short, link-free but for a claim link, one question, and never pitches', () => {
     for (const t of DEAL_EMAIL_TEMPLATES) {
-      expect(`${t.subject}${t.body}`).not.toMatch(/[—–!]|utm_|case study|founding businesses|community collective|stitch/)
+      expect(`${t.subject}${t.body}`).not.toMatch(/[—–!]|utm_|case study|founding businesses|community collective|stitch|free|January|\$|trial|price/i)
+      if (t.firstTouch) expect(t.body).toMatch(/come check it out/)
       expect(t.body).toMatch(/10-minute|10 minutes/)
       if (!t.firstTouch) continue
       expect(t.body).not.toContain('{call_link}')
@@ -52,7 +53,7 @@ describe('founder outreach notes', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: 'Mara Lin', senderName: 'Daniel Tyack', thing: 'friday breathwork', claimLink: claim })
     expect(out.subject).toBe('your friday breathwork')
     expect(out.body.startsWith('Hi Mara, local here in North County.')).toBe(true)
-    expect(out.body).toContain(`January 31: ${claim}`)
+    expect(out.body).toContain(`take RSVPs: ${claim}`)
     expect(out.body.endsWith('Daniel, founder of Frequency')).toBe(true)
     expect(hasUnfilledTemplate(out.body)).toBe(true)
     const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad.')
@@ -63,7 +64,7 @@ describe('founder outreach notes', () => {
   it('drops the claim sentence tail with no link, and someone else signs as themselves', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: null, senderName: 'Feargal Byrne' })
     expect(out.body.startsWith('Hi there,')).toBe(true)
-    expect(out.body).toContain('all free through January 31.')
+    expect(out.body).toContain('take RSVPs.')
     expect(out.body).not.toMatch(/\{|claim_link/)
     expect(out.body.endsWith('Feargal, Frequency')).toBe(true)
   })

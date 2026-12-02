@@ -23,6 +23,9 @@ const BANNED: readonly [RegExp, string][] = [
   [/\bi saw your\b/i, '"I saw your" (we came across it; we did not see it)'],
   [/game[- ]?changer|revolution|unlock|supercharge|seamless|leverage/i, 'marketing words'],
   [/\b(?:love|admire) what you(?:'re| are)? do/i, 'a generic compliment'],
+  // Owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff". A first note is "hey neighbor,
+  // come check out the beta": no prices, no trials, no free-until dates.
+  [/\$\s?\d|(?<!feel )\bfree\b|\bprices?\b|pricing|\bcosts?\b|\btrial\b|discount|\bpa(?:y|id|ying)\b|\bfees?\b|\bno card\b|\b(?:through|until|till) (?:jan|january|feb|february|the end of)/i, 'money talk'],
 ]
 
 const URL_RE = /\bhttps?:\/\/[^\s<>()]+|\bwww\.[^\s<>()]+|\b[a-z0-9-]+\.(?:com|org|net|co|io|app|ly)\/[^\s<>()]*/gi

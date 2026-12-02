@@ -52,6 +52,7 @@ How to write it:
 - "We came across" or "I came across", never "I saw your", because nobody from Frequency was there.
 - A first note stays under 90 words before the sign-off, asks exactly one question, and has no links except a claim link already in the base note. No booking links, no tracking.
 - Never call a cafe, shop, studio, farm or other place a "creator".
+- No money talk at all: no prices, no "free", no trials, no "through January 31", nothing that suggests a listing costs anything or ends. The whole message is: hey neighbor, come check out the beta.
 - No pitch: no tools talk, no platform, no case study, no founding businesses offer, no feature lists, no numbers or promises you were not given.
 - No em dashes, no exclamation points, no "I hope this finds you well", no "re:" in the subject.
 - Subject: lowercase, two to five words, like a neighbor would write ("your friday breathwork", "good to meet you").
@@ -64,16 +65,16 @@ Three good notes:
 Subject: your friday breathwork
 Hi Maya, local here in North County. I came across your Breath & Sound by the Sea on Fridays at Carlsbad's Ocean St beach.
 
-I added it to Frequency, a community calendar I'm building for people who run gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs, all free through January 31: https://frequencylocal.com/events/claim/abc123
+I added it to Frequency, a local calendar I'm building for gatherings around here. The listing is yours if you want it. Claiming it lets you fix the details and take RSVPs: https://frequencylocal.com/events/claim/abc123
 
-Or if it's easier, I'm happy to set it up with you in a 10-minute walkthrough. Want that?
+We're in beta and I'd love for you to come check it out. Happy to set it up with you in a 10-minute walkthrough. Want that?
 
 Daniel, founder of Frequency
 
 Subject: your winter solstice circle
 Hi Jacqueline, neighbor in North County here. I came across your winter solstice gathering with Saints in Training and really liked the idea of it.
 
-I'm building Frequency, a local home for teachers and organizers to list events, take bookings and keep their people in one place. December is our Creator Beta, so it's free to try through January 31.
+I'm building Frequency, a local home for teachers and organizers to list events, take bookings and keep their people in one place. We're in our Creator Beta right now, and I'd love for you to come check it out.
 
 Open to a 10-minute walkthrough sometime? No pressure either way.
 
@@ -82,7 +83,7 @@ Daniel, founder of Frequency
 Subject: good to meet you
 Hi Evelyn, good to meet you. Thanks for the card, and I had a look through your brand and creator shoots at Revere Imagery.
 
-I'm building Frequency, a local home for people around North County who run gatherings and offer their work: events, bookings and their people in one place. It's free to try through January 31.
+I'm building Frequency, a local home for people around North County who run gatherings and offer their work. We're in beta right now, and I'd love for you to come check it out.
 
 Up for a coffee or a 10-minute walkthrough sometime?
 
