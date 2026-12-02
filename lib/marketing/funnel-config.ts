@@ -234,7 +234,7 @@ const COACHES_FUNNEL: FunnelConfig = {
     h1: "You're good with people. Keep the paperwork out of the way.",
     seoTitle: "Bookings and community for coaches and guides",
     subhead:
-      "Share your sessions, take bookings and keep in touch with the people you meet. Give your community a place to find your next workshop.",
+      "Bookings in one app, Venmo in another, client notes on your phone? For healers, coaches and bodyworkers in North County: one page where clients book, pay and hear from you.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
@@ -320,7 +320,7 @@ const STUDIOS_FUNNEL: FunnelConfig = {
     h1: "You teach the class. Keep the bookings close.",
     seoTitle: "Classes and community for studios",
     subhead:
-      "Share your schedule, greet people at the door and invite them to the next class. Give your studio community a place to find the details.",
+      "Schedule on Instagram, payments at the desk, members in a group text? For yoga, dance and movement studios in North County: one schedule people book from.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
@@ -406,7 +406,7 @@ const EVENTS_FUNNEL: FunnelConfig = {
     h1: "A great gathering deserves a way to remember the people in it.",
     seoTitle: "Tickets and community events for local hosts",
     subhead:
-      "Post your community gathering, offer tickets on Business and check guests in. Keep a way to invite people to your next date.",
+      "Posting everywhere and still guessing who will show? For sound baths, ecstatic dance, workshops and retreats in North County: RSVPs, tickets and check-in on one page.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
@@ -492,7 +492,7 @@ const VENUES_FUNNEL: FunnelConfig = {
     h1: "A home for every group that meets in your space.",
     seoTitle: "Community gatherings and calendars for venues",
     subhead:
-      "Show the community groups that meet at your venue, share their dates and welcome guests at the door.",
+      "Every group that uses your space books by text? For studios, halls and cafes in North County: put their dates on one calendar and welcome guests at the door.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: '0% on your own audience, plus card processing.',
   },
@@ -578,7 +578,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     h1: "The people who believe in your work deserve to be known. We take no cut.",
     seoTitle: "Donations and community programs for Non Profits",
     subhead:
-      "Give supporters a place to find your community programs and gatherings. Take donations on the Non Profit plan, with no finder’s fee, plus card processing.",
+      "Supporters come to the event, then you lose touch until the next ask? For North County Non Profits: your programs, gatherings and donors in one place.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: 'No finder’s fee on what you raise, plus card processing.',
   },
@@ -666,7 +666,7 @@ const NETWORKS_FUNNEL: FunnelConfig = {
     h1: "Every chapter is its own circle. Keep them connected.",
     seoTitle: "Chapters and shared calendars for networks",
     subhead:
-      "Give each chapter a place to share its gatherings, with a Network calendar where people can find community events across locations.",
+      "Every chapter in its own group chat? For networking groups and clubs across North County: a page for each chapter and one calendar across every town.",
     microcopy: 'No card. A Space comes with Crew, and you pay when you start charging.',
     trustLine: 'Each chapter runs on its own Space.',
   },

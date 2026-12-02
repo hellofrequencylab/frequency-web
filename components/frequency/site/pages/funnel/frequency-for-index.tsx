@@ -7,6 +7,11 @@
 // photo picked for that kind of work, and the door's own words on a glass panel that overlaps it, sides
 // swapping row by row (owner ask, 2026-11-20: the old three-up tile grid read crowded and template-like).
 // On a phone the photo sits on top and the panel tucks under it.
+//
+// THE STRIP-DOWN (owner 2026-12-02, LIVE-2806): creators and hosts first, one paid step at the end. The hero names
+// who the doors are for, the jump-link row is cut, the doors run in the order real traffic lands (coaches and
+// healers, studios, venues, event hosts, networks, Non Profits, then the rest), and the closing band is Founding
+// Year pricing at /pricing with the free Space as a quiet link. No price is typed here.
 import Link from 'next/link'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
@@ -15,6 +20,7 @@ import { photoImg } from '../shared/parts'
 import { NICHE_DESIGN, NICHE_PHOTO_DIR } from '@/lib/marketing/funnel-design'
 import type { FunnelConfig } from '@/lib/marketing/funnel-config'
 import { ROUTES } from '@/lib/frequency/site-nav'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
@@ -46,8 +52,13 @@ const DOOR_PHOTO: Record<string, { src: string; alt: string }> = {
 
 const DOOR_SIZES = '(max-width: 860px) 100vw, 58vw'
 
+/** The doors in the order real visitors land on them (GA4 and the beacon, 2026-12-02); any other door follows. */
+const ORDER = ['coaches-and-healers', 'studios', 'venues', 'event-hosts', 'networks', 'nonprofits']
+const rank = (slug: string) => (ORDER.includes(slug) ? ORDER.indexOf(slug) : ORDER.length)
+
 export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
-  const rows = doors.map((c) => {
+  const sorted = [...doors].sort((a, b) => rank(a.slug) - rank(b.slug))
+  const rows = sorted.map((c) => {
     const design = NICHE_DESIGN[c.slug]
     const picked = DOOR_PHOTO[c.slug]
     const photo = picked ?? (design ? { src: `${NICHE_PHOTO_DIR}/${design.photo}`, alt: '' } : null)
@@ -69,8 +80,8 @@ export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
               Which door <em className="fq-iri-text">fits you?</em>
             </h1>
             <p className="fn-lede">
-              Every door opens the same Space. Pick the one that sounds like your work, and see what Frequency does for it in North
-              County San Diego.
+              Coaches, healers, studios, hosts and venues in North County: bookings, payments and your people in one place. Pick
+              the door that sounds like your work.
             </p>
           </div>
           <div className="fo-collage">
@@ -94,13 +105,6 @@ export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
             </div>
             <h2 className="h-l">Start where you are.</h2>
           </div>
-          <nav className="fo-jump" aria-label="Jump to your door">
-            {rows.map(({ c, short }) => (
-              <a key={c.slug} href={`#${c.slug}`}>
-                {short}
-              </a>
-            ))}
-          </nav>
           <div className="fo-doors">
             {rows.map(({ c, photo }, i) => (
               <article key={c.slug} id={c.slug} className="fo-door">
@@ -128,10 +132,11 @@ export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
       </section>
 
       <KeepGoing
-        title="Not sure which one?"
-        body="Open your Space free and pick later. Everything is in the same place."
-        primary={{ href: ROUTES.createSpace, label: 'Open your Space' }}
-        secondary={{ href: '/pricing', label: 'See pricing' }}
+        kicker="Founding Year"
+        title="Get paid. Keep your people."
+        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        primary={{ href: ROUTES.pricing, label: 'See Founding Year pricing' }}
+        quiet={{ href: ROUTES.createSpace, label: 'Or open your Space free' }}
       />
     </>
   )
