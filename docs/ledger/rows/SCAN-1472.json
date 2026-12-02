@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1472",
+  "title": "Claiming a found event reads each repeat's start in its own zone, so the dates it carries are right to the hour",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/events/series-claim.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs), follows LIVE-2634 (#5705)"
+  },
+  "detail": "FOUND 2026-12-02 in the review of LIVE-2634. isSameSeries kept a one-by-one repeat only when new Date(starts_at) was at or after the real now. events.starts_at holds Pacific wall clock as UTC parts, so the check ran 8 hours off in winter: a repeat that started up to 8 hours ago was carried, and one starting later today could be judged by the wrong clock.\n\nFIX. The check reads the stored start through eventInstant with the event's own time_zone (the reader in lib/events/event-drafts.ts now selects time_zone). A test pins a 10:00 Pacific repeat as ahead at 08:00 Pacific and a 07:00 one as past.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1472-series-claim-zone.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

@@ -880,7 +880,7 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 **Gate before turning it on.** All **owner** unless tagged.
 
 1. The owner has read the copy in `lib/work/today-digest-core.ts` (subject, lead line, sections, footer).
-2. One run against production with the switch on in a preview, or `curl -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/cron/today-digest`: the response counts sends, and one teammate's inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
+2. One test send to one teammate: `curl -H "Authorization: Bearer $CRON_SECRET" "https://frequencylocal.com/api/cron/today-digest?only=<profile id>"`. It works with the switch off, sends only that person, and logs under its own key (`today_digest_test`), so their real digest still goes out the next morning. The response counts the send, and their inbox shows the email with working links to Today and to each project drawer. **agent** with the owner's go.
 
 Then set `TODAY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy.
 

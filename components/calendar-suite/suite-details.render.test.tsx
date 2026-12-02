@@ -251,7 +251,7 @@ describe('a date', () => {
     expect($('.cal-dkind')?.textContent).toContain('Pencil')
     expect([...document.querySelectorAll('a')].some((a) => a.textContent === 'Go live')).toBe(true)
     // A date on a Plan says it cancels the Plan, because it does (LIVE-467).
-    await click(button('Cancel the Plan'))
+    await click(button('Cancel the project'))
     expect(vi.mocked(actions.saveEntry).mock.calls[0][1]).toMatchObject({ stage: 'cancelled' })
   })
 
@@ -428,8 +428,8 @@ describe('a Plan', () => {
   it('renames the Plan and moves its stage through the Plan door', async () => {
     const actions = actionsOf()
     await mount({ sel, items: two, tasks: [task()], plans: [PLAN], actions })
-    await type(field('Plan title') as HTMLInputElement, 'Supper club, autumn')
-    await leave(field('Plan title'))
+    await type(field('Project title') as HTMLInputElement, 'Supper club, autumn')
+    await leave(field('Project title'))
     expect(actions.editPlan).toHaveBeenCalledWith('p1', { title: 'Supper club, autumn' })
     await click(button('Planning'))
     expect(actions.setPlanStage).toHaveBeenCalledWith('p1', 'plan')

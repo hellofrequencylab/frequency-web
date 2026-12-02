@@ -211,9 +211,9 @@ export function SuitePencil({
         </div>
 
         <div className="cal-form-play">
-          <span className="cal-caps">Start from a playbook</span>
+          <span className="cal-caps">Start from a template</span>
           <SegmentedControl
-            label="Playbook"
+            label="Template"
             orientation="vertical"
             value={playbook}
             onChange={setPlaybook}
@@ -229,7 +229,7 @@ export function SuitePencil({
           />
         </div>
 
-        <p className="cal-serif">It shows as a dashed hold on your calendar and starts a Plan with its own edit history.</p>
+        <p className="cal-serif">It shows as a dashed hold on your calendar and starts a project with its own edit history.</p>
         {error ? (
           <p className="cal-form-err" role="alert">
             {error}

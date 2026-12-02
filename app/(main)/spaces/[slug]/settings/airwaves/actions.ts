@@ -10,10 +10,7 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { classifyLoomUpload } from '@/lib/library/upload-kinds'
-import { uploadToLoom } from '@/lib/page-editor/loom-field-actions'
 import {
-  createRecording,
   updateRecording,
   deleteRecording,
   type UpdateRecordingInput,
@@ -34,55 +31,8 @@ function consolePath(slug: string): string {
   return `/spaces/${slug}/settings/airwaves`
 }
 
-/**
- * Upload an audio/video file and create its Recording in one step. The file rides the widened Loom
- * (uploadToLoom → recordings-media bucket + a library_assets row), then a Recording references it. Gated to
- * Space editors both here (the slug resolve) and inside createRecording (the actor id). A/V only: an image
- * or an unknown type is rejected before any write.
- */
-export async function uploadRecordingAction(
-  slug: string,
-  formData: FormData,
-): Promise<ActionResult<Recording>> {
-  const caller = await getCallerProfile()
-  const viewerProfileId = caller?.id ?? null
-  if (!viewerProfileId) return { ok: false, error: 'Sign in to add a recording.' }
-
-  const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
-  if (!space) return { ok: false, error: 'That space is not available.' }
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
-  if (!caps.canEditProfile) return { ok: false, error: 'You do not have access to add recordings here.' }
-
-  const file = formData.get('file')
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: 'Choose an audio or video file.' }
-  const target = classifyLoomUpload(file.type)
-  if (!target || (target.kind !== 'audio' && target.kind !== 'video')) {
-    return { ok: false, error: 'Airwaves takes an audio or video file. Pick one of those.' }
-  }
-  if (file.size > target.maxBytes) {
-    return { ok: false, error: 'That file is too large. The ceiling is 500 MB.' }
-  }
-
-  // File it into the Loom (upload + library_assets row, with rollback on a catalog miss). uploadToLoom reads
-  // the `file` field and re-authorizes on the same slug, so this is a single trusted path.
-  const uploaded = await uploadToLoom(slug, formData)
-  if ('error' in uploaded) return { ok: false, error: uploaded.error }
-
-  const titleRaw = formData.get('title')
-  const title = (typeof titleRaw === 'string' && titleRaw.trim()) || file.name.replace(/\.[^.]+$/, '')
-
-  const created = await createRecording(viewerProfileId, {
-    spaceId: space.id,
-    loomAssetId: uploaded.id,
-    mediaKind: target.kind, // 'audio' | 'video'
-    title,
-    price: { mode: 'free' }, // P1: free only (money stays behind payoutsLive()).
-    visibility: 'space',
-  })
-  if (!created.ok) return created
-  revalidatePath(consolePath(slug))
-  return created
-}
+// Uploading a Recording lives in lib/page-editor/loom-field-actions.ts (LIVE-2682): the file goes
+// straight to storage through a signed URL, because a server-action body over 4.5 MB never arrives.
 
 /** Edit a Recording's metadata (title / description / visibility / published state). Gated inside
  *  updateRecording on the actor id. INTERNAL (not exported): the wired entries are the focused
