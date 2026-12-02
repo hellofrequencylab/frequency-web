@@ -2309,6 +2309,21 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
   } catch {
     /* fail-soft */
   }
+  // LIVE-2844: a walkthrough hold opens the person's Deal now, with where they came from, so a guest who
+  // never clicks the confirm link is not lost. Best-effort; never blocks the hold.
+  try {
+    const { onCreatorCallHeld } = await import('@/lib/crm/creator-deal')
+    const { resolveAcquisition } = await import('@/lib/attribution/server')
+    const acquisition = await resolveAcquisition().catch(() => null)
+    await onCreatorCallHeld({
+      serviceTypeId,
+      email: guest.guestEmail,
+      name: guest.guestName,
+      acquisition: acquisition ? { channel: acquisition.channel, utm: acquisition.first_touch?.utm ?? null } : null,
+    })
+  } catch {
+    /* fail-soft */
+  }
   return ok()
 }
 
