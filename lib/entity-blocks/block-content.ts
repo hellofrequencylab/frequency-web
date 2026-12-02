@@ -1039,7 +1039,7 @@ function extractHref(attrs: string): string {
 
 /**
  * Sanitize a rich inline value to the safe allowlist HTML string (see the module note above). Idempotent, so
- * it is safe to run on save AND on every render. Bounds to MAX_TEXT. Pure + total: never throws, and a
+ * it is safe to run on save AND on every render. Bounds to MAX_RICH_TEXT. Pure + total: never throws, and a
  * non-string yields ''.
  */
 export function sanitizeInlineHtml(raw: unknown): string {
@@ -1050,7 +1050,7 @@ export function sanitizeInlineHtml(raw: unknown): string {
   // characters FIRST, then re-escaping once, makes sanitize idempotent (`sanitize(sanitize(x)) == sanitize(x)`)
   // AND heals values already double/triple-escaped in storage. Security is unchanged: a decoded `<script>`
   // still hits the tag allowlist below and is dropped, its text escaped.
-  const input = decodeEntitiesDeep(raw).slice(0, MAX_TEXT)
+  const input = decodeEntitiesDeep(raw).slice(0, MAX_RICH_TEXT)
   const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g
   const open: string[] = []
   let out = ''
@@ -1186,7 +1186,7 @@ export function fieldRendersInlineHtml(blockId: string, key: string): boolean {
  */
 export function inlineHtmlToText(raw: unknown): string {
   if (typeof raw !== 'string') return ''
-  const input = raw.slice(0, MAX_TEXT)
+  const input = raw.slice(0, MAX_RICH_TEXT)
   const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g
   let out = ''
   let last = 0
@@ -1204,6 +1204,10 @@ export function inlineHtmlToText(raw: unknown): string {
 // ── Content sanitize ──────────────────────────────────────────────────────────────────────────────────
 
 const MAX_TEXT = 2000
+/** The bound on a RICH text value (a Text / Prose body, an email story). It was MAX_TEXT, and a long email
+ *  section was cut at 2,000 characters on save with no warning: a Space owner's newsletter story ended
+ *  mid-sentence (EMAIL-104). Long-form writing gets room; labels and data-block text keep MAX_TEXT. */
+export const MAX_RICH_TEXT = 20_000
 const MAX_ITEMS = 24
 const MAX_LABEL = 120
 

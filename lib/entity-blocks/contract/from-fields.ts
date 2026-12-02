@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { fieldsForBlock, inlineHtmlToText, type FieldDef } from '../block-content'
+import { fieldsForBlock, inlineHtmlToText, MAX_RICH_TEXT, type FieldDef } from '../block-content'
 
 // THE SHARED SHAPE OF AN ADOPTED REGISTRY BLOCK (E1). A block whose stored content is a flat bag of the
 // inspector's own fields states its content model once, here, from those fields, so the schema and the
@@ -23,6 +23,9 @@ function zodFor(field: FieldDef): z.ZodTypeAny {
     case 'event':
     case 'circle':
       return z.record(z.string(), z.unknown()).optional()
+    case 'textarea':
+      // Long-form bodies share the sanitizer's bound (EMAIL-104), so the schema never refuses what a save keeps.
+      return z.string().max(MAX_RICH_TEXT).optional()
     default:
       return z.string().max(MAX_TEXT).optional()
   }

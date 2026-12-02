@@ -122,9 +122,11 @@ test.describe('operator calendar acceptance', { tag: ['@smoke', '@shell'] }, () 
 
   /**
    * TEARDOWN THROUGH THE PRODUCT (HYG-120). Open each pencilled Plan from the List and press
-   * "Archive Plan": the Plan leaves every list and its pencilled date leaves the grid. A title that
-   * never reached the List (the test failed before its save landed) has nothing to archive and is
-   * skipped rather than failing the teardown on top of the test.
+   * "Delete forever" (the drawer lost Archive when projects became Active, Deferred or Done,
+   * LIVE-2653): the Plan and its pencilled date are gone for good, and the e2e member started it, so
+   * the delete gate admits them. A title that never reached the List (the test failed before its
+   * save landed) has nothing to delete and is skipped rather than failing the teardown on top of the
+   * test.
    */
   test.afterEach(async ({ page }) => {
     const titles = pencilledTitles.splice(0)
@@ -141,8 +143,8 @@ test.describe('operator calendar acceptance', { tag: ['@smoke', '@shell'] }, () 
       const drawer = page.getByRole('dialog').filter({ has: page.locator('#plan-title') })
       await expect(drawer.locator('#plan-title')).toHaveValue(title)
       page.once('dialog', (dialog) => dialog.accept())
-      await drawer.getByRole('button', { name: 'Archive project' }).click()
-      // Archive is the same shape of write as the pencil (gate, rows, revalidate), so the same ceiling.
+      await drawer.getByRole('button', { name: 'Delete forever' }).click()
+      // Delete is the same shape of write as the pencil (gate, rows, revalidate), so the same ceiling.
       await expect(drawer).toHaveCount(0, { timeout: SAVE_ROUND_TRIP_MS })
       await expect(row).toHaveCount(0, { timeout: SAVE_ROUND_TRIP_MS })
     }

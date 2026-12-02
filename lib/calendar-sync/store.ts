@@ -9,8 +9,13 @@ import type { BusyBlock, MirroredBlock, SyncConflict } from './plan'
 // CALENDAR SYNC STORAGE (LIVE-1179, ADR-1976). Every read and write rides the CALLER'S OWN session:
 // space_calendar_sync_connections is locked to the Space's owner and admins by RLS
 // (private.is_space_admin), and the mirrored busy blocks are ordinary rows of the private calendar
-// layer (space_calendar_entries, source_kind 'calendar_sync'), locked by its own team policies. No
-// admin client. Tokens are sealed before they are written and opened only here, on the server.
+// layer (space_calendar_entries, source_kind 'calendar_sync'), locked by its own team policies.
+// Tokens are sealed before they are written and opened only here, on the server.
+//
+// THE ONE EXCEPTION (SCAN-1473): the hourly background run (lib/cron/calendar-sync.ts) has no
+// session, so it passes the service-role client as `db` to the functions a sync uses. It re-proves
+// the Space's authority itself before each run (a current owner or admin, Events on). Every other
+// caller passes nothing and keeps the session client and RLS, exactly as before.
 //
 // Both tables are reached through a narrow untyped seam until lib/database.types.ts regenerates
 // (ADR-246). Every function fails safe: null, false or [] on any error.
@@ -25,7 +30,12 @@ interface SyncConnection {
   conflicts: SyncConflict[]
   lastSyncedAt: string | null
   lastError: string | null
+  /** Who connected it (null when that profile was deleted). The background run acts as them. */
+  connectedBy: string | null
 }
+
+/** The client a sync reads and writes through. Left out, the caller's own session (RLS). */
+export type SyncDb = { from(table: string): unknown }
 
 type Row = {
   id: string
@@ -39,6 +49,7 @@ type Row = {
   conflicts: unknown
   last_synced_at: string | null
   last_error: string | null
+  connected_by: string | null
 }
 type Res<T> = { data: T | null; error: unknown }
 interface Query<T> extends PromiseLike<Res<T>> {
@@ -49,6 +60,7 @@ interface Query<T> extends PromiseLike<Res<T>> {
   gt(column: string, value: string): Query<T>
   gte(column: string, value: string): Query<T>
   limit(n: number): Query<T>
+  order(column: string, options: { ascending: boolean }): Query<T>
   maybeSingle(): Promise<Res<T extends (infer U)[] ? U : T>>
 }
 type Table = {
@@ -64,13 +76,13 @@ type EntryTable = {
   update(value: Record<string, unknown>): Query<unknown[]>
 }
 
-async function table<T>(name: 'space_calendar_sync_connections' | 'space_calendar_entries'): Promise<T> {
-  return ((await createClient()) as unknown as { from(t: string): T }).from(name)
+async function table<T>(name: 'space_calendar_sync_connections' | 'space_calendar_entries', db?: SyncDb): Promise<T> {
+  return ((db ?? (await createClient())) as unknown as { from(t: string): T }).from(name)
 }
-const connections = () => table<Table>('space_calendar_sync_connections')
-const entries = () => table<EntryTable>('space_calendar_entries')
+const connections = (db?: SyncDb) => table<Table>('space_calendar_sync_connections', db)
+const entries = (db?: SyncDb) => table<EntryTable>('space_calendar_entries', db)
 
-const COLS = 'id,space_id,provider,state,calendar_id,calendar_label,pending_ciphertext,tokens_ciphertext,conflicts,last_synced_at,last_error'
+const COLS = 'id,space_id,provider,state,calendar_id,calendar_label,pending_ciphertext,tokens_ciphertext,conflicts,last_synced_at,last_error,connected_by'
 const MIRROR_KIND = 'calendar_sync'
 
 function binding(row: Pick<Row, 'id' | 'space_id' | 'provider'>): CalendarSealBinding {
@@ -97,6 +109,7 @@ function view(row: Row): SyncConnection {
     conflicts: conflictList(row.conflicts),
     lastSyncedAt: row.last_synced_at,
     lastError: row.last_error,
+    connectedBy: row.connected_by ?? null,
   }
 }
 
@@ -107,12 +120,26 @@ function tokensFrom(raw: unknown): CalendarTokens | null {
   return { accessToken: v.accessToken, expiresAt: v.expiresAt, ...(typeof v.refreshToken === 'string' ? { refreshToken: v.refreshToken } : {}) }
 }
 
-export async function readSyncConnection(spaceId: string, provider: CalendarProvider): Promise<SyncConnection | null> {
+export async function readSyncConnection(spaceId: string, provider: CalendarProvider, db?: SyncDb): Promise<SyncConnection | null> {
   try {
-    const { data, error } = await (await connections()).select(COLS).eq('space_id', spaceId).eq('provider', provider).maybeSingle()
+    const { data, error } = await (await connections(db)).select(COLS).eq('space_id', spaceId).eq('provider', provider).maybeSingle()
     return error || !data ? null : view(data)
   } catch {
     return null
+  }
+}
+
+/** Every connected calendar, the ones touched longest ago first, for the background run. By
+ *  `updated_at`, which every finished or failed run stamps, not `last_synced_at`, which only a good
+ *  run moves: a Space that keeps failing then goes to the back instead of holding the head of every
+ *  run. Needs the service-role client: under a session RLS would show one person's Spaces. */
+export async function listConnectedSyncConnections(db: SyncDb, limit: number): Promise<SyncConnection[]> {
+  try {
+    const { data, error } = await (await connections(db))
+      .select(COLS).eq('state', 'connected').order('updated_at', { ascending: true }).limit(limit)
+    return error || !data ? [] : data.map(view)
+  } catch {
+    return []
   }
 }
 
@@ -172,9 +199,9 @@ export async function completeSyncConnection(connection: SyncConnection, nonceHa
 }
 
 /** The sealed tokens of a connected calendar. Server-only; never return them to a client. */
-export async function openSyncTokens(connection: SyncConnection): Promise<CalendarTokens | null> {
+export async function openSyncTokens(connection: SyncConnection, db?: SyncDb): Promise<CalendarTokens | null> {
   try {
-    const { data, error } = await (await connections()).select(COLS).eq('id', connection.id).eq('state', 'connected').maybeSingle()
+    const { data, error } = await (await connections(db)).select(COLS).eq('id', connection.id).eq('state', 'connected').maybeSingle()
     if (error || !data) return null
     return tokensFrom(openCalendarSecret(binding(data), 'tokens', data.tokens_ciphertext))
   } catch {
@@ -186,12 +213,13 @@ export async function openSyncTokens(connection: SyncConnection): Promise<Calend
 export async function recordSyncResult(
   connection: SyncConnection,
   result: { conflicts: SyncConflict[]; label: string | null; error: string | null; tokens?: CalendarTokens },
+  db?: SyncDb,
 ): Promise<void> {
   try {
     const sealed = result.tokens
       ? sealCalendarSecret(binding({ id: connection.id, space_id: connection.spaceId, provider: connection.provider }), 'tokens', result.tokens)
       : null
-    await (await connections())
+    await (await connections(db))
       .update({
         conflicts: result.conflicts,
         ...(result.label ? { calendar_label: result.label } : {}),
@@ -220,9 +248,9 @@ export async function deleteSyncConnection(spaceId: string, provider: CalendarPr
 
 /** The busy blocks this provider mirrored onto the Space calendar, from `fromWall` on (all when null).
  *  Each carries the connection that wrote it, so a block left by an earlier connection is removed. */
-export async function listMirroredBlocks(spaceId: string, provider: CalendarProvider, fromWall: string | null): Promise<(MirroredBlock & { connectionId: string | null })[]> {
+export async function listMirroredBlocks(spaceId: string, provider: CalendarProvider, fromWall: string | null, db?: SyncDb): Promise<(MirroredBlock & { connectionId: string | null })[]> {
   try {
-    let q = (await entries()).select('id,starts_at,ends_at,source_id,metadata').eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).is('removed_at', null)
+    let q = (await entries(db)).select('id,starts_at,ends_at,source_id,metadata').eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).is('removed_at', null)
     // By the END, like the pull's wanted list (SCAN-1471), so a block that began before today is still
     // diffed and removed when its Google event goes away.
     if (fromWall) q = q.gt('ends_at', fromWall)
@@ -238,10 +266,10 @@ export async function listMirroredBlocks(spaceId: string, provider: CalendarProv
   }
 }
 
-export async function insertMirroredBlocks(connection: SyncConnection, blocks: BusyBlock[], timeZone: string, actorId: string): Promise<boolean> {
+export async function insertMirroredBlocks(connection: SyncConnection, blocks: BusyBlock[], timeZone: string, actorId: string, db?: SyncDb): Promise<boolean> {
   if (blocks.length === 0) return true
   try {
-    const { error } = await (await entries()).insert(
+    const { error } = await (await entries(db)).insert(
       blocks.map((b) => ({
         space_id: connection.spaceId,
         kind: 'unavailable',
@@ -266,10 +294,10 @@ export async function insertMirroredBlocks(connection: SyncConnection, blocks: B
 }
 
 /** Tombstone mirrored blocks (removed_at), the private layer's delete (LIVE-536). */
-export async function removeMirroredBlocks(spaceId: string, ids: string[]): Promise<boolean> {
+export async function removeMirroredBlocks(spaceId: string, ids: string[], db?: SyncDb): Promise<boolean> {
   if (ids.length === 0) return true
   try {
-    const { error } = await (await entries())
+    const { error } = await (await entries(db))
       .update({ removed_at: new Date().toISOString() })
       .eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).in('id', ids)
     return !error

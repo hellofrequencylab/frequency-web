@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2653",
+  "title": "The Projects board's columns are Active, Deferred and Done, and a card sets its status in place",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner card 2026-12-01 23:01Z (Projects simplify audit): status Active, Deferred, Done plus automatic Overdue; \"Board columns become these three\". ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: the board grouped projects by five event stages (Pencil to Published, plus Cancelled) while each card also carried a deal stage, an owner status and a health pill. Now the page regroups the one board model's cards by status (lib/calendar/project-status-board.ts statusBoard): Active, Deferred and Done, with a put-away (archived) project reading Deferred. A card's only pill is Overdue, on an Active project past its due day, and Overdue cards lead their column. The card's quick panel sets Status (setProjectStatus), Owner, Edit and Delete; Archive is gone from the card and the drawer, since Deferred is the way to put a project off. Setting a put-away project Active or Done brings it back. The List reads Status instead of Stage.\n\nThe board answers \"where is this at?\" with one word.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/projects-2026-12-01.mjs LIVE-2653",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

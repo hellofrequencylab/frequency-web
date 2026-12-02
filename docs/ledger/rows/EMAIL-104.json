@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-104",
+  "title": "A long email story or site section is kept whole on save, not cut at 2,000 characters",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/entity-blocks/block-content.ts",
+    "ref": "House of Fates triple check 2026-12-02 (project thread: Verify every House of Fates asset works). Owner 2026-12-02 02:48Z: \"Make sure everything is fully connected and working.\""
+  },
+  "detail": "FOUND 2026-12-02. Toni's draft campaign 'December at HOUSE OF FATES' stores its opening story as 2,047 characters that end mid-sentence ('The one who makes the journey into your depths is, more'). sanitizeInlineHtml decodes and then slices every Text / Prose body at MAX_TEXT (2,000, the label bound), on save and on render, with no warning, so the rest of what she typed was dropped. The same cut applied to the plain-text email alternative and to website Text sections.\n\nFIX. A separate MAX_RICH_TEXT (20,000) bounds rich bodies in sanitizeInlineHtml and inlineHtmlToText, and the registry schema for textarea fields uses it, so the schema never refuses what a save keeps. Labels, links and data-block text keep the 2,000 bound. What was already cut cannot be recovered: the owner retypes the end of that section.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-104.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

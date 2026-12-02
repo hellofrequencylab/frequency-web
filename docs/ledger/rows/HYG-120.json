@@ -1,0 +1,14 @@
+{
+  "id": "HYG-120",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const fail=(m)=>{console.error(m);process.exit(1)};const a=fs.readFileSync(\"app/(main)/spaces/[slug]/settings/calendar/plan-actions.ts\",\"utf8\");if(!/export async function deleteSpacePlan\\(/.test(a))fail(\"no deleteSpacePlan action: a Plan started by mistake cannot be removed, and the e2e suite has nothing to tear down with\");const i=a.indexOf(\"export async function deleteSpacePlan(\");const j=a.indexOf(\"\\nexport async function \",i+10);const b=a.slice(i,j<0?a.length:j);if(!/editorPlan\\(slug, planId\\)/.test(b))fail(\"deleteSpacePlan does not prove the caller may edit this Space before writing\");if(!/deleteSpacePlanRows\\(/.test(b))fail(\"deleteSpacePlan does not remove the Plan row\");const d=fs.readFileSync(\"app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx\",\"utf8\");if(!/deleteSpacePlan\\(/.test(d)||!/Delete forever/.test(d))fail(\"the drawer has no control that removes a Plan\");const s=fs.readFileSync(\"test/e2e/operator-calendar.spec.ts\",\"utf8\");if(!/afterEach\\(/.test(s)||!/name: .Delete forever./.test(s))fail(\"operator-calendar.spec.ts has no afterEach that removes the Plan it created, so every run leaves rows in the owner’s Space\")'",
+      "note": "Measures the door and the discipline after the owner retired Archive for Active, Deferred and Done (2026-12-01 23:01Z, LIVE-2653): the gated delete action exists and removes the row; the drawer reaches it; the spec tears down through it."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-02: the drawer's Archive control retired with the owner's status ruling (Active, Deferred or Done, LIVE-2653), so the e2e teardown now presses Delete forever (LIVE-2665) and the probe measures that door instead."
+  },
+  "wave": "W7"
+}

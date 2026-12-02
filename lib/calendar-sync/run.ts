@@ -1,7 +1,7 @@
 import 'server-only'
 import { listEventsForSpace } from '@/lib/events/store'
 import { adminEventCeilingDay } from '@/lib/calendar/month-window'
-import { listCalendarBookings } from '@/lib/calendar/bookings-store'
+import { listCalendarBookings, listCalendarBookingsForSync } from '@/lib/calendar/bookings-store'
 import { wallClockIn, type CalendarBooking } from '@/lib/calendar/bookings'
 import { dayInZone, eventInstant, resolveZone } from '@/lib/time/zone'
 import { SITE_URL } from '@/lib/site'
@@ -16,15 +16,22 @@ import {
   readSyncConnection,
   recordSyncResult,
   removeMirroredBlocks,
+  type SyncDb,
 } from './store'
 
-// ONE SYNC, ON DEMAND (LIVE-1179, ADR-1976). Run from the calendar settings ("Sync now", and after a
-// conflict is answered) by a Space owner or admin, on their own session. No worker, no queue and no
-// new infrastructure: the read, the plan (lib/calendar-sync/plan.ts) and the writes happen inside the
-// one request. A run is bounded (MAX_WRITES), and whatever it did not reach waits for the next one.
+// ONE SYNC (LIVE-1179, ADR-1976). Run from the calendar settings ("Sync now", and after a conflict is
+// answered) by a Space owner or admin, on their own session, and once right after connecting. No
+// worker and no queue: the read, the plan (lib/calendar-sync/plan.ts) and the writes happen inside
+// the one request. A run is bounded (MAX_WRITES), and whatever it did not reach waits for the next one.
+//
+// AND EVERY HOUR IN THE BACKGROUND (SCAN-1473, which amends ADR-1976's on-demand-only choice): the
+// calendar-sync cron (lib/cron/calendar-sync.ts, behind CALENDAR_SYNC_CRON_ENABLED) runs this same
+// function for each connected Space with `via.db` set to the service-role client, so edits reach
+// Google and busy time shows without anyone pressing Sync now. It passes no answers: a conflict
+// still waits for a person.
 //
 // The CALLER proves the actor may manage this Space before calling. This file trusts that gate the way
-// the calendar's other server halves do; RLS on both tables is the second lock.
+// the calendar's other server halves do; on a session, RLS on both tables is the second lock.
 
 const EVENT_LIMIT = 200
 const MAX_WRITES = 60
@@ -81,19 +88,22 @@ export async function runCalendarSync(
   provider: CalendarProvider,
   actorId: string,
   answers: { force?: string[]; detach?: string[] } = {},
+  via: { db?: SyncDb } = {},
 ): Promise<SyncOutcome> {
-  const connection = await readSyncConnection(space.id, provider)
+  // `db` set means the background run: no session, so every read and write rides that client.
+  const db = via.db
+  const connection = await readSyncConnection(space.id, provider, db)
   if (!connection || connection.state !== 'connected') return { ok: false, pushed: 0, busy: 0, conflicts: [], error: 'not_connected' }
-  const stored = await openSyncTokens(connection)
+  const stored = await openSyncTokens(connection, db)
   const outcome = stored ? await refreshCalendarTokens(stored) : ({ kind: 'refused' } as const)
   if (outcome.kind === 'retry') {
     // Google or the network hiccuped while refreshing: the grant may be fine, so say try again, not reconnect.
-    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'The last sync did not finish. Try again in a moment.' })
+    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'The last sync did not finish. Try again in a moment.' }, db)
     return { ok: false, pushed: 0, busy: 0, conflicts: connection.conflicts, error: 'failed' }
   }
   const tokens = outcome.kind === 'ok' ? outcome.tokens : null
   if (!tokens) {
-    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'Google stopped accepting this connection. Connect it again.' })
+    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'Google stopped accepting this connection. Connect it again.' }, db)
     return { ok: false, pushed: 0, busy: 0, conflicts: connection.conflicts, error: 'reconnect' }
   }
   const refreshed = tokens !== stored ? tokens : undefined
@@ -114,8 +124,9 @@ export async function runCalendarSync(
       const last = eventInstant(rows[rows.length - 1].starts_at, rows[rows.length - 1].time_zone)
       if (last) toMs = last.getTime()
     }
-    // BOOK-011: booked sessions ride the same push. The reader answers only a caller who may edit the Space.
-    const booked = await listCalendarBookings(space.id)
+    // BOOK-011: booked sessions ride the same push. The reader answers only a caller who may edit the Space;
+    // the background run has no caller and uses the unchecked twin, having proved an owner or admin itself.
+    const booked = db ? await listCalendarBookingsForSync(space.id) : await listCalendarBookings(space.id)
     const local = [...localEvents(rows), ...localBookings(booked.bookings, booked.timeZone, space.slug ?? null)].filter((e) => {
       const at = eventInstant(e.startsAt, e.timeZone)?.getTime()
       return at !== undefined && at >= fromMs && at < toMs
@@ -143,17 +154,17 @@ export async function runCalendarSync(
     // matched against an event's end).
     const fromWall = `${today}T00:00:00Z`
     const wanted = busyBlocks(remote.events, zone).filter((b) => Date.parse(b.endsAt) > Date.parse(fromWall))
-    const mirrored = await listMirroredBlocks(space.id, provider, fromWall)
+    const mirrored = await listMirroredBlocks(space.id, provider, fromWall, db)
     const stale = mirrored.filter((m) => m.connectionId !== connection.id)
     const diff = diffBusy(wanted, mirrored.filter((m) => m.connectionId === connection.id))
-    await removeMirroredBlocks(space.id, [...diff.remove, ...stale.map((m) => m.id)])
-    await insertMirroredBlocks(connection, diff.insert, zone, actorId)
+    await removeMirroredBlocks(space.id, [...diff.remove, ...stale.map((m) => m.id)], db)
+    await insertMirroredBlocks(connection, diff.insert, zone, actorId, db)
 
-    await recordSyncResult(connection, { conflicts: plan.conflicts, label: remote.label, error: null, tokens: refreshed })
+    await recordSyncResult(connection, { conflicts: plan.conflicts, label: remote.label, error: null, tokens: refreshed }, db)
     return { ok: true, pushed, busy: wanted.length, conflicts: plan.conflicts }
   } catch (err) {
     log.warn('calendar_sync.run_failed', { provider, error: err instanceof Error ? err.message : String(err) })
-    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'The last sync did not finish. Try again in a moment.', tokens: refreshed })
+    await recordSyncResult(connection, { conflicts: connection.conflicts, label: null, error: 'The last sync did not finish. Try again in a moment.', tokens: refreshed }, db)
     return { ok: false, pushed: 0, busy: 0, conflicts: connection.conflicts, error: 'failed' }
   }
 }

@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P3",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/calendar-sync/run.ts",
     "ref": "Split from BOOK-011 on 2026-11-29 (Space booking audit 2026-11-21)"
   },
-  "detail": "FOUND 2026-11-21, SPLIT 2026-11-29: BOOK-011 put booked sessions on the Space calendar and into the calendar sync push. The third part of it is left here. A sync still runs only from the calendar settings (Sync now, answering a conflict) and once right after connecting, on the owner's own session (ADR-1976 chose no worker and no queue). So busy time mirrored from Google is only as fresh as the last Sync now, and a booking can land on a meeting added since. A scheduled refresh needs two things decided first. One: the sync store reads the sealed tokens on the owner's session under RLS, so a job with no session needs a service-role read of them, which ADR-1976 did not allow. Two: calendar sync is not switched on in production (CALENDAR_SYNC_ENABLED off, Google client and scope owed by the owner, docs/RUNBOOKS.md Calendar sync), so nothing can be proven against a real calendar yet. Fix once both are settled: a short-interval refresh for connected Spaces inside an existing cron (no new route), bounded per run, with a skipped run logged.",
+  "detail": "FOUND 2026-11-21, SPLIT 2026-11-29: BOOK-011 put booked sessions on the Space calendar and into the calendar sync push. The third part of it is left here. A sync still runs only from the calendar settings (Sync now, answering a conflict) and once right after connecting, on the owner's own session (ADR-1976 chose no worker and no queue). So busy time mirrored from Google is only as fresh as the last Sync now, and a booking can land on a meeting added since. A scheduled refresh needs two things decided first. One: the sync store reads the sealed tokens on the owner's session under RLS, so a job with no session needs a service-role read of them, which ADR-1976 did not allow. Two: calendar sync is not switched on in production (CALENDAR_SYNC_ENABLED off, Google client and scope owed by the owner, docs/RUNBOOKS.md Calendar sync), so nothing can be proven against a real calendar yet. Fix once both are settled: a short-interval refresh for connected Spaces inside an existing cron (no new route), bounded per run, with a skipped run logged.\n\nCLOSED 2026-12-02 by SCAN-1473 (ADR-2002): the owner chose an hourly background sync, so a new calendar-sync cron (lib/cron/calendar-sync.ts, behind CALENDAR_SYNC_CRON_ENABLED) runs the calendar sync for every connected Space through the service-role client, with authority re-proved per Space. Busy time refreshes without anyone pressing Sync now once the switch is on.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/booking-busy-refresh.mjs",
-    "note": "Fails today; passes once a scheduled job runs the calendar sync."
+    "note": "Passes once a scheduled job runs the calendar sync (SCAN-1473)."
   },
+  "closed": "2026-12-02",
   "wave": "W7"
 }

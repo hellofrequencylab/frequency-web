@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { codeLeaves, compare, formatReport, parseMenu, MENU_QUERY } from './menu-drift.mjs'
+import { codeLeaves, compare, formatCodeDefaultReport, formatReport, parseMenu, MENU_QUERY } from './menu-drift.mjs'
 
 // Self-test for the public `header` menu drift check (LIVE-107).
 //
@@ -117,3 +117,37 @@ describe('the readers', () => {
     expect(/\b(insert|update|delete|drop|alter)\b/i.test(MENU_QUERY)).toBe(false)
   })
 })
+
+// SCAN-1501: the 2026-11-30 sweep went red with "no items array" because LIVE-2230 deleted the
+// global header row on purpose. The query now always returns one row, so "no row" and "no answer"
+// are different payloads, and only the second is a failure.
+describe('menu-drift with no stored header (SCAN-1501)', () => {
+  it('reads a missing header row as stored:false, not as a failed read', () => {
+    const parsed = parseMenu([{ menu: { stored: false, items: [], syncedDefaultKeys: [] } }])
+    expect(parsed.stored).toBe(false)
+    expect(parsed.items).toEqual([])
+  })
+
+  it('a stored row stays stored, including payloads from before the flag existed', () => {
+    expect(parseMenu([{ menu: { stored: true, items: [], syncedDefaultKeys: [] } }]).stored).toBe(true)
+    expect(parseMenu([{ menu: { items: [], syncedDefaultKeys: [] } }]).stored).toBe(true)
+  })
+
+  it('an API error is still a loud failure, carrying the API message', () => {
+    expect(() => parseMenu({ message: 'JWT expired' })).toThrow(/menu read failed: JWT expired/)
+    expect(() => parseMenu({})).toThrow(/no items array/)
+  })
+
+  it('the query always yields one row, so an empty answer can only mean the read broke', () => {
+    expect(MENU_QUERY).toMatch(/from \(select 1\) as one\s+left join lateral/)
+    expect(MENU_QUERY).toContain("'stored', m.id is not null")
+  })
+
+  it('the no-row report says what the site serves and why', () => {
+    const r = formatCodeDefaultReport()
+    expect(r).toContain('no stored row')
+    expect(r).toContain('code default')
+    expect(r).toContain('LIVE-2230')
+  })
+})
+

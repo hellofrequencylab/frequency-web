@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1501",
+  "title": "The weekly header drift check knows the header is served from code, and still fails loudly when its read breaks",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/maintenance/menu-drift.mjs",
+    "ref": "Maintenance issue #2555 (2026-11-30): 'menu-drift could not run: menu payload has no items array'. Meta-scan handoff 2026-12-01, P1."
+  },
+  "detail": "FOUND 2026-12-02: the check went red every week because LIVE-2230 (migration 20270346029900) deleted the global header row on purpose, so the public header renders its code default, and the query returned zero rows. Zero rows also came back for an API error or an expired token, so the check could not tell a deliberate state from a broken read and the red meant nothing. Fix: the query always returns one row with a stored flag. No stored row is reported as what the site serves (exit 0, says LIVE-2230). An error payload throws with the API's message, and an empty answer still fails. Verified live 2026-12-02: the new query returns stored:false.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1501-menu-drift-no-row.mjs",
+    "note": "Runs the real script on a no-row payload (must pass and say so), an API-error payload and an empty answer (both must fail)."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

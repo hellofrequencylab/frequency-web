@@ -32,7 +32,6 @@ import type { CrmTask } from '@/lib/crm/tasks'
 import {
   acceptVeraChecklist,
   addPlanTodo,
-  archiveSpacePlan,
   deleteSpacePlan,
   attachEventToPlan,
   listPlanLinkableEvents,
@@ -477,25 +476,6 @@ export function PlanDrawer({
       if (isError(res)) setError(res.error)
       else {
         onSaved?.(plan.id, stage)
-        onClose()
-      }
-    })
-  }
-
-  function archive() {
-    if (!plan) return
-    if (
-      !window.confirm(
-        'Archive this project? It moves to Deferred and its penciled dates come off the calendar. A date that already became an event keeps the event.',
-      )
-    )
-      return
-    setError(null)
-    start(async () => {
-      const res = await archiveSpacePlan(slug, plan.id)
-      if (isError(res)) setError(res.error)
-      else {
-        onArchived?.(plan.id)
         onClose()
       }
     })
@@ -1079,11 +1059,6 @@ export function PlanDrawer({
               UI, and the confirm says so rather than promising a restore button that does not exist. */}
           {!readOnly && (
             <div className="flex flex-wrap gap-2">
-              {!plan?.archivedAt && (
-                <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={archive}>
-                  Archive project
-                </Button>
-              )}
               <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={remove}>
                 Delete forever
               </Button>

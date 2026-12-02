@@ -56,6 +56,19 @@ const PROBES = {
     if (!/Message after purchase/.test(form)) f.push('the after-purchase message is not labelled as one')
     return f
   },
+  // QA 33: New campaign's Templates are browsable. Starter templates and saved templates are clickable
+  // cards (not a dropdown that only appears once something is saved), and a template file can be uploaded.
+  'LIVE-2684': () => {
+    const f = []
+    const starters = code('lib/spaces/email-starter-templates.ts')
+    if ((starters.match(/id: 'starter-/g) ?? []).length < 5) f.push('there are fewer than five starter templates to browse')
+    const picker = code('components/spaces/email/template-picker.tsx')
+    if (!/STARTER_EMAIL_TEMPLATES\.map\(/.test(picker)) f.push('the starter templates are not shown')
+    if (!/data-template-id=\{t\.id\}/.test(picker)) f.push('saved templates are not clickable cards')
+    if (/<Select\b/.test(picker)) f.push('saved templates still hide in a dropdown')
+    if (!/type="file"/.test(picker) || !/parseHtmlTemplate\(raw\)/.test(picker)) f.push('a template file cannot be uploaded')
+    return f
+  },
 }
 
 const id = process.argv[2]
