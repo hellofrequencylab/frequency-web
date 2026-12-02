@@ -3,7 +3,7 @@
 // STAFF CARD LINKS (CARD-STAFF-LINK). The CyberUnicorn console's "Card links" box: platform staff set
 // where any member's tap card opens, to a page on the site or any https link. Same normalizer the
 // member's own editor uses (./face.ts), so a staff-set link is held to the same rules. The write is a
-// card_faces upsert by profile_id behind consoleStaffGate; it changes only mode and link_url and leaves
+// card_faces write by profile_id behind consoleStaffGate; it changes only mode and link_url and leaves
 // the member's other face settings (fields shown, pause) as they were.
 
 import { revalidatePath } from 'next/cache'
@@ -12,6 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { consoleStaffGate } from '@/lib/devices/store'
 import { normalizeHandle } from '@/lib/devices/credentials'
 import { normalizeCardLink, readFace } from './face'
+import { saveFaceRow } from './save-face-row'
 
 export interface StaffCardLink {
   name: string
@@ -49,8 +50,7 @@ export async function setMemberCardLink(handle: unknown, url: unknown): Promise<
   const link = typed ? normalizeCardLink(typed) : null
   if (typed && !link) return fail('That link does not work. Use a full https:// address.')
   const row = { profile_id: m.id, mode: link ? 'link' : 'page', link_url: link, updated_at: new Date().toISOString() }
-  const { error } = await db().from('card_faces').upsert(row, { onConflict: 'profile_id' })
-  if (error) return fail('Could not save that link.')
+  if (!(await saveFaceRow(() => db().from('card_faces'), 'profile_id', m.id, row))) return fail('Could not save that link.')
   revalidatePath('/crew/card')
   return ok({ name: m.name, handle: m.handle, mode: link ? 'link' : 'page', linkUrl: link })
 }
