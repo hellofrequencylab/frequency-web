@@ -59,5 +59,6 @@ export function SiteSkinStyle({ theme, corners, spacing, header }: { theme?: Sit
     }
     window.location.reload()
   }, [css, key])
-  return <style data-site-skin={key} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: css ?? '' }} />
+  // Text children, never innerHTML: the browser copy is set as text, so nothing on the page is re-read as markup.
+  return <style data-site-skin={key} suppressHydrationWarning>{css ?? ''}</style>
 }
