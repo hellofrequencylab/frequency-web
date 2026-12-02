@@ -1,32 +1,29 @@
-// /launch-your-website, the page body (LIVE-2483): the website builder, what the website gives you, the other builders
-// and the questions people ask. Kit sections only, tokens only. The route file loads who is signed in and renders this.
+// /launch-your-website, the page body (LIVE-2483): the website builder, the questions people ask, and the page's one
+// paid step. Kit sections only, tokens only. The route file loads who is signed in and renders this.
+//
+// THE STRIP-DOWN (owner 2026-12-02, LIVE-2802): less copy, more space, one paid step at the end, creators and hosts
+// first. The four-card "What you get" grid and the builder ladder (a row of links to the other builders) are cut;
+// the finished build still offers the next builders (NextSteps). The closer is Founding Year pricing, with free as a
+// quiet link back to the builder. No price is typed here: /pricing reads the catalog.
 import { LaunchYourWebsiteStudio } from './launch-your-website-studio'
-import { BuilderLadder, NextSteps } from './next-steps'
+import { NextSteps } from './next-steps'
 import type { StudioDone } from './feature-studio'
-import { Questions, WhatYouGet, type FaqItem, type GetItem } from './sections'
-
-const GETS: readonly GetItem[] = [
-  { name: 'Your own address', body: 'It goes live at yourname.frequencylocal.com, free. Bring your own domain later if you like.', icon: 'globe' },
-  { name: 'A look that fits', body: 'Pick from the same Theme Kits as the rest of Frequency. Switch any time.', icon: 'page' },
-  { name: 'Looks good on a phone', body: 'Built for the screen most people will find you on.', icon: 'photo' },
-  { name: 'Yours to edit', body: 'Change words, photos and sections in the editor whenever you want.', icon: 'edit' },
-]
+import { PaidStep } from './paid-step'
+import { Questions, type FaqItem } from './sections'
 
 const FAQ: readonly FaqItem[] = [
-  { q: 'Do I need a Space first?', a: 'No. A website lives on a Space, so if you do not have one we make it for you with the name you type. If you already have one, the website goes on your newest Space.' },
-  { q: 'What does it cost?', a: 'Your website and its frequencylocal.com address are free. During the beta, everything is free through January 31.' },
-  { q: 'What happens when I finish?', a: 'You sign in with Google or your email and your website goes live with your headline and the look you picked.' },
+  { q: 'Do I need a Space first?', a: 'No. A website lives on a Space, so if you do not have one we make it with the name you type. If you do, it goes on your newest Space.' },
+  { q: 'Does it cost anything?', a: 'Your website and its frequencylocal.com address are free. Selling tickets, sessions or memberships from it starts at Business.' },
   { q: 'I already have a website on Frequency. Will this replace it?', a: 'No. Your pages stay as they are. The look you pick and your new headline go on top, and you can change both back in the editor.' },
-  { q: 'Do I have to set up the rest?', a: 'No. Your website works on its own. Add a Spotlight or email only if you want them.' },
+  { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 
 export function LaunchYourWebsitePage({ signedIn, done, error, spaceName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; spaceName?: string }) {
   return (
     <>
       <LaunchYourWebsiteStudio signedIn={signedIn} done={done} error={error} spaceName={spaceName} next={<NextSteps done="website" outHref="/" />} />
-      <WhatYouGet id="fb-site-gets" title={<>A real website, without the <em className="fq-iri-text">headache.</em></>} items={GETS} />
-      <BuilderLadder current="website" />
       <Questions id="fb-site-faq" items={FAQ} />
+      <PaidStep id="fb-site-paid" title={<>Let people book you <em className="fq-iri-text">from your site.</em></>} freeHref="#get-started" freeLabel="Or launch your website free, above" />
     </>
   )
 }

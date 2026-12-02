@@ -133,7 +133,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Launch a free website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes.',
     shareTitle: 'Launch your website on Frequency',
     headline: 'A real website, live in 5 minutes.',
-    lede: 'Pick a look, write your headline and your website goes live at its own free address. Change any of it later in the editor.',
+    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.',
     crumbs: [{ name: 'Launch Your Website', path: '/launch-your-website' }],
   },
   emailMarketing: {
