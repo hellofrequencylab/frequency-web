@@ -355,6 +355,7 @@ describe('the Founding Year checkout', () => {
     metadata: Record<string, string>
     subscription_data: { metadata: Record<string, string>; trial_period_days?: number; trial_end?: number }
     allow_promotion_codes?: boolean
+    payment_method_collection?: string
   }
 
   it('charges Business $441 today, holds the $490 yearly price to February 1, 2028, and adds no trial', async () => {
