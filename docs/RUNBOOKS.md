@@ -1139,6 +1139,8 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 `PARTNER_SPLIT_PAUSED` (LIVE-2667, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
 
+**The Business of Community link** (LIVE-2742): live Payment Link `plink_1UiHCVPhyalyRPP1X5KWzi9H` (`BOC_PAYMENT_LINK` in `lib/courses/boc-offer.ts`), product "The Business of Community 101", $398 one-time. The link and its payment intent both carry `partner_split=1` and `partner_split_label=The Business of Community`. A new link for the course must carry the same two keys on both, or its sales skip the split.
+
 **Gate before relying on it:** both partners' accounts show `transfers: active` (a partner who is not ready is skipped and paid by the reconcile-transfers cron on the first pass after they are). The platform webhook destination is subscribed to `invoice.paid`, `checkout.session.completed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
 
 **Watch:** `partner_split.transferred` / `partner_split.reversed` (info), `partner_split.waiting_for_account` (info: a half is queued), `partner_split.settle_failed` (error). In Stripe, search payments for `metadata['partner_split']:'1'`.
