@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
-import { optimizedCover } from '@/components/frequency/site/pages/shared/photo-bg'
+import { optimizedPhoto } from '@/components/frequency/site/pages/shared/photo-bg'
 import type { CoverScrim } from '@/app/(main)/spaces/[slug]/manage/layout/preferences'
 import type { HeroButtonOrientation, HeroHeight } from '@/lib/spaces/hero-config'
 import '@/app/themes/active/kit-members'
@@ -89,13 +89,14 @@ export function FqSpaceChrome({
   aside?: ReactNode
   children: ReactNode
 }) {
-  // THE COVER, ASKED FOR FIRST AND AT THE RIGHT SIZE (2026-12-02 speed re-measure). Both sizes draw the cover
-  // as a CSS background, which the browser only discovers once the stylesheets apply, and a member's upload
-  // is the full original. So the element carries two optimizer renditions as custom properties (space-page.css
-  // picks 1080px under 860px wide, else 1920px) and two preload links (React hoists them into <head>) start
-  // the same rendition from the HTML at high priority. One copy per visitor, never both.
-  const coverSm = coverImage ? optimizedCover(coverImage, 1080) : ''
-  const coverLg = coverImage ? optimizedCover(coverImage, 1920) : ''
+  // THE COVER, ASKED FOR FIRST (2026-12-02 speed re-measure). Both sizes draw the cover as a CSS background,
+  // which the browser only discovers once the stylesheets apply, so two preload links (React hoists them into
+  // <head>) start it from the HTML at high priority. A member's UPLOAD stays the stored file: the owner ruled
+  // on 2026-11-19 (PERF-012) that photos are shrunk at upload, never sent through the paid optimizer, so
+  // optimizedPhoto passes a storage URL through untouched and only rewrites the local placeholder still.
+  // space-page.css picks --fqs-cover-sm under 860px wide; each preload names the same URL for its breakpoint.
+  const coverSm = coverImage ? optimizedPhoto(coverImage, 1080) : ''
+  const coverLg = coverImage ? optimizedPhoto(coverImage, 1920) : ''
   const coverStyle = {
     '--fqs-cover': `url('${coverLg}')`,
     '--fqs-cover-sm': `url('${coverSm}')`,
