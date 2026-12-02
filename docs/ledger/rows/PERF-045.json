@@ -1,0 +1,19 @@
+{
+  "id": "PERF-045",
+  "title": "Serve signed-out visitors the Events page in the light public frame, so a phone stops loading the member app's scripts",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "proxy.ts",
+    "ref": "public page speed re-measure 2026-12-02 (PERF-042..044); owner card 2026-12-02 20:56Z, 'Light shell for signed-out /events'"
+  },
+  "detail": "After PERF-042, PERF-043 and PERF-044, /events still painted at 6.4 s on a throttled phone (run 46962535661) against 1.8-3.4 s for every other public page. Breakdown on production: the page moved ~1,015 KB of script, 181 KB of fonts and 142 KB of CSS before its 146 KB first photo finished, and the photo shares that 1.6 Mbps link. About 850 KB of that script (22 chunks, the check:shell-weight reading) is the member shell, which app/(main)/layout.tsx ships to every route beneath it whatever the route draws, although a signed-out visitor there only ever got the public chrome (publicChrome()). The marketing frame is ~110 KB. Fix: proxy.ts rewrites a signed-out /events (lib/nav/anon-events.ts) to app/(public)/events-public, the same FqEventsBody on the same data read, the same members-kit wrapper and the same metadata, canonical and JSON-LD, inside the (public) group's SiteShell. The address stays /events; members and every /events/* path are untouched; robots.ts keeps crawlers off the internal path. EXPECTED LIFT: signed-out throttled-phone LCP on /events from 6.4 s to about 3.5-4 s (roughly 700-800 KB less script on the photo's link); members see no change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-045.mjs",
+    "note": "Fails on main: a signed-out /events renders under the member layout. Passes when the proxy serves it from the light public frame at the same address."
+  },
+  "wave": "W7"
+}
