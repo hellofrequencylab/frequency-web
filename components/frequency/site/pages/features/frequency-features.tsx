@@ -218,8 +218,10 @@ export function FrequencyFeatures() {
   return (
     <div className="pa-page pa-features pa-tour" data-motion-scope style={{ display: 'contents' }}>
       <FeaturesMotion />
-      {/* React hoists an async script into <head>, where the preload scanner finds it at once. */}
-      <script async src="/feature-photo-hint.js" {...linkedPhotoHintData()} />
+      {/* React hoists an async script into <head>, where the preload scanner finds it at once. fetchPriority high:
+          an async script is fetched at low priority, and Chrome holds low-priority requests behind the stylesheets
+          and fonts, so on the slow-phone measure the photo still started 1.65 s in (production 2026-12-02). */}
+      <script async fetchPriority="high" src="/feature-photo-hint.js" {...linkedPhotoHintData()} />
 
       <section className="phero" data-energy="charge" data-screen-label="01 Hero">
         <div className="bg" style={photoBg(photo('gathering-10.jpg'))} />
