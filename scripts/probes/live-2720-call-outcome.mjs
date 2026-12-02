@@ -1,4 +1,4 @@
-// LIVE-2692: once a creator call is booked, the deal page asks whether it happened. Held moves the deal
+// LIVE-2720: once a creator call is booked, the deal page asks whether it happened. Held moves the deal
 // to Call held and leaves "Send {name} the Founding Year link" due now; No-show puts it back at
 // Contacted and leaves "Rebook {name}" for 9 AM Pacific tomorrow. Fails while a held call leaves no
 // next step.
@@ -19,7 +19,7 @@ if (!/export async function markCreatorCall\([\s\S]{0,120}requireCrm\(\)/.test(a
 if (!page.includes("actions.markCreatorCall!(deal.id, 'held')") || !page.includes("actions.markCreatorCall!(deal.id, 'no_show')")) bad.push('the deal page offers no Held / No-show')
 
 if (bad.length) {
-  console.error('LIVE-2692: ' + bad.join('; '))
+  console.error('LIVE-2720: ' + bad.join('; '))
   process.exit(1)
 }
-console.log('LIVE-2692: a booked creator call ends in Held or No-show, each with its next to-do')
+console.log('LIVE-2720: a booked creator call ends in Held or No-show, each with its next to-do')

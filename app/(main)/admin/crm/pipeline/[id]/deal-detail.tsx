@@ -52,7 +52,7 @@ export type DealActions = {
   deleteActivity: (activityId: string, dealId: string) => Promise<ActionResult>
   /** Vera's draft of the next touch (SCAN-1391). The Console only. */
   draftNextTouch?: (dealId: string) => Promise<ActionResult<{ draft: string }>>
-  /** Held or No-show on a booked creator call (LIVE-2692). The Console only. */
+  /** Held or No-show on a booked creator call (LIVE-2720). The Console only. */
   markCreatorCall?: (dealId: string, outcome: 'held' | 'no_show') => Promise<ActionResult>
 }
 
@@ -127,7 +127,7 @@ export function DealDetail({
 
   const wonStage = stages.find((s) => s.kind === 'won')
   const lostStage = stages.find((s) => s.kind === 'lost')
-  // A booked creator call asks one question once it is over: did it happen? (LIVE-2692)
+  // A booked creator call asks one question once it is over: did it happen? (LIVE-2720)
   const callBooked = isCallBookedStage(stages.find((s) => s.id === deal.stage_id)?.name)
 
   function run(fn: () => Promise<ActionResult | void>, after?: () => void) {

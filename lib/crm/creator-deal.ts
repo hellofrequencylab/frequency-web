@@ -228,7 +228,7 @@ export async function onCreatorDealClaimed(input: {
 }
 
 /**
- * The host pressed Held or No-show on the deal page (LIVE-2692). Held moves the deal forward to Call
+ * The host pressed Held or No-show on the deal page (LIVE-2720). Held moves the deal forward to Call
  * held and leaves "Send {name} the Founding Year link" due now. No-show puts it back at Contacted and
  * leaves "Rebook {name}" for 9 AM Pacific tomorrow. Either way the open call to-do is closed, and the
  * new to-do goes to the deal's holder. The caller gates (Console staff). Returns false on any miss.

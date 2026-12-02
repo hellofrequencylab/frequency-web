@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-2692",
+  "id": "LIVE-2720",
   "title": "A booked creator call ends in Held or No-show, and each leaves the next to-do",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "BEFORE. Nothing recorded whether a creator call happened, and the offer step after a held call depended on memory.\n\nFIX. The Console deal page (app/(main)/admin/crm/pipeline/[id]/deal-detail.tsx) shows Call held and No-show while a deal sits at Call booked. markCreatorCall (app/(main)/admin/crm/actions.ts, Console staff gate) calls recordCreatorCallOutcome (lib/crm/creator-deal.ts): Held moves the deal to Call held and leaves 'Send {name} the Founding Year link' due now; No-show puts it back at Contacted and leaves 'Rebook {name}' for 9 AM Pacific the next day (nextMorningPacific, lib/crm/creator-deal-core.ts). The open 'Creator call with' to-do closes and the new one goes to the deal's holder. The prompt itself is the call to-do (LIVE-2690): once the call time passes it waits in Today's Do now and opens this deal page. A Decide row in Today is left to the Today lane.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/live-2692-call-outcome.mjs"
+    "cmd": "node scripts/probes/live-2720-call-outcome.mjs"
   },
   "wave": "W7",
   "closed": "2026-12-02"

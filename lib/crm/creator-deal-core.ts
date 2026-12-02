@@ -64,7 +64,7 @@ export function reachOutDueAt(now: Date): string {
   return new Date(now.getTime() + 60 * 60 * 1000).toISOString()
 }
 
-/** The call's outcome, pressed on the deal page (LIVE-2692). */
+/** The call's outcome, pressed on the deal page (LIVE-2720). */
 export type CreatorCallOutcome = 'held' | 'no_show'
 
 /** The one to-do each outcome leaves. Held: send the offer today. No-show: rebook tomorrow morning. */
