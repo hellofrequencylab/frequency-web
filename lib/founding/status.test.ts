@@ -45,7 +45,7 @@ vi.mock('@/lib/pricing/settings', () => ({
   })),
 }))
 
-import { grantFoundingStatus, lapseFoundingStatus } from './status'
+import { grantFoundingStatus, lapseFoundingStatus, revokeFoundingRecognition } from './status'
 import { asFoundingConfig, foundingBusinessSpotsRemaining, FOUNDING_DEFAULT } from '@/lib/pricing/founding'
 
 beforeEach(() => {
@@ -117,31 +117,30 @@ describe('lapseFoundingStatus', () => {
     expect(res).toEqual({ data: { lapsed: true } })
     const patch = updates.find((u) => u.table === 'founding_members')?.patch as Record<string, unknown>
     expect(patch.status).toBe('lapsed')
+    // LIVE-2721: the paid terms end, the badge is KEPT.
+    expect((patch.meta as { recognition?: { kept_on_lapse_at?: string } }).recognition?.kept_on_lapse_at).toBeTruthy()
     // A Space founder is not a member founder: no profiles write.
     expect(updates.some((u) => u.table === 'profiles')).toBe(false)
   })
 
-  it('a member founder ALSO loses profiles.is_founding_member (the lifetime founder PRICE flag)', async () => {
-    maybeSingle
-      .mockResolvedValueOnce({
-        data: { id: 'f-10', profile_id: 'p-9', kind: 'member', status: 'active', reserved_at: 'x' },
-        error: null,
-      })
-      .mockResolvedValueOnce({ data: { meta: {} }, error: null }) // the profiles meta read
+  it('a member founder KEEPS profiles.is_founding_member through a lapse (LIVE-2721: the badge is permanent)', async () => {
+    maybeSingle.mockResolvedValueOnce({
+      data: { id: 'f-10', profile_id: 'p-9', kind: 'member', status: 'active', reserved_at: 'x' },
+      error: null,
+    })
     const res = await lapseFoundingStatus({ profileId: 'p-9' })
     expect(res).toEqual({ data: { lapsed: true } })
-    expect(updates.find((u) => u.table === 'profiles')?.patch).toEqual({ is_founding_member: false })
+    expect(updates.some((u) => u.table === 'profiles')).toBe(false)
   })
 
-  it('a FOUNDERS ROUND buyer keeps the flag they bought outright, even as the row lapses', async () => {
-    maybeSingle
-      .mockResolvedValueOnce({
-        data: { id: 'f-11', profile_id: 'p-10', kind: 'member', status: 'active', reserved_at: 'x' },
-        error: null,
-      })
-      .mockResolvedValueOnce({ data: { meta: { founder: { founder_round: true, tier: 'member' } } }, error: null })
-    await lapseFoundingStatus({ profileId: 'p-10' })
-    expect(updates.some((u) => u.table === 'profiles')).toBe(false)
+  it('a lapse keeps the meta already on the row (a Founding Year record survives)', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: 'f-11', space_id: 'space-9', kind: 'business', status: 'active', meta: { founding_year: { paid_at: 'x' } } },
+      error: null,
+    })
+    await lapseFoundingStatus({ spaceId: 'space-9' })
+    const patch = updates.find((u) => u.table === 'founding_members')?.patch as { meta: Record<string, unknown> }
+    expect(patch.meta.founding_year).toEqual({ paid_at: 'x' })
   })
 
   it('a RESERVED spot is not a granted status, so it is left exactly as it is', async () => {
@@ -177,5 +176,75 @@ describe('lapseFoundingStatus', () => {
   it('NEVER THROWS: a DB failure returns a result, so a badge cannot bounce a settled payment', async () => {
     maybeSingle.mockRejectedValue(new Error('founding_members is unreachable'))
     await expect(lapseFoundingStatus({ spaceId: 'space-5' })).resolves.toBeTruthy()
+  })
+})
+
+// ── REVOKE: a full refund or a lost chargeback (LIVE-2721) ───────────────────────────────────────
+
+describe('revokeFoundingRecognition', () => {
+  it('revokes an ACTIVE Space founder: status lapsed, meta.recognition.revoked_at, the reason and ref', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: 'f-20', space_id: 'space-20', kind: 'business', status: 'active', meta: { founding_year: { paid_at: 'x' } } },
+      error: null,
+    })
+    const res = await revokeFoundingRecognition({ spaceId: 'space-20', reason: 'refund', ref: 'ch_1', fromStripe: true })
+    expect(res).toEqual({ data: { revoked: true } })
+    const patch = updates.find((u) => u.table === 'founding_members')?.patch as { status: string; meta: Record<string, unknown> }
+    expect(patch.status).toBe('lapsed')
+    expect(patch.meta.recognition).toMatchObject({ revoked_reason: 'refund', revoked_ref: 'ch_1' })
+    expect(patch.meta.founding_year).toEqual({ paid_at: 'x' })
+  })
+
+  it('revokes a LAPSED founder who kept the badge', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: 'f-21', space_id: 'space-21', kind: 'business', status: 'lapsed', meta: { recognition: { kept_on_lapse_at: 'y' } } },
+      error: null,
+    })
+    expect(await revokeFoundingRecognition({ spaceId: 'space-21', reason: 'chargeback', ref: 'dp_1' })).toEqual({ data: { revoked: true } })
+  })
+
+  it('a member founder loses profiles.is_founding_member on revocation; a Founders Round buyer keeps it', async () => {
+    maybeSingle
+      .mockResolvedValueOnce({ data: { id: 'f-22', profile_id: 'p-22', kind: 'member', status: 'active' }, error: null })
+      .mockResolvedValueOnce({ data: { meta: {} }, error: null })
+    await revokeFoundingRecognition({ profileId: 'p-22', reason: 'refund' })
+    expect(updates.find((u) => u.table === 'profiles')?.patch).toEqual({ is_founding_member: false })
+
+    updates.length = 0
+    maybeSingle
+      .mockResolvedValueOnce({ data: { id: 'f-23', profile_id: 'p-23', kind: 'member', status: 'active' }, error: null })
+      .mockResolvedValueOnce({ data: { meta: { founder: { founder_round: true } } }, error: null })
+    await revokeFoundingRecognition({ profileId: 'p-23', reason: 'refund' })
+    expect(updates.some((u) => u.table === 'profiles')).toBe(false)
+  })
+
+  it('IDEMPOTENT: an already-revoked row is left alone (the first reason stands)', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: 'f-24', space_id: 'space-24', kind: 'business', status: 'lapsed', meta: { recognition: { revoked_at: 'z', revoked_reason: 'refund' } } },
+      error: null,
+    })
+    expect(await revokeFoundingRecognition({ spaceId: 'space-24', reason: 'chargeback' })).toEqual({ data: { revoked: false } })
+    expect(updates).toEqual([])
+  })
+
+  it('a row earned OFF Stripe (cash, comp, owner grant) is never revoked by a Stripe event', async () => {
+    for (const meta of [{ method: 'cash' }, { method: 'comp' }, { source: 'owner_grant_2026-10-19' }, { founding_year: { method: 'cash' } }]) {
+      maybeSingle.mockResolvedValueOnce({ data: { id: 'f-25', space_id: 'space-25', kind: 'business', status: 'active', meta }, error: null })
+      expect(await revokeFoundingRecognition({ spaceId: 'space-25', reason: 'refund', fromStripe: true })).toEqual({ data: { revoked: false } })
+    }
+    expect(updates).toEqual([])
+  })
+
+  it('a RESERVED row, or no row, is left alone', async () => {
+    maybeSingle.mockResolvedValueOnce({ data: { id: 'f-26', space_id: 's', kind: 'business', status: 'reserved' }, error: null })
+    expect(await revokeFoundingRecognition({ spaceId: 's', reason: 'refund' })).toEqual({ data: { revoked: false } })
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+    expect(await revokeFoundingRecognition({ spaceId: 's', reason: 'refund' })).toEqual({ data: { revoked: false } })
+    expect(updates).toEqual([])
+  })
+
+  it('NEVER THROWS', async () => {
+    maybeSingle.mockRejectedValue(new Error('down'))
+    await expect(revokeFoundingRecognition({ spaceId: 's', reason: 'refund' })).resolves.toBeTruthy()
   })
 })

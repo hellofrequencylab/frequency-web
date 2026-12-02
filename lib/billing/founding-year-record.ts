@@ -15,6 +15,7 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { asFoundingYearPlan, FOUNDING_YEAR, isFoundingYearMetadata } from './founding-year'
+import { isRecognitionRevoked } from '@/lib/founding/lifecycle'
 
 type Row = Record<string, unknown>
 
@@ -71,6 +72,9 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
     const oldMeta = ((existing?.meta ?? {}) as Row) || {}
     const prior = oldMeta.founding_year as Partial<FoundingYearMeta> | undefined
     if (prior?.session_id === s.id) return true // already recorded
+    // REVOKED IS STICKY (LIVE-2721): a Space whose Founding Year was fully refunded or lost to a
+    // chargeback is not made active again by a redelivered session. An operator restores it by hand.
+    if (isRecognitionRevoked(oldMeta)) return false
 
     const write: Row = {
       kind: 'business',

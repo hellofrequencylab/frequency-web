@@ -4,8 +4,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // founder, granted at the webhook reconciliation point. This is a lifetime badge plus a
 // grandfathered rate, so the boundary and the idempotency are locked here:
 //
-//   1. THE BOUNDARY: the day BEFORE the grace date grants; the day OF does not. UTC, strictly-before,
-//      the same convention as betaGraceActive (ADR-874).
+//   1. THE BOUNDARY: the cutoff is the beta END DATE (BETA_ENDS_ON, January 31, 2027), midnight
+//      Pacific at its end, strictly-before (LIVE-2721). It never reads pricing_settings.beta_grace.
 //   2. THE KINDS: a member subscription grants kind='member' (which also flips
 //      profiles.is_founding_member, the flag the profile badge reads); a Space plan grants
 //      kind='business' (the Founding Business badge, ADR-873).
@@ -55,11 +55,11 @@ vi.mock('@/lib/pricing/settings', () => ({
 }))
 
 import { earnsBetaFounding, grantBetaFounding } from './beta-founding'
-import { betaGraceEndsAtMs } from '@/lib/pricing/beta'
+import { FOUNDING_CUTOFF_MS } from '@/lib/founding/lifecycle'
 
-const ENDS = betaGraceEndsAtMs('2026-09-01')!
-const DAY_BEFORE = Date.parse('2026-08-31T12:00:00.000Z')
-const DAY_OF = Date.parse('2026-09-01T00:00:00.000Z')
+const ENDS = FOUNDING_CUTOFF_MS
+const DAY_BEFORE = Date.parse('2027-01-31T20:00:00.000Z') // noon Pacific on the beta's last day
+const DAY_OF = Date.parse('2027-02-01T08:00:00.000Z') // midnight Pacific, February 1
 
 const foundingRow = () => inserts.find((i) => i.table === 'founding_members')?.row
 const profilePatch = () => updates.find((u) => u.table === 'profiles')?.patch
@@ -76,15 +76,19 @@ beforeEach(() => {
 // ── 1. The boundary (pure) ───────────────────────────────────────────────────────────────────────
 
 describe('earnsBetaFounding (the cutoff, pure)', () => {
-  it('grants the whole day BEFORE the grace date', () => {
-    expect(earnsBetaFounding(Date.parse('2026-08-31T00:00:00.000Z'), ENDS)).toBe(true)
-    expect(earnsBetaFounding(Date.parse('2026-08-31T23:59:59.999Z'), ENDS)).toBe(true)
+  it('the cutoff is midnight Pacific at the end of January 31, 2027 (BETA_ENDS_ON)', () => {
+    expect(new Date(ENDS).toISOString()).toBe('2027-02-01T08:00:00.000Z')
+  })
+
+  it('grants the whole of the beta\'s last day, Pacific', () => {
+    expect(earnsBetaFounding(Date.parse('2027-01-31T08:00:00.000Z'), ENDS)).toBe(true)
+    expect(earnsBetaFounding(Date.parse('2027-02-01T07:59:59.999Z'), ENDS)).toBe(true)
   })
 
   it('does NOT grant on the day OF, at the instant it begins or after', () => {
     expect(earnsBetaFounding(DAY_OF, ENDS)).toBe(false)
     expect(earnsBetaFounding(DAY_OF + 1, ENDS)).toBe(false)
-    expect(earnsBetaFounding(Date.parse('2026-12-25T00:00:00.000Z'), ENDS)).toBe(false)
+    expect(earnsBetaFounding(Date.parse('2027-12-25T00:00:00.000Z'), ENDS)).toBe(false)
   })
 
   it('with NO window configured there is no founding cohort to join', () => {
@@ -152,7 +156,7 @@ describe('grantBetaFounding — a purchase AFTER the cutoff', () => {
     const res = await grantBetaFounding({
       kind: 'business',
       spaceId: 's-late',
-      atMs: Date.parse('2026-10-01T00:00:00.000Z'),
+      atMs: Date.parse('2027-10-01T00:00:00.000Z'),
     })
     expect(res.granted).toBe(false)
     expect(inserts).toEqual([])
@@ -165,11 +169,13 @@ describe('grantBetaFounding — a purchase AFTER the cutoff', () => {
     expect(on.granted).toBe(false)
   })
 
-  it('an operator who CLEARS the grace window closes the cohort entirely', async () => {
+  it('an operator who CLEARS or MOVES the beta_grace feature window does not move the cutoff', async () => {
     grace.until = null
-    const res = await grantBetaFounding({ kind: 'member', profileId: 'p-1', atMs: DAY_BEFORE })
-    expect(res).toEqual({ granted: false, reason: 'no_window' })
-    expect(inserts).toEqual([])
+    const cleared = await grantBetaFounding({ kind: 'member', profileId: 'p-1', atMs: DAY_BEFORE })
+    expect(cleared).toEqual({ granted: true, reason: 'granted' })
+    grace.until = '2027-06-01'
+    const late = await grantBetaFounding({ kind: 'member', profileId: 'p-2', atMs: DAY_OF })
+    expect(late).toEqual({ granted: false, reason: 'after_cutoff' })
   })
 })
 
@@ -218,10 +224,19 @@ describe('grantBetaFounding — replay safety', () => {
     expect(inserts).toEqual([])
   })
 
-  it('NEVER THROWS: a settings read failure returns a reason so the webhook still acks the payment', async () => {
+  it('the cutoff never reads pricing_settings: an unreachable grace row does not block the grant', async () => {
     grace.throws = true
     const res = await grantBetaFounding({ kind: 'member', profileId: 'p-1', atMs: DAY_BEFORE })
-    expect(res).toEqual({ granted: false, reason: 'error' })
+    expect(res).toEqual({ granted: true, reason: 'granted' })
+  })
+
+  it('a REVOKED founder (full refund or chargeback) is never granted back by a later event', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: 'f-9', space_id: 's-9', kind: 'business', status: 'lapsed', meta: { recognition: { revoked_at: '2027-01-02T00:00:00.000Z', revoked_reason: 'refund' } } },
+      error: null,
+    })
+    await grantBetaFounding({ kind: 'business', spaceId: 's-9', atMs: DAY_BEFORE })
+    expect(updates.filter((u) => u.table === 'founding_members')).toEqual([])
     expect(inserts).toEqual([])
   })
 

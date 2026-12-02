@@ -25,16 +25,20 @@ import 'server-only'
 // failed badge write must not make Stripe retry (or worse, bounce) a settled subscription. Every
 // failure returns a reason and is logged.
 
-import { getBetaGrace } from '@/lib/pricing/settings'
-import { betaGraceEndsAtMs } from '@/lib/pricing/beta'
 import { grantFoundingStatus, type FoundingKind } from '@/lib/founding/status'
 import { isError } from '@/lib/action-result'
+import { FOUNDING_CUTOFF_MS } from '@/lib/founding/lifecycle'
+
+// THE CUTOFF IS THE BETA END DATE (LIVE-2721), not the operator's `pricing_settings.beta_grace`. The
+// grace row is a FEATURE window an operator moves to open or close gates; reading the founding cutoff
+// from it meant a gate tweak (or a cleared row) silently moved, or closed, who becomes a Founder.
+// FOUNDING_CUTOFF_MS is derived from BETA_ENDS_ON (January 31, 2027), midnight Pacific at its end,
+// the same instant the Founding Year and the Collective Founding rate close on.
 
 /** Why a grant did or did not happen. Returned rather than thrown, so the webhook never fails on it. */
 type BetaFoundingReason =
   | 'granted'
   | 'after_cutoff'
-  | 'no_window'
   | 'no_subject'
   | 'error'
 
@@ -46,14 +50,12 @@ interface BetaFoundingResult {
 /**
  * Did a purchase that completed at `atMs` earn founding status? PURE.
  *
- * TRUE only strictly BEFORE the grace window ends. Same boundary convention as the rest of the beta
- * (ADR-874): `until: '2026-09-01'` means the last founding day is Aug 31 and a purchase at
- * 2026-09-01T00:00:00.000Z UTC is already past it.
+ * TRUE only strictly BEFORE the cutoff instant: with FOUNDING_CUTOFF_MS a purchase at 11:59 PM Pacific
+ * on January 31, 2027 earns it, and one at 2027-02-01T08:00:00.000Z is already past it.
  *
- * With NO window configured there is no founding cohort to join, so this is false. Note the fail-safe
- * direction is the OPPOSITE of the grace gate's: `betaGraceActive` fails toward GRANTING features
- * (never lock a member out), while this fails toward NOT granting a permanent badge and a
- * grandfathered rate on the strength of an unreadable date. Withholding a badge is recoverable by a
+ * With no usable cutoff this is false. Note the fail-safe direction is the OPPOSITE of the grace gate's:
+ * `betaGraceActive` fails toward GRANTING features (never lock a member out), while this fails toward NOT
+ * granting a permanent badge and a grandfathered rate on the strength of an unreadable date. Withholding a badge is recoverable by a
  * one-line operator grant; a wrongly-granted lifetime rate is not.
  */
 export function earnsBetaFounding(atMs: number, graceEndsAtMs: number | null): boolean {
@@ -63,7 +65,7 @@ export function earnsBetaFounding(atMs: number, graceEndsAtMs: number | null): b
 }
 
 /**
- * Grant founding status for a purchase, if it landed before memberships start.
+ * Grant founding status for a purchase, if it landed before the beta ends (FOUNDING_CUTOFF_MS).
  *
  *   • kind 'member'   → the member Founder chip (grantFoundingStatus also sets
  *                       profiles.is_founding_member, which is what the profile badge reads).
@@ -89,9 +91,7 @@ export async function grantBetaFounding(input: {
   const spaceId = input.spaceId ?? null
   if (!profileId && !spaceId) return { granted: false, reason: 'no_subject' }
   try {
-    const endsAtMs = betaGraceEndsAtMs((await getBetaGrace()).until)
-    if (endsAtMs === null) return { granted: false, reason: 'no_window' }
-    if (!earnsBetaFounding(input.atMs, endsAtMs)) return { granted: false, reason: 'after_cutoff' }
+    if (!earnsBetaFounding(input.atMs, FOUNDING_CUTOFF_MS)) return { granted: false, reason: 'after_cutoff' }
     const result = await grantFoundingStatus({
       profileId,
       spaceId,

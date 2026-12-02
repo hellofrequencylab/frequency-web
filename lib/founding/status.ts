@@ -27,10 +27,19 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getFoundingConfig } from '@/lib/pricing/settings'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import {
+  earnedOffStripe,
+  foundingRecognized,
+  isRecognitionRevoked,
+  metaWithKeptOnLapse,
+  metaWithRevoked,
+  type RecognitionRevokedReason,
+} from './lifecycle'
 
 /** 'member' = an individual Founding Member; 'business' = a Founding Business (per-city cohort). */
 export type FoundingKind = 'member' | 'business'
-/** reserved -> active (at graduation) -> lapsed (if a founder ever falls out). */
+/** reserved -> active (at graduation) -> lapsed (paid terms end). The badge is a separate question:
+ *  see lib/founding/lifecycle.ts (LIVE-2721) for the full state table. */
 type FoundingState = 'reserved' | 'active' | 'lapsed'
 
 /** A durable founding row (the fields the app reads). Mirrors the migration columns. */
@@ -48,6 +57,12 @@ interface FoundingRecord {
   cardOnFile: boolean
   /** The row carries a paid Founding Year (`meta.founding_year`, LIVE-2541): a Founder seat holder. */
   foundingYear: boolean
+  /** The row earns the public Founder / Founding Business mark (lifecycle.ts foundingRecognized). */
+  recognized: boolean
+  /** A full refund or a lost chargeback took the mark away (sticky, LIVE-2721). */
+  revoked: boolean
+  /** The raw meta, so a write can merge into it instead of dropping keys. */
+  meta: Record<string, unknown>
 }
 
 // ── The loose service-role handle for founding_members (untyped-admin idiom) ──────────────
@@ -85,6 +100,9 @@ function toRecord(r: Row): FoundingRecord {
     chargedAt: (r.charged_at as string | null) ?? null,
     cardOnFile: r.card_on_file === true,
     foundingYear: Boolean(((r.meta ?? {}) as { founding_year?: unknown }).founding_year),
+    recognized: foundingRecognized(r),
+    revoked: isRecognitionRevoked(r.meta),
+    meta: (r.meta && typeof r.meta === 'object' ? r.meta : {}) as Record<string, unknown>,
   }
 }
 
@@ -111,8 +129,9 @@ export async function getFoundingStatus(subject: {
   }
 }
 
-/** Batch: which of these members/Spaces are ACTIVE founders (status='active'). Returns two Sets so a
- *  card grid can badge in one pass, mirroring lib/commerce/seller-verification.ts. FAIL-SAFE to empty. */
+/** Batch: which of these members/Spaces wear the Founder mark (foundingRecognized: active, or lapsed with
+ *  the badge kept, and never revoked; LIVE-2721). Returns two Sets so a card grid can badge in one pass,
+ *  mirroring lib/commerce/seller-verification.ts. FAIL-SAFE to empty. */
 export async function foundingActiveFor(subjects: {
   profileIds?: readonly string[]
   spaceIds?: readonly string[]
@@ -127,19 +146,19 @@ export async function foundingActiveFor(subjects: {
     if (profileIds.length > 0) {
       const { data } = await db
         .from('founding_members')
-        .select('profile_id, status')
+        .select('profile_id, status, meta')
         .in('profile_id', profileIds)
       for (const r of (data ?? []) as Row[]) {
-        if (r.status === 'active' && typeof r.profile_id === 'string') profiles.add(r.profile_id)
+        if (foundingRecognized(r) && typeof r.profile_id === 'string') profiles.add(r.profile_id)
       }
     }
     if (spaceIds.length > 0) {
       const { data } = await db
         .from('founding_members')
-        .select('space_id, status')
+        .select('space_id, status, meta')
         .in('space_id', spaceIds)
       for (const r of (data ?? []) as Row[]) {
-        if (r.status === 'active' && typeof r.space_id === 'string') spaces.add(r.space_id)
+        if (foundingRecognized(r) && typeof r.space_id === 'string') spaces.add(r.space_id)
       }
     }
   } catch {
@@ -195,13 +214,15 @@ export interface FoundingSpaceBadge {
   lockedRateCents: number | null
 }
 
-/** ONLY status='active' earns a badge.
+/** The Founding Business mark follows foundingRecognized (lib/founding/lifecycle.ts, LIVE-2721).
  *  • 'reserved' has NOT graduated: the spot is held and nothing has been charged, so the Space is
  *    not a Founding Business yet and must not wear the mark.
- *  • 'lapsed' fell out of the cohort, so the mark is no longer true.
+ *  • 'active' wears it. A 'lapsed' row keeps it when the lapse came through lapseFoundingStatus
+ *    (recognition is permanent through cancel and rejoin); a row lapsed by hand before that stays off.
+ *  • A full refund or a lost chargeback revokes it for good.
  *  A row must also be kind='business' — a Space is badged as a business founder, never as a member. */
-function isActiveFoundingBusiness(r: Row): boolean {
-  return r.status === 'active' && r.kind === 'business'
+function isRecognizedFoundingBusiness(r: Row): boolean {
+  return r.kind === 'business' && foundingRecognized(r)
 }
 
 /** BATCHED: the Founding Business mark for many Spaces in ONE query, keyed by space id. A directory
@@ -217,14 +238,14 @@ export async function foundingBadgesForSpaces(
   try {
     const { data } = await foundingDb()
       .from('founding_members')
-      .select('space_id, kind, status, locked_rate_cents')
+      .select('space_id, kind, status, locked_rate_cents, meta')
       .in('space_id', ids)
     for (const r of (data ?? []) as Row[]) {
       // The status/kind gate runs HERE rather than as a second .eq() on the query, on purpose: the
       // callers' own tenancy filters (the directory binds .eq('status','active') on `spaces`) are
       // asserted by the leak-contract tests, and an identical filter emitted by this read would
       // satisfy those assertions on the directory's behalf. Matches foundingActiveFor.
-      if (!isActiveFoundingBusiness(r)) continue
+      if (!isRecognizedFoundingBusiness(r)) continue
       const spaceId = typeof r.space_id === 'string' ? r.space_id : null
       if (!spaceId) continue
       out.set(spaceId, {
@@ -297,6 +318,10 @@ export async function grantFoundingStatus(input?: {
       const lockedTakeBps = existing?.lockedTakeBps ?? (kind === 'business' ? config.business_take_bps : null)
 
       if (existing) {
+        // REVOKED IS STICKY (LIVE-2721): a full refund or a lost chargeback took the Founder status away.
+        // The refunded subscription is still on Stripe, so its next `.updated` event lands here: it must
+        // not grant the status straight back. Only an operator restores a revoked row, by hand.
+        if (existing.revoked) return ok({ granted: 0 })
         if (existing.status === 'active') {
           // Already granted: make sure the member flag is set, then no-op.
           if (kind === 'member' && profileId) await setFoundingMemberFlag(profileId)
@@ -352,26 +377,29 @@ async function setFoundingMemberFlag(profileId: string): Promise<void> {
   }
 }
 
-// ── LAPSE (the other half of the lifecycle) ─────────────────────────────────────────────────
+// ── LAPSE (the paid terms end, the badge stays) ─────────────────────────────────────────────────
 //
-// ADR-875 promises the founding rate "for as long as the subscription is maintained". Until ADR-880
-// NOTHING in the repo ever wrote status='lapsed' (zero write sites), so the sentence was true in the
-// copy and false in the code: a founder who stopped paying stayed a founder, badge and locked rate,
-// forever. This is the missing write.
+// ADR-875 promises the founding RATE "for as long as the subscription is maintained", and ADR-880 added
+// the write that ends it. LIVE-2721 narrows what a lapse takes away: the owner's rule is that Founding
+// RECOGNITION is permanent through renewal, cancellation, lapse and rejoin. So a lapse now ends the paid
+// terms (status -> 'lapsed', which lib/billing/fees.ts reads) and records that the badge was kept
+// (meta.recognition.kept_on_lapse_at). It no longer clears profiles.is_founding_member, which is a badge
+// flag only (no checkout reads it since memberCheckoutPriceKey lost its callers).
+//
+// Only a full refund or a lost chargeback takes the badge away: revokeFoundingRecognition below.
 
 /** Clear profiles.is_founding_member, EXCEPT for a Founders Round buyer.
  *
- *  The flag has two sources: the recurring beta-founder grant (which the subscription maintains) and
- *  the one-time Founders Round purchase (lib/billing/founders.ts (retired), `meta.founder.founder_round`), which
- *  was BOUGHT OUTRIGHT and is not conditional on any subscription. A lapsing subscription must never
- *  strip a Founders Round member of the thing they paid $250 for once. Best-effort; never throws. */
+ *  Called only by a REVOCATION now (full refund or lost chargeback). A Founders Round purchase
+ *  (`meta.founder.founder_round`) was bought outright and is not the subscription that was refunded, so
+ *  it keeps the flag. Best-effort; never throws. */
 async function clearFoundingMemberFlag(profileId: string): Promise<void> {
   try {
     const db = foundingDb()
     const { data } = await db.from('profiles').select('meta').eq('id', profileId).maybeSingle()
     const meta = (data?.meta ?? {}) as Record<string, unknown>
     const founder = (meta.founder ?? {}) as Record<string, unknown>
-    if (founder.founder_round === true) return // bought outright: not a subscription's to take away
+    if (founder.founder_round === true) return // bought outright: not this refund's to take away
     await db.from('profiles').update({ is_founding_member: false }).eq('id', profileId)
   } catch (err) {
     console.error('[founding] failed to clear is_founding_member:', err)
@@ -379,14 +407,13 @@ async function clearFoundingMemberFlag(profileId: string): Promise<void> {
 }
 
 /**
- * LAPSE a founder: flip an ACTIVE founding row to 'lapsed' and, for a member founder, drop the
- * `profiles.is_founding_member` grandfather flag (which resolveMemberPriceId reads as a permanent
- * founder price). Call it when a subscription reconciles to canceled / unpaid.
+ * LAPSE a founder's PAID TERMS: flip an ACTIVE founding row to 'lapsed' and record that the badge was
+ * kept. Call it when a subscription reconciles to canceled / unpaid / incomplete_expired.
  *
  * NARROW BY DESIGN:
  *   • ONLY an `active` row lapses. A 'reserved' spot is a held place, not a granted status, and a
- *     row already 'lapsed' is left alone (idempotent).
- *   • A Founders Round member keeps the flag they bought outright (clearFoundingMemberFlag).
+ *     row already 'lapsed' is left alone (idempotent: a redelivered cancel writes nothing).
+ *   • The badge stays (meta.recognition.kept_on_lapse_at), and so does profiles.is_founding_member.
  *   • The CALLER owns the "was there really a subscription behind this?" question. A hand-recorded
  *     cash founder has no Stripe subscription, so no reconcile may ever reach them: the Space path
  *     lapses only when the canceled subscription IS the one the Space is on.
@@ -404,16 +431,65 @@ export async function lapseFoundingStatus(subject: {
   try {
     const existing = await getFoundingStatus({ profileId, spaceId })
     if (!existing || existing.status !== 'active') return ok({ lapsed: false })
+    const now = new Date().toISOString()
     await foundingDb()
       .from('founding_members')
-      .update({ status: 'lapsed', updated_at: new Date().toISOString() })
+      .update({ status: 'lapsed', meta: metaWithKeptOnLapse(existing.meta, now), updated_at: now })
       .eq('id', existing.id)
-    if (existing.kind === 'member' && (existing.profileId ?? profileId)) {
-      await clearFoundingMemberFlag((existing.profileId ?? profileId)!)
-    }
     return ok({ lapsed: true })
   } catch (err) {
     console.error('[founding] lapse failed:', err)
     return fail('Could not lapse founding status.')
+  }
+}
+
+// ── REVOKE (full refund or lost chargeback) ─────────────────────────────────────────────────────
+
+/**
+ * REVOKE a founder's recognition AND paid terms: the purchase that earned them was fully refunded or lost
+ * to a chargeback. Flips an active or lapsed row to 'lapsed' with meta.recognition.revoked_at, and for a
+ * member founder clears profiles.is_founding_member (a Founders Round buyer keeps it).
+ *
+ *   • IDEMPOTENT: an already-revoked row is left as it is (the first reason and ref stand).
+ *   • STICKY: grantFoundingStatus and the Founding Year recorder refuse a revoked row, so a later Stripe
+ *     event for the same (still live) subscription cannot grant it back. An operator restores by hand.
+ *   • A 'reserved' row, or no row, is left alone. So is a row earned OFF Stripe (cash, comp, owner grant)
+ *     when the revocation comes from a Stripe event (`fromStripe`): that refund was not its purchase.
+ *   • The CALLER decides that this payment earned the status (lib/billing/founding-revoke.ts).
+ *
+ * FAIL-QUIET: returns a result, never throws.
+ */
+export async function revokeFoundingRecognition(input: {
+  profileId?: string | null
+  spaceId?: string | null
+  reason: RecognitionRevokedReason
+  /** The Stripe charge or dispute id, kept for the operator. */
+  ref?: string | null
+  /** The revocation comes from a Stripe refund or dispute, so a row earned off Stripe is left alone. */
+  fromStripe?: boolean
+}): Promise<ActionResult<{ revoked: boolean }>> {
+  const profileId = input.profileId ?? null
+  const spaceId = input.spaceId ?? null
+  if (!profileId && !spaceId) return fail('We could not tell whose founding status to revoke.')
+  try {
+    const existing = await getFoundingStatus({ profileId, spaceId })
+    if (!existing || existing.revoked) return ok({ revoked: false })
+    if (existing.status !== 'active' && existing.status !== 'lapsed') return ok({ revoked: false })
+    if (input.fromStripe && earnedOffStripe(existing.meta)) return ok({ revoked: false })
+    const now = new Date().toISOString()
+    await foundingDb()
+      .from('founding_members')
+      .update({
+        status: 'lapsed',
+        meta: metaWithRevoked(existing.meta, { atIso: now, reason: input.reason, ref: input.ref ?? null }),
+        updated_at: now,
+      })
+      .eq('id', existing.id)
+    const memberProfile = existing.kind === 'member' ? (existing.profileId ?? profileId) : null
+    if (memberProfile) await clearFoundingMemberFlag(memberProfile)
+    return ok({ revoked: true })
+  } catch (err) {
+    console.error('[founding] revoke failed:', err)
+    return fail('Could not revoke founding status.')
   }
 }
