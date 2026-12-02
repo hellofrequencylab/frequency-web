@@ -32,7 +32,7 @@ import {
  *  the safe direction for a grant and is logged so a revoke that missed one is visible. */
 const OWNED_SPACES_SYNCED = 50
 
-export interface CrewSpaceSyncResult {
+interface CrewSpaceSyncResult {
   ok: boolean
   /** 'flag_off' when the switch is off (nothing read or written), 'no_profile', or 'error'. */
   reason?: 'flag_off' | 'no_profile' | 'error'

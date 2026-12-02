@@ -78,10 +78,10 @@ async function main(): Promise<void> {
   const ids = [...profileIds]
   for (let i = 0; i < ids.length; i += 100) {
     const batch = ids.slice(i, i + 100)
-    const { data: profiles, error } = await db.from('profiles').select(BILLED_CREW_COLUMNS).in('id', batch)
-    if (error) throw new Error(`profiles read failed: ${error.message}`)
     const { data: spaces, error: spacesError } = await db.from('spaces').select('id, owner_profile_id, entitlements').in('owner_profile_id', batch)
     if (spacesError) throw new Error(`spaces read failed: ${spacesError.message}`)
+    const { data: profiles, error } = await db.from('profiles').select(BILLED_CREW_COLUMNS).in('id', batch)
+    if (error) throw new Error(`profiles read failed: ${error.message}`)
     for (const profile of (profiles as (BilledCrewRow & { id: string })[]) ?? []) {
       const billed = isBilledCrew(profile)
       const keys = billed ? CREW_SPACE_ENTITLEMENT_KEYS : []
