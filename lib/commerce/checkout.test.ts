@@ -543,23 +543,41 @@ describe('createCommerceCheckout — physical goods collect a Stripe shipping ad
     })
   }
 
-  it('asks Stripe for a shipping address on a physical cart and uses hosted checkout even when elements was requested', async () => {
+  // SCAN-1461 (owner 2026-12-01: one-page checkout for products, no Stripe page). Rewritten from the
+  // LIVE-346 pin that sent a physical cart to hosted Checkout: the address is now Stripe's Shipping
+  // Address Element on our own form, and Stripe still validates it through the session.
+  it('asks Stripe for a shipping address on a physical cart and keeps the on-page form', async () => {
     handler({ ...PRODUCT, product_kind: 'physical' })
+    stripeFake.checkout.sessions.create.mockImplementationOnce(async () => ({
+      id: 'cs_1',
+      url: null,
+      client_secret: 'cs_secret_1',
+    }))
     const res = await createCommerceCheckout({
       items: [{ productId: 'p1', qty: 1 }],
       buyerProfileId: 'buyer-1',
       ui: 'elements',
     })
-    expect(res.url).toBe('https://stripe.test/cs_1')
-    expect(res.clientSecret).toBeUndefined()
+    expect(res.clientSecret).toBe('cs_secret_1')
+    expect(res.url).toBeUndefined()
+    expect(res.collectShipping).toBe(true)
     const args = stripeFake.checkout.sessions.create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams
     expect(args.shipping_address_collection?.allowed_countries).toContain('US')
-    expect(args.ui_mode).toBeUndefined()
+    expect(args.ui_mode).toBe('elements')
+  })
+
+  it('still collects the address on the hosted fallback', async () => {
+    handler({ ...PRODUCT, product_kind: 'physical' })
+    const res = await createCommerceCheckout({
+      items: [{ productId: 'p1', qty: 1 }],
+      buyerProfileId: 'buyer-1',
+      ui: 'hosted',
+    })
+    expect(res.url).toBe('https://stripe.test/cs_1')
+    expect(res.collectShipping).toBeUndefined()
+    const args = stripeFake.checkout.sessions.create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams
+    expect(args.shipping_address_collection?.allowed_countries).toContain('US')
     expect(args.success_url).toMatch(/session_id=/)
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining('physical goods need a Stripe-validated shipping address'),
-      expect.objectContaining({ orderId: 'o1' }),
-    )
   })
 
   it('does not collect shipping on a Journey and still issues an on-page session', async () => {
