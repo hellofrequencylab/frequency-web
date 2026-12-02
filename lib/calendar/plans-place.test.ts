@@ -57,6 +57,7 @@ describe('the kind chips', () => {
     expect(planKindFilter('other')).toBe('todo')
     expect(plansView('nope')).toBe('list')
     expect(plansView('board')).toBe('board')
+    expect(plansView('messages')).toBe('messages')
     expect(plansView('templates')).toBe('list')
     expect(plansView('timeline')).toBe('list')
   })
