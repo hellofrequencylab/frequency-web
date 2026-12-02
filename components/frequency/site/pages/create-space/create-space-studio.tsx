@@ -59,7 +59,7 @@ const ROW_LABELS = ['Name', 'Offer', 'Contact', 'Photos'] as const
 const INTRO_H1 = 'Your whole business, live in 12 minutes.'
 const INTRO_H1_CLAUSE = 'live in 12 minutes.'
 const INTRO_H1_LEAD = INTRO_H1.slice(0, -(INTRO_H1_CLAUSE.length + 1))
-const INTRO_SUB = 'You have a practice, a studio, a gathering or a group, and the tools are scattered. Build one home for all of it: your website, Spotlight, bookings and people.'
+const INTRO_SUB = 'For coaches, healers, studios and hosts in North County. Bookings in one app, payments in another, people in a group text? Build one home for all of it.'
 /** The mock-up moment is never shorter than this, so the lines are read, not flashed. */
 const MOCKUP_MIN_MS = 2600
 const MOCKUP_LINE_MS = 600

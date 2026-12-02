@@ -12,7 +12,9 @@ const pages = {
   '/subscribe': [`${P}/funnel/frequency-subscribe.tsx`, ['fsb-grid', 'fn-col fn-glass', 'fsb-steps', '<FrequencySubscribeForm />', 'Get notes from Frequency.']],
   '/mindless': ['app/(marketing)/mindless/page.tsx', ['image={HERO_STILL}', '<FnColumn label="02 Timer" glass>', '<FrequencyMindlessTimer />']],
   '/subscribe/confirm': ['app/(marketing)/subscribe/confirm/page.tsx', ['<FnStage image={CONFIRM_STILL}>', 'image={CONFIRM_STILL}']],
-  '/create-a-space': [`${P}/create-space/create-space-sections.tsx`, ['cs-pain-lead fq-iri-rim', 'cs-pain-text fq-glass', 'cs-signal', 'cs-band-pic', 'Free to <em className="fq-iri-text">operate.</em>']],
+  '/create-a-space': [`${P}/create-space/create-space-sections.tsx`, ['cs-pain-lead fq-iri-rim', 'cs-pain-text fq-glass', 'Tired of the <em className="fq-iri-text">tabs.</em>', '<PaidStep']],
+  // LIVE-2801 (owner 2026-12-02, decision card 19:11Z): the Day one grid (cs-signal) and the Free to operate band
+  // (cs-band-pic, "Free to operate.") are cut; the closer is the shared paid step, which carries the photo band.
 }
 for (const [route, [file, markers]] of Object.entries(pages)) {
   const s = read(file)
