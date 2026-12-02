@@ -3,6 +3,7 @@
 // the three cannot disagree. Every field is a short string; anything unknown is dropped and anything long is cut.
 // PURE and client-safe.
 
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { slugify } from '@/lib/utils'
 import { NEW_SPACE_THEME, type MegaThemeId } from '@/lib/theme/mega-theme'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
@@ -145,7 +146,7 @@ export function websiteKitFrom(v: string | undefined): MegaThemeId {
 /** The wall clock (YYYY-MM-DDTHH:MM) of the next time a weekly series lands: the next `day` at `time` in `timeZone`
  *  after `now`, today when that time is still ahead, else a week out. The shape createEvent's startsAt takes (the same
  *  wall clock the event form sends). Null when the day or time does not read. PURE apart from `now`. */
-export function nextSeriesStart(day: string, time: string, now: Date, timeZone = 'America/Los_Angeles'): string | null {
+export function nextSeriesStart(day: string, time: string, now: Date, timeZone = HOME_TZ): string | null {
   const code = shaped('day', day)
   if (!code || !shaped('time', time)) return null
   const parts = Object.fromEntries(
