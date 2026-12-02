@@ -1,6 +1,5 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
-import { WEAVE } from '../../components/frequency/site/pages/home/weave-data'
 
 import { assertNoServerErrors, assertNotProtectionWall } from './surfaces'
 
@@ -984,7 +983,7 @@ for (const width of [320, 390, 1280]) {
 }
 
 type HomeCopyState = {
-  mode: 'p' | 'e'; actualSide: string | null; kind: 'overview' | 'weave'; stage: number | null
+  mode: 'p' | 'e'; actualSide: string | null; kind: 'overview'; stage: null
   label: string; scope: string; paintedCopy: string[]; report: ReturnType<typeof inspectCopyGeometry>
 }
 
@@ -1012,13 +1011,9 @@ function collectPaintedCopy(selector: string) {
   return result
 }
 
-async function reviewHomeCopyStates(page: Page, capture: (state: HomeCopyState) => Promise<void>, selected: { mode: 'p' | 'e'; stage: number | null }) {
+async function reviewHomeCopyStates(page: Page, capture: (state: HomeCopyState) => Promise<void>, selected: { mode: 'p' | 'e'; stage: null }) {
   const root = page.locator('[data-kit="site"]')
   await expect(root).toHaveCount(1)
-  const middle = page.locator('#weave #wv .wv-grid button.wn[type="button"][data-r="m"]')
-  await expect(middle, 'Six Together controls select all Weave stages without switching side').toHaveCount(6)
-  await expect(page.locator('#weave #wv .wv-grid button.wn[type="button"]')).toHaveCount(18)
-  expect(WEAVE, 'Expected copy comes from the same six source stages the page renders').toHaveLength(6)
   const states: HomeCopyState[] = []
   const record = async (mode: 'p' | 'e', kind: HomeCopyState['kind'], stage: number | null, label: string, scope: string) => {
     const state: HomeCopyState = { mode, actualSide: await root.getAttribute('data-side'), kind, stage, label, scope,
@@ -1046,31 +1041,6 @@ async function reviewHomeCopyStates(page: Page, capture: (state: HomeCopyState) 
     await revealPublicCopy(page)
     await settlePublicCopyGeometry(page)
     if (selected.stage === null) await record(mode, 'overview', null, mode === 'p' ? 'Browse Home' : 'Host Home', '[data-kit="site"]')
-    // Replay every preceding click in the original mode sequence. Their
-    // measurements and captures remain in their own registered cases.
-    for (let previous = 0; previous < (selected.stage ?? 0); previous++) {
-      await page.locator(`#weave #wv .wv-grid button.wn[type="button"][data-r="m"][data-c="${previous}"]`).press('Space')
-      await expect(page.locator(`#weave .wn.hot[data-c="${previous}"]`)).toHaveCount(3)
-    }
-    for (const index of selected.stage === null ? [] : [selected.stage]) {
-      // Exact column + middle row: People/Spaces buttons intentionally also change side.
-      const button = page.locator(`#weave #wv .wv-grid button.wn[type="button"][data-r="m"][data-c="${index}"]`)
-      await expect(button).toHaveCount(1)
-      expect(await button.getAttribute('data-set')).toBeNull()
-      expect(await button.evaluate(el => !!el.closest('form, a'))).toBe(false)
-      await button.press('Space')
-      await expect(page.locator(`#weave .wn.hot[data-c="${index}"]`)).toHaveCount(3)
-      await expect(root).toHaveAttribute('data-side', mode)
-      const expected = WEAVE[index]
-      await expect(page.locator('#weave .wv-cap .k')).toHaveText(`${String(index + 1).padStart(2, '0')} · ${mode === 'p' ? expected.s : expected.se}`)
-      await expect(page.locator('#weave .wv-cap p')).toHaveText(mode === 'p' ? expected.cp : expected.ce)
-      const action = mode === 'p' ? expected.ap : expected.ae
-      await expect(page.locator('#weave .wv-cap a')).toHaveText(action[0])
-      await expect(page.locator('#weave .wv-cap a')).toHaveAttribute('href', action[1])
-      await settleViewportReveals(page)
-      await settlePublicCopyGeometry(page)
-      await record(mode, 'weave', index, `${mode === 'p' ? 'Browse' : 'Host'} Weave ${index + 1}`, '#weave .wv-cap')
-    }
   }
   return states
 }
@@ -1089,23 +1059,23 @@ test('copy-fit rejects overlapping plan labels and cropped placeholders @visual 
   expect(corrected.issues).toEqual([])
 })
 
-const HOME_COPY_STATE_CASES = (['p', 'e'] as const).flatMap(mode => [null, ...WEAVE.map((_, stage) => stage)].map(stage => ({ mode, stage })))
+// The Weave island was cut in the 2026-12-02 strip-down, so each side has one overview state.
+const HOME_COPY_STATE_CASES = (['p', 'e'] as const).map(mode => ({ mode, stage: null }))
 const HOME_COPY_CASES = [320, 390, 1280].flatMap(width => HOME_COPY_STATE_CASES.map(state => ({ width, ...state })))
 test('Home copy-fit registers every side, stage and width @visual @copyfit', () => {
   const expected = [320, 390, 1280].flatMap(width => (['p', 'e'] as const).flatMap(mode =>
-    [null, 0, 1, 2, 3, 4, 5].map(stage => `${width}:${mode}:${stage ?? 'overview'}`)))
+    [null].map(stage => `${width}:${mode}:${stage ?? 'overview'}`)))
   const actual = HOME_COPY_CASES.map(({ width, mode, stage }) => `${width}:${mode}:${stage ?? 'overview'}`)
-  expect(WEAVE).toHaveLength(6)
-  expect(HOME_COPY_STATE_CASES).toHaveLength(14)
-  expect(actual).toHaveLength(42)
-  expect(new Set(actual).size).toBe(42)
+  expect(HOME_COPY_STATE_CASES).toHaveLength(2)
+  expect(actual).toHaveLength(6)
+  expect(new Set(actual).size).toBe(6)
   expect([...actual].sort()).toEqual([...expected].sort())
 })
 // Each Home state has an independent unchanged test budget. The ordinary
 // route case above still measures initial/expanded disclosures and full-page copy.
 for (const selected of HOME_COPY_CASES) {
     const { width, mode, stage } = selected
-    test(`@visual @copyfit Home ${mode === 'p' ? 'Browse' : 'Host'} ${stage === null ? 'overview' : `Weave ${stage + 1}`} ${width}px`, async ({ page, serverErrors }, info) => {
+    test(`@visual @copyfit Home ${mode === 'p' ? 'Browse' : 'Host'} ${stage ?? 'overview'} ${width}px`, async ({ page, serverErrors }, info) => {
       test.skip(process.env.COPY_FIT_RUN !== '1' || info.project.name !== 'desktop', 'Explicit copy-fit run uses its own three viewport widths')
       test.skip(!base || !routes.includes('/'), 'Existing preview and selected Home route required')
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
@@ -1121,18 +1091,6 @@ for (const selected of HOME_COPY_CASES) {
       // read-only disclosures. The ordinary route case asserts their geometry.
       await reviewReadOnlyCopyDisclosures(page)
       await page.evaluate(() => window.scrollTo(0, 0))
-      if (mode === 'e') {
-        // Recreate the predecessor of Host in the original combined sequence:
-        // Browse selected, all six Weave selections replayed. Its assertions
-        // and captures remain in the independent Browse case.
-        const browse = page.locator('.pa-home .hero .h-top .sw[role="group"][aria-label="Browse or host"] button[data-set="p"]')
-        await browse.press('Space')
-        await expect(page.locator('[data-kit="site"]')).toHaveAttribute('data-side', 'p')
-        for (let previous = 0; previous < WEAVE.length; previous++) {
-          await page.locator(`#weave #wv .wv-grid button.wn[type="button"][data-r="m"][data-c="${previous}"]`).press('Space')
-          await expect(page.locator(`#weave .wn.hot[data-c="${previous}"]`)).toHaveCount(3)
-        }
-      }
       const homeStates = await reviewHomeCopyStates(page, async state => {
         const name = `home-${state.mode}-${state.kind}-${state.stage ?? 'all'}`
         await info.attach(`${name}-copy-fit`, { body: JSON.stringify({ requestedUrl: target.href, finalUrl: page.url(), ...state }, null, 2), contentType: 'application/json' })
