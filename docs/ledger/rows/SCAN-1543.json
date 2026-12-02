@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1543",
+  "title": "The Cyberwitch theme page's accent picker buttons are 12px wide, too narrow to tap",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/sites/cyberwitch-feature-css.ts",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit). On /themes/cyberwitch the accent dial (.cwf-dial-sw, components/frequency/site/pages/themes/cyberwitch-accent.tsx) renders each accent (Hex, Absinthe, ...) as a 12x30px button: `.cwf-dial button{width:12px;height:30px}` in components/sites/cyberwitch-feature-css.ts. WCAG 2.5.8 asks for a 24px target, and at 390 a thumb lands on the neighbour. Keep the thin bar look but widen the hit area (24px min width with the visible bar drawn by a pseudo element, or padding with background-clip).\n\nPROBE. Passes when the dial buttons are at least 24px wide.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1543-cyberwitch-dial-targets.mjs"
+  },
+  "wave": "W7"
+}
