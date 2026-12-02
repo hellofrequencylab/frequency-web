@@ -21,7 +21,8 @@ import {
 import { cartEnabled } from '@/lib/commerce/cart-flag'
 import { saveSpaceShippingProfile } from '@/lib/commerce/shipping-profiles-store'
 import { upsertVariants } from '@/lib/commerce/variants'
-import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
+import { setOrderFulfillment, lookupGiftCardForSpace, redeemGiftCardForSpace } from '@/lib/commerce/fulfilment'
+import type { GiftCardLookup } from '@/lib/commerce/digital-delivery'
 import { refundSpaceSale, type RefundableSaleKind } from '@/lib/commerce/space-refunds'
 import { normalizeCategory, normalizeTags } from '@/lib/commerce/categories'
 import { productKindForDelivery, sanitizeDelivery, type DeliveryMode, type ProductDelivery } from '@/lib/commerce/delivery'
@@ -504,4 +505,39 @@ export async function saveShippingProfileAction(slug: string, profileId: string 
     productIds,
   )
   revalidatePath(`/spaces/${slug}/settings/shop`)
+}
+
+// ── The gift card desk (SCAN-1464, owner ruling 2026-12-01: hand redeem now) ─────────────────────
+// The Space's team looks a code up and takes some or all of its value at a session. Gated like every
+// other Shop write; the lookup is scoped to this Space's own orders, so another Space's code reads as
+// not found.
+
+export async function lookupGiftCardAction(
+  slug: string,
+  code: string,
+): Promise<{ card: GiftCardLookup } | { error: string }> {
+  const gate = await gateSpaceWrite(slug)
+  if (!gate) return { error: 'You cannot look up gift cards here.' }
+  const card = await lookupGiftCardForSpace(gate.spaceId, String(code ?? ''))
+  return card ? { card } : { error: 'No gift card with that code here.' }
+}
+
+export async function redeemGiftCardAction(
+  slug: string,
+  input: { code: string; amount: number; note?: string },
+): Promise<{ card: GiftCardLookup } | { error: string }> {
+  const gate = await gateSpaceWrite(slug)
+  if (!gate) return { error: 'You cannot redeem gift cards here.' }
+  const caller = await getCallerProfile()
+  const cents = Math.round(Number(input.amount) * 100)
+  const res = await redeemGiftCardForSpace({
+    spaceId: gate.spaceId,
+    code: String(input.code ?? ''),
+    cents,
+    by: caller?.id ?? null,
+    note: typeof input.note === 'string' ? input.note : undefined,
+  })
+  if (!res.ok) return { error: res.error }
+  const card = await lookupGiftCardForSpace(gate.spaceId, String(input.code ?? ''))
+  return card ? { card } : { error: 'Redeemed, but the card could not be read back. Look it up again.' }
 }
