@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1443",
+  "title": "Admin console: every platform setting sits in one Settings group under Platform",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose where admin settings should live' answered 'Settings group inside Platform'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found one admin link called Settings while the real switches sat on 12 pages across four sections (Community, Content, Growth, Vera AI) and three Platform groups.\n\nFIX. Platform gains one Settings group: Menu manager, Pages, Page layout, Theme Studio, Elements, Roles & permissions, Payments, Pricing, Text messages, Connections, Onboarding, AI. The Site group is gone (all four of its links are settings), Commerce keeps the Market links, Accounts keeps Spaces and Non Profit verification. Connections left Community, Elements left Content, Onboarding left Growth and AI controls left the Vera AI list (it is still a tab of the Vera page).\n\nNOT CHANGED. Seven sections (ADR-1745) and the section-keyed area_permissions. Each link carries its own leaf gate, so a link's new home changes where it is listed and never who can open it. No page, route or gate moved. Production had no stored admin_header menu rows on 2026-12-01, so the code catalog is what staff see.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1443.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

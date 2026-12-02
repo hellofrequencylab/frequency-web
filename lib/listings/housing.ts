@@ -418,7 +418,7 @@ export async function listHousingListings(facets: HousingFacets = {}): Promise<L
     let query = db()
       .from('listings')
       .select(
-        'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, is_demo, claim_token, claimed_at, created_at, updated_at, housing:housing_listings!inner(property_type, rent_cents, amenities)',
+        'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, claim_token, claimed_at, created_at, updated_at, housing:housing_listings!inner(property_type, rent_cents, amenities)',
       )
       .eq('vertical', 'housing')
       .eq('status', 'active')

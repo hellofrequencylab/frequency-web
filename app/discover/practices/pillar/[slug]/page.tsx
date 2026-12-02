@@ -21,7 +21,6 @@ async function loadPillar(slug: string, page: number) {
   if (!pillar) return null
   const result = await searchLibraryPractices({
     pillarId: pillar.id,
-    hideDemo: true,
     pageSize: 60,
     page,
     sort: 'trending',

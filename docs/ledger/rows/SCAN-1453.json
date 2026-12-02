@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1453",
+  "title": "The calendar and Today give one count of what is waiting",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/calendar-suite.tsx",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Build them all\" (Calendar rank 1)."
+  },
+  "detail": "FOUND 2026-12-01: the line above the team calendar (\"Waiting on you: ...\") was counted by the calendar's own rule (lib/calendar/planner/needs-you.ts: everyone's overdue to-dos, clashes with unavailable time, undated to-dos), while Today counts the viewer's own by lib/work/needs-you-core.ts, so the same person read two different numbers a click apart. Fix: the calendar counts nothing. The page hands it Today's own summary (components/calendar-suite/calendar-today-line.tsx, loadNeedsYou Mine), streamed under Suspense so the calendar never waits on it, on the console calendar and the Space's Calendar tab; it shows only while something is late, due today, tagged or to decide. The calendar's needsYouSummary and its test are removed (a clash still shows on its date). Pin removed for this ask: lib/calendar/planner/needs-you.test.ts \"needsYouSummary\" block. Pin updated for this ask: scripts/probes/space-calendar-admin-view-2026-11-29.mjs LIVE-2570 (the two pages now hand the calendar its `needs` line).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1453",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

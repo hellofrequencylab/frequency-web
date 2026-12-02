@@ -94,11 +94,11 @@ link). The member shell carries one door into each console; the console carries 
 | --- | --- |
 | Overview | (the `/admin` exec read) |
 | Community | Spaces & groups · People · Activity · Trust & safety |
-| Content | Library · Rewards · Assets (Loom Studio, Elements) |
+| Content | Library · Rewards · Assets (Loom Studio) |
 | Growth | Acquisition (incl. QR Studio) · Onboarding (Funnels holds the Default Funnel as a tab) · Marketing |
 | People & Messages | Engine · Audiences |
 | Vera AI | Assistant · Intelligence |
-| Platform | Site · Commerce (incl. Market) · Accounts · Tools |
+| Platform | Today · Commerce (Market) · Accounts · Tools · Settings (every platform switch and configuration page: Menu, Pages, Page layout, Themes, Elements, Roles, Payments, Pricing, Text messages, Connections, Onboarding, AI) |
 
 **Each link carries its own leaf's gate**, not its section's (this replaces ADR‑390's section stamp and
 retires the reason ADR‑979 gave Loom Studio a section of its own). Every leaf states its page's gate:

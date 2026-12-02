@@ -32,6 +32,8 @@ import { ROUTES } from '@/lib/frequency/site-nav'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { foundingStartHref } from '@/lib/pricing/founding-links'
+import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
+import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
 import { PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import type { CalcModel } from './calculator-model'
@@ -83,6 +85,8 @@ function FoundingSection({ seatsLeft }: FoundingSectionView) {
   const common = [
     `Your paid year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. The beta stays free until then.`,
     `No finder's fee on any sale through ${FOUNDING_YEAR.yearEndsLabel}.`,
+    // Owner ruling 2026-12-01: a Founding Year paid by December 31 includes the course. Drops off by itself after.
+    ...(bocBonusLive() ? [`Pay by December 31 and The Business of Community (${BOC_PRICE}) is included.`] : []),
   ]
   const cards: PlanCardView[] = [
     {
@@ -114,6 +118,9 @@ function FoundingSection({ seatsLeft }: FoundingSectionView) {
           </div>
           <h2 className="h-l">Lock in your first year at the Founding price.</h2>
           <p className="pb-note">{`Pay for the year now and you hold a Founder seat. ${seats} The offer closes at the end of ${FOUNDING_CLOSES_LABEL}, or sooner if the seats run out. You pay today, with no trial.`}</p>
+          <p className="pb-note">
+            Questions first? <a href={CREATOR_CALL_URL}>Book a 15-minute call with Daniel</a>.
+          </p>
         </div>
         <div className="pb-row">
           <div className="pb-plans n2">

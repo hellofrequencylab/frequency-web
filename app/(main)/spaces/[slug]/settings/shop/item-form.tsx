@@ -11,6 +11,15 @@ import { Input, Textarea } from '@/components/ui/field'
 import { MultiImageUpload } from '@/components/ui/multi-image-upload'
 import { Select } from '@/components/ui/select'
 import { COMMERCE_CATEGORIES, normalizeTags } from '@/lib/commerce/categories'
+import {
+  DELIVERY_HINT,
+  DELIVERY_LABEL,
+  DELIVERY_MODES,
+  deliveryGap,
+  readDelivery,
+  type DeliveryMode,
+  type ProductDelivery,
+} from '@/lib/commerce/delivery'
 import type {
   CommerceVariant,
   ProductCondition,
@@ -57,6 +66,8 @@ export interface ItemFormProduct {
   marketPublished?: boolean
   /** Existing variants (Etsy-Grade Phase 2), seeded into the optional variants editor on edit. */
   variants?: CommerceVariant[]
+  /** The stored metadata, read for `metadata.delivery` (SCAN-1460). */
+  metadata?: Record<string, unknown>
 }
 
 // A single client-side variant row in the editor. Prices/stock are kept as strings so a blank field
@@ -107,10 +118,10 @@ function toFormKind(kind: ProductKind): FormKind {
   return 'product'
 }
 
-function toProductKind(kind: FormKind): ProductKind {
+function toProductKind(kind: FormKind, mode: DeliveryMode): ProductKind {
   if (kind === 'service') return 'service'
   if (kind === 'ticket') return 'ticket'
-  return 'physical'
+  return mode === 'ship' ? 'physical' : 'digital'
 }
 
 /** Read a positive number from the form, or undefined when blank/zero/invalid. */
@@ -132,6 +143,12 @@ export function ItemForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [kind, setKind] = useState<FormKind>(product ? toFormKind(product.productKind) : 'product')
+  // How a product reaches the buyer (SCAN-1460): ship, download, gift card, or a link after purchase.
+  const initialDelivery: ProductDelivery = (product && readDelivery(product.productKind, product.metadata)) || { mode: 'ship' }
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(initialDelivery.mode)
+  const [deliveryUrl, setDeliveryUrl] = useState(initialDelivery.url ?? '')
+  const [deliveryLabel, setDeliveryLabel] = useState(initialDelivery.label ?? '')
+  const [deliveryNote, setDeliveryNote] = useState(initialDelivery.note ?? '')
   const [priceModel, setPriceModel] = useState<ServicePriceModel>(product?.service?.priceModel ?? 'fixed')
   const [condition, setCondition] = useState<ProductCondition>(product?.condition ?? 'used')
   const [title, setTitle] = useState(product?.title ?? '')
@@ -205,6 +222,15 @@ export function ItemForm({
   }
 
   const isService = kind === 'service'
+  const isProduct = kind === 'product'
+  const ships = isProduct && deliveryMode === 'ship'
+  const delivery: ProductDelivery = {
+    mode: deliveryMode,
+    ...(deliveryUrl.trim() ? { url: deliveryUrl.trim() } : {}),
+    ...(deliveryLabel.trim() ? { label: deliveryLabel.trim() } : {}),
+    ...(deliveryNote.trim() ? { note: deliveryNote.trim() } : {}),
+  }
+  const gap = isProduct ? deliveryGap(delivery) : null
   // Cancellation + no-show only make sense when there is a charge to protect.
   const showPolicy = isService && (priceModel === 'fixed' || priceModel === 'from' || priceModel === 'choose')
   // Choose-your-price reveals the suggested anchor (required) + optional floor.
@@ -238,6 +264,8 @@ export function ItemForm({
     fd.set('variants', JSON.stringify(kind === 'product' ? buildVariants() : []))
     // Market opt-in is a controlled toggle (not a native checkbox), so attach it for the create action.
     fd.set('marketPublished', marketPublished ? '1' : '')
+    // Delivery is React state too; the server re-sanitizes it (lib/commerce/delivery.ts).
+    fd.set('delivery', isProduct ? JSON.stringify(delivery) : '')
     startTransition(async () => {
       if (mode === 'create') {
         await createSpaceProductAction(slug, fd)
@@ -245,6 +273,10 @@ export function ItemForm({
         setTitle('')
         setDescription('')
         setKind('product')
+        setDeliveryMode('ship')
+        setDeliveryUrl('')
+        setDeliveryLabel('')
+        setDeliveryNote('')
         setPriceModel('fixed')
         setImages([])
         setCategory('')
@@ -262,14 +294,15 @@ export function ItemForm({
             title,
             description: description || null,
             priceCents: Number.isFinite(priceDollars) && priceDollars >= 0 ? Math.round(priceDollars * 100) : undefined,
-            productKind: toProductKind(kind),
-            // Condition applies to a product; clear it when the item is a service or ticket.
-            condition: kind === 'product' ? condition : null,
+            productKind: toProductKind(kind, deliveryMode),
+            // Condition applies to something that ships; clear it for every other kind.
+            condition: ships ? condition : null,
             category: category || null,
             images,
             tags,
             service: isService ? buildServiceConfig(fd) : undefined,
             marketPublished,
+            ...(isProduct ? { metadata: { delivery } } : {}),
           },
           // A product replaces its variant set; a service/ticket clears any variants ([]).
           kind === 'product' ? buildVariants() : [],
@@ -283,7 +316,7 @@ export function ItemForm({
     setDrafting(true)
     try {
       const copy = await draftListingCopyAction(slug, {
-        kind: toProductKind(kind),
+        kind: toProductKind(kind, deliveryMode),
         seed: title || null,
         priceModel: isService ? priceModel : null,
       })
@@ -314,8 +347,8 @@ export function ItemForm({
             ]}
           />
           <p className="mt-1 text-meta text-subtle">
-            Product ships or hands over. Service is a booking on your calendar. Ticket is a spot at one of
-            your events.
+            Product is something you sell: shipped, downloaded, a gift card or a link. Service is a booking
+            on your calendar. Ticket is a spot at one of your events.
           </p>
         </div>
         <div>
@@ -343,7 +376,78 @@ export function ItemForm({
         </div>
       </div>
 
-      {kind === 'product' && (
+      {isProduct && (
+        <fieldset className="space-y-3 rounded-card border border-border/70 p-3">
+          <legend className="px-1 text-meta text-subtle">How buyers get it</legend>
+          <div role="radiogroup" aria-label="How buyers get it" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {DELIVERY_MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={deliveryMode === m}
+                onClick={() => setDeliveryMode(m)}
+                className={buttonClasses(deliveryMode === m ? 'primary' : 'secondary', 'sm')}
+              >
+                {DELIVERY_LABEL[m]}
+              </button>
+            ))}
+          </div>
+          <p className="text-meta text-muted">{DELIVERY_HINT[deliveryMode]}</p>
+          {(deliveryMode === 'download' || deliveryMode === 'link') && (
+            <div>
+              <label htmlFor={`delivery-url-${mode}-${product?.id ?? 'new'}`} className={LABEL}>
+                {deliveryMode === 'download' ? 'Download link' : 'Where buyers go after paying'}
+              </label>
+              <Input
+                id={`delivery-url-${mode}-${product?.id ?? 'new'}`}
+                type="url"
+                inputMode="url"
+                placeholder={deliveryMode === 'download' ? 'https://... (Dropbox, Google Drive, your site)' : 'https://...'}
+                value={deliveryUrl}
+                onChange={(e) => setDeliveryUrl(e.target.value)}
+              />
+              <p className="mt-1 text-meta text-subtle">
+                Only buyers see this, after they pay. It is never shown on the product page.
+              </p>
+            </div>
+          )}
+          {deliveryMode === 'link' && (
+            <div>
+              <label htmlFor={`delivery-label-${mode}-${product?.id ?? 'new'}`} className={LABEL}>
+                Button words
+              </label>
+              <Input
+                id={`delivery-label-${mode}-${product?.id ?? 'new'}`}
+                maxLength={60}
+                placeholder="e.g. Open the course"
+                value={deliveryLabel}
+                onChange={(e) => setDeliveryLabel(e.target.value)}
+              />
+            </div>
+          )}
+          <div>
+            <label htmlFor={`delivery-note-${mode}-${product?.id ?? 'new'}`} className={LABEL}>
+              Note to buyers (optional)
+            </label>
+            <Textarea
+              id={`delivery-note-${mode}-${product?.id ?? 'new'}`}
+              rows={2}
+              maxLength={500}
+              placeholder={
+                deliveryMode === 'gift_card'
+                  ? 'e.g. Redeem at any session. Show this code when you book.'
+                  : 'Shown after they pay and in their receipt.'
+              }
+              value={deliveryNote}
+              onChange={(e) => setDeliveryNote(e.target.value)}
+            />
+          </div>
+          {gap && <p className="text-meta text-warning">{gap}</p>}
+        </fieldset>
+      )}
+
+      {ships && (
         <div>
           <label htmlFor={`condition-${mode}-${product?.id ?? 'new'}`} className={LABEL}>
             Condition
@@ -473,11 +577,11 @@ export function ItemForm({
         </div>
       </div>
 
-      {kind === 'product' && (
+      {isProduct && (
         <fieldset className="space-y-3 rounded-card border border-border/70 p-3">
           <legend className="px-1 text-meta text-subtle">Variants (optional)</legend>
           <p className="text-meta text-muted">
-            Add options like size or color. Leave price blank to use the item price. Leave stock blank for
+            {deliveryMode === 'gift_card' ? 'Add amounts like $25, $50 and $100, each with its own price.' : 'Add options like size or color.'} Leave price blank to use the item price. Leave stock blank for
             unlimited.
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

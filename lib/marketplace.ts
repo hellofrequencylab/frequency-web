@@ -48,7 +48,6 @@ interface MarketListing {
   /** 'area' (default) shows only the approximate location; 'exact' reveals pickup_address. */
   pickup_precision: 'area' | 'exact'
   circle_id: string | null
-  is_demo: boolean
   /** True when this listing is still held by the Frequency seed owner AND unclaimed (a live claim
    *  token, no claimed_at). Drives the "Unclaimed" browse-card badge. Fail-soft false when the seed
    *  owner can't be resolved. */
@@ -64,7 +63,7 @@ export interface MarketListingWithAuthor extends MarketListing {
 const COLS =
   'id, author_id, title, description, kind, category, price_note, status, images, ' +
   'neighborhood, city, latitude, longitude, details, pickup_address, pickup_precision, ' +
-  'circle_id, is_demo, claim_token, claimed_at, created_at, updated_at'
+  'circle_id, claim_token, claimed_at, created_at, updated_at'
 const AUTHOR = 'author:profiles!author_id(id, display_name, handle, avatar_url)'
 
 const touch = () => ({ updated_at: new Date().toISOString() })
@@ -85,7 +84,6 @@ function computeSeededUnclaimed(row: Record<string, unknown>, seedOwnerId: strin
 interface ListOpts {
   kind?: ListingKind | null
   q?: string | null
-  hideDemo?: boolean
   limit?: number
   /** Rows to skip, for a caller that walks every page (app/sitemap.ts, SCAN-1262). Naming it,
    *  0 included, makes the read a page: ordered by `id` after `created_at` so no row sits on two
@@ -106,7 +104,6 @@ export async function listListings(opts: ListOpts = {}): Promise<MarketListingWi
       .eq('status', 'active')
       .order('created_at', { ascending: false })
     if (opts.kind) query = query.eq('kind', opts.kind)
-    if (opts.hideDemo) query = query.eq('is_demo', false)
     if (opts.q && opts.q.trim()) {
       const needle = opts.q.trim().replace(/[%,()]/g, ' ').slice(0, 80)
       if (needle.trim()) query = query.or(`title.ilike.%${needle}%,description.ilike.%${needle}%,category.ilike.%${needle}%`)

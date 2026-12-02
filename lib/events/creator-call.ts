@@ -5,7 +5,7 @@
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
-const CREATOR_CALL_SPACE_SLUG = 'danieltyack'
-const CREATOR_CALL_SERVICE_ID = '480bf0fe-4b07-4ab2-9644-5841c05ddfe4'
+export const CREATOR_CALL_SPACE_SLUG = 'danieltyack'
+export const CREATOR_CALL_SERVICE_ID = '480bf0fe-4b07-4ab2-9644-5841c05ddfe4'
 export const CREATOR_CALL_URL = `${APP_URL}/spaces/${CREATOR_CALL_SPACE_SLUG}/book?service=${CREATOR_CALL_SERVICE_ID}`
 export const CREATOR_CALL_LABEL = 'Book a 15-minute call with Daniel'
