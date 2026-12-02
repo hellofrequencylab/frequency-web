@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1446",
+  "title": "Admin console: the three seeders are one Seeders link with tabs",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) counted 76 links in the admin sidebar. Business Seeder, Listing Seeder and Event Seeder are one job (paste something, review it, seed it) on three links.\n\nFIX. A tab family: the sidebar shows one link, Seeders, and each of the three pages is titled Seeders with a tab strip (Businesses, Listings, Events). The mechanism is general (family / tab / tabOf on an ADMIN_NAV_SPECS leaf ref, foldTabFamilies in the sidebar, AdminFamilyTabs on the page), so the next merges are a catalog edit plus one line per page.\n\nNOT CHANGED. No address, page gate or leaf. Each seeder is still a listed leaf, so the menu catalog, the /admin dashboard cards and gate parity are as before. The two structure seeders and the community one keep different gates: the strip lists only the tabs the viewer can open, and a viewer who reaches one seeder still gets the Seeders link, pointed at that one.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1446.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

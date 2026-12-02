@@ -154,6 +154,9 @@
 .we-layer-slot.we-layer-drop{border-radius:8px;box-shadow:inset 0 0 0 2px var(--fq-focus-ring)}
 /* The row a finger is carrying after a long press (PROG-E6, use-layer-touch-drag.ts). */
 .we-layer-tree [data-dragging]>button{opacity:.6}
+/* A selected section's own elements under its row (LIVE-2678): a quieter, shorter row that points at one element on the page. */
+.we-layer-els .row.el,.we-layer-el{min-height:34px;font-size:13px;color:var(--text-muted,inherit)}
+.we-layer-els .row.el.on,.we-layer-el[aria-pressed=true]{color:var(--text-strong,inherit)}
 .we-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid var(--border-hair)}
 .we-foot-lbl{font:400 12px/1 var(--font-ui);color:var(--text-faint)}
 .we-shell[data-left-folded=true] .we-foot-lbl{display:none}
