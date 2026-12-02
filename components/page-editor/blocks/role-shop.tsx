@@ -43,7 +43,7 @@ export function RoleShopGrid({ items, card }: { items: RoleShopItem[]; card: boo
   }, [items, tab, sort])
   return (
     <>
-      <div data-part="toolbar">
+      <div data-part="toolbar" data-el="filters">
         {tabs.length > 2 && (
           <div data-part="tabs" role="group" aria-label="Show">
             {tabs.map((t) => (
@@ -56,7 +56,7 @@ export function RoleShopGrid({ items, card }: { items: RoleShopItem[]; card: boo
           <Select data-part="input" aria-label="Sort" options={SORTS} value={sort} onChange={(e) => setSort(e.target.value as Sort)} />
         </div>
       </div>
-      <ul data-part="list">
+      <ul data-part="list" data-el="items">
         {shown.map((s) => (
           <li key={`${s.name}:${s.price}:${s.image}`} data-part="item" data-card={card ? '' : undefined}>
             {s.image && (

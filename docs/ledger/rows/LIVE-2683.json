@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2683",
+  "title": "Every Loom has a Recordings tab, and a download product can use an Airwaves recording",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/loom/loom-recordings-view.tsx",
+    "ref": "Owner 2026-12-02: \"Figure out how to get Airwaves in everyone's loom. Toni needs to be able to attach recordings for her virtual products.\" Toni Pitruzzello QA item 35."
+  },
+  "detail": "FOUND 2026-12-02: the Loom picker's Airwaves tab was a registry toggle with defaultOn false and help \"coming soon\", with no view behind it; recordings lived only on the Space's Airwaves console. A download product took only a pasted URL, and the product's Recording attach manager plays the recording on the public product page (a free preview), so attaching a paid recording there would give it away. Fix: tab.airwaves defaults on and the picker shows a Recordings view (components/loom/loom-recordings-view.tsx, lazy-loaded) in every Loom: upload audio or video straight to storage (LIVE-2682), list the scope's recordings (lib/loom/recordings-actions.ts loomRecordings: a Space scope for its editors, the personal scope over Spaces the caller owns), Copy link everywhere, and Use only where the surface asked for audio or video. The Catalog form's download field gains \"Use a recording from your Airwaves\" (a Loom picker scoped to the Space, kinds audio/video) that fills the download link, the attach manager is relabelled \"Free preview on the product page\", and the products thread's delivery note is labelled \"Message after purchase\" (Toni QA 34; SCAN-1463 shows it with the download button on the confirmation and in the receipt).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/toni-qa-2026-12-02.mjs LIVE-2683",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

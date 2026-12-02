@@ -29,6 +29,7 @@ import type {
   VariantInput,
 } from '@/lib/commerce/types'
 import { createSpaceProductAction, updateProductAction, draftListingCopyAction } from './shop-actions'
+import { LoomPicker } from '@/components/loom/loom-picker'
 import { RecordingAttachManager } from '@/components/airwaves/recording-attach-manager'
 
 // Gallery photos are stored as event-media storage PATHS but read back as resolved public URLs
@@ -149,6 +150,8 @@ export function ItemForm({
   const [deliveryUrl, setDeliveryUrl] = useState(initialDelivery.url ?? '')
   const [deliveryLabel, setDeliveryLabel] = useState(initialDelivery.label ?? '')
   const [deliveryNote, setDeliveryNote] = useState(initialDelivery.note ?? '')
+  // LIVE-2683: a download can be one of this Space's Airwaves recordings, picked from the Loom.
+  const [pickingRecording, setPickingRecording] = useState(false)
   const [priceModel, setPriceModel] = useState<ServicePriceModel>(product?.service?.priceModel ?? 'fixed')
   const [condition, setCondition] = useState<ProductCondition>(product?.condition ?? 'used')
   const [title, setTitle] = useState(product?.title ?? '')
@@ -407,9 +410,26 @@ export function ItemForm({
                 value={deliveryUrl}
                 onChange={(e) => setDeliveryUrl(e.target.value)}
               />
+              {deliveryMode === 'download' && (
+                <button
+                  type="button"
+                  onClick={() => setPickingRecording(true)}
+                  className="mt-2 text-meta font-semibold text-primary-strong underline-offset-2 hover:underline"
+                >
+                  Use a recording from your Airwaves
+                </button>
+              )}
               <p className="mt-1 text-meta text-subtle">
                 Only buyers see this, after they pay. It is never shown on the product page.
               </p>
+              <LoomPicker
+                open={pickingRecording}
+                onClose={() => setPickingRecording(false)}
+                title="Choose a recording"
+                scopeKey={slug}
+                kinds={['audio', 'video']}
+                onSelect={(url) => setDeliveryUrl(url)}
+              />
             </div>
           )}
           {deliveryMode === 'link' && (
@@ -428,7 +448,7 @@ export function ItemForm({
           )}
           <div>
             <label htmlFor={`delivery-note-${mode}-${product?.id ?? 'new'}`} className={LABEL}>
-              Note to buyers (optional)
+              Message after purchase (optional)
             </label>
             <Textarea
               id={`delivery-note-${mode}-${product?.id ?? 'new'}`}
@@ -817,15 +837,15 @@ export function ItemForm({
         </fieldset>
       )}
 
-      {/* Airwaves (ADR-608, P1): attach a Recording to this product. Editable only once the product exists
-          (it needs an id to bind to); the manager persists through its own gated actions, independent of this
-          form's submit. */}
+      {/* Airwaves (ADR-608, P1): a Recording attached here PLAYS ON THE PRODUCT PAGE for anyone who can see
+          it, so it is a free preview. The paid file is the download above (LIVE-2683). Editable once the
+          product exists (it needs an id to bind to). */}
       {mode === 'edit' && product?.id && (
         <RecordingAttachManager
           hostKind="product"
           hostId={product.id}
           spaceSlug={slug}
-          heading="Recordings on this product"
+          heading="Free preview on the product page"
         />
       )}
 

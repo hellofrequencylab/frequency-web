@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readDelivery, type DeliveryMode } from './delivery'
-import { planGiftCards, readGiftCards, type GiftCardRecord } from './gift-cards'
+import { planGiftCards, readGiftCards, redeemGiftCard, type GiftCardRecord } from './gift-cards'
 import type { ProductKind } from './types'
 
 export interface OrderDelivery {
@@ -140,4 +140,89 @@ export async function readOrderDeliveries(client: SupabaseClient, orderId: strin
   const read = await readOrder(client, orderId)
   if (!read || (read.order.status !== 'paid' && read.order.status !== 'fulfilled')) return []
   return deliveriesFor(read.items, readGiftCards(read.order.metadata))
+}
+
+// ── THE GIFT CARD DESK (SCAN-1464): a Space looks a code up and takes value off it by hand ──────────
+
+export interface GiftCardLookup {
+  code: string
+  orderId: string
+  title: string
+  initialCents: number
+  balanceCents: number
+  currency: string
+  issuedAt: string
+  buyer: string | null
+  /** False when the order was refunded or cancelled: the code is no longer good. */
+  valid: boolean
+  redemptions: GiftCardRecord['redemptions']
+}
+
+interface DeskOrderRow {
+  id: string
+  status: string
+  metadata: Record<string, unknown> | null
+  guest_email: string | null
+  buyer_profile_id: string | null
+}
+
+async function findOrderForCode(client: SupabaseClient, spaceId: string, code: string): Promise<DeskOrderRow | null> {
+  const { data } = await client
+    .from('commerce_orders')
+    .select('id, status, metadata, guest_email, buyer_profile_id')
+    .eq('owner_space_id', spaceId)
+    .contains('metadata', { giftCards: [{ code }] })
+    .limit(1)
+  return ((data ?? [])[0] as DeskOrderRow | undefined) ?? null
+}
+
+/** Find one of THIS Space's codes. Another Space's code reads as not found. */
+export async function lookupSpaceGiftCard(client: SupabaseClient, spaceId: string, code: string): Promise<GiftCardLookup | null> {
+  const order = await findOrderForCode(client, spaceId, code)
+  if (!order) return null
+  const card = readGiftCards(order.metadata).find((c) => c.code === code)
+  if (!card) return null
+  const { data: item } = await client.from('commerce_order_items').select('title').eq('id', card.itemId).maybeSingle()
+  return {
+    code: card.code,
+    orderId: order.id,
+    title: (item as { title?: string } | null)?.title ?? 'Gift card',
+    initialCents: card.initialCents,
+    balanceCents: card.balanceCents,
+    currency: card.currency,
+    issuedAt: card.issuedAt,
+    buyer: order.guest_email,
+    valid: order.status === 'paid' || order.status === 'fulfilled',
+    redemptions: card.redemptions,
+  }
+}
+
+/**
+ * Take `cents` off one of this Space's codes. The write is guarded on the balance it read, so two
+ * people at the desk cannot both spend the same value: the second is told to look again.
+ */
+export async function redeemSpaceGiftCard(
+  client: SupabaseClient,
+  input: { spaceId: string; code: string; cents: number; by: string | null; note?: string; now?: Date },
+): Promise<{ ok: true; balanceCents: number } | { ok: false; error: string }> {
+  const order = await findOrderForCode(client, input.spaceId, input.code)
+  if (!order) return { ok: false, error: 'No gift card with that code here.' }
+  if (order.status !== 'paid' && order.status !== 'fulfilled') return { ok: false, error: 'This gift card was refunded and is no longer good.' }
+  const cards = readGiftCards(order.metadata)
+  const card = cards.find((c) => c.code === input.code)
+  if (!card) return { ok: false, error: 'No gift card with that code here.' }
+  const next = redeemGiftCard(card, input.cents, input.by, (input.now ?? new Date()).toISOString(), input.note)
+  if (!next.ok) return next
+  const { data, error } = await client
+    .from('commerce_orders')
+    .update({ metadata: { ...(order.metadata ?? {}), giftCards: cards.map((c) => (c.code === card.code ? next.card : c)) } })
+    .eq('id', order.id)
+    .contains('metadata', { giftCards: [{ code: card.code, balanceCents: card.balanceCents }] })
+    .select('id')
+  if (error) {
+    console.error('[commerce] gift card redeem failed', { orderId: order.id, error: error.message })
+    return { ok: false, error: 'Could not save that. Try again.' }
+  }
+  if (!data?.length) return { ok: false, error: 'This gift card just changed. Look it up again.' }
+  return { ok: true, balanceCents: next.card.balanceCents }
 }
