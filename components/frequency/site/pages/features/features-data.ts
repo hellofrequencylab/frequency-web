@@ -1,6 +1,6 @@
 // The Features page's content, from templates/website/Features.html verbatim (except the calendar, which
 // guidelines/messaging.md names "What's happening", overruling the prototype's "Your town's calendar"): two halves (people,
-// spaces), four jobs each, every feature with its three steps and "What changes" line. The ids are the
+// spaces), three to five jobs each, every feature with its three steps and "What changes" line. The ids are the
 // design's anchors (#f-zaps, #f-doorqr, ...) and the rest of the site links to them, so they are a
 // contract: rename one and grep for `feature('<id>')` first.
 
@@ -71,18 +71,7 @@ export const PEOPLE: Half = {
       features: [
         { id: 'f-zaps', icon: 'zap', name: 'Zaps', line: 'Points for eligible participation, practice and outreach.', steps: ['Check in at a gathering.', 'Finish something with your Circle.', 'Bring a friend to their first one.'], changes: 'Showing up becomes the game.' },
         { id: 'f-seasons', icon: 'event', name: 'Seasons', line: 'Follow the current season’s dates and activity.', steps: ['Check the current season’s start and end dates.', 'Your season Zaps contribute to your rank.', 'Seasonal counters reset when the season rolls over.'], changes: 'Follow the season at your own pace.' },
-        { id: 'f-meter', icon: 'circle', name: 'Circle meter', line: 'Track your Circle’s shared participation.', steps: ['See participation recorded for your Circle.', 'Open the Circle’s board to see its shared activity.', 'See your Circle’s shared progress on its meter.'], changes: 'See the progress your Circle shares.' },
         { id: 'f-membership-p', icon: 'membership', name: 'Memberships', line: 'Join a Space with a recurring membership.', steps: ['Pick a Space you keep going back to.', 'Join their membership.', 'Check the tier’s listed benefits and any linked Circle access.'], changes: 'See the membership you’ve joined and its benefits.' },
-      ],
-    },
-    {
-      title: 'Pass it on',
-      line: 'Bring someone. Then host.',
-      photo: 'day-beach-hoop.jpg',
-      photoAlt: 'Someone hula hooping on the beach',
-      features: [
-        { id: 'f-invites', icon: 'message', name: 'Invites', line: 'Share an invitation with a friend.', steps: ['Send an invite link anyone can open.', 'Eligible public events offer an email RSVP without an account.', 'Eligible referrals can earn Zaps under the referral rules.'], changes: 'The best nights get passed along.' },
-        { id: 'f-host', icon: 'host', name: 'Host an experience', line: 'Your living room, garden or park counts.', steps: ['Pick a Starter Circle format.', 'Share your invite link.', 'Check people in at your door.'], changes: 'Invite people to a gathering of your own.' },
       ],
     },
   ],
