@@ -44,6 +44,7 @@ import {
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { isSpaceEmailEnabled } from '@/lib/spaces/email'
 import { envStringOrNull } from '@/lib/env/string'
 import { getCachedUser } from '@/lib/auth'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
@@ -709,7 +710,10 @@ function dripTestMergeValues(callLink: string, siteUrl: string) {
  * paused sequence. It enrolls nobody and touches no stop rule. Gated on canEditProfile and on the step
  * belonging to the Space. With OUTREACH_FROM_DOMAIN unset it sends nothing and says so.
  */
-export async function sendSequenceStepTest(spaceId: string, stepId: string): Promise<ActionResult<{ to: string }>> {
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
   const outreach = outreachFromAddress(envStringOrNull('OUTREACH_FROM_DOMAIN'))
@@ -760,7 +764,9 @@ export async function sendSequenceStepTest(spaceId: string, stepId: string): Pro
   } catch {
     return fail('Could not send the test. Try again.')
   }
-  return ok({ to })
+  // The real sends hold while this Space's email switch is off, so say so beside a test that went out.
+  const emailOff = !(await isSpaceEmailEnabled(spaceId).catch(() => true))
+  return ok({ to, emailOff })
 }
 
 // ── FOUNDER SEQUENCES: load Daniel's outreach into the Frequency Space (LIVE-2938) ──────────────────

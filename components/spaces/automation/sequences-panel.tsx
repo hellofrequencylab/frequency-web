@@ -602,7 +602,12 @@ function StepList({
     start(async () => {
       const res = await sendSequenceStepTest(spaceId, stepId)
       if (isError(res)) setError(res.error)
-      else setNotice(`Test sent to ${res.data.to}.`)
+      else
+        setNotice(
+          res.data.emailOff
+            ? `Test sent to ${res.data.to}. Email is switched off for this Space, so real sends will wait until it is on.`
+            : `Test sent to ${res.data.to}.`,
+        )
     })
   }
 

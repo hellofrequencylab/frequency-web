@@ -138,7 +138,10 @@ export async function updateSequenceStep(
 
 /** Send one personal step to the editor's own email, as a test (LIVE-2938). Gated on canEditProfile (see the
  *  implementation). Changes nothing, so nothing to revalidate. */
-export async function sendSequenceStepTest(spaceId: string, stepId: string): Promise<ActionResult<{ to: string }>> {
+export async function sendSequenceStepTest(
+  spaceId: string,
+  stepId: string,
+): Promise<ActionResult<{ to: string; emailOff: boolean }>> {
   return sendSequenceStepTestImpl(spaceId, stepId)
 }
 
