@@ -88,14 +88,14 @@ describe('the Frequency pricing body', () => {
 })
 
 describe('the motion graphics', () => {
-  it('reads every figure off the catalog and links the right doors', () => {
+  it('keeps one picture, Collective or Network, inside the Network section (the ladder picture went with LIVE-2951)', () => {
     const html = render()
-    expect(count(html, 'class="pm-fig"')).toBe(1)
-    expect(html).toContain('$299 + $59 a chapter, 3 at the least, from $476')
-    expect(html).toContain('$30,000 a year plus a $5,000 setup')
-    expect(html).toContain('href="/spaces/new?plan=business"')
+    expect(count(html, 'class="pm-fig"')).toBe(0)
+    expect(html).not.toContain('id="collective-or-network"')
+    const network = html.slice(html.indexOf('id="network"'), html.indexOf('id="addons"'))
+    expect(network).toContain('class="pm-split"')
+    expect(network).toContain('href="/for/networks"')
     expect(html).not.toMatch(/class="btn[^"]*" href="\/spaces"/)
-    expect(html).toContain('mailto:')
   })
   it('stops every animation for reduced motion, and keeps violet out', () => {
     const css = readFileSync('app/themes/frequency/site-pages-b.css', 'utf8')
@@ -191,10 +191,10 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
 })
 
 describe('the page questions', () => {
-  it('shows eight, the front ones, in order', async () => {
+  it('shows six, the front ones, in order', async () => {
     const { pricingFaqFront } = await import('@/app/(marketing)/pricing/pricing-faq')
     const qs = pricingFaqFront(input).map((f) => f.q)
-    expect(qs.length).toBeLessThanOrEqual(8)
+    expect(qs.length).toBeLessThanOrEqual(6)
     expect(qs[0]).toBe('How does Frequency pricing work?')
     expect(qs).toContain('What does Crew get me?')
     expect(qs).not.toContain('What is the Vera AI add-on?')

@@ -59,6 +59,7 @@ import { PlanOwnerField } from './plan-owner-field'
 import { PlanCategoryField } from './plan-category-field'
 import { ProjectLinkChips } from './project-link-chips'
 import { ProjectDealSection } from './project-deal-section'
+import { DealConversation } from './deal-conversation'
 import { ProjectScheduleFields } from './project-schedule-fields'
 import { askDeleteProject } from './project-delete-confirm'
 import { useThreadLive } from '@/components/threads/use-thread-live'
@@ -604,6 +605,8 @@ export function PlanDrawer({
         {!isDeal && collaboratorsEl}
         {/* A deal's own block sits near the top on a deal; any other project keeps the offer under More (SCAN-1504). */}
         {shape === 'deal' && dealSection}
+        {/* The emails with this person, as People & Messages shows them (owner 2026-12-02, the Messages tab). */}
+        {shape === 'deal' && !readOnly && <DealConversation key={`talk-${plan.id}`} slug={slug} planId={plan.id} />}
 
         {/* ONE LINE PER TO-DO (2026-11-25). The list read as a wall: a full-width picker and a
             Notes button under every row, done and open mixed in the order they were added. Now

@@ -1,0 +1,41 @@
+import 'server-only'
+
+import { getWorkspaceThread, workspaceConversationIdsFor } from '@/lib/comms/workspace'
+
+// THE CONVERSATION ON A DEAL (owner 2026-12-02: Projects' Messages tab "about the same layout as our CRM
+// messaging function"). The emails a Space has traded with a deal's person, read from the same comms_*
+// threads the CRM inbox reads (lib/comms/workspace.ts), so a reply that lands in People & Messages shows on
+// the deal's card too. Scoped to the one Space; internal notes stay out.
+
+export interface DealConversationMessage {
+  id: string
+  conversationId: string
+  direction: 'inbound' | 'outbound'
+  authorName: string
+  subject: string
+  body: string
+  occurredAt: string
+}
+
+/** Every non-internal message with this person in this Space, oldest first, from their latest threads. */
+export async function readDealConversation(
+  spaceId: string,
+  who: { contactId: string | null; email: string | null },
+): Promise<{ messages: DealConversationMessage[]; latestConversationId: string | null }> {
+  try {
+    const ids = await workspaceConversationIdsFor(spaceId, who, 5)
+    const threads = (await Promise.all(ids.map((id) => getWorkspaceThread(id)))).filter((t) => t && t.spaceId === spaceId)
+    const messages: DealConversationMessage[] = []
+    for (const t of threads) {
+      if (!t) continue
+      for (const m of t.messages) {
+        if (m.isInternal || m.direction === 'internal') continue
+        messages.push({ id: m.id, conversationId: t.id, direction: m.direction, authorName: m.authorName, subject: t.subject, body: m.body, occurredAt: m.occurredAt })
+      }
+    }
+    messages.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    return { messages, latestConversationId: ids[0] ?? null }
+  } catch {
+    return { messages: [], latestConversationId: null }
+  }
+}
