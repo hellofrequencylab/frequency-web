@@ -11,7 +11,7 @@
 // field is empty is dropped at send time, never sent with a bare token.
 
 /** How we found the person, which picks the sequence. */
-export type FounderSequenceKey = 'listed_event' | 'come_host' | 'met'
+type FounderSequenceKey = 'listed_event' | 'come_host' | 'met'
 
 interface FounderStep {
   /** Days after the first email. */
