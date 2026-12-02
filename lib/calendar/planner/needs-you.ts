@@ -75,7 +75,7 @@ export function needsYou(
       kind: 'clash',
       tone: 'var(--reward)',
       icon: 'flag',
-      text: `${it.title} overlaps unavailable time`,
+      text: `${it.title} overlaps busy time`,
       sub: dayLabel(it.date),
       action: 'Move',
       op: 'open',

@@ -18,8 +18,8 @@ describe('shortClock', () => {
 describe('itemChip', () => {
   it('prints word, time and the option', () => {
     const chip = itemChip({ ...timed, option: 'B' }, '2026-11-09')
-    expect(chip).toMatchObject({ title: 'Sound bath', word: 'Prod', time: '7p', option: 'Opt B', band: false })
-    expect(chip.label).toBe('Production · 7p · Sound bath')
+    expect(chip).toMatchObject({ title: 'Sound bath', word: 'Penc', time: '7p', option: 'Opt B', band: false })
+    expect(chip.label).toBe('Pencil · 7p · Sound bath')
   })
   it('flags a clash and an invite', () => {
     expect(itemChip(timed, '2026-11-09', { clash: true, invite: true }).flags).toEqual(['Clash', 'Invite'])

@@ -88,9 +88,9 @@ export const KINDS: Record<PlannerKind, KindLook> = {
   },
   private: {
     key: 'private',
-    word: 'Private',
-    short: 'Priv',
-    layer: 'private',
+    word: 'Busy',
+    short: 'Busy',
+    layer: 'busy',
     bg: 'var(--surface-card)',
     bd: '1px solid var(--border-hair)',
     fg: 'var(--text-body)',
@@ -99,9 +99,9 @@ export const KINDS: Record<PlannerKind, KindLook> = {
   },
   unavailable: {
     key: 'unavailable',
-    word: 'Unavailable',
-    short: 'Unav',
-    layer: 'unavailable',
+    word: 'Busy',
+    short: 'Busy',
+    layer: 'busy',
     bg: 'repeating-linear-gradient(135deg, var(--track) 0 6px, transparent 6px 12px), var(--bg-sunken)',
     bd: 'none',
     fg: 'var(--text-muted)',
@@ -167,6 +167,13 @@ export const SEASON_WASH = {
   Summer: 'var(--cal-wash-summer)',
   Autumn: 'var(--cal-wash-autumn)',
 } as const
+
+/** The look a date wears ON THE CALENDAR (SCAN-1454). The calendar reads four kinds: Event, Pencil,
+ *  Busy and To-do. A date is a Pencil until it is public, so the planning and production stages draw
+ *  as a Pencil here. The Projects board still reads the stage looks from KINDS. */
+export function calendarLook(kind: PlannerKind): KindLook {
+  return KINDS[kind === 'planning' || kind === 'production' ? 'pencil' : kind]
+}
 
 /** The look for a kind, falling back to private for an unknown value so a bad row still draws. */
 export function kindLook(kind: string | null | undefined): KindLook {

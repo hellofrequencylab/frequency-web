@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1454",
+  "title": "The calendar reads four kinds: Event, Pencil, Busy and To-do",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/planner/kinds.ts",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Event, Pencil, Busy, To-do\" (Private and Unavailable become Busy; Planning and Production looks go; Stage leaves dates)."
+  },
+  "detail": "FOUND 2026-12-01: the team calendar drew eight kinds (Event, Pencil, Planning, Production, Private, Unavailable, To-do, Cancelled), six Show tiles, and a Stage picker on every date, for a calendar holding 160 Pencils, 10 private dates and 1 unavailable day. Fix: on the calendar a date is a Pencil until it is public (calendarLook in lib/calendar/planner/kinds.ts; chips, week, agenda, details and search read it), Private and Unavailable read Busy, and the Show tiles are Events, Pencils, Busy, To-dos. A date another Space shares draws under its own kind, so the Shared with Spaces tile and its roll-up are gone. Quick add offers Pencil, Busy, To-do; Busy saves a block (\"Only me\" kept) or, with \"The whole day\", closes the day. A date's details lose the Stage control: Go live is offered on any Pencil of the Space's own, and Cancel and Delete stay. The project panel keeps its Stage control, and the Projects board keeps the stage looks. Stored kinds, stages and the saved entries are unchanged: no SQL. Pins updated for this ask: lib/calendar/planner/{kinds,suite-model,day-items,agenda,chip,command-results,needs-you,cohost}.test.ts, components/calendar-suite/{suite-details,suite-sheets,suite-cohost}.render.test.tsx, scripts/live-452-probe.mjs (the date Stage control pin now pins its absence).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1454",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
