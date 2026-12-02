@@ -9,13 +9,13 @@
 export const OUTREACH_BETA_NAME = 'Creator Beta'
 
 /** Owner idea 2026-12-02: ten founding businesses get hands-on help in exchange for a case study. */
-export const CASE_STUDY_LINE = "We're also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study."
+const CASE_STUDY_LINE = "We're also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study."
 
 
 /** The line a person (or Vera) replaces with something true and specific about them. Send refuses while it stands. */
 export const PERSONAL_LINE = '[Add one line about them]'
 
-export type DealTemplateId = 'found_event' | 'local_group' | 'flowweb' | 'business_card' | 'follow_up'
+type DealTemplateId = 'found_event' | 'local_group' | 'flowweb' | 'business_card' | 'follow_up'
 
 export interface DealEmailTemplate {
   id: DealTemplateId
@@ -159,7 +159,7 @@ export function templateForDeal(source: string | null | undefined, stage: string
   return DEAL_EMAIL_TEMPLATES.find((t) => t.sources.includes(key)) ?? BY_ID.get('business_card')!
 }
 
-export interface TemplateFill {
+interface TemplateFill {
   name: string | null
   senderName: string
   callLink: string | null
