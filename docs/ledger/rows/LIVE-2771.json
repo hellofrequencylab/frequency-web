@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2771",
+  "title": "Every link in a project or Deal is one click away: a Links row with website, socials, event, claim link, email and phone",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/project-link-chips.tsx",
+    "ref": "Owner ask 2026-12-02 18:45Z: \"I want all the links in projects / deals to be clickable. The aim is to easily be able to pop open their event, website, socials, relevant links etc.\""
+  },
+  "detail": "VERIFIED on main 96a16196 (2026-12-02): the project drawer showed a project's notes only inside the Notes text box and its saved links only as form rows, so a Deal's website, Instagram, claim link, email or phone (written in the notes by the card and organizer intake) had to be copied by hand.\n\nFIX. A Links row near the top of every project's drawer (all types, Deals included): one chip per link from the saved links (their own label first) and from the notes as written. Web addresses with or without https (instagram.com/name), named by what they are (Website, Instagram @name, Facebook, YouTube @name, LinkedIn, TikTok, X, Claim link, Event); emails as mailto:, US phone numbers as tel:, and an @handle on a line that names its network. Repeats and an email's own domain are dropped; a street address or e.g. is never a link. Web links open in a new tab. The row reads the notes as they are being edited. Pure extractor lib/calendar/project-links.ts, tested on Polly Manke's real card notes. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2771.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
