@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1500",
+  "title": "The weekly sweep stops flagging backup snapshots for missing keys, and names the tables it does flag",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/maintenance/accepted-advisories.json",
+    "ref": "Maintenance issue #2555 (2026-11-30): no_primary_key x 2, not on the allowlist. Meta-scan handoff 2026-12-01, P1. ADR-2003."
+  },
+  "detail": "FOUND 2026-12-02: the live advisor named twelve keyless tables, all hand-made snapshots (eleven in ops_backup from the 11-30 and 12-01 data fixes, one zz_backup_ table in public). Nothing reads them and anon/authenticated cannot reach them. The sweep said only 'no_primary_key x 2', so nobody could tell which tables. Fix: accept no_primary_key on the ops_backup schema only (acceptedBySchema, scoped by advisory and schema), accept the one public snapshot by name, and print the tables behind every new finding.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1500-backup-snapshot-keys.mjs",
+    "note": "Feeds the sweep's own diff the twelve snapshot tables plus a real keyless table; passes when the snapshots are silent and the real one is still reported by name."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

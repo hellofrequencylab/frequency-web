@@ -11,6 +11,7 @@ import {
   planKindLabel,
   plansPlaceHref,
   matchesProjectSearch,
+  needsADate,
   plansView,
 } from './plans-place'
 
@@ -60,6 +61,23 @@ describe('the search box', () => {
     expect(matchesProjectSearch('Spring retreat', 'RETREAT')).toBe(true)
     expect(matchesProjectSearch('Spring retreat', 'roof')).toBe(false)
     expect(matchesProjectSearch('Spring retreat', '  ')).toBe(true)
+  })
+})
+
+describe('Needs a date', () => {
+  // Owner 2026-12-01 card: "Owner required, date nudged".
+  const card = { stage: 'planning', nextDate: null }
+  it('names a live project with no due day and no date of its own', () => {
+    expect(needsADate(card, { dueOn: null, status: 'on_track' })).toBe(true)
+  })
+  it('leaves out a project with a due day, a date, or nothing left to do', () => {
+    expect(needsADate(card, { dueOn: '2026-12-20', status: 'on_track' })).toBe(false)
+    expect(needsADate({ stage: 'planning', nextDate: '2026-12-11' }, { dueOn: null })).toBe(false)
+    expect(needsADate(card, { dueOn: null, status: 'done' })).toBe(false)
+    expect(needsADate(card, { dueOn: null, status: 'deferred' })).toBe(false)
+    expect(needsADate({ stage: 'cancelled', nextDate: null }, { dueOn: null })).toBe(false)
+    expect(needsADate(card, { dueOn: null, archivedAt: '2026-11-01T00:00:00Z' })).toBe(false)
+    expect(needsADate(card, null)).toBe(false)
   })
 })
 
