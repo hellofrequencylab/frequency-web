@@ -70,7 +70,7 @@ export interface LoomPickerConfig {
 }
 
 const DEFAULT_LOOM_CONFIG: LoomPickerConfig = {
-  tabs: { images: true, icons: true, elements: true, tags: true, spaces: true, airwaves: false },
+  tabs: { images: true, icons: true, elements: true, tags: true, spaces: true, airwaves: true },
   defaultScope: 'mine',
 }
 

@@ -40,6 +40,22 @@ const PROBES = {
     if (/export async function uploadRecordingAction/.test(code('app/(main)/spaces/[slug]/settings/airwaves/actions.ts'))) f.push('the 4.5 MB-capped upload action still exists')
     return f
   },
+  // QA 35 (owner: "get Airwaves in everyone's loom"): the Loom picker has a Recordings tab on by default,
+  // where a recording uploads and its link copies, and a download product can use a recording as its file.
+  'LIVE-2683': () => {
+    const f = []
+    if (!/key: 'tab\.airwaves'[^}]*defaultOn: true/.test(code('lib/elements/registry.ts'))) f.push('the Airwaves tab is off by default in the Loom')
+    const picker = code('components/loom/loom-picker.tsx')
+    if (!/<LoomRecordingsView\b/.test(picker)) f.push('the Loom picker has no Recordings view')
+    if (!/airwaves: true/.test(picker) || !/airwaves: true/.test(code('lib/loom/picker-actions.ts'))) f.push('the picker fallbacks still hide the Airwaves tab')
+    const view = code('components/loom/loom-recordings-view.tsx')
+    if (!/uploadRecordingFile\(/.test(view)) f.push('the Recordings tab cannot upload a recording')
+    if (!/navigator\.clipboard\.writeText\(rec\.url\)/.test(view)) f.push('a recording link cannot be copied from the Loom')
+    const form = code('app/(main)/spaces/[slug]/settings/shop/item-form.tsx')
+    if (!/kinds=\{\['audio', 'video'\]\}/.test(form) || !/onSelect=\{\(url\) => setDeliveryUrl\(url\)\}/.test(form)) f.push('a download product cannot use a recording from Airwaves')
+    if (!/Message after purchase/.test(form)) f.push('the after-purchase message is not labelled as one')
+    return f
+  },
 }
 
 const id = process.argv[2]
