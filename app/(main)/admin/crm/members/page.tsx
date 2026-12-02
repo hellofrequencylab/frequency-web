@@ -30,10 +30,10 @@ export default async function CockpitMembersPage({
   return (
     <AdminTemplate
       title={resolved.title}
-      eyebrow="CRM"
+      eyebrow="People & Messages"
       icon={Users}
       description={resolved.description}
-      back={{ href: '/admin/crm', label: 'Resonance cockpit' }}
+      back={{ href: '/admin/crm', label: 'People & Messages' }}
       width="default"
     >
       <PageModules route="/admin/crm/members" />

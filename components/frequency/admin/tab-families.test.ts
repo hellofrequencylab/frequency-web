@@ -69,6 +69,11 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([['Inbox', '/admin/crm/conversations'], ['Support tickets', '/admin/support']])
   })
 
+  it('declares People: Contacts, Members (SCAN-1467)', () => {
+    const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'People')!
+    expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([['Contacts', '/admin/crm/contacts'], ['Members', '/admin/members']])
+  })
+
   it('a family of tabs on one address stays lit by its query, and leaves the other tabs of that page alone', () => {
     const vera: AdminNavItem = {
       key: 'vera', label: 'Vera AI', href: '/admin/vera-ai', icon: 'vera',

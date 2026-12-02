@@ -1,5 +1,6 @@
 import { Building2, Sparkles, UserRound, Users } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -39,12 +40,14 @@ export default async function CrmContactsPage() {
 
   return (
     <AdminTemplate
-      eyebrow="CRM"
+      eyebrow="People & Messages"
       title="Contacts"
       icon={UserRound}
       description="Everyone we know: members, subscribers, and imported leads. Sort and filter by status, role, Space, relationship, and business standing, and spot members ready for a Business Space."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/crm/contacts" />
+
       <AdminSection>
         {/* The scan-intro switch governs contacts as a whole, so it renders whether or not any row
             loaded (the retired page showed it above an empty table for the same reason). */}

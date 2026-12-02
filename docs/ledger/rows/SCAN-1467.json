@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1467",
+  "title": "Admin console: one People link for Contacts and Members",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy), merge 10: four people lists. Members sat alone under Community, People (titled Members, eyebrow Platform). Contacts sat under People & Messages (eyebrow CRM). The People & Messages landing is the scored roster. An unlisted scored drill page (/admin/crm/members) linked back under the retired name Resonance cockpit.\n\nFIX. One tab family (SCAN-1446 mechanism) under People & Messages: one People link with two tabs, Contacts and Members. Both pages carry the same tab strip under People & Messages and keep their own titles (SCAN-1444 pins the Members title to its link). The Community, People group is gone. The drill page links back to People & Messages.\n\nNOT CHANGED, AND WHY. No address, page gate, leaf or data. The lists are still separate lists: the scored roster is the People & Messages landing and the drill page is where its stat cards open (components/widgets/crm/cockpit-stats.tsx), so neither is a spare page to delete. Folding the member census and the contacts table into ONE table is a data change to the live CRM, not a menu change, and is left for its own row if the owner wants it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1467.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
