@@ -112,6 +112,9 @@ export async function startCreatorConcierge(input: {
   name: string | null
   eventTitle: string
 }): Promise<void> {
+  // Lane switch off: queue nothing and write nothing, so a later switch-on never finds half-started
+  // creators who would get follow-ups with no first note. The claim notice still tells the team.
+  if (!laneOn()) return
   try {
     const { meta, state } = await readContact(input.contactId)
     if (state) return
@@ -181,8 +184,13 @@ export function humanTookOver(messages: { direction: string; author_kind: string
   return messages.some((m) => m.direction === 'outbound' && (m.author_kind === 'staff' || m.author_kind === 'leader'))
 }
 
+/** This lane's own switch. Off, the concierge does nothing at all: no jobs, no state, no bells. */
+function laneOn(): boolean {
+  return envFlag('CREATOR_CONCIERGE_ENABLED')
+}
+
 async function switchesOn(): Promise<boolean> {
-  if (!envFlag('CREATOR_CONCIERGE_ENABLED')) return false
+  if (!laneOn()) return false
   try {
     const [on, armed] = await Promise.all([isAutonomySwitchOn(), isBreakerArmed()])
     return on && armed
@@ -252,6 +260,11 @@ async function openTimes(callSpaceId: string, rootSpaceId: string | null, skip: 
 async function send(contactId: string, state: ConciergeState, msg: ConciergeMessage, what: string): Promise<boolean> {
   const owner = process.env.CRM_INBOX_OWNER_PROFILE_ID ?? null
   const held = async (why: string) => {
+    // A held follow-up needs no person: the first note's bell already asked for one.
+    if (what === 'day2' || what === 'day5' || what === 'deadline') return false
+    // One bell per held kind of note, not one per retry.
+    if (state.note === `held:${what}`) return false
+    state.note = `held:${what}`
     await bellTeam(contactId, `Vera held a note to ${state.firstName ?? state.email} (${what}): ${why}. Open the contact to reply yourself.`)
     return false
   }
@@ -294,6 +307,7 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
   const contactId = typeof payload.contactId === 'string' ? payload.contactId : ''
   const step = payload.step as Step
   if (!contactId || !['intro', 'day2', 'day5', 'deadline', 'reply'].includes(step)) return
+  if (!laneOn()) return
 
   const { meta, state } = await readContact(contactId)
   if (!state || state.status !== 'active') return
@@ -375,10 +389,13 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
   // A scheduled note. Skip it if they wrote back and it is still unread by a person.
   if (step !== 'intro' && messages.some((m) => m.direction === 'inbound')) return
   if ((state.sent ?? []).includes(step)) return
+  // A follow-up never goes before the first note: if the intro was held, this step sends it instead.
+  const note: Exclude<Step, 'reply'> = (state.sent ?? []).includes('intro') ? step : 'intro'
+  if (note !== step && (state.sent ?? []).length > 0) return
   const offered = await openTimes(callSpace.id, rootSpaceId)
   const slots = offered.map((s) => ({ startsAt: s }))
-  const msg = step === 'intro' ? introMessage(who, slots, tz, CREATOR_CALL_URL) : followUpMessage(step, who, slots, tz, CREATOR_CALL_URL)
-  if (await send(contactId, state, msg, step)) state.offered = offered
+  const msg = note === 'intro' ? introMessage(who, slots, tz, CREATOR_CALL_URL) : followUpMessage(note, who, slots, tz, CREATOR_CALL_URL)
+  if (await send(contactId, state, msg, note)) state.offered = offered
   await writeState(contactId, meta, state)
 }
 
