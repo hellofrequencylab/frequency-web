@@ -1,0 +1,19 @@
+{
+  "id": "SEC-050",
+  "title": "The event scrape guard never traps or squeezes a search or AI crawler, and calendar apps polling a feed get the roomy window",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/security/event-scrape-guard.ts",
+    "ref": "Review of 2026-12-01 work (project thread Double-check today's work for bugs); owner ruling on SEC-049: stay mega indexable for search, SEO and GEO"
+  },
+  "detail": "FOUND 2026-12-02 in the review of SEC-049 (#5700). (1) The trap marked any signed-out address that fetched /events/_all, crawlers included. Google caches robots.txt for up to a day, so a Googlebot still holding the pre-trap robots.txt could follow the hidden link, and its address then got 403 on every event page for 24 hours. (2) robots.txt welcomes Claude-Web and anthropic-ai, but the guard's KNOWN_CRAWLERS did not list them, so they got the signed-out window (150 per hour) and 429s on a normal crawl. (3) Google Calendar, Outlook and Apple Calendar poll subscribed .ics feeds from a few shared server addresses; the signed-out feed window (40 per hour per address) would start refusing subscriptions once more than 40 feeds share an address.\n\nFIX. Known crawlers are never marked by the trap and never refused for a marked address (they keep the 3000 per hour window, so a faked crawler agent still buys only a window). KNOWN_CRAWLERS adds Claude-Web and anthropic-ai, and a test pins that every AI bot robots.txt welcomes is a known crawler. CALENDAR_CLIENTS (Google-Calendar-Importer, Outlook, CalendarAgent, iCal, ...) get the 240 per hour feed window on feeds only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sec-050-scrape-guard-spares-crawlers.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

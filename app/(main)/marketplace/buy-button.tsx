@@ -48,6 +48,7 @@ export function BuyButton({
   const [error, setError] = useState<string | null>(null)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [collectShipping, setCollectShipping] = useState(false)
 
   async function buy() {
     setError(null)
@@ -69,6 +70,7 @@ export function BuyButton({
     // whenever it cannot be honoured, and the url branch catches that.
     if (res.clientSecret) {
       setSessionId(res.sessionId ?? null)
+      setCollectShipping(!!res.collectShipping)
       setClientSecret(res.clientSecret)
     } else if (res.url) window.location.href = res.url
     else setError(res.error ?? 'Could not start checkout.')
@@ -110,6 +112,7 @@ export function BuyButton({
           <CheckoutPanel
             clientSecret={clientSecret}
             priceLabel={priceLabel}
+            collectShipping={collectShipping}
             onFellBack={fallBackToHosted}
             // 🔴 SETTLE FROM OUR OWN SUCCESS HANDLER. `confirm({ redirect: 'if_required' })` means
             // the card path never navigates, so the success URL's reconcile never runs and the

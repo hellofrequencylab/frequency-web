@@ -79,6 +79,7 @@ import { buildVeraProposal } from '@/lib/calendar/vera-plan'
 import { createClient } from '@/lib/supabase/server'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { deleteSpaceDeal } from '@/lib/crm/space-deal-writes'
+import { DELETE_PROJECT_REFUSED, mayDeleteProject } from '@/lib/calendar/project-delete-guard'
 import { listPlanEventIds, setEventPlan } from '@/lib/events/plan-link'
 import { loadPlanAttendance } from '@/lib/events/event-stats'
 import { listPlanLinkableEventRows, listSpaceEventSpans } from '@/lib/calendar/admin-calendar'
@@ -318,6 +319,11 @@ export async function archiveSpacePlan(slug: string, planId: string): Promise<Ac
 export async function deleteSpacePlan(slug: string, planId: string, withDeal = false): Promise<ActionResult<void>> {
   const editor = await editorPlan(slug, planId)
   if ('error' in editor) return fail(editor.error)
+  // Narrower than editing (project-delete-guard.ts): the owner, the starter, or a Space admin.
+  const plan = await getSpacePlan(editor.spaceId, planId)
+  const space = await getVisibleSpaceBySlug(slug, editor.profileId)
+  const caps = space ? await getSpaceCapabilities(space, editor.profileId) : null
+  if (!plan || !mayDeleteProject(plan, editor.profileId, caps?.isAdmin === true)) return fail(DELETE_PROJECT_REFUSED)
   const dealId = withDeal === true ? ((await dealIdsByPlan(editor.spaceId, { includeArchived: true }))[planId] ?? null) : null
   const res = await deleteSpacePlanRows(editor.spaceId, planId)
   if ('error' in res) return fail(res.error)

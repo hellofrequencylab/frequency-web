@@ -53,6 +53,7 @@ export function prefetchCheckoutForm(): void {
 export default function CheckoutPanel({
   clientSecret,
   priceLabel,
+  collectShipping = false,
   onFellBack,
   onClose,
   onPaid,
@@ -74,6 +75,9 @@ export default function CheckoutPanel({
    */
   clientSecret: string | Promise<string> | null
   priceLabel?: string
+  /** The session collects a shipping address (a physical good). The form draws Stripe's address
+   *  field above the card, so the buyer never leaves the page for one (SCAN-1461). */
+  collectShipping?: boolean
   onFellBack: () => void
   /**
    * Run the moment the payment succeeds on-page, BEFORE the confirmation shows (LIVE-366).
@@ -188,6 +192,7 @@ export default function CheckoutPanel({
       <CheckoutForm
         clientSecret={clientSecret}
         priceLabel={priceLabel}
+        collectShipping={collectShipping}
         onFellBack={onFellBack}
         onDone={paid}
       />
