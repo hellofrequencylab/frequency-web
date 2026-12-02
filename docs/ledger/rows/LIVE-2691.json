@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2691",
+  "title": "A claim leaves a reach-out to-do due within the hour, and every new lead deal opens its project",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner 2026-12-01 (project thread Plan a deals flow to book calls), plan https://claude.ai/artifact/BxXY2vRJyetgKaz4tP3r81 PR 2; card 23:52Z: Daniel holds a creator deal before booking; build approved 2026-12-02 00:45Z"
+  },
+  "detail": "BEFORE. The team email after a claim says 'reach them within the hour', but nothing in Today held anyone to it. A new lead deal had no project until someone opened one by hand, so it was missing from Projects (deals are projects, ADR-2001).\n\nFIX. onEventClaimed (lib/events/claim-concierge.ts) opens a new claim deal held by the Daniel Tyack Space owner (callSpaceOwner), then onCreatorDealClaimed (lib/crm/creator-deal.ts) adds one deal to-do 'Reach out to {name} (claimed {event})' for the deal's holder, due one hour after the claim; a repeat claim adds no second one. createDealForCapturedLead (lib/crm/lead-deal.ts) takes an optional ownerId and opens the deal's Deal project at once through openClientPlanForDeal, for every lead door. When a creator deal changes holder (the call's host, LIVE-2690), its live project follows.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2691-claim-reach-out.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
