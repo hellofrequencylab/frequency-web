@@ -14,6 +14,9 @@ interface DraftField {
   required?: boolean
   /** A url field keeps only an http(s) address (a bare domain gets https:// in front). */
   url?: boolean
+  /** A shaped field keeps only a value of its shape (a real YYYY-MM-DD date, a 24-hour HH:MM time, a weekday code);
+   *  anything else is emptied, so a required one then reads as missing. */
+  shape?: 'date' | 'time' | 'day'
 }
 
 export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = {
@@ -39,6 +42,22 @@ export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = 
     { key: 'subject', max: 140, required: true },
     { key: 'body', max: 4000, required: true },
   ],
+  // LIVE-3003: one event, posted through createEvent. `place` is an address, a venue or "Online".
+  event: [
+    { key: 'title', max: 120, required: true },
+    { key: 'date', max: 20, required: true, shape: 'date' },
+    { key: 'time', max: 10, required: true, shape: 'time' },
+    { key: 'place', max: 160, required: true },
+    { key: 'line', max: 300 },
+  ],
+  // LIVE-3003: a weekly event with no end, on one weekday at one time.
+  series: [
+    { key: 'title', max: 120, required: true },
+    { key: 'day', max: 10, required: true, shape: 'day' },
+    { key: 'time', max: 10, required: true, shape: 'time' },
+    { key: 'place', max: 160, required: true },
+    { key: 'line', max: 300 },
+  ],
 }
 
 export type FeatureDraft = Record<string, string>
@@ -58,13 +77,30 @@ export function cleanLink(raw: string): string {
   }
 }
 
+/** The weekday codes a series can land on (RFC 5545, as lib/events/repeat-rule.ts reads them), Monday first. */
+const SERIES_DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const
+
+function isRealDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
+}
+
+function shaped(shape: DraftField['shape'], v: string): string {
+  if (!shape || !v) return v
+  if (shape === 'date') return isRealDate(v) ? v : ''
+  if (shape === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : ''
+  const day = v.toUpperCase()
+  return (SERIES_DAYS as readonly string[]).includes(day) ? day : ''
+}
+
 /** The draft cut to its feature's fields. Total: a non-object answers an empty draft. */
 export function cleanDraft(feature: FeatureId, raw: unknown): FeatureDraft {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
   const out: FeatureDraft = {}
   for (const f of DRAFT_FIELDS[feature]) {
     const v = typeof src[f.key] === 'string' ? (src[f.key] as string).replace(CONTROL, '').trim().slice(0, f.max) : ''
-    out[f.key] = f.url ? cleanLink(v) : v
+    out[f.key] = f.url ? cleanLink(v) : shaped(f.shape, v)
   }
   return out
 }
@@ -104,4 +140,24 @@ export function spaceTypeFrom(v: string | undefined): 'business' | 'nonprofit' {
 /** The look a website builder answer names: one of the preview kits, else New World (the house default). */
 export function websiteKitFrom(v: string | undefined): MegaThemeId {
   return v && (PREVIEW_KIT_ORDER as readonly string[]).includes(v) ? (v as MegaThemeId) : NEW_SPACE_THEME
+}
+
+/** The wall clock (YYYY-MM-DDTHH:MM) of the next time a weekly series lands: the next `day` at `time` in `timeZone`
+ *  after `now`, today when that time is still ahead, else a week out. The shape createEvent's startsAt takes (the same
+ *  wall clock the event form sends). Null when the day or time does not read. PURE apart from `now`. */
+export function nextSeriesStart(day: string, time: string, now: Date, timeZone = 'America/Los_Angeles'): string | null {
+  const code = shaped('day', day)
+  if (!code || !shaped('time', time)) return null
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(now)
+      .map((p) => [p.type, p.value]),
+  )
+  const today = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)))
+  // getUTCDay counts Sunday as 0; SERIES_DAYS starts on Monday.
+  const want = ((SERIES_DAYS as readonly string[]).indexOf(code) + 1) % 7
+  let ahead = (want - today.getUTCDay() + 7) % 7
+  if (ahead === 0 && time <= `${parts.hour}:${parts.minute}`) ahead = 7
+  const on = new Date(today.getTime() + ahead * 86_400_000).toISOString().slice(0, 10)
+  return `${on}T${time}`
 }

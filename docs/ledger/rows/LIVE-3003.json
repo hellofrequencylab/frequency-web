@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3003",
+  "title": "Post Your Event and Start a Series are their own quick builders at /post-your-event and /start-a-series",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/post-your-event/page.tsx",
+    "ref": "Owner 2026-12-02: first outreach emails to local hosts send them into an event-creation funnel. Two builders, Post Your Event (one-off) and Start a Series (a weekly class or circle): signed-out start, sign in at the end and it goes live, a Space made quietly behind it, Launch Your Business offered after and never forced."
+  },
+  "detail": "Two new builders on the shared feature builder (LIVE-2481), modeled on Create a Space (LIVE-2482). /post-your-event asks what and where, the date and start time, and one optional line, on a 3-minute clock. /start-a-series asks what and where, the weekday and start time, and one optional line, on a 4-minute clock. Both show a live event card preview. The catalog carries the ids event and series (so the what's-next card, the member build hub, the finish route and the draft reminders offer them), and the drafts shape-check the date (a real YYYY-MM-DD), the time (24-hour HH:MM) and the weekday (MO to SU): a bad value empties, so the required check fails. At the finish (a member at once, a visitor through /finish/<id>) the event is posted through createEvent, the one event writer, exactly as the event form sends it: scope space on the person's newest Space (made with the event's name when they have none, through the existing spaceFor and createSpace guards), the typed wall clock, America/Los_Angeles, public, Online read as an online event. A series sets recurrenceRule FREQ=WEEKLY;BYDAY=<day> with no end and starts on the next date that weekday falls on in Pacific time (nextSeriesStart). The finished card links the event page; ?done=1 after the hand-over opens the Space. Both pages close on the shared FAQ and PaidStep, with no typed price. Migration 20270347900000_feature_drafts_event_series.sql widens the feature_drafts CHECK to admit event and series (apply after merge; until then the server copy of those drafts is refused and the hold cookie still finishes them in the same browser).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3003.mjs",
+    "note": "Fails while either page is missing, the catalog or drafts lose the two builders, they post an event other than through createEvent, or no migration widens feature_drafts for them."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

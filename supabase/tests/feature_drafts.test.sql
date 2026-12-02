@@ -4,7 +4,8 @@
 --   1. THE POSTURE. feature_drafts and feature_draft_email_log are service-role only: RLS on, no policy, and anon /
 --      authenticated hold no privilege at all. A row carries a visitor's draft and address.
 --   2. THE CEILINGS. A draft past 8KB and an unknown builder are refused by the table, not only by the app, because
---      the writer is a public action. purge_after lands 30 days out by default.
+--      the writer is a public action. event and series are known builders since LIVE-3003 (20270347900000).
+--      purge_after lands 30 days out by default.
 --   3. ONE OPEN DRAFT per address and builder (case-insensitive), so one person gets one reminder sequence; a finished
 --      draft frees the slot for the next build.
 --   4. ONE CLAIM per (draft, kind) in the log, so two overlapping cron runs cannot both send.
@@ -12,7 +13,7 @@
 -- Runs via `supabase test db` (see supabase/tests/README.md), NOT under vitest.
 
 begin;
-select plan(19);
+select plan(21);
 
 -- ── 1. Posture ──────────────────────────────────────────────────────────────────────────────────
 
@@ -48,6 +49,12 @@ select throws_ok(
 select throws_ok(
   $q$insert into public.feature_drafts (feature, email) values ('store', 'store@test.local')$q$,
   '23514', null, 'an unknown builder is refused');
+select lives_ok(
+  $q$insert into public.feature_drafts (feature, email) values ('event', 'host@test.local')$q$,
+  'an event draft is admitted (LIVE-3003, 20270347900000)');
+select lives_ok(
+  $q$insert into public.feature_drafts (feature, email) values ('series', 'host@test.local')$q$,
+  'and so is a series draft');
 
 -- ── 3. One open draft per address and builder ───────────────────────────────────────────────────
 

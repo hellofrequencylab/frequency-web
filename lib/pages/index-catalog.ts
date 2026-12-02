@@ -93,6 +93,8 @@ const SITE: IndexedPage[] = present([
   { label: 'Create a Space', path: '/create-a-space', editor: 'coded', note: 'The Create a Space builder: name, kind and one line, made through createSpace at the end.' },
   { label: 'Launch Your Website', path: '/launch-your-website', editor: 'coded', note: 'The website builder: name, look and headline, put live on the newest Space (or a new one) at the end.' },
   { label: 'Email Marketing', path: '/email-marketing', editor: 'coded', note: 'The first-email builder: from, subject and message, saved as a draft in Marketing at the end. Never sends.' },
+  { label: 'Post Your Event', path: '/post-your-event', editor: 'coded', note: 'The one-event builder: what, where, when and one line, posted through createEvent on the newest Space (or a new one) at the end.' },
+  { label: 'Start a Series', path: '/start-a-series', editor: 'coded', note: 'The weekly series builder: what, where, day, time and one line, posted through createEvent as a weekly repeat at the end.' },
   { label: 'Launch Your Business', path: '/launch-your-business', editor: 'coded', note: 'The 12-minute business builder with its live preview; ?kit= preselects a Theme Kit.' },
   blocks('pricing', 'Pricing', 'Prices come from the Pricing console.'),
   blocks('about', 'About'),
