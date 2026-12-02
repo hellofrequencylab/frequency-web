@@ -213,7 +213,7 @@ export function TemplatePicker({
       <div data-template-saved>
         <p className="text-meta font-medium text-muted">Your templates</p>
         {templates.length === 0 ? (
-          <p className="mt-1 text-2xs text-subtle">
+          <p className="mt-1 text-2xs text-muted">
             Nothing saved yet. Write a message, or start from one above, then save it as a template below.
           </p>
         ) : (
@@ -253,7 +253,7 @@ export function TemplatePicker({
           <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
             <Upload className="h-3.5 w-3.5" aria-hidden /> Upload a template
           </Button>
-          <span className="text-2xs text-subtle">A .txt, .md or .html file. A first line &ldquo;Subject: ...&rdquo; becomes the subject.</span>
+          <span className="text-2xs text-muted">A .txt, .md or .html file. A first line &ldquo;Subject: ...&rdquo; becomes the subject.</span>
           <input
             ref={fileRef}
             type="file"
