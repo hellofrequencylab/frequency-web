@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1462",
+  "title": "Signed-out buyers pay for a shop product with just an email, on the page, like an event ticket",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-01 23:53Z: one-page checkout like events. Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3e03c733: true. createCommerceCheckout refused a guest for anything but a Journey ('Sign in to buy this.'), and the Buy button sent a signed-out visitor to /sign-in. Event tickets have taken guests with only an email since the guest ticket form. A Space selling gift cards or downloads mostly sells to people with no account.\n\nBuilt, no migration: the guest door now takes Journeys, physical and digital products (service, booking and ticket keep their own doors and are still refused). The reasons LIVE-396 kept it Journey-only are answered: the shipping address is collected on the page (SCAN-1461), the receipt goes to the typed address, refunds run from the Space's Orders tab, and order reads now carry guest_email so the seller sees where to send a download, link or gift card code. The Buy button opens an email field in place (honeypot, Sign in instead link) and calls the existing startGuestCheckoutAction with its rate limit; the confirmation names the address.\n\nPin changed at the owner's request (MERGE RULES RELAXED): lib/commerce/checkout.test.ts 'refuses a guest buying anything that is not a Journey' became 'refuses a guest buying a service, booking or ticket', plus 'lets a guest buy a shop product with just an email'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1462.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3e03c733 (no guest kind list, Buy button pushes to sign-in, orders drop guest_email). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
