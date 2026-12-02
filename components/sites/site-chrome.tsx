@@ -51,7 +51,7 @@ import { WildheartInkDefs, WhLogoMark, WhOrnament } from './wildheart-symbols'
 import { sky } from '@/lib/theme/astrology-wheel'
 import type { SiteFooter } from '@/lib/sites/site-footer'
 import type { FooterBadgeMode } from '@/lib/sites/site-badge'
-import { SITE_LOOK_CSS } from './site-look-css'
+import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
@@ -319,7 +319,7 @@ export function SiteChrome({
       data-site-header={look.header}
       className="hs-root"
     >
-      {themeStylesheet ? <link rel="stylesheet" href={themeStylesheet} /> : <style>{nk ? skinCss(skin, look.corners || look.spacing || look.header ? SITE_LOOK_CSS : '') : skinCss(skin) + (look.corners || look.spacing || look.header ? SITE_LOOK_CSS : '')}</style>}
+      {themeStylesheet ? <link rel="stylesheet" href={themeStylesheet} /> : <SiteSkinStyle theme={skin?.theme} corners={look.corners} spacing={look.spacing} header={look.header} />}
       {designer && <DesignerHeaderState />}
       {nk && <NetworkKitHeaderState />}
       {tk && <TempleKitHeaderState />}
