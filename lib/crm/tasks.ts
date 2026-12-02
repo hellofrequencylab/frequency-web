@@ -459,6 +459,8 @@ interface ListTasksFilter {
   spaceId?: string | null
   contactId?: string | null
   planId?: string | null
+  /** Only tasks in this status. Filtered in the query, so `limit` counts matching tasks, not all of them. */
+  status?: TaskStatus
   limit?: number
 }
 
@@ -477,6 +479,7 @@ export async function listTasks(filter: ListTasksFilter = {}): Promise<CrmTask[]
     if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
     if (filter.contactId) q = q.eq('contact_id', filter.contactId)
     if (filter.planId) q = q.eq('plan_id', filter.planId)
+    if (filter.status) q = q.eq('status', filter.status)
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
     if (error || !data) return []
     return data.map(mapTaskRow)

@@ -19,7 +19,7 @@ const plan = (id: string, title: string, extra: Partial<SuitePlan>): SuitePlan =
   id, title, stage: 'planning', target: 'General', targetLabel: 'General', team: [], spaces: [own], notes: null, ...extra,
 })
 const PLANS: SuitePlan[] = [
-  plan('retreat', 'Spring retreat', { startOn: '2026-12-01', dueOn: '2026-12-03', status: 'on_track' }),
+  plan('retreat', 'Spring retreat', { startOn: '2026-12-01', dueOn: '2026-12-03', status: 'active' }),
   plan('report', 'Grant report', { dueOn: '2026-11-30', status: 'blocked' }),
   plan('shipped', 'Shipped thing', { dueOn: '2026-12-02', status: 'done' }),
   plan('nodue', 'Someday', { startOn: '2026-12-02' }),
@@ -69,7 +69,7 @@ describe('projects on the Week', () => {
     draw()
     expect(bars().map((b) => b.getAttribute('aria-label'))).toEqual([
       'Grant report, due Mon, Nov 30, Overdue',
-      'Spring retreat, due Thu, Dec 3, On track',
+      'Spring retreat, due Thu, Dec 3, Active',
       'Shipped thing, due Wed, Dec 2, Done',
     ])
   })

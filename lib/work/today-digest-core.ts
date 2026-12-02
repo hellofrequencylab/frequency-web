@@ -16,7 +16,7 @@ const DIGEST_SECTIONS = ['now', 'decide'] as const
 /** Rows shown per section before "and N more". */
 const ROWS_PER_SECTION = 5
 
-interface TodayDigest {
+export interface TodayDigest {
   subject: string
   /** The push line, and the email's opening line. */
   lead: string
@@ -111,4 +111,18 @@ export function buildTodayDigest(model: NeedsYouModel, opts: { quietNotes: numbe
   const head = [model.counts.overdue ? `${model.counts.overdue} overdue` : null, model.counts.today ? `${model.counts.today} due today` : null, model.counts.tagged ? plural(model.counts.tagged, 'tag', 'tags') : null].filter(Boolean)
   const subject = head.length ? `Today: ${head.join(', ')}` : 'Today: what needs you'
   return { subject, lead, html: htmlParts.filter(Boolean).join('\n'), text: `${textParts.join('\n')}\n`, count }
+}
+
+/**
+ * Who this run sends to. The cap counts only people with a digest to send who have not had today's yet,
+ * so quiet teammates and finished sends never use up a place and push a real digest out of the run.
+ * `deferred` is how many real digests did not fit; the cron logs it, so a cut-off is never silent.
+ */
+export function pickDigestRecipients(
+  candidates: readonly { profileId: string; hasDigest: boolean; alreadySent: boolean }[],
+  limit: number,
+): { send: string[]; quiet: number; deferred: number } {
+  const due = candidates.filter((c) => c.hasDigest && !c.alreadySent).map((c) => c.profileId)
+  const cap = Math.max(1, Math.floor(limit))
+  return { send: due.slice(0, cap), quiet: candidates.length - due.length, deferred: Math.max(0, due.length - cap) }
 }

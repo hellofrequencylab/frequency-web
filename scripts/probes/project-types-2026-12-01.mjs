@@ -40,7 +40,7 @@ const PROBES = {
     const block = types.slice(types.indexOf('      space_plans: {'), types.indexOf('Relationships:', types.indexOf('      space_plans: {')))
     if (!/due_on: string \| null/.test(block) || !/status: string/.test(block)) f.push('the generated types miss the new columns')
     const status = read('lib/calendar/project-status.ts')
-    if (!/export function isProjectOverdue/.test(status) || !/'on_track', 'at_risk', 'blocked', 'done'/.test(status)) f.push('no pure status and Overdue reading')
+    if (!/export function isProjectOverdue/.test(status) || !/export const PROJECT_STATUSES = \[/.test(status)) f.push('no pure status and Overdue reading')
     return f
   },
 }

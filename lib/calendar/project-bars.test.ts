@@ -18,7 +18,7 @@ const p = (id: string, startOn: string | null, dueOn: string | null, extra: Reco
   title: id,
   startOn,
   dueOn,
-  status: 'on_track',
+  status: 'active',
   ...extra,
 })
 
@@ -50,8 +50,8 @@ describe('projectBarLabel', () => {
     expect(projectBarLabel(projectSpan(p('Spring retreat', null, '2026-11-25'), TODAY)!)).toBe('Spring retreat, due Wed, Nov 25, Overdue')
   })
   it('names the status when it is not overdue', () => {
-    expect(projectBarLabel(projectSpan(p('Launch', '2026-12-02', '2026-12-04', { status: 'at_risk' }), TODAY)!)).toBe('Launch, due Fri, Dec 4, At risk')
-    expect(projectBarLabel(projectSpan(p('Kickoff', '2026-12-02', null), TODAY)!)).toBe('Kickoff, starts Wed, Dec 2, On track')
+    expect(projectBarLabel(projectSpan(p('Launch', '2026-12-02', '2026-12-04', { status: 'deferred' }), TODAY)!)).toBe('Launch, due Fri, Dec 4, Deferred')
+    expect(projectBarLabel(projectSpan(p('Kickoff', '2026-12-02', null), TODAY)!)).toBe('Kickoff, starts Wed, Dec 2, Active')
   })
 })
 
