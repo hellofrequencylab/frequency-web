@@ -22,7 +22,7 @@ const BANNED: readonly [RegExp, string][] = [
   [/hope (?:this|you're|you are)/i, '"I hope this finds you"'],
   [/\bi saw your\b/i, '"I saw your" (we came across it; we did not see it)'],
   [/game[- ]?changer|revolution|unlock|supercharge|seamless|leverage/i, 'marketing words'],
-  [/\b(?:love|admire) what you(?:'re| are)? doing\b/i, 'a generic compliment ("love what you\'re up to" only right after the detail)'],
+  [/\b(?:love|admire) what you (?:do\b|(?:'re|are) doing\b)|\b(?:love|admire) what you're doing\b/i, 'a generic compliment ("love what you\'re up to" only right after the detail)'],
   // The spec's never-list (lib/crm/outreach-voice.ts section 5): a first note is not a pitch for a call or a feature.
   [/creator beta/i, '"Creator Beta" (it is "the beta")'],
   [/\bbookings?\b|\brsvps?\b|in one place|dashboard|\bmemberships?\b/i, 'feature talk'],

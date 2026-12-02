@@ -25,6 +25,12 @@ if (!/readLeadPage\(/.test(actions) || !/notesHaveSomethingTrue\(/.test(actions)
 const test = read('lib/crm/first-touch-check.test.ts')
 if (!/BABA_PITCH/.test(test) || !/GOLD_VENUE/.test(test)) bad.push('the gold notes and the Baba pitch are not in the test')
 
+const voice = read('lib/crm/outreach-voice.ts')
+if (!/OUTREACH_VOICE_SPEC/.test(voice) || !/OUTREACH_GRADER_SYSTEM/.test(voice)) bad.push('there is no one voice spec for Vera and the second read')
+if (!/secondRead\(/.test(vera)) bad.push('no second read scores a draft before it is shown')
+const ex = read('lib/crm/outreach-voice-examples.ts')
+if ((ex.match(/lead: '/g) ?? []).length < 30 || !existsSync('lib/crm/outreach-voice-examples.test.ts')) bad.push('the gold and bad example set is missing or thin')
+
 if (bad.length) {
   console.error(bad.map((b) => `✗ ${b}`).join('\n'))
   process.exit(1)

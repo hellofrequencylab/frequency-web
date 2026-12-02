@@ -1,4 +1,5 @@
 import { OUTREACH_VOICE_SPEC } from '@/lib/crm/outreach-voice'
+import { OUTREACH_GOLD } from '@/lib/crm/outreach-voice-examples'
 
 // THE PURE HALF OF VERA'S DEAL EMAIL (lib/ai/deal-email.ts): the brief, the prompt built from what the deal
 // holds, and the parse of her answer. No IO, so it is unit-tested.
@@ -43,6 +44,14 @@ const SOURCE_LINES: Record<string, string> = {
   claim: 'They claimed one of their events on Frequency.',
 }
 
+/** One real gold note per kind of lead (never an invented fact), as Vera sees them. */
+function goldShelf(): string {
+  const seen = new Set<string>()
+  return OUTREACH_GOLD.filter((g) => !g.invented && !seen.has(g.lead) && seen.add(g.lead))
+    .map((g) => `(${g.lead.replace('_', ' ')})\nSubject: ${g.subject}\n${g.body}`)
+    .join('\n\n')
+}
+
 // The voice is Daniel's own (owner 2026-12-02), written once in lib/crm/outreach-voice.ts and read here, by the second
 // read, and by the example test. This brief adds only the job: start from the base note, fill its one line, say where
 // the detail came from, or hold.
@@ -58,7 +67,11 @@ Return only JSON: {"subject": "...", "body": "...", "detail_source": "the exact 
 
 The spec you write to:
 
-${OUTREACH_VOICE_SPEC}`
+${OUTREACH_VOICE_SPEC}
+
+Good notes, one per kind of lead, every fact real:
+
+${goldShelf()}`
 
 const clip = (s: string | null | undefined, n: number) => (s ?? '').trim().slice(0, n)
 
