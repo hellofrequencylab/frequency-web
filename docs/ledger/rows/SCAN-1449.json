@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1449",
+  "title": "Admin console: Circles, Verification and Vera are each one link with tabs",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) listed three more low risk merges. Circles and Circle Templates were two links. The two verification queues sat in two sections under three names (Personas in Community, Partner verification on its page, Non Profit verification in Platform under a Studio eyebrow). The Vera page already draws Config, Help gaps and AI Studio as tabs, and the sidebar listed the same three again.\n\nFIX. Three tab families (SCAN-1446 mechanism). Circles: Circles and Templates. Verification: Partners and Non Profits, both under Platform, Accounts, both titled Verification. Vera: one sidebar link, lit on any of its three tabs; the page keeps its own tab strip.\n\nNOT CHANGED. No address, page gate or leaf. Partner verification keeps its own gate (janitor or profiles staff) and Non Profit verification its own (janitor): the strip shows a viewer only the tabs they can open. The AI controls tab of the Vera page stays under Platform, Settings (SCAN-1443).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1449.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

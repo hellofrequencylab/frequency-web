@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CircleDot, Pencil } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { StatusChip } from '@/components/admin/status'
@@ -97,12 +98,14 @@ export default async function CircleTemplatesPage() {
 
   return (
     <AdminTemplate
-      title="Circle Templates"
+      title="Circles"
       eyebrow="Community"
       icon={CircleDot}
       description="The twelve Starter Circle blueprints members adopt and make their own. Three lean each Pillar. Toggle a template on or off, reorder within the gallery, and open one to edit every field. The master switch below gates the whole member-facing gallery."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/circle-templates" />
+
       <AdminSection>
         <MasterSwitch enabled={enabled} />
       </AdminSection>
