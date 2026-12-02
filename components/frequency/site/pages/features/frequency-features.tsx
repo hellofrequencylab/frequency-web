@@ -27,9 +27,11 @@ import { FeaturesMotion } from './features-motion'
 
 // HOLD THE LINKED JOB'S PHOTO FROM THE TOP OF THE PAGE (SCAN-1265). The /the-quest redirect lands on #f-zaps and
 // scrolls straight to that job, so its photo is the slow-phone LCP. A request started where the photo is parsed
-// still waits behind the hero and the first jobs on a 1.6 Mbps link, so this script runs before the hero and
-// preloads the photo with the SAME srcset and sizes the <img> will carry; the browser then reuses that response
-// instead of fetching twice. Only the hashes that name a feature do anything; every other visit pays about 1 KB of inline script.
+// still waits behind the hero and the first jobs on a 1.6 Mbps link, so a hint preloads the photo with the SAME
+// srcset and sizes the <img> will carry; the browser then reuses that response instead of fetching twice.
+// The hint is an ASYNC script (public/feature-photo-hint.js) with its data on the tag, not an inline one: an
+// inline script waits for every stylesheet before it runs, which held the request about 1.8 s on a slow phone
+// (production 2026-12-01: LCP 4172 ms against the 4000 ms line). Only the hashes that name a feature do anything.
 // JSON for an inline <script>: escapes the characters that could close the tag or break the line,
 // so a value can never become code even if one of these strings later comes from an editor.
 const scriptJson = (v: unknown) =>
@@ -42,8 +44,8 @@ const JOB_PHOTO_SIZES = '(max-width: 900px) and (min-resolution: 2.5dppx) 67vw, 
 // The same cap for a half's cover, which is the full width at every size: without it a 390px phone at 3x
 // fetches the 1200w file for a photo it may never scroll to, on the same link as the linked job's photo.
 const COVER_PHOTO_SIZES = '(max-width: 900px) and (min-resolution: 2.5dppx) 67vw, 100vw'
-function linkedPhotoPreloadScript(): string {
-  // One srcset template plus each photo's encoded path, so the script stays near 1 KB instead of nine full
+function linkedPhotoHintData(): Record<string, string> {
+  // One srcset template plus each photo's encoded path, so the tag stays near 1 KB instead of nine full
   // srcsets (~1 KB each). The template is checked against every real srcset on the server; if the image
   // loader ever stops being a plain url= substitution, the photo's whole srcset ships instead.
   const paths: string[] = []
@@ -58,7 +60,12 @@ function linkedPhotoPreloadScript(): string {
     if (i < 0) i = paths.push(entry) - 1
     for (const f of job.features) byFeature[f.id] = i
   }
-  return `(function(){try{var T=${scriptJson(template)},P=${scriptJson(paths)},F=${scriptJson(byFeature)},i=F[location.hash.slice(1)];if(i===undefined)return;var e=P[i],s=e.indexOf(' ')<0?T.split('@').join(e):e,l=document.createElement('link');l.rel='preload';l.as='image';l.setAttribute('imagesrcset',s);l.setAttribute('imagesizes',${scriptJson(JOB_PHOTO_SIZES)});l.setAttribute('fetchpriority','high');document.head.appendChild(l)}catch(e){}})()`
+  return {
+    'data-t': template,
+    'data-p': JSON.stringify(paths),
+    'data-f': JSON.stringify(byFeature),
+    'data-s': JOB_PHOTO_SIZES,
+  }
 }
 
 /**
@@ -211,7 +218,8 @@ export function FrequencyFeatures() {
   return (
     <div className="pa-page pa-features pa-tour" data-motion-scope style={{ display: 'contents' }}>
       <FeaturesMotion />
-      <script dangerouslySetInnerHTML={{ __html: linkedPhotoPreloadScript() }} />
+      {/* React hoists an async script into <head>, where the preload scanner finds it at once. */}
+      <script async src="/feature-photo-hint.js" {...linkedPhotoHintData()} />
 
       <section className="phero" data-energy="charge" data-screen-label="01 Hero">
         <div className="bg" style={photoBg(photo('gathering-10.jpg'))} />
