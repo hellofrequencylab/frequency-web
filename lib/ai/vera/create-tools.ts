@@ -146,7 +146,7 @@ export const CREATE_GATES: Readonly<Record<string, CreateGate>> = {
   // Scoped authorities. Each names the gate that actually decides.
   space: {
     kind: 'scoped',
-    why: 'The Space plan limit decides (lib/pricing/space-limits.ts canCreateSpace): one free Space, more on a paid plan.',
+    why: 'The Space plan limit decides (lib/pricing/space-limits.ts canCreateSpace): one free Space, more on a paid plan, and after the beta a new Space needs billed Crew (newSpaceNeedsCrew).',
   },
   business: {
     kind: 'scoped',

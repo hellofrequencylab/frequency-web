@@ -14,6 +14,7 @@ import type { LaunchCarry } from './carry'
 import { recordLaunchEvent } from './events'
 import { loadSpotlightAnswers } from './flow-io'
 import { publishSpotlightStep } from './spotlight-io'
+import type { SpaceCreateRefusal } from '@/lib/pricing/space-limits'
 import type { LaunchSnapshot } from './state'
 import * as store from './store'
 import { readLaunchDraft } from '@/lib/spaces/launch-draft'
@@ -48,7 +49,7 @@ export async function loadReviewDraft(profileId: string, launch: LaunchSnapshot)
  *  Kit and accent the visitor chose on /create-a-space: `carry`, the same hold the Spotlight step reads), then the
  *  Space's words, then the website and email kept as a draft. Each step is marked only when its real record now
  *  exists. Returns the Space's handle, or the line to show. */
-export async function publishReview(profileId: string, launch: LaunchSnapshot, edits: Omit<BuildoutDraft, 'cites'>, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string }> {
+export async function publishReview(profileId: string, launch: LaunchSnapshot, edits: Omit<BuildoutDraft, 'cites'>, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
   const made = await publishSpotlightStep(profileId, launch, edits.spotlight, carry)
   if ('error' in made) return made
   const space = await getSpaceBySlug(made.slug)

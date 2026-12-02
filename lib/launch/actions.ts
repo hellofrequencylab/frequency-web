@@ -30,7 +30,7 @@ import { clearPendingLaunch, readPendingLaunch, writePendingLaunch } from './pen
 import { launchStepPublishedHref } from './published'
 import { NEW_SPACE, parseSpaceChoice } from './space-choice'
 import { listOwnedSpaces } from './spaces-io'
-import { PUBLISHED_HREF, REVIEW_HREF, parseReviewDraft, type ReviewErrorCode } from './review'
+import { PUBLISHED_HREF, REVIEW_CREW_CODE, REVIEW_HREF, parseReviewDraft, type ReviewErrorCode } from './review'
 import { publishReview } from './review-io'
 import { parseSpotlightAnswers } from './spotlight-step'
 import { savePersonalSpotlight } from './personal-io'
@@ -64,7 +64,9 @@ export async function restartLaunchFormAction(): Promise<void> {
 }
 
 const SPOTLIGHT_ERRORS = { name: 'Add the name people know you by.', line: 'Add one line about what you do, in your own words.', retry: 'We could not publish that. Try again.' } as const
-type SpotlightErrorCode = keyof typeof SPOTLIGHT_ERRORS
+// `crew`: a new Space refused because it needs Crew after the beta (LIVE-2902). The step shows the Crew line (read
+// from lib/pricing/space-limits.ts) and links /upgrade, never a generic "try again".
+type SpotlightErrorCode = keyof typeof SPOTLIGHT_ERRORS | 'crew'
 
 /** The Spotlight step's address with an error code the page turns into a line. Codes, never text, so the address
  *  cannot be used to put words on the page. */
@@ -96,6 +98,7 @@ export async function publishSpotlightFormAction(formData: FormData): Promise<vo
 
   const carry = readCarry({ ...held?.answers.spotlight, ...(launch.resume ? { theme: launch.resume.theme, accent: String(launch.resume.accentAt) } : {}) })
   const made = await publishSpotlightStep(profileId, launch, answers, carry)
+  if ('href' in made) redirect(spotlightStepUrl('crew'))
   if ('error' in made) redirect(spotlightStepUrl('retry'))
   await clearPendingLaunch()
   await clearPlanIntent()
@@ -179,6 +182,7 @@ export async function publishReviewFormAction(formData: FormData): Promise<void>
   // step; the hold is cleared once the Space exists, so a return visit cannot replay it.
   const held = await readPendingLaunch()
   const done = await publishReview(profileId, launch, edits, readCarry(held?.answers.spotlight))
+  if ('href' in done) redirect(reviewUrl(REVIEW_CREW_CODE))
   if ('error' in done) redirect(reviewUrl('retry'))
   if (held) await clearPendingLaunch()
   await clearPlanIntent()

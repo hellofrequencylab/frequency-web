@@ -37,7 +37,9 @@ import { isSafeSlug } from '@/lib/theme/validate'
 import { type ActionResult, fail } from '@/lib/action-result'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { featureGatesLive } from '@/lib/pricing/settings'
-import { isPaidSpacePlan, spaceCreationBlockReason } from '@/lib/pricing/space-limits'
+import { isPaidSpacePlan, newSpaceNeedsCrew, spaceCreationBlock, type SpaceCreateRefusal } from '@/lib/pricing/space-limits'
+import { crewSpaceToolsOn } from '@/lib/pricing/billed-crew'
+import { BETA_CREW_PAYS_UNTIL, profilePaysForCrew } from '@/lib/pricing/paying-accounts'
 import { postCreateLanding } from '@/lib/spaces/setup'
 import { startSpaceFromNiche } from '@/lib/spaces/niche-start'
 import { resolvePicker } from '@/lib/spaces/space-picker'
@@ -151,24 +153,37 @@ async function rootEntityId(): Promise<string | null> {
  * it returns nothing on the happy path. Returns an ActionResult error on any guard failure so the
  * wizard can surface it inline.
  */
-export async function createSpace(input: CreateSpaceInput): Promise<ActionResult> {
+export async function createSpace(input: CreateSpaceInput): Promise<ActionResult | SpaceCreateRefusal> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to create a space.')
 
-  // FUNNEL GATE (ADR-810): cap how many spaces a member may create — Crew unlocks the first space, and
-  // owning a paid Business/Non Profit space unlocks unlimited. Gated on featureGatesLive() so while the
-  // gates are not live anyone can still create (today's behavior); the cap bites when the beta grace
-  // window ends (ADR-874), not the moment checkout opens. FAIL-SAFE: any read error inside
-  // listOwnedSpacePlans degrades to an empty list, never a false lockout of a paid member.
-  if (await featureGatesLive()) {
-    const caller = await getCallerProfile()
+  // FUNNEL GATES. Two rules, one read of the Spaces the caller owns:
+  //   * THE ONE-SPACE CAP (ADR-810): owning a paid Space unlocks more than one. Gated on
+  //     featureGatesLive(), so it bites when the beta grace window ends (ADR-874), not when checkout
+  //     opens.
+  //   * A NEW SPACE NEEDS CREW (LIVE-2902, R9): after the beta's last instant (BETA_CREW_PAYS_UNTIL, the
+  //     one beta end) and only with the CREW_SPACE_TOOLS switch on, a new self-serve Space needs the
+  //     caller to pay for Crew. Read through profilePaysForCrew, which past the beta is exactly the
+  //     billed-Crew predicate (isBilledCrew), never the comp-filled realMembershipTier. It does not wait
+  //     on the grace row. An owner of a paid Space passes. Claimed and seeded Spaces never come through
+  //     createSpace, and nothing here touches a Space that exists.
+  // FAIL-SAFE on the owned read: an error degrades to an empty list, never a false lockout of a paid
+  // owner. The Crew read fails closed, like every money read.
+  const capLive = await featureGatesLive()
+  const requireCrewForNew = newSpaceNeedsCrew({ flagOn: crewSpaceToolsOn(), now: new Date(), betaEndsAt: BETA_CREW_PAYS_UNTIL })
+  if (capLive || requireCrewForNew) {
     const owned = await listOwnedSpacePlans(profileId)
-    const blocked = spaceCreationBlockReason({
-      tier: caller?.realMembershipTier ?? 'free',
+    const ownsPaidSpace = owned.some((r) => isPaidSpacePlan(r.plan))
+    const blocked = spaceCreationBlock({
       ownedSpaceCount: owned.length,
-      ownsPaidSpace: owned.some((r) => isPaidSpacePlan(r.plan)),
+      ownsPaidSpace,
+      capLive,
+      requireCrewForNew,
+      billedCrew: requireCrewForNew && !ownsPaidSpace ? await profilePaysForCrew(profileId) : false,
+      // Words the refusal for a member who came from a paid plan's card; never a grant.
+      plan: input.plan,
     })
-    if (blocked) return fail(blocked)
+    if (blocked) return blocked.href ? { error: blocked.reason, href: blocked.href } : fail(blocked.reason)
   }
 
   // Type: only a provisionable type may be provisioned (the canonical list; an unknown / non-
