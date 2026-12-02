@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1452",
+  "title": "Today's team strip waits for a team, and its headings drop their count badges",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/work/workload-strip.tsx",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Build them all\" (Today ranks 4, 6 and 7)."
+  },
+  "detail": "FOUND 2026-12-01: Team this week showed a card for every teammate, most reading \"Nothing open\", while one person held every assigned to-do and no to-do had an estimate. Each Today heading also repeated a count the line under the page title already gives, and a to-do from another Space's project read \"A shared Plan\" after Plans became Projects. Fix: the strip shows only once two people hold open to-dos, and only those people get a card (hours already stay off a card until an estimate exists); Do now and Decide carry no badge, and the folded Later keeps a plain count of what is inside; the fallback title reads \"A shared project\".",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1452",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}

@@ -19,7 +19,7 @@
 //     migration): title, summary, intro, emoji, accent, cover_image, logo_image,
 //     header_overlay_style, header_overlay_color, difficulty, category, tags, daily_minutes,
 //     enroll_cap, space_tier_id, completion_gems, drip_interval_days, ongoing, certificate_enabled, visibility, status,
-//     official, source_overview. The three header columns joined on 2026-09-07 (ADR-1246): the
+//     official, source_overview, remix_mode. The three header columns joined on 2026-09-07 (ADR-1246): the
 //     Inspector rail had persisted them for a year while the manifest was silent, which is the
 //     drift ADR-1240 exists to make visible. `cover_focus` is deliberately NOT a field: a focal
 //     point is a property of the cover image's control, not a thing an author fills in.
@@ -263,6 +263,21 @@ export const JOURNEY_MANIFEST: EntityManifest = {
       ],
     },
     { path: 'official', label: 'Official Journey', kind: 'toggle', section: 'publishing', veraDrafts: false },
+    // The owner's remix switch (JRN-035, owner 2026-12-01). Mirrors RemixMode (lib/journeys/remix-policy.ts).
+    // The stored column is null until the owner picks; the rail shows the default for the Journey's
+    // kind (free open, paid closed). Core Courses never show it.
+    {
+      path: 'remix_mode',
+      label: 'Remixing',
+      kind: 'select',
+      section: 'publishing',
+      veraDrafts: false,
+      options: [
+        { value: 'full', label: 'Open to remix' },
+        { value: 'outline', label: 'Outline only' },
+        { value: 'off', label: 'Closed' },
+      ],
+    },
   ],
 
   // Three repeated children. The weekly arc is still the Spark's creation payload (each week
