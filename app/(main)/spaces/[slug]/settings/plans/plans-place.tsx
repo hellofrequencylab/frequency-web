@@ -23,6 +23,7 @@ import {
   filterColumns,
   foldPastPencils,
   matchesProjectSearch,
+  needsADate,
   planKindFilter,
   planKindLabel,
   plansPlaceHref,
@@ -41,7 +42,8 @@ import { DealDrawer } from './deal-drawer'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { archiveSpacePlan, deleteSpacePlan, moveProjectStage, saveSpacePlan } from '../calendar/plan-actions'
 import { askDeleteProject } from '../calendar/project-delete-confirm'
-import { setProjectOwner } from '../calendar/project-deal-actions'
+import { setProjectOwner, setProjectSchedule } from '../calendar/project-deal-actions'
+import { PROJECT_STATUSES } from '@/lib/calendar/project-status'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
 import { makeProjectADeal } from '../calendar/project-deal-actions'
 
@@ -96,12 +98,18 @@ export function StartPlanButton({
   slug,
   children,
   playbooks = [],
+  team = [],
+  viewerId = null,
 }: {
   slug: string
   children: string
   /** The Space's Templates. They live here, inside Start a project, not on a tab of their own (owner
    *  2026-12-01, the simplify audit). */
   playbooks?: PlanPlaybook[]
+  /** EVERY PROJECT HAS AN OWNER (owner 2026-12-01 card: "Owner required, date nudged"). The people a
+   *  project can be handed to, and who is starting it: the owner is them unless they pick someone. */
+  team?: SuiteTeamMember[]
+  viewerId?: string | null
 }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -109,8 +117,12 @@ export function StartPlanButton({
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [targetKind, setTargetKind] = useState<string>('event')
+  // '' is the person starting it, which is who the server makes the owner.
+  const [owner, setOwner] = useState('')
+  const [dueOn, setDueOn] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const ownerOptions = [{ value: '', label: 'You' }, ...team.filter((m) => m.id !== viewerId).map((m) => ({ value: m.id, label: m.name }))]
 
   const openDialog = () => {
     setTargetKind(START_KIND_FOR[planKindFilter(params.get('kind'))] ?? 'general')
@@ -128,8 +140,14 @@ export function StartPlanButton({
       // A Deal gets its deal in the pipeline straight away. Where the Space runs no pipeline this
       // fails quietly and the drawer's Deal section offers it again.
       if (targetKind === 'client') await makeProjectADeal(slug, res.data.id).catch(() => null)
+      // The project exists by now, owned by the person who started it. A hand-over or a due day that
+      // will not save is said in the project itself, where both can be set again.
+      if (owner) await setProjectOwner(slug, res.data.id, owner).catch(() => null)
+      if (dueOn) await setProjectSchedule(slug, res.data.id, { startOn: null, dueOn, status: PROJECT_STATUSES[0] }).catch(() => null)
       setOpen(false)
       setTitle('')
+      setOwner('')
+      setDueOn('')
       router.push(plansPlaceHref(slug, { view: plansView(params.get('view')), kind: planKindFilter(params.get('kind')), plan: res.data.id }), { scroll: false })
     })
   }
@@ -146,7 +164,7 @@ export function StartPlanButton({
             <h2 id={titleId} className="text-display-h3">
               {children}
             </h2>
-            <p className="text-body-sm text-muted">Give it a name. Dates, to-dos and people come next, in the project itself.</p>
+            <p className="text-body-sm text-muted">Give it a name, an owner and a due day. To-dos and people come next, in the project itself.</p>
           </div>
           <div className="grid gap-1">
             <label htmlFor={`${titleId}-title`} className={labelClasses}>
@@ -159,6 +177,20 @@ export function StartPlanButton({
               Type
             </label>
             <Select id={`${titleId}-kind`} value={targetKind} onChange={(e) => setTargetKind(e.target.value)} options={START_KINDS} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1">
+              <label htmlFor={`${titleId}-owner`} className={labelClasses}>
+                Owner
+              </label>
+              <Select id={`${titleId}-owner`} value={owner} onChange={(e) => setOwner(e.target.value)} options={ownerOptions} />
+            </div>
+            <div className="grid gap-1">
+              <label htmlFor={`${titleId}-due`} className={labelClasses}>
+                Due
+              </label>
+              <Input id={`${titleId}-due`} type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+            </div>
           </div>
           {error ? (
             <p role="alert" className="text-body-sm text-danger">
@@ -249,6 +281,9 @@ export function PlansPlace({
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
+  const planById = new Map(plans.map((p) => [p.id, p]))
+  const undatedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => needsADate(c, planById.get(c.id))) }))
+  const datedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => !needsADate(c, planById.get(c.id))) }))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
   const onOpen = (id: string) => go({ plan: id, deal: null }, true)
@@ -332,13 +367,25 @@ export function PlansPlace({
         />
       ) : view === 'list' ? (
         <div className="space-y-5">
-          <PlansList
-            columns={shown}
-            kindById={filterKinds}
-            teamById={teamById}
-            onOpen={onOpen}
-            extra={showLoose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
-          />
+          {/* DATE NUDGED (owner 2026-12-01 card): live projects with no due day and no date lead the List. */}
+          {undatedShown.some((c) => c.cards.length > 0) ? (
+            <section aria-label="Needs a date" className="space-y-2" data-needs-a-date>
+              <div>
+                <h2 className="text-body font-semibold text-text">Needs a date</h2>
+                <p className="text-body-sm text-muted">Open one and give it a due day. It shows on the calendar from then on.</p>
+              </div>
+              <PlansList columns={undatedShown} kindById={filterKinds} teamById={teamById} onOpen={onOpen} />
+            </section>
+          ) : null}
+          {datedShown.some((c) => c.cards.length > 0) || showLoose ? (
+            <PlansList
+              columns={datedShown}
+              kindById={filterKinds}
+              teamById={teamById}
+              onOpen={onOpen}
+              extra={showLoose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
+            />
+          ) : null}
         </div>
       ) : (
         <PlansBoard columns={shown} label="Projects by stage" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
@@ -452,7 +499,8 @@ function CardQuickPanel({
     ? [...CLIENT_STAGES.map((s) => ({ value: s.key, label: s.label })), { value: 'cancelled', label: 'Deferred' }]
     : STAGES.map((s) => ({ value: s.key, label: s.label }))
   const ownerNow = card.team[0] ?? ''
-  const ownerOptions = [{ value: '', label: 'Nobody' }, ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
+  // Every project has an owner: "No owner yet" shows only on one that still has none, and cannot be picked back.
+  const ownerOptions = [...(ownerNow ? [] : [{ value: '', label: 'No owner yet' }]), ...quick.team.map((m) => ({ value: m.id, label: m.name }))]
 
   const run = (work: () => Promise<{ error: string } | { data: unknown }>, after?: () => void) => {
     setError(null)
