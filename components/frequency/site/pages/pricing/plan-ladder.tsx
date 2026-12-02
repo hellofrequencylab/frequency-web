@@ -13,8 +13,7 @@
 // shows the matching one (app/themes/frequency/site-pages-b.css, THE PLAN LADDER).
 
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-
-export type LadderStepId = 'member' | 'crew' | 'business' | 'collective'
+import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 
 export interface LadderStep {
   id: LadderStepId
@@ -30,10 +29,6 @@ export interface LadderStep {
   hue: string
   featured: boolean
 }
-
-/** The ids the tabs and panels share, so the server-rendered panels can name their tab. */
-export const ladderTabId = (id: LadderStepId) => `pl-tab-${id}`
-export const ladderPanelId = (id: LadderStepId) => `pl-panel-${id}`
 
 export function PlanLadder({ steps, initial, children }: { steps: LadderStep[]; initial: LadderStepId; children: ReactNode }) {
   const [pick, setPick] = useState<LadderStepId>(initial)
