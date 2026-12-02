@@ -26,6 +26,20 @@ const PROBES = {
     if (!/refusalOf\(res\)/.test(hook)) f.push('the rail autosave shows "Saved" when an action returns { error }')
     return f
   },
+  // QA 35: a recording of any real length uploads. A server-action body over 4.5 MB never reaches the
+  // server on Vercel, so the file goes straight to storage through a signed upload URL, and no upload path
+  // posts the recording file through a server action any more.
+  'LIVE-2682': () => {
+    const f = []
+    const server = code('lib/airwaves/direct-upload-actions.ts')
+    if (!/createSignedUploadUrl\(/.test(server)) f.push('the server does not mint a signed upload URL')
+    if (!/path\.startsWith\(prefix\)/.test(server)) f.push('finishing an upload does not check the Space prefix')
+    if (!/uploadToSignedUrl\(/.test(code('lib/airwaves/upload-recording.ts'))) f.push('the browser does not upload straight to storage')
+    const consoleUi = code('app/(main)/spaces/[slug]/settings/airwaves/airwaves-console.tsx')
+    if (!/uploadRecordingFile\(/.test(consoleUi)) f.push('the Airwaves console still posts the file through a server action')
+    if (/export async function uploadRecordingAction/.test(code('app/(main)/spaces/[slug]/settings/airwaves/actions.ts'))) f.push('the 4.5 MB-capped upload action still exists')
+    return f
+  },
 }
 
 const id = process.argv[2]

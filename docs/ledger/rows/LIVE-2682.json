@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2682",
+  "title": "A full-length recording uploads to Airwaves instead of failing past 4.5 MB",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/airwaves/direct-upload-actions.ts",
+    "ref": "Toni Pitruzzello (House of Fates) QA item 35 \"I need to be able to upload Airwaves/recordings\", owner thread 2026-12-02."
+  },
+  "detail": "FOUND 2026-12-02: production holds 0 recordings and 0 recording attachments. The Airwaves console posted the whole file to a server action (uploadRecordingAction, FormData), and Vercel refuses any request body over 4.5 MB before it reaches the function (next.config's serverActions bodySizeLimit of 10 MB never applies), so any real recording failed although the recordings-media bucket allows 500 MB. Fix: the browser asks startRecordingUpload for a one-time signed upload URL under <spaceId>/, sends the file straight to storage (lib/airwaves/upload-recording.ts uploadToSignedUrl), and finishRecordingUpload re-authorizes, confirms the object sits under that Space's prefix, reads its real size, files it into the Loom (library_assets) and creates the Recording. The Loom budget (loomAdmits) is checked before the URL is minted. uploadRecordingAction is removed. The actions take a Space slug or id so the Loom picker can reuse them.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/toni-qa-2026-12-02.mjs LIVE-2682",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
