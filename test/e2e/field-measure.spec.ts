@@ -51,6 +51,11 @@ const PAGES: readonly string[] = [
   '/spaces',
   '/the-quest',
   '/create-a-space',
+  // The public-speed re-measure of 2026-12-02 (the old #4303 receipt read home LCP 11.4 s, feed 21.0 s):
+  // the events list, the feed door a signed-out visitor meets, and one published Space page.
+  '/events',
+  '/feed',
+  '/spaces/danieltyack',
 ]
 
 /** Where SCAN-1205 saw React #418, and `/`, where its cause was narrowed to. Both widths each. */
