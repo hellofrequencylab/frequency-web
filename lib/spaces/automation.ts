@@ -27,6 +27,13 @@ import { checkActiveAutomationMeter } from '@/lib/spaces/counted-meters'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
+import {
+  loadDealEnrollQueue,
+  enrollApprovedDeals,
+  veraDealLine,
+  type DealQueue,
+  type DealEnrollApproval,
+} from '@/lib/crm/deal-enroll'
 import { normalizeDripMode, normalizeFromName, normalizeDailyCap, PERSONAL_DAILY_CAP_MAX, type DripMode } from '@/lib/spaces/drip-personal'
 import {
   SPACE_AUTOMATION_TRIGGERS,
@@ -628,6 +635,46 @@ export async function startSequenceForAudience(
   // four serial round trips per contact. The count is the rows that were actually created.
   const { enrolled } = await enrollContactsInSequence(spaceId, sequenceId, recipients)
   return ok({ enrolled })
+}
+
+// ── ENROLL FROM DEALS (LIVE-2937) ──────────────────────────────────────────────────────────────────
+// The founder outreach review queue. All three take the same gate as Start (editor role AND the automation
+// entitlement), because enrolling is the runner lever. Nothing here sends: the drip runner's personal path
+// sends later, in its window, under its cap, re-running every consent gate.
+
+/** The review queue for a sequence: lead-stage Deals that fit it, each with a draft line. Reads only. */
+export async function dealEnrollQueue(
+  spaceId: string,
+  sequenceId: string,
+  source: string | null,
+): Promise<ActionResult<DealQueue>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const queue = await loadDealEnrollQueue(spaceId, sequenceId, source?.trim() || null)
+  return queue ? ok(queue) : fail('Could not load Deals for this sequence. Try again.')
+}
+
+/** Enroll only the rows the person approved, each with its line and the facts its first email fills from. */
+export async function enrollDealsInSequence(
+  spaceId: string,
+  sequenceId: string,
+  approvals: DealEnrollApproval[],
+): Promise<ActionResult<{ enrolled: number; leftOut: number }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  if (!Array.isArray(approvals)) return fail('Pick who to enroll.')
+  const res = await enrollApprovedDeals(spaceId, sequenceId, approvals)
+  return 'error' in res ? fail(res.error) : ok(res)
+}
+
+/** Vera's one line for a Deal, for the person to read and edit. */
+export async function dealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to manage automation.')
+  const line = await veraDealLine(spaceId, dealId, profileId)
+  return line ? ok({ line }) : fail('Vera could not write a line for this one. Write it yourself.')
 }
 
 // ── TEMPLATES: one-tap pre-built sequences (ADR-796) ─────────────────────────────────────────────

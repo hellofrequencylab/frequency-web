@@ -154,7 +154,13 @@ const ENROLL_CHUNK = 500
 export async function enrollContactsInSequence(
   spaceId: string,
   sequenceId: string,
-  recipients: readonly { contactId: string; email: string }[],
+  recipients: readonly {
+    contactId: string
+    email: string
+    /** LIVE-2937: a personal sequence's opener for this person, and the merge-field facts (context). */
+    personalLine?: string | null
+    context?: Record<string, unknown> | null
+  }[],
 ): Promise<{ enrolled: number }> {
   if (!spaceId || !sequenceId || recipients.length === 0) return { enrolled: 0 }
   try {
@@ -202,11 +208,12 @@ export async function enrollContactsInSequence(
     // upsert never sees the same (sequence, contact) twice in one statement.
     const seen = new Set<string>()
     const rows: Row[] = []
+    const personal = recipients.some((r) => !!r.personalLine || !!r.context)
     for (const r of recipients) {
       const email = typeof r.email === 'string' ? r.email.trim().toLowerCase() : ''
       if (!r.contactId || !email || seen.has(r.contactId)) continue
       seen.add(r.contactId)
-      rows.push({
+      const row: Row = {
         space_id: spaceId,
         sequence_id: sequenceId,
         contact_id: r.contactId,
@@ -214,7 +221,15 @@ export async function enrollContactsInSequence(
         current_step: stepOrder,
         next_run_at: nextRunAt,
         status: 'enrolled',
-      })
+      }
+      // LIVE-2937: only a caller that carries them writes the personal columns, so the audience path's
+      // rows are exactly what they were. When any row carries them every row does (one batch upsert sends
+      // one column list, and context is NOT NULL).
+      if (personal) {
+        row.personal_line = r.personalLine?.trim() || null
+        row.context = r.context && typeof r.context === 'object' ? r.context : {}
+      }
+      rows.push(row)
     }
 
     let enrolled = 0
