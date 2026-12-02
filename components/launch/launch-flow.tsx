@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { PublishedScreen } from '@/components/launch/published-screen'
+import { SpaceNeedsCrewNote } from '@/components/launch/space-needs-crew-note'
 import { REVIEW_HREF } from '@/lib/launch/review'
 import { chooseSpaceFormAction, keepSpaceFormAction, publishSpotlightFormAction } from '@/lib/launch/actions'
 import type { FlowView } from '@/lib/launch/flow'
@@ -121,6 +122,7 @@ export function LaunchFlow({ view, answers, errorCode, signedIn, choices }: { vi
               {error}
             </p>
           ) : null}
+          {errorCode === 'crew' ? <SpaceNeedsCrewNote /> : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
             <Button type="submit">{live ? 'Save changes' : 'Publish my Spotlight'}</Button>
           </div>

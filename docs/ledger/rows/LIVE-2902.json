@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2902",
+  "title": "After the beta, a new self-serve Space needs billed Crew, behind CREW_SPACE_TOOLS",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/space-limits.ts",
+    "ref": "Owner rulings 2026-12-02 (three-tier pricing, R9): after the beta ends (end of Jan 31 2027 Pacific) a new self-serve Space needs billed Crew; existing free Spaces and claimed or seeded creator Spaces stay free"
+  },
+  "detail": "BEFORE. canCreateSpace opened the first Space to every member whatever they paid (ADR-876). createSpace ran its gate only inside featureGatesLive(), which waits on billing being live AND an ended beta_grace row (code default 2099), and passed caller.realMembershipTier, the comp-filled column that reads crew for every beta member. So after Jan 31 2027 a comped member who pays nothing still opened a new Space, and with the grace row unchanged nothing was gated at all.\n\nFIX. A pure newSpaceNeedsCrew({ flagOn, now, betaEndsAt }) in lib/pricing/space-limits.ts: true only with the CREW_SPACE_TOOLS switch on AND after the beta end. createSpace (lib/spaces/provision.ts) asks it with crewSpaceToolsOn() and BETA_CREW_PAYS_UNTIL (lib/pricing/paying-accounts.ts, the one beta end, built from BETA_ENDS_ON), outside the featureGatesLive() block, so the Crew rule does not wait on the grace row; the one-Space cap stays where it was (capLive). 'Pays for Crew' is profilePaysForCrew, which past the beta is exactly isBilledCrew (LIVE-2901), never realMembershipTier. canCreateSpace lets an owner of a paid Space through first, then refuses a new Space without billed Crew. spaceCreationBlock returns the refusal with its door: the line names Crew through ENTITLEMENT_LABEL, types no price, and links SPACE_NEEDS_CREW_HREF (/upgrade); at the cap the Business line stands, since Crew alone would not open a second Space. The create wizard shows a 'See Crew' link under a refusal that names a door. Claimed (lib/spaces/claim.ts) and seeded (provision-core) Spaces never pass through createSpace, and no existing Space is touched. Switch off: today's behaviour. Runbook 'Crew Space tools' and .env.example describe the rule.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2902-new-space-needs-crew.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

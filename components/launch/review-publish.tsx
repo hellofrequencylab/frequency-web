@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { publishReviewFormAction } from '@/lib/launch/actions'
 import type { BuildoutDraft } from '@/lib/launch/buildout'
-import { citesFor, REVIEW_ERRORS, type ReviewErrorCode } from '@/lib/launch/review'
+import { citesFor, REVIEW_CREW_CODE, REVIEW_ERRORS, type ReviewErrorCode } from '@/lib/launch/review'
+import { SpaceNeedsCrewNote } from '@/components/launch/space-needs-crew-note'
 
 // REVIEW + PUBLISH (the body; the route wraps it in the Dashboard template). Everything we built from what the person
 // told us, on one page, each field with their own words beside it, editable right where it sits. One Publish button
@@ -85,7 +86,7 @@ function Circle() {
 const hasWords = (...v: string[]) => v.some((s) => s.trim().length > 0)
 
 export function ReviewPublish({ draft, errorCode }: { draft: BuildoutDraft; errorCode?: ReviewErrorCode }) {
-  const error = errorCode ? REVIEW_ERRORS[errorCode] : undefined
+  const error = errorCode && errorCode !== REVIEW_CREW_CODE ? REVIEW_ERRORS[errorCode] : undefined
   const siteDrafted = hasWords(draft.website.headline, draft.website.intro)
   const emailDrafted = hasWords(draft.email.subject, draft.email.body)
   return (
@@ -192,6 +193,7 @@ export function ReviewPublish({ draft, errorCode }: { draft: BuildoutDraft; erro
             {error}
           </p>
         ) : null}
+        {errorCode === REVIEW_CREW_CODE ? <SpaceNeedsCrewNote /> : null}
         <div
           style={{
             display: 'flex',
