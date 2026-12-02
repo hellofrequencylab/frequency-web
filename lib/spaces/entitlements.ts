@@ -38,7 +38,7 @@ import { CREW_SPACE_NAMESPACE, crewSpaceToolsOn } from '@/lib/pricing/billed-cre
  *  read skips it. */
 export const BILLING_NAMESPACE = 'billing' as const
 
-/** The reserved TOP-LEVEL key the CREW SPACE TOOLS live under (LIVE-2830, R8). A Space whose owner pays
+/** The reserved TOP-LEVEL key the CREW SPACE TOOLS live under (LIVE-2901, R8). A Space whose owner pays
  *  for Crew carries `{ crew: { crm: true, … } }`, written ONLY by syncCrewSpaceEntitlements
  *  (lib/pricing/crew-space-sync.ts, service-role), which replaces the object wholesale. It sits beside
  *  `billing` rather than inside it because setSpacePlan replaces `billing` on every plan write and would

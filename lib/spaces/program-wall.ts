@@ -10,7 +10,7 @@ import { spaceToolWall, type SpaceToolWall } from './tool-wall'
 export const PROGRAM_ENTITLEMENT_KEY = 'program'
 
 /** The published plan that grants `program`. Derived from the depth set, never typed. Crew while the
- *  Crew Space tools switch is on (LIVE-2830), since Crew is then the lowest door. */
+ *  Crew Space tools switch is on (LIVE-2901), since Crew is then the lowest door. */
 export function programWallLabel(): string {
   const target = targetForEntitlementKey(PROGRAM_ENTITLEMENT_KEY)
   if (target) return tierLabelOnAxis(target.axis, target.tier)

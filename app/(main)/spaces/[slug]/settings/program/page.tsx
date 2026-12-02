@@ -115,7 +115,7 @@ export default async function SpaceProgramPage({
   // than any claim of a lock. Once the gates bite it becomes the ordinary tease. A Space that already
   // pays, by Stripe or by cash, and a Founding Business are resolved out inside the resolver.
   const programTease = staffViewing ? null : await resolveSpaceTeaseGate(space, 'program')
-  // The Crew door only helps when the Space OWNER holds Crew (LIVE-2830), so only the owner is sent there.
+  // The Crew door only helps when the Space OWNER holds Crew (LIVE-2901), so only the owner is sent there.
   const viewerIsOwner = !!space.ownerProfileId && space.ownerProfileId === viewerProfileId
 
   return (

@@ -185,7 +185,7 @@ export default async function SpaceCrmBoardPage({
   // Only for someone who can act on the plan; a Space that already pays, by Stripe or by cash, and a
   // Founding Business are all resolved out inside the resolver.
   const crmTease = caps.canManageMembers ? await resolveSpaceTeaseGate(space, 'crm') : null
-  // The door, label and link from one answer (LIVE-2830): the owner's own Crew when the Crew Space tools
+  // The door, label and link from one answer (LIVE-2901): the owner's own Crew when the Crew Space tools
   // switch is on and the viewer owns the Space, else the Space plan that grants the CRM.
   const crmWall = spaceToolWall('crm', space.slug, !!space.ownerProfileId && space.ownerProfileId === viewerProfileId)
   const crmCopy = crmTeaseCopy(crmWall)

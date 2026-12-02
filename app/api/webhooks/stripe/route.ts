@@ -207,7 +207,7 @@ export async function POST(req: Request) {
     // A stale event returns { applied:false } WITHOUT an error (correct state preserved) and
     // is acked normally; only a real DB error throws.
     if (error) throw new Error(`setTier(${profileId}) failed: ${error.message}`)
-    // Crew Space tools follow the owner's billed Crew (LIVE-2830): granted on active / past_due,
+    // Crew Space tools follow the owner's billed Crew (LIVE-2901): granted on active / past_due,
     // cleared on cancel. It re-reads the profile, so a stale event changes nothing. A no-op while
     // CREW_SPACE_TOOLS is off, and it never throws, so the tier write above always acks.
     await syncCrewSpaceEntitlements(profileId)
@@ -373,7 +373,7 @@ export async function POST(req: Request) {
         // not a personal membership. Seating is one atomic RPC and throws on failure, so a partial
         // seat is impossible and Stripe redelivers.
         if ((await reconcileBundleSubscription(sub, event.created)).handled) {
-          // The bundle owner pays for Crew (LIVE-2830): their Spaces follow it. No-op with the switch off.
+          // The bundle owner pays for Crew (LIVE-2901): their Spaces follow it. No-op with the switch off.
           await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
           break
         }
@@ -446,7 +446,7 @@ export async function POST(req: Request) {
         // before the bundle seated it (never below), and the household link is cleared. `terminal`
         // because THIS EVENT is the cancellation; it must not depend on reading a status back.
         if ((await reconcileBundleSubscription(sub, event.created, { terminal: true })).handled) {
-          // The bundle ended: the owner's Spaces drop the Crew tools unless they pay on their own (LIVE-2830).
+          // The bundle ended: the owner's Spaces drop the Crew tools unless they pay on their own (LIVE-2901).
           await syncCrewSpaceEntitlements(sub.metadata?.owner_id)
           break
         }

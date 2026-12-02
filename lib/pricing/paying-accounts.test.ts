@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(BETA_CREW_PAYS_UNTIL.getTime() + 1000))
   state.tiers = { free: 'free', crew: 'crew', blank: null, odd: 'supporter', comp: 'crew', lapsed: 'crew' }
-  // LIVE-2830: paying for Crew needs a paying Stripe status. `comp` is a Crew written straight into the
+  // LIVE-2901: paying for Crew needs a paying Stripe status. `comp` is a Crew written straight into the
   // column (no status) and `lapsed` a canceled one; neither pays.
   state.statuses = { crew: 'active', odd: 'active', lapsed: 'canceled' }
   state.spaces = []

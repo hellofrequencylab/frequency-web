@@ -97,7 +97,7 @@ export function targetForEntitlementKey(key: string): BetaNoticeTarget | null {
   // An add-on key (Vera AI) is bought on any paid plan; Collective merely includes it (ADR-1709), so
   // naming Collective as "the plan that unlocks it" would mislead a Business owner. Name nothing.
   if (BILLING_ADDON_KEYS.has(wanted)) return null
-  // Crew Space tools (LIVE-2830, R8): with the switch on, Crew is the lowest door to every management
+  // Crew Space tools (LIVE-2901, R8): with the switch on, Crew is the lowest door to every management
   // tool on the owner's own Space, so the notice names Crew rather than Business.
   if (crewSpaceToolsOn() && CREW_SPACE_ENTITLEMENT_KEYS.includes(wanted)) return { axis: 'tier', tier: 'crew' }
   return spacePlanTargetForEntitlementKey(wanted)

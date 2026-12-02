@@ -61,7 +61,7 @@ export function nextEntitlementsForFunctionToggle(
 ): Record<string, unknown> | null {
   // The namespace collision above. Refused in BOTH directions: enabling would write `billing: true`,
   // which destroys the grants just as thoroughly as `false` does. The Crew Space tools namespace
-  // (`crew`, LIVE-2830) is reserved the same way, so no future function key can clobber it.
+  // (`crew`, LIVE-2901) is reserved the same way, so no future function key can clobber it.
   if (def.key === BILLING_NAMESPACE || RESERVED_ENTITLEMENT_NAMESPACES.has(def.key)) return null
 
   const next = { ...current }

@@ -231,7 +231,7 @@ export async function confirmCheckout(sessionId: string, profileId: string): Pro
     }
   }
   // A checkout session stays `paid` forever, so an old return link must not revive a subscription that
-  // has since ended (LIVE-2830). Read the subscription itself: an ended one writes nothing, and only a
+  // has since ended (LIVE-2901). Read the subscription itself: an ended one writes nothing, and only a
   // live one (active / trialing) writes the paying status the billed-Crew read relies on. A read that
   // fails leaves the status to the webhook, as before.
   let subscriptionLive = false
@@ -250,7 +250,7 @@ export async function confirmCheckout(sessionId: string, profileId: string): Pro
     .from('profiles')
     .update({
       membership_tier: 'crew',
-      // A live Crew subscription is paying (LIVE-2830): the same status the webhook writes moments
+      // A live Crew subscription is paying (LIVE-2901): the same status the webhook writes moments
       // later, so the billed-Crew read (lib/pricing/billed-crew.ts) agrees on the return page.
       ...(subscriptionLive ? { membership_payment_status: 'active' } : {}),
       ...(isSupporter ? { is_supporter: true } : {}),
@@ -259,7 +259,7 @@ export async function confirmCheckout(sessionId: string, profileId: string): Pro
     .eq('id', profileId)
   // Surface a failed entitlement write instead of returning a false "upgraded" banner.
   if (error) throw new Error(`confirmCheckout(${profileId}) failed: ${error.message}`)
-  // The owner's Spaces pick up the Crew Space tools now, not when the webhook lands (LIVE-2830).
+  // The owner's Spaces pick up the Crew Space tools now, not when the webhook lands (LIVE-2901).
   // A no-op while CREW_SPACE_TOOLS is off; never throws.
   const { syncCrewSpaceEntitlements } = await import('@/lib/pricing/crew-space-sync')
   await syncCrewSpaceEntitlements(profileId)

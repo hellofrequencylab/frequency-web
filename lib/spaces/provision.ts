@@ -332,7 +332,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   await finishSpaceBirth(spaceId, type, birth)
   // The niche door starts the tools only when no explicit choice or Focus already picked a preset (ADR-1882).
   if (!birth.presetId) await startSpaceFromNiche(spaceId, picked.niche)
-  // A billed Crew owner's new Space is born with the Crew Space tools (LIVE-2830). After the birth writes
+  // A billed Crew owner's new Space is born with the Crew Space tools (LIVE-2901). After the birth writes
   // above, so their read-modify-write of the entitlements blob cannot drop it. A no-op while
   // CREW_SPACE_TOOLS is off; never throws.
   await syncCrewSpaceEntitlements(profileId)

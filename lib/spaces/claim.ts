@@ -252,7 +252,7 @@ export async function claimSpace(token: string, profileId: string): Promise<Clai
     if (priorOwnerId && priorOwnerId !== profileId) {
       await removeSpaceMember(spaceId, priorOwnerId)
     }
-    // The Crew Space tools follow the new owner (LIVE-2830): a claimer who pays for Crew gets them, and
+    // The Crew Space tools follow the new owner (LIVE-2901): a claimer who pays for Crew gets them, and
     // the seeder's grant, if any, is cleared. A no-op while CREW_SPACE_TOOLS is off; never throws.
     await syncCrewSpaceEntitlements(profileId)
     return { spaceId, slug: (data.slug as string) ?? '' }

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 const rule = read('lib/pricing/paying-accounts.ts')
-// LIVE-2830 moved the billed-column test into the shared predicate (lib/pricing/billed-crew.ts), which
+// LIVE-2901 moved the billed-column test into the shared predicate (lib/pricing/billed-crew.ts), which
 // also asks for a paying Stripe status so a comp written into the column does not count.
 const billed = read('lib/pricing/billed-crew.ts')
 assert.ok(/export async function profilePaysForCrew[\s\S]*?select\(BILLED_CREW_COLUMNS\)[\s\S]*?isBilledCrew\(/.test(rule) && /isPaid\(billedTier\(row\.membership_tier\)\)/.test(billed), 'paying for Crew is not read from the billed column')

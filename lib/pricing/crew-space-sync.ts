@@ -1,4 +1,4 @@
-// CREW SPACE TOOLS FOLLOW THE OWNER (LIVE-2830, R8, owner ruling 2026-12-02).
+// CREW SPACE TOOLS FOLLOW THE OWNER (LIVE-2901, R8, owner ruling 2026-12-02).
 //
 // A Space owned by a member who pays for Crew carries the Crew Space tools in its reserved
 // `entitlements.crew` namespace (lib/spaces/entitlements.ts CREW_NAMESPACE). This module is the ONLY

@@ -1,4 +1,4 @@
-// WHO PAYS FOR CREW, AND WHETHER A CREW SPACE GETS ITS TOOLS (LIVE-2830, R8, owner rulings 2026-12-02).
+// WHO PAYS FOR CREW, AND WHETHER A CREW SPACE GETS ITS TOOLS (LIVE-2901, R8, owner rulings 2026-12-02).
 //
 // Two PURE answers every money and Space-tools path shares, so no two of them can disagree:
 //

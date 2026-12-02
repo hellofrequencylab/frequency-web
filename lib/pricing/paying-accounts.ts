@@ -11,7 +11,7 @@
 //     Crew owner's free Space still sells nothing else.
 //
 // 🔴 "PAYS FOR CREW" IS THE BILLED RUNG WITH A PAYING STATUS, read through isBilledCrew
-// (./billed-crew.ts, LIVE-2830): `profiles.membership_tier` narrowed through `billedTier` AND a
+// (./billed-crew.ts, LIVE-2901): `profiles.membership_tier` narrowed through `billedTier` AND a
 // `membership_payment_status` of active or past_due. A comp written straight into the column carries
 // no paying status and does not count. Never resolveCaller and never the
 // effective tier (a Crew granted by a paid community membership is access, not a subscription the

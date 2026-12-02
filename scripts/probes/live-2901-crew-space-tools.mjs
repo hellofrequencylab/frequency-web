@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-2830 (R8, owner ruling 2026-12-02): a Space owned by a member who pays for Crew gets every management
+// LIVE-2901 (R8, owner ruling 2026-12-02): a Space owned by a member who pays for Crew gets every management
 // tool (CRM, playbooks, email, reporting, automations, the multi-page website, team roles, Programs) at the
 // free Space meter sizes, never a selling key, behind the CREW_SPACE_TOOLS switch. "Pays for Crew" is one
 // shared predicate (billed crew column plus a paying status), used by the tools and by tips and donations.
@@ -95,4 +95,4 @@ if (bad.length) {
   console.error(bad.map((b) => `✗ ${b}`).join('\n'))
   process.exit(1)
 }
-console.log('✓ LIVE-2830: a billed Crew owner’s Space gets the management tools behind CREW_SPACE_TOOLS, never selling')
+console.log('✓ LIVE-2901: a billed Crew owner’s Space gets the management tools behind CREW_SPACE_TOOLS, never selling')

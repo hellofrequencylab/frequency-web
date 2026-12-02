@@ -61,7 +61,7 @@ export async function toggleMembership(): Promise<ActionResult<{ tier: string }>
 
   if (error) return fail(safeErrorMessage(error))
 
-  // A tier write like any other (LIVE-2830): the owner's Spaces follow their billed Crew. A no-op while
+  // A tier write like any other (LIVE-2901): the owner's Spaces follow their billed Crew. A no-op while
   // CREW_SPACE_TOOLS is off, and it never throws.
   await syncCrewSpaceEntitlements(profile.id)
 

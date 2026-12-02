@@ -256,7 +256,7 @@ export const BUSINESS_DEPTH_ENTITLEMENT_KEYS: readonly string[] = [
  *  which keeps plan `free`, never sells whatever its keys say. */
 const CREW_SPACE_EXCLUDED_KEYS: ReadonlySet<string> = new Set([SPACE_EMAIL_CUSTOM_IDENTITY_KEY, 'custom_domain'])
 
-/** CREW SPACE TOOLS (LIVE-2830, R8, owner ruling 2026-12-02). A Space owned by a member who pays for
+/** CREW SPACE TOOLS (LIVE-2901, R8, owner ruling 2026-12-02). A Space owned by a member who pays for
  *  Crew gets every leadership and management tool (CRM, playbooks, email campaigns, reporting,
  *  automations, the multi-page website, team roles, multiple pipelines, Programs): the Business depth
  *  minus anything that sells or brands. It is NOT a plan. The Space keeps `plan = 'free'`, so every
