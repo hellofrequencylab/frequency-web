@@ -52,6 +52,20 @@ const PROBES = {
     if (!/calendarProjectSpans/.test(code('components/calendar-suite/suite-month.tsx'))) f.push('the Calendar no longer draws dated projects')
     return f
   },
+  // Every project has an owner, Start a project asks for one and a due day, and undated live projects
+  // lead the List under Needs a date.
+  'SCAN-1439': () => {
+    const f = []
+    const actions = code('app/(main)/spaces/[slug]/settings/calendar/project-deal-actions.ts')
+    if (!/rawProfileId === null \|\| rawProfileId === ''\) return fail\(/.test(actions)) f.push('a project can still be left with no owner')
+    const place = code(PLACE)
+    if (/label: 'Nobody'/.test(place)) f.push('the card panel still offers Nobody as an owner')
+    if (/label: 'Unassigned'/.test(code('app/(main)/spaces/[slug]/settings/calendar/plan-owner-field.tsx'))) f.push('the drawer still offers Unassigned as an owner')
+    if (!/-owner`\} value=\{owner\}/.test(place) || !/type="date" value=\{dueOn\}/.test(place)) f.push('Start a project does not ask for an owner and a due day')
+    if (!/export function needsADate\(/.test(code('lib/calendar/plans-place.ts')) || !/data-needs-a-date/.test(place)) f.push('undated projects do not lead the List under Needs a date')
+    if (!/team=\{loaded\.suite\.team\} viewerId=\{viewerProfileId\}/.test(code(PAGE))) f.push('the Start a project button does not know the team')
+    return f
+  },
 }
 
 const id = process.argv[2]

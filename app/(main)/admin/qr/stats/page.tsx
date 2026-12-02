@@ -1,5 +1,6 @@
 import { ChartNoAxesColumn, MapPin, Users, Link2, Trophy, UserCircle, Megaphone, Nfc, Compass, QrCode, ScanLine } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
@@ -140,12 +141,13 @@ export default async function QrStatsPage() {
 
   return (
     <AdminTemplate
-      title="QR stats"
+      title="QR Studio"
       icon={ChartNoAxesColumn}
-      eyebrow="Platform"
+      eyebrow="Growth"
       width="wide"
       description="Every function of the QR system at a glance. Scans, where they happen, the funnel they drive, and the live code inventory."
     >
+      <AdminFamilyTabs page="/admin/qr/stats" />
       {/* Funnel headline */}
       <AdminSection>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">

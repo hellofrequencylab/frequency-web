@@ -111,7 +111,7 @@ Declare it on the group's leaf refs in `ADMIN_NAV_SPECS`: the lead carries `fami
 `tab`; each other member carries `tabOf: '<lead leaf id>'` and `tab`. Every member stays a listed leaf with
 its own address and gate, so the catalog, the dashboard and gate parity do not change. The sidebar folds
 the family (`foldTabFamilies`), and each page renders `<AdminFamilyTabs page="/admin/…" />`, which lists
-only the tabs the viewer can open. Families: Seeders (Businesses · Listings · Events), Market (Catalog · Orders · Reports · Disputes · Reviews).
+only the tabs the viewer can open. Families: Seeders (Businesses · Listings · Events), Market (Catalog · Orders · Reports · Disputes · Reviews), QR Studio (Codes · Scans), Practices (Library · Health).
 
 **One IA, three surfaces (ADR‑1746).** The `/admin` dashboard's sections (`ADMIN_GROUP_SPECS`) are
 DERIVED from `ADMIN_NAV_SPECS`: the same seven, same order, same labels, each card bucketed under its

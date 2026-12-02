@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1465",
+  "title": "Buyers spend a gift card code at Frequency checkout, against the Space that sold it",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner ruling 2026-12-01 23:57Z on the decision card: \"Hand redeem now, online later\". Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Gift card codes are issued on paid orders (SCAN-1463) and redeemed by hand at the Space's Orders tab (SCAN-1464). The later half of the ruling: a code field on the product and booking checkout that takes value off the Space's own codes, using the same balance-guarded write (redeemSpaceGiftCard), and reverses the draw-down on refund. Expected lift: a gift card buyer's recipient can book or buy online without messaging the Space. Not started before Daniel says the hand desk is in use.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1465.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails today: checkout takes no code and never draws one down."
+  },
+  "wave": "W7"
+}

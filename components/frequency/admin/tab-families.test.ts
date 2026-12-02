@@ -30,6 +30,12 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(rows.map((r) => [r.label, r.href])).toEqual([['Market', '/admin/marketplace']])
   })
 
+  it('declares QR Studio (Codes, Scans) and Practices (Library, Health) (SCAN-1448)', () => {
+    const tabs = (label: string) => ADMIN_TAB_FAMILIES.find((f) => f.label === label)!.tabs.map((t) => [t.label, t.leaf.href])
+    expect(tabs('QR Studio')).toEqual([['Codes', '/admin/qr'], ['Scans', '/admin/qr/stats']])
+    expect(tabs('Practices')).toEqual([['Library', '/admin/content/practices'], ['Health', '/admin/content/practices/health']])
+  })
+
   it('every family has a lead and at least two tabs, and no page sits in two families', () => {
     const seen = new Set<string>()
     for (const family of ADMIN_TAB_FAMILIES) {
