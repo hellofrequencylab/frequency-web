@@ -7,6 +7,8 @@
 
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { HOME_TZ } from '@/lib/time/home-zone'
+import { formatDisplayName } from '@/lib/comms/from-address'
+import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 
 /** The two ways a sequence sends. 'marketing' is every sequence made before LIVE-2930. */
 export type DripMode = 'marketing' | 'personal'
@@ -56,6 +58,19 @@ export function outreachFromAddress(raw: string | null | undefined): string | nu
   if (!v) return null
   const addr = v.includes('@') ? v : `hello@${v}`
   return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(addr) ? addr : null
+}
+
+/**
+ * The founder From line (owner ruling 2026-12-02 23:25Z): founder outreach comes from Frequency as
+ * "Daniel Tyack" on the outreach address, never as the @frequency Space. `raw` is OUTREACH_FROM_DOMAIN.
+ * Null when that is unset or malformed, so callers hold instead of falling back to the main domain. Used by
+ * the founder lane of the drip runner and the Deal drawer send. Pure.
+ */
+export function founderFromLine(raw: string | null | undefined, name: string = FOUNDER_FROM_NAME): string | null {
+  const addr = outreachFromAddress(raw)
+  if (!addr) return null
+  const display = formatDisplayName(name)
+  return display ? `${display} <${addr}>` : addr
 }
 
 /** The friendly way out every personal email ends with (owner ask 2026-12-02): said plainly, in the sender's
