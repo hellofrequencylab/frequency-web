@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2692",
+  "title": "The last nine block files name their elements, so every block links rail, page and inspector by element",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "scripts/check-element-names.mjs",
+    "ref": "Owner 2026-12-02 00:51Z (project thread Sync editor blocks with the layers rail): \"Make sure every block syncs to every content blip.\" LIVE-2678 left nine block files at section level only; LIVE-2600 phase 1 (ADR-1998)."
+  },
+  "detail": "BEFORE. LIVE-2678 joined the Layers rail, canvas and inspector by element name, but nine block files named no elements (profile, roles, role-shop, role-forms, free-human-calendar, free-human-wheel, circles, dynamic and the role kit), so a click on their titles, buttons, lists or pictures picked only the section and Layers listed nothing under it. The element-names gate did not render them.\n\nFIX. Profile, roles (and role-shop, role-forms) and the Free Human calendar and year wheel blocks now mark one layout root, open their wrappers as groups and name every element after the field it shows (lists item by item, e.g. items.2). The gate renders these families plus circles and dynamic, which draw only platform data (on a Space site they show a placeholder, so they have no inner elements to name and pass with their root alone). Sample Space identity data was added to the gate so the identity lockup renders its parts.\n\nGate renders the six families; all 321 blocks pass.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-2692.mjs",
+    "note": "Fails on main: the element-names gate does not know these six families. Passes once it renders profile, roles, free-human-calendar, free-human-wheel, circles and dynamic and every block names one root and its elements once each."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
