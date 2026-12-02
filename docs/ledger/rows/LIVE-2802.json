@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2802",
+  "title": "Launch Your Website page stripped down for hosts: pain first, fewer sections, and one paid step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/launch-your-website.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): the home sample approved (PR #5861); fan the same process out to every other marketing page, creators and hosts first, one paid step per page"
+  },
+  "detail": "Premise re-tested (ADR-1082) at origin/main 2026-12-02: true. /launch-your-website ran the builder, a four-card 'What you get' grid, a builder ladder (a row of links to the other builders) and five questions, and ended on the FAQ with no paid step. The hero sub named no reader and no pain.\n\nAudience (GA4 Nov 4 to Dec 1, bots removed): about 300 real users, nearly all North County San Diego, on phones from Google Ads. Production niches: yoga teachers, breathwork and sound hosts, coaches and healers, most sending people to an Instagram bio today.\n\nBuilt: the hero sub names the reader and the pain (still sending people to an Instagram bio; teachers, healers and hosts in North County) and the SEO lede follows it. The grid and the ladder are cut (the finished build still offers the next builders). The FAQ keeps four and names no price. The shared closer (feature-builder/paid-step.tsx, identical to LIVE-2800's) ends the page on Founding Year pricing at /pricing, with free as a quiet link back to the builder. No price, fee or percentage is typed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2802.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on origin/main (no paid step, grid and ladder rendered). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

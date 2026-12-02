@@ -1,0 +1,18 @@
+{
+  "id": "HYG-259",
+  "title": "A late GitHub push event cannot put an older main commit back on production",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/vercel-ignore-build.mjs",
+    "ref": "Production regression 2026-12-02: GitHub push events for main arrived about two hours late; Vercel built d2788424 (#5851) after 96a1619 (#5855) and the older build took every production domain"
+  },
+  "detail": "FOUND AND FIXED 2026-12-02. GitHub stopped delivering push events after 15:55Z, then replayed them late. The replayed d2788424 built as dpl_CidAEwrqdHAtsEKkRoprJ8Gc7rTB and was auto-assigned the production domains over the newer 96a1619, pulling #5852, #5826, #5853 and #5855 off production until dpl_6q5Va4rxtoJtPU5WgRiwwL93Frsz was promoted by hand at 18:44Z. The Ignored Build Step now skips a PRODUCTION build when main on GitHub (git ls-remote) is no longer at this commit; the newer commit has its own build. Unknown head builds (fail safe). The probe runs the script's --probe fixtures, which assert both the skip and the fail-safe.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\");const s=fs.readFileSync(\"scripts/vercel-ignore-build.mjs\",\"utf8\");if(!s.includes(\"decideProductionReplay\"))process.exit(1);cp.execFileSync(process.execPath,[\"scripts/vercel-ignore-build.mjs\",\"--probe\"],{stdio:\"ignore\"})'"
+  },
+  "wave": "W7"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2777",
+  "title": "A Deal's drawer leads with the deal: stage chips, its money in one line, and a message box that opens with Vera's draft; the rest folds away",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/project-deal-section.tsx",
+    "ref": "Owner ask 2026-12-02 18:55Z: \"get a lil swanky on this... 1. Clarify and minimize the options, make it smarter based on research 2. Include a messaging box and function (we have good messaging built other places) 3. Make sure Vera has analyzed each deal and has a message ready to send\""
+  },
+  "detail": "VERIFIED on main (2026-12-02, Sheri Brinks's Deal): a Deal project's drawer showed every project field at once (schedule, people, images, offset dates, gaps, comments), the deal sat under a Stage select with a separate Save deal button, and the email hid behind a Draft email button.\n\nFIX, after the record views the better CRMs share (Attio, Pipedrive, HubSpot): the stage as one row of chips where a tap moves the deal; value and expected close saving only when changed; and the message box open under it, To filled from the contact or the notes, Vera's draft written as the drawer opens, Send the one primary action (the LIVE-2752 consent path). Title, notes, links and to-dos stay; schedule, people, links editor and comments sit under one 'Details, links and comments' fold; images and the offset dates are hidden on deals. Other project types are unchanged. A stored draft per deal, so the message is waiting before the drawer opens, needs a column and is its own row. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2777.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

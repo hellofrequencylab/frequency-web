@@ -20,6 +20,7 @@ import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '@/lib/calendar/project-
 import type { PlanPlaybook } from '@/lib/calendar/playbooks'
 import {
   PLAN_KIND_FILTERS,
+  PROJECT_CATEGORIES,
   filterColumns,
   foldPastPencils,
   matchesProjectSearch,
@@ -271,8 +272,9 @@ export function PlansPlace({
   const looseDeals = allLooseDeals.filter((d) => matchesProjectSearch(d.title, search))
   const stageName = new Map((deals?.stages ?? []).map((s) => [s.id, s.name] as const))
   const openDeal = dealId && !planId ? (looseDeals.find((d) => d.id === dealId) ?? null) : null
-  // A project that carries a deal counts as a Deal under the Deals chip, whatever it was started as.
-  const filterKinds = { ...kindById, ...Object.fromEntries(Object.keys(dealByPlan).map((id) => [id, 'client'])) }
+  // THE CATEGORY IS THE STORED TYPE (owner 2026-12-02: "I need to be able to categorize each project"): the
+  // drawer's Category picker sets it, and a project made a deal is typed Deal, so the chips read it alone.
+  const filterKinds = kindById
   const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
@@ -365,26 +367,31 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' ? (
+        // EACH CATEGORY IS ITS OWN TABLE (owner 2026-12-02: "I want each category to show here" and "The
+        // highlighted Project title should be the title of each category type"): To Do, Events, Deals, in the
+        // chips' order, each table headed by its category's name. Inside a table the projects that still need
+        // a date come first (owner 2026-12-01 card: "Owner required, date nudged"), so "Needs a date" never
+        // splits a category in two. A chip shows only its own table.
         <div className="space-y-5">
-          {/* DATE NUDGED (owner 2026-12-01 card): live projects with no due day and no date lead the List. */}
-          {undatedShown.some((c) => c.cards.length > 0) ? (
-            <section aria-label="Needs a date" className="space-y-2" data-needs-a-date>
-              <div>
-                <h2 className="text-body font-semibold text-text">Needs a date</h2>
-                <p className="text-body-sm text-muted">Open one and give it a due day. It shows on the calendar from then on.</p>
-              </div>
-              <PlansList columns={undatedShown} kindById={filterKinds} teamById={teamById} onOpen={onOpen} />
-            </section>
-          ) : null}
-          {datedShown.some((c) => c.cards.length > 0) || showLoose ? (
-            <PlansList
-              columns={datedShown}
-              kindById={filterKinds}
-              teamById={teamById}
-              onOpen={onOpen}
-              extra={showLoose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
-            />
-          ) : null}
+          {PROJECT_CATEGORIES.filter((cat) => kind === 'all' || kind === cat.key).map((cat) => {
+            const undated = filterColumns(undatedShown, filterKinds, cat.key)
+            const dated = filterColumns(datedShown, filterKinds, cat.key)
+            const loose = cat.key === 'clients' && showLoose
+            if (![...undated, ...dated].some((c) => c.cards.length > 0) && !loose) return null
+            return (
+              <section key={cat.key} aria-label={cat.label} data-project-category={cat.key}>
+                <PlansList
+                  heading={cat.label}
+                  columns={[...undated, ...dated]}
+                  undatedIds={new Set(undated.flatMap((c) => c.cards.map((card) => card.id)))}
+                  kindById={filterKinds}
+                  teamById={teamById}
+                  onOpen={onOpen}
+                  extra={loose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
+                />
+              </section>
+            )
+          })}
         </div>
       ) : (
         <PlansBoard columns={shown} label="Projects by status" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
@@ -631,16 +638,19 @@ function ListRow({
   teamById,
   onOpen,
   stageLabel,
+  needsADate = false,
 }: {
   card: PlansCard
   kindById: Readonly<Record<string, string>>
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
   stageLabel: string
+  /** A live project with no date yet: it leads its table (owner 2026-12-01 card: "date nudged"). */
+  needsADate?: boolean
 }) {
   const done = card.todoDone
   return (
-    <li>
+    <li data-needs-a-date={needsADate || undefined}>
       <button
         type="button"
         onClick={() => onOpen(card.id)}
@@ -672,12 +682,18 @@ function ListRow({
 const STATUS_TONE: Record<PlansCard['status'], PlansCard['stage']> = { active: 'planning', deferred: 'cancelled', done: 'event' }
 
 function PlansList({
+  heading = 'Project',
   columns,
+  undatedIds,
   kindById,
   teamById,
   onOpen,
   extra = null,
 }: {
+  /** The first column's title: the category the table holds (owner 2026-12-02). */
+  heading?: string
+  /** The rows that still need a date, marked so they read as the nudge they are. */
+  undatedIds?: ReadonlySet<string>
   columns: PlansColumn[]
   kindById: Readonly<Record<string, string>>
   teamById: ReadonlyMap<string, SuiteTeamMember>
@@ -690,22 +706,20 @@ function PlansList({
   const { live, passed } = foldPastPencils(rows.map((r) => r.card))
   const labelOf = new Map(rows.map((r) => [r.card.id, r.label]))
   const row = (card: PlansCard) => (
-    <ListRow key={card.id} card={card} kindById={kindById} teamById={teamById} onOpen={onOpen} stageLabel={labelOf.get(card.id) ?? card.stage} />
+    <ListRow key={card.id} card={card} kindById={kindById} teamById={teamById} onOpen={onOpen} stageLabel={labelOf.get(card.id) ?? card.stage} needsADate={undatedIds?.has(card.id) ?? false} />
   )
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
-      <div
-        aria-hidden
-        className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)] gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid"
-      >
-        <span>Project</span>
-        <span>Type</span>
-        <span>Status</span>
-        <span>Owner</span>
-        <span>Next date</span>
-        <span>To-dos</span>
+      {/* The table's title stays on a phone too; the other column names only show where the columns do. */}
+      <div className="grid grid-cols-1 gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]">
+        <h2 className="text-body font-semibold text-text" data-list-heading>{heading}</h2>
+        <span aria-hidden className="hidden self-center md:block">Type</span>
+        <span aria-hidden className="hidden self-center md:block">Status</span>
+        <span aria-hidden className="hidden self-center md:block">Owner</span>
+        <span aria-hidden className="hidden self-center md:block">Next date</span>
+        <span aria-hidden className="hidden self-center md:block">To-dos</span>
       </div>
-      <ul aria-label="Projects" className="divide-y divide-border">
+      <ul aria-label={heading === 'Project' ? 'Projects' : `${heading} projects`} className="divide-y divide-border">
         {live.map(row)}
         {extra}
       </ul>

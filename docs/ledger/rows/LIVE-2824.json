@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2824",
+  "title": "North County page names what locals come for, gives one door to this week, and ends on one Join Crew step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/north-county/frequency-north-county.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at the branch base: true. /north-county-san-diego opened on a generic lede with an opening-date line and no button, explained the town pages twice, and closed on a Keep going band whose primary sent a local visitor to the Space builder; no paid step.\n\nAudience: GA4 (Nov 4 to Dec 1) puts nearly all ~300 real users in North County (San Diego, Escondido, Carlsbad, Oceanside, Vista, Encinitas, San Marcos), mostly on phones from YouTube ads; organic search is small but converts best. The page is their local search landing.\n\nBuilt: the lede names yoga, sound baths, breathwork, ecstatic dance, hikes and circles; the hero gains one door to this week (/discover/events) and a quiet 'I host a class or circle' door. The town cards and the shared local questions (llms corpora, FAQPage) are the search substance and stay; the duplicate town-pages line is cut. The closer is the one paid step: Join Crew to /pricing, with 'Or join free' as a quiet link. No price is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/north-county-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on the branch base (KeepGoing, no Join Crew closer, no hero doors). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

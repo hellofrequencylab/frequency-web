@@ -37,7 +37,8 @@ export interface FrequencyPageSeo {
 
 export const FREQUENCY_PAGE_SEO = {
   // components/frequency/site/pages/home/frequency-home.tsx. The hero is sided (Browse / Host); the
-  // first-paint side is Browse, so the page node reads that side's h1 and lede. app/page.tsx reads the
+  // first-paint side is Host (owner 2026-12-02: the pages speak to creators and hosts first), so the page
+  // node reads that side's h1 and lede. app/page.tsx reads the
   // title and description here as the coded fallback under the operator's page-content row for `/`.
   home: {
     path: '/',
@@ -52,7 +53,7 @@ export const FREQUENCY_PAGE_SEO = {
     description: `${CATEGORY_LINE} Find Circles and community events in ${FOUNDING_PLACE}. Try a walk, a class or a regular gathering. Free to join.`,
     shareTitle: 'Frequency · Local groups and events in North County San Diego',
     headline: 'Build circles, not walls.',
-    lede: 'Find local groups and community events near you. Try a walk, a class or a regular Circle. Pick something you like doing and a time you’re free. Free to join.',
+    lede: 'Your dates in one app, payments in another, your people in a group chat. Bring it all into one place, and onto your town’s calendar.',
     crumbs: [],
   },
   // components/frequency/site/pages/people/frequency-people.tsx ("Home / For people").
@@ -63,7 +64,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Find community groups, local Circles and events around something you like doing. Try a walk, a class or a regular gathering. Free to join.',
     shareTitle: 'For people · Frequency',
     headline: 'A hundred contacts. No one to call on a Tuesday.',
-    lede: 'Find local groups and community events around something you like doing. Try a walk, a class or a regular Circle. Free to join.',
+    lede: 'Yoga, sound baths, breathwork, ecstatic dance, a Saturday hike. Find one this week in Encinitas, Carlsbad, Oceanside or Escondido. Free to join.',
     crumbs: [{ name: 'For people', path: '/the-community' }],
   },
   // components/frequency/site/pages/spaces/frequency-spaces.tsx ("Home / For spaces").
@@ -123,7 +124,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Make a free Spotlight: your name, one line about what you do and your links on one page. Share it in your bio, on a card or with a QR code.',
     shareTitle: 'Make a free Spotlight on Frequency',
     headline: 'Your own page, live in 3 minutes.',
-    lede: 'One link for your bio, your card and your QR code: your name, what you do and where to find you. Free, and yours to keep.',
+    lede: 'Five links in your bio and nobody clicks? Teachers, healers and makers in North County: one link with your name, what you do and where to find you. Free.',
     crumbs: [{ name: 'Free Spotlight', path: '/free-spotlight' }],
   },
   launchWebsite: {
@@ -133,17 +134,17 @@ export const FREQUENCY_PAGE_SEO = {
       'Launch a free website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes.',
     shareTitle: 'Launch your website on Frequency',
     headline: 'A real website, live in 5 minutes.',
-    lede: 'Pick a look, write your headline and your website goes live at its own free address. Change any of it later in the editor.',
+    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.',
     crumbs: [{ name: 'Launch Your Website', path: '/launch-your-website' }],
   },
   emailMarketing: {
     path: '/email-marketing',
     title: 'Email Marketing: write your first email in 4 minutes',
     description:
-      'Write your first email on Frequency in about 4 minutes. It waits as a draft with your list until you press Send. Free Spaces send 2 emails a month.',
+      'Write your first email on Frequency in about 4 minutes. It waits as a draft with your list until you press Send, so people who came once hear from you again.',
     shareTitle: 'Email your people with Frequency',
     headline: 'Your first email, written in 4 minutes.',
-    lede: 'Write it here and it waits as a draft with your list. Nothing sends until you press Send. Free Spaces get 2 emails a month.',
+    lede: 'Came to one class, then went quiet? For teachers and hosts in North County: write your people a note. It waits as a draft until you press Send.',
     crumbs: [{ name: 'Email Marketing', path: '/email-marketing' }],
   },
   createSpace: {
@@ -153,7 +154,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Create a free Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. Comes with Crew.',
     shareTitle: 'Create a Space on Frequency',
     headline: 'A home for what you run, live in 5 minutes.',
-    lede: 'A Space is where your people find you, join you and keep up: its own page, events, circles and email. Comes with Crew.',
+    lede: 'For teachers, healers and hosts in North County. Classes on Instagram, payments on Venmo, your people in a group text? Put it all in one Space.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Create a Space', path: '/create-a-space' },
@@ -166,7 +167,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Build your website and Spotlight while you watch. Name it, say what you offer, add a few photos. Free, and a private draft until you activate it.',
     shareTitle: 'Launch your business on Frequency',
     headline: 'Your whole business, live in 12 minutes.',
-    lede: 'You have a practice, a studio, a gathering or a group, and the tools are scattered. Build one home for all of it: your website, Spotlight, bookings and people.',
+    lede: 'For coaches, healers, studios and hosts in North County. Bookings in one app, payments in another, people in a group text? Build one home for all of it.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Launch Your Business', path: '/launch-your-business' },

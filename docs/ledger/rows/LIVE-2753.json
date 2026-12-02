@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2753",
+  "title": "Home page stripped down for hosts first: one story, more space, and one paid step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/home/frequency-home.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): minimize copy, give the site more space, flow every page into membership; cards ruled creators and hosts first, one paid step per page, home first as a sample, and update the home pins"
+  },
+  "detail": "Premise re-tested (ADR-1082) at ca41ff0e: true. Home ran eight sections with three 'Join to...' link rows per chapter per side, a six-card Features grid, a Weave island, a separate beta band and a closer that only offered the free beta. It opened on the Browse side although the buyers are hosts, and a fold line ('A night that runs late') broke the room-imagery rule.\n\nAudience evidence (production 2026-12-02): 44 of 46 Spaces are business Spaces (breathwork, bodywork, movement, sound, therapy, networking); 68 found-event organizer Deals are mostly one-person yoga, breathwork, dance, circle and coaching hosts; signed-out sessions over 30 days were led by /events (1,224) and / (770). Brief: /mnt/project-files/marketing-copy/audience-brief-2026-12-02.md (project files).\n\nBuilt: Host is the first-paint side (lib/frequency/site-pages.ts) and the SEO lede follows it. Hero leads with the host's pain (dates, payments and people in three places). Each side has one hero button. The fold keeps its six photos and drops to two beats plus the path doors. Story keeps Find, Show up and Come back with one short line each; Pass it on, the link rows (except the one Open your Space door the probes pin), Features, Weave and the beta band are cut. The closer is the one paid step: Founding Year pricing for a host, Crew for a member, both to /pricing, with free as a quiet text link. No price or fee is typed on the page.\n\nPins changed with the owner's approval (card 18:55Z): scripts/probes/home-final-voice.mjs (fee and Weave lines replaced by: no typed price, the closer names Business and sends both readers to /pricing), components/frequency/site/pages/home/frequency-home-faq.test.tsx (beta band and fee row strings), test/e2e/copy-fit.spec.ts (Weave stage cases removed; two overview states remain).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/home-final-voice.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on ca41ff0e under the new assertions (no Founding Year or Crew closer). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

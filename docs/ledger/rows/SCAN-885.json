@@ -1,0 +1,14 @@
+{
+  "id": "SCAN-885",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SCAN-885-home-beta.mjs",
+      "checked": "2026-12-02",
+      "note": "Re-pinned 2026-12-02 (LIVE-2753): the home strip-down cut the beta band, the per-chapter Acts rows and the fold's third line. Daniel approved updating the home pins on a decision card (2026-12-02 18:55Z). The probe keeps the beta pill, the one beta end date, Join the beta on the people path, hero and dock, the host path to the wizard, and no CTA past /join."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-02 (LIVE-2753, owner approved the re-pin): the strip-down removed the beta band, the 24 chapter Acts links and the Try a Thursday line, so the probe moved to scripts/probes/SCAN-885-home-beta.mjs and checks the consequences that still hold."
+  }
+}

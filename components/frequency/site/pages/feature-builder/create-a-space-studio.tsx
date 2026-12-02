@@ -11,7 +11,7 @@ import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studi
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
 export const CREATE_SPACE_H1 = 'A home for what you run, live in 5 minutes.'
-export const CREATE_SPACE_SUB = 'A Space is where your people find you, join you and keep up: its own page, events, circles and email. Comes with Crew.'
+export const CREATE_SPACE_SUB = 'For teachers, healers and hosts in North County. Classes on Instagram, payments on Venmo, your people in a group text? Put it all in one Space.'
 
 const STEPS: readonly StudioStep[] = [
   {

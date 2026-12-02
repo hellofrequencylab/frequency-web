@@ -14,7 +14,7 @@ const section = read(dir + 'project-deal-section.tsx')
 if (!/<DealEmailComposer\b/.test(section)) bad.push('the project drawer Deal section has no Draft email composer')
 
 const composer = read(dir + 'deal-email-composer.tsx')
-if (!/Draft email/.test(composer)) bad.push('the composer has no "Draft email" button')
+if (!/data-deal-email/.test(composer) || !/sendDealEmail\(/.test(composer)) bad.push('the deal has no message box that sends')
 if (!/Write with Vera/.test(composer)) bad.push('the composer has no "Write with Vera" option')
 
 const ai = read('lib/ai/deal-email.ts')

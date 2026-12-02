@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Console rail and Projects chips (owner 2026-12-02: "Move Overview under today and before calendar" and
 // "I want projects to have category sorting (All | To Do | Events | Deals)"). Exits 1 while the gap stands.
-// Usage: node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1552
+// Usage: node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1552|SCAN-1553
 import { existsSync, readFileSync } from 'node:fs'
 
 const root = new URL('../../', import.meta.url)
@@ -22,6 +22,22 @@ const PROBES = {
     const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
     if (labels.join(', ') !== 'All, To Do, Events, Deals') f.push(`the Projects chips read ${labels.join(', ')}, not All, To Do, Events, Deals`)
     if (!/RETIRED_CHIPS = \['other'/.test(model)) f.push("an older ?kind=other link no longer lands on To Do")
+    return f
+  },
+  // Each project carries a category (To Do, Events, Deals) a person sets in its drawer, and the List shows
+  // each category as its own group (owner 2026-12-02: "I need to be able to categorize each project").
+  'SCAN-1553': () => {
+    const f = []
+    const model = code('lib/calendar/plans-place.ts')
+    if (!/export function categoryTarget\(/.test(model) || !/export function projectCategory\(/.test(model)) f.push('there is no category model over the stored type')
+    const actions = code('app/(main)/spaces/[slug]/settings/calendar/project-deal-actions.ts')
+    if (!/export async function setProjectCategory\(/.test(actions)) f.push('no server action moves a project to a category')
+    if (!/deal_id: created\.data\.id, target_kind: 'client'/.test(actions)) f.push('a project made a deal does not move to Deals')
+    const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
+    if (!/<PlanCategoryField /.test(drawer)) f.push('the project drawer has no Category picker')
+    const place = code('app/(main)/spaces/[slug]/settings/plans/plans-place.tsx')
+    if (!/PROJECT_CATEGORIES\.filter\(\(cat\) => kind === 'all' \|\| kind === cat\.key\)/.test(place) || !/data-project-category=\{cat\.key\}/.test(place)) f.push('the List does not group projects under To Do, Events and Deals')
+    if (/Object\.keys\(dealByPlan\)\.map\(\(id\) => \[id, 'client'\]\)/.test(place)) f.push('a linked deal still overrides the category a person picked')
     return f
   },
 }

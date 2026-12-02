@@ -32,15 +32,15 @@ afterEach(() => {
 const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label)!
 const field = (suffix: string) => host.querySelector(`#deal-email-p1-${suffix}`) as HTMLInputElement | HTMLTextAreaElement
 
-describe('Draft email on a Deal project', () => {
-  it('opens addressed to the deal contact, lets Vera write, and sends only on Send', async () => {
+describe('The message box on a Deal project', () => {
+  it('opens addressed to the deal contact with Vera\'s draft ready, and sends only on Send', async () => {
     await act(async () => root.render(<DealEmailComposer slug="frequency" planId="p1" />))
-    await act(async () => button('Draft email').click())
     expect(mocks.load).toHaveBeenCalledWith('frequency', 'p1')
+    expect(mocks.draft).toHaveBeenCalledTimes(1)
     expect(field('to').value).toBe('evelyn@revereimagery.com')
-    expect(host.textContent).toContain('Email Evelyn')
-
-    await act(async () => button('Write with Vera').click())
+    expect(host.textContent).toContain('Message Evelyn')
+    expect(host.textContent).toContain('Vera wrote this from the deal')
+    expect(button('Rewrite with Vera')).toBeTruthy()
     expect(field('subject').value).toBe('Coffee this week?')
     expect(field('body').value).toContain('Hi Evelyn')
     expect(mocks.send).not.toHaveBeenCalled()

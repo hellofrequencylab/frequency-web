@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2801",
+  "title": "Launch Your Business page stripped down for hosts: who it is for up front, fewer sections, and one paid step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/create-space/create-space-sections.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): the home sample approved (PR #5861); fan the same process out to every other marketing page, creators and hosts first, one paid step per page; pin updates approved on the decision card at 19:11Z"
+  },
+  "detail": "Premise re-tested (ADR-1082) at origin/main 2026-12-02: true. /launch-your-business ran the builder, three pain cards, a ten-tool Day one grid, a Free to operate band, seven questions and a closer that offered only the free start. The hero sub named no reader.\n\nAudience (GA4 Nov 4 to Dec 1, bots removed): about 300 real users, nearly all North County San Diego, on phones from Google Ads. Production niches: coaches and healers, yoga and movement studios, breathwork and sound, circle and workshop hosts.\n\nBuilt: the hero sub names the reader and the pain (coaches, healers, studios and hosts in North County; bookings, payments and people in three places), and the SEO lede follows it. The pain cards use the niches' words (group text, chasing Venmo). The Day one grid and the Free to operate band are cut, the FAQ keeps four, and Closing is now the shared Founding Year paid step (feature-builder/paid-step.tsx) with free as a quiet link back to the builder. create-space-closing-cta.tsx had no other user and is removed. No price, fee or percentage is typed.\n\nPin changed with the owner's approval (decision card 2026-12-02 19:11Z): scripts/probes/marketing-evolution-funnels.mjs, the launch builder's markers 'cs-signal', 'cs-band-pic' and 'Free to operate.' replaced by the surviving pain heading and '<PaidStep'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2801.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on origin/main (no paid step, Day one and Free to operate rendered). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

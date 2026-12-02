@@ -11,7 +11,7 @@ import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studi
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). The H1 draws it as the
  *  lead plus the builder's own "in 3 minutes." clause. */
 export const FREE_SPOTLIGHT_H1 = 'Your own page, live in 3 minutes.'
-export const FREE_SPOTLIGHT_SUB = 'One link for your bio, your card and your QR code: your name, what you do and where to find you. Free, and yours to keep.'
+export const FREE_SPOTLIGHT_SUB = 'Five links in your bio and nobody clicks? Teachers, healers and makers in North County: one link with your name, what you do and where to find you. Free.'
 
 const STEPS: readonly StudioStep[] = [
   {
