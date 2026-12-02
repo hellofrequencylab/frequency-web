@@ -9,6 +9,7 @@ import { dealEmailSenderName, readDealEmailStart, recordDealEmailSent, spaceCont
 import { veraDealEmail } from '@/lib/ai/deal-email'
 import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 import { DEAL_EMAIL_TEMPLATES, dealTemplateById, hasUnfilledTemplate, fillDealTemplate, outreachLinks, templateForDeal, type DealEmailTemplate } from '@/lib/crm/deal-email-templates'
+import { outreachShortLink } from '@/lib/crm/outreach-short-link'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
@@ -29,8 +30,12 @@ async function fillFor(slug: string, me: string, t: DealEmailTemplate, name: str
   const space = await getVisibleSpaceBySlug(slug, me)
   if (!space || space.type !== 'root') return null
   const senderName = await dealEmailSenderName(me)
-  const links = outreachLinks(APP_URL, CREATOR_CALL_PATH, t.id)
-  return { space, senderName, links, filled: fillDealTemplate(t, { name, senderName, callLink: links.callLink, startLink: links.startLink }) }
+  // Owner 2026-12-02: "I want the shortlink Frequency system". The tags ride behind a /q short link, never in the words.
+  const tagged = outreachLinks(APP_URL, CREATOR_CALL_PATH, t.id)
+  const short = (url: string, kind: string) => outreachShortLink(url, { title: `Deal email: ${t.id} ${kind}`, sourceTag: 'creator-beta-dec', createdBy: me })
+  const [callLink, startLink] = await Promise.all([short(tagged.callLink, 'walkthrough'), short(tagged.startLink, 'start')])
+  const links = { callLink, startLink }
+  return { space, senderName, links, filled: fillDealTemplate(t, { name, senderName, callLink, startLink }) }
 }
 
 async function gate(slug: string, planId: string) {
