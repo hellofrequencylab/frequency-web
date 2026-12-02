@@ -12,7 +12,7 @@ const member = read('components/spaces/booking-member.tsx')
 need(/CREATOR_CALL_PATH = '\/walkthrough'/.test(call), 'outreach links do not point at /walkthrough')
 need(/surface=\{signedIn \? 'commons' : 'stage'\}/.test(layout), 'no dark-for-visitor, light-for-member shell')
 need(/only=\{\{ serviceId: CREATOR_CALL_SERVICE_ID/.test(body), 'the page does not lock the booking card to the walkthrough')
-need(/CREATOR_CALL_SPACE_SLUG/.test(body), 'the page does not read the walkthrough Space through the constant')
+need(/CREATOR_CALL_SERVICE_ID/.test(body) && /readPublicBookingSetup/.test(body), 'the page does not find the Space that holds the walkthrough service')
 need(/serviceId === CREATOR_CALL_SERVICE_ID[\s\S]{0,120}redirect\(/.test(book), 'old Book links do not redirect to /walkthrough')
 need(/only\?: \{ serviceId: string/.test(member), 'the booking engine has no single-service mode')
 if (fails.length) { console.error('LIVE-3027 FAIL:\n- ' + fails.join('\n- ')); process.exit(1) }
