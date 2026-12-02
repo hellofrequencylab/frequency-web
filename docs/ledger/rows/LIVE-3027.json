@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3027",
+  "title": "Book the walkthrough on Daniel's own page, not a Space's Book tab",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/walkthrough/page.tsx",
+    "ref": "Owner 2026-12-02 23:42Z (screenshot of /spaces/frequency/book: gray F placeholder, 'Add a tagline', Check In, Follow). 23:44Z: create a unique booking / funnel page that presents as dark theme for logged out, and light for logged in."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every walkthrough link (CREATOR_CALL_PATH) opened the Frequency Space's Book tab, which renders the Space profile chrome: a placeholder logo, a tagline prompt, Check In, Follow and the Space nav. BUILT: /walkthrough, its own layout on the site shell, Stage (dark) for a visitor and Commons (light) for a signed-in member, chosen in the first paint. Daniel's portrait and name, a short promise, and the SAME booking engine (BookingMember) locked to the walkthrough service (no service list, no way back to it) with Daniel picked first under With; Feargal and Any available stay one tap away. The Space is read through CREATOR_CALL_SPACE_SLUG so the move to /spaces/hq carries over. CREATOR_CALL_PATH is now /walkthrough, so every outreach, Deal email, concierge, follow-up and short link built from it points there. Any Book page with ?service=<walkthrough> and the bare /spaces/frequency/book redirect to /walkthrough, keeping ?at. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3027.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no /walkthrough). Passes after; vitest lib/crm, components/spaces, operator-emails passed (1005), check:marketing-kit clean, lint clean on changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

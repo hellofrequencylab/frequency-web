@@ -13,7 +13,9 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
 export const CREATOR_CALL_SPACE_SLUG = 'frequency'
 export const CREATOR_CALL_SERVICE_ID = 'e04a1d31-8a90-4d71-a68e-7deaf7f313af'
-/** The call's path on the site, for a caller that builds its own origin (the operator emails). */
-export const CREATOR_CALL_PATH = `/spaces/${CREATOR_CALL_SPACE_SLUG}/book?service=${CREATOR_CALL_SERVICE_ID}`
+/** The call's path on the site, for a caller that builds its own origin (the operator emails). THE WALKTHROUGH PAGE
+ *  (owner 2026-12-02): Daniel's own booking page on the site chrome, not a Space's Book tab, which read as an empty
+ *  member profile. Same service and engine underneath; the old Space Book links redirect here. */
+export const CREATOR_CALL_PATH = '/walkthrough'
 export const CREATOR_CALL_URL = `${APP_URL}${CREATOR_CALL_PATH}`
 export const CREATOR_CALL_LABEL = 'Book a free 10-minute walkthrough'

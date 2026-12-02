@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { CREATOR_CALL_PATH, CREATOR_CALL_SERVICE_ID } from '@/lib/events/creator-call'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -26,6 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     describe: (brandName) => `Book a time, join, or buy tickets with ${brandName}.`,
   })
 }
+
+/** The root Space the first walkthrough links pointed at (/spaces/frequency/book). Literal on purpose: the
+ *  walkthrough's live Space is CREATOR_CALL_SPACE_SLUG, and this is the old address only. */
+const LEGACY_WALKTHROUGH_SLUG = 'frequency'
 
 /** BOOK-013: `?service=<id>` is a shareable link to one service. Only a plain id-shaped value passes; the
  *  booking surface then ignores any id that is not one of the Space's active services. */
@@ -54,6 +59,11 @@ export default async function SpaceActionPage({
   const query = await searchParams
   const serviceId = serviceParam(query.service)
   const startsAt = startsAtParam(query.at)
+  // THE WALKTHROUGH MOVED (owner 2026-12-02): every Book link to the walkthrough service, and the bare Book tab
+  // of the blank root Space (slug `frequency`, where the first founder links pointed), now open /walkthrough.
+  if (serviceId === CREATOR_CALL_SERVICE_ID || slug === LEGACY_WALKTHROUGH_SLUG) {
+    redirect(startsAt ? `${CREATOR_CALL_PATH}?at=${encodeURIComponent(startsAt)}` : CREATOR_CALL_PATH)
+  }
   const viewerProfileId = await getMyProfileId()
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
