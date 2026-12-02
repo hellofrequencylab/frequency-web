@@ -560,7 +560,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/programs', label: 'Content', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Library', leaves: [{ leaf: 'content-practices' }, { leaf: 'content-practices-health' }, { leaf: 'content-journeys' }, { leaf: 'content-challenges' }, { leaf: 'content-seasons' }, { leaf: 'content-tips', label: 'Tips' }, { leaf: 'content-training', label: 'Training' }] },
+      { heading: 'Library', leaves: [{ leaf: 'content-practices', family: 'Practices', tab: 'Library' }, { leaf: 'content-practices-health', tabOf: 'content-practices', tab: 'Health' }, { leaf: 'content-journeys' }, { leaf: 'content-challenges' }, { leaf: 'content-seasons' }, { leaf: 'content-tips', label: 'Tips' }, { leaf: 'content-training', label: 'Training' }] },
       { heading: 'Rewards', leaves: [{ leaf: 'crew-tasks' }, { leaf: 'gamification', label: 'Gamification' }, { leaf: 'store' }] },
       { heading: 'Assets', leaves: [{ leaf: 'library' }] },
     ],
@@ -568,7 +568,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/growth', label: 'Growth', min: 'host', staffDomain: 'marketing',
     groups: [
-      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr' }, { leaf: 'qr-stats' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
+      { heading: 'Acquisition', leaves: [{ leaf: 'entry-points' }, { leaf: 'qr', family: 'QR Studio', tab: 'Codes' }, { leaf: 'qr-stats', tabOf: 'qr', tab: 'Scans' }, { leaf: 'cyberunicorn' }, { leaf: 'growth-links' }, { leaf: 'referrals' }, { leaf: 'keystone-density' }] },
       { heading: 'Onboarding', leaves: [{ leaf: 'onboarding-sequences' }, { leaf: 'walkthroughs' }] },
       { heading: 'Marketing', leaves: [{ leaf: 'marketing-analytics', label: 'Analytics' }, { leaf: 'marketing-deliverability' }, { leaf: 'marketing-control-panel' }, { leaf: 'marketing-automations' }, { leaf: 'marketing-nurture' }] },
     ],
