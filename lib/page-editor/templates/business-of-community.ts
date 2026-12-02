@@ -1,5 +1,5 @@
 import type { Data } from '@/lib/page-editor/types'
-import { BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
+import { BOC_PRICE, BOC_PRICE_LINE } from '@/lib/courses/boc-offer'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE BUSINESS OF COMMUNITY 101: the workshop sales page at /courses/business-of-community, expressed in
@@ -107,7 +107,7 @@ export const data: Data = {
       props: {
         id: 'boc-hero',
         variant: 'split',
-        eyebrow: 'Core training · $398',
+        eyebrow: `Core training · ${BOC_PRICE}`,
         title: 'People showed up once. Here’s how they come back.',
         titleAccent: 'how they come back.',
         subtitle:
@@ -138,7 +138,7 @@ export const data: Data = {
         titleAccent: '',
         columns: '4',
         items: [
-          { value: '$398', label: 'The live workshop' },
+          { value: BOC_PRICE, label: 'The live workshop' },
           { value: '4', label: 'Weeks, one meeting each' },
           { value: '90 min', label: 'Live on Zoom, Thursdays' },
           { value: 'Jan 7', label: 'The launch Run starts' },
@@ -262,7 +262,7 @@ export const data: Data = {
         style: 'icon',
         columns: '2',
         items: [
-          { icon: 'Users', image: '', title: 'The live workshop', body: '$398, or included with a Founding Year paid by December 31. Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Jan 7, 14, 21 and 28. Short lessons to read before each session, then you practice each meeting with other people who gather.', href: BOC_FUNNEL_HREF },
+          { icon: 'Users', image: '', title: 'The live workshop', body: `${BOC_PRICE_LINE} Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Jan 7, 14, 21 and 28. Short lessons to read before each session, then you practice each meeting with other people who gather.`, href: BOC_FUNNEL_HREF },
           { icon: 'Coffee', image: '', title: 'Business Hours', body: 'For Spaces on the Business plan. Every Wednesday, 10 AM Pacific, on Zoom, run on PULSE in a members-only Circle. Bring one number and one stuck thing.', href: '/pricing' },
         ],
         tone: 'canvas',
@@ -359,7 +359,7 @@ export const data: Data = {
       type: 'CallToAction',
       props: {
         id: 'boc-cta',
-        eyebrow: '$398. Four weeks. Live on Zoom.',
+        eyebrow: `${BOC_PRICE}. Four weeks. Live on Zoom.`,
         heading: 'Keep it going. Keep yourself going.',
         headingAccent: 'Keep yourself.',
         body: 'The launch Run starts January 7. Anything else, ask. A real person answers.',

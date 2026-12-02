@@ -15,6 +15,7 @@
 // ⚠️ Do NOT add a coded section to this file. scripts/render-path-bodies.txt records
 // `business-of-community 0` and check:render-path matches it exactly. New structure belongs in a block.
 import type { Metadata } from 'next'
+import { BOC_PRICE } from '@/lib/courses/boc-offer'
 import type { Data } from '@/lib/page-editor/types'
 import { BlockRender } from '@/lib/page-editor/block-render'
 import { BlockDocJsonLd } from '@/lib/page-editor/block-seo'
@@ -37,7 +38,7 @@ const PATH = '/courses/business-of-community'
 const COURSE_NAME = 'The Business of Community 101'
 const TITLE = 'The Business of Community 101: live core training'
 const DESCRIPTION =
-  'Frequency’s four-week live workshop for anyone who gathers people, $398 or included with a Founding Year. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.'
+  `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE} or included with a Founding Year. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.`
 const IMAGE = '/brand/frequency/photos/boc-circle-dusk.jpg'
 const PUBLISHED = '2026-11-17'
 
