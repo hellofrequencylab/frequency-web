@@ -5,7 +5,7 @@ category: spaces
 order: 10
 group: Run it day to day
 published: 2026-10-26
-updated: 2026-11-19
+updated: 2026-12-02
 audience: host
 featureKeys: [events, payouts]
 keywords: [appointments, scheduling, availability, sessions, deposit, office hours, book a call, days off]
@@ -50,7 +50,7 @@ Until all three are true, the service books as a plain confirmation with no paym
 
 ### Do I need a paid plan?
 
-Not to take free bookings. The free plan comes with a monthly booking allowance, and paid plans lift it. Payment at booking opens at Business. See [Plans and pricing](/help/spaces/plans-and-pricing).
+Not to take free bookings. A free Space and Crew come with a monthly booking allowance, and Business lifts it. Payment at booking opens at Business. See [Plans and pricing](/help/spaces/plans-and-pricing).
 
 ### Can I take a day off?
 

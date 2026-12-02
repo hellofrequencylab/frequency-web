@@ -7,8 +7,9 @@ There are two separate money flows. Keep them straight.
 
 ## 1. Plan billing (money in)
 
-Members and Spaces pay Frequency for a plan. The ladder is five tiers, one verb each ([ADR-1709](DECISIONS.md),
-2026-10-06): **members join, Crew hosts, a Space runs, Business sells, Collective connects.** Every
+Members and Spaces pay Frequency for a plan. There are three public plans ([ADR-2006](DECISIONS.md), owner
+rulings 2026-12-02; was the ADR-1709 five-tier ladder): **Crew runs your own Space, Business sells,
+Collective connects.** Joining is free, and it is a line, not a plan. Every
 yearly price is ten months of the monthly. Prices live in the catalog (`/admin/pricing`, Catalog) and
 every surface reads them from there, so this table names who buys what and never the amount. The
 amounts the owner ruled are recorded in [PRICING.md](PRICING.md), top banner. Status lives in
@@ -16,13 +17,19 @@ amounts the owner ruled are recorded in [PRICING.md](PRICING.md), top banner. St
 
 | Plan | Who buys it | What it is for |
 |---|---|---|
-| **Member** | everyone | Free. Joins Circles and Events, hosts 1 Circle and 2 upcoming free Events |
-| **Crew** | a member | **Contribute what you want** above a floor. Backing the community plus a host kit |
-| **Space** (free) | any member | Every hosting tool with launch limits, tips at 0%. Does not sell |
-| **Business** | a Space | Selling opens here. Higher limits, 2 operator seats |
-| **Collective** | a Space | Business for a group of groups: 3 member Spaces included, more at the extra-Space price, Vera AI included, a lower network fee |
-| **Non Profit** | a verified 501(c)(3) Space | Everything Business does, with no network fee. Non Profit Collective is the Collective version |
-| **Independent** | a Space going white-label, off the network | Hand-sold, never on a public surface |
+| **Crew** | a member, for their own Space | **Pay what you want** above the catalog floor. Every leadership and management tool on the owner's own Space (contacts, email, automations, website, team roles, Programs) at today's free Space meter sizes, plus donations and tips, and a personal host kit. Does not sell. The Space tools ride the Crew rollout switch (LIVE-2901, gate in `docs/RUNBOOKS.md`) |
+| **Business** | a Space | Selling opens here. Higher limits, 2 operator seats. Founding Year on Yearly |
+| **Collective** | a Space | Separate groups that partner: a partner hub, a shared calendar, cross-listing, Vera AI included. Founding Year on Yearly |
+
+Beside the three plans, never as a card of their own:
+
+| Beside | Who | What it is |
+|---|---|---|
+| Joining | everyone | Free. Joins Circles and Events, hosts 1 Circle and free Events. A line under the cards, not a plan |
+| **Non Profit** | a verified 501(c)(3) Space | A switch that swaps the verified prices onto the cards: everything Business does, with no finder's fee. Non Profit Collective is the Collective version |
+| **Network** | one organization with chapters | Below the fold on /pricing ("Running chapters?") |
+| **Independent** | a Space going white-label, off the network | "Talk to us". Hand-sold, never on a public surface |
+| A free Space | Spaces open before the beta ended, and claimed or seeded creator Spaces | Not a plan. They stay free. After the beta ends (end of January 31, 2027, Pacific) a new self-serve Space needs Crew |
 
 **Vera AI** is the add-on on Business and Non Profit (included in Collective). Operator seats beyond
 the included ones are a priced add-on. The supporter mark is not a tier.
@@ -102,7 +109,7 @@ when, old to new) in `platform_flag_events`.
   use the paid-gates date above instead: it covers every gate at once and turns them all on by itself on
   the day you set, so nothing depends on remembering a dozen toggles.
 
-## The beta setup (history: the "free until Sept 1" window, moved to 1 December by ADR-1709)
+## The beta setup (history: the "free until Sept 1" window, moved by ADR-1709; the beta now ends January 31, 2027)
 
 Where things stand today, in one paragraph: **nobody is charged.** The master switch
 (`billing_live`) is **off**, and the code-side preview switch `PLACEHOLDER_PRICING`
@@ -118,9 +125,11 @@ On top of that, three beta pieces are currently set:
   date). Count limits do not begin until that date, and no action is needed on the day: they turn
   themselves on at 00:00 UTC. Selling is not part of this window: the `space_payments` gate refuses a
   free Space from the day it ships.
-- **The countdown clock (`beta_ends_at`)** is set to `2026-09-01`. It drives the "Summer of Frequency ends
-  Sept 1" banner only; it changes nothing about access on its own. The founding beta prices ($19 Business,
-  $49 Collective) auto-revert to list on the same date in code.
+- **The one beta end date is January 31, 2027, end of day Pacific** (`BETA_ENDS_ON` in
+  `lib/core/launch-dates.ts`; every beta label in code reads it). The countdown clock (`beta_ends_at`) is
+  display only and should carry the same date; if `/admin/pricing` shows anything else, set it there.
+  (History: the clock was `2026-09-01` and drove a "Summer of Frequency ends Sept 1" banner, and the old
+  founding beta prices reverted to list on that date in code. Both are retired.)
 - **`gamification_full_member`** is on, comping free members the full gamification loop. Turn it back off
   when you want the Crew minimum to apply.
 
@@ -152,7 +161,8 @@ paid-gates date and the gates will follow the master billing switch exactly.
   open owner decision. The locked Founding Business display values are edited under `Founding rates`.
 - **Business plan (ongoing).** A Space owner buys it from their Space billing settings once the plan is
   enabled and billing is live. It includes a trial with a card upfront. Business is where selling opens
-  (ADR-1709); the free Space is a real plan with every hosting tool.
+  (ADR-1709). A free Space is not a plan (ADR-2006): the Spaces open before the beta ended keep every hosting
+  tool free, and a new self-serve Space after it runs on Crew.
 - **Managing a paid plan.** A paying Space shows a "Manage subscription" button in its billing settings
   that opens the Stripe billing portal, where the owner updates the payment method, changes or cancels the
   plan, and adjusts seats where the portal allows. It is Stripe hosted, so cancellation and payment updates
@@ -182,7 +192,7 @@ locked display value, and the money flip is still the master switch.
   [ADR-914](DECISIONS.md): a free Member sells on day one, and the free rung is editable in the console
   — `member_free_bps`, `app/(main)/admin/pricing/pricing-console.tsx`.)
 - **Beta controls** (`Beta controls` section). The **host prompts** (`beta_host_prompts`) switch,
-  audited, plus the **countdown date** (`beta_ends_at`). The countdown date is **display only**: it
-  drives the "Summer of Frequency" banner and grants no access on its own. An **invite gate**
+  audited, plus the **countdown date** (`beta_ends_at`). The countdown date is **display only** and should
+  match the one beta end date above; it grants no access on its own. An **invite gate**
   (`beta_invite_only`) sat here too and could close signup to admitted waitlist contacts only; it was
   removed with the waitlist (ADR-933), so there is no longer a switch that can close signup.

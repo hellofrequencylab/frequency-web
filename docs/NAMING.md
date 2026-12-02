@@ -645,8 +645,20 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
   **Collective** ($79) ·
   **Non Profit** ($39) · **Independent** (white-label, ~$249). "Business" and "Non Profit" remain the two
   space *designators* (the public chip); **Collective** and **Independent** are the higher space tiers.
-  - 🔴 **AMENDED ([ADR-1709](DECISIONS.md), 2026-10-06; the Collective / Network split, 2026-10-16): the
-    live ladder is six tiers, one verb each.** **Member** (free, personal: joins) · **Crew** (personal,
+  - 🔴 **AMENDED ([ADR-2006](DECISIONS.md), 2026-12-02, owner rulings; LIVE-2906): the public offer is three
+    plans, Crew, Business and Collective.** **Crew** (pay what you want from the catalog floor: runs your own
+    Space, with every leadership and management tool on it at the free Space allowances, plus donations and
+    tips; never sells; the Space tools ride the Crew rollout switch) · **Business** (sells) · **Collective**
+    (connects). Joining free is a line, not a plan; never a "Member" card. **A free Space is not a plan**:
+    after the beta ends (`BETA_ENDS_ON`, Pacific) a new self-serve Space needs Crew, and Spaces open before
+    then and claimed or seeded creator Spaces stay free. **Non Profit** is a switch that swaps verified
+    prices onto the plans, not a fourth card. **Network** sits below the fold ("Running chapters?");
+    **Independent** is "Talk to us". The Founding Year rides the Business and Collective cards, and its one
+    name is **Founding**: "Beta pricing" is retired everywhere. Copy reads the three plans from
+    `PLAN_STORY` (`lib/pricing/plan-story.ts`) and `publicPlanOfferings` (`lib/pricing/pricing-page.ts`);
+    figures from the catalog, the beta end from `lib/core/launch-dates.ts`.
+  - **HISTORY (superseded by the 2026-12-02 bullet above). AMENDED ([ADR-1709](DECISIONS.md), 2026-10-06;
+    the Collective / Network split, 2026-10-16): the live ladder is six tiers, one verb each.** **Member** (free, personal: joins) · **Crew** (personal,
     contribute what you want: hosts) · **Space** (the free Space plan: runs) · **Business** (sells) ·
     **Collective** (connects) · **Network** (unites). **Collective** is many separate owners partnering:
     a partner hub, a shared calendar and cross-listing, each partner keeping its own Space, members and

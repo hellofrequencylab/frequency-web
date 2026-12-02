@@ -5,7 +5,7 @@ category: spaces
 order: 6
 group: Get set up
 published: 2026-10-10
-updated: 2026-11-18
+updated: 2026-12-02
 audience: member
 featureKeys: [pages, hubs]
 keywords: [navigation, nav bar, links, dropdown, wordmark, header, reorder tabs, custom link]
@@ -60,7 +60,7 @@ page you delete, quietly leaves the menu instead of leading somewhere empty.
 Changed your mind? **Use the automatic menu** clears your saved menu and goes back to the menu that
 builds itself.
 
-On the free plan your website menu builds itself from your pages and features, and the editor shows
+On a free Space or Crew your website menu builds itself from your pages and features, and the editor shows
 it locked.
 
 ## Choose how your logo shows
