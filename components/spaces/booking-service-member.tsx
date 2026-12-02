@@ -24,6 +24,10 @@ import { CalendarDays } from 'lucide-react'
 // service's times, the way a Calendly event link does. It only matches a service in `services`, which
 // holds active bookable services only, so an unknown or retired id falls back to the list silently.
 //
+// PICK A PERSON (LIVE-2849): a service a team takes by turns, with two or more people, shows "With" chips under
+// its card, like booking at a studio: Any available (the default, whoever is free, by turns) or one person by
+// name. Picking a person reloads the times to theirs, and the booking goes to them.
+//
 // COPY: plain camp-counselor voice, no narrated feelings, no em/en dashes (CONTENT-VOICE §10). Tokens
 // only, no hex.
 
@@ -58,28 +62,32 @@ export function BookingServiceMember({
   const [chosenId, setChosenId] = useState<string | null | undefined>(undefined)
   const selectedId = chosenId === undefined ? initialServiceId : chosenId
   const selected = services.find((s) => s.id === selectedId) ?? null
-  const [loaded, setLoaded] = useState<{ id: string; slots: OpenSlot[] } | null>(null)
-  const slots = selected && loaded?.id === selected.id ? loaded.slots : null
+  const [hostId, setHostId] = useState<string | null>(null)
+  const reps = selected?.reps ?? []
+  const pickedHost = reps.some((r) => r.id === hostId) ? hostId : null
+  const [loaded, setLoaded] = useState<{ key: string; slots: OpenSlot[] } | null>(null)
   const guestSlug = guest?.slug ?? null
   const selectedKey = selected?.id ?? null
+  const loadKey = selectedKey ? `${selectedKey}:${pickedHost ?? 'any'}` : null
+  const slots = loadKey && loaded?.key === loadKey ? loaded.slots : null
 
   useEffect(() => {
-    if (!selectedKey) return
+    if (!selectedKey || !loadKey) return
     let live = true
     const load = guestSlug
-      ? listGuestOpenSlotsAction(guestSlug, selectedKey)
-      : listOpenSlotsForService(spaceId, selectedKey)
+      ? listGuestOpenSlotsAction(guestSlug, selectedKey, pickedHost)
+      : listOpenSlotsForService(spaceId, selectedKey, pickedHost)
     load
       .then((open) => {
-        if (live) setLoaded({ id: selectedKey, slots: open })
+        if (live) setLoaded({ key: loadKey, slots: open })
       })
       .catch(() => {
-        if (live) setLoaded({ id: selectedKey, slots: [] })
+        if (live) setLoaded({ key: loadKey, slots: [] })
       })
     return () => {
       live = false
     }
-  }, [selectedKey, guestSlug, spaceId])
+  }, [selectedKey, loadKey, pickedHost, guestSlug, spaceId])
 
   function pick(service: ServiceType) {
     setChosenId(service.id)
@@ -87,6 +95,7 @@ export function BookingServiceMember({
 
   function back() {
     setChosenId(null)
+    setHostId(null)
     setLoaded(null)
   }
 
@@ -119,6 +128,33 @@ export function BookingServiceMember({
             </p>
           ) : null}
         </div>
+
+        {reps.length > 1 ? (
+          <div className="space-y-2" data-booking-reps>
+            <p className="text-meta font-semibold text-muted">With</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Who you book with">
+              {[{ id: null as string | null, name: 'Any available' }, ...reps].map((rep) => {
+                const on = pickedHost === rep.id
+                return (
+                  <button
+                    key={rep.id ?? 'any'}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setHostId(rep.id)}
+                    className={
+                      on
+                        ? 'rounded-pill border border-primary bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary'
+                        : 'rounded-pill border border-border bg-surface px-3 py-1.5 text-body-sm font-semibold text-text transition-colors hover:border-border-strong'
+                    }
+                  >
+                    {rep.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
 
         {paidOnSite && selected && payOnFrequency ? (
           <div className="rounded-card border border-border bg-surface p-4">
@@ -157,6 +193,7 @@ export function BookingServiceMember({
             depositProductId={!guest && depositsLive && selected.productId ? selected.productId : null}
             guest={guest}
             initialStartsAt={selected.id === initialServiceId ? initialStartsAt : null}
+            hostId={pickedHost}
           />
         )}
       </div>

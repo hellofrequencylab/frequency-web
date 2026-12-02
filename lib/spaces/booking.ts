@@ -42,7 +42,7 @@ import { sellingPriceError } from '@/lib/billing/paid-price-floor'
 import { blockingRange, type EntryRow } from '@/lib/calendar/entries'
 import { expandPencilSeries, seriesRule } from '@/lib/calendar/pencil-series'
 import { eventInstant, isValidTimeZone, HOME_TZ } from '@/lib/time/zone'
-import { bookedByTurns, cleanHostIds, cleanHostMode, freeHosts, hostsByTurn, rangesForHost, type HostMode, type HostedRange, type ServiceHosts } from '@/lib/spaces/booking-hosts'
+import { bookedByTurns, cleanHostIds, cleanHostMode, freeHosts, hostsByTurn, onlyHost, rangesForHost, type HostMode, type HostedRange, type ServiceHosts } from '@/lib/spaces/booking-hosts'
 
 /** SCAN-715: how long a hold-first Checkout stays open. Stripe's minimum (30 minutes), the same
  *  window the ticket rail holds a seat; an abandoned session frees its slot through the
@@ -106,6 +106,15 @@ export interface ServiceType {
   minNoticeMinutes: number | null
   /** BOOK-016: how many days out this service can be booked. Null = the Space's scheduling rule. */
   bookingWindowDays: number | null
+  /** LIVE-2849: the people a booker may pick between, for a service booked by turns with two or more hosts.
+   *  Absent otherwise. A booker who picks nobody gets whoever is free. */
+  reps?: ServiceRep[]
+}
+
+/** LIVE-2849: one host a booker may pick, as the booking page names them. */
+interface ServiceRep {
+  id: string
+  name: string
 }
 
 /** BOOK-010: where a service happens. `value` is the address, the phone number or the meeting link. */
@@ -962,6 +971,51 @@ async function readServiceHosts(spaceId: string, serviceTypeId: string | null | 
   return (await readAllServiceHosts(spaceId)).get(serviceTypeId) ?? null
 }
 
+/**
+ * EACH HOST'S OWN CALENDAR (LIVE-2849). A host of a by-turns service is also busy whenever their own Space's
+ * calendar is (its days off and the Google calendar mirrored into it), so a team can share one booking page
+ * while each person's diary keeps their own times off it. Only Spaces the host owns count, never this one
+ * (its blocks already keep everyone busy). FAIL-SAFE to [].
+ */
+async function readHostOwnBlocks(spaceId: string, hosts: ServiceHosts | null, fromISO: string): Promise<HostedRange[]> {
+  if (!bookedByTurns(hosts)) return []
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => Promise<{ data: { id: string; owner_profile_id: string }[] | null }> } }
+    }
+    const { data } = await db.from('spaces').select('id, owner_profile_id').in('owner_profile_id', hosts.hostIds)
+    const own = (data ?? []).filter((s) => s.id !== spaceId)
+    const blocks = await Promise.all(
+      own.map(async (s) => (await readCalendarBlocks(s.id, fromISO)).map((b) => ({ ...b, hostId: s.owner_profile_id }))),
+    )
+    return blocks.flat()
+  } catch {
+    return []
+  }
+}
+
+/** LIVE-2849: add the pickable hosts to each by-turns service with two or more of them. FAIL-SAFE: unchanged. */
+async function withReps(spaceId: string, services: ServiceType[]): Promise<ServiceType[]> {
+  try {
+    const all = await readAllServiceHosts(spaceId)
+    const ids = [...new Set([...all.values()].filter((h) => bookedByTurns(h) && h.hostIds.length > 1).flatMap((h) => h.hostIds))]
+    if (ids.length === 0) return services
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => Promise<{ data: { id: string; display_name: string | null }[] | null }> } }
+    }
+    const { data } = await db.from('profiles').select('id, display_name').in('id', ids)
+    const names = new Map((data ?? []).map((p) => [p.id, (p.display_name ?? '').trim()]))
+    return services.map((s) => {
+      const h = all.get(s.id)
+      if (!h || !bookedByTurns(h) || h.hostIds.length < 2) return s
+      const reps = h.hostIds.map((id) => ({ id, name: names.get(id) || 'Team member' }))
+      return { ...s, reps }
+    })
+  } catch {
+    return services
+  }
+}
+
 /** Live bookings and calendar blocks as host-aware ranges (a calendar block has no host: it keeps everyone busy). */
 function hostedRanges(booked: BookingRow[], calendarBlocks: ReadonlyArray<{ startMs: number; endMs: number }>): HostedRange[] {
   return [
@@ -1486,10 +1540,11 @@ export async function listSpaceAvailability(spaceId: string): Promise<Availabili
 export async function listOpenSlots(
   spaceId: string,
   serviceTypeId?: string | null,
+  hostId?: string | null,
 ): Promise<OpenSlot[]> {
   const profileId = await getMyProfileId()
   if (!profileId) return []
-  return readOpenSlots(spaceId, serviceTypeId)
+  return readOpenSlots(spaceId, serviceTypeId, hostId)
 }
 
 /** The OPEN slots of a Space, with NO caller check (LIVE-835). Only the guest door calls it, after it
@@ -1498,8 +1553,9 @@ export async function listOpenSlots(
 export async function listPublicOpenSlots(
   spaceId: string,
   serviceTypeId?: string | null,
+  hostId?: string | null,
 ): Promise<OpenSlot[]> {
-  return readOpenSlots(spaceId, serviceTypeId)
+  return readOpenSlots(spaceId, serviceTypeId, hostId)
 }
 
 /** The Space's booking timezone with NO caller check, for the public Market detail page (LIVE-884):
@@ -1515,7 +1571,7 @@ export async function getPublicSpaceBookingTimezone(spaceId: string): Promise<st
 }
 
 /** The open-slot read behind listOpenSlots and listPublicOpenSlots. FAIL-SAFE to []. */
-async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Promise<OpenSlot[]> {
+async function readOpenSlots(spaceId: string, serviceTypeId?: string | null, hostId?: string | null): Promise<OpenSlot[]> {
   try {
     const now = new Date()
     // The windows + bookings reads are independent, so start them TOGETHER (Promise.all) instead of
@@ -1548,9 +1604,11 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null): Pr
     ]
     // BOOK-019: booked by turns, a time stays open until every host is busy, so the per-host lists
     // replace both the exact-start set and the one shared list.
-    const hosts = await readServiceHosts(spaceId, service?.id)
+    // LIVE-2849: a booker who picked one host sees only that host's times, and each host's own calendar counts.
+    const hosts = onlyHost(await readServiceHosts(spaceId, service?.id), hostId)
+    const hostBlocks = await readHostOwnBlocks(spaceId, hosts, now.toISOString())
     const perHost = bookedByTurns(hosts)
-      ? hosts.hostIds.map((hostId) => rangesForHost(hostedRanges(booked, calendarBlocks), hostId))
+      ? hosts.hostIds.map((h) => rangesForHost([...hostedRanges(booked, calendarBlocks), ...hostBlocks], h))
       : undefined
     const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, bookedRanges, [...bookedMs], perHost)
     return generateOpenSlots(ctx.windows, perHost ? new Set<number>() : bookedMs, now, ctx.horizonDays, ctx.opts)
@@ -1593,7 +1651,7 @@ async function readBookingTimezone(spaceId: string): Promise<string> {
 export async function listBookableServices(spaceId: string): Promise<ServiceType[]> {
   const profileId = await getMyProfileId()
   if (!profileId) return []
-  return (await readServiceTypes(spaceId, { activeOnly: true })).map(publicService)
+  return withReps(spaceId, (await readServiceTypes(spaceId, { activeOnly: true })).map(publicService))
 }
 
 /** BOOK-010: a service as a booker sees it before booking. A meeting link stays out of the page and goes
@@ -1616,7 +1674,7 @@ export async function readPublicBookingSetup(
       readWindows(spaceId),
     ])
     return {
-      services: services.map(publicService),
+      services: await withReps(spaceId, services.map(publicService)),
       timezone: schedule.timezone ?? windows[0]?.timezone ?? 'UTC',
       windowCount: windows.length,
     }
@@ -2079,6 +2137,7 @@ export async function createBooking(
   serviceTypeId?: string | null,
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
+  hostId?: string | null,
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to book a time.')
@@ -2105,6 +2164,7 @@ export async function createBooking(
     answers: answers ?? null,
     rescheduledFrom: null,
     bookerTimeZone: bookerTimeZone ?? null,
+    hostId: hostId ?? null,
   })
   if (!placed.ok) return fail(placed.error)
 
@@ -2180,6 +2240,8 @@ interface GuestBookingInput {
   optIn?: boolean
   /** BOOK-009: the time zone the guest's browser reported, so their emails state their own time. */
   timeZone?: string | null
+  /** LIVE-2849: the host the guest picked on a by-turns service. Null = any free host. */
+  hostId?: string | null
 }
 
 /**
@@ -2224,6 +2286,7 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
     rescheduledFrom: null,
     guestHold: hold,
     bookerTimeZone: input.timeZone ?? null,
+    hostId: input.hostId ?? null,
   })
   if (!placed.ok) return fail(placed.error)
 
@@ -2412,6 +2475,8 @@ export async function validateAndPlaceBooking(params: {
   /** BOOK-009: the zone the booker's browser reported. Stored for the booker's emails; a reschedule
    *  without one inherits the old booking's (a database trigger). Ignored when not a real IANA zone. */
   bookerTimeZone?: string | null
+  /** LIVE-2849: the host the booker picked on a by-turns service. Null or unknown = any free host. */
+  hostId?: string | null
 }): Promise<PlacedBooking | { ok: false; error: string }> {
   const { space, booker, startsAtISO, serviceTypeId, rescheduledFrom } = params
   const guestHold = params.guestHold ?? null
@@ -2452,8 +2517,8 @@ export async function validateAndPlaceBooking(params: {
     ...calendarBlocks,
   ]
   // BOOK-019: a service booked by turns is judged host by host; anything else is judged as one calendar.
-  const hosts = await readServiceHosts(spaceId, service?.id)
-  const hosted = hostedRanges(booked, calendarBlocks)
+  const hosts = onlyHost(await readServiceHosts(spaceId, service?.id), params.hostId)
+  const hosted = [...hostedRanges(booked, calendarBlocks), ...(await readHostOwnBlocks(spaceId, hosts, now.toISOString()))]
   const ctx = buildSlotContext(
     scoped,
     context.schedule,

@@ -126,7 +126,12 @@ describe('listGuestOpenSlotsAction', () => {
 
   it('lists the public slots for a visible Space', async () => {
     await listGuestOpenSlotsAction('blue-door', 'svc-1')
-    expect(m.listPublic).toHaveBeenCalledWith('space-1', 'svc-1')
+    expect(m.listPublic).toHaveBeenCalledWith('space-1', 'svc-1', null)
+  })
+
+  it('passes the rep a guest picked (LIVE-2849)', async () => {
+    await listGuestOpenSlotsAction('blue-door', 'svc-1', 'rep-1')
+    expect(m.listPublic).toHaveBeenCalledWith('space-1', 'svc-1', 'rep-1')
   })
 })
 

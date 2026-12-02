@@ -97,9 +97,18 @@ async function moveCreatorDeal(
   }
 }
 
-/** Who holds a creator deal before a call has a host: the creator-call Space's owner (Daniel). */
+/** Who holds a creator deal before a call has a host: the walkthrough's first listed rep (Daniel), else the
+ *  call Space's owner. The Frequency Space has no owner, so the rep list is the answer there (LIVE-2849). */
 export async function callSpaceOwner(): Promise<string | null> {
   try {
+    const { data: reps } = await db()
+      .from('space_service_type_hosts')
+      .select('profile_id')
+      .eq('service_type_id', CREATOR_CALL_SERVICE_ID)
+      .order('sort_order', { ascending: true })
+      .limit(1)
+    const first = (reps?.[0]?.profile_id as string) || null
+    if (first) return first
     const { data } = await db().from('spaces').select('owner_profile_id').eq('slug', CREATOR_CALL_SPACE_SLUG).maybeSingle()
     return (data?.owner_profile_id as string) ?? null
   } catch {

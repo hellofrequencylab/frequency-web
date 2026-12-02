@@ -78,6 +78,7 @@ export function BookingPicker({
   depositProductId = null,
   guest = null,
   initialStartsAt = null,
+  hostId = null,
 }: {
   spaceId: string
   /** The open slots (absolute UTC instants), grouped by day in the viewer's timezone at render. */
@@ -97,6 +98,8 @@ export function BookingPicker({
   guest?: { slug: string } | null
   /** BOOK-022: a time a link offered (`?at=` on the Book page). Preselected while it is still open. */
   initialStartsAt?: string | null
+  /** LIVE-2849: the person the booker picked on a team service. Null = any free host. */
+  hostId?: string | null
 }) {
   const router = useRouter()
   // BOOK-022: a link to one time opens on that time, ready to confirm. A time that has gone is said so.
@@ -173,6 +176,7 @@ export function BookingPicker({
           optIn,
           company,
           timeZone: browserTimeZone(),
+          hostId,
         })
         if (isError(result)) {
           setError(result.error)
@@ -201,7 +205,7 @@ export function BookingPicker({
       }
       const result = isReschedule
         ? await rescheduleBooking(rescheduleBookingId!, target.startsAt, serviceTypeId)
-        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone())
+        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId)
       if (isError(result)) {
         setError(result.error)
         return

@@ -37,6 +37,17 @@ export function bookedByTurns(hosts: ServiceHosts | null | undefined): hosts is 
   return !!hosts && hosts.mode === 'turns' && hosts.hostIds.length > 0
 }
 
+/**
+ * PICK A HOST (LIVE-2849). A booker of a by-turns service may ask for one host by name. The service is then
+ * judged as if that host were its only one, so the times shown and the booking placed are that host's.
+ * An id that is not one of the service's hosts, or a service not booked by turns, changes nothing (the
+ * booker gets "any available"). Pure.
+ */
+export function onlyHost(hosts: ServiceHosts | null, hostId: string | null | undefined): ServiceHosts | null {
+  if (!hostId || !bookedByTurns(hosts) || !hosts.hostIds.includes(hostId)) return hosts
+  return { mode: hosts.mode, hostIds: [hostId] }
+}
+
 /** What keeps one host busy: their own bookings, plus everything with no host. */
 export function rangesForHost(ranges: readonly HostedRange[], hostId: string): { startMs: number; endMs: number }[] {
   return ranges.filter((r) => r.hostId === null || r.hostId === hostId).map((r) => ({ startMs: r.startMs, endMs: r.endMs }))
