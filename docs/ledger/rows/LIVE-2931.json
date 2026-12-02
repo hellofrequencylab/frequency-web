@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2931",
+  "title": "A cold personal email ends with a friendly way out and a one-click unsubscribe",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-personal.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Plan creator outreach and signup funnel'): feature a friendly unsubscribe near the bottom of the first emails so people who are not interested unsubscribe rather than report."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A personal drip step (LIVE-2930) ended with only 'Not for you? Reply \"no thanks\"' and carried no List-Unsubscribe header (startConversationMessage sends none on a 1:1 note), so the inbox showed no Unsubscribe button and a reader had no one-click way out. Built: personalOptOutLine(url) ('P.S. I'm a local reaching out by hand, not a mailing list. If this isn't your thing, reply \"no thanks\" or unsubscribe here and you won't hear from me again: <url>'), placed above the postal line; the runner builds the per-Space unsubscribe URL (buildSpaceUnsubscribeUrl) and passes listUnsubscribeHeaders(url) as extraHeaders, so Gmail and Yahoo show their own Unsubscribe button. No caps and no 'spam' in the line. Pins updated for the requested change: lib/spaces/drip-personal.test.ts (footer test) and scripts/probes/LIVE-2930.mjs (footer phrase).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2931.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main before this change (no personalOptOutLine, no List-Unsubscribe on the personal send). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -42,6 +42,9 @@
 // 'sending', so a stop that lands mid-pass is never undone.
 
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { SITE_URL } from '@/lib/site'
+import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
+import { listUnsubscribeHeaders } from '@/lib/email'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   sendSpaceCampaignSystem,
@@ -633,6 +636,7 @@ async function sendPersonalStep(
     }
   }
 
+  const unsubscribeUrl = buildSpaceUnsubscribeUrl({ baseUrl: SITE_URL, spaceId, email })
   const started = await startConversationMessage({
     ownerProfileId,
     actorProfileId: ownerProfileId,
@@ -645,7 +649,10 @@ async function sendPersonalStep(
     profileId,
     spaceId,
     subject: subject.slice(0, 200),
-    body: personalEmailBody(fillPersonalLine(step.body, row.personal_line)),
+    body: personalEmailBody(fillPersonalLine(step.body, row.personal_line), unsubscribeUrl),
+    // A cold first touch carries the one-click unsubscribe header too, so the inbox shows its own
+    // Unsubscribe button beside the sender: leaving beats reporting (owner ask 2026-12-02).
+    extraHeaders: listUnsubscribeHeaders(unsubscribeUrl),
     metadata: { source: 'space_drip_personal', sequenceId: row.sequence_id, enrollmentId: row.id },
     plain: true,
     thread,
