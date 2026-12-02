@@ -72,18 +72,17 @@ describe('dayItems', () => {
     tasks: [task({ id: 't', due: '2026-10-21' }), task({ id: 'u', due: '2026-10-22' })],
   }
   it('puts bands and all-day first, then by start, and spans multi-day items', () => {
-    const { items, todos } = dayItems(data, '2026-10-21', own)
+    const { items, todos } = dayItems(data, '2026-10-21')
     expect(items.map((i) => i.id)).toEqual(['allday', 'band', 'early', 'shared', 'late'])
     expect(todos.map((t) => t.id)).toEqual(['t'])
   })
   it('honours the Show tiles', () => {
-    expect(dayItems({ ...data, hidden: { unavailable: true } }, '2026-10-21', own).items.map((i) => i.id)).not.toContain('band')
-    expect(dayItems({ ...data, hidden: { shared: true } }, '2026-10-21', own).items.map((i) => i.id)).not.toContain('shared')
-    expect(dayItems({ ...data, hidden: { todos: true } }, '2026-10-21', own).todos).toEqual([])
+    expect(dayItems({ ...data, hidden: { busy: true } }, '2026-10-21').items.map((i) => i.id)).not.toContain('band')
+    expect(dayItems({ ...data, hidden: { todos: true } }, '2026-10-21').todos).toEqual([])
   })
   it('hides cancelled items with the In the works tile', () => {
     const c = item({ id: 'c', kind: 'cancelled' })
-    expect(isItemVisible({ ...data, hidden: { works: true } }, c, own)).toBe(false)
-    expect(isItemVisible(data, c, own)).toBe(true)
+    expect(isItemVisible({ ...data, hidden: { works: true } }, c)).toBe(false)
+    expect(isItemVisible(data, c)).toBe(true)
   })
 })

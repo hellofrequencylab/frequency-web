@@ -1,6 +1,6 @@
 import { daysIntoWeek } from '../week-start'
 import { dayOfWeek, lastDay } from './days'
-import { KINDS } from './kinds'
+import { KINDS, calendarLook } from './kinds'
 import type { PlannerItem, PlannerTask } from './types'
 
 // THE MONTH CHIP, as data (README 1.3). What one item prints on one day of the grid: its title, the
@@ -46,7 +46,7 @@ export function itemChip(
   day: string,
   flags: { clash?: boolean; invite?: boolean } = {},
 ): ChipModel {
-  const look = KINDS[item.kind]
+  const look = calendarLook(item.kind)
   const band = item.startMin == null || !!item.end
   const startsHere = item.date === day
   const endsHere = lastDay(item) === day

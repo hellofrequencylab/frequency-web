@@ -21,7 +21,7 @@ export type PlannerKind =
   | 'cancelled'
 
 /** The six Show tiles. A kind belongs to exactly one (lib/calendar/planner/kinds.ts). */
-export type PlannerLayer = 'events' | 'works' | 'shared' | 'private' | 'unavailable' | 'todos'
+export type PlannerLayer = 'events' | 'works' | 'busy' | 'todos'
 
 /** A Plan's stage. `event` is the one the board calls Published. */
 export type PlanStage = 'pencil' | 'planning' | 'production' | 'event' | 'cancelled'
@@ -49,7 +49,7 @@ export interface PlannerItem {
   /** True for a date another Space hosts and this Space co-hosts, which carries no Plan of this Space's own. */
   shared?: boolean
   /** Set on a date that lives on ANOTHER Space's calendar and is drawn here read-only: a collaborator's
-   *  public event or a Network chapter's. Only the Shared with Spaces tile governs it. */
+   *  public event or a Network chapter's. It draws under the tile of its own kind. */
   from?: { space: string; via: 'collaborator' | 'network' }
 }
 

@@ -243,14 +243,16 @@ describe('a date', () => {
     expect(vi.mocked(actions.saveEntry).mock.calls[0][1]).toMatchObject({ startTime: '19:00', endTime: '21:00' })
   })
 
-  it('moves a Plan date with the stage control and cancels through the same write', async () => {
+  it('has no stage control on a date: it is a Pencil until Go live, and it can be cancelled (SCAN-1454)', async () => {
     const actions = actionsOf()
     await mount({ sel, items: [item({ plan: 'p1' })], plans: [PLAN], actions })
-    await click(button('Production'))
-    expect(vi.mocked(actions.saveEntry).mock.calls[0][1]).toMatchObject({ stage: 'production' })
+    expect(button('Production')).toBeUndefined()
+    expect(button('Planning')).toBeUndefined()
+    expect($('.cal-dkind')?.textContent).toContain('Pencil')
+    expect([...document.querySelectorAll('a')].some((a) => a.textContent === 'Go live')).toBe(true)
     // A date on a Plan says it cancels the Plan, because it does (LIVE-467).
     await click(button('Cancel the Plan'))
-    expect(vi.mocked(actions.saveEntry).mock.calls[1][1]).toMatchObject({ stage: 'cancelled' })
+    expect(vi.mocked(actions.saveEntry).mock.calls[0][1]).toMatchObject({ stage: 'cancelled' })
   })
 
   it('copies to next week as a new date and says so', async () => {
@@ -287,7 +289,7 @@ describe('a date', () => {
   it('shows the server sentence when a write is refused', async () => {
     const actions = actionsOf({ saveEntry: vi.fn(async () => ({ error: 'This is one of several possible dates. Keep one date before you move it past Pencil.' })) })
     await mount({ sel, items: [item()], actions })
-    await click(button('Production'))
+    await click(button('Cancel'))
     expect($('[role="alert"]')?.textContent).toContain('Keep one date before you move it past Pencil.')
   })
 

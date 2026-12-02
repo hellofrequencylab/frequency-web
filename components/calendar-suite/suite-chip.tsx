@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { ChipModel } from '@/lib/calendar/planner/chip'
-import { KINDS } from '@/lib/calendar/planner/kinds'
+import { calendarLook } from '@/lib/calendar/planner/kinds'
 
 // THE CHIP (README 1.3, section 6). One look for an item on the month grid: the kind's fill, border
 // and text from the presentation table, the title over a line of option, short word, short time and
@@ -34,7 +34,7 @@ export function SuiteChip({
   /** What makes the chip draggable (use-suite-dnd), or nothing for a calendar that cannot be moved. */
   dragProps?: Record<string, unknown>
 }) {
-  const look = KINDS[model.kind]
+  const look = calendarLook(model.kind)
   const done = model.kind === 'todo' && model.struck
   const style: CSSProperties = {
     background: done ? 'var(--bg-sunken)' : look.bg,

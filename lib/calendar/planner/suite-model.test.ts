@@ -107,16 +107,9 @@ describe('keys', () => {
 })
 
 describe('layer counts', () => {
-  it('counts the cursor month per tile, shared items and to-dos included', () => {
-    expect(layerCounts(data, '2026-10', 'own')).toEqual({
-      events: 2,
-      works: 2,
-      shared: 2,
-      private: 0,
-      unavailable: 1,
-      todos: 1,
-    })
-    expect(layerCounts(data, '2026-11', 'own').private).toBe(1)
+  it('counts the cursor month per tile, each date once under its own kind', () => {
+    expect(layerCounts(data, '2026-10')).toEqual({ events: 2, works: 2, busy: 1, todos: 1 })
+    expect(layerCounts(data, '2026-11').busy).toBe(1)
   })
   it('counts items and to-dos for the jump panel, leaving cancelled out', () => {
     const counts = countByMonth(data)

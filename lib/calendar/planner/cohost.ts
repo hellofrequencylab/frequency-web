@@ -1,8 +1,7 @@
 import type { AdaptedCalendar } from './adapters'
-import { isShared } from './day-items'
-import type { PlannerItem, PlannerPlan } from './types'
+import type { PlannerPlan } from './types'
 
-// CO-HOSTING AND THE SHARED WITH SPACES TILE, as pure functions over the adapted calendar (P7). The
+// CO-HOSTING, as pure functions over the adapted calendar (P7). The
 // handshake itself lives in lib/calendar/plan-shares.ts and its three server doors; this is what the
 // calendar shows between a press and the page coming back with the truth, and the words the Details
 // block and the rail print. Nothing here writes, and nothing here reads a clock.
@@ -88,50 +87,4 @@ export function inviteChoices(collaborators: readonly { id: string; name: string
 /** True when this Space hosts the Plan, which is the only Space that may invite or take an invite back. */
 export function hostsPlan(plan: PlannerPlan, ownSpaceId: string): boolean {
   return plan.spaces.some((s) => s.id === ownSpaceId && s.role === 'Host')
-}
-
-type SharedTier = 'partner' | 'collaborator' | 'network'
-
-export interface SharedRollupRow {
-  tier: SharedTier
-  /** How many dates the tier holds in the month. */
-  count: number
-  /** The Spaces behind those dates, by name, most dates first. */
-  spaces: string[]
-}
-
-/** What the Shared with Spaces tile holds in one month, by where it came from: Plans worked with a
- *  partner Space, dates on a collaborator's calendar, and the Network's or Collective's roll-up. Tiers
- *  with nothing in the month are left out. */
-export function sharedRollup(
-  items: readonly PlannerItem[],
-  plans: readonly PlannerPlan[],
-  names: Readonly<Record<string, string>>,
-  ownSpaceId: string,
-  ym: string,
-): SharedRollupRow[] {
-  const byTier = new Map<SharedTier, Map<string, number>>()
-  const add = (tier: SharedTier, space: string) => {
-    const spaces = byTier.get(tier) ?? new Map<string, number>()
-    spaces.set(space, (spaces.get(space) ?? 0) + 1)
-    byTier.set(tier, spaces)
-  }
-  const planById = new Map(plans.map((p) => [p.id, p]))
-  for (const it of items) {
-    if (it.date.slice(0, 7) !== ym) continue
-    if (it.from) {
-      add(it.from.via, names[it.from.space] ?? 'Another Space')
-      continue
-    }
-    const plan = planById.get(it.plan ?? '')
-    if (!it.shared && !isShared(plan, ownSpaceId)) continue
-    const other = plan?.spaces.find((s) => s.id !== ownSpaceId)?.id
-    add('partner', (other && names[other]) || 'Another Space')
-  }
-  return (['partner', 'collaborator', 'network'] as const).flatMap((tier) => {
-    const spaces = byTier.get(tier)
-    if (!spaces) return []
-    const ordered = [...spaces.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    return [{ tier, count: ordered.reduce((n, [, c]) => n + c, 0), spaces: ordered.map(([name]) => name) }]
-  })
 }

@@ -8,18 +8,20 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { clockLabel, dayLabel } from '@/lib/calendar/planner/days'
 import type { QuickKind } from '@/lib/calendar/planner/pencil-it-in'
 
-// QUICK ADD (README 1.4): a small card where you clicked, with a title, the four things you can add,
+// QUICK ADD (README 1.4): a small card where you clicked, with a title, the three things you can add,
 // and a door to the full Pencil it in sheet. Enter adds, Esc closes. It sits inside the calendar's own
 // box and is placed from the click, kept on screen; on a narrow console it is a sheet at the bottom.
 
-const KINDS: { value: QuickKind; label: string }[] = [
+// Three things to add (SCAN-1454). Busy is time that is taken: a block the team reads, or the whole
+// day closed. The saved kinds stay private and unavailable; the person only reads Busy.
+type AddKind = 'pencil' | 'busy' | 'todo'
+const KINDS: { value: AddKind; label: string }[] = [
   { value: 'pencil', label: 'Pencil' },
-  { value: 'private', label: 'Private' },
-  { value: 'unavailable', label: 'Unavailable' },
+  { value: 'busy', label: 'Busy' },
   { value: 'todo', label: 'To-do' },
 ]
 const CARD_W = 340
-const CARD_H = 250
+const CARD_H = 290
 
 export function SuiteQuick({
   day,
@@ -45,8 +47,10 @@ export function SuiteQuick({
   onClose: () => void
 }) {
   const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<QuickKind>('pencil')
-  // "Only me" (LIVE-2560): a Private date nobody else reads. The team sees a Busy block.
+  const [kind, setKind] = useState<AddKind>('pencil')
+  // Busy for the whole day: nothing else can be planned on it.
+  const [wholeDay, setWholeDay] = useState(false)
+  // "Only me" (LIVE-2560): a Busy block nobody else reads. The team sees a Busy block.
   const [onlyMe, setOnlyMe] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -63,7 +67,8 @@ export function SuiteQuick({
     if (!title.trim() || busy) return
     setBusy(true)
     setError('')
-    const failed = await onAdd({ kind, title: title.trim(), day, startMin, ...(kind === 'private' && onlyMe ? { onlyMe: true } : {}) })
+    const saved: QuickKind = kind === 'busy' ? (wholeDay ? 'unavailable' : 'private') : kind
+    const failed = await onAdd({ kind: saved, title: title.trim(), day, startMin, ...(saved === 'private' && onlyMe ? { onlyMe: true } : {}) })
     setBusy(false)
     if (failed) setError(failed)
   }
@@ -89,8 +94,13 @@ export function SuiteQuick({
       >
         <Input ref={input} value={title} maxLength={200} placeholder="What is it?" aria-label="What is it?" onChange={(e) => setTitle(e.target.value)} />
         <SegmentedControl label="Kind" size="sm" value={kind} onChange={setKind} segments={KINDS} />
-        {kind === 'private' ? (
-          <Checkbox label="Only me" hint="Your team sees Busy, nothing else." checked={onlyMe} onChange={(e) => setOnlyMe(e.target.checked)} />
+        {kind === 'busy' ? (
+          <>
+            <Checkbox label="The whole day" hint="Nothing else can be planned on it." checked={wholeDay} onChange={(e) => setWholeDay(e.target.checked)} />
+            {wholeDay ? null : (
+              <Checkbox label="Only me" hint="Your team sees Busy, nothing else." checked={onlyMe} onChange={(e) => setOnlyMe(e.target.checked)} />
+            )}
+          </>
         ) : null}
         <p className="cal-serif">{when}</p>
         {error ? (
