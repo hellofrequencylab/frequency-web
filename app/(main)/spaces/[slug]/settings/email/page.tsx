@@ -5,6 +5,7 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { EmailBody } from './email-body'
+import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { consoleBack } from '@/lib/spaces/console-back'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
@@ -73,6 +74,7 @@ export default async function SpaceEmailPage({
       description="Write a campaign, pick who gets it from your own contacts, and send or schedule it."
       width="wide"
     >
+      <SpaceEmailTabs slug={slug} />
       <EmailBody slug={slug} />
     </ConsoleFocusTemplate>
   )

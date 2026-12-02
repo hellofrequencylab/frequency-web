@@ -9,6 +9,7 @@ import { listSpaceEmailDrafts } from '@/lib/spaces/email-drafts'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { SpaceEmailWorkspace } from '@/components/spaces/marketing/space-email-workspace'
+import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { consoleBack } from '@/lib/spaces/console-back'
 
 // SPACE MARKETING (Email in the Business CRM, P1 · deliverable 2). The full on-canvas email editor embedded in
@@ -22,7 +23,7 @@ import { consoleBack } from '@/lib/spaces/console-back'
 // Space sees the upgrade nudge, and only a paying Business / Non Profit reaches the editor.
 
 export const metadata = {
-  title: 'Marketing',
+  title: 'Email',
 }
 
 export default async function SpaceMarketingPage({
@@ -55,12 +56,12 @@ export default async function SpaceMarketingPage({
 
   if (featureLocked) {
     return (
-      <FocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Marketing" description="Branded emails for this space.">
+      <FocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email" description="Branded emails for this space.">
         <FeatureLockedNotice
           brandName={brandName}
           slug={space.slug}
           type={space.type}
-          label="Marketing"
+          label="Email design"
           reason={spaceHasEntitlement(space, 'email') ? 'role' : 'plan'}
           canManageMembers={caps.canManageMembers}
           featureKey="space_email"
@@ -81,10 +82,11 @@ export default async function SpaceMarketingPage({
     <FocusTemplate
       back={consoleBack(slug, 'marketing')}
       eyebrow={brandName}
-      title="Marketing"
+      title="Email"
       description="Design a branded email on the canvas, block by block. It starts in your space colors."
       width="wide"
     >
+      <SpaceEmailTabs slug={space.slug} />
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       <SpaceEmailWorkspace spaceId={space.id} initialCampaigns={initialCampaigns} colors={colors} />
     </FocusTemplate>
