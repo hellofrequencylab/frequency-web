@@ -348,7 +348,7 @@ export function PlansPlace({
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'other' ? 'No other projects right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'todo' ? 'Nothing to do right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
           description={search.trim() ? 'Try a shorter word, or clear the search.' : 'Try All to see every project.'}
           action={
             <Button

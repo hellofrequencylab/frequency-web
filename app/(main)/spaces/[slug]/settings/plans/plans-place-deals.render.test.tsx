@@ -86,9 +86,9 @@ const chips = () => Array.from(host.querySelectorAll('[aria-label="Type of proje
 describe('deals on the Projects page', () => {
   it('has no Deals tab of its own: Deals is one of the project kinds', () => {
     draw()
-    expect(chips()).toEqual(['All', 'Events', 'Deals', 'Other'])
+    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
     draw(null)
-    expect(chips()).toEqual(['All', 'Events', 'Deals', 'Other'])
+    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
   })
 
   // Owner 2026-12-01, "One board for everything": no second Deals board; a deal with no project leads the

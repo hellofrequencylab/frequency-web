@@ -25,19 +25,20 @@ export function plansView(raw: string | null | undefined): PlansView {
 type TargetKind = SpacePlan['targetKind']
 
 /** The type chips, in the order they show: four, so the row reads at a glance (owner 2026-12-01, the
- *  simplify audit: "fully simplify and clarify"). Each names the `space_plans.target_kind` values it keeps
- *  (lib/calendar/plans.ts PLAN_TARGETS). Events and Deals are the two types a Space works most; every
- *  other type (Program, Journey, Upkeep, Feature request, General) sits under Other and still reads as
- *  itself on its row. Every target lands under exactly one chip. */
+ *  simplify audit: "fully simplify and clarify"; owner 2026-12-02: "All | To Do | Events | Deals"). Each names
+ *  the `space_plans.target_kind` values it keeps (lib/calendar/plans.ts PLAN_TARGETS). Events and Deals are the
+ *  two types a Space works most; every other type (Program, Journey, Upkeep, Feature request, General) is the
+ *  team's own to-do work, so it sits under To Do and still reads as itself on its row. Every target lands
+ *  under exactly one chip. */
 export const PLAN_KIND_FILTERS = [
   { key: 'all', label: 'All', targets: null },
+  { key: 'todo', label: 'To Do', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
   { key: 'events', label: 'Events', targets: ['event'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
-  { key: 'other', label: 'Other', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
 ] as const satisfies readonly { key: string; label: string; targets: readonly TargetKind[] | null }[]
 
-/** The chips an older link may still name, each folded into Other. */
-const RETIRED_CHIPS = ['programs', 'upkeep', 'features', 'general']
+/** The chips an older link may still name, each folded into To Do (`other` was its name until 2026-12-02). */
+const RETIRED_CHIPS = ['other', 'programs', 'upkeep', 'features', 'general']
 
 /** What a row calls its own type, whatever chip it sits under. */
 const TYPE_LABELS: Record<TargetKind, string> = {
@@ -63,7 +64,7 @@ export function projectsChip(raw: string | null | undefined): ProjectsChip {
 
 /** The chip a link asked for, else All. */
 export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
-  if (RETIRED_CHIPS.includes(raw ?? '')) return 'other'
+  if (RETIRED_CHIPS.includes(raw ?? '')) return 'todo'
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
 }
 
