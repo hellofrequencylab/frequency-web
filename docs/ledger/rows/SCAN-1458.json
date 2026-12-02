@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1458",
+  "title": "Admin console: marketing lives in one place, under People & Messages",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to merge the admin console' answered 'All 14, low risk first'"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy), merge 12: marketing lived in two sections. People & Messages had Marketing (campaigns). Growth, Marketing had Control panel, Automations and Persona nurture as three more links.\n\nFIX. One tab family (SCAN-1446 mechanism). People & Messages shows one Marketing link with four tabs: Campaigns, Control panel, Automations, Nurture. All four pages are titled Marketing and carry the same tab strip. Growth no longer lists the three.\n\nNOT CHANGED. No address, page gate or leaf. The three engine pages stay under /admin/marketing behind the marketing layout gate; Campaigns and Control panel keep their admin floor, so the strip shows a viewer only the tabs they can open. Analytics and Deliverability stay under Growth until the Insights merge.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1458.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
