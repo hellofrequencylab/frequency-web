@@ -146,6 +146,8 @@
 [data-design="frequency"] [data-kit="site"] .pl-job{font-size:14.5px;line-height:1.45;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .pl-price{margin-top:auto;padding-top:10px;min-width:0}
 [data-design="frequency"] [data-kit="site"] .pl-fig{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+/* The step prices follow the page's Monthly / Yearly switch: .pl-fig's own display must not beat the hide rule. */
+[data-design="frequency"] [data-kit="site"] [data-period="month"] .pl-fig[data-period-show="year"],[data-design="frequency"] [data-kit="site"] [data-period="year"] .pl-fig[data-period-show="month"]{display:none}
 [data-design="frequency"] [data-kit="site"] .pl-fig strong{font:600 clamp(28px,2.8vw,40px)/1 var(--fq-font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .pl-fig small,[data-design="frequency"] [data-kit="site"] .pl-fig em{font:400 italic 16px/1.2 var(--fq-font-serif);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .pl-detail{margin-top:22px;scroll-margin-top:calc(var(--fq-site-nav-h,64px) + 16px)}
