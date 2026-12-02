@@ -4,6 +4,11 @@ import { SiteChrome } from './site-chrome'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { readSiteStyle, siteDials, siteLookOverrides, siteRootDials } from '@/lib/theme/site-style'
 import { themeEditor } from '@/lib/themes/editor-dials'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 // NEW WORLD ON SCHEMA 2 (LIVE-2175): New World, the theme every Space starts in, shows Type voice, Motion and Images and four Looks,
 // and its site root carries data-type, data-motion and data-image with its dial sheet laid after the skin, all fenced to the theme.

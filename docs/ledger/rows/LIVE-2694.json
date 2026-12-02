@@ -4,15 +4,16 @@
   "lane": "live",
   "priority": "P3",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/sites/site-chrome.tsx",
     "ref": "LIVE-1862 measurement 2026-12-02 (thread 'Serve theme CSS as a static file'); coordinator asked for the preview route then the de-duplication"
   },
-  "detail": "MEASURED 2026-12-02 (LIVE-1862) on aidentyack.com: the theme skin (186 KB raw) ships twice per page, once in the <style> tag and once as a text chunk in the RSC flight payload, because a server component renders it. The second copy costs about 29 KB gzip per page (about 150 ms on a slow phone before the page can respond); first paint does not change.\n\nPLAN. Render the skin from a client component that reads the CSS only during server rendering (a package import condition gives the browser bundle a stub), and in the browser reuses the style text already on the page, so hydration matches. Verify on a preview Site (LIVE-2693): styles intact, browser chunks free of theme CSS, and the flight payload no longer holds the skin. If a browser render finds no style to reuse (a soft navigation to a page with another theme), it must not leave the page unstyled.",
+  "detail": "MEASURED 2026-12-02 (LIVE-1862) on aidentyack.com: the theme skin (186 KB raw) ships twice per page, once in the <style> tag and once as a text chunk in the RSC flight payload, because a server component renders it. The second copy costs about 29 KB gzip per page (about 150 ms on a slow phone before the page can respond); first paint does not change.\n\nPLAN. Render the skin from a client component that reads the CSS only during server rendering (a package import condition gives the browser bundle a stub), and in the browser reuses the style text already on the page, so hydration matches. Verify on a preview Site (LIVE-2693): styles intact, browser chunks free of theme CSS, and the flight payload no longer holds the skin. If a browser render finds no style to reuse (a soft navigation to a page with another theme), it must not leave the page unstyled.\n\nClosed 2026-12-02: components/sites/site-skin-style.tsx writes the skin sheet during server rendering only (import.meta.env.SSR branch) and reuses it in the browser; site-chrome renders it. Verified on a preview Site via /hosted/<host> (LIVE-2693) before merge.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-2694.mjs"
   },
+  "closed": "2026-12-02",
   "wave": "W7"
 }

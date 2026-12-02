@@ -12,6 +12,11 @@ import { config } from '@/lib/page-editor/config'
 import { DESIGNER_CSS } from '@/components/sites/designer-css'
 import { designerSitePages } from '@/lib/sites/designer-home'
 import { designerAccentVars } from '@/lib/theme/designer'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 vi.mock('@/components/sites/site-admin-gate', () => ({
   useSiteAdmin: () => true,

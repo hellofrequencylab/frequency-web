@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SiteChrome } from '@/components/sites/site-chrome'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
 import { MensworkPage } from '@/components/sites/menswork-page'
 import { planMensworkPage, type MwBlock } from '@/lib/sites/menswork-page'
 import type { MwLive } from '@/lib/sites/menswork-data'
@@ -15,6 +17,9 @@ import { NETWORK_CSS } from '@/components/sites/network-css'
 import { readSiteFooter, siteFooterFor } from '@/lib/sites/site-footer'
 import { expandSiteSeries, type SiteEventRow } from '@/lib/sites/site-events'
 import { BRAND, CHAPTERS, LOGO, MERCH, PAGES, SLUG, TAGLINE, TIERS, buildChapterDoc, buildEvents, buildPageDocs, buildPreferences, chapterSlug, ptIso } from '../scripts/seed-the-group.mts'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 // THE GROUP'S SITE, RENDERED OFFLINE. The live site is the seed's page docs drawn by the same chrome and
 // section renderer the Next page uses (components/sites/site-page.tsx) on the Network theme. Next's page
