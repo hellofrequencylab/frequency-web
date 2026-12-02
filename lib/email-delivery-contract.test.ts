@@ -17,6 +17,12 @@ describe('real email boundary with versioned provenance', () => {
     expect(mocks.send.mock.calls[0][0]).not.toHaveProperty('deliveryContext')
     expect(mocks.send.mock.calls[0][0].subject).toBe(payload.subject)
   })
+  it('tells the caller when the dedupe key already queued this email (LIVE-2724)', async () => {
+    mocks.enqueue.mockResolvedValueOnce({ enqueued: false })
+    expect(await enqueueEmail(payload, { dedupeKey: 'today_digest:p1:2026-12-02' })).toEqual({ enqueued: false })
+    mocks.enqueue.mockResolvedValueOnce({ enqueued: true })
+    expect(await enqueueEmail(payload, { dedupeKey: 'today_digest:p1:2026-12-03' })).toEqual({ enqueued: true })
+  })
   it('refuses a malformed context before queueing or provider invocation', async () => {
     const bad = { ...payload, deliveryContext: { ...context, version: 2 } as unknown as EmailDeliveryContextV1 }
     await expect(enqueueEmail(bad)).rejects.toThrow()
