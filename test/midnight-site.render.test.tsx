@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SiteChrome } from '@/components/sites/site-chrome'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
 import { MensworkPage } from '@/components/sites/menswork-page'
 import { planMensworkPage, type MwBlock } from '@/lib/sites/menswork-page'
 import type { MwLive } from '@/lib/sites/menswork-data'
@@ -12,6 +14,9 @@ import { config } from '@/lib/page-editor/config'
 import { MIDNIGHT_CSS } from '@/components/sites/midnight-css'
 import { midnightSitePages } from '@/lib/sites/midnight-home'
 import { midnightAccentVars } from '@/lib/theme/midnight'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 vi.mock('@/components/sites/site-admin-gate', () => ({
   useSiteAdmin: () => true,

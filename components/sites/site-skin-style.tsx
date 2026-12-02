@@ -12,14 +12,18 @@ import type { SiteSkinName } from './site-skin-css'
 // already wrote (same text, so hydration matches). If there is none to reuse (a soft navigation to a page
 // wearing another theme), the page reloads so the server writes it rather than showing an unstyled page.
 
+const RELOADED = 'fq-site-skin-reload'
+
 type Look = Pick<Partial<SiteLook>, 'corners' | 'spacing' | 'header'>
 
 export function skinKey(theme: SiteSkinName | undefined, look: Look): string {
   return [theme ?? 'house', look.corners ? 'c' : '', look.spacing ? 's' : '', look.header ? 'h' : ''].join(':')
 }
 
-// The SSR branch is the only reference to the sheets, so the browser bundle never holds them.
-let serverSheet: ((theme: SiteSkinName | undefined, look: Look) => string) | null = import.meta.env.SSR
+// The SSR branch is the only reference to the sheets, so the browser bundle never holds them. Vitest runs this
+// file as plain ESM, where that require cannot load TypeScript: there the sheet starts empty and a test that
+// reads the CSS hands it in with setServerSheetForTests.
+let serverSheet: ((theme: SiteSkinName | undefined, look: Look) => string) | null = import.meta.env.SSR && !process.env.VITEST
   ? (theme, look) => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports -- kept out of the browser bundle by the SSR branch
       const { siteSkinCss } = require('./site-skin-css') as typeof import('./site-skin-css')
@@ -27,7 +31,7 @@ let serverSheet: ((theme: SiteSkinName | undefined, look: Look) => string) | nul
     }
   : null
 
-/** Tests only: vitest runs this file as plain ESM, where the bundler's require does not exist. */
+/** Tests only (see serverSheet). */
 export function setServerSheetForTests(sheet: typeof serverSheet): void {
   serverSheet = sheet
 }
@@ -45,7 +49,15 @@ export function SiteSkinStyle({ theme, corners, spacing, header }: { theme?: Sit
   const key = skinKey(theme, look)
   const css = serverSheet?.(theme, look) ?? pageCss(key)
   useEffect(() => {
-    if (css === null) window.location.reload()
-  }, [css])
+    // Once per tab, so a sheet that never arrives can never loop the page.
+    if (css !== null) return
+    try {
+      if (sessionStorage.getItem(RELOADED) === key) return
+      sessionStorage.setItem(RELOADED, key)
+    } catch {
+      return
+    }
+    window.location.reload()
+  }, [css, key])
   return <style data-site-skin={key} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: css ?? '' }} />
 }

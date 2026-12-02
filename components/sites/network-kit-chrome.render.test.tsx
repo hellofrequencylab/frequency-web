@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SiteChrome } from './site-chrome'
 import { NETWORK_KIT_CSS } from './network-kit-css'
+import { siteSkinCss } from '@/components/sites/site-skin-css'
+import { setServerSheetForTests } from '@/components/sites/site-skin-style'
+
+// SiteSkinStyle's skin sheet comes from a bundler-only require; vitest hands it in (LIVE-2694).
+setServerSheetForTests(siteSkinCss)
 
 const base = { themeFonts: false, brandName: 'Harbor Network', homeHref: '/', links: [{ href: '/a', label: 'Meetups' }], cta: null, skin: { theme: 'network-kit' as const, season: 'fall' as const, scheme: 'ocean' as const } }
 
