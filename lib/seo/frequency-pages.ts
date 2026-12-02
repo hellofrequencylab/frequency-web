@@ -166,7 +166,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Build your website and Spotlight while you watch. Name it, say what you offer, add a few photos. Free, and a private draft until you activate it.',
     shareTitle: 'Launch your business on Frequency',
     headline: 'Your whole business, live in 12 minutes.',
-    lede: 'You have a practice, a studio, a gathering or a group, and the tools are scattered. Build one home for all of it: your website, Spotlight, bookings and people.',
+    lede: 'For coaches, healers, studios and hosts in North County. Bookings in one app, payments in another, people in a group text? Build one home for all of it.',
     crumbs: [
       { name: 'For Spaces', path: '/spaces' },
       { name: 'Launch Your Business', path: '/launch-your-business' },
