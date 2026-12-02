@@ -13,6 +13,8 @@ import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SequencesPanel } from '@/components/spaces/automation/sequences-panel'
 import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
+import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
 // safe to mount anywhere. It returns null when the viewer may not manage this Space (the page still 404s
@@ -107,6 +109,27 @@ export async function AutomationBody({ slug }: { slug: string }) {
             readOnly={staffViewing}
           />
         </section>
+
+        {/* ENROLL FROM DEALS (LIVE-2937): Frequency's own founder outreach. Lead-stage Deals go into a
+            personal sequence only after a person reads each line and first email here. Nothing sends
+            from this section; the personal drip runner sends on its schedule. */}
+        {space.slug === CREATOR_CALL_SPACE_SLUG && (
+          <section>
+            <SectionHeader title="Enroll from Deals" />
+            <p className="mb-3 text-body-sm text-muted">
+              Start a personal sequence for leads on your pipeline. Read each person&apos;s line and first
+              email, fix anything that is not true, and enroll only the ones you approve.
+            </p>
+            <DealEnrollQueue
+              spaceId={space.id}
+              slug={space.slug}
+              sequences={sequences
+                .filter((s) => s.mode === 'personal')
+                .map((s) => ({ id: s.id, name: s.name, enabled: s.enabled }))}
+              readOnly={staffViewing}
+            />
+          </section>
+        )}
       </div>
     </>
   )

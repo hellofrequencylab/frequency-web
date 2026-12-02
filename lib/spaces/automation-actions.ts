@@ -21,7 +21,11 @@ import {
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
   deleteSpaceSequence as deleteSpaceSequenceImpl,
   startSequenceForAudience as startSequenceForAudienceImpl,
+  dealEnrollQueue as dealEnrollQueueImpl,
+  enrollDealsInSequence as enrollDealsInSequenceImpl,
+  dealLineWithVera as dealLineWithVeraImpl,
 } from '@/lib/spaces/automation'
+import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { type ActionResult } from '@/lib/action-result'
 
 // The automation surface lives at /spaces/<slug>/settings/automation. Revalidate it so the rule +
@@ -175,4 +179,32 @@ export async function startSequenceForAudience(
   const res = await startSequenceForAudienceImpl(spaceId, sequenceId)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
+}
+
+// ── Enroll from Deals (LIVE-2937) ───────────────────────────────────────────────────────────────
+
+/** The founder outreach review queue for a sequence. Reads only. Gated like Start (see the implementation). */
+export async function loadDealEnrollQueue(
+  spaceId: string,
+  sequenceId: string,
+  source: string | null,
+): Promise<ActionResult<DealQueue>> {
+  return dealEnrollQueueImpl(spaceId, sequenceId, source)
+}
+
+/** Enroll the approved Deals into a personal sequence. Nothing sends here. Gated like Start. */
+export async function enrollDealsInSequence(
+  spaceId: string,
+  slug: string,
+  sequenceId: string,
+  approvals: DealEnrollApproval[],
+): Promise<ActionResult<{ enrolled: number; leftOut: number }>> {
+  const res = await enrollDealsInSequenceImpl(spaceId, sequenceId, approvals)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Vera's one line for a Deal, for the person to edit. Gated like Start. */
+export async function writeDealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
+  return dealLineWithVeraImpl(spaceId, dealId)
 }
