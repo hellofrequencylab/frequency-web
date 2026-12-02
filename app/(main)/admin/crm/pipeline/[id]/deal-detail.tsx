@@ -15,9 +15,10 @@ import { Select } from '@/components/ui/select'
 import { StatusChip, Banner, type StatusTone } from '@/components/admin/status'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { ClientPlanCard, type ClientPlanActions } from '@/components/crm/client-plan-panel'
-import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch } from '../../actions'
+import { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch, markCreatorCall } from '../../actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { formatMoney, type CrmStage, type CrmDeal, type CrmActivity } from '@/lib/crm/pipeline-core'
+import { isCallBookedStage } from '@/lib/crm/creator-deal-core'
 import type { TimelineEntry } from '@/lib/crm/timeline'
 import { PIPELINE_LANES, laneMeta, type PipelineLane } from '@/lib/crm/stage-templates'
 import { getInitials, relativeTime } from '@/lib/utils'
@@ -51,9 +52,11 @@ export type DealActions = {
   deleteActivity: (activityId: string, dealId: string) => Promise<ActionResult>
   /** Vera's draft of the next touch (SCAN-1391). The Console only. */
   draftNextTouch?: (dealId: string) => Promise<ActionResult<{ draft: string }>>
+  /** Held or No-show on a booked creator call (LIVE-2692). The Console only. */
+  markCreatorCall?: (dealId: string, outcome: 'held' | 'no_show') => Promise<ActionResult>
 }
 
-const CONSOLE_DEAL_ACTIONS: DealActions = { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch }
+const CONSOLE_DEAL_ACTIONS: DealActions = { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch, markCreatorCall }
 
 export function DealDetail({
   deal,
@@ -124,6 +127,8 @@ export function DealDetail({
 
   const wonStage = stages.find((s) => s.kind === 'won')
   const lostStage = stages.find((s) => s.kind === 'lost')
+  // A booked creator call asks one question once it is over: did it happen? (LIVE-2692)
+  const callBooked = isCallBookedStage(stages.find((s) => s.id === deal.stage_id)?.name)
 
   function run(fn: () => Promise<ActionResult | void>, after?: () => void) {
     setError(null)
@@ -187,6 +192,16 @@ export function DealDetail({
                 ))}
               </Select>
             </div>
+            {callBooked && actions.markCreatorCall && (
+              <>
+                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'held'))} variant="successOutline" size="sm">
+                  Call held
+                </Button>
+                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'no_show'))} variant="secondary" size="sm">
+                  No-show
+                </Button>
+              </>
+            )}
             {wonStage && deal.stage_id !== wonStage.id && (
               <Button
                 type="button"

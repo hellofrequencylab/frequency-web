@@ -1,3 +1,5 @@
+import { HOME_TZ } from '@/lib/time/home-zone'
+
 // CREATOR DEALS, THE PURE HALF (LIVE-2690, deals flow plan 2026-12-01).
 //
 // A creator deal on Frequency's own pipeline has one goal: a booked 15-minute call. Its stages are
@@ -60,4 +62,29 @@ export function reachOutTodoTitle(name: string | null, email: string, eventTitle
 /** Due one hour after the claim: the team email asks for a touch "within the hour". */
 export function reachOutDueAt(now: Date): string {
   return new Date(now.getTime() + 60 * 60 * 1000).toISOString()
+}
+
+/** The call's outcome, pressed on the deal page (LIVE-2692). */
+export type CreatorCallOutcome = 'held' | 'no_show'
+
+/** The one to-do each outcome leaves. Held: send the offer today. No-show: rebook tomorrow morning. */
+export function outcomeTodoTitle(outcome: CreatorCallOutcome, name: string): string {
+  const who = name.trim() || 'them'
+  return (outcome === 'held' ? `Send ${who} the Founding Year link` : `Rebook ${who}`).slice(0, 200)
+}
+
+/** 9 AM Pacific on the day after `now`, as an ISO instant. Pacific is the launch market (DB time is
+ *  UTC); the offset is read for that day, so it holds across daylight saving. */
+export function nextMorningPacific(now: Date): string {
+  const zone = HOME_TZ
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  const [y, m, d] = ymd.split('-').map(Number)
+  const guess = new Date(Date.UTC(y, m - 1, d + 1, 17, 0, 0))
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: '2-digit', hour12: false }).format(guess)) % 24
+  return new Date(guess.getTime() + (9 - hour) * 60 * 60 * 1000).toISOString()
+}
+
+/** True for the stage a booked creator call sits in (Call booked, or its old name). */
+export function isCallBookedStage(name: string | null | undefined): boolean {
+  return (CREATOR_STAGES.booked.names as readonly string[]).includes((name ?? '').trim().toLowerCase())
 }
