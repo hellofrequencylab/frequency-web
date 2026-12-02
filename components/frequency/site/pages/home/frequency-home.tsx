@@ -292,7 +292,7 @@ export async function FrequencyHome() {
               01 · <Sided p="Find" e="Be found" />
             </span>
             <h2 className="h-l">
-              <Sided p="See what’s on near you." e="Post once. Get found." />
+              <Sided p="See what’s happening near you." e="Post once. Get found." />
             </h2>
             <p className="body-l p-only">One calendar for your town. Pick something you like and a time you’re free.</p>
             <p className="body-l e-only">
