@@ -199,14 +199,14 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             return (
               <span key={key}>
                 {i > 0 && ' · '}
-                <Link href={href} className="text-link">
+                <Link href={href} className="font-semibold text-primary-strong underline">
                   {label}
                 </Link>
               </span>
             )
           })}
           {' · '}
-          <Link href="/pricing#addons" className="text-link">
+          <Link href="/pricing#addons" className="font-semibold text-primary-strong underline">
             See every add-on
           </Link>
         </p>
