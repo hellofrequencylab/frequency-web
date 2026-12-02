@@ -141,10 +141,10 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/email-marketing',
     title: 'Email Marketing: write your first email in 4 minutes',
     description:
-      'Write your first email on Frequency in about 4 minutes. It waits as a draft with your list until you press Send. Free Spaces send 2 emails a month.',
+      'Write your first email on Frequency in about 4 minutes. It waits as a draft with your list until you press Send, so people who came once hear from you again.',
     shareTitle: 'Email your people with Frequency',
     headline: 'Your first email, written in 4 minutes.',
-    lede: 'Write it here and it waits as a draft with your list. Nothing sends until you press Send. Free Spaces get 2 emails a month.',
+    lede: 'Came to one class, then went quiet? For teachers and hosts in North County: write your people a note. It waits as a draft until you press Send.',
     crumbs: [{ name: 'Email Marketing', path: '/email-marketing' }],
   },
   createSpace: {
