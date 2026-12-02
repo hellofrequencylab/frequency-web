@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2953",
+  "title": "Show one price per ladder step when /pricing is on Monthly",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/site-pages-b.css",
+    "ref": "Live check of /pricing after LIVE-2950, 2026-12-02"
+  },
+  "detail": "Seen live on frequencylocal.com/pricing 2026-12-02 after LIVE-2950 landed: with the switch on Monthly, every ladder step showed both prices (\"$49 /mo $441 /yr\"). The step figure's own `.pl-fig{display:flex}` sits after the generic `[data-period-show=\"year\"]{display:none}` with the same weight, so it won. FIX: the ladder gets its own period hide rule, as the cards have for .pm-price. Yearly was already right (its hide rule is heavier).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2953-ladder-period-switch.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
