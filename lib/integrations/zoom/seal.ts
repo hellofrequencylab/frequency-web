@@ -9,7 +9,7 @@ import { calendarSealKey } from '@/lib/calendar-sync/seal'
 //
 // PURE except for reading the key from env at call time, so the round trip is unit-tested.
 
-export interface ZoomSealBinding {
+interface ZoomSealBinding {
   profileId: string
   connectionId: string
 }

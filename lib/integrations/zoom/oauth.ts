@@ -18,7 +18,7 @@ export interface ZoomTokens {
 }
 
 /** A token answer: tokens, a refusal (the grant is dead, connect again), or a passing failure. */
-export type ZoomTokenOutcome = { kind: 'ok'; tokens: ZoomTokens } | { kind: 'refused' } | { kind: 'retry' }
+type ZoomTokenOutcome = { kind: 'ok'; tokens: ZoomTokens } | { kind: 'refused' } | { kind: 'retry' }
 
 const AUTHORIZE_URL = 'https://zoom.us/oauth/authorize'
 const TOKEN_URL = 'https://zoom.us/oauth/token'
@@ -34,7 +34,7 @@ export function zoomReady(): boolean {
   return !!zoomClient() && zoomSealReady()
 }
 
-export function zoomRedirectUri(): string {
+function zoomRedirectUri(): string {
   return `${appOrigin()}/api/integrations/zoom/callback`
 }
 

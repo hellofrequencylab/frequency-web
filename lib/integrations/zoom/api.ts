@@ -5,9 +5,9 @@
 const API = 'https://api.zoom.us/v2'
 
 /** 'auth' means the token was refused (connect again); 'gone' means the meeting no longer exists. */
-export type ZoomCallError = 'auth' | 'gone' | 'failed'
+type ZoomCallError = 'auth' | 'gone' | 'failed'
 
-export interface ZoomMeeting {
+interface ZoomMeeting {
   id: string
   joinUrl: string
 }

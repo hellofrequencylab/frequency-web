@@ -13,7 +13,7 @@ import { refreshZoomTokens, type ZoomTokens } from './oauth'
 
 export type ZoomConnectionState = 'pending' | 'connected' | 'broken'
 
-export interface ZoomConnectionView {
+interface ZoomConnectionView {
   state: ZoomConnectionState
   email: string | null
   lastError: string | null
