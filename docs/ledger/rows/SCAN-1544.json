@@ -1,0 +1,18 @@
+{
+  "id": "SCAN-1544",
+  "title": "The Nocturne theme page's live preview frame still lets keyboard focus wander into the sample site",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/frequency/site/pages/themes/frequency-midnight.tsx",
+    "ref": "SCAN-1032 full-app visual audit 2026-12-02 (project thread Audit every page for visual issues), local render of main at 390/1280/1440/1920/2000"
+  },
+  "detail": "FOUND 2026-12-02 (SCAN-1032 visual audit). /themes/nocturne shows the accent preview as an iframe of /themes/nocturne/demo with tabIndex={-1} (frequency-midnight.tsx, the \"Sample site in your accent\" frame). tabindex on the frame does not stop focus reaching the links inside the sample page, so axe reports frame-focusable-content (serious) at 390 and 1440, and a keyboard user can tab into an invisible, scaled-down site. The frame is a picture of a theme, not something to use: mark it `inert` (and aria-hidden if a static caption describes it), or give the demo page a ?preview mode that renders no focusable elements.\n\nPROBE. Passes when that preview iframe carries inert.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1544-nocturne-preview-inert.mjs"
+  },
+  "wave": "W7"
+}
