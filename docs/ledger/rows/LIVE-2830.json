@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2830",
+  "title": "A Space owned by a member who pays for Crew gets the management tools, behind CREW_SPACE_TOOLS",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/crew-space-sync.ts",
+    "ref": "Owner rulings 2026-12-02 (three-tier pricing, R8): Crew carries every leadership and management tool on the owner's own Space at today's free Space meter sizes, donations and tips only, never selling, behind an envFlag rollout switch"
+  },
+  "detail": "BEFORE. The management depth (CRM, playbooks, email, reporting, the multi-page website, automations, multiple pipelines, team roles, Programs) lived only in the Business depth, so a Crew member's free Space had none of it. 'Pays for Crew' for tips and donations read the billed column alone, so a Crew written into it by a comp counted as paying once the beta exception ends.\n\nFIX. One shared predicate, isBilledCrew (lib/pricing/billed-crew.ts): membership_tier crew AND (membership_payment_status active or past_due, OR an unwritten status after an applied Stripe member event (last_stripe_event_at), OR the profile owns a live Household / Circle bundle; a bundle seat does not count). profilePaysForCrew (lib/pricing/paying-accounts.ts) uses it, keeping the beta exception through BETA_CREW_PAYS_UNTIL. CREW_SPACE_ENTITLEMENT_KEYS (lib/pricing/plans.ts) is the Business depth minus the sending identity and custom domain keys; Crew is not a Space plan, so the Space keeps plan free, its meters stay at the free size and the payments gate keeps selling off. The keys live in a reserved entitlements.crew namespace (lib/spaces/entitlements.ts CREW_NAMESPACE) beside billing, which setSpacePlan replaces wholesale; spaceEntitlements unions it only while the CREW_SPACE_TOOLS switch (envFlag, .env.example blank, gate in docs/RUNBOOKS.md 'Crew Space tools') is on, under the explicit-false revoke, and the function-toggle guard refuses the crew key. syncCrewSpaceEntitlements (lib/pricing/crew-space-sync.ts) sets the namespace to target on every Space the person owns: idempotent, compare-and-swap on the entitlements read (one re-read and retry), never throws, a no-op with the switch off. It runs after the Stripe webhook's setTier and both bundle branches, confirmCheckout (which writes membership_payment_status active only when the subscription is live, and writes nothing for an ended one, so an old return link cannot revive it), the beta toggle, createSpace, claimSpace and transferSpaceOwnership. scripts/maintenance/crew-space-backfill.mts (dry run by default) is the one pass for members who paid before the switch, linked from the runbook. With the switch on, targetForEntitlementKey names Crew as the lowest door for a Crew tool; the CRM and Program teases read their label AND link from one answer (lib/spaces/tool-wall.ts): the owner sees Crew linked to /upgrade, a co-admin keeps the Space plan linked to Space billing. The LIVE-2424 probe now reads the shared predicate.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2830-crew-space-tools.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

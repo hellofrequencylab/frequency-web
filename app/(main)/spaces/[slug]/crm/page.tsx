@@ -15,6 +15,7 @@ import { SpaceContactDetail, SpaceStageList, CrmViewTabs, crmConversationsHref, 
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
 import { UpsellTease } from '@/components/upsell/upsell-tease'
 import { resolveSpaceTeaseGate } from '@/lib/pricing/tease-gate'
+import { crmTeaseCopy, spaceToolWall } from '@/lib/spaces/tool-wall'
 import { CrmBody, ListSkeleton } from './crm-body'
 import { consoleBack } from '@/lib/spaces/console-back'
 
@@ -184,6 +185,10 @@ export default async function SpaceCrmBoardPage({
   // Only for someone who can act on the plan; a Space that already pays, by Stripe or by cash, and a
   // Founding Business are all resolved out inside the resolver.
   const crmTease = caps.canManageMembers ? await resolveSpaceTeaseGate(space, 'crm') : null
+  // The door, label and link from one answer (LIVE-2830): the owner's own Crew when the Crew Space tools
+  // switch is on and the viewer owns the Space, else the Space plan that grants the CRM.
+  const crmWall = spaceToolWall('crm', space.slug, !!space.ownerProfileId && space.ownerProfileId === viewerProfileId)
+  const crmCopy = crmTeaseCopy(crmWall)
 
   return (
     <ConsoleDashboardTemplate
@@ -204,10 +209,10 @@ export default async function SpaceCrmBoardPage({
           live={crmTease.live}
           locked={crmTease.locked}
           notice={crmTease.notice}
-          href={`/spaces/${space.slug}/settings/billing`}
+          href={crmWall.href}
           title="Keep your Space CRM as you grow"
-          body="Business keeps the pipeline, the stages, and every contact your Space works, with the allowance to match."
-          cta="See what Business adds"
+          body={crmCopy.body}
+          cta={crmCopy.cta}
         />
       )}
       {/* Phase 4 (docs/VALUE-LADDER.md): the space_crm meter had a surface only on the LOCKED state, so

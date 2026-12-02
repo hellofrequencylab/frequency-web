@@ -18,7 +18,11 @@ function load(file, dependencies = {}) {
 export function verifySpaceEmailIdentityPolicy() {
   const plans = load('lib/pricing/plans.ts')
   // Membership/role IO is deliberately unavailable; the real pure entitlement reader runs.
-  const entitlements = load('lib/spaces/entitlements.ts', { './membership': {}, '@/lib/core/roles': {} })
+  const entitlements = load('lib/spaces/entitlements.ts', {
+    './membership': {}, '@/lib/core/roles': {},
+    // LIVE-2830: the Crew Space tools namespace, with its rollout switch off (today's Space).
+    '@/lib/pricing/billed-crew': { CREW_SPACE_NAMESPACE: 'crew', crewSpaceToolsOn: () => false },
+  })
   const { spaceEmailIdentityPolicy: policy } = load('lib/spaces/email-identity-policy.ts', {
     '@/lib/pricing/plans': plans, './entitlements': entitlements,
   })

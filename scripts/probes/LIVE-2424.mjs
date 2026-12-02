@@ -6,7 +6,10 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 const rule = read('lib/pricing/paying-accounts.ts')
-assert.ok(/export async function profilePaysForCrew[\s\S]*?select\('membership_tier'\)[\s\S]*?isPaid\(billedTier\(/.test(rule), 'paying for Crew is not read from the billed column')
+// LIVE-2830 moved the billed-column test into the shared predicate (lib/pricing/billed-crew.ts), which
+// also asks for a paying Stripe status so a comp written into the column does not count.
+const billed = read('lib/pricing/billed-crew.ts')
+assert.ok(/export async function profilePaysForCrew[\s\S]*?select\(BILLED_CREW_COLUMNS\)[\s\S]*?isBilledCrew\(/.test(rule) && /isPaid\(billedTier\(row\.membership_tier\)\)/.test(billed), 'paying for Crew is not read from the billed column')
 assert.ok(!/resolveCaller|resolveEffectiveTier|featureGatesLive/.test(rule.replace(/^\s*\/\/.*$/gm, '')), 'the rule reads the caller grant, a granted Crew or the grace window')
 assert.ok(/BETA_OPEN_ACCESS && now\.getTime\(\) <= BETA_CREW_PAYS_UNTIL\.getTime\(\)/.test(rule) && rule.includes('`${BETA_ENDS_ON}T23:59:59-08:00`'), 'the beta exception has no end date of its own')
 assert.ok(/export async function profileCanTakeTips[\s\S]*?profilePaysForCrew\([\s\S]*?spacePaymentsVerdict\(/.test(rule), 'tips are not held to a paying Crew member or the owner of a paying Space')

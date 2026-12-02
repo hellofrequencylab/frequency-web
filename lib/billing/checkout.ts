@@ -184,6 +184,9 @@ export async function recordCrewCheckoutFromSessionId(sessionId: string): Promis
   return tier === 'crew'
 }
 
+/** Subscription states a stale return link must never turn back into Crew. */
+const ENDED_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set(['canceled', 'incomplete_expired', 'unpaid'])
+
 /**
  * Confirm a completed checkout on the success redirect and flip the member's tier
  * (a webhook-independent fallback). Verifies the session is paid AND belongs to this
@@ -227,17 +230,39 @@ export async function confirmCheckout(sessionId: string, profileId: string): Pro
       isSupporter = false
     }
   }
+  // A checkout session stays `paid` forever, so an old return link must not revive a subscription that
+  // has since ended (LIVE-2830). Read the subscription itself: an ended one writes nothing, and only a
+  // live one (active / trialing) writes the paying status the billed-Crew read relies on. A read that
+  // fails leaves the status to the webhook, as before.
+  let subscriptionLive = false
+  const subscriptionId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+  if (subscriptionId) {
+    try {
+      const sub = await stripe.subscriptions.retrieve(subscriptionId)
+      if (ENDED_SUBSCRIPTION_STATUSES.has(sub.status)) return null
+      subscriptionLive = sub.status === 'active' || sub.status === 'trialing'
+    } catch {
+      subscriptionLive = false
+    }
+  }
   const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id
   const { error } = await createAdminClient()
     .from('profiles')
     .update({
       membership_tier: 'crew',
+      // A live Crew subscription is paying (LIVE-2830): the same status the webhook writes moments
+      // later, so the billed-Crew read (lib/pricing/billed-crew.ts) agrees on the return page.
+      ...(subscriptionLive ? { membership_payment_status: 'active' } : {}),
       ...(isSupporter ? { is_supporter: true } : {}),
       ...(customerId ? { stripe_customer_id: customerId } : {}),
     })
     .eq('id', profileId)
   // Surface a failed entitlement write instead of returning a false "upgraded" banner.
   if (error) throw new Error(`confirmCheckout(${profileId}) failed: ${error.message}`)
+  // The owner's Spaces pick up the Crew Space tools now, not when the webhook lands (LIVE-2830).
+  // A no-op while CREW_SPACE_TOOLS is off; never throws.
+  const { syncCrewSpaceEntitlements } = await import('@/lib/pricing/crew-space-sync')
+  await syncCrewSpaceEntitlements(profileId)
   return 'crew'
 }
 

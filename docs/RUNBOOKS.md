@@ -1149,6 +1149,23 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 **Off:** set `PARTNER_SPLIT_PAUSED=1` and redeploy. Nothing is tagged or moved until it is blank again. A payment that came in while paused is not tagged; to include it, add metadata `partner_split=1` to its PaymentIntent in Stripe and the next cron pass splits it.
 
+## Crew Space tools
+
+`CREW_SPACE_TOOLS` (LIVE-2830, owner ruling 2026-12-02, `lib/pricing/billed-crew.ts`, `lib/pricing/crew-space-sync.ts`). Blank: nothing changes. On (`1` / `true` / `on`): every Space owned by a member who pays for Crew carries the management tools (the keys in `CREW_SPACE_ENTITLEMENT_KEYS`, `lib/pricing/plans.ts`) in its reserved `entitlements.crew` namespace, and `spaceEntitlements` unions them. The Space keeps `plan = 'free'`, so every meter stays at the free Space size and the payments gate keeps selling off. Sending identity and custom domain are never in the set.
+
+"Pays for Crew" is `isBilledCrew`: `membership_tier = 'crew'` and either `membership_payment_status` is `active` or `past_due`, or the status is unwritten but a Stripe member event was applied (`last_stripe_event_at`), or the profile owns a live Household / Circle bundle. A comp written into the column (no status, no Stripe event), a bundle seat, the beta grant and a community-membership grant never count. The sync runs after the Stripe webhook's tier and bundle writes, the Crew checkout return page, the beta toggle, Space create, Space claim and an owner transfer. It is idempotent, compare-and-swap on each Space, and never throws; while the switch is off it reads and writes nothing.
+
+**Gate before turning it on:**
+1. The owner has said yes to Crew Space tools going live (the three-tier pricing change, R8).
+2. The Crew copy on /pricing and /upgrade names these tools for Crew (the R10 copy row is done), so nobody is offered a tool the page still sells as Business.
+3. On a preview deployment with the switch on, a test member with a billed Crew subscription (Stripe test key) owns a free Space whose CRM, Programs and Pages open, while its payments settings still say selling starts on Business. Cancel the test subscription: after the `customer.subscription.deleted` webhook the same Space reads locked again.
+
+**After turning it on:** a billed Crew owner's existing Spaces pick up the tools on their next billing event, Space create, claim or transfer. Members already on Crew before the switch need one pass before announcing it: run the backfill, [`scripts/maintenance/crew-space-backfill.mts`](../scripts/maintenance/crew-space-backfill.mts). It visits every `crew` profile and every owner of a Space that still holds `entitlements.crew`, and calls `syncCrewSpaceEntitlements` on each. Dry run by default (prints who would be granted or cleared); `--apply` writes and refuses unless the switch is on. Run it with the service-role env from the repo root: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./scripts/probe-ts.mjs scripts/maintenance/crew-space-backfill.mts`, read the dry run, then add `--apply`.
+
+**Watch:** `[crew-space-sync]` errors in the function logs (a profile or Space read failed, a write failed, or an owner has more Spaces than one pass reaches).
+
+**Off:** blank the variable and redeploy. The reader ignores `entitlements.crew` at once; the stored keys stay and do nothing while it is off. The sync writes nothing while off either, so an owner who stops paying in that time keeps stale keys: before turning it on again, run the same backfill (`--apply` once the switch is back on), which clears them.
+
 ## Card fee pass-through
 
 `CARD_FEE_PASS_THROUGH_FROM` (LIVE-2420, owner ruling 2026-11-18, [ADR-1978](DECISIONS.md)). Every seller checkout is a Stripe destination charge, so Stripe takes its card fee from Frequency's balance, not the seller's. Blank: the application fee is Frequency's fee alone, as before, and Frequency pays the card fee on every sale. Set to a full ISO timestamp with a zone (`2027-02-01T08:00:00Z`): from that instant tickets, shop orders, memberships, donations and tips add the standard card rate (2.9% + 30c, `lib/billing/processing-fee.ts`) to the application fee, and the sale and tip emails state the card fee and what reaches the seller. `platform_fee_cents` stays Frequency's fee only. Anything that is not a full timestamp with a zone (`1`, `true`, a bare date) reads as off.

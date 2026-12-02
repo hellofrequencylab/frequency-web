@@ -10,8 +10,10 @@
 //     free Space whose OWNER pays for Crew. A free Space owned by a free member takes none, and a
 //     Crew owner's free Space still sells nothing else.
 //
-// 🔴 "PAYS FOR CREW" IS THE BILLED RUNG, read straight off `profiles.membership_tier` through
-// `billedTier`. Never resolveCaller and never the
+// 🔴 "PAYS FOR CREW" IS THE BILLED RUNG WITH A PAYING STATUS, read through isBilledCrew
+// (./billed-crew.ts, LIVE-2830): `profiles.membership_tier` narrowed through `billedTier` AND a
+// `membership_payment_status` of active or past_due. A comp written straight into the column carries
+// no paying status and does not count. Never resolveCaller and never the
 // effective tier (a Crew granted by a paid community membership is access, not a subscription the
 // person pays Frequency for). Reading either would hand money features to an account that pays
 // nothing, which is the ruling reversed.
@@ -25,7 +27,7 @@
 // FAIL-CLOSED on every read: "we could not tell" never opens a money path.
 
 import { BETA_OPEN_ACCESS } from '@/lib/core/beta'
-import { billedTier, isPaid } from '@/lib/core/entitlement'
+import { BILLED_CREW_COLUMNS, isBilledCrew, type BilledCrewRow } from './billed-crew'
 import { BETA_ENDS_ON } from '@/lib/core/launch-dates'
 import { spacePaymentsVerdict } from './payments-gate'
 
@@ -37,8 +39,8 @@ export function betaCrewCountsAsPaying(now: Date = new Date()): boolean {
   return BETA_OPEN_ACCESS && now.getTime() <= BETA_CREW_PAYS_UNTIL.getTime()
 }
 
-/** Does this profile pay Frequency for Crew? The billed rung, or any member while the beta exception
- *  holds. FAIL-CLOSED. */
+/** Does this profile pay Frequency for Crew? The billed rung with a paying status (isBilledCrew), or any
+ *  member while the beta exception holds. FAIL-CLOSED. */
 export async function profilePaysForCrew(profileId: string | null | undefined): Promise<boolean> {
   if (!profileId) return false
   if (betaCrewCountsAsPaying()) return true
@@ -46,11 +48,11 @@ export async function profilePaysForCrew(profileId: string | null | undefined): 
     const { createAdminClient } = await import('@/lib/supabase/admin')
     const { data, error } = await createAdminClient()
       .from('profiles')
-      .select('membership_tier')
+      .select(BILLED_CREW_COLUMNS)
       .eq('id', profileId)
       .maybeSingle()
     if (error || !data) return false
-    return isPaid(billedTier((data as { membership_tier: string | null }).membership_tier))
+    return isBilledCrew(data as BilledCrewRow)
   } catch {
     return false
   }
