@@ -50,17 +50,17 @@ function CalendarHero({ p, metadata, now, pad, vis }: Common) {
   const to = hrefOf(str(p.primaryHref) || '#month-by-month', metadata)
   return (
     <Ground p={p} name="cal-hero" pad={pad} vis={vis}>
-      <div className="fh-row">
-        <div className="fhc-hero-copy">
-          {str(p.eyebrow) && <div className="fhc-live"><span className="fhc-pulse" aria-hidden="true"><i /><i /></span>{str(p.eyebrow)}</div>}
-          <h1 className="fh-hero-title"><InlineText text={str(p.title)} /></h1>
-          {str(p.lead) && <p className="fh-hero-lead">{str(p.lead)}</p>}
-          <div className="fh-actions">
-            {to && str(p.primaryLabel) && <a className="hs-btn hs-btn-primary" href={to} {...rel(to)}><span>{str(p.primaryLabel)}</span><ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></a>}
-            {feed && str(p.feedLabel) && <a className="hs-btn hs-btn-ghost" href={feed}><CalendarIcon size={16} strokeWidth={1.5} aria-hidden="true" /><span>{str(p.feedLabel)}</span></a>}
+      <div className="fh-row" data-el-root>
+        <div className="fhc-hero-copy" data-el-group>
+          {str(p.eyebrow) && <div className="fhc-live" data-el="eyebrow"><span className="fhc-pulse" aria-hidden="true"><i /><i /></span>{str(p.eyebrow)}</div>}
+          <h1 className="fh-hero-title" data-el="title"><InlineText text={str(p.title)} /></h1>
+          {str(p.lead) && <p className="fh-hero-lead" data-el="lead">{str(p.lead)}</p>}
+          <div className="fh-actions" data-el-group>
+            {to && str(p.primaryLabel) && <a className="hs-btn hs-btn-primary" data-el="primaryLabel" href={to} {...rel(to)}><span>{str(p.primaryLabel)}</span><ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></a>}
+            {feed && str(p.feedLabel) && <a className="hs-btn hs-btn-ghost" data-el="feedLabel" href={feed}><CalendarIcon size={16} strokeWidth={1.5} aria-hidden="true" /><span>{str(p.feedLabel)}</span></a>}
           </div>
         </div>
-        <div className="fhc-status">
+        <div className="fhc-status" data-el="nextEmpty">
           <div className="fhc-stat">
             <span className="fhc-stat-k">Next</span>
             <span className="fhc-stat-mark"><FreeHumanGlyph name={next ? freeHumanKindMeta(next.kind).glyph : 'gathering'} size={22} /></span>
@@ -99,14 +99,14 @@ function Calendar({ p, metadata, now, pad, vis }: Common) {
   return (
     <>
       <Ground p={p} name="calendar" pad={cls(pad, 'fhc-paper')} vis={vis}>
-        <div className="fh-row" id="month-by-month">
-          <div className="fhc-head">
+        <div className="fh-row" id="month-by-month" data-el-root>
+          <div className="fhc-head" data-el-group>
             <div className="fhc-sun" aria-hidden="true"><div className="fh-rays fh-turn" /><div className="fh-halo fh-breathe" /></div>
-            {str(p.eyebrow) && <span className="fh-eyebrow">{str(p.eyebrow)}</span>}
-            {str(p.title) && <h2 className="fh-sec-title"><InlineText text={str(p.title)} /></h2>}
+            {str(p.eyebrow) && <span className="fh-eyebrow" data-el="eyebrow">{str(p.eyebrow)}</span>}
+            {str(p.title) && <h2 className="fh-sec-title" data-el="title"><InlineText text={str(p.title)} /></h2>}
           </div>
           {featured.length > 0 && (
-            <div className="fhc-featured">
+            <div className="fhc-featured" data-el="featured">
               {featured.map((o) => (
                 <a key={o.id} className="fhc-feat" href={o.href || '#month-by-month'}>
                   <span className="fhc-feat-seal"><i className="fh-halo" aria-hidden="true" /><span><FreeHumanGlyph name={freeHumanKindMeta(o.kind).glyph} size={24} /></span></span>
@@ -118,7 +118,7 @@ function Calendar({ p, metadata, now, pad, vis }: Common) {
               ))}
             </div>
           )}
-          <FreeHumanCalendarView
+          <div data-el="defaultView"><FreeHumanCalendarView
             occs={occs}
             today={today}
             defaultView={str(p.defaultView) === 'agenda' ? 'agenda' : 'month'}
@@ -128,7 +128,7 @@ function Calendar({ p, metadata, now, pad, vis }: Common) {
             empty={str(p.empty)}
             note={str(p.note)}
             buttonLabel={str(p.buttonLabel)}
-          />
+          /></div>
         </div>
       </Ground>
       {str(p.closingTitle) && (
@@ -137,11 +137,11 @@ function Calendar({ p, metadata, now, pad, vis }: Common) {
           <div className="fh-row">
             <div className="fhc-closing-moon" aria-hidden="true"><div className="fh-rays fh-turn" /><div className="fh-halo fh-breathe" /><FreeHumanMoon phase={moon.phase} size={150} /></div>
             <div className="fhc-closing-copy">
-              <span className="fh-eyebrow">{`${str(p.closingEyebrow) || 'The turning'} · ${moon.name}`}</span>
-              <h2 className="fh-sec-title"><InlineText text={str(p.closingTitle)} /></h2>
-              {str(p.closingLead) && <p>{str(p.closingLead)}</p>}
+              <span className="fh-eyebrow" data-el="closingEyebrow">{`${str(p.closingEyebrow) || 'The turning'} · ${moon.name}`}</span>
+              <h2 className="fh-sec-title" data-el="closingTitle"><InlineText text={str(p.closingTitle)} /></h2>
+              {str(p.closingLead) && <p data-el="closingLead">{str(p.closingLead)}</p>}
               <FreeHumanLetterForm slug={slug} label="Email" placeholder="you@email.com" buttonLabel={str(p.closingButton) || 'Subscribe'} successMessage={str(p.closingDone) || 'Thank you. You are on the list.'} />
-              {feed && str(p.subscribeLabel) && <a className="hs-btn hs-btn-ghost fhc-feed" href={feed}><CalendarIcon size={16} strokeWidth={1.5} aria-hidden="true" /><span>{str(p.subscribeLabel)}</span></a>}
+              {feed && str(p.subscribeLabel) && <a className="hs-btn hs-btn-ghost fhc-feed" data-el="subscribeLabel" href={feed}><CalendarIcon size={16} strokeWidth={1.5} aria-hidden="true" /><span>{str(p.subscribeLabel)}</span></a>}
             </div>
           </div>
         </section>

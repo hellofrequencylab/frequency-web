@@ -46,6 +46,12 @@ const NAMED = {
   collections: 'collectionsComponents',
   article: 'articleComponents',
   dawn: 'dawnComponents',
+  dynamic: 'dynamicComponents',
+  circles: 'circlesComponents',
+  'free-human-calendar': 'freeHumanCalendarBlocks',
+  'free-human-wheel': 'freeHumanWheelBlocks',
+  roles: 'rolesComponents',
+  profile: 'profileComponents',
 }
 
 const root = process.cwd()
@@ -125,6 +131,7 @@ const LIVE = {
     highlights: [{ label: 'members', value: 40 }, { label: 'events', value: 12 }],
     practices: { journeys: [{ id: 'j1', slug: 'j1', title: 'Breath', summary: 'Six weeks.', adoptCount: 3 }, { id: 'j2', slug: 'j2', title: 'Sleep', summary: 'Four weeks.', adoptCount: 0 }] },
     profile: { email: 'hello@example.com', address: '1 Main St' },
+    identity: { name: 'Hearts', typeLabel: 'Studio', tagline: 'A room for breath.', coverUrl: 'https://example.com/c.jpg', logoUrl: 'https://example.com/l.jpg', primaryCta: { label: 'Join', href: '/join' } },
     booking: { enabled: true, href: '/book' },
   },
 }

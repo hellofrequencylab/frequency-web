@@ -33,6 +33,7 @@ function Wheel({ p, metadata, now, pad, vis }: Common) {
   const step = Math.min(90, Math.max(30, num(p.stepHeight, 32)))
   return (
     <Ground p={p} name="wheel" pad={pad} vis={vis}>
+      <div data-el-root><div data-el="defaultMode">
       <FreeHumanWheelView
         today={siteToday(at)}
         gatherings={gatherings}
@@ -43,6 +44,7 @@ function Wheel({ p, metadata, now, pad, vis }: Common) {
         title={<InlineText text={str(p.title) || 'Twelve signs, eight festivals, *every moon.*'} />}
         calendarHref={to}
       />
+      </div></div>
     </Ground>
   )
 }

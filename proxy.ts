@@ -116,7 +116,11 @@ export async function proxy(request: NextRequest) {
   // Its pages rewrite to the /hosted site route; a deeper Space path lands on the site's own page and
   // anything else deeper 404s there, never sending a visitor to Frequency (ADR-1723). A few string
   // compares, no database call (lib/sites/host.ts).
-  const site = routeSiteHost(request.headers.get('host'), pathname, request.nextUrl.search, APP_HOSTS)
+  // A built preview also serves a Site at /hosted/<host> on its *.vercel.app address (LIVE-2693), so a Site
+  // change can be checked before production. Previews sit behind Vercel's login.
+  const site = routeSiteHost(request.headers.get('host'), pathname, request.nextUrl.search, APP_HOSTS, {
+    previewHosted: process.env.VERCEL_ENV === 'preview',
+  })
   if (site.kind === 'redirect') return NextResponse.redirect(site.location, site.permanent ? 308 : 307)
   // The internal site route asked for directly on Frequency's host (never a second copy of a site), or a
   // path a website does not have.

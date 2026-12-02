@@ -5,6 +5,7 @@ import {
   Library,
 } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -35,11 +36,11 @@ export default async function PracticeLibraryHealthPage() {
   return (
     <AdminTemplate
       eyebrow="Content"
-      title="Library health"
-      back={{ href: '/admin/content/practices', label: 'Practices' }}
+      title="Practices"
       description="A read-only read on the practice library: how it is growing, where the coverage gaps are, what is getting used, and how fast submissions clear review."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/content/practices/health" />
       {/* One body column on the dashboard cadence: the headline StatCard row, then the sections. */}
       <div className="space-y-8">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

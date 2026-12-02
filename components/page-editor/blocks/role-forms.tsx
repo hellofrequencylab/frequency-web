@@ -43,9 +43,9 @@ export function RoleLetterForm({ slug, label, buttonLabel }: { slug: string | nu
   const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
   const { status, error, send } = useLead(slug)
-  if (status === 'done') return <p data-part="done" role="status">Thanks. You are on the list.</p>
+  if (status === 'done') return <p data-part="done" data-el="form" role="status">Thanks. You are on the list.</p>
   return (
-    <form data-part="form" data-form="letter" onSubmit={(e: FormEvent) => { e.preventDefault(); void send({ name: '', email, message: '', optIn: true, company }) }}>
+    <form data-part="form" data-form="letter" data-el="form" onSubmit={(e: FormEvent) => { e.preventDefault(); void send({ name: '', email, message: '', optIn: true, company }) }}>
       <label data-part="field">
         <span data-part="label">{label || 'Email address'}</span>
         <Input data-part="input" type="email" required autoComplete="email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={slug === null} />

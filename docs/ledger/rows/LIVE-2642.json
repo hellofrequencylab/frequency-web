@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-2642",
+  "title": "The demo rows, the demo_mode flag and the is_demo columns are gone from the database",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "supabase/migrations/20270347200000_demo_content_removed.sql",
+    "ref": "Owner 2026-12-01 (project thread Simplify the account menu and appearance): remove the entire demo content functionality from the admin settings and database"
+  },
+  "detail": "ASKED 2026-12-01. Last of the demo removal rows (LIVE-2636 to LIVE-2641 removed the code).\n\nBEFORE (production, 2026-12-01). platform_flags.demo_mode = false. is_demo on circles, commerce_products, events, hubs, listings, market_listings, posts, practices, profiles and quests; the only true rows were four platform store products (Frequency Logo Tee, Enamel Pin Set, Field Tote Bag, Sticker Pack). Thirteen functions read the column (circles_near, density_by_city, feed_for_viewer, guard_profile_privileged_columns, member_engagement_stats, public_event_by_slug, public_events, public_organizer_events, public_organizer_handles, refresh_resonance_density_cells, scoped_feed_for_viewer, space_public_calendar_feed, space_wall_feed), as did the practices_ranked view, nine partial indexes and the public_events snapshot index.\n\nFIX. 20270347200000 rewrites each function by exact text replacement on its live definition (the three feeds drop is_demo from their result, so they are dropped and recreated with their grants), rebuilds practices_ranked and the snapshot index without it, asserts nothing in public still names is_demo or demo_mode, deletes the four products and the flag row, drops the nine indexes and then the ten columns without CASCADE. The pgTAP fixture public_discovery_event_instants drops its demo case; platform-flags.test lists demo_mode as retired. ops_backup snapshot tables keep their copies.\n\nINCIDENT 2026-12-01. The SQL first ran as 20270346760000 at about 22:20 UTC, before LIVE-2639..LIVE-2641 had shipped, so reads of is_demo failed in production and the readiness gate blocked every PR. A stopgap put back empty is_demo columns and the demo_mode row and removed that ledger row. This version runs after all code rows are live. OPEN until it is applied and lib/database.types.ts is regenerated (the probe reads the types).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2642-demo-columns-dropped.mjs"
+  },
+  "wave": "W7"
+}

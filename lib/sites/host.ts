@@ -227,8 +227,15 @@ export function routeSiteHost(
   pathname: string,
   search: string,
   appHosts: Set<string> = new Set(),
+  { previewHosted = false }: { previewHosted?: boolean } = {},
 ): SiteRoute {
   const h = normalizeHost(host)
+  // A BUILT PREVIEW can serve a Site at /hosted/<host> on its own *.vercel.app address, so a change to a
+  // Site can be checked before it reaches production (LIVE-2693). Production never passes previewHosted,
+  // and only a *.vercel.app host takes it, so frequencylocal.com and every site domain keep the 404 below.
+  if (previewHosted && isHostedPath(pathname) && pathname !== HOSTED_PREFIX && h.endsWith('.vercel.app')) {
+    return { kind: 'rewrite', pathname }
+  }
   // `spotlight.<domain>` (LIVE-855) is the Spotlight alone: its root is the Spotlight, and every other path
   // belongs to the Space's website on `<domain>`, so it goes there.
   const spotlightOf = spotlightHostDomain(h, appHosts)
