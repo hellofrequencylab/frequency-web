@@ -540,7 +540,7 @@ export function SpaceSettingsSurface({
     <div className="space-y-6">
       {websiteFeature}
       {/* MENU & FEATURES (ADR-796): the discoverable entry to the Module Manager, where the owner turns on
-          the advanced tools (Enrollment, Check in, Airwaves, Loom, Automation, and the rest) that
+          the advanced tools (Airwaves, Loom, Automation, and the rest) that
           progressive disclosure keeps folded by default, and tidies their menu. Without this card the
           Module Manager was only reachable by typing /manage/modules by hand from the in-place console. */}
       <Link
