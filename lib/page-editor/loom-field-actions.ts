@@ -154,7 +154,7 @@ export async function uploadToLoom(
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export interface RecordingUploadTicket {
+interface RecordingUploadTicket {
   bucket: string
   path: string
   token: string
