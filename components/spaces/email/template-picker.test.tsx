@@ -44,12 +44,6 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-function selectValue(select: HTMLSelectElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!
-  setter.call(select, value)
-  select.dispatchEvent(new Event('change', { bubbles: true }))
-}
-
 const TEMPLATES = [{ id: 'tpl-1', name: 'Welcome', subject: 'Old subject', body: 'Old body' }]
 
 describe('TemplatePicker edit mode', () => {
@@ -69,8 +63,9 @@ describe('TemplatePicker edit mode', () => {
     expect(container!.textContent).toContain('Save this draft as a template')
     expect(container!.querySelector('input[aria-label="Template name"]')).toBeNull()
 
-    const select = container!.querySelector('select')!
-    await act(async () => selectValue(select, 'tpl-1'))
+    // LIVE-2684: saved templates are clickable cards, not a dropdown.
+    const card = container!.querySelector<HTMLButtonElement>('button[data-template-id="tpl-1"]')!
+    await act(async () => card.click())
     expect(onLoad).toHaveBeenCalledWith('Old subject', 'Old body')
 
     const field = container!.querySelector<HTMLInputElement>('input[aria-label="Template name"]')
@@ -82,5 +77,19 @@ describe('TemplatePicker edit mode', () => {
     const button = [...container!.querySelectorAll('button')].find((b) => b.textContent?.includes('Update template'))!
     await act(async () => button.click())
     expect(updateSpaceEmailTemplate).toHaveBeenCalledWith('space-A', 'river-studio', 'tpl-1', 'Welcome v2', 'New subject', 'New body')
+  })
+})
+
+describe('TemplatePicker browsing (LIVE-2684)', () => {
+  it('offers starter templates as cards that fill the composer, even with nothing saved', async () => {
+    const onLoad = vi.fn()
+    await render(
+      <TemplatePicker spaceId="space-A" slug="river-studio" templates={[]} currentSubject="" currentBody="" onLoadTemplate={onLoad} />,
+    )
+    const starter = [...container!.querySelectorAll('[data-template-starters] button')].find((b) => b.textContent?.includes('Welcome'))!
+    expect(starter).toBeTruthy()
+    await act(async () => (starter as HTMLButtonElement).click())
+    expect(onLoad).toHaveBeenCalledWith('Welcome in', expect.stringContaining('Thanks for joining us'))
+    expect(container!.querySelector('input[type="file"][aria-label="Upload a template file"]')).not.toBeNull()
   })
 })
