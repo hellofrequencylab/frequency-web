@@ -5,8 +5,6 @@ import {
   getRecentPracticeLogs,
 } from '@/lib/practices'
 import { getPracticeStreak } from '@/lib/practice-streak'
-import { demoModeEnabled } from '@/lib/platform-flags'
-import { viewerHidesDemo } from '@/lib/demo-preference'
 import { StatCard } from '@/components/ui/stat-card'
 
 // Practices layout module (ADR-270/294): the headline stat band — your practices, days
@@ -16,13 +14,12 @@ import { StatCard } from '@/components/ui/stat-card'
 // (the personal stats degrade away gracefully — no zeros to a stranger).
 export async function PracticesStats() {
   const profileId = await getMyProfileId()
-  const hideDemo = !(await demoModeEnabled()) || (await viewerHidesDemo())
 
   const [mine, recent, streak, libraryTotal] = await Promise.all([
     profileId ? getMemberPractices(profileId) : Promise.resolve([]),
     profileId ? getRecentPracticeLogs(profileId, 60) : Promise.resolve([]),
     profileId ? getPracticeStreak(profileId) : Promise.resolve(null),
-    countPublicPractices({ hideDemo }),
+    countPublicPractices(),
   ])
 
   // Days practiced across the last 14 (the activity block's old window).

@@ -69,7 +69,7 @@ const { searchLibraryPractices, searchAdminPractices, countAdminPractices, resol
 
 function practice(id: string, over: Row = {}): Row {
   return { id, title: 'Quiet walk', summary: 'A quiet walk', description: null, domain_id: BODY,
-    secondary_domain_id: null, focus_details: {}, is_public: true, is_demo: false, is_template: false,
+    secondary_domain_id: null, focus_details: {}, is_public: true, is_template: false,
     status: 'approved', subcategory_id: null, created_by: null, header_image: null, body: 'Walk',
     weight_class: 'light', created_at: '2026-11-14T00:00:00Z', score: 10, logs_total: 1,
     logs_30d: 1, adopters: 1, featured_at: null, slug: id, ...over }
@@ -115,15 +115,14 @@ describe('current multi-focus practice discovery', () => {
     }
   })
 
-  it('keeps public, demo and template restrictions conjunctive with supports', async () => {
+  it('keeps public and template restrictions conjunctive with supports', async () => {
     seed([
       practice('public', { secondary_domain_id: MIND, is_template: true }),
       practice('private', { secondary_domain_id: MIND, is_public: false }),
       practice('draft', { secondary_domain_id: MIND, status: 'draft', is_public: false }),
-      practice('demo', { secondary_domain_id: MIND, is_demo: true, is_template: true }),
       practice('not-template', { secondary_domain_id: MIND }),
     ])
-    const result = await searchLibraryPractices({ pillarId: MIND, hideDemo: true, templatesOnly: true })
+    const result = await searchLibraryPractices({ pillarId: MIND, templatesOnly: true })
     expect(result.rows.map((row) => row.id)).toEqual(['public'])
     expect(result.total).toBe(1)
   })

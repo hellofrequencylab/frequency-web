@@ -89,7 +89,6 @@ vi.mock('@/lib/circles/active-circle', () => ({
   }),
 }))
 vi.mock('@/lib/feed/my-dispatch-scopes', () => ({ getMyDispatchScopes: async () => [] }))
-vi.mock('@/lib/demo-preference', () => ({ viewerHidesDemo: async () => false }))
 vi.mock('@/lib/feed/feed-page', () => ({
   loadFeedPage: async () => ({
     kind: 'ok',

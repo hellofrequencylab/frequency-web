@@ -5,7 +5,7 @@ import { revalidateTag, unstable_cache, updateTag } from 'next/cache'
 //
 // Before this module the repo had ZERO cross-request caching: React `cache()` deduped a read
 // inside one render and nothing survived past the response. The global nav chrome (menus,
-// menu_settings, page_chrome_overrides, app_overrides, the demo_mode flag) is identical for every
+// menu_settings, page_chrome_overrides, app_overrides) is identical for every
 // viewer and changes only when an operator saves something, so every member page view was
 // re-reading 20 rows that had not changed since the last operator edit.
 //

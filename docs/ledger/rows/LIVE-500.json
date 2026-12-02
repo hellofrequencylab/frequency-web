@@ -1,0 +1,10 @@
+{
+  "id": "LIVE-500",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const fail=(m)=>{console.error(m);process.exit(1)};const strip=(s)=>s.split(\"\\n\").filter((l)=>!/^\\s*(\\/\\/|\\*|\\/\\*)/.test(l)).join(\"\\n\");const page=strip(fs.readFileSync(\"app/(public)/spaces/[slug]/page.tsx\",\"utf8\"));if(!/<SpaceProfileModules\\b/.test(page))fail(\"the public Space page renders no blocks - it is a sign-in stub again\");if(!page.includes(\"parseEntityLayout(\"))fail(\"the public page no longer reads the operator layout\");const mark=page.indexOf(\"markAnonymousRender()\");if(mark<0)fail(\"the public page does not declare itself viewer-free, so a block read would void ISR\");if(mark>page.indexOf(\"getVisibleSpaceBySlug(\"))fail(\"the page reads before it declares itself anonymous\");if(page.indexOf(\"<SpaceProfileModules\")>page.indexOf(\"<SignInCta\"))fail(\"the sign-in card is back in front of the content\");const auth=strip(fs.readFileSync(\"lib/auth.ts\",\"utf8\"));const b=auth.slice(auth.indexOf(\"export const getCachedUser\"));const f=b.indexOf(\"isAnonymousRender()\"),c=b.indexOf(\"createClient(\");if(f<0)fail(\"getCachedUser no longer honours the anonymous-render flag\");if(f>c)fail(\"the flag is checked after createClient, so cookies() is read anyway\");console.log(\"LIVE-500 ok\")'",
+      "note": "Fails if the public Space page stops rendering the operator's blocks, stops declaring itself viewer-free, puts the sign-in card back in front of the content, or if the anonymous-render seam stops being honoured before createClient. Rewritten 2026-12-01 (LIVE-2636): the owner removed demo content and approved rewriting its pins (decision card, 20:18Z)."
+    }
+  }
+}

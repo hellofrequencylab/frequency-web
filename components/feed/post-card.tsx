@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import { PostReplies } from './post-replies'
 import { ContextActions } from '@/components/context-actions'
-import { DemoBadge } from '@/components/ui/demo-badge'
 import { getInitials, relativeTime } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { PostBody } from './post-body'
@@ -48,7 +47,6 @@ export type FeedPost = {
   is_pinned: boolean
   created_at: string
   media_urls: string[]
-  is_demo?: boolean
   scope_id?: string | null
   visibility?: string | null
   replyCount?: number
@@ -89,7 +87,6 @@ export interface RawPost {
   is_pinned: boolean
   created_at: string
   media_urls: string[]
-  is_demo: boolean
   reaction_count: number | null
   comment_count: number | null
   engagement_score: number | null
@@ -281,7 +278,6 @@ export function PostCard({
                 {author.display_name}
               </Link>
               {showRoleChip && <RoleBadge role={chipRole} className="text-2xs leading-tight" />}
-              {post.is_demo && <DemoBadge />}
               {scope && (
                 <>
                   <ChevronRight className="h-3 w-3 shrink-0 text-subtle" aria-hidden />
