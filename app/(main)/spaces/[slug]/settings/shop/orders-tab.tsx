@@ -132,7 +132,7 @@ export async function OrdersTab({
                     {r.order.items.length > 1 ? ` +${r.order.items.length - 1}` : ''}
                   </p>
                   <p className="truncate text-meta text-muted">
-                    Order · {(r.order.buyerProfileId && buyerNames.get(`profile:${r.order.buyerProfileId}`)) || 'Guest'} ·{' '}
+                    Order · {(r.order.buyerProfileId && buyerNames.get(`profile:${r.order.buyerProfileId}`)) || r.order.guestEmail || 'Guest'} ·{' '}
                     {when(r.order.paidAt ?? r.order.createdAt)} · {STATUS_LABEL[r.order.status] ?? r.order.status}
                   </p>
                 </div>
