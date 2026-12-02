@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1442",
+  "title": "Each Space console area has one name: Money, Content, Plan and billing",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/admin/modules/space-hub.ts",
+    "ref": "Owner 2026-12-01 (project thread Simplify and clarify all Settings): decision card 'Choose how deep to simplify the Space console' answered 'Changes 1 to 10'; this is change 6"
+  },
+  "detail": "ASKED 2026-12-01. The settings audit (https://claude.ai/artifact/1JsPYUYoBkU5WxqP6PZYyy) found the money area named four ways (rail tab 'Offerings & Money', tab bar 'Offerings and money', page title 'Offerings and Money', box 'Money'), the content area two ways ('Content & Programs' and 'Gather'), and the plan page two ways ('Plan and billing' on the card, 'Plan and usage' on the page).\n\nFIX. 'Money', 'Content' and 'Plan and billing' everywhere: rail tab, tab bar, page title, back link, panel label, the menu contract and seven help articles. Also: Conversations wore the retired 'Resonance' label (now 'People & Messages'), and two retired tool ids (space.enroll, space.checkin) were still in the advanced list. Routes, gates and catalog ids are unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1442.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-01"
+}

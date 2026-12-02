@@ -33,6 +33,10 @@ export type { SpaceHubSection }
 
 /** The hub tabs, in display order. Resonance leads (the default landing); Profile & Settings trails — it is
  *  a real tab now (ADR-788), NOT a header button, so Plan & Billing + Team + Reviews are one tap away. */
+// ONE NAME PER AREA (SCAN-1442, owner 2026-12-01, settings audit "Changes 1 to 10"): the money tab is
+// "Money" and the content tab is "Content" on the rail, the tab, the page title and the back link. They
+// were "Offerings & Money" / "Offerings and Money" / "Money" / "Offerings" and "Content & Programs" /
+// "Gather", four names and two names for one place each.
 export const SPACE_HUB_SECTIONS: readonly { key: SpaceHubSection; label: string; blurb: string }[] = [
   { key: 'dashboard', label: 'Home', blurb: 'Your command center: revenue, members, what needs attention, and the latest activity.' },
   // The CRM tab's name is NAMING.md's "People & Messages" (ADR-1999, was Community Resonance under ADR-827), never the bare
@@ -41,8 +45,8 @@ export const SPACE_HUB_SECTIONS: readonly { key: SpaceHubSection; label: string;
   // automation sit on this tab, not Marketing, and no Space tool sells tickets (events do).
   { key: 'resonance', label: 'People & Messages', blurb: 'Your people and every conversation: pipeline, contacts, the inbox, lead capture, and automation.' },
   { key: 'marketing', label: 'Marketing', blurb: 'Reach and grow: email, its design and style, QR codes, and your reach across the network.' },
-  { key: 'offerings', label: 'Offerings & Money', blurb: 'Getting paid, and everything your space sells: bookings, memberships, donations, and the shop.' },
-  { key: 'programs', label: 'Content & Programs', blurb: 'What your space teaches and hosts: the calendar, practices, journeys, circles, recordings, and images.' },
+  { key: 'offerings', label: 'Money', blurb: 'Getting paid, and everything your space sells: bookings, memberships, donations, and the shop.' },
+  { key: 'programs', label: 'Content', blurb: 'What your space teaches and hosts: the calendar, practices, journeys, circles, recordings, and images.' },
   { key: 'settings', label: 'Profile & Settings', blurb: 'Your identity and brand, team and collaborators, reviews, plan and billing, and the danger zone.' },
 ]
 
@@ -85,8 +89,8 @@ export const SPACE_HUB_SECTION_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
   resonance: 'People & Messages',
   marketing: 'Marketing',
-  offerings: 'Offerings & Money',
-  programs: 'Content & Programs',
+  offerings: 'Money',
+  programs: 'Content',
   settings: 'Profile & Settings',
 }
 
