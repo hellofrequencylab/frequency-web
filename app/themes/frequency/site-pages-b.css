@@ -701,6 +701,9 @@
 /* Phones: the travelling dots animate offset-distance, which cannot run on the compositor, so they cost
    a main-thread frame for as long as the page is open. They go, as they do under reduced motion. */
 @media (max-width:760px),(hover:none){[data-design="frequency"] [data-kit="site"] .pm-trav{display:none}}
+@media (prefers-reduced-motion:reduce){
+[data-design="frequency"] [data-kit="site"] .pm-trav{animation:none}
+}
 
 /* ── THE ADD-ONS AND FEES under the plan cards (pricing-addons.tsx) ─────────────────────────────────── */
 [data-design="frequency"] [data-kit="site"] .pa-h{margin:clamp(28px,5vh,44px) 0 14px;font:600 clamp(18px,1.8vw,22px)/1.15 var(--fq-font-display);letter-spacing:-.03em;color:var(--fq-text-strong)}
