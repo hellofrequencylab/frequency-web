@@ -64,7 +64,7 @@ export const FREQUENCY_PAGE_SEO = {
       'Find community groups, local Circles and events around something you like doing. Try a walk, a class or a regular gathering. Free to join.',
     shareTitle: 'For people · Frequency',
     headline: 'A hundred contacts. No one to call on a Tuesday.',
-    lede: 'Find local groups and community events around something you like doing. Try a walk, a class or a regular Circle. Free to join.',
+    lede: 'Yoga, sound baths, breathwork, ecstatic dance, a Saturday hike. Find one this week in Encinitas, Carlsbad, Oceanside or Escondido. Free to join.',
     crumbs: [{ name: 'For people', path: '/the-community' }],
   },
   // components/frequency/site/pages/spaces/frequency-spaces.tsx ("Home / For spaces").
