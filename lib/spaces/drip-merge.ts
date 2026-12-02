@@ -1,0 +1,92 @@
+// DRIP MERGE FIELDS (LIVE-2936, owner ask 2026-12-02): the PURE half of filling a drip step's
+// {{tokens}} at send time, in both marketing and personal mode. Framework-free so the runner, the
+// sequences panel's hint and the tests share one list. The runner (lib/spaces/drip-runner.ts) reads the
+// contact's name and the enrollment's personal_line + context, builds the values here, then fills the
+// subject and body.
+//
+// Two kinds of field. {{first_name}} and {{call_link}} always have a value ("there" and the walkthrough
+// booking link), so they are replaced in place. {{personal_line}}, {{event_name}} and {{claim_link}} come
+// from the enrollment and may be empty: in a body the token's WHOLE LINE goes, so an email never carries a
+// bare token or a sentence with a hole in it; in a subject the token just goes. An unknown token is left
+// alone, so a typo shows up in the test send instead of vanishing.
+
+/** The fields a step can use, in the order the sequences panel lists them. */
+export const DRIP_MERGE_FIELDS = [
+  'first_name',
+  'personal_line',
+  'event_name',
+  'claim_link',
+  'call_link',
+] as const
+
+type DripMergeKey = (typeof DRIP_MERGE_FIELDS)[number]
+type DripMergeValues = Record<DripMergeKey, string>
+
+const KNOWN = new Set<string>(DRIP_MERGE_FIELDS)
+const TOKEN = /\{\{\s*([a-z_]+)\s*\}\}/g
+const FIRST_NAME_FALLBACK = 'there'
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+}
+
+/** The first word of a display name, or '' for a blank name or one that is really an email address. */
+function firstWord(name: unknown): string {
+  const s = str(name)
+  if (!s || s.includes('@')) return ''
+  return s.split(' ')[0].slice(0, 40)
+}
+
+/** An http(s) link, or '' (a context value that is not a link never goes out as one). */
+function link(v: unknown): string {
+  const s = str(v)
+  return /^https?:\/\/\S+$/i.test(s) ? s : ''
+}
+
+/**
+ * The values a step is filled with, from what the runner knows about one enrollment. First name: the
+ * enrollment's context first_name, else the first word of its context name, else of the contact's display
+ * name, else "there". Event name and claim link come from the enrollment's context when present.
+ */
+export function dripMergeValues(src: {
+  contactName?: string | null
+  personalLine?: string | null
+  context?: Record<string, unknown> | null
+  callLink: string
+}): DripMergeValues {
+  const ctx = src.context && typeof src.context === 'object' ? src.context : {}
+  return {
+    first_name:
+      firstWord(ctx.first_name) || firstWord(ctx.name) || firstWord(src.contactName) || FIRST_NAME_FALLBACK,
+    personal_line: str(src.personalLine),
+    event_name: str(ctx.event_name).slice(0, 200),
+    claim_link: link(ctx.claim_link),
+    call_link: link(src.callLink),
+  }
+}
+
+/**
+ * Fill every known {{token}} in `text`. `inline` (a subject) replaces an empty field with nothing; the
+ * default (a body) drops each line that holds an empty field, then closes the gap it leaves. Pure.
+ */
+export function fillDripMergeFields(text: string, values: DripMergeValues, opts: { inline?: boolean } = {}): string {
+  const src = text ?? ''
+  if (!src.includes('{{')) return src
+  const valueOf = (key: string) => (KNOWN.has(key) ? values[key as DripMergeKey] : null)
+  const replace = (s: string) =>
+    s.replace(TOKEN, (whole, key: string) => {
+      const v = valueOf(key)
+      return v === null ? whole : v
+    })
+
+  if (opts.inline) return replace(src).replace(/\s+/g, ' ').trim()
+
+  let dropped = false
+  const kept = src.split('\n').filter((line) => {
+    const empty = [...line.matchAll(TOKEN)].some((m) => valueOf(m[1]) === '')
+    if (empty) dropped = true
+    return !empty
+  })
+  const out = replace(kept.join('\n'))
+  return dropped ? out.replace(/\n{3,}/g, '\n\n').trim() : out
+}

@@ -65,20 +65,6 @@ export function personalOptOutLine(unsubscribeUrl: string): string {
   return `P.S. I'm a local reaching out by hand, not a mailing list. If this isn't your thing, reply "no thanks" or unsubscribe here and you won't hear from me again: ${unsubscribeUrl}`
 }
 
-/** Fill a step's {{personal_line}} token with the enrollment's one line about this person. With no line,
- *  the token's whole line goes, so a body never carries a bare token or an empty gap. */
-export function fillPersonalLine(body: string, line: string | null | undefined): string {
-  const value = (line ?? '').trim()
-  if (!body.includes('{{personal_line}}')) return body
-  const out = value
-    ? body.replace(/\{\{personal_line\}\}/g, value)
-    : body
-        .split('\n')
-        .filter((l) => !l.includes('{{personal_line}}'))
-        .join('\n')
-  return out.replace(/\n{3,}/g, '\n\n').trim()
-}
-
 /** The step body as it goes out: the words, the friendly way out, then the postal line, small, last. */
 export function personalEmailBody(body: string, unsubscribeUrl: string): string {
   return `${(body ?? '').trim()}\n\n${personalOptOutLine(unsubscribeUrl)}\n\n--\n${PLATFORM_POSTAL_LINE}`
