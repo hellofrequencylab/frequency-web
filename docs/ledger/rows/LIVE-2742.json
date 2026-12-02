@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2742",
+  "title": "The Business of Community page sells the course through its $398 Stripe Payment Link, with the call beside it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Owner 2026-12-02 (\"make the $398 Payment Link\", \"stripe should be good\"), relayed by the coordinator"
+  },
+  "detail": "VERIFIED on main 0e61f922c (2026-12-02): every main button on /courses/business-of-community read \"Book a call to join\" and opened the 15-minute creator call, because the house Space has no payout account and the course had no way to take money.\n\nFIX. A live Stripe product (The Business of Community 101), a $398 one-time price and a Payment Link were made on the Frequency account. The link and its payment intent carry metadata partner_split=1 and partner_split_label=\"The Business of Community\", so the existing webhook books each sale into the interim partner split (lib/billing/partner-split.ts). The link lives in one constant, BOC_PAYMENT_LINK in lib/courses/boc-offer.ts. The three buttons now read \"Join for $398\" and open it; a quiet \"Or book a 15-minute call first\" link under the hero and closing buttons keeps the talk-first door (EMAIL-098 still holds). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2742.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

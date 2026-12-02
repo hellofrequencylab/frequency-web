@@ -6,8 +6,9 @@
 //
 // Photos are Frequency's own gatherings (owner upload 2026-11-18), served through next/image (photoImg).
 // The week titles are the workshop's own names (owner 2026-11-18): The Engine, The Container, The
-// Gathering, The Exchange, each with its meeting under it. Every "Book a call to join" opens the 15-minute creator call
-// (owner 2026-12-01: $398, sold by call until the house Space can take payments). It used to open the free Week 1 event.
+// Gathering, The Exchange, each with its meeting under it. Every "Join for $398" opens the course's Stripe Payment Link
+// (BOC_PAYMENT_LINK, owner 2026-12-02), with a quiet "or book a 15-minute call first" beside it for people who want to
+// talk before they pay (owner 2026-12-01). It used to open the call only, and before that the free Week 1 event.
 //
 // The questions are BOC_FAQ (lib/page-editor/templates/business-of-community.ts), the same list the
 // editor template carries, and they emit FAQPage JSON-LD here. Course and Breadcrumb come from the route.
@@ -21,7 +22,7 @@ import { CourseLeadForm } from './course-lead-form'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
-import { BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
+import { BOC_PAYMENT_LINK, BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
 import type { RunCopy } from '@/lib/courses/run-copy'
@@ -208,9 +209,18 @@ function Head({ label, title, children }: { label: string; title: ReactNode; chi
 
 function SaveSeat() {
   return (
-    <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
-      Book a call to join
+    <a className="btn fq-iri-btn" href={BOC_PAYMENT_LINK}>
+      Join for {BOC_PRICE}
       <Arrow />
+    </a>
+  )
+}
+
+/** The call door, for people who want to talk before they pay. */
+function CallFirst() {
+  return (
+    <a className="boc-m" href={CREATOR_CALL_URL}>
+      Or book a 15-minute call first
     </a>
   )
 }
@@ -248,6 +258,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 Read Week 1 free
               </Link>
             </div>
+            <CallFirst />
             <div className="boc-leads">
               <span className="boc-faces">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
@@ -686,6 +697,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               Add all four to your calendar
             </a>
           </div>
+          <CallFirst />
           <div className="boc-close-lead">
             <p className="boc-m">Not ready to sign up? Get Week 1 and the dates in your inbox.</p>
             <CourseLeadForm slug={JOURNEY_SLUG} />
