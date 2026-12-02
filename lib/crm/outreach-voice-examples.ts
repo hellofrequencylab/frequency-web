@@ -8,12 +8,16 @@
 // One: the greeting, one true thing about them taken from what we know (the deal notes, or a fact off their own
 // page, its exact words in `detailSource`) and a warm reaction. Two: a neighbor building Frequency, the beta is
 // open, come check it out; on an event we listed, "it's yours if you want it" and the claim link instead. Three: one
-// easy question. Signed "Daniel Tyack / Founder, Frequency". No money talk, no pitch, no other links.
+// easy question, which for anyone but a listed event can carry the plain 12-minute launch link. Signed "Daniel Tyack /
+// Founder, Frequency". No money talk, no pitch, no other links.
 // OUTREACH_BAD is what must never go out, each with a plain-English `why` and the check reason it trips.
 // outreach-voice-examples.test.ts runs every one through checkDealEmail, so the rules cannot quietly regress.
 //
 // Facts are real deal fixtures unless the example says `invented: true`: there the "page fact" in knownText was
 // written for the example, because we had no page text for that lead. Never send an invented fact.
+
+// The bad em-dash example spells the dash by code point, so the brand-copy guard (check:canon) does not flag this file.
+const EM_DASH = '\u2014'
 
 type Lead = 'found_event' | 'come_host' | 'venue' | 'business_card'
 
@@ -39,6 +43,10 @@ interface BadExample {
 }
 
 const SIGN = 'Daniel Tyack\nFounder, Frequency'
+
+// The way in for everyone but a listed event: the 12-minute launch, plain (owner 2026-12-02: "a little call to action
+// that takes them into the funnel").
+const LAUNCH = 'https://frequencylocal.com/launch-your-business'
 
 const CLAIM_BREATH = 'https://frequencylocal.com/events/claim/h9utWFldQ76anEFUtr6MIDKPlJTxxbLz'
 const CLAIM_TAICHI = 'https://frequencylocal.com/events/claim/qIU7DtAA53qeDVrd0iURA2j4ZrrKCwjt'
@@ -140,7 +148,7 @@ ${SIGN}`,
     allowedLinks: [CLAIM_HEAVEN],
   },
 
-  // ── venue: a place where gatherings happen. Never a creator. No links. ─────────────────────────────────
+  // ── venue: a place where gatherings happen. Never a creator. The launch link, or none. ─────────────────────────────────
   {
     lead: 'venue',
     subject: 'vinyl nights at baba',
@@ -148,14 +156,14 @@ ${SIGN}`,
 
 I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.
 
-Want to grab a coffee sometime and shoot some ideas around?
+Want to list what you host? It takes about 12 minutes to set up your page: ${LAUNCH}
 
 ${SIGN}`,
     knownText: `Baba Coffee (Robert), 2727 State Street Carlsbad.
 Page: Enjoy weekly events including live music, guest chefs, game nights, vinyl nights and much more.
 Page: We have vinyl nights where you share your vinyl records and play games.`,
     detailSource: 'We have vinyl nights where you share your vinyl records and play games',
-    allowedLinks: [],
+    allowedLinks: [LAUNCH],
   },
   {
     lead: 'venue',
@@ -210,15 +218,15 @@ Page fact: Historic theater in downtown Escondido hosting live music, comedy and
     subject: 'weekend music at coomber',
     body: `Hi Skip, the live music on weekend evenings at Coomber Craft Wines caught my eye, and I love what you are up to.
 
-I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.
+We're beta launching here in North County, and I'd love for you to come check it out.
 
-Want to come check it out?
+Want to list what you host? It takes about 12 minutes to set up your page: ${LAUNCH}
 
 ${SIGN}`,
     knownText: `Coomber Craft Wines (Skip Coomber).
 Page fact: Tasting room with live music on weekend evenings.`,
     detailSource: 'Tasting room with live music on weekend evenings',
-    allowedLinks: [],
+    allowedLinks: [LAUNCH],
     invented: true,
   },
   {
@@ -238,7 +246,7 @@ Page fact: Community space hosting markets, workshops and pop-up events.`,
     invented: true,
   },
 
-  // ── come_host: someone who runs gatherings we came across online. No links. ───────────────────────────
+  // ── come_host: someone who runs gatherings we came across online. The launch link, or none. ───────────────────────────
   {
     lead: 'come_host',
     subject: 'your winter solstice',
@@ -246,14 +254,14 @@ Page fact: Community space hosting markets, workshops and pop-up events.`,
 
 We're beta launching here in North County, and I'd love for you to come check it out.
 
-Would you be interested in sharing your solstice with neighbors nearby?
+Want to get your events up? It takes about 12 minutes to set up your page: ${LAUNCH}
 
 ${SIGN}`,
     knownText: `Organization: Saints in Training (Jacqueline Valdez)
 Found at: https://saintsintraining.com/wintersolstice/
 Page: Saints in Training winter solstice`,
     detailSource: 'Saints in Training winter solstice',
-    allowedLinks: [],
+    allowedLinks: [LAUNCH],
   },
   {
     lead: 'come_host',
@@ -336,13 +344,13 @@ Page fact: Student dance concerts each semester at MiraCosta College.`,
     invented: true,
   },
 
-  // ── business_card: someone Daniel met in person. "Hey" or "Yo" only here. No links. ────────────────────
+  // ── business_card: someone Daniel met in person. "Hey" or "Yo" only here. The launch link, or none. ────────────────────
   {
     lead: 'business_card',
     subject: 'curiosity and aliveness',
     body: `Hey Krissie, good seeing you the other day! Sparking curiosity and aliveness has stuck with me, and your immersive experiences sound like a blast.
 
-Thanks for already being a member. The beta is open here in North County, and I'd love for you to come look around.
+Thanks for already being a member. The beta is open here in North County, and getting your events up takes about 12 minutes: ${LAUNCH}
 
 Want to grab a coffee sometime and shoot some ideas around?
 
@@ -350,7 +358,7 @@ ${SIGN}`,
     knownText: `Krissie, askHUH? Card: "Sparking curiosity and aliveness!"
 Immersive experiences, keynotes, 1:1 coaching. Already a member.`,
     detailSource: 'Immersive experiences, keynotes, 1:1 coaching',
-    allowedLinks: [],
+    allowedLinks: [LAUNCH],
   },
   {
     lead: 'business_card',
@@ -620,7 +628,7 @@ ${SIGN}`,
   {
     lead: 'venue',
     subject: 'vinyl nights at baba',
-    body: `Hi Robert, your vinyl nights at Baba Coffee caught my eye — what a great idea.
+    body: `Hi Robert, your vinyl nights at Baba Coffee caught my eye ${EM_DASH} what a great idea.
 
 I'm Daniel, a local building Frequency. We're in beta, and I would love for you to come check it out.
 

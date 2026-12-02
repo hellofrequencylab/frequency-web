@@ -5,8 +5,9 @@
 // The copy follows lib/crm/outreach-voice.ts, drawn from Daniel's own sends: a neighbor in
 // North County, one true line about how we came across them, "come check out the beta", one question, signed the
 // way Daniel signs. No money talk at all (owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff"). Email 1 has no
-// booking link and no tracking; only the listed-event note carries its claim link, because the listing is
-// theirs. The template is picked by what KIND of lead this is (an event we listed, someone who hosts, a place
+// booking link and no tracking. Its one link is the way in: the listed event's claim link, or for everyone else the
+// 12-minute launch (owner 2026-12-02: "a little call to action that takes them into the funnel ... host their events /
+// create a space"). The template is picked by what KIND of lead this is (an event we listed, someone who hosts, a place
 // that hosts, someone we met), so a coffee shop is never called a creator. PURE: no IO, so it is unit-tested.
 
 // The name the beta goes by in a first note (owner 2026-12-02: "come check out the beta"). Never "Creator Beta" to a
@@ -55,7 +56,7 @@ Want to come check it out?
 
 I'm Daniel, a neighbor here in North County. We're beta launching Frequency here, and I'd love for you to come check it out.
 
-Would you be up for taking a look?
+Want to get your events up? It takes about 12 minutes to set up your page: {start_link}
 
 {sign_off}`,
   },
@@ -67,9 +68,9 @@ Would you be up for taking a look?
     subject: 'hello from a neighbor',
     body: `Hi {first_name}, ${PERSONAL_LINE}
 
-I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now. I'd love for you to come check it out.
 
-Want to come check it out?
+Want to list what you host? It takes about 12 minutes to set up your page: {start_link}
 
 {sign_off}`,
   },
@@ -81,7 +82,7 @@ Want to come check it out?
     subject: 'good meeting you',
     body: `Hey {first_name}, good meeting you! ${PERSONAL_LINE}
 
-We're beta launching Frequency here in North County, and I'd love for you to come check it out.
+We're beta launching Frequency here in North County, and I'd love for you to come check it out. If you want to get your events up, it takes about 12 minutes: {start_link}
 
 Want to grab a coffee sometime and shoot some ideas around?
 
@@ -160,6 +161,9 @@ interface TemplateFill {
   claimLink?: string | null
   /** The booking link; only the follow-up uses it. */
   callLink?: string | null
+  /** Where a first note sends them to start hosting (owner 2026-12-02: "a little call to action that takes them into
+   *  the funnel"): the 12-minute launch, plain, no tracking. */
+  startLink?: string | null
 }
 
 /** Fill a template's merge fields. A missing first name reads "Hi there"; a missing link drops its sentence. */
@@ -174,6 +178,7 @@ export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>,
   const body = sub(t.body)
     .replace(/: \{claim_link\}/, f.claimLink ? `: ${f.claimLink}` : '.')
     .replace(/: \{call_link\}/, f.callLink ? `: ${f.callLink}` : '.')
+    .replace(/: \{start_link\}/, f.startLink ? `: ${f.startLink}` : '.')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
   return { subject: sub(t.subject).trim(), body }
@@ -181,7 +186,7 @@ export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>,
 
 /** True while the personal-line marker (or any unfilled merge field) is still in the words. */
 export function hasUnfilledTemplate(text: string): boolean {
-  return text.includes(PERSONAL_LINE) || /\{(first_name|thing|sign_off|claim_link|call_link)\}/.test(text)
+  return text.includes(PERSONAL_LINE) || /\{(first_name|thing|sign_off|claim_link|call_link|start_link)\}/.test(text)
 }
 
 const CLAIM_RE = /https:\/\/(?:www\.)?frequencylocal\.com\/events\/claim\/[A-Za-z0-9_-]+/

@@ -25,6 +25,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const DENIED = 'You do not have access to this deal.'
 const NO_DEAL = 'This project has no deal yet.'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+/** The 12-minute launch, where a first note sends them to start hosting (LIVE-2980). */
+const LAUNCH_PATH = '/launch-your-business'
 
 /** The outreach notes are Frequency's own founder notes, so only the root Space starts from them. A first note has no
  *  booking link and no tracking (LIVE-2980); only the follow-up offers a time, and the listed event its claim link. */
@@ -34,7 +36,8 @@ async function fillFor(slug: string, me: string, t: DealEmailTemplate, name: str
   const senderName = await dealEmailSenderName(me)
   const callLink = t.firstTouch ? null : `${APP_URL}${CREATOR_CALL_PATH}`
   const claimLink = t.id === 'found_event' ? claimLinkInNotes(notes) : null
-  return { space, senderName, callLink, claimLink, filled: fillDealTemplate(t, { name, senderName, callLink, claimLink }) }
+  const startLink = t.firstTouch && t.id !== 'found_event' ? `${APP_URL}${LAUNCH_PATH}` : null
+  return { space, senderName, callLink, claimLink, startLink, filled: fillDealTemplate(t, { name, senderName, callLink, claimLink, startLink }) }
 }
 
 async function gate(slug: string, planId: string) {
@@ -106,7 +109,7 @@ export async function draftDealEmailWithVera(slug: string, planId: string, templ
     { profileId: g.me, spaceId: g.spaceId },
     {
       firstTouch: t.firstTouch,
-      allowedLinks: [f?.claimLink, f?.callLink].filter((l): l is string => !!l),
+      allowedLinks: [f?.claimLink, f?.callLink, f?.startLink].filter((l): l is string => !!l),
       knownText: `${start.facts.title}\n${start.facts.notes ?? ''}\n${website?.title ?? ''}\n${website?.text ?? ''}`,
       venue: t.id === 'venue',
     },

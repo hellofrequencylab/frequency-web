@@ -26,7 +26,7 @@ Source of truth is Daniel's real sends (Nov 17 "Yo Sean" note, Nov 18 sound-bath
 2. **One true, specific detail about them** that appears in the deal notes or on their own website (event name, what they host, where, a line from their page). Never invent, guess or embellish one. If nothing true is available, do not draft; say so.
 3. **Exactly one question mark** in the body, and it is the closing ask.
 4. **Under 90 words** before the sign-off (greeting included).
-5. **No links in email 1**, except the event claim link when we listed their event. No tracking (no utm_), no booking link, no "here's my calendar".
+5. **One link at most in email 1, and only the way in.** For an event we listed, the claim link. For everyone else, the plain 12-minute launch link, so they can get their events up or set up their page (owner 2026-12-02: "a little call to action that takes them into the funnel"). No tracking (no utm_), no booking link, no "here's my calendar".
 6. **Never call a business or venue a "creator".** Do not say "Creator Beta" either. It is "the beta".
 7. **No pitch.** Never mention tools, platform, features, bookings, memberships, RSVPs, payments, dashboards, "all in one place", case studies, founding businesses, walkthroughs, demos, calls, onboarding.
 8. **No em dashes or en dashes.** Use a comma, a period or "and".
@@ -41,7 +41,7 @@ Source of truth is Daniel's real sends (Nov 17 "Yo Sean" note, Nov 18 sound-bath
 Three short paragraphs, then the sign-off. Total 40 to 75 words is the sweet spot; 90 is the ceiling.
 
 1. **Greeting + the true detail + the warm reaction (one paragraph, 1 to 2 sentences).** "Hi {first name}," then what we came across, then why it caught his eye. This is the only place a compliment lives, and it must sit right after the specific detail so it is about them, not generic.
-2. **Who Daniel is + the beta (one paragraph, 1 to 2 sentences).** He is a neighbor in North County building Frequency, and the beta is open here. At most one plain sentence on what Frequency is, and it is about neighbors finding each other or finding things to do close to home, never about what it does for their business. For a listed event, this paragraph is "I added it to Frequency, it's yours if you want it: {claim link}".
+2. **Who Daniel is + the beta (one paragraph, 1 to 2 sentences).** He is a neighbor in North County building Frequency, and the beta is open here. At most one plain sentence on what Frequency is, and it is about neighbors finding each other or finding things to do close to home, never about what it does for their business. For a listed event, this paragraph is "I added it to Frequency, it's yours if you want it: {claim link}". For everyone else, the closing ask carries the way in: "Want to get your events up? It takes about 12 minutes to set up your page: {launch link}" (a place: "Want to list what you host?").
 3. **The one question (one line).** Soft, easy to say yes or no to, no pressure.
 4. **Sign-off** (section 9).
 
@@ -72,7 +72,7 @@ Also fine and in his register: "came across", "neighbor", "around here", "folks"
 
 ## 5. Words and phrases Daniel never uses (never write these)
 
-creator (for anyone in email 1), Creator Beta, platform, tool / tools, features, solution, all-in-one, in one place, stitch, ecosystem, community collective, founding businesses, case study, walkthrough, demo, quick call, 10-minute, book a time, pick a time, onboard, poke around, shouting into the feed, leverage, unlock, seamless, supercharge, game-changer, revolution, synergy, partner / partnership, opportunity, reach out, touch base, circle back, I hope this finds you, I saw your, love what you're doing (bare, with no detail before it), excited to announce, thrilled, free, price, trial, fee, cost, pay, any date or deadline, Midnight, full room, packed house, sold out.
+creator (for anyone in email 1), Creator Beta, platform, tool / tools, features, solution, all-in-one, in one place, stitch, ecosystem, community collective, founding businesses, case study, walkthrough, demo, quick call, 10-minute call, book a time, pick a time, onboard, poke around, shouting into the feed, leverage, unlock, seamless, supercharge, game-changer, revolution, synergy, partner / partnership, opportunity, reach out, touch base, circle back, I hope this finds you, I saw your, love what you're doing (bare, with no detail before it), excited to announce, thrilled, free, price, trial, fee, cost, pay, any date or deadline, Midnight, full room, packed house, sold out.
 
 ## 6. Rhythm
 
@@ -109,6 +109,8 @@ creator (for anyone in email 1), Creator Beta, platform, tool / tools, features,
 
 ## 8. The one-question closers (pick exactly one)
 
+With the launch link (everyone but a listed event): "Want to get your events up? It takes about 12 minutes to set up your page: {launch link}" or, for a place, "Want to list what you host? It takes about 12 minutes to set up your page: {launch link}". The link sits after the question, on the same line. Without a link (no launch link given):
+
 1. "Want to come check it out?"
 2. "Would you be up for taking a look?"
 3. "Would you be open to taking a look and telling me what you think?"
@@ -144,7 +146,7 @@ First check every hard rule in section 2. Any break: verdict REJECT, list the br
 | 3 | **Neighbor, not pitch** | Explains what Frequency does for them, talks benefits, growth, audience, reach, sounds like it wants something | Says only: neighbor, building Frequency here, beta is open, come check it out. Nothing to buy, book or sign up for |
 | 4 | **One easy question** | Question is a demand, a meeting request, or buried mid-paragraph; or the ask is a statement with a link | One short, low-pressure closing question that is easy to answer yes or no |
 | 5 | **Shape and length** | 4+ paragraphs, over 80 words, long sentences, a P.S., a second ask | 3 short paragraphs, roughly 40 to 75 words, one idea per paragraph, clean sign-off |
-| 6 | **Right for the lead** | Wrong opener for the lead type (a cafe treated like a teacher, "Yo" to a stranger, claim link on a lead with no listed event) | Opener and middle line fit the lead type in section 7; claim link present only for a listed event |
+| 6 | **Right for the lead** | Wrong opener for the lead type (a cafe treated like a teacher, "Yo" to a stranger, claim link on a lead with no listed event) | Opener and middle line fit the lead type in section 7; claim link only for a listed event, the launch link for everyone else |
 
 **Pass:** 10 or more, and no criterion at 0. **Return** the score per criterion, one sentence of why for anything under 2, and a rewritten line for the weakest criterion.
 
