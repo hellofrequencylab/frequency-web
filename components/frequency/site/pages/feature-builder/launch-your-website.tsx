@@ -10,10 +10,13 @@ import { NextSteps } from './next-steps'
 import type { StudioDone } from './feature-studio'
 import { PaidStep } from './paid-step'
 import { Questions, type FaqItem } from './sections'
+import { openSpaceLine } from '@/lib/core/launch-dates'
 
-const FAQ: readonly FaqItem[] = [
+/** A function, so the cost answer reads the beta date when the page renders, not when the module loads. */
+const faq = (): readonly FaqItem[] => [
   { q: 'Do I need a Space first?', a: 'No. A website lives on a Space, so if you do not have one we make it with the name you type. If you do, it goes on your newest Space.' },
-  { q: 'Does it cost anything?', a: 'Your website and its frequencylocal.com address are free. Selling tickets, sessions or memberships from it starts at Business.' },
+  // Read, never typed (LIVE-2903): the website comes with Crew, and the date is BETA_ENDS_DAY_LABEL.
+  { q: 'Does it cost anything?', a: `Your website comes with Crew, and its frequencylocal.com address costs nothing extra. ${openSpaceLine()} Selling tickets, sessions or memberships from it starts at Business.` },
   { q: 'I already have a website on Frequency. Will this replace it?', a: 'No. Your pages stay as they are. The look you pick and your new headline go on top, and you can change both back in the editor.' },
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
@@ -22,7 +25,7 @@ export function LaunchYourWebsitePage({ signedIn, done, error, spaceName }: { si
   return (
     <>
       <LaunchYourWebsiteStudio signedIn={signedIn} done={done} error={error} spaceName={spaceName} next={<NextSteps done="website" outHref="/" />} />
-      <Questions id="fb-site-faq" items={FAQ} />
+      <Questions id="fb-site-faq" items={faq()} />
       <PaidStep id="fb-site-paid" title={<>Let people book you <em className="fq-iri-text">from your site.</em></>} freeHref="#get-started" freeLabel="Or launch your website free, above" />
     </>
   )

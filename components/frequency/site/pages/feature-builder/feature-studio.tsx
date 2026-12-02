@@ -26,6 +26,7 @@ import { feature as featureEntry, type FeatureId } from '@/lib/feature-builder/c
 import { DRAFT_FIELDS, cleanDraft, type FeatureDraft } from '@/lib/feature-builder/draft'
 import { clockView, readClock, startClock, stopClock, type ClockState } from '@/lib/feature-builder/clock'
 import { formatClock } from '@/lib/launch/clock'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 import '../create-space/create-space.css'
 import './feature-studio.css'
 
@@ -217,7 +218,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
       <div className="fb-grid">
         <div className="fb-col">
           <div className="fb-top">
-            <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>Free</b></span>
+            <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>{feature === 'spotlight' ? 'Free' : newSpacePlanLine()}</b></span>
             <div className={`fb-clock fb-clock-${view.state}`} role="timer" aria-live="off" aria-label={view.aria}>
               <svg viewBox="0 0 36 36" className="fb-ring" aria-hidden="true">
                 <circle cx="18" cy="18" r="15.5" className="fb-ring-bg" />
@@ -303,7 +304,8 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
                 {note ? <p className="cs-alert" role="alert">{note}</p> : null}
                 <div className="cs-foot cs-foot-between">
                   <button type="button" className="cs-later" onClick={goBack}>Back</button>
-                  {!signedIn ? <span className="cs-fine">Free. No card.</span> : null}
+                  {/* A Spotlight is free for anyone; the other builders make a Space, which comes with Crew after the beta (LIVE-2903). */}
+                  {!signedIn ? <span className="cs-fine">{feature === 'spotlight' ? 'Free. No card.' : `${newSpacePlanLine()}.`}</span> : null}
                 </div>
               </div>
             ) : null}

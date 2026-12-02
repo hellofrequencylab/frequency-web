@@ -21,8 +21,8 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 // "Call in the community builders." For the organizer who already gathers people,
 // or wants to, and wants to run THEIR OWN community on Frequency's rails. The
 // promise that does the heavy lifting: you bring your people, and your people join
-// free. We never charge the people who walk through your door, and hosting is free too:
-// a plan is what a builder takes once money starts moving (CORE-MODEL §1, PROG-R8). This
+// free. We never charge the people who walk through your door, a Space comes with Crew at a price the builder
+// picks, and Business is what a builder takes once money starts moving (owner 2026-12-02, LIVE-2903). This
 // page used to say "you cover the room" and "billing isn't turned on yet"; the first is
 // the inverse of "businesses host free" and the second was false (platform_flags
 // billing_live has been true since 2026-07-21).
@@ -79,14 +79,14 @@ export const data: Data = {
         title: 'Bring your people. They join free. You run it.',
         titleAccent: 'They join free',
         subtitle:
-          "If you already gather people, or you've been meaning to, this is where you run your own community on rails that work. Your people join free. You host free, and we hand you the format and the backup.",
+          "If you already gather people, or you've been meaning to, this is where you run your own community on rails that work. Your people join free. Your Space comes with Crew, at a price you pick, and we hand you the format and the backup.",
         image: '/images/site/outdoor-group.jpg',
         focal: 'center',
         minHeight: 'auto',
         facts: [
           { value: '0%', label: `On your own bookings, ${PLAN_STORY.plusProcessing}` },
           { value: 'Free', label: 'For everyone you bring' },
-          { value: 'No card', label: 'To open your room' },
+          { value: 'Crew', label: 'Runs your Space, at a price you pick' },
         ],
         ctaPrimaryLabel: OPERATOR_CTA_LABEL,
         ctaPrimaryHref: OPERATOR_CTA_HREF,
@@ -274,12 +274,12 @@ export const data: Data = {
           {
             icon: 'HandHeart',
             title: 'A door held open',
-            body: `Your people join free, always, and a free Space hosts free for as long as you like. When you start charging, that is Business: you keep 100% of the bookings you bring yourself, ${PLAN_STORY.afterProcessing}, and the network earns only on a customer it introduces, once.`,
+            body: `Your people join free, always. ${PLAN_STORY.crewSpace} When you start charging, that is Business: you keep 100% of the bookings you bring yourself, ${PLAN_STORY.afterProcessing}, and the network earns only on a customer it introduces, once.`,
           },
           {
             icon: 'LineChart',
             title: 'Tools to grow',
-            body: 'A simple way to run the day to day, set the rhythm, and see your community take shape. Start free, grow when you are ready.',
+            body: 'A simple way to run the day to day, set the rhythm, and see your community take shape. Every leadership tool comes with Crew.',
           },
         ],
         layout: L,
@@ -323,8 +323,8 @@ export const data: Data = {
           {
             icon: '',
             image: '',
-            title: 'You: free until you charge',
-            body: 'Hosting is free. Open a Space, run Circles and Events, and take donations and tips with no platform fee, only card processing. Business is what you take when you start charging, never a bill for access to people.',
+            title: 'You: Crew, at a price you pick',
+            body: `${PLAN_STORY.crew} Business is what you take when you start charging, never a bill for access to people.`,
             href: '',
           },
         ],
@@ -338,7 +338,7 @@ export const data: Data = {
       type: 'Text',
       props: {
         id: 'sp-deal-note',
-        body: `That's the whole shape of it. A free Space is the whole thing, not a trial of it, and selling starts at Business, one honest monthly price. Your own bookings stay yours: 0% on what you book yourself, ${PLAN_STORY.plusProcessing}, always. We earn a share only of the business the network brings you, and you see exactly what the network earned you. The full breakdown lives on the [pricing page](/pricing).`,
+        body: `That's the whole shape of it. ${PLAN_STORY.lines} Crew is the whole thing, not a trial of it, and selling starts at Business, one honest monthly price. Your own bookings stay yours: 0% on what you book yourself, ${PLAN_STORY.plusProcessing}, always. We earn a share only of the business the network brings you, and you see exactly what the network earned you. The full breakdown lives on the [pricing page](/pricing).`,
         size: 'base',
         tone: 'surface',
         width: 'default',
@@ -458,7 +458,7 @@ export const data: Data = {
         title: 'The room belongs to the people in it.',
         titleAccent: 'people in it',
         kicker: '',
-        body: "A community that taxes its own members slowly stops being a community. We've all watched it happen. So Frequency keeps membership free and hosting free, and earns a share only when the network brings a builder new business.\n\nThat keeps the math honest. Your people belong because they show up, not because they paid at the door. And when you grow, the rails grow with you, never against you.",
+        body: "A community that taxes its own members slowly stops being a community. We've all watched it happen. So Frequency keeps membership free, lets each builder pick what Crew costs, and earns a share only when the network brings a builder new business.\n\nThat keeps the math honest. Your people belong because they show up, not because they paid at the door. And when you grow, the rails grow with you, never against you.",
         side: 'right',
         imgAspect: 'landscape',
         focal: 'center',

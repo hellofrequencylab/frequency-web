@@ -56,7 +56,7 @@ export function northCountyFaq(): { q: string; a: string }[] {
     },
     {
       q: 'How do I start a community group in my town?',
-      a: `Join free, then start a Circle: a small group that meets on a standing day. Hosting is free. Post an Event when you are ready, and neighbors can find it in What's happening (/discover/events).`,
+      a: `Join free, then start a Circle: a small group that meets on a standing day. A Circle is free to host. Post an Event when you are ready, and neighbors can find it in What's happening (/discover/events).`,
     },
   ]
 }

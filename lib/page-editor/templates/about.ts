@@ -141,7 +141,7 @@ export const data: Data = {
           {
             icon: 'wallet',
             title: 'One honest price',
-            body: 'Hosting is free and selling starts at Business. Every plan is on the pricing page, and your data leaves with you any month.',
+            body: `${PLAN_STORY.lines} Every plan is on the pricing page, and your data leaves with you any month.`,
           },
           {
             icon: 'home',

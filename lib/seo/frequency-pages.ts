@@ -131,10 +131,10 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/launch-your-website',
     title: 'Launch Your Website: a real site at your own address, in 5 minutes',
     description:
-      'Launch a free website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes.',
+      'Launch your website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes. Comes with Crew.',
     shareTitle: 'Launch your website on Frequency',
     headline: 'A real website, live in 5 minutes.',
-    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live free.',
+    lede: 'Still sending people to an Instagram bio? Teachers, healers and hosts in North County: pick a look, write a headline, and your site goes live at its own address.',
     crumbs: [{ name: 'Launch Your Website', path: '/launch-your-website' }],
   },
   emailMarketing: {
@@ -151,7 +151,7 @@ export const FREQUENCY_PAGE_SEO = {
     path: '/create-a-space',
     title: 'Create a Space: a home for your group, business or cause',
     description:
-      'Create a free Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. Comes with Crew.',
+      'Open a Space on Frequency in about 5 minutes: its own page, events, circles and an email list for your people. It comes with Crew.',
     shareTitle: 'Create a Space on Frequency',
     headline: 'A home for what you run, live in 5 minutes.',
     lede: 'For teachers, healers and hosts in North County. Classes on Instagram, payments on Venmo, your people in a group text? Put it all in one Space.',

@@ -10,10 +10,12 @@ import { NextSteps } from './next-steps'
 import type { StudioDone } from './feature-studio'
 import { PaidStep } from './paid-step'
 import { Questions, type FaqItem } from './sections'
+import { openSpaceLine } from '@/lib/core/launch-dates'
 
-const FAQ: readonly FaqItem[] = [
+/** A function, so the cost answer reads the beta date when the page renders, not when the module loads. */
+const faq = (): readonly FaqItem[] => [
   { q: 'What is a Space?', a: 'A home for what you run: your classes, sessions, circles or workshops. It has its own page, a calendar and an email list of the people who come.' },
-  { q: 'Does it cost anything?', a: 'Opening a Space is free, with no card. Selling tickets, sessions or memberships starts at Business, and the pricing page has the details.' },
+  { q: 'Does it cost anything?', a: `Joining is free. ${openSpaceLine()} Selling tickets, sessions or memberships starts at Business, and the pricing page has the details.` },
   { q: 'What happens when I finish?', a: 'You sign in with Google or your email and your Space is made. Then add your next date and send people the link.' },
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
@@ -22,7 +24,7 @@ export function CreateASpacePage({ signedIn, done, error }: { signedIn: boolean;
   return (
     <>
       <CreateASpaceStudio signedIn={signedIn} done={done} error={error} next={<NextSteps done="space" outHref="/" />} />
-      <Questions id="fb-space-faq" items={FAQ} />
+      <Questions id="fb-space-faq" items={faq()} />
       <PaidStep id="fb-space-paid" title={<>Ready to take bookings? <em className="fq-iri-text">Go Business.</em></>} freeHref="#get-started" freeLabel="Or open your Space free, above" />
     </>
   )

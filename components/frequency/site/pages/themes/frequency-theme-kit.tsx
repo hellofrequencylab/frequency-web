@@ -40,7 +40,7 @@ export const THEME_KIT_FAQ: { q: string; a: (name: string) => string }[] = [
   },
   {
     q: 'What does it cost?',
-    a: () => 'Space hosting is free. Check /pricing for current selling fees.',
+    a: () => 'A Space comes with Crew, at a price you pick. Check /pricing for current plans and selling fees.',
   },
 ]
 

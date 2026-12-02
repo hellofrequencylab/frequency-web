@@ -198,6 +198,15 @@
     "copy:Create a Space.dc.html#f980ded5",
     "copy:Create a Space.dc.html#fed635bc"
    ]
+  },
+  {
+   "owner": "Daniel, 2026-12-02",
+   "phrase": "New self-serve Spaces need Crew",
+   "reason": "The pricing strip-down (decision card 2026-12-02, LIVE-2903): a Space comes with Crew at a price you pick, so the prototype's \"Free, no card\" draft line and \"No password, no card ... free account\" save line stay out of the create-a-space studio.",
+   "ids": [
+    "copy:Create a Space.dc.html#d96fd4f8",
+    "copy:Create a Space.dc.html#4fe294c7"
+   ]
   }
  ]
 }
