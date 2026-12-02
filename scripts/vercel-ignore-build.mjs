@@ -93,6 +93,20 @@ export function decideQueue({ env, sha, branchHead, prs, ref = '' }) {
   return { skip: false, reason: 'current head of a branch with a ready pull request' }
 }
 
+/**
+ * LATE REPLAY GUARD (HYG-259). On 2026-12-02 GitHub delivered push events late, Vercel built an
+ * older main commit after a newer one, and the older build took the production domains. A
+ * production build therefore skips when main on GitHub has already moved past this commit: the
+ * newer commit has (or gets) its own production build. Unknown head = build (fail safe).
+ */
+export function decideProductionReplay({ env, sha, branchHead }) {
+  if (env !== 'production') return { skip: false, reason: 'not production' }
+  if (branchHead && sha && branchHead !== sha) {
+    return { skip: true, reason: `late replay: main is now at ${branchHead.slice(0, 7)}, not ${sha.slice(0, 7)}; skipping so an older build cannot take production` }
+  }
+  return { skip: false, reason: 'current head of main (or head unknown); building' }
+}
+
 /** The branch's head SHA on GitHub: '' when the branch is gone, null when it cannot be read. */
 export function remoteBranchHead(env = process.env) {
   const { VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: repo, VERCEL_GIT_COMMIT_REF: ref } = env
@@ -164,6 +178,9 @@ function probe() {
   if (!q({ ref: 'staging', prs: [], branchHead: 'b2' })) problems.push('a superseded staging push still builds and holds the queue')
   if (q({ branchHead: null, prs: null })) problems.push('an unreadable GitHub skipped a preview; it must fail safe and build')
   if (q({ prs: [{ draft: true }, { draft: false }] })) problems.push('a branch with a ready pull request skipped its preview')
+  const replay = (o) => decideProductionReplay({ env: 'production', sha: 'a1', branchHead: 'a1', ...o }).skip
+  if (!replay({ branchHead: 'b2' })) problems.push('an older main commit replayed late still builds for production and can take the domains (HYG-259)')
+  if (replay({}) || replay({ branchHead: null }) || replay({ branchHead: '' })) problems.push('a production build for the current or an unreadable main head skipped; it must build (HYG-259)')
   if (problems.length) {
     console.error('HYG-162: ' + problems.join('; '))
     process.exit(1)
@@ -184,6 +201,13 @@ async function main() {
     })
     if (queue.skip) {
       console.log(`vercel-ignore-build: ${queue.reason}`)
+      process.exit(0)
+    }
+  }
+  if (env.VERCEL_ENV === 'production') {
+    const replay = decideProductionReplay({ env: env.VERCEL_ENV, sha: env.VERCEL_GIT_COMMIT_SHA, branchHead: remoteBranchHead(env) })
+    if (replay.skip) {
+      console.log(`vercel-ignore-build: ${replay.reason}`)
       process.exit(0)
     }
   }
