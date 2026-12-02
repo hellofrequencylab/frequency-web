@@ -288,8 +288,8 @@
 [data-design="frequency"] [data-kit="members"] .ap-foot a{color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .hide{display:none!important}
 [data-design="frequency"] [data-kit="members"] .sel>*{background:transparent}
-[data-design="frequency"] [data-kit="members"] .sel>*:hover{background:rgba(255,255,255,.45)}
-[data-design="frequency"] [data-kit="members"] .sel>.on{background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="members"] .sel>*:hover{background:color-mix(in oklab,var(--fq-surface-card) 55%,transparent)}
+[data-design="frequency"] [data-kit="members"] .sel>.on{background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-hair)}
 [data-design="frequency"] [data-kit="members"]{scroll-behavior:smooth;scroll-padding-top:96px}
 [data-design="frequency"] [data-kit="members"] ::selection{background:rgba(163,212,255,.45)}
 [data-design="frequency"] [data-kit="members"] :focus-visible{outline:2px solid var(--fq-focus-ring);outline-offset:2px;border-radius:10px}

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2732",
+  "title": "The selected tab pill in members tab lists is readable in dark mode",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "closed": "2026-12-02",
+  "source": {
+    "file": "app/themes/frequency/kit-members.css",
+    "ref": "Design pass for the account menu and appearance cleanup (2026-12-02); coordinator go-ahead under the owner's standing best-practice approval"
+  },
+  "detail": "FOUND 2026-12-02 during the Settings > Appearance design pass. `.sel>.on` filled the selected tab with rgba(255,255,255,.8) and the hover with rgba(255,255,255,.45), so in dark mode the Settings tab pill was light grey under light text. FIX: both fills read --fq-surface-card (hover mixes it 55% with transparent), which flips with the mode. Checked in a fixture render at 390 in light and dark.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2732-selected-tab-dark.mjs"
+  },
+  "wave": "W7"
+}
