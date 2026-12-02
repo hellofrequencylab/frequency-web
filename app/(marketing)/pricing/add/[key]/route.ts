@@ -12,5 +12,5 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
   const profileId = await getMyProfileId()
   const spaces = profileId ? await listOperatedSpaces(profileId) : []
   const to = resolveAddOn(key, { signedIn: Boolean(profileId), spaceSlugs: spaces.map((s) => s.slug) })
-  return NextResponse.redirect(new URL(to ?? '/pricing#add-ons', req.url))
+  return NextResponse.redirect(new URL(to ?? '/pricing#addons', req.url))
 }

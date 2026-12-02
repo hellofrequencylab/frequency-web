@@ -406,7 +406,7 @@ export function FrequencyPricing({
               </div>
               <p className="pb-note">
                 Just looking? <Link href={members.find((m) => m.id === 'member')?.cta.href ?? '/join'}>Join free, no card</Link>.
-                Running chapters? <a href="#network">See Network</a>. Need more? <a href="#add-ons">See add-ons</a>.
+                Running chapters? <a href="#network">See Network</a>. Need more? <a href="#addons">See add-ons</a>.
               </p>
               {founding && <FoundingLine seatsLeft={founding.seatsLeft} />}
             </div>
@@ -494,9 +494,7 @@ export function FrequencyPricing({
         )}
       </PlanPeriodScope>
 
-      <div id="add-ons">
-        <PricingAddOns addOns={addOns} spaces={spaces} />
-      </div>
+      <PricingAddOns addOns={addOns} spaces={spaces} />
 
       <section className="sec pb-sec" id="questions" data-screen-label="05 Questions">
         <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
