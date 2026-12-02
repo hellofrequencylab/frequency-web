@@ -551,8 +551,8 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles' }, { leaf: 'circle-templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
-      { heading: 'People', leaves: [{ leaf: 'members' }, { leaf: 'personas', label: 'Personas' }] },
+      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
+      { heading: 'People', leaves: [{ leaf: 'members' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }, { leaf: 'support' }] },
     ],
@@ -588,7 +588,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
-      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai' }, { leaf: 'vera-help-gaps' }, { leaf: 'vera-studio' }] },
+      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
       { heading: 'Intelligence', leaves: [{ leaf: 'insights' }, { leaf: 'marketing-market-read' }, { leaf: 'marketing-agent' }] },
     ],
   },
@@ -597,7 +597,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
-      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'nonprofit-verifications' }] },
+      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
       // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
       // platform switch and configuration page in ONE group. They sat in four sections (Community,
