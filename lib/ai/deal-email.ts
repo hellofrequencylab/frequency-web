@@ -10,17 +10,22 @@ import { DEAL_EMAIL_SYSTEM, dealEmailPrompt, parseDealEmail, type DealEmailFacts
 // directly from Project management. Have a Vera option that writes a well targeted email").
 //
 // Draft only. The words land in the project drawer's composer, a person reads and edits them, and only that
-// person's Send sends them, through the Space's own consent-checked conversation path. Nothing here sends,
-// stores, or schedules anything (owner rule: Vera drafts, humans approve; autonomous sends held to Feb).
+// person's Send sends them, through the Space's own consent-checked conversation path. Nothing here sends
+// or schedules anything (owner rule: Vera drafts, humans approve; autonomous sends held to Feb). The
+// caller may keep the words on the deal so they wait there (LIVE-2778, lib/crm/deal-drafts.ts).
 
 const FEATURE = 'deal-email'
 
 /** A first email for this deal, or null when Vera is off, over budget, rate limited, or wrote nothing
- *  usable. The caller tells the person to write it themselves on null. */
-export async function veraDealEmail(facts: DealEmailFacts, actor: { profileId: string; spaceId: string }): Promise<DealEmailDraft | null> {
+ *  usable. The caller tells the person to write it themselves on null. The morning run (`batch`) skips the
+ *  per-person rate limit, which is for presses; the feature's daily and per-Space spend caps still hold. */
+export async function veraDealEmail(
+  facts: DealEmailFacts,
+  actor: { profileId: string; spaceId: string; batch?: boolean },
+): Promise<DealEmailDraft | null> {
   if (!(await aiAvailable())) return null
   if (await featureOverBudget(FEATURE, actor.spaceId)) return null
-  if (await aiRateLimited(FEATURE, actor.profileId)) return null
+  if (!actor.batch && (await aiRateLimited(FEATURE, actor.profileId))) return null
   try {
     const res = await completeText({
       accounting: { feature: FEATURE, profileId: actor.profileId, spaceId: actor.spaceId },

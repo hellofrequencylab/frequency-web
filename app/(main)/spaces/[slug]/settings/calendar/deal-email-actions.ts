@@ -5,16 +5,17 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveStageManagerAccess } from '@/lib/crm/stages'
 import { fail, isError, ok, type ActionResult } from '@/lib/action-result'
-import { dealEmailSenderName, readDealEmailStart, recordDealEmailSent, spaceContactIdByEmail } from '@/lib/crm/deal-email'
-import { veraDealEmail } from '@/lib/ai/deal-email'
-import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { readDealEmailStart, readStoredDealDraft, recordDealEmailSent, spaceContactIdByEmail } from '@/lib/crm/deal-email'
+import { writeDealDraft } from '@/lib/crm/deal-drafts'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
 // way the deal's own page is (resolveStageManagerAccess: manage this Space and use its `crm` function), and
 // each reads the project and deal with this Space's id:
-//   1. loadDealEmail: who it goes to (the deal's contact, else an address in the project notes).
-//   2. draftDealEmailWithVera: Vera writes a first note from what the deal holds. Words only, nothing sent.
+//   1. loadDealEmail: who it goes to (the deal's contact, else an address in the project notes), and the
+//      note Vera already left waiting on the deal (LIVE-2778), when there is one.
+//   2. draftDealEmailWithVera: Vera writes a note from what the deal holds and keeps it on the deal. Words
+//      only, nothing sent.
 //   3. sendDealEmail: the person's own Send, through the Space's one conversation path, which runs the
 //      consent, suppression and mute gates; then the deal and project log it and the deal moves to Contacted.
 
@@ -31,33 +32,25 @@ async function gate(slug: string, planId: string) {
   return { spaceId: auth.spaceId, me: caller.id }
 }
 
-/** Who the drawer's composer addresses, before anything is written. */
-export async function loadDealEmail(slug: string, planId: string): Promise<ActionResult<{ email: string | null; name: string | null }>> {
+/** Who the drawer's composer addresses, and Vera's waiting note when the deal has one. */
+export async function loadDealEmail(
+  slug: string,
+  planId: string,
+): Promise<ActionResult<{ email: string | null; name: string | null; draft: { subject: string; body: string } | null }>> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
   const start = await readDealEmailStart(g.spaceId, planId)
   if (!start) return fail(NO_DEAL)
-  return ok({ email: start.email, name: start.name })
+  return ok({ email: start.email, name: start.name, draft: await readStoredDealDraft(g.spaceId, start.dealId) })
 }
 
-/** Vera's first note for this deal. The words land in the composer; a person edits and sends them. */
+/** Vera's note for this deal, kept on the deal. The words land in the composer; a person edits and sends them. */
 export async function draftDealEmailWithVera(slug: string, planId: string): Promise<ActionResult<{ subject: string; body: string }>> {
   const g = await gate(slug, planId)
   if (!g) return fail(DENIED)
-  const start = await readDealEmailStart(g.spaceId, planId)
-  if (!start) return fail(NO_DEAL)
   const space = await getVisibleSpaceBySlug(slug, g.me)
   if (!space) return fail(DENIED)
-  const draft = await veraDealEmail(
-    {
-      ...start.facts,
-      senderName: await dealEmailSenderName(g.me),
-      spaceName: space.brandName ?? space.name,
-      // The 15-minute call link is Frequency's own (the root Space); another Space asks for a time instead.
-      callLink: space.type === 'root' ? CREATOR_CALL_URL : null,
-    },
-    { profileId: g.me, spaceId: g.spaceId },
-  )
+  const draft = await writeDealDraft({ spaceId: g.spaceId, planId, senderId: g.me, space })
   if (!draft) return fail('Vera could not write this one right now. Write it yourself, or try again in a minute.')
   return ok(draft)
 }
