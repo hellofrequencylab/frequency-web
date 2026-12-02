@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2932",
+  "title": "Founder outreach copy lives in one place, relaxed and human, for Vera's first touch and the personal sequences",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/founder-outreach-copy.ts",
+    "ref": "Owner 2026-12-02: a Vera Deal draft read as a seven-paragraph pitch with two links; 'Fix it and keep it as relaxed and human as possible.' Earlier ruling 2026-12-02: the first email asks a question and the walkthrough link comes in a follow-up."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The only outreach copy in code was lib/crm/deal-email-templates.ts (LIVE-2840 pitch templates: beta dates, case study line, two links), and the founder-voice sequences existed only in the plan doc. Built: lib/crm/founder-outreach-copy.ts with FOUNDER_SEQUENCES (listed_event, come_host, met), each day 0, 3, 7 and 14 with follow-ups as replies in the thread, signed Daniel; first emails carry no booking link (a listed event keeps its claim link) and exactly one question; merge fields {{first_name}}, {{personal_line}}, {{event_name}}, {{claim_link}}, {{call_link}}; founderSequenceForSource maps a Deal source to a sequence. The postal line and the friendly way out are added at send time (LIVE-2931). Vera's first-touch draft adopting it is the Draft Deal emails thread's change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2932.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no lib/crm/founder-outreach-copy.ts). Passes after; vitest lib/crm/founder-outreach-copy.test.ts 4 passed."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
