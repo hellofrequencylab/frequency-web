@@ -79,9 +79,10 @@ const PROTECTED_PATHS = [
   '/settings',
 ]
 
-// The try-first funnel's session page (SCAN-1136). Exact match, not a prefix. Left to the (main) layout, a
-// signed-out visitor was sent to the home page before the page's own redirect to /sign-in ever ran.
-const SESSION_ROUTES = new Set(['/offer'])
+// The try-first funnel's session page (SCAN-1136), and /upgrade, where the /pricing Crew card sends everyone
+// (LIVE-2907). Exact match, not a prefix. Left to the (main) layout, a signed-out visitor was sent to the home page
+// before the page's own redirect to /sign-in ever ran, so "Join Crew" landed on the home page with no way back.
+const SESSION_ROUTES = new Set(['/offer', '/upgrade'])
 
 // CREATE A SPACE, SIGNED OUT (LIVE-1969, ADR-1933; owner 2026-11-02: every logged-out click on launch, build a
 // Space, Spotlight or website opens the wizard). /spaces/new used to be the funnel's second session page and a cold
