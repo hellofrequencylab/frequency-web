@@ -90,7 +90,8 @@ describe('the operator console sidebar', () => {
     const items = adminNavItems(categories, { viewerRole: 'host' }, 3)
     expect(items.map((i) => i.label)).toEqual(['Community'])
     const community = items[0] as AdminNavItem
-    expect(community.children?.map((c) => [c.label, c.badge])).toEqual([['Moderation', 3], ['Support', undefined]])
+    // Support is a tab of the Conversations family (SCAN-1466), so its link carries the family name.
+    expect(community.children?.map((c) => [c.label, c.badge])).toEqual([['Moderation', 3], ['Conversations', undefined]])
     expect(itemBadge(community)).toBe(3)
     expect(activeNav(items, '/admin/moderation', q()).leaf?.label).toBe('Moderation')
   })
