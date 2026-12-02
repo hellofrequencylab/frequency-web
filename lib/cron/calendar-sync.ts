@@ -32,7 +32,7 @@ export const CALENDAR_SYNC_CRON_SPACES = 50
 
 const NO_AUTHORITY = 'Nobody who manages this Space with Events on is left to sync it. Connect it again.'
 
-export interface CalendarSyncCronResult {
+interface CalendarSyncCronResult {
   skipped: string | null
   candidates: number
   synced: number
