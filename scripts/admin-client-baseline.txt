@@ -884,6 +884,7 @@ lib/blocking.ts
 lib/calendar/hold-lapse.ts
 lib/calendar/plan-notify.ts
 lib/calendar/plan-share-subjects.ts
+lib/calendar/plans-store.ts
 lib/calendar/time-confirm.ts
 lib/calendar/time-vote-guest.ts
 lib/calendar/time-vote-notify.ts
@@ -975,7 +976,6 @@ lib/crew/boost.ts
 lib/crew/circle-tasks.ts
 lib/crew/verification-queue.ts
 lib/crew/verify.ts
-lib/cron/calendar-sync.ts
 lib/crm/capture-context.ts
 lib/crm/classification.ts
 lib/crm/client-notes.ts
@@ -1016,6 +1016,7 @@ lib/crm/stages.ts
 lib/crm/tasks.ts
 lib/crm/upgrade-signal.ts
 lib/crm/welcome-io.ts
+lib/cron/calendar-sync.ts
 lib/dashboard/scores.ts
 lib/devices/badges.ts
 lib/devices/relay-store.ts
