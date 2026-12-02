@@ -62,7 +62,7 @@ need(/STAGE_PIPELINE[^\n]*=\s*\['pencil',\s*'planning',\s*'production'\]/.test(m
 need(/PUBLISH_LABEL\s*=\s*'Publish'/.test(model), 'the fourth step is no longer Publish')
 need(!/STAGE_PIPELINE[^\n]*cancelled/.test(model), 'Cancelled has crept into the pipeline as a step')
 need(/edit\(\{ stage: 'cancelled' \}\)/.test(drawer), 'the Details panel has lost its separate Cancel exit')
-need(/'Cancel the Plan' : 'Cancel'/.test(drawer), 'the exit no longer says when it cancels the whole Plan')
+need(/'Cancel the project' : 'Cancel'/.test(drawer), 'the exit no longer says when it cancels the whole project')
 
 // ── 3. A stage change writes through the same entry write as every other field ─────────────────
 need(/actions\.setPlanStage\(plan\.id, planDoorStage\(next\)\)/.test(drawer), 'the project Stage control no longer writes through setPlanStage')

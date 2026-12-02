@@ -116,7 +116,7 @@ export async function pencilItIn(slug: string, rawInput: unknown): Promise<Actio
   }
   revalidate(slug)
   if (added < p.todos.length) {
-    return fail(`Your dates are held, but only ${added} of ${p.todos.length} playbook to-dos were saved. Open the Plan to add the rest.`)
+    return fail(`Your dates are held, but only ${added} of ${p.todos.length} template to-dos were saved. Open the project to add the rest.`)
   }
   return ok({ planId, todos: added, holdUntil: p.holdUntil })
 }

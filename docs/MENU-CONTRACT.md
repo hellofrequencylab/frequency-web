@@ -106,6 +106,13 @@ the eleven `FROZEN_GATE_DEBT` rows were fixed on the catalog side (ADR‑1746), 
 there is no per‑item `gate` override. `lib/menus/gates.test.ts` pins the sections, one place per href,
 and that every `STUDIO_LEAVES` row is reachable.
 
+**Tab families (SCAN‑1446).** Pages that do one job are ONE sidebar link with a tab strip on the page.
+Declare it on the group's leaf refs in `ADMIN_NAV_SPECS`: the lead carries `family` (the link's name) and
+`tab`; each other member carries `tabOf: '<lead leaf id>'` and `tab`. Every member stays a listed leaf with
+its own address and gate, so the catalog, the dashboard and gate parity do not change. The sidebar folds
+the family (`foldTabFamilies`), and each page renders `<AdminFamilyTabs page="/admin/…" />`, which lists
+only the tabs the viewer can open. First family: Seeders (Businesses · Listings · Events).
+
 **One IA, three surfaces (ADR‑1746).** The `/admin` dashboard's sections (`ADMIN_GROUP_SPECS`) are
 DERIVED from `ADMIN_NAV_SPECS`: the same seven, same order, same labels, each card bucketed under its
 console group heading (People & Messages also lists the Roster, which the console reaches by its landing).

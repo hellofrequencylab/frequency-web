@@ -39,7 +39,9 @@ function mount(over: Partial<React.ComponentProps<typeof SuiteSettings>> = {}) {
         notes={[{ id: 'n1', label: 'Quiet hours after 10 PM', weekdays: [1], startsOn: null, endsOn: null }]}
         publicFeedUrl="https://example.test/spaces/ocean-house/calendar.ics"
         teamFeedUrl={async () => 'https://example.test/calendar/private/abc'}
-        sharedPlans={2}
+        webcalUrl="webcal://example.test/spaces/ocean-house/calendar.ics"
+        brandName="Ocean House"
+        syncOn={false}
         say={say}
         onClose={onClose}
         {...over}
@@ -61,12 +63,20 @@ const press = async (el: HTMLElement | undefined) => {
 }
 
 describe('Calendar settings', () => {
-  it('names the four sections and the shared Plans line', () => {
+  it('has four rows: Time zone, Sky markers, Day notes and Subscribe (SCAN-1456)', () => {
     mount()
     const text = host.textContent ?? ''
-    for (const w of ['Calendar settings', 'Time', 'Sky markers', 'Day notes', 'Sync and feeds', 'Quiet hours after 10 PM', 'Google Calendar', '2 shared Plans']) {
+    for (const w of ['Calendar settings', 'Time zone', 'Sky markers', 'Day notes', 'Subscribe', 'Quiet hours after 10 PM', 'Manage events']) {
       expect(text, w).toContain(w)
     }
+    expect([...host.querySelectorAll('.cal-settings > section')]).toHaveLength(4)
+    // Sync rows stay out until two-way sync is switched on, and the shared count is gone.
+    for (const w of ['Google Calendar', 'Spaces you plan with', 'Sync and feeds']) expect(text, w).not.toContain(w)
+  })
+
+  it('lists the sync rows once two-way sync is switched on', () => {
+    mount({ syncOn: true })
+    expect(host.textContent).toContain('Google Calendar')
   })
 
   it('copies the public feed and says so', async () => {

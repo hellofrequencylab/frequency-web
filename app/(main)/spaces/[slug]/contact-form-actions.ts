@@ -96,6 +96,11 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
   const name = clip(input.name, MAX_NAME)
   const message = clip(input.message, MAX_MESSAGE)
   const optIn = input.optIn === true
+  // A LETTER SIGNUP (EMAIL-099): every website "Subscribe" form posts here with the opt-in ticked and no
+  // message. That person joined a list; they did not write in. So no deal in the pipeline, the owner is
+  // told someone subscribed (not "messaged"), and the visitor's receipt says they are on the list instead
+  // of promising a reply to a message they never sent.
+  const signup = optIn && !message
 
   // The message rides as METADATA on the entry point and the touchpoint: `contacts` has no body
   // column, and inventing one for a first pass would be a schema change for a string.
@@ -106,7 +111,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     phone: (input.phone ?? '').trim() || null,
     displayName: name || null,
     where: space.name,
-    label: 'Contact form',
+    label: signup ? 'Website signup' : 'Contact form',
     optedIn: optIn,
     channel: 'system',
     metadata: message ? { message } : null,
@@ -116,7 +121,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
   // failed. The sender still sees success (the house anti-enumeration rule), and the owner is still
   // emailed the message with the reason, so no message is dropped once the meters go live on
   // 2026-12-01 (beta_grace). Only the CRM rows (the deal and the bell) need the contact.
-  if (captured) {
+  if (captured && !signup) {
     // Best-effort from here: the lead is sealed, and neither the deal nor the notification may undo it.
     await createDealForCapturedLead({
       spaceId: space.id,
@@ -139,6 +144,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     fromEmail: email,
     message: message || null,
     optedIn: optIn,
+    signup,
   })
 
   // The submitter's own receipt, right beside the owner's notice. Best-effort and never awaited for its
@@ -153,6 +159,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     email,
     visitorName: name || null,
     signedOut: !viewer,
+    signup,
   })
 
   // NO revalidatePath. Every public capture door omits it on purpose: the visitor's page swaps to a

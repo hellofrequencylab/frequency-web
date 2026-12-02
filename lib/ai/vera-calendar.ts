@@ -415,7 +415,7 @@ export async function proposeCalendarChanges(input: {
   transcript?: VeraTranscript | null
   answer?: string | null
 }): Promise<ProposeCalendarChangesResult> {
-  if (!aiEnabled()) return { error: 'Vera is switched off here, so nothing can be proposed. Add dates by hand from Pencil it in.' }
+  if (!aiEnabled()) return { error: 'Vera is switched off here, so nothing can be proposed. Add dates by hand with the Add button.' }
   const ctx = input.context
   const prior = input.transcript ?? null
   const ask = (prior ? String(prior[0].content) : input.ask).replace(/\s+/g, ' ').trim().slice(0, MAX_ASK)

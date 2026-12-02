@@ -229,7 +229,7 @@ export function adaptCalendar(input: AdapterInput): AdaptedCalendar {
     if (offer.hostName) spaceNames[offer.hostSpaceId] = offer.hostName
     plans.push({
       id: offer.planId,
-      title: offer.planTitle ?? 'A shared Plan',
+      title: offer.planTitle ?? 'A shared project',
       stage: 'pencil',
       target: 'Event',
       targetLabel: 'Event',

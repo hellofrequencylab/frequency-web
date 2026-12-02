@@ -115,15 +115,15 @@ describe('Quick add', () => {
     mount(<SuiteQuick day="2026-10-30" startMin={1140} x={900} y={700} box={{ width: 1000, height: 800 }} onAdd={add} onMore={more} onClose={() => {}} />)
     expect(host.textContent).toContain('Fri, Oct 30, 7 PM')
     expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qx')).toBe('652px')
-    expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qy')).toBe('502px')
+    expect((q('.cal-quick') as HTMLElement).style.getPropertyValue('--qy')).toBe('452px')
     const add_ = byText('button', 'Add') as HTMLButtonElement
     expect(add_.disabled).toBe(true)
     type(q('input') as HTMLInputElement, 'Order mats')
     click(byText('button', 'To-do'))
     await act(async () => void add_.click())
     expect(add).toHaveBeenCalledWith({ kind: 'todo', title: 'Order mats', day: '2026-10-30', startMin: 1140 })
-    click(byText('button', 'More dates and a playbook'))
-    expect(more).toHaveBeenCalledWith('Order mats')
+    click(byText('button', 'More dates and a template'))
+    expect(more).toHaveBeenCalledWith('Order mats', '2026-10-30')
   })
   it('offers Pencil, Busy and To-do, and Busy saves a block or closes the whole day (SCAN-1454)', async () => {
     const add = vi.fn(async () => null)
@@ -161,7 +161,7 @@ describe('Command bar', () => {
   it('starts with the example sentences, the views, and the keyboard help', () => {
     run.mockClear()
     open()
-    expect(input().placeholder).toBe('Tell Vera what to add, find or open')
+    expect(input().placeholder).toBe('Search, or tell Vera what to add')
     expect(host.textContent).toContain('Say it the way you would to a teammate.')
     expect(host.textContent).toContain('Block pool deck nov 2')
     expect(host.textContent).toContain('Open Week view')
@@ -200,7 +200,7 @@ describe('Command bar', () => {
   it('finds a Plan by name', () => {
     open()
     type(input(), 'supper')
-    expect(q('.cal-cmd-list')?.textContent).toContain('Plan · Pencil')
+    expect(q('.cal-cmd-list')?.textContent).toContain('Project · Pencil')
   })
 
   it('keeps the bar open and says why when a create fails', async () => {

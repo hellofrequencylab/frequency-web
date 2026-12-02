@@ -14,6 +14,7 @@ import { enqueueEmail } from '@/lib/email'
 import { isSuppressed } from '@/lib/suppression'
 import { claimOnce } from '@/lib/rate-limit'
 import { log } from '@/lib/log'
+import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
 import { buildContactAckEmail, CONTACT_ACK_KIND } from './contact-ack-email'
 
 const HOUR_SECONDS = 3600
@@ -29,6 +30,8 @@ export async function sendContactAck(input: {
   visitorName: string | null
   /** True when the visitor has no session. */
   signedOut: boolean
+  /** A website Subscribe form (opted in, no message): the receipt says they joined the list (EMAIL-099). */
+  signup?: boolean
   baseUrl?: string
   now?: Date
 }): Promise<ContactAckResult> {
@@ -44,13 +47,17 @@ export async function sendContactAck(input: {
     if (!(await claimOnce(`${CONTACT_ACK_KIND}:${input.spaceId}:${email}`, HOUR_SECONDS))) return 'limited'
 
     const hour = Math.floor((input.now ?? new Date()).getTime() / (HOUR_SECONDS * 1000))
+    const baseUrl = input.baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+    const signup = input.signup === true
     const payload = buildContactAckEmail({
       to: email,
       visitorName: input.visitorName,
       spaceName: input.spaceName,
       slug: input.spaceSlug,
-      baseUrl: input.baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com',
+      baseUrl,
       signedOut: input.signedOut,
+      signup,
+      unsubscribeUrl: signup ? buildSpaceUnsubscribeUrl({ baseUrl, spaceId: input.spaceId, email }) : null,
     })
     await enqueueEmail(payload, { lane: 'transactional', dedupeKey: `${CONTACT_ACK_KIND}:${input.spaceId}:${email}:${hour}` })
     return 'sent'
