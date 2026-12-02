@@ -106,6 +106,18 @@ describe('the internal /hosted route on Frequency (LIVE-784)', () => {
   it('404s /hosted on a site host, on the site itself', () => {
     expect(routeSiteHost('danieltyack.com', '/hosted/other.com', '')).toEqual({ kind: 'not-found' })
   })
+
+  it('serves /hosted/<host> on a built preview address only (LIVE-2693)', () => {
+    const preview = 'frequency-web-git-x-team.vercel.app'
+    const on = { previewHosted: true }
+    expect(routeSiteHost(preview, '/hosted/aidentyack.com', '', new Set(), on)).toEqual({ kind: 'rewrite', pathname: '/hosted/aidentyack.com' })
+    expect(routeSiteHost(preview, '/hosted/aidentyack.com/about', '', new Set(), on)).toEqual({ kind: 'rewrite', pathname: '/hosted/aidentyack.com/about' })
+    expect(routeSiteHost(preview, '/hosted', '', new Set(), on)).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost(preview, '/hosted/aidentyack.com', '')).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('frequencylocal.com', '/hosted/aidentyack.com', '', new Set(), on)).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('danieltyack.com', '/hosted/other.com', '', new Set(), on)).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost(preview, '/feed', '', new Set(), on)).toEqual({ kind: 'none' })
+  })
 })
 
 describe("a site host's crawler files (LIVE-783)", () => {
