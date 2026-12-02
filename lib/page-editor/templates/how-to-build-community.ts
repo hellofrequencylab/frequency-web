@@ -57,17 +57,22 @@ import type { Data } from '@/lib/page-editor/types'
 // `image` out rather than inventing one.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2828): a search article keeps its substance (every question H2,
+// the three HowTo step lists, the FAQ) and loses only fluff, repetition and stacked CTAs. The readers are
+// hosts (yoga, breathwork, sound and dance teachers, circle hosts), so the subtitle leads with their pain,
+// the keep-all-your-bookings lines go (no price, fee or percentage is typed here), the stacked second buttons go, and
+// the close is the host's one paid step: See Founding Year pricing, to /pricing.
 export const spec: ArticleSpec = {
   slug: 'how-to-build-community',
   eyebrow: 'Build',
   title: 'How to build community (and keep it going)',
   subtitle:
-    'You do not have to build a whole community. You have to host one small group, on a regular rhythm, and keep showing up. Here is the short version, plus the rails so you are never out front alone.',
+    'Starting a group feels huge, and running it alone wears you out. You do not have to build a whole community. Host one small group on a regular rhythm and keep showing up.',
 
   answer:
     'To build community: pick one thing, set a standing time and place, keep it small, and meet again. That is the whole recipe, and it works whether you have done this before or never tried.',
   intro:
-    'The mistake almost everyone makes is starting too big: a grand vision, a packed launch, a name and a logo before the first hello. Skip all of it. A community is just a small group that meets again, then again, until the people in it would notice if it stopped. The rest of this page is the whole builder path: start the group, host it on a rhythm, and run the room so it outlasts your worst week.',
+    'The usual mistake is starting too big: a grand vision, a launch, a logo before the first hello. Skip it. A community is a small group that meets again, then again, until the people in it would notice if it stopped.',
   openingBeat: {
     kind: 'media',
     image: '/images/site/community-1.jpg',
@@ -75,7 +80,7 @@ export const spec: ArticleSpec = {
     eyebrow: 'What this looks like',
     title: 'It starts smaller than you think.',
     kicker: 'A few neighbors and a standing time, not a movement and a logo.',
-    body: 'This is a few neighbors who picked one night and kept it. No big launch, no audience, no plan for everything. One person set the day, held the door open more than once, and the rest filled in over time.\n\nThat is the whole shape of it, and you can do the same this week. You bring the people and the willingness to show up. We hand you a format you can run without inventing it. See how it fits together on [the community](/the-community).',
+    body: 'A few neighbors picked one night and kept it. No launch, no audience. One person set the day and held it more than once, and the rest followed.\n\nAcross North County, yoga teachers, breathwork and sound hosts and dance crews run their groups the same way. You bring the people; we hand you a format you can run without inventing it.',
     side: 'left',
   },
 
@@ -114,7 +119,7 @@ export const spec: ArticleSpec = {
           eyebrow: 'A Circle, up close',
           title: 'A few people, a standing time, a spot they can find.',
           kicker: 'No stage, no guru out front. Just regulars who keep coming back.',
-          body: 'These are friends, not a following. One of them picked a thing, named a time, and kept showing up for it, and the people who cared about the same thing showed up too. That is the whole move.\n\nYou do not have to be the loudest person in the room or the one with all the answers. You have to be the reason there is a room. The format and the first-night plan come from us, so you are running a clear night instead of inventing one. Browse what people are running on [discover](/discover).',
+          body: 'These are friends, not a following. One of them picked a thing, named a time, and kept showing up for it. That is the whole move.\n\nYou do not have to be the loudest person there or the one with all the answers. The format and the first-night plan come from us. Browse what people are running on [discover](/discover).',
           side: 'right',
         },
         {
@@ -168,7 +173,7 @@ export const spec: ArticleSpec = {
           eyebrow: 'What makes it recur',
           title: 'Protect the ritual, flex the details.',
           kicker: 'People come back to a plan that is easy to keep and hard to forget.',
-          body: 'A moving time and a missing reminder are the two quiet killers of attendance. Nobody decides to stop coming; they just lose track, and the gap between meetings does the rest. Fix the slot so it lives in their week, and send the same short note before each one: when, where, and what to bring. That is not nagging. It is the thing that turns an intention into a turnout.\n\nThe anchor of a recurring gathering is the part that never changes: the time, the opening, the one thing you always do. Guard it, and let the details move around it. A Circle on Frequency runs the same shape each time and Dispatch sends the reminder for you, so the recurrence stops living in your head.',
+          body: 'A moving time and a missing reminder are the two quiet killers of attendance. Nobody decides to stop coming; they just lose track.\n\nGuard the part that never changes: the time, the opening, the one thing you always do. A Circle on Frequency runs the same shape each time and Dispatch sends the reminder for you.',
           side: 'left',
         },
         {
@@ -182,7 +187,7 @@ export const spec: ArticleSpec = {
       question: 'How do I run a community space?',
       answer:
         'Running a community space takes four plain things: a standing rhythm, a room you can reliably get, a few regulars who come back, and light tooling so the admin does not all fall on you.',
-      body: 'Notice what is not on that list. No magnetic personality, no lease, no launch event. The rooms that last are held together by consistency and a simple format, and both of those are things you can set up on purpose. Run yours as a [Space](/spaces) and the front door, the format, and the reminders come built in. Here is the playbook, step by step.',
+      body: 'Notice what is not on that list: no magnetic personality, no lease, no launch event. Run yours as a [Space](/spaces) and the front door, the format and the reminders come built in.',
       howTo: {
         name: 'How to run a community space',
         intro:
@@ -237,17 +242,15 @@ export const spec: ArticleSpec = {
         eyebrow: 'The rails',
         title: 'What do I do if I have never run a group before?',
         kicker: 'You set out the chairs. The format does the rest.',
-        body: 'You do not start from a blank page. A Circle on Frequency comes with the rails: a format, a first-night script, a standing rhythm, and backup when you need it. The Circle runs the same shape each time, so the host is never improvising the night.\n\nYou do not need to be a natural leader. You need to set out the chairs and be the reason your people have somewhere to go. When you want the tooling that carries the admin, a free [Space](/spaces) holds the whole kit in one place.',
+        body: 'A Circle on Frequency comes with a format, a first-night script, a standing rhythm and backup when you need it, so you are never improvising.\n\nYou do not need to be a natural leader. When you want the tooling that carries the admin, a free [Space](/spaces) holds the kit in one place. The [Circle guide](/how-to-start-a-circle) walks the first one.',
         side: 'right',
-        ctaLabel: 'Or start a Circle with the format built in',
-        ctaHref: '/how-to-start-a-circle',
       },
     },
     {
       question: 'Do I have to do this alone?',
       answer:
         'No, and you should not. You step up exactly as far as you want, and every rung has the one above it for backup.',
-      body: 'You show up to a Circle as a member and learn the format by being in the room. Then you hold one Circle yourself, with the script and the backup handed to you. Later, if you want to, you help the next person hold theirs, so nobody runs a room alone. Take whichever step feels right, and step back any time.\n\nThat is the point of the structure: it is leaderful, not leader-dependent. Take any one person out and it keeps running, because the people and the rhythm were the thing all along. Frequency is built to support every community effort and help everyone in it succeed together, so the rails are shared, not something you assemble alone.',
+      body: 'You show up to a Circle as a member and learn the format by being in the room. Then you hold one Circle yourself, with the script and the backup handed to you. Later, if you want to, you help the next person hold theirs, so nobody runs a room alone. Take whichever step feels right, and step back any time.\n\nThat is the point of the structure: it is leaderful, not leader-dependent. Take any one person out and it keeps running.',
       beat: {
         kind: 'statement',
         text: 'Groups do not die from low numbers. They die from chaos and burnout.',
@@ -260,18 +263,14 @@ export const spec: ArticleSpec = {
       question: 'What tools does a community builder need?',
       answer:
         'Four things: a way in so new people can find you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Everything else is optional.',
-      body: 'Most builders end up with a chat app, a calendar, a spreadsheet of members and a payment link that none of them talk to, then spend their energy being the glue. A public page is the tool most communities skip, and it is why they stall at the same twelve people: a private group chat has no way in for a stranger. On Frequency the four jobs live in one free Space: a page in Discover that the neighbors who care about the same thing can find, Circles and Events on the calendar your town reads, a message to everyone who came, and check-in at the door that notices the regulars. One place, one login, one room.',
-      links: [{ label: 'Open your Space', href: '/spaces', variant: 'secondary' }],
+      body: 'Most builders end up with a chat app, a calendar, a spreadsheet of members and a payment link that none of them talk to, then spend their energy being the glue. A public page is the tool most communities skip, and it is why they stall at the same twelve people: a private group chat has no way in for a stranger. On Frequency the four jobs live in one free Space: a page in Discover that the neighbors who care about the same thing can find, Circles and Events on the calendar your town reads, a message to everyone who came, and check-in at the door that notices the regulars. One place, one login.',
     },
     {
       question: 'Where do I start?',
       answer:
         'Pick what you practice, find a few people near you, and hold the door open for one Circle. Frequency hands community builders the format, the first-night script, and the rails, so hosting is a clear next step instead of a blank page.',
-      body: `You keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always. See exactly what a plan costs on the [pricing page](/pricing), month to month, leave anytime.`,
-      links: [
-        { label: 'Host your first Circle', href: '/the-community', variant: 'primary' },
-        { label: 'Run a group you already gather', href: '/spaces', variant: 'secondary' },
-      ],
+      body: 'Opening a Space is free, and selling starts at Business. Every plan is on the [pricing page](/pricing), month to month.',
+      links: [{ label: 'Host your first Circle', href: '/the-community', variant: 'primary' }],
     },
   ],
 
@@ -306,7 +305,7 @@ export const spec: ArticleSpec = {
     },
     {
       q: 'What tools do community builders need?',
-      a: 'Four things: a way in so new people can find and join you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Frequency bundles these into one free Space so you are not stitching together four apps to run one room.',
+      a: 'Four things: a way in so new people can find and join you, a place to gather on a rhythm, a way to stay in touch between meetings, and a little recognition so people feel seen and come back. Frequency bundles these into one free Space so you are not stitching together four apps to run one group.',
     },
     {
       q: 'What if I host something and nobody comes back?',
@@ -322,13 +321,16 @@ export const spec: ArticleSpec = {
     },
     {
       q: 'What does Frequency cost to build community here?',
-      a: `People join free, and hosting is free with Crew. Joining, Circles, showing up, and starting a Space to host from never cost anything. You pay when you start charging, and even then you keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always. We earn only on a sale the network brought you, never on the people you bring yourself. A plan is what you take when money starts moving, and the rate is what a plan settles at, not what a plan is for. See the plans on the pricing page. Month to month, take your data and leave anytime.`,
+      a: `${PLAN_STORY.lines} ${PLAN_STORY.selling} See the plans on the pricing page. Month to month, take your data and leave anytime.`,
     },
   ],
 
+  // The host's one paid step (owner 2026-12-02): Founding Year, to /pricing, which reads the catalog.
   close: {
     heading: 'Be the reason your people have somewhere to go.',
-    body: 'We hand you the format and the script, so you are never building it alone. Join free and start one Circle.',
+    body: 'Business is for hosts who sell classes, tickets and memberships. Lock in the Founding price while the beta runs, and the Founding Member badge is yours for good.',
+    ctaLabel: 'See Founding Year pricing',
+    ctaHref: '/pricing',
   },
 }
 

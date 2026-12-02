@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2828",
+  "title": "Build-community guide keeps every answer, drops the fluff and stacked buttons, and ends on See Founding Year pricing",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-build-community.ts",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; search articles keep their substance; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) on latest main: true. No published 'how-to-build-community' document exists in production, so the spec is the page. The readers are hosts (yoga, breathwork, sound and dance teachers, circle hosts), but the subtitle led with reassurance rather than their pain, the intro listed the page's contents, several beats repeated the same point, three sections stacked a second button ('Or start a Circle...', 'Open your Space', 'Run a group you already gather'), the 'Where do I start?' beat and the cost FAQ typed 'keep 100% of your own bookings', and the close was a free join line.\n\nEvery question H2, the three HowTo step lists and every FAQ answer stay. Cut: the intro to its point, repeated paragraphs, the stacked second buttons, the typed percentage (the cost FAQ now reads the plan story). The subtitle leads with the host's pain, the opening beat names North County hosts, and 'run one room' reads 'run one group'. The close is the host's one paid step: See Founding Year pricing to /pricing. No price, fee or percentage is typed. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/how-to-build-community-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (close has no paid CTA; 'keep 100%' and stacked secondary buttons present). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
