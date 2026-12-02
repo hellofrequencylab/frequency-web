@@ -405,7 +405,6 @@
 .cal-inchip[data-selected] { box-shadow: 0 0 0 2px var(--cal-select); }
 /* A title wraps to two lines before it is cut, so it is never cut mid-word on one line. */
 .cal-inchip-t { min-width: 0; text-align: left; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: break-word; }
-.cal-rail-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; }
 .cal-logo { width: 96px; }
 
 /* The main column: the header, the Needs-you row, the view */
@@ -721,7 +720,6 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-suite .cal-settings { display: flex; flex-direction: column; gap: 20px; }
 .cal-suite .cal-settings > section { display: flex; flex-direction: column; gap: 8px; }
 .cal-suite .cal-set-feeds { display: flex; flex-wrap: wrap; gap: 8px; }
-.cal-suite .cal-set-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 2px 0; font-size: var(--fq-text-body-s); color: var(--fq-text-strong); }
 
 /* Pencil it in, quick add and the command bar */
 .cal-suite .cal-form { display: flex; flex-direction: column; gap: 16px; }
@@ -847,9 +845,6 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-layers { gap: 0; }
 .cal-layer { gap: 8px; min-height: 32px; padding: 3px 4px; border-radius: var(--fq-radius-s); }
 .cal-tile { width: 24px; height: 24px; border-radius: 8px; }
-.cal-rail-foot { padding-top: 0; margin-top: auto; }
-.cal-rail-foot > * { width: 100%; }
-.cal-rail-foot .btn { width: 100%; justify-content: center; }
 
 /* The header: one row of controls, all 36px tall. The title lives in the sidebar, so it is hidden here
    until the sidebar folds away. */

@@ -2,7 +2,6 @@
 
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
-import { CalendarSubscribeMenu } from '@/components/events/calendar-subscribe-menu'
 import { addDays, lastDay } from '@/lib/calendar/planner/days'
 import { KINDS } from '@/lib/calendar/planner/kinds'
 import { monthName } from '@/lib/calendar/planner/month'
@@ -75,14 +74,12 @@ function MiniMonth({
 }
 
 export function SuiteRail({
-  brandName,
   data,
   ctx,
   hidden,
   activeYm,
   cursor,
   sel,
-  feed,
   dnd,
   onToggleLayer,
   onPickDay,
@@ -92,14 +89,12 @@ export function SuiteRail({
 }: {
   /** The calendar's title (SuiteTitle), at the head of the sidebar. */
   title: ReactNode
-  brandName: string
   data: PlannerData
   ctx: SuiteContext
   hidden: Partial<Record<PlannerLayer, boolean>>
   activeYm: string
   cursor: string
   sel: SuiteSelection
-  feed: { httpsUrl: string; webcalUrl: string }
   dnd: SuiteDnd
   onToggleLayer: (layer: PlannerLayer) => void
   onPickDay: (day: string) => void
@@ -190,16 +185,6 @@ export function SuiteRail({
           </ul>
         </section>
       ) : null}
-
-      <footer className="cal-rail-foot">
-        <CalendarSubscribeMenu
-          httpsUrl={feed.httpsUrl}
-          webcalUrl={feed.webcalUrl}
-          title={`${brandName} in your calendar`}
-          description={`Subscribe once and ${brandName}'s events show up in Google or Apple Calendar, and stay current on their own.`}
-          buttonClassName="btn sm"
-        />
-      </footer>
     </div>
   )
 }

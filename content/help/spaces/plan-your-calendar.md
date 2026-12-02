@@ -30,8 +30,8 @@ Pencil and Planning dates stay on your team's view only. They never show on the 
 
 ## Start a Plan
 
-1. On the calendar, press **Pencil it in**.
-2. Tap the day, or up to three days, and give it a title. You can set how long to hold the date, and start from a playbook if you have one saved.
+1. On the calendar, press **Add**, or click the day.
+2. Give it a title and press **Add**. To hold up to three days, set how long to hold them, or start from a template, choose **More dates and a template**.
 3. Open the Plan to add notes for the team and to-dos, and to move it from one stage to the next.
 4. When you're ready, choose **Make it a Production**. That opens the new event form with what you planned already filled in.
 
@@ -39,7 +39,7 @@ Pencil and Planning dates stay on your team's view only. They never show on the 
 
 In a Plan's comments, or in the notes under a to-do, type **@** and pick a name. Everyone who works the Plan is on the list, including the team of a Space you planned it with. The person you tag gets a notice that opens the Plan right where you left it, so you don't have to chase them in a text.
 
-Quick add on any day also lets you drop in a **To-do**, a **Private** entry, or an **Unavailable** block.
+The same card also adds a **To-do** or a **Busy** block. Tick **The whole day** to close a day, or **Only me** to keep what it is to yourself.
 
 ## Switch views
 

@@ -1,5 +1,6 @@
 import 'server-only'
 import type { CalendarSuiteProps } from '@/components/calendar-suite/calendar-suite'
+import { envFlag } from '@/lib/env/string'
 import { SITE_URL } from '@/lib/site'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { withReturnPath } from '@/lib/events/return-path'
@@ -159,6 +160,7 @@ export async function loadTeamCalendarSuite(
     httpsUrl,
     webcalUrl,
     skyOn,
+    syncOn: envFlag('CALENDAR_SYNC_ENABLED'),
     // THE SPACE'S OWN ZONE (LIVE-471): what a new Pencil is written in.
     storedZone: space.timeZone,
     canEdit: canManage,

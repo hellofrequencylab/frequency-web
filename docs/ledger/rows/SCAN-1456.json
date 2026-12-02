@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1456",
+  "title": "The calendar page is quieter: no doors for To-dos or Projects, four settings rows, and it says project and template",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/calendar-doors.tsx",
+    "ref": "Owner 2026-12-01, the Calendar and Today simplify audit (https://claude.ai/artifact/HWZMCDVCnYyoScjYByZWx4): card \"Build them all\" (a quieter bar under the calendar, a four-row settings sheet, words)."
+  },
+  "detail": "FOUND 2026-12-01: under the team calendar sat an \"Also here\" bar with four doors (To-dos, Projects, Shared with you, Manage events), two of which repeat places in the menu; calendar settings listed sync rows for a sync that is switched off and a count of \"Spaces you plan with\"; Subscribe sat at the foot of the sidebar; and the calendar still said Plan and playbook after the Projects rename. Fix: the To-dos and Projects doors are gone (To-dos are on Today, projects at Projects) and the To-dos drawer with them; the bar shows only while another Space waits on an answer (Shared with you); Manage events opens from calendar settings in the same drawer. Settings is four rows: Time zone, Sky markers, Day notes, Subscribe (the Google or Apple subscribe button and the feed links); the sync rows appear only when CALENDAR_SYNC_ENABLED is on. The details panel, the add sheet, search and refusals say project and template. Help page content/help/spaces/plan-your-calendar.md updated. Not done here: the Team room button stays in the calendar header, because the console menu has no Team room row to move it to (a menu row is its own change under MENU-CONTRACT). Pins updated for this ask: HYG-117 probe (now measures Today), scripts/probes/space-calendar-admin-view-2026-11-29.mjs LIVE-2570 (door list), scripts/live-452-probe.mjs (button words), components/calendar-suite/{suite-settings,suite-details,suite-sheets}.render.test.tsx, lib/calendar/planner/{command-results,pencil-it-in}.test.ts; removed with the drawer: space-todos-panel.tsx and its render test.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/calendar-today-simplify-2026-12-01.mjs SCAN-1456",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
