@@ -37,7 +37,8 @@ export interface FrequencyPageSeo {
 
 export const FREQUENCY_PAGE_SEO = {
   // components/frequency/site/pages/home/frequency-home.tsx. The hero is sided (Browse / Host); the
-  // first-paint side is Browse, so the page node reads that side's h1 and lede. app/page.tsx reads the
+  // first-paint side is Host (owner 2026-12-02: the pages speak to creators and hosts first), so the page
+  // node reads that side's h1 and lede. app/page.tsx reads the
   // title and description here as the coded fallback under the operator's page-content row for `/`.
   home: {
     path: '/',
@@ -52,7 +53,7 @@ export const FREQUENCY_PAGE_SEO = {
     description: `${CATEGORY_LINE} Find Circles and community events in ${FOUNDING_PLACE}. Try a walk, a class or a regular gathering. Free to join.`,
     shareTitle: 'Frequency · Local groups and events in North County San Diego',
     headline: 'Build circles, not walls.',
-    lede: 'Find local groups and community events near you. Try a walk, a class or a regular Circle. Pick something you like doing and a time you’re free. Free to join.',
+    lede: 'Your dates in one app, payments in another, your people in a group chat. Bring it all into one place, and onto your town’s calendar.',
     crumbs: [],
   },
   // components/frequency/site/pages/people/frequency-people.tsx ("Home / For people").

@@ -3,12 +3,16 @@
 //
 //   01 Hero       the Browse / Host switch, the location pill, the shared brand headline, the signature ticker
 //   02 Fold       the vision told over a pinned stage of photos, ending in the two path doors
-//   03 Story      four chapters per side (Find, Show up, Come back, Pass it on), with "Live this week"
-//   04 Features   six ways to be in the room / six things you can make
-//   05 Weave      how both sides' steps thread together (client island, ./weave.tsx)
-//   03y Beta      the beta announcement band: free through January 31, Founding Member recognition, one Join the beta button
-//   06 Manifesto  "Sacred, not serious."
-//   Dock          the Browse / Host switch and Join the beta, pinned once the hero has gone
+//   03 Story      three chapters per side (Find, Show up, Come back), with "Live this week"
+//   07 Questions  the FAQ the page's FAQPage markup carries
+//   06 Closer     the one paid step: Founding Year for a host, Crew for a member, free as a quiet link
+//   Dock          the Browse / Host switch and that side's first step, pinned once the hero has gone
+//
+// THE STRIP-DOWN (owner, 2026-12-02): less copy, more space, every page ends on one paid membership step,
+// and the pages speak to creators and hosts first. So Host is the first-paint side, the per-chapter
+// "Join to..." link rows, the Pass it on chapter, the six-card Features grid, the Weave island and the
+// separate beta band are gone, and the closer carries the offer. Prices are never typed here: the closer
+// sends both readers to /pricing.
 //
 // THE BETA (owner, 2026-11-11): the beta runs through January 31, 2027; the official opening is January 1, 2027.
 // The hero and beta band share the end date and the primary action goes to the beta entry. Feature links
@@ -33,14 +37,12 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import { BETA_ENDS_DAY_LABEL, opensInHostsBeta } from '@/lib/core/launch-dates'
 import { homeFaq } from '@/lib/marketing/quick-answers'
-import { FqIcon, type FqIconName } from '@/components/frequency/icon'
+import { FqIcon } from '@/components/frequency/icon'
 import { getActiveCircleCount, getRankedSpaces, getWhatsOn, type SiteEvent } from '../shared/data'
 import { SITE } from '../shared/links'
 import { Acts, aura, Chapter, LocPill, optimizedPhoto, photo, photoImg, WhatsOnList } from '../shared/parts'
 
 import { HomeMotion } from './home-motion'
-import { Weave } from './weave'
-import { WEAVE } from './weave-data'
 
 const HERO_BROLL = '/brand/frequency/broll/yoga-rave-uv-swirl-web.jpg'
 
@@ -64,15 +66,6 @@ const FOLD_PHOTOS: [string, number, CSSProperties][] = [
   ['day-meditation-circle.jpg', 1.1, { right: '12%', bottom: '10%', width: 'clamp(150px,16vw,240px)', aspectRatio: '3/4' }],
   ['gathering-05.jpg', 2.4, { left: '40%', top: '4%', width: 'clamp(110px,11vw,170px)', aspectRatio: '1' }],
   ['night-yoga-rave-web.jpg', 1.6, { left: '46%', bottom: '2%', width: 'clamp(120px,12vw,190px)', aspectRatio: '4/3' }],
-]
-
-const FEATS: { icon: FqIconName; name: string; vp: string; ve: string; pp: string; pe: string }[] = [
-  { icon: 'circle', name: 'Circle', vp: 'You join', ve: 'You run', pp: 'A small group around one activity, with its own meeting times.', pe: 'Choose a time and invite people to meet regularly.' },
-  { icon: 'event', name: 'Event', vp: 'You go', ve: 'You throw', pp: 'Find a one-off gathering you’d like to try.', pe: 'Greet guests and manage tickets. See /pricing for current ticket options and fees.' },
-  { icon: 'program', name: 'Program', vp: 'You move through', ve: 'You design', pp: 'Follow the program’s sessions and meeting dates.', pe: 'A path your Circle walks together, step by step.' },
-  { icon: 'host', name: 'Experience', vp: 'You host', ve: 'You hand off', pp: 'Open your living room, garden or local park.', pe: 'Regulars running gatherings under your Space.' },
-  { icon: 'checkin', name: 'Check-in', vp: 'You arrive', ve: 'You remember', pp: 'Follow the check-in instructions at the door.', pe: 'See who checked in and welcome them by name.' },
-  { icon: 'membership', name: 'Membership', vp: 'You belong', ve: 'You sustain', pp: 'Join a Space with a recurring membership.', pe: 'Offer a recurring membership with clearly listed benefits.' },
 ]
 
 /** Both halves of a two-sided line. */
@@ -113,15 +106,16 @@ export async function FrequencyHome() {
   const loop = strip.length >= 4
   const strip2 = on.events.length >= 8 ? [...on.events.slice(4), ...on.events.slice(0, 4)].slice(0, 8) : []
   const listTitle = on.city ? `This week in ${on.city}` : 'Coming up'
+  const hostCta = hostsBetaCta()
 
   return (
     <div className="pa-page pa-home" data-motion-scope style={{ display: 'contents' }}>
       <HomeMotion />
       {/* SCAN-1120: the hero photo is a CSS background, which the browser only discovers after the
           stylesheet parses. React hoists this link into <head> so the LCP image starts fetching with
-          the document. Only the default side (experiences) is preloaded; the other is a stored choice.
-          LIVE-2000: the href is the same optimizer rendition the kit CSS paints (1920 wide, 1080 under
-          860px) so the preload and the background share one fetch. */}
+          the document. Only the default side (experiences, the host side) is preloaded; the other is a
+          stored choice. LIVE-2000: the href is the same optimizer rendition the kit CSS paints (1920
+          wide, 1080 under 860px) so the preload and the background share one fetch. */}
       <link rel="preload" as="image" href={optimizedPhoto(HERO_BROLL, 1920)} media="(min-width: 861px)" fetchPriority="high" />
       <link rel="preload" as="image" href={optimizedPhoto(HERO_BROLL, 1080)} media="(max-width: 860px)" fetchPriority="high" />
 
@@ -136,10 +130,10 @@ export async function FrequencyHome() {
             <div className="h-ctl">
               <div className="sw big" role="group" aria-label="Browse or host">
                 <span className="thumb" />
-                <button type="button" data-set="p" aria-pressed="true">
+                <button type="button" data-set="p" aria-pressed="false">
                   Browse Community
                 </button>
-                <button type="button" data-set="e" aria-pressed="false">
+                <button type="button" data-set="e" aria-pressed="true">
                   Host Community
                 </button>
               </div>
@@ -158,23 +152,22 @@ export async function FrequencyHome() {
             </h1>
             <div className="h-foot">
               <div className="lede">
-                <p className="p-only">
-                  Find local groups and community events near you. Try a walk, a class or a regular Circle.
-                  Pick something you like doing and a time you’re free. Free to join.
-                </p>
                 <p className="e-only">
-                  Give your community a place to find the next class, Circle or gathering. Open a Space, share your
-                  dates, and keep in touch with the people who come.
+                  Your dates in one app, payments in another, your people in a group chat. Bring it all into one
+                  place, and onto your town’s calendar.
+                </p>
+                <p className="p-only">
+                  Want more people in your week? Find a class, a walk or a weekly Circle near you. Free to join.
                 </p>
               </div>
-              {/* One primary for both sides: the beta entry is one door for people and Spaces. */}
+              {/* One primary per side: a host opens the Space builder, a visitor joins. */}
               <div className="ctas">
-                <Link className="btn fq-iri-btn" href={SITE.join}>
+                <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
+                  {hostCta}
+                </Link>
+                <Link className="btn fq-iri-btn p-only" href={SITE.join}>
                   {BETA_CTA}
                 </Link>
-                <a className="btn btn-ghost fq-iri-rim" href="#weave">
-                  See how it works
-                </a>
                 <FreeSpotlightButton surface="home" />
               </div>
             </div>
@@ -225,7 +218,7 @@ export async function FrequencyHome() {
             </div>
           ))}
           <div className="fl-shade" />
-          <div className="fl-txt fl-first" data-in="-1 -.5" data-out=".14 .2">
+          <div className="fl-txt fl-first" data-in="-1 -.5" data-out=".22 .3">
             <span className="label" style={{ justifyContent: 'center' }}>
               <b>Frequency</b>The vision
             </span>
@@ -233,12 +226,20 @@ export async function FrequencyHome() {
               Somewhere in your town, people are gathering <em className="fq-iri-text">on purpose.</em>
             </p>
           </div>
-          <div className="fl-txt" data-in=".18 .26" data-out=".36 .42">
-            <p className="fl-big">A Thursday Circle. A community table. A night that runs late.</p>
-          </div>
-          <div className="fl-txt" data-in=".38 .45" data-out=".5 .56">
+          <div className="fl-txt" data-in=".28 .36" data-out=".48 .54">
             <p className="fl-big">
-              Find a gathering near you. Try a Thursday. <em className="fq-iri-text">Come back if it feels right.</em>
+              <Sided
+                p={
+                  <>
+                    Find one near you. <em className="fq-iri-text">Come back if it feels right.</em>
+                  </>
+                }
+                e={
+                  <>
+                    Make yours easy to find. <em className="fq-iri-text">Easier to come back to.</em>
+                  </>
+                }
+              />
             </p>
           </div>
           <div className="fl-fork" data-in=".54 .62">
@@ -256,7 +257,7 @@ export async function FrequencyHome() {
                   <img loading="lazy" decoding="async" {...photoImg(photo('day-parachute-play.jpg'))} alt="" />
                   <span className="dk">Path one</span>
                   <b>I’m looking for an experience.</b>
-                  <span className="dp">Find a local Circle, a walk or an event. Choose a gathering to try. Free to join.</span>
+                  <span className="dp">Circles, walks and events near you. Free to join.</span>
                   <span className="dg">{BETA_CTA} →</span>
                 </Link>
               </div>
@@ -267,8 +268,8 @@ export async function FrequencyHome() {
                   <img loading="lazy" decoding="async" {...photoImg(photo('gathering-07.jpg'))} alt="" />
                   <span className="dk">Path two</span>
                   <b>I want to host an experience.</b>
-                  <span className="dp">Studios, cafés, clubs and hosts. Share your next gathering and invite people along.</span>
-                  <span className="dg">{hostsBetaCta()} →</span>
+                  <span className="dp">Teachers, studios, cafés and clubs. Put your next gathering in front of locals.</span>
+                  <span className="dg">{hostCta} →</span>
                 </Link>
               </div>
             </div>
@@ -291,31 +292,16 @@ export async function FrequencyHome() {
               01 · <Sided p="Find" e="Be found" />
             </span>
             <h2 className="h-l">
-              <Sided p="See what’s happening near you." e="Help people find your next gathering." />
+              <Sided p="See what’s on near you." e="Post once. Get found." />
             </h2>
-            <p className="body-l p-only">
-              One calendar for your town. Circles you can keep coming back to, events, programs, experiences. Pick
-              something you like doing and a time you’re free.
-            </p>
+            <p className="body-l p-only">One calendar for your town. Pick something you like and a time you’re free.</p>
             <p className="body-l e-only">
-              Open a Space for free and post your next class, Circle or event. People can find your dates on the
-              local calendar and visit your page to learn more.
+              Add your class, Circle or event once. It shows on your page and on the local calendar.
             </p>
-            <Acts
-              className="p-only"
-              items={[
-                { href: SITE.join, icon: 'pin', title: 'Join to set your town', sub: 'See what meets near you' },
-                { href: SITE.join, icon: 'event', title: 'Join to browse this week', sub: 'Circles, events, programs' },
-                { href: SITE.join, icon: 'circle', title: 'Join to pick a Circle', sub: 'Check the group’s meeting times' },
-              ]}
-            />
+            {/* One door, host side only: the Space builder, which needs no account (LIVE-1969). */}
             <Acts
               className="e-only"
-              items={[
-                { href: SITE.createSpace, icon: 'space', title: 'Open your Space', sub: 'Your name, your look, your first offer. No account yet.' },
-                { href: SITE.createSpace, icon: 'page', title: 'Set up your page', sub: 'Change it yourself, anytime' },
-                { href: SITE.join, icon: 'event', title: 'Join to post your first experience', sub: 'A Circle, an event or a program' },
-              ]}
+              items={[{ href: SITE.createSpace, icon: 'space', title: 'Open your Space', sub: 'Your name, your look, your first offer. No account yet.' }]}
             />
           </div>
           <div className="chap-map">
@@ -349,29 +335,8 @@ export async function FrequencyHome() {
             <h2 className="h-l">
               <Sided p="Walk in. Check in." e="Know who came." />
             </h2>
-            <p className="body-l p-only">
-              Scan an eligible QR code when you arrive and follow the check-in confirmation.
-            </p>
-            <p className="body-l e-only">
-              Invite people to scan your QR code when they arrive. See who checked in and who’s new, so you can
-              welcome first-timers by name.
-            </p>
-            <Acts
-              className="p-only"
-              items={[
-                { href: SITE.join, icon: 'ticket', title: 'Join to RSVP to an event', sub: 'Check the entry details' },
-                { href: SITE.join, icon: 'checkin', title: 'Join to check in at the door', sub: 'See your check-in record' },
-                { href: SITE.join, icon: 'contacts', title: 'Join to meet your Circle', sub: 'Find a time to meet again' },
-              ]}
-            />
-            <Acts
-              className="e-only"
-              items={[
-                { href: SITE.join, icon: 'qr', title: 'Join to print your door QR', sub: 'One code for every experience' },
-                { href: SITE.join, icon: 'ticket', title: 'Join to run your guest list', sub: 'See /pricing for current ticket options and fees' },
-                { href: SITE.join, icon: 'nudge', title: 'Join to greet first-timers', sub: 'Read their check-in history' },
-              ]}
-            />
+            <p className="body-l p-only">Scan the code at the door and you’re in.</p>
+            <p className="body-l e-only">One QR code at the door. See who’s new and greet them by name.</p>
           </div>
         </Chapter>
 
@@ -394,7 +359,7 @@ export async function FrequencyHome() {
                   }
                   e={
                     <>
-                      Gatherings on <em className="fq-iri-text">your local calendar.</em>
+                      Your neighbors, <em className="fq-iri-text">already on here.</em>
                     </>
                   }
                 />
@@ -410,7 +375,7 @@ export async function FrequencyHome() {
               <Link className="btn fq-iri-btn p-only" href={SITE.peopleNear}>
                 Browse this week
               </Link>
-              <Link className="btn fq-iri-btn e-only" href={SITE.join}>
+              <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
                 Put yours on the calendar
               </Link>
             </div>
@@ -447,32 +412,12 @@ export async function FrequencyHome() {
               03 · <Sided p="Come back" e="Bring them back" />
             </span>
             <h2 className="h-l">
-              <Sided p="A regular time to gather." e="Give them a rhythm." />
+              <Sided p="A regular time to gather." e="Turn first-timers into regulars." />
             </h2>
-            <p className="body-l p-only">
-              A regular Circle gives you a time and place to meet again. Try a Thursday walk or a weekly class,
-              and take your time getting to know the people there.
-            </p>
+            <p className="body-l p-only">A weekly Circle gives you a reason to come back, and time to get to know people.</p>
             <p className="body-l e-only">
-              Set a regular time for your Circle, plan a program people can follow together, or offer a membership.
-              Give people a clear way to find the next date.
+              Set a regular time, run a program or offer a membership. Your people always know what’s next.
             </p>
-            <Acts
-              className="p-only"
-              items={[
-                { href: SITE.join, icon: 'circle', title: 'Join to find a Circle', sub: 'A place to keep coming back' },
-                { href: SITE.join, icon: 'program', title: 'Join to start a program', sub: 'Check the sessions and dates' },
-                { href: SITE.join, icon: 'zap', title: 'Join to follow your Circle', sub: 'See activity through the season' },
-              ]}
-            />
-            <Acts
-              className="e-only"
-              items={[
-                { href: SITE.join, icon: 'circle', title: 'Join to run a Circle', sub: 'The heartbeat of a Space' },
-                { href: SITE.join, icon: 'program', title: 'Join to build a program', sub: 'A path your Circle walks together' },
-                { href: SITE.join, icon: 'membership', title: 'Join to sell memberships', sub: 'Set out the included benefits' },
-              ]}
-            />
           </div>
           <div className="photo fq-iri-rim" data-px=".08">
             {/* eslint-disable-next-line @next/next/no-img-element -- the kit sizes .photo img */}
@@ -481,124 +426,6 @@ export async function FrequencyHome() {
             <img loading="lazy" decoding="async" className="e-only" {...photoImg(photo('gathering-09.jpg'))} alt="A regular group mid-session at a studio" />
           </div>
         </Chapter>
-
-        <Chapter label="03d Pass it on" rev>
-          <div className="photo fq-iri-rim" data-px=".08">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the kit sizes .photo img */}
-            <img loading="lazy" decoding="async" className="p-only" {...photoImg(photo('day-beach-hoop.jpg'))} alt="Someone dancing on the beach" />
-            {/* eslint-disable-next-line @next/next/no-img-element -- the kit sizes .photo img */}
-            <img loading="lazy" decoding="async" className="e-only" {...photoImg(photo('night-yoga-rave-web.jpg'))} alt="People gathering at night" />
-          </div>
-          <div>
-            <span className="n">
-              04 · <Sided p="Pass it on" e="Grow" />
-            </span>
-            <h2 className="h-l">
-              <Sided p="Bring someone. Then host." e="Invite someone to host with you." />
-            </h2>
-            <p className="body-l p-only">
-              Know someone who’d like the next gathering? Send them an invitation. If you want to host, start with
-              a walk, a shared meal or a Circle of your own.
-            </p>
-            <p className="body-l e-only">
-              Share the hosting with a regular, or invite another local group to gather with you. Selling fees depend
-              on your plan and who introduced the buyer. See /pricing for current rates; card processing also applies.
-            </p>
-            <Acts
-              className="p-only"
-              items={[
-                { href: SITE.join, icon: 'message', title: 'Join to invite a friend', sub: 'Invites anyone can open' },
-                { href: SITE.join, icon: 'host', title: 'Join to host an experience', sub: 'Your living room counts' },
-                { href: SITE.join, icon: 'circle', title: 'Join to start a Circle', sub: 'Choose a time to meet again' },
-              ]}
-            />
-            <Acts
-              className="e-only"
-              items={[
-                { href: SITE.join, icon: 'standing', title: 'Join to watch your standing', sub: 'Earned, never bought' },
-                { href: SITE.join, icon: 'host', title: 'Join to hand a Circle to a regular', sub: 'Share the next gathering' },
-                { href: SITE.join, icon: 'gem', title: 'Join to see how it pays', sub: 'See /pricing for current fees and plan details' },
-              ]}
-            />
-          </div>
-        </Chapter>
-      </section>
-
-      <section className="sec beta-band" id="beta" data-time="night" data-night="uv" data-energy="charge" data-screen-label="03y Beta">
-        <div className="fq-aura" style={aura(0.35)} />
-        <div className="fq-grain" />
-        <div className="wrap">
-          <div className="bb">
-            <div>
-              <span className="lv-live">
-                <i className="fq-breathe" />
-                Open beta
-              </span>
-              <h2 className="h-l">
-                Frequency is in beta. <em className="fq-iri-text">Help us build it.</em>
-              </h2>
-              <p className="body-l">
-                Free during the beta through {BETA_UNTIL}. Join or start a Space and help shape what comes next.
-              </p>
-            </div>
-            <div className="bb-side">
-              <ul className="bb-facts">
-                <li>
-                  <b>Free</b>
-                  <span>through {BETA_UNTIL}</span>
-                </li>
-                <li>
-                  <b>Host</b>
-                  <span>at no cost</span>
-                </li>
-              </ul>
-              <Link className="btn fq-iri-btn" href={SITE.join}>
-                {BETA_CTA}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="sec" id="features" data-screen-label="04 Ways to gather">
-        <div className="wrap">
-          <div className="label">
-            <b>What’s inside</b>Ways to gather
-          </div>
-          <h2 className="h-l" style={{ marginTop: 24, maxWidth: '18ch' }}>
-            <Sided p="Build community around a walk, a class, a Thursday." e="Give your community a place to gather." />
-          </h2>
-          <div className="feats6">
-            {FEATS.map((f) => (
-              <div className="fx" key={f.name}>
-                <span className="ic">
-                  <FqIcon name={f.icon} />
-                </span>
-                <h3>{f.name}</h3>
-                <span className="v p-only">{f.vp}</span>
-                <span className="v e-only">{f.ve}</span>
-                <p className="p-only">{f.pp}</p>
-                <p className="e-only">{f.pe}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="sec" id="weave" style={{ background: 'var(--fq-bg-sunken)' }} data-screen-label="05 The weave">
-        <div className="fq-aura" style={aura(0.3)} />
-        <div className="wrap">
-          <div className="label">
-            <b>How it weaves</b>People and experiences, one loop
-          </div>
-          <h2 className="h-l" style={{ marginTop: 24, maxWidth: '20ch' }}>
-            Every step on one side is a step on the other.
-          </h2>
-          <p className="body-l" style={{ marginTop: 22 }}>
-            Choose a step to follow the thread. Switch sides to see the host’s view.
-          </p>
-          <Weave stages={WEAVE} />
-        </div>
       </section>
 
       {/* 07 Questions: the same answers the page's FAQPage markup carries (SCAN-1112), in the kit's .qa rows. */}
@@ -621,55 +448,83 @@ export async function FrequencyHome() {
         </div>
       </section>
 
-      <section className="closer" data-time="night" data-night="uv" data-energy="charge" data-screen-label="06 Manifesto">
+      {/* 06 The closer is the page's one paid step (owner 2026-12-02): Founding Year for a host, Crew for a
+          member. Free stays a quiet text link under it. No price is typed here; /pricing reads the catalog. */}
+      <section className="closer" id="membership" data-time="night" data-night="uv" data-energy="charge" data-screen-label="06 Membership">
         <div className="bg" />
         <div className="fq-aura" style={aura(0.35)} />
         <div className="shade" />
         <div className="fq-grain" />
         <div className="wrap">
           <p className="label" style={{ justifyContent: 'center', color: 'var(--fq-text-muted)' }}>
-            Build circles, not walls
+            <Sided p="Crew" e="Founding Year" />
           </p>
           <h2 className="h-xl" style={{ marginTop: 22 }}>
-            Come as you are. <em className="fq-iri-text">Find a way to gather.</em>
+            <Sided
+              p={
+                <>
+                  Back the place <em className="fq-iri-text">you gather.</em>
+                </>
+              }
+              e={
+                <>
+                  Get paid. <em className="fq-iri-text">Keep your people.</em>
+                </>
+              }
+            />
           </h2>
           <p
             style={{
               color: 'var(--fq-text-body)',
               fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))',
               lineHeight: 1.55,
-              maxWidth: '46ch',
+              maxWidth: '44ch',
               margin: '28px auto 0',
             }}
           >
-            The quiet morning and the loud night. A community table, a walk with neighbors, a dance floor.
-            There’s more than one way to gather. Find one you’d like to try, or make a place for others to join you.
+            <Sided
+              p="Crew is pay what you want. It keeps Frequency independent and gives you the tools to lead a group of your own."
+              e={`Business is for hosts who sell tickets and memberships. Lock in the Founding price through ${BETA_UNTIL}, and the Founder badge is yours for good.`}
+            />
           </p>
           <div className="ctas">
-            <Link className="btn fq-iri-btn" href={SITE.join}>
-              {BETA_CTA}
+            <Link className="btn fq-iri-btn e-only" href={SITE.pricing}>
+              See Founding Year pricing
+            </Link>
+            <Link className="btn fq-iri-btn p-only" href={SITE.pricing}>
+              Join Crew
             </Link>
           </div>
-          <p className="closer-beta">Free while in beta, through {BETA_UNTIL}.</p>
+          <p className="closer-beta">
+            <Link className="e-only" href={SITE.createSpace}>
+              Or open your Space free
+            </Link>
+            <Link className="p-only" href={SITE.join}>
+              Or join free
+            </Link>
+          </p>
         </div>
       </section>
 
-      {/* The dock: the Browse / Host switch and the beta button, pinned to the bottom once the hero has
-          scrolled away (the shell's FX loop toggles `.on`). Below 560px the switch drops "Community" so
+      {/* The dock: the Browse / Host switch and that side's first step, pinned to the bottom once the hero
+          has scrolled away (the shell's FX loop toggles `.on`). Below 560px the switch drops "Community" so
           the button fits a 375px phone. */}
       <div className="dock">
         <div className="sw" role="group" aria-label="Browse or host">
           <span className="thumb" />
-          <button type="button" data-set="p" aria-pressed="true">
+          <button type="button" data-set="p" aria-pressed="false">
             <i />
             Browse<span className="dk-w"> Community</span>
           </button>
-          <button type="button" data-set="e" aria-pressed="false">
+          <button type="button" data-set="e" aria-pressed="true">
             <i />
             Host<span className="dk-w"> Community</span>
           </button>
         </div>
-        <Link className="btn fq-iri-btn" href={SITE.join}>
+        <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
+          {hostCta}
+        </Link>
+        <Link className="btn fq-iri-btn p-only" href={SITE.join}>
           {BETA_CTA}
         </Link>
       </div>
