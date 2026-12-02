@@ -141,6 +141,14 @@ const PROBES = {
     if (/[Pp]laybook<|label="Playbook"/.test(code('components/calendar-suite/suite-pencil.tsx'))) f.push('the full add sheet still says playbook')
     return f
   },
+  // While the morning digest is on, the Pencil warning is not a notice of its own.
+  'SCAN-1457': () => {
+    const f = []
+    if (!/left === 1 && !opts\.digest \? 'warn' : 'hold'/.test(code('lib/calendar/hold-lapse-core.ts'))) f.push('a Pencil warning still pushes at once while the morning digest is on')
+    if (!/holdMove\(plan\.hold_until, space\.today, \{ digest: envFlag\('TODAY_DIGEST_ENABLED'\) \}\)/.test(code('lib/calendar/hold-lapse.ts'))) f.push('the hold sweep does not read the digest switch')
+    if (!/DIGEST_SECTIONS = \['now', 'decide'\]/.test(code('lib/work/today-digest-core.ts'))) f.push('the digest does not carry Decide, where a Pencil about to end sits')
+    return f
+  },
 }
 
 const id = process.argv[2]
