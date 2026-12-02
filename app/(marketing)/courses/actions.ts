@@ -76,7 +76,7 @@ export async function requestCoursePreview(input: { email: string; slug: string 
       week1Url: `${base}/courses/${slug}/week-1`,
       courseUrl: `${base}${path}`,
       run: label && first ? { label, time: sessionTime(first), seatUrl: `${base}/events/${first.slug}` } : null,
-      // The paid workshop is sold by a 15-minute call (owner ruling 2026-12-01), so its email offers the call, not a free seat.
+      // The paid workshop is sold by a 10-minute call (owner ruling 2026-12-01), so its email offers the call, not a free seat.
       offer: slug === BOC_JOURNEY_SLUG ? { priceLine: bocPriceLine(), callUrl: CREATOR_CALL_URL } : null,
       confirmUrl:
         outcome.action === 'send_confirm' && outcome.emailToConfirm ? buildOptinConfirmUrl(SITE_URL, outcome.emailToConfirm) : null,

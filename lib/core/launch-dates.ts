@@ -31,11 +31,12 @@ const FOUNDING_MEMBER_LINE = `Join before ${LAUNCH_DAY_LABEL} and you are a ${FO
 export const FOUNDING_MEMBER_COPY = { name: FOUNDING_MEMBER_NAME, line: FOUNDING_MEMBER_LINE, endsOn: BETA_ENDS_ON } as const
 
 /** THE THREE BETA PHASES (owner 2026-11-11). A phase only closes INTAKE for that group: sign-ups for the Early
- *  Beta stop on its date, then the Hosts Beta, then the Public Beta. Everything stays free for everyone through
- *  the last day (BETA_ENDS_ON). One list, so the clock, the tags, the emails and the copy read the same dates. */
+ *  Beta stop on its date, then the Creator Beta, then the Public Beta. Everything stays free for everyone through
+ *  the last day (BETA_ENDS_ON). One list, so the clock, the tags, the emails and the copy read the same dates.
+ *  The December phase is named the Creator Beta (owner 2026-12-02, LIVE-2841); its id stays 'hosts' and its tag beta_hosts. */
 export const BETA_PHASES = [
   { id: 'early', name: 'Early Beta', endsOn: '2026-11-30', endsLabel: 'November 30', focus: 'the first people in' },
-  { id: 'hosts', name: 'Hosts Beta', endsOn: '2026-12-31', endsLabel: 'December 31', focus: 'hosts' },
+  { id: 'hosts', name: 'Creator Beta', endsOn: '2026-12-31', endsLabel: 'December 31', focus: 'hosts' },
   { id: 'public', name: 'Public Beta', endsOn: BETA_ENDS_ON, endsLabel: BETA_ENDS_DAY_LABEL, focus: 'everyone' },
 ] as const
 
@@ -49,11 +50,11 @@ export function pacificDay(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 }
 
-/** THE HOSTS BETA TAG (owner 2026-12-01, beta launch audit card "Real but light"). A Space opened while the
- *  Hosts Beta is the open phase marks its owner with this member tag, so the December hosts stay one segment. */
+/** THE CREATOR BETA TAG (owner 2026-12-01, beta launch audit card "Real but light"). A Space opened while the
+ *  Creator Beta is the open phase marks its owner with this member tag, so the December hosts stay one segment. */
 export const HOSTS_BETA_TAG = 'beta_hosts'
 
-/** Does a Space opened at `at` count for the Hosts Beta? PURE. */
+/** Does a Space opened at `at` count for the Creator Beta? PURE. */
 export function opensInHostsBeta(at: Date): boolean {
   return betaPhaseOn(pacificDay(at))?.id === 'hosts'
 }

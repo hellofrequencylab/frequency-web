@@ -1,6 +1,6 @@
 // LIVE-2651: a claimed found event becomes a warm creator lead. The claim opens a lead and a deal on
-// Frequency's own pipeline, tells the team, and shows the organizer one next step: a 15-minute call
-// with Daniel on the creator-call service. Fails while any link in that chain is missing.
+// Frequency's own pipeline, tells the team, and shows the organizer one next step: a free 10-minute
+// walkthrough on the creator-call service (LIVE-2841). Fails while any link in that chain is missing.
 import { existsSync, readFileSync } from 'node:fs'
 
 const bad = []

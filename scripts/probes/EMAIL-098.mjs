@@ -1,5 +1,5 @@
 // EMAIL-098: The Business of Community reads $398 (or included with a Founding Year paid by December 31) and its
-// buttons book the 15-minute creator call; /pricing names the course bonus and the call (owner ruling 2026-12-01).
+// buttons book the 10-minute creator call; /pricing names the course bonus and the call (owner ruling 2026-12-01).
 import { readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')

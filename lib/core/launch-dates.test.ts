@@ -33,7 +33,7 @@ describe('launch campaign dates', () => {
   })
 })
 
-describe('the Hosts Beta tag window (LIVE-2646)', () => {
+describe('the Creator Beta tag window (LIVE-2646)', () => {
   it('reads the Pacific day, not the UTC one', () => {
     expect(pacificDay(new Date('2026-12-01T07:59:00Z'))).toBe('2026-11-30')
     expect(pacificDay(new Date('2026-12-01T08:00:00Z'))).toBe('2026-12-01')

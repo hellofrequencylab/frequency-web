@@ -21,7 +21,7 @@ import {
 
 // CREATOR DEALS, THE WRITES (LIVE-2690, deals flow plan 2026-12-01).
 //
-// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked 15-minute call.
+// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked free 10-minute walkthrough.
 // Owner card 2026-12-01 23:52Z: the call's host holds the deal once it is booked; Daniel holds it before.
 //
 // authz-delegated: nothing here takes a Space or a deal id from a person. Every write is bound to the
@@ -362,7 +362,7 @@ export async function onFlowwebLead(input: { contactId: string; email: string; n
         space_id: spaceId,
         deal_id: deal.id,
         contact_id: input.contactId,
-        title: `${FLOWWEB_REPLY_PREFIX}${who} (FlowWeb) and offer the 15-minute call`.slice(0, 200),
+        title: `${FLOWWEB_REPLY_PREFIX}${who} (FlowWeb) and offer the walkthrough`.slice(0, 200),
         due_at: new Date().toISOString(),
         assignee_profile_id: holder,
         status: 'open',

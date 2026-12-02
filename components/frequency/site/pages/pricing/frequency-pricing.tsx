@@ -29,7 +29,7 @@ import { OWN_AUDIENCE_BPS } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
-import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
 import { NonprofitScope, NonprofitSwitch, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import type { CalcModel } from './calculator-model'
@@ -100,7 +100,7 @@ function FoundingLine({ seatsLeft }: FoundingSectionView) {
   return (
     <p className="pb-note" id="founding">
       {`Founding Year: pay for your first year by the end of ${FOUNDING_CLOSES_LABEL} and you hold a Founder seat. ${seats} The beta stays free until your paid year starts. `}
-      Questions first? <a href={CREATOR_CALL_URL}>Book a 15-minute call with Daniel</a>.
+      Questions first? <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
     </p>
   )
 }
@@ -367,7 +367,7 @@ export function FrequencyPricing({
               See the plans
             </a>
             <a className="btn btn-ghost fq-iri-rim" href={CREATOR_CALL_URL}>
-              Book a 15-minute call
+              {CREATOR_CALL_LABEL}
             </a>
           </div>
         </div>

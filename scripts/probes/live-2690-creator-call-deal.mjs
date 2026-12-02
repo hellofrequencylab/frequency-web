@@ -1,4 +1,4 @@
-// LIVE-2690: booking the 15-minute creator call moves (or opens) the booker's deal on Frequency's
+// LIVE-2690: booking the creator call (the free 10-minute walkthrough) moves (or opens) the booker's deal on Frequency's
 // pipeline to Call booked, hands it to the call's host, and puts one to-do on the deal at the call's
 // time. Fails while a booking leaves the pipeline untouched.
 import { existsSync, readFileSync } from 'node:fs'

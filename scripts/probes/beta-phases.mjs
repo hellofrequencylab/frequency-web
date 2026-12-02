@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // LIVE-2264: the three beta intake phases live on the one launch date contract (Owner, 2026-11-11).
-// Early Beta closes intake Nov 30, Hosts Beta Dec 31, Public Beta on the one beta end (Jan 31, 2027).
+// Early Beta closes intake Nov 30, Creator Beta Dec 31, Public Beta on the one beta end (Jan 31, 2027).
 // Reads the source rather than spawning a test runner (a probe must not, LIVE-034).
 import { readFileSync } from 'node:fs'
 const src = readFileSync('lib/core/launch-dates.ts', 'utf8')
