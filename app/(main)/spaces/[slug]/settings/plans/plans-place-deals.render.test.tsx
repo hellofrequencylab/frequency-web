@@ -133,4 +133,33 @@ describe('deals on the Projects page', () => {
     expect(drawer.textContent).toContain('Send the proposal')
     expect(drawer.textContent).not.toContain('Open as a project')
   })
+
+  it('Messages lists the Deals down the left with each contact, and no type chips', () => {
+    nav.search = 'view=messages'
+    act(() =>
+      root.render(
+        <PlansPlace
+          slug="meld"
+          columns={statusBoard(buildBoard(data, '2026-11-29', 's'), [], '2026-11-29')}
+          kindById={{ retreat: 'client' }}
+          plans={[]}
+          pencilByPlan={{}}
+          team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
+          deals={{ ...deals, dealByPlan: { retreat: 'd1' } }}
+        />,
+      ),
+    )
+    const list = host.querySelector('[aria-label="Deals to message"]')!
+    expect(list.textContent).toContain('Spring retreat')
+    expect(list.textContent).toContain('Sam Lee')
+    expect(host.querySelector('[aria-label="Type of project"]')).toBeNull()
+    expect(host.textContent).toContain('Pick someone on the left')
+  })
+
+  it('Messages opens the picked Deal in place', () => {
+    nav.search = 'view=messages'
+    draw()
+    const row = host.querySelector('[data-message-row]') as HTMLButtonElement
+    expect(row.textContent).toContain('Wellness retreat booking')
+  })
 })

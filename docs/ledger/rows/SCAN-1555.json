@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1555",
+  "title": "Projects has a Messages view beside List and Board: the Deals down the left, and the picked one's full card with its message box on the right",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-02: \"In this view I want List, Board and Messages. The messages tab should be about the same layout as our CRM messaging function. Click the user on the left with the full card on the right.\""
+  },
+  "detail": "FOUND 2026-12-02: Projects had only List and Board, so messaging a Deal meant opening each one's side drawer in turn. Fix: a third view, Messages (?view=messages), in the shape of the CRM inbox (components/admin/crm/conversation-workspace.tsx): every Deal project (and any deal with no project yet) down the left with its contact and stage, search included, and the picked one's full project card on the right, drawn in place by the same PlanDrawer (new inline prop, PlanCardShell), so its Deal section and Vera's message box come with it. The type chips hide in this view because it lists Deals only. On a phone the list shows until someone is picked, then the card fills the width and its Close returns to the list. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1555",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

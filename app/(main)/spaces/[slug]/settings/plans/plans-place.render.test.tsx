@@ -119,7 +119,7 @@ describe('the Plans page', () => {
   // Owner 2026-12-01, the simplify audit: Templates live inside Start a project, not on a tab.
   it('keeps the Templates inside Start a project, with Start from template and Save as template', () => {
     draw()
-    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board'])
+    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board', 'Messages'])
     act(() =>
       root.render(
         <StartPlanButton slug="meld" playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}>
