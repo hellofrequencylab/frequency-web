@@ -1,0 +1,19 @@
+{
+  "id": "PERF-043",
+  "title": "Load the first event photo on /events at once instead of waiting for layout",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "components/frequency/members/events/event-card.tsx",
+    "ref": "public page speed re-measure 2026-12-02 (PERF-041, PERF-042)"
+  },
+  "detail": "After PERF-042 /events still painted at 6.3 s on a throttled phone (run 46919749148, 6780/6312/6252 ms). The largest paint is the first list card's photo (the-group-header.jpg, 146 KB). Its request started 1,454 ms late and took 4,597 ms because every card photo was loading=\"lazy\" (PERF-014), so the browser waited for layout and then gave it no priority against ~1 MB of scripts and the map. Fix: FqEventCard takes `first`; the first row (3 cards) loads eager with fetchPriority high; every other card stays lazy.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-043.mjs",
+    "note": "Fails on main: every card photo is lazy. Passes when only the first row loads eagerly at high priority."
+  },
+  "wave": "W7"
+}

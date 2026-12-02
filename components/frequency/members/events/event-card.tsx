@@ -40,6 +40,7 @@ export function FqEventCard({
   e,
   data,
   blurb,
+  first = false,
 }: {
   e: EventRow
   data: Pick<
@@ -48,6 +49,8 @@ export function FqEventCard({
   >
   /** The For you lane's plain "why" line. */
   blurb?: string | null
+  /** The first row of the list: its photo is the page's largest paint, so it loads at once (PERF-043). */
+  first?: boolean
 }) {
   const { coverUrls, coverFocus, rsvpCounts, myRsvps, priceLabels, nowDate, myProfileId, circleNames } = data
   const href = `/events/${e.slug}`
@@ -80,7 +83,9 @@ export function FqEventCard({
         {/* A LAZY <img>, NOT A CSS BACKGROUND (PERF-014). A background on every card is fetched for every
             card in the DOM, so /events pulled up to sixty upload-size banners before the visitor scrolled
             (3.75 MB, 201 requests on 2026-11-19). The browser defers a lazy img until it nears the
-            screen; object-position keeps the host's focal point, the same crop as before. */}
+            screen; object-position keeps the host's focal point, the same crop as before. The FIRST row is
+            the exception (PERF-043): its photo is the page's largest paint, and lazy made the phone wait
+            for layout before even asking for it (1.4 s late on 2026-12-02), so it loads at once, high. */}
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element -- a stored upload at its own size, never the paid optimizer
           <img
@@ -88,6 +93,7 @@ export function FqEventCard({
             src={cover}
             alt=""
             loading="lazy"
+            {...(first ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
             decoding="async"
             style={coverFocus[e.id] ? { objectPosition: coverFocus[e.id] } : undefined}
           />
