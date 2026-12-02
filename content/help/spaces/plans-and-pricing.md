@@ -78,7 +78,7 @@ If an item requires a paid plan, Frequency shows the available plans and trial. 
 
 **Tips.** Tips go to Crew members and to people who own a Space on a paid plan. A free Member who is not Crew does not take tips. There is no platform fee on a tip, plus card processing.
 
-Your own Space shows the fee it is on. Open **Manage**, then **Offerings & Money**, then **Get paid**, and look under **Your rate**, beside the account your money lands in. See [Get paid](/help/spaces/get-paid).
+Your own Space shows the fee it is on. Open **Manage**, then **Money**, then **Get paid**, and look under **Your rate**, beside the account your money lands in. See [Get paid](/help/spaces/get-paid).
 
 ## Host from your personal account
 

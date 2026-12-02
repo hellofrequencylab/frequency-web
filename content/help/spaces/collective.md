@@ -45,7 +45,7 @@ A Space you invite answers from its own **Collective listings** page, so its own
 
 Member Spaces are for Collectives that already ran them before chapters moved to [Network](/help/spaces/network). If yours does, everything below still works; a new Collective partners instead, and one organization with chapters takes Network.
 
-Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**. The page is titled **Plan and usage**.
+Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**.
 
 1. Find **Member Spaces** on that page.
 2. Choose a Space you own.

@@ -44,6 +44,18 @@ const PROBES = {
     if (!/'Tomorrow'/.test(core) || !/'Next week'/.test(core)) f.push('the Move menu does not offer Tomorrow and Next week')
     return f
   },
+  // The team strip waits for a team (two people holding to-dos), the section headings carry no count
+  // badges, and Today says "project", not "Plan".
+  'SCAN-1452': () => {
+    const f = []
+    const strip = code('components/work/workload-strip.tsx')
+    if (!/model\.holders < 2\) return null/.test(strip)) f.push('the team strip shows for one person')
+    if (!/row\.open > 0/.test(strip)) f.push('the team strip gives a card to people with nothing open')
+    const board = code('components/work/today-board.tsx')
+    if (/<Badge\b/.test(board)) f.push('Today still badges its section headings')
+    if (/A shared Plan/.test(code('lib/work/needs-you-core.ts'))) f.push('Today still says "A shared Plan"')
+    return f
+  },
 }
 
 const id = process.argv[2]
