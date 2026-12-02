@@ -97,8 +97,9 @@ export async function setServiceHosts(
 export async function listOpenSlotsForService(
   spaceId: string,
   serviceTypeId: string | null,
+  hostId?: string | null,
 ): Promise<OpenSlot[]> {
-  return listOpenSlotsImpl(spaceId, serviceTypeId)
+  return listOpenSlotsImpl(spaceId, serviceTypeId, hostId ?? null)
 }
 
 /** Book an open slot. Any authenticated member; the slot is re-validated server-side. `serviceTypeId`
@@ -111,8 +112,9 @@ export async function createBooking(
   serviceTypeId?: string | null,
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
+  hostId?: string | null,
 ): Promise<ActionResult> {
-  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone)
+  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone, hostId ?? null)
 }
 
 /** Reschedule the member's own booking to a new time (P3). Atomic new-then-cancel, re-validated. */
@@ -163,12 +165,12 @@ export async function startServiceDeposit(
 
 /** The open slots a website visitor may book (LIVE-835). Anonymous; the Space is resolved from its public
  *  slug. FAIL-SAFE to []. */
-export async function listGuestOpenSlotsAction(slug: string, serviceTypeId: string | null): Promise<OpenSlot[]> {
+export async function listGuestOpenSlotsAction(slug: string, serviceTypeId: string | null, hostId?: string | null): Promise<OpenSlot[]> {
   const clean = typeof slug === 'string' ? slug.trim() : ''
   if (!clean) return []
   const space = await getVisibleSpaceBySlug(clean, null)
   if (!space) return []
-  return listPublicOpenSlots(space.id, serviceTypeId)
+  return listPublicOpenSlots(space.id, serviceTypeId, typeof hostId === 'string' ? hostId : null)
 }
 
 interface GuestBookingActionInput {
@@ -186,6 +188,8 @@ interface GuestBookingActionInput {
   company?: string
   /** BOOK-009: the zone the guest's browser reported, for their own emails. */
   timeZone?: string | null
+  /** LIVE-2849: the host the guest picked. Re-checked server-side against the service's hosts. */
+  hostId?: string | null
 }
 
 /** Book an open slot as a guest from a Space website (LIVE-835). Same ActionResult as createBooking.
@@ -216,6 +220,7 @@ export async function createGuestBookingAction(input: GuestBookingActionInput): 
     answers: input.answers ?? null,
     optIn: input.optIn === true,
     ...(typeof input.timeZone === 'string' ? { timeZone: input.timeZone } : {}),
+    ...(typeof input.hostId === 'string' ? { hostId: input.hostId } : {}),
   })
 }
 
