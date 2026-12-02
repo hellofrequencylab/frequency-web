@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2992",
+  "title": "Send founder outreach as Daniel Tyack from Frequency, not as the @frequency Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Owner 2026-12-02 23:25Z: these emails are supposed to be coming from Frequency as Daniel Tyack, not emails from the @frequency profile."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Personal steps on the Frequency Space (slug frequency) took the From name from the Space brand and waited on that Space's email switch, which is off in production. BUILT: a founder lane in sendPersonalStep. When the sequence belongs to the Frequency Space, the From name is FOUNDER_FROM_NAME (Daniel Tyack) at OUTREACH_FROM_DOMAIN, the Space email switch is not consulted, and every other guard stays (sequence switch, send window, daily cap, consent bar, suppression, Space-scoped unsubscribe, reply stops). The conversation keeps the root Space id so the Deal Messages card still shows the thread. founderFromLine() in lib/spaces/drip-personal.ts is the one From line, shared with the Deal drawer send. The unsubscribe page for this mail reads 'Notes from Daniel at Frequency', and Automation no longer warns that email is off for the founder lane. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2992.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no founder lane). Passes after; vitest app/unsubscribe, lib/spaces/drip-runner.test.ts and drip-personal.test.ts passed (48)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

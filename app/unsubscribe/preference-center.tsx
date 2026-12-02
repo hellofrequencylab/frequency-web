@@ -25,12 +25,15 @@ export function PreferenceCenter({
   token,
   spaceName,
   initial,
+  founder = false,
 }: {
   spaceId: string
   email: string
   token: string
   spaceName: string
   initial: ContactTopicState[]
+  /** Daniel's founder outreach from the root Frequency Space: mail from Frequency itself. */
+  founder?: boolean
 }) {
   const [topics, setTopics] = useState(initial)
   const [isPending, startTransition] = useTransition()
@@ -71,9 +74,11 @@ export function PreferenceCenter({
   if (unsubscribedAll) {
     return (
       <p className="text-body-sm text-muted leading-relaxed">
-        You&apos;re unsubscribed from all email from {spaceName}. This only stops this one sender,
+        {founder
+          ? "You're unsubscribed, and you won't hear from us again. Changed your mind? Just reply to one of Daniel's emails."
+          : <>You&apos;re unsubscribed from all email from {spaceName}. This only stops this one sender,
         not Frequency itself. Changed your mind? Reply to one of their emails and they can add you
-        back.
+        back.</>}
       </p>
     )
   }

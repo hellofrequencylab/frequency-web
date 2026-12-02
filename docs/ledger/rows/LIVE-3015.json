@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3015",
+  "title": "The free walkthrough books on the branded Frequency Space, not the blank root Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/creator-call.ts",
+    "ref": "Owner 2026-12-02 (project thread Move walkthrough to the real Frequency Space): /spaces/frequency/book showed a gray F and 'Add a tagline' instead of the edited Frequency Space"
+  },
+  "detail": "FOUND 2026-12-02. #5893 (LIVE-2849) moved the walkthrough service onto the Space with slug `frequency`. That is the platform root Space, a row created in June and never branded (no logo, tagline or about). The edited Frequency Space, with the logo, 'Gather like it matters.' and the about text, is slug `hq` and was never touched. Guests following the walkthrough link saw the blank root Space.\n\nFIX. /spaces/frequency/book now redirects to /spaces/hq/book (CREATOR_CALL_BOOKING_SLUG) with every query value kept, so CREATOR_CALL_PATH and every link already sent land on the branded Space. The concierge reads open times and booked calls on hq. CREATOR_CALL_SPACE_SLUG stays the root Space, where the founder sequences, Deals and CRM live. A test pins that the booking slug is never the root Space. Data: the service, its two reps, the hours and the schedule move to hq by a hand-run SQL file (frequency-space-restore/move-walkthrough-to-hq.sql); Feargal joins the hq team. The Google calendar link stays on the root Space because its tokens are sealed to it, so Google is reconnected once on hq.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3015-walkthrough-on-branded-space.mjs"
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}
