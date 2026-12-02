@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creatorCallTodoTitle, movesForward, pickCreatorStage, reachOutDueAt, reachOutTodoTitle } from './creator-deal-core'
+import { creatorCallTodoTitle, movesForward, pickCreatorStage, reachOutDueAt, reachOutTodoTitle, outcomeTodoTitle, nextMorningPacific, isCallBookedStage } from './creator-deal-core'
 
 const renamed = [
   { id: 'lead', name: 'Lead', kind: 'open', sort_order: 1 },
@@ -56,5 +56,24 @@ describe('the claim reach-out to-do', () => {
   })
   it('is due one hour after the claim', () => {
     expect(reachOutDueAt(new Date('2026-12-02T01:00:00.000Z'))).toBe('2026-12-02T02:00:00.000Z')
+  })
+})
+
+describe('the call outcome', () => {
+  it('leaves an offer to-do when held, a rebook to-do on a no-show', () => {
+    expect(outcomeTodoTitle('held', 'Maya')).toBe('Send Maya the Founding Year link')
+    expect(outcomeTodoTitle('no_show', 'Maya')).toBe('Rebook Maya')
+  })
+  it('rebooks at 9 AM Pacific the next day, in winter and in summer', () => {
+    expect(nextMorningPacific(new Date('2026-12-02T23:30:00.000Z'))).toBe('2026-12-03T17:00:00.000Z')
+    // 6:30 PM Pacific on Dec 2 is already Dec 3 in UTC; tomorrow is still Dec 3 Pacific.
+    expect(nextMorningPacific(new Date('2026-12-03T02:30:00.000Z'))).toBe('2026-12-03T17:00:00.000Z')
+    expect(nextMorningPacific(new Date('2026-07-01T20:00:00.000Z'))).toBe('2026-07-02T16:00:00.000Z')
+  })
+  it('knows the Call booked stage by either name', () => {
+    expect(isCallBookedStage('Call booked')).toBe(true)
+    expect(isCallBookedStage('Qualified')).toBe(true)
+    expect(isCallBookedStage('Call held')).toBe(false)
+    expect(isCallBookedStage(null)).toBe(false)
   })
 })
