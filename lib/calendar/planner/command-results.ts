@@ -1,6 +1,6 @@
 import { stageLabel } from './board'
 import { dayLabel } from './days'
-import { KINDS } from './kinds'
+import { KINDS, calendarLook } from './kinds'
 import { SUITE_TAB_LABEL, SUITE_VIEWS, type SuiteTab, type SuiteView } from './suite-model'
 import type { PlannerItem, PlannerKind, PlannerPlan } from './types'
 
@@ -63,7 +63,7 @@ export function commandRows(opts: {
       rows.push({ id: `plan:${p.id}`, type: 'plan', ref: p.id, label: p.title, meta: `Plan · ${stageLabel(p.stage)}` })
     }
     for (const i of opts.items.filter((i) => i.title.toLowerCase().includes(q)).slice(0, 4)) {
-      rows.push({ id: `item:${i.id}`, type: 'item', ref: i.id, day: i.date, label: i.title, meta: `${KINDS[i.kind].word} · ${dayLabel(i.date)}` })
+      rows.push({ id: `item:${i.id}`, type: 'item', ref: i.id, day: i.date, label: i.title, meta: `${calendarLook(i.kind).word} · ${dayLabel(i.date)}` })
     }
   }
   // ASK VERA, LAST AND ALWAYS THERE (owner ruling 2026-11-27: Vera comes to the team calendar). The

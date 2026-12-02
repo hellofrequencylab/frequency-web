@@ -97,8 +97,8 @@ export default async function AdminSmsPage() {
 
   return (
     <AdminTemplate
-      title="SMS"
-      eyebrow="Operations"
+      title="Text messages"
+      eyebrow="Platform"
       icon={MessageSquare}
       description="Turn the SMS channel on or off. Texting the group is the hardest-gated channel we run, so it only sends when the legal A2P 10DLC registration is set AND this switch is on."
     >

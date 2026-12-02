@@ -34,7 +34,7 @@ We add an unsubscribe link to every email, and anyone who unsubscribed or whose 
 
 ## Make it look like you
 
-Set the brand colors your emails use under **Manage**, then **Marketing**, then **Email style**, and every campaign picks them up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
+Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
 
 ## Common questions
 

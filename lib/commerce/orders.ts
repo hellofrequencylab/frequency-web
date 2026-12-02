@@ -72,6 +72,9 @@ export type OrderSellerRef = { kind: 'profile'; id: string } | { kind: 'space'; 
 export interface CommerceOrder {
   id: string
   buyerProfileId: string | null
+  /** The address a signed-out buyer paid with (LIVE-396, SCAN-1462), null for a member's order. The
+   *  seller needs it to send a download, a link or a gift card code to someone with no account. */
+  guestEmail?: string | null
   /** 'split' for an order that pays more than one seller (LIVE-621). */
   ownerKind: OrderOwnerKind
   ownerProfileId: string | null
@@ -117,7 +120,7 @@ export interface ShareFulfilment extends SellerFulfilment {
 }
 
 const ORDER_COLS =
-  'id, buyer_profile_id, owner_kind, owner_profile_id, owner_space_id, amount_cents, platform_fee_cents, ' +
+  'id, buyer_profile_id, guest_email, owner_kind, owner_profile_id, owner_space_id, amount_cents, platform_fee_cents, ' +
   'currency, status, fulfillment_status, shipping, created_at, paid_at, refunded_at, funds_flow, metadata, ' +
   // The product's kind rides along through the product_id join so a surface can tell a mug from a
   // booking without a second read; a deleted product reads null and defaults to "needs sending".
@@ -156,6 +159,7 @@ function rowToOrder(r: Record<string, unknown>): CommerceOrder {
   return {
     id: r.id as string,
     buyerProfileId: (r.buyer_profile_id as string) ?? null,
+    guestEmail: (r.guest_email as string) ?? null,
     ownerKind: r.owner_kind as OwnerKind,
     ownerProfileId: (r.owner_profile_id as string) ?? null,
     ownerSpaceId: (r.owner_space_id as string) ?? null,

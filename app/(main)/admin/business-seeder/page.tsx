@@ -49,7 +49,7 @@ export default async function BusinessSeederPage() {
       title="Business Seeder"
       eyebrow="Operations"
       icon={Building2}
-      description="Paste a business's website, social handles, and any content. Frequency researches it, checks every commercial fact against a source, and hands you a reviewed draft to approve. Every seeded Space is an unlisted demo until you flip it live."
+      description="Paste a business's website, social handles, and any content. Frequency researches it, checks every commercial fact against a source, and hands you a reviewed draft to approve. Every seeded Space stays unlisted until you flip it live."
       width="wide"
     >
       <AdminSection title="Start an import" description="Give at least a website, some content, or a name to research.">

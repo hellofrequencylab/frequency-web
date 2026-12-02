@@ -9,22 +9,19 @@ import { monthName } from '@/lib/calendar/planner/month'
 import { monthGridWeekdays, monthGridWeeks } from '@/components/calendar/month-grid'
 import { SUITE_LAYERS, layerCounts } from '@/lib/calendar/planner/suite-model'
 import type { PlannerData, PlannerLayer } from '@/lib/calendar/planner/types'
-import { SharedRollup } from './suite-cohost'
 import type { SuiteContext, SuiteSelection } from './suite-types'
 import type { SuiteDnd } from './use-suite-dnd'
 
 // THE RAIL (README 1.1, layout 1a Sidebar): the calendar's title, a mini month, Pencil it in under it, the
-// six Show tiles with what each holds this month, and the inbox of to-dos with no date. It scrolls on
+// four Show tiles with what each holds this month, and the inbox of to-dos with no date. It scrolls on
 // its own. On a narrow console it is a sheet the header opens. The Plans list and the team's load this
 // week left it (SCAN-1397, ADR-1994): every Plan lives at the Plans place, and the rail holds the
 // calendar's own controls.
 
 const LAYER_LOOK: Record<PlannerLayer, { style: CSSProperties; icon: string }> = {
   events: { style: { background: KINDS.event.bg, border: KINDS.event.bd }, icon: 'var(--presence)' },
-  works: { style: { background: KINDS.planning.bg, border: KINDS.planning.bd }, icon: KINDS.planning.dot },
-  shared: { style: { background: 'var(--surface-card)', border: '1.5px solid var(--presence)' }, icon: 'var(--presence)' },
-  private: { style: { background: KINDS.private.bg, border: '1px solid var(--border-strong)' }, icon: 'var(--text-body)' },
-  unavailable: { style: { background: KINDS.unavailable.bg, border: KINDS.unavailable.bd }, icon: 'var(--text-muted)' },
+  works: { style: { background: KINDS.pencil.bg, border: KINDS.pencil.bd }, icon: KINDS.pencil.dot },
+  busy: { style: { background: KINDS.private.bg, border: '1px solid var(--border-strong)' }, icon: 'var(--text-body)' },
   todos: { style: { background: KINDS.todo.bg, border: KINDS.todo.bd }, icon: 'var(--reward)' },
 }
 
@@ -90,7 +87,7 @@ export function SuiteRail({
   onToggleLayer,
   onPickDay,
   onSelect,
-  onPencil,
+  onAdd,
   title,
 }: {
   /** The calendar's title (SuiteTitle), at the head of the sidebar. */
@@ -107,9 +104,10 @@ export function SuiteRail({
   onToggleLayer: (layer: PlannerLayer) => void
   onPickDay: (day: string) => void
   onSelect: (sel: SuiteSelection) => void
-  onPencil: () => void
+  /** Opens the one add card on the day the calendar is on. */
+  onAdd: () => void
 }) {
-  const counts = useMemo(() => layerCounts(data, activeYm, ctx.ownSpaceId), [data, activeYm, ctx.ownSpaceId])
+  const counts = useMemo(() => layerCounts(data, activeYm), [data, activeYm])
   const busy = useMemo(() => {
     const out = new Set<string>()
     for (const it of data.items) {
@@ -132,10 +130,11 @@ export function SuiteRail({
       <MiniMonth ym={activeYm} cursor={cursor} today={ctx.today} busy={busy} onPick={onPickDay} />
 
       {/* Under the small month it reads as "add to this", with the blue accent of a Pencil (owner
-          2026-11-30 polish). P still opens it from anywhere on the calendar. */}
-      <button type="button" className="btn cal-pencil" onClick={onPencil}>
+          2026-11-30 polish). It opens the same card a click on a day opens (SCAN-1455), and P opens it
+          from anywhere on the calendar. */}
+      <button type="button" className="btn cal-pencil" data-cal-add onClick={onAdd}>
         <FqIcon name="edit" size={16} className="cal-pencil-ic" />
-        <span className="cal-pencil-label">Pencil it in</span>
+        <span className="cal-pencil-label">Add</span>
         <kbd className="cal-kbd">P</kbd>
       </button>
 
@@ -163,7 +162,6 @@ export function SuiteRail({
                   {/* A zero says nothing; only a layer that holds something shows its count. */}
                   {counts[layer.key] > 0 ? <span className="cal-count">{counts[layer.key]}</span> : null}
                 </button>
-                {layer.key === 'shared' ? <SharedRollup data={data} ctx={ctx} ym={activeYm} hidden={off} /> : null}
               </li>
             )
           })}

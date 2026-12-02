@@ -767,8 +767,9 @@ describe('commerce_orders status flips surface the update error (SCAN-710)', () 
 // completed. These pin the three things that keep the door safe:
 //   * EXACTLY ONE of buyerProfileId / guestEmail — the invariant commerce_orders carries in SQL,
 //     enforced here because this is the only writer of a new order;
-//   * the guest entry is JOURNEY-ONLY, so no future caller widens signed-out checkout to physical
-//     goods (which would owe a guest a shipping address, stock and a returns path);
+//   * the guest entry is Journeys and shop products only (SCAN-1462 widened it from Journeys, now
+//     that the address is collected on the page and the seller sees the guest's email); a service,
+//     booking or ticket keeps its own door;
 //   * the address reaches the row, the Stripe customer and the receipt, because it is the only way
 //     to reach the buyer before they have an account — and it is what claim_guest_orders() matches.
 describe('createCommerceCheckout — the guest door (LIVE-396)', () => {
@@ -805,15 +806,29 @@ describe('createCommerceCheckout — the guest door (LIVE-396)', () => {
     expect(stripeFake.checkout.sessions.create).not.toHaveBeenCalled()
   })
 
-  it('refuses a guest buying anything that is not a Journey', async () => {
-    handler({ ...PRODUCT, product_kind: 'physical' })
-    const res = await createCommerceCheckout({
-      items: [{ productId: 'p1', qty: 1 }],
-      guestEmail: 'sam@example.com',
-    })
-    expect(res.error).toBe('Sign in to buy this.')
+  it('refuses a guest buying a service, booking or ticket', async () => {
+    for (const kind of ['service', 'booking', 'ticket']) {
+      handler({ ...PRODUCT, product_kind: kind })
+      const res = await createCommerceCheckout({
+        items: [{ productId: 'p1', qty: 1 }],
+        guestEmail: 'sam@example.com',
+      })
+      expect(res.error).toBe('Sign in to buy this.')
+    }
     expect(firstCall((c) => c.table === 'commerce_orders' && c.op === 'insert')).toBeUndefined()
     expect(stripeFake.checkout.sessions.create).not.toHaveBeenCalled()
+  })
+
+  it('lets a guest buy a shop product with just an email (SCAN-1462)', async () => {
+    for (const kind of ['physical', 'digital']) {
+      handler({ ...PRODUCT, product_kind: kind })
+      const res = await createCommerceCheckout({
+        items: [{ productId: 'p1', qty: 1 }],
+        guestEmail: 'sam@example.com',
+      })
+      expect(res.error).toBeUndefined()
+    }
+    expect(stripeFake.checkout.sessions.create).toHaveBeenCalledTimes(2)
   })
 
   it('writes the guest address on the order with a NULL buyer, and normalizes it once', async () => {

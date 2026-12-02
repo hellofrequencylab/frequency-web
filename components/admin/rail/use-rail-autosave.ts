@@ -16,6 +16,15 @@ import { useRouter } from 'next/navigation'
 // server changes. Fail-safe: an action that throws leaves the prior data intact and surfaces one inline
 // reason, never a false "Saved".
 
+/** The readable reason when an action returned `{ error: string }`, else null. */
+export function refusalOf(res: unknown): string | null {
+  if (res && typeof res === 'object' && 'error' in res) {
+    const e = (res as { error: unknown }).error
+    if (typeof e === 'string' && e.trim()) return e
+  }
+  return null
+}
+
 export type RailSaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 const DEBOUNCE_MS = 600
@@ -62,7 +71,15 @@ export function useRailAutosave(
       setError(null)
       void (async () => {
         try {
-          await actionRef.current(fd)
+          const res = await actionRef.current(fd)
+          // An action may REFUSE by returning `{ error }` instead of throwing (a thrown server-action
+          // message is redacted in production, SCAN-1466). Show that reason, not "Saved".
+          const refused = refusalOf(res)
+          if (refused) {
+            setState('error')
+            setError(refused)
+            return
+          }
           setState('saved')
           router.refresh()
           if (savedRef.current) clearTimeout(savedRef.current)

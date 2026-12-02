@@ -70,6 +70,41 @@ const PROBES = {
     }
     return f
   },
+  // The calendar reads four kinds (Event, Pencil, Busy, To-do) and shows four tiles; a date does not
+  // set a stage.
+  'SCAN-1454': () => {
+    const f = []
+    const model = code('lib/calendar/planner/suite-model.ts')
+    const tiles = [...model.matchAll(/\{ key: '(\w+)', label: '([^']+)'/g)].map((m) => m[2])
+    if (tiles.join(',') !== 'Events,Pencils,Busy,To-dos') f.push(`the Show tiles are ${tiles.join(', ') || 'missing'}, not Events, Pencils, Busy, To-dos`)
+    const kinds = code('lib/calendar/planner/kinds.ts')
+    if (/word: '(Private|Unavailable)'/.test(kinds)) f.push('the calendar still words a date Private or Unavailable')
+    if (!/export function calendarLook\(/.test(kinds)) f.push('planning and production dates keep looks of their own on the calendar')
+    for (const file of ['lib/calendar/planner/chip.ts', 'components/calendar-suite/suite-chip.tsx', 'components/calendar-suite/suite-agenda.tsx']) {
+      if (!/calendarLook\(/.test(code(file))) f.push(`${file} does not draw the four calendar kinds`)
+    }
+    const quick = code('components/calendar-suite/suite-quick.tsx')
+    if (/label: '(Private|Unavailable)'/.test(quick) || !/label: 'Busy'/.test(quick)) f.push('quick add does not offer Pencil, Busy and To-do')
+    const details = code('components/calendar-suite/suite-details.tsx')
+    if (/edit\(\{ stage: next \}\)/.test(details)) f.push('a date still sets its own stage')
+    if (/SharedRollup/.test(code('components/calendar-suite/suite-rail.tsx'))) f.push('the rail still lists a Shared with Spaces roll-up')
+    return f
+  },
+  // One way to add: the rail's button and the P key open the same card a click on a day opens, and
+  // the bar in the header says Search.
+  'SCAN-1455': () => {
+    const f = []
+    const suite = code('components/calendar-suite/calendar-suite.tsx')
+    if (!/onAdd=\{openAdd\}/.test(suite) || /onPencil=/.test(suite)) f.push('the rail button opens a sheet of its own instead of the add card')
+    if (!/action\.type === 'pencil'\) openAdd\(\)/.test(suite)) f.push('the P key opens a sheet of its own instead of the add card')
+    const rail = code('components/calendar-suite/suite-rail.tsx')
+    if (/>Pencil it in</.test(rail)) f.push('the rail button still says Pencil it in')
+    const quick = code('components/calendar-suite/suite-quick.tsx')
+    if (!/type="date"/.test(quick)) f.push('the add card cannot change its day')
+    if (!/More dates and a template/.test(quick)) f.push('the add card has no door to the full sheet, or still says playbook')
+    if (/Ask Vera or search/.test(code('components/calendar-suite/suite-header.tsx'))) f.push('the header bar still says "Ask Vera or search"')
+    return f
+  },
 }
 
 const id = process.argv[2]

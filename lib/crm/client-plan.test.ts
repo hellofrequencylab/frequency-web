@@ -33,9 +33,14 @@ describe('where a Client Plan points', () => {
   })
 
   it('links back to its deal with a url the Plan link parser keeps', () => {
-    const link = clientPlanDealLink(DEAL)
+    const link = clientPlanDealLink(DEAL, { id: 'root', slug: 'frequency' }, 'root')
     expect(link.url).toBe(`https://example.com/admin/crm/pipeline/${DEAL}`)
     expect(parsePlanLinks([link])).toEqual([link])
+  })
+
+  it("links a non-root Space's deal to that Space's own CRM page, never the staff-only Console", () => {
+    const link = clientPlanDealLink(DEAL, { id: 's1', slug: 'house-of-fates' }, 'root')
+    expect(link.url).toBe(`https://example.com/spaces/house-of-fates/crm/deals/${DEAL}`)
   })
 
   it('is a Plan kind with no Studio to open', () => {
