@@ -41,6 +41,7 @@
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   sendSpaceCampaignSystem,
@@ -591,7 +592,12 @@ async function sendPersonalStep(
   if (!spaceFunctionAvailable(space, 'email') || !(await isSpaceEmailEnabled(spaceId))) {
     return { kind: 'stop', reason: 'email_off' }
   }
-  const ownerProfileId = space.ownerProfileId ?? null
+  // The Frequency Space has no owner, so its outreach is sent as the walkthrough's first rep (Daniel).
+  let ownerProfileId = space.ownerProfileId ?? null
+  if (!ownerProfileId && space.slug === CREATOR_CALL_SPACE_SLUG) {
+    const { callSpaceOwner } = await import('@/lib/crm/creator-deal')
+    ownerProfileId = await callSpaceOwner()
+  }
   if (!ownerProfileId) return { kind: 'stop', reason: 'no_owner' }
 
   // The TRANSACTIONAL bar: a lead with consent 'unknown' is reachable one to one; an unsubscribed,
