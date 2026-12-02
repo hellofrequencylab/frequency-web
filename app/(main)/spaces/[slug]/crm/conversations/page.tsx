@@ -80,7 +80,7 @@ export default async function SpaceConversationsPage({
 
   return (
     <ConsoleDashboardTemplate
-      eyebrow="Resonance"
+      eyebrow="People & Messages"
       title="Conversations"
       width="wide"
       adminBar={false}

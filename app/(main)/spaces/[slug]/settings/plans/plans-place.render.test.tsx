@@ -172,6 +172,8 @@ describe('the Plans page', () => {
   it('Delete on the card asks once, then deletes the project for good', async () => {
     const actions = await import('../calendar/plan-actions')
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    // The card and its quick panel live on the Board; the List opens first (SCAN-1438).
+    nav.search = 'view=board'
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())

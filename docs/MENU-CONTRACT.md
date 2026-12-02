@@ -116,11 +116,11 @@ Funnel is a tab of Funnels (`/pages/sequences?tab=default`); `/pages/splash` 301
 catalog row.
 
 **Space console** (`SPACE_HUB_SECTIONS` in `lib/admin/modules/space-hub.ts` over `SPACE_MODULES`):
-Home · People & Messages · Marketing · Offerings & Money · Content & Programs · Profile & Settings,
+Home · People & Messages · Marketing · Money · Content · Profile & Settings,
 plus the website editor door. A row declares its tab in `SpaceModule.hub`; the tab's cards are its links.
-Content & Programs holds six cards by default and eight once an owner switches on Airwaves and Loom
+Content holds six cards by default and eight once an owner switches on Airwaves and Loom
 Studio (ADR‑796 advanced tools). "Your reach" sits on Marketing beside Reach, nested under the Reach box
-(ADR‑1746, amending ADR‑1313's placement on Content & Programs).
+(ADR‑1746, amending ADR‑1313's placement on Content).
 
 ## What is enforced, and how
 
