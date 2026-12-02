@@ -26,12 +26,39 @@
 // for a suspension would silently throw away every contact's place in the sequence. So that one refusal
 // releases the claim back to 'enrolled' at the SAME step, due again in SPACE_HOLD_RECHECK_MS, and logs
 // the hold. When staff reactivate the Space, the next pass after the recheck sends the step it was on.
+//
+// PERSONAL SEQUENCES (LIVE-2904). A sequence with mode 'personal' does NOT go through the campaign seam.
+// Each step is a one-to-one note from a person (sequence.from_name), sent through the Space conversation
+// path (startConversationMessage, the same primitive the Deal composer's send reaches) at the
+// TRANSACTIONAL consent bar, which still refuses an unsubscribed, suppressed or bounced address. Plain
+// text, no tracking, never batched; every body ends with the postal line and a "no thanks" way out. It
+// goes out ONLY from the separate outreach subdomain (OUTREACH_FROM_DOMAIN; unset = every personal step
+// holds, never the main domain). It sends only Tue to Thu 8 to 10am Pacific (a step due outside waits for
+// the next window, spread across it), at most sequence.daily_cap (1 to 30, default 30) a Space per Pacific
+// day, and at most one to a contact per day. The
+// first step opens a conversation and the enrollment keeps its id; a later step marked reply_in_thread
+// answers in it. Marketing mode is unchanged. Stop rules (reply, booking, claim, opt-out) live in
+// lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
+// 'sending', so a stop that lands mid-pass is never undone.
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   sendSpaceCampaignSystem,
   SPACE_NOT_ACTIVE_EMAIL_ERROR,
 } from '@/lib/spaces/email'
+import {
+  normalizeDripMode,
+  normalizeFromName,
+  inPersonalSendWindow,
+  nextPersonalSendAt,
+  pacificDayStart,
+  personalCapRemaining,
+  personalEmailBody,
+  fillPersonalLine,
+  outreachFromAddress,
+  type DripMode,
+} from '@/lib/spaces/drip-personal'
+import { envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
 import { log, briefError } from '@/lib/log'
@@ -73,6 +100,19 @@ interface DueEnrollmentRow {
   status: string
   /** The stale lease's start, on a re-claimed row; the resume check reads sends from this instant. */
   sending_started_at: string | null
+  /** Personal mode (LIVE-2904): the last send, the opened conversation, the lead's line and the facts bag.
+   *  Absent until the migration is applied (the legacy read leaves them undefined). */
+  last_sent_at?: string | null
+  conversation_id?: string | null
+  personal_line?: string | null
+  context?: Record<string, unknown> | null
+}
+
+/** A sequence's send settings (LIVE-2904). Before the migration every sequence reads as marketing. */
+interface SequenceMode {
+  mode: DripMode
+  fromName: string | null
+  dailyCap: number | null
 }
 
 /** One drip step, as read for a send. */
@@ -82,6 +122,8 @@ interface StepRow {
   subject: string
   body: string
   enabled: boolean
+  /** Personal mode: answer in the conversation the first step opened (LIVE-2904). */
+  reply_in_thread?: boolean
 }
 
 /** The Space's email brand for a drip step (EMAIL-024): its palette, wordmark and logo. A failed read sends
@@ -123,6 +165,10 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   // 2026-09-05 (scan2 L6-10): ALSO a 'sending' row whose lease expired. A NULL lease (a row claimed
   // before the column existed) is never matched by `lt`, so a pre-lease stranded row is left alone.
   let dueRows: DueEnrollmentRow[] = []
+  // LIVE-2904: the personal columns are read when they exist; before the migration the select errors and
+  // the pass reads the original columns, so marketing sequences never notice.
+  const baseCols = 'id, space_id, sequence_id, contact_id, email, current_step, status, sending_started_at'
+  const personalCols = `${baseCols}, last_sent_at, conversation_id, personal_line, context`
   try {
     const q = db.from('space_drip_enrollments') as unknown as {
       select: (c: string) => {
@@ -135,12 +181,15 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         }
       }
     }
-    const { data, error } = await q
-      .select('id, space_id, sequence_id, contact_id, email, current_step, status, sending_started_at')
-      .or(`status.eq.enrolled,and(status.eq.sending,sending_started_at.lt.${staleBefore})`)
-      .lte('next_run_at', nowIso)
-      .order('next_run_at', { ascending: true })
-      .limit(limit)
+    const due = (cols: string) =>
+      q
+        .select(cols)
+        .or(`status.eq.enrolled,and(status.eq.sending,sending_started_at.lt.${staleBefore})`)
+        .lte('next_run_at', nowIso)
+        .order('next_run_at', { ascending: true })
+        .limit(limit)
+    let { data, error } = await due(personalCols)
+    if (error) ({ data, error } = await due(baseCols))
     if (error) {
       log.error('cron.space_drips.fetch_failed', { error: briefError(error) })
       return empty
@@ -157,11 +206,15 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   let completed = 0
   let stopped = 0
   let held = 0
+  // Per-pass caches (LIVE-2904): each sequence's mode is read once, and each Space's personal sends today
+  // are counted once and then kept current as this pass sends.
+  const modes = new Map<string, SequenceMode>()
+  const personalToday = new Map<string, number>()
 
   for (const row of dueRows) {
     if (!row.space_id) {
       // An enrollment with no Space can never resolve a send. Stop it so it is not re-scanned.
-      await markStatus(db, row.id, 'stopped')
+      await markStatus(db, row.id, 'stopped', undefined, row.status === 'sending' ? 'sending' : 'enrolled')
       stopped++
       continue
     }
@@ -210,6 +263,45 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         }
         alreadySent = seen
         log.info('cron.space_drips.resumed', { id: row.id, alreadySent })
+      }
+
+      // PERSONAL (LIVE-2904): one to one from a person through the conversation path, in the window,
+      // under the cap. Everything it decides comes back as one outcome; marketing below is untouched.
+      let seqMode = modes.get(row.sequence_id)
+      if (!seqMode) {
+        seqMode = await readSequenceMode(db, row.space_id, row.sequence_id)
+        modes.set(row.sequence_id, seqMode)
+      }
+      if (seqMode.mode === 'personal') {
+        const ctx = row.context && typeof row.context === 'object' ? row.context : {}
+        // RESUME: the dead sender stamps context.last_step_sent the moment its send is accepted.
+        const sentBefore =
+          resumed && ctx.last_step_sent === step.step_order && typeof ctx.last_step_sent_at === 'string' &&
+          !!staleLeaseStart && ctx.last_step_sent_at >= staleLeaseStart
+        if (!sentBefore) {
+          const outcome = await sendPersonalStep(db, row, step, seqMode, personalToday)
+          if (outcome.kind === 'wait') {
+            await hold(db, row.id, row.current_step, outcome.at.toISOString())
+            held++
+            continue
+          }
+          if (outcome.kind === 'stop') {
+            await markStatus(db, row.id, 'stopped', outcome.reason)
+            stopped++
+            log.warn('cron.space_drips.personal_stopped', { id: row.id, reason: outcome.reason })
+            continue
+          }
+          sent++
+        }
+        const nextPersonal = enabled.find((s) => s.step_order > step.step_order) ?? null
+        if (nextPersonal) {
+          const nextRunAt = new Date(Date.now() + normalizeDelayHours(nextPersonal.delay_hours) * 3_600_000).toISOString()
+          await advance(db, row.id, nextPersonal.step_order, nextRunAt)
+        } else {
+          await markStatus(db, row.id, 'done')
+          completed++
+        }
+        continue
       }
 
       // Send the step through the system seam (all anti-spam gates + consent). One recipient: this
@@ -342,12 +434,270 @@ async function readSteps(
       }
     }
   }
-  const { data } = await q
-    .select('step_order, delay_hours, subject, body, enabled')
-    .eq('space_id', spaceId)
-    .eq('sequence_id', sequenceId)
-    .order('step_order', { ascending: true })
+  const read = (cols: string) =>
+    q.select(cols).eq('space_id', spaceId).eq('sequence_id', sequenceId).order('step_order', { ascending: true })
+  // LIVE-2904: reply_in_thread when the column exists, else the original columns (before the migration).
+  const first = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread')
+  if (!first.error) return first.data ?? []
+  const { data } = await read('step_order, delay_hours, subject, body, enabled')
   return data ?? []
+}
+
+/** A sequence's send settings, SPACE-scoped (LIVE-2904). FAIL-SAFE to marketing: an unreadable row, or a
+ *  database without the columns yet, sends exactly as every sequence did before. */
+async function readSequenceMode(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  spaceId: string,
+  sequenceId: string,
+): Promise<SequenceMode> {
+  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null }
+  try {
+    const q = db.from('space_drip_sequences') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => {
+            maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
+          }
+        }
+      }
+    }
+    const { data, error } = await q
+      .select('mode, from_name, daily_cap')
+      .eq('id', sequenceId)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error || !data) return marketing
+    return {
+      mode: normalizeDripMode(data.mode),
+      fromName: normalizeFromName(data.from_name),
+      dailyCap: typeof data.daily_cap === 'number' ? data.daily_cap : null,
+    }
+  } catch {
+    return marketing
+  }
+}
+
+/** What one personal step came to: sent, wait until `at` (outside the window, or a cap is spent), or stop. */
+type PersonalOutcome = { kind: 'sent' } | { kind: 'wait'; at: Date } | { kind: 'stop'; reason: string }
+
+/** How many personal sends this Space made since `sinceIso`: enrollments of its personal sequences whose
+ *  last send is today. One send per contact per day (sendPersonalStep enforces it) keeps this exact. Null
+ *  on a read fault (the caller then waits rather than risk passing the cap). */
+async function countPersonalSendsSince(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  spaceId: string,
+  sinceIso: string,
+): Promise<number | null> {
+  try {
+    const seqQ = db.from('space_drip_sequences') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => Promise<{ data: { id: string }[] | null; error: unknown }>
+        }
+      }
+    }
+    const seqs = await seqQ.select('id').eq('space_id', spaceId).eq('mode', 'personal')
+    if (seqs.error) return null
+    const ids = (seqs.data ?? []).map((r) => r.id)
+    if (ids.length === 0) return 0
+    const enrQ = db.from('space_drip_enrollments') as unknown as {
+      select: (c: string, o: { count: 'exact'; head: true }) => {
+        eq: (c: string, v: string) => {
+          in: (c: string, v: string[]) => {
+            gte: (c: string, v: string) => Promise<{ count: number | null; error: unknown }>
+          }
+        }
+      }
+    }
+    const { count, error } = await enrQ
+      .select('id', { count: 'exact', head: true })
+      .eq('space_id', spaceId)
+      .in('sequence_id', ids)
+      .gte('last_sent_at', sinceIso)
+    return error ? null : (count ?? 0)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Send ONE personal step (LIVE-2904): one to one from a person, through the Space conversation path. In
+ * order: the window (Tue to Thu 8 to 10am Pacific), one a contact a day, the Space's daily cap, the Space
+ * holds and switches (the ones the campaign seam asks), the transactional consent bar plus the topic mute
+ * and a member's own email switch (the console compose's gates), then the send. The first step opens (or
+ * reuses) the conversation; a reply_in_thread step answers in the one the enrollment holds. A successful
+ * send stamps the enrollment (conversation, thread Message-ID, last step) before it advances. The IO
+ * dependencies load lazily, so a marketing-only pass never pulls the conversation stack.
+ */
+async function sendPersonalStep(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  row: DueEnrollmentRow,
+  step: StepRow,
+  seq: SequenceMode,
+  personalToday: Map<string, number>,
+): Promise<PersonalOutcome> {
+  const spaceId = row.space_id as string
+  const now = new Date()
+  // FAIL CLOSED on the sending domain (owner ruling 2026-12-02): personal sends go only from the separate
+  // outreach subdomain. Unset or malformed, the step HOLDS; it never falls back to the main send domain.
+  const outreachAddress = outreachFromAddress(envStringOrNull('OUTREACH_FROM_DOMAIN'))
+  if (!outreachAddress) {
+    log.warn('cron.space_drips.personal_held_no_outreach_domain', { id: row.id })
+    return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+  }
+  const jitterMs = Math.floor(Math.random() * 90 * 60_000)
+  if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
+  const dayStart = pacificDayStart(now).toISOString()
+  if (row.last_sent_at && row.last_sent_at >= dayStart) {
+    return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+  }
+  let today = personalToday.get(spaceId)
+  if (today === undefined) {
+    const counted = await countPersonalSendsSince(db, spaceId, dayStart)
+    if (counted === null) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+    today = counted
+    personalToday.set(spaceId, today)
+  }
+  if (personalCapRemaining(today, seq.dailyCap) <= 0) {
+    return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+  }
+
+  const [
+    { getSpaceById },
+    { spaceEmailHold, isSpaceEmailEnabled },
+    { spaceFunctionAvailable },
+    { canEmailContact },
+    { isContactTopicMuted },
+    { resolveSendGate },
+    { getConversationById },
+    { startConversationMessage },
+    { formatDisplayName },
+  ] = await Promise.all([
+    import('@/lib/spaces/store'),
+    import('@/lib/spaces/email'),
+    import('@/lib/spaces/functions'),
+    import('@/lib/crm/contact-consent'),
+    import('@/lib/comms/contact-preferences'),
+    import('@/lib/comms/send-gate'),
+    import('@/lib/comms/conversations'),
+    import('@/lib/comms/conversation-compose'),
+    import('@/lib/comms/from-address'),
+  ])
+
+  const space = await getSpaceById(spaceId)
+  if (!space) return { kind: 'stop', reason: 'space_missing' }
+  // A suspended or archived Space holds (LIVE-727), it never stops.
+  if (spaceEmailHold(space.status)) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+  if (!spaceFunctionAvailable(space, 'email') || !(await isSpaceEmailEnabled(spaceId))) {
+    return { kind: 'stop', reason: 'email_off' }
+  }
+  const ownerProfileId = space.ownerProfileId ?? null
+  if (!ownerProfileId) return { kind: 'stop', reason: 'no_owner' }
+
+  // The TRANSACTIONAL bar: a lead with consent 'unknown' is reachable one to one; an unsubscribed,
+  // suppressed or bounced address is not.
+  const email = row.email.trim().toLowerCase()
+  const consent = await canEmailContact(email, 'transactional', spaceId)
+  if (!consent.allowed) return { kind: 'stop', reason: 'unsubscribed' }
+  if (await isContactTopicMuted({ email, spaceId, topic: 'marketing' })) return { kind: 'stop', reason: 'muted' }
+  const profileId = await contactProfileId(db, spaceId, row.contact_id)
+  if (profileId) {
+    const gate = await resolveSendGate(profileId, 'email', 'lifecycle', {
+      email,
+      subject: { subjectType: 'space', subjectId: spaceId },
+    })
+    if (!gate.allowed) return { kind: 'stop', reason: 'member_email_off' }
+  }
+
+  // From = the person (sequence.from_name, else the Space name) on the separate outreach address. Replies
+  // still come back through the signed per-thread Reply-To the conversation path adds.
+  const fromName = formatDisplayName(seq.fromName ?? space.brandName ?? space.name)
+  const from = fromName ? `${fromName} <${outreachAddress}>` : outreachAddress
+
+  const ctx = row.context && typeof row.context === 'object' ? row.context : {}
+  let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null
+  let subject = step.subject
+  if (step.reply_in_thread && row.conversation_id) {
+    const conv = await getConversationById(row.conversation_id)
+    if (conv && conv.spaceId === spaceId) {
+      const inReplyTo = typeof ctx.thread_message_id === 'string' ? ctx.thread_message_id : null
+      thread = { conversationId: conv.id, ref: conv.ref, inReplyTo }
+      const base = (conv.subject ?? '').trim() || step.subject
+      subject = base.toLowerCase().startsWith('re:') ? base : `Re: ${base}`
+    }
+  }
+
+  const started = await startConversationMessage({
+    ownerProfileId,
+    actorProfileId: ownerProfileId,
+    actorAuthorKind: 'staff',
+    from,
+    identityId: null,
+    signature: null,
+    email,
+    contactId: row.contact_id,
+    profileId,
+    spaceId,
+    subject: subject.slice(0, 200),
+    body: personalEmailBody(fillPersonalLine(step.body, row.personal_line)),
+    metadata: { source: 'space_drip_personal', sequenceId: row.sequence_id, enrollmentId: row.id },
+    plain: true,
+    thread,
+  })
+  if (!started) return { kind: 'stop', reason: 'send_failed' }
+  personalToday.set(spaceId, today + 1)
+
+  // Stamp the send before advancing: the conversation (the reply stop finds the enrollment by it), the
+  // thread's first Message-ID (a later reply_in_thread step answers it), and the step (a resume after a
+  // crash between here and the advance does not send it twice).
+  const sentAt = new Date().toISOString()
+  try {
+    const q = db.from('space_drip_enrollments') as unknown as {
+      update: (p: Record<string, unknown>) => {
+        eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      }
+    }
+    await q
+      .update({
+        conversation_id: started.conversationId,
+        last_sent_at: sentAt,
+        context: {
+          ...ctx,
+          thread_message_id:
+            (typeof ctx.thread_message_id === 'string' && ctx.thread_message_id) || started.messageId || null,
+          last_step_sent: step.step_order,
+          last_step_sent_at: sentAt,
+        },
+      })
+      .eq('id', row.id)
+      .eq('status', 'sending')
+  } catch {
+    // best-effort: the email went; the advance still moves the enrollment on.
+  }
+  return { kind: 'sent' }
+}
+
+/** The member profile behind a Space contact, or null (a lead with no account). FAIL-SAFE. */
+async function contactProfileId(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  spaceId: string,
+  contactId: string,
+): Promise<string | null> {
+  try {
+    const q = db.from('contacts') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => {
+            maybeSingle: () => Promise<{ data: { profile_id?: string | null } | null }>
+          }
+        }
+      }
+    }
+    const { data } = await q.select('profile_id').eq('id', contactId).eq('space_id', spaceId).maybeSingle()
+    return data?.profile_id ?? null
+  } catch {
+    return null
+  }
 }
 
 /** Advance a claimed enrollment to the next step: set current_step + next_run_at, back to 'enrolled'
@@ -359,8 +709,9 @@ async function advance(
   nextRunAt: string,
 ): Promise<void> {
   const q = db.from('space_drip_enrollments') as unknown as {
-    update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+    update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
   }
+  // Only a row this pass still holds (LIVE-2904): a stop that landed mid-send is not undone.
   await q
     .update({
       status: 'enrolled',
@@ -369,6 +720,7 @@ async function advance(
       last_sent_at: new Date().toISOString(),
     })
     .eq('id', id)
+    .eq('status', 'sending')
 }
 
 /** HOLD a claimed enrollment (LIVE-727): back to 'enrolled' at the SAME step, due again at `nextRunAt`.
@@ -382,27 +734,37 @@ async function hold(
 ): Promise<void> {
   try {
     const q = db.from('space_drip_enrollments') as unknown as {
-      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
     }
-    await q.update({ status: 'enrolled', current_step: step, next_run_at: nextRunAt }).eq('id', id)
+    // Only a row this pass still holds (LIVE-2904): a stop that landed meanwhile is not undone.
+    await q.update({ status: 'enrolled', current_step: step, next_run_at: nextRunAt }).eq('id', id).eq('status', 'sending')
   } catch {
     // best-effort: see the doc comment (the lease re-claims a row whose hold write was lost).
   }
 }
 
-/** Mark a claimed enrollment to a terminal status ('done' or 'stopped'). Best-effort. */
+/** Mark an enrollment to a terminal status ('done' or 'stopped', with why it stopped when known). Writes
+ *  only a row still in `from` (the claim's 'sending' by default), so an outside stop is never overwritten
+ *  (LIVE-2904). The reason is stamped only on a personal stop, so a database without the column yet still
+ *  takes every marketing stop. Best-effort. */
 async function markStatus(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
   id: string,
   status: 'done' | 'stopped',
+  reason?: string,
+  from: 'sending' | 'enrolled' = 'sending',
 ): Promise<void> {
   try {
     const q = db.from('space_drip_enrollments') as unknown as {
-      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
     }
     const patch: Record<string, unknown> =
-      status === 'done' ? { status, last_sent_at: new Date().toISOString() } : { status }
-    await q.update(patch).eq('id', id)
+      status === 'done'
+        ? { status, last_sent_at: new Date().toISOString() }
+        : reason
+          ? { status, stop_reason: reason }
+          : { status }
+    await q.update(patch).eq('id', id).eq('status', from)
   } catch {
     // best-effort: a status write failure is non-critical (the row stays 'sending' and is not re-scanned
     // by the due query, which only reads 'enrolled').

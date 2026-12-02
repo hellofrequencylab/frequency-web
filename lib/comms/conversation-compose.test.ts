@@ -93,7 +93,7 @@ describe('startConversationMessage', () => {
 
   it('immediate mode: sends with the reply-token Reply-To + Message-ID, then appends with a mirror', async () => {
     const res = await startConversationMessage(BASE)
-    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1' })
+    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1', messageId: '<msg-1@reply.test>' })
     const sent = enqueueEmail.mock.calls[0][0] as Record<string, unknown>
     // The From's display name masks the signed alias (owner ruling 2026-10-12); the alias rides underneath.
     expect(sent.replyTo).toBe('Ada via Frequency <reply+1042-hmac@reply.test>')
@@ -113,7 +113,7 @@ describe('startConversationMessage', () => {
       url: 'https://frequencylocal.com/spaces/riverside-makers',
     })
     const res = await startConversationMessage({ ...BASE, spaceId: 'space-1', from: '"Lovelace, Ada" <people@test>' })
-    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1' })
+    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1', messageId: '<msg-1@reply.test>' })
     expect(resolveBrand).toHaveBeenCalledWith('space-1')
     const sent = enqueueEmail.mock.calls[0][0] as Record<string, unknown>
     expect(sent.replyTo).toBe('"Lovelace, Ada" <reply+1042-hmac@reply.test>')
@@ -125,7 +125,7 @@ describe('startConversationMessage', () => {
   it('a From with no display name leaves the reply alias bare; a brand fault means the plain wrapper', async () => {
     resolveBrand.mockResolvedValue(null)
     const res = await startConversationMessage({ ...BASE, spaceId: 'space-1', from: 'people@test' })
-    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1' })
+    expect(res).toEqual({ ref: '1042', conversationId: 'conv-1', messageId: '<msg-1@reply.test>' })
     const sent = enqueueEmail.mock.calls[0][0] as Record<string, unknown>
     expect(sent.replyTo).toBe('reply+1042-hmac@reply.test')
     expect(sent.html).not.toContain('Sent with Frequency')
@@ -148,6 +148,29 @@ describe('startConversationMessage', () => {
     expect(sent.text).toBe(BASE.body)
     const appended = appendConversationMessage.mock.calls[0][0] as Record<string, unknown>
     expect((appended.mirror as Record<string, unknown>).subjectKind).toBe('profile')
+  })
+
+  it('plain (a personal drip step, LIVE-2904): the bare body, no chrome, never batched', async () => {
+    batchWindow.mockReturnValue(10)
+    await startConversationMessage({ ...BASE, signature: null, plain: true })
+    expect(queueOutboundMessage).not.toHaveBeenCalled()
+    const sent = enqueueEmail.mock.calls[0][0] as Record<string, unknown>
+    expect(sent.text).toBe(BASE.body)
+    expect(sent.html).not.toContain('Sent with Frequency')
+  })
+
+  it('thread (LIVE-2904): sends into the given conversation, threaded on the Message-ID it answers', async () => {
+    const res = await startConversationMessage({
+      ...BASE,
+      plain: true,
+      thread: { conversationId: 'conv-9', ref: '77', inReplyTo: '<first@reply.test>' },
+    })
+    expect(openOrGetConversation).not.toHaveBeenCalled()
+    expect(res?.conversationId).toBe('conv-9')
+    const headers = (enqueueEmail.mock.calls[0][0] as Record<string, unknown>).headers as Record<string, string>
+    expect(headers['In-Reply-To']).toBe('<first@reply.test>')
+    expect(headers.References).toBe('<first@reply.test>')
+    expect((appendConversationMessage.mock.calls[0][0] as Record<string, unknown>).conversationId).toBe('conv-9')
   })
 
   it('returns null when the email enqueue throws (nothing appended)', async () => {

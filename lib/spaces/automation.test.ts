@@ -209,7 +209,27 @@ import {
   setSpaceSequenceEnabled,
   deleteSpaceSequence,
   startSequenceForAudience,
+  validateSequenceSettings,
 } from './automation'
+
+// LIVE-2904: how a sequence sends.
+describe('validateSequenceSettings (LIVE-2904)', () => {
+  it('a marketing sequence carries no person or cap', () => {
+    expect(validateSequenceSettings({})).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })
+    expect(validateSequenceSettings({ mode: 'marketing', fromName: 'X', dailyCap: 5 })).toEqual({ mode: 'marketing', fromName: null, dailyCap: null })
+  })
+
+  it('a personal sequence cleans its From name and takes a cap from 1 to 30', () => {
+    expect(validateSequenceSettings({ mode: 'personal', fromName: ' Daniel Tyack ', dailyCap: 12 })).toEqual({ mode: 'personal', fromName: 'Daniel Tyack', dailyCap: 12 })
+    expect(validateSequenceSettings({ mode: 'personal', fromName: '', dailyCap: null })).toEqual({ mode: 'personal', fromName: null, dailyCap: null })
+    expect(validateSequenceSettings({ mode: 'personal', dailyCap: 31 })).toEqual({ error: 'Set a daily limit from 1 to 30.' })
+    expect(validateSequenceSettings({ mode: 'personal', dailyCap: 0 })).toEqual({ error: 'Set a daily limit from 1 to 30.' })
+  })
+
+  it('refuses an unknown mode', () => {
+    expect(validateSequenceSettings({ mode: 'blast' })).toEqual({ error: 'Pick how this sequence sends.' })
+  })
+})
 
 beforeEach(() => {
   rec.calls = []

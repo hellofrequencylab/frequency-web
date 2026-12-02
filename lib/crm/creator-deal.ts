@@ -5,6 +5,7 @@ import { captureLead } from '@/lib/crm/lead-capture'
 import { createDealForCapturedLead } from '@/lib/crm/lead-deal'
 import { resolveOwner } from '@/lib/crm/lead-notify'
 import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { stopDripEnrollments } from '@/lib/spaces/drip-enroll'
 import {
   CREATOR_CALL_TODO_PREFIX,
   REACH_OUT_TODO_PREFIX,
@@ -140,6 +141,9 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
 
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
+    // LIVE-2904: the walkthrough is booked, so Frequency's outreach drip to this person stops. The call may
+    // live in another Space; the outreach runs on the root Space, keyed by the booker's address.
+    await stopDripEnrollments({ spaceId, email, reason: 'booked' })
     const captured = await captureLead({
       spaceId,
       door: 'website_booking',
@@ -206,6 +210,8 @@ export async function onCreatorDealClaimed(input: {
   eventTitle: string
   now?: Date
 }): Promise<void> {
+  // LIVE-2904: the person claimed their event, so any outreach drip to them in this Space stops.
+  await stopDripEnrollments({ spaceId: input.spaceId, contactId: input.contactId, email: input.email, reason: 'claimed' })
   try {
     const { data: deal } = await db().from('crm_deals').select('owner_id').eq('id', input.dealId).eq('space_id', input.spaceId).maybeSingle()
     const holder = ((deal?.owner_id as string) || null) ?? (await callSpaceOwner())

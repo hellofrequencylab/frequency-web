@@ -76,6 +76,7 @@ export async function suppress(email: string, reason: string, spaceId?: string):
   const wanted = spaceId ?? null
   if (rows.some((r) => r.space_id === wanted)) {
     await markContactOptedOut(addr, reason, spaceId)
+    await stopDripsForSuppression(addr, reason, spaceId)
     return
   }
 
@@ -87,6 +88,20 @@ export async function suppress(email: string, reason: string, spaceId?: string):
   // (a connection blip, a permission error) means NO row landed and the caller must know.
   if (error && error.code !== '23505') throw new Error(error.message)
   await markContactOptedOut(addr, reason, spaceId)
+  await stopDripsForSuppression(addr, reason, spaceId)
+}
+
+/** LIVE-2904: an unsubscribe, bounce or complaint stops every live drip to the address, in that Space
+ *  (a Space-scoped suppression) or everywhere (a global one). Every unsubscribe and every bounce or
+ *  complaint webhook reaches suppress(), so this one hook covers them. Best-effort: the suppression has
+ *  landed, and every send re-checks it anyway. */
+async function stopDripsForSuppression(email: string, reason: string, spaceId?: string): Promise<void> {
+  try {
+    const { stopDripEnrollments, dripStopReasonForSuppression } = await import('@/lib/spaces/drip-enroll')
+    await stopDripEnrollments({ email, spaceId: spaceId ?? null, reason: dripStopReasonForSuppression(reason) })
+  } catch {
+    /* best-effort */
+  }
 }
 
 /** EMAIL-083: suppression reasons that mean the PERSON said no (not that the address is undeliverable). */

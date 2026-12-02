@@ -492,6 +492,21 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
     // A new inbound message reopens a resolved/closed thread (mirrors support reopen).
     await reopenConversationIfClosed(conv.id, conv.status)
 
+    // A reply ends any drip that was writing to this person (LIVE-2904): the enrollment that opened this
+    // thread, and any other live enrollment for this contact in this Space. A human answers from here.
+    // Best-effort and fire-safe; never blocks the recorded reply.
+    await import('@/lib/spaces/drip-enroll')
+      .then((m) =>
+        m.stopDripEnrollments({
+          conversationId: conv.id,
+          spaceId: conv.spaceId,
+          contactId: conv.contactId,
+          profileId: conv.memberProfileId,
+          reason: 'replied',
+        }),
+      )
+      .catch(() => 0)
+
     // Notify the agent a reply is owed (assignee first, else the sender-trail owner). Best-effort.
     await notifyConversationReply(conv.assignedTo ?? conv.ownerProfileId, conv)
 
