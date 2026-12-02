@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1556",
+  "title": "A Deal's card shows every email traded with its person, ours and theirs, from the same threads People & Messages reads",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/deal-conversation.ts",
+    "ref": "Owner 2026-12-02: \"The messages tab should be about the same layout as our CRM messaging function. Click the user on the left with the full card on the right.\""
+  },
+  "detail": "FOUND 2026-12-02: the Messages tab (SCAN-1555) opened a Deal's full card with its message box, but not the emails already traded, which lived only in People & Messages. Fix: readDealConversation (lib/crm/deal-conversation.ts) takes this Space's comms_conversations for the deal's contact or address (workspaceConversationIdsFor in lib/comms/workspace.ts, so no new service-role importer) and reads them through getWorkspaceThread, internal notes left out, oldest first. loadDealConversation is gated like the message box (resolveStageManagerAccess). The card's Conversation section shows theirs on the left and ours on the right, with Refresh and an Open in People & Messages link to the latest thread (the Console inbox for Frequency, the Space inbox elsewhere). Read only; replies still go from the message box. Prod 2026-12-02: 125 of Frequency's conversations match a Deal project's contact. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/console-rail-order-2026-12-02.mjs SCAN-1556",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

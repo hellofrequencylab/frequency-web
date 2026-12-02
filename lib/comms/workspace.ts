@@ -620,3 +620,30 @@ export async function listSpaceAssignableAgents(
     return []
   }
 }
+
+/** One Space's threads with one person (by contact or address), newest first: a Deal card's conversation
+ *  (lib/crm/deal-conversation.ts) reads them through getWorkspaceThread. */
+export async function workspaceConversationIdsFor(
+  spaceId: string,
+  who: { contactId: string | null; email: string | null },
+  limit = 5,
+): Promise<string[]> {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const clauses: string[] = []
+  if (who.contactId && uuid.test(who.contactId)) clauses.push(`contact_id.eq.${who.contactId}`)
+  const email = who.email?.trim().toLowerCase() ?? null
+  if (email && /^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email)) clauses.push(`external_email.eq.${email}`)
+  if (!uuid.test(spaceId) || clauses.length === 0) return []
+  try {
+    const { data } = await db()
+      .from('comms_conversations')
+      .select('id')
+      .eq('space_id', spaceId)
+      .or(clauses.join(','))
+      .order('last_activity_at', { ascending: false })
+      .limit(Math.min(Math.max(limit, 1), 20))
+    return ((data as { id: string }[] | null) ?? []).map((r) => r.id)
+  } catch {
+    return []
+  }
+}
