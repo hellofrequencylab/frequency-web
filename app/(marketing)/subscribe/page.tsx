@@ -30,28 +30,26 @@ export const metadata: Metadata = {
 
 export const revalidate = 3600
 
+// THE STRIP-DOWN (owner, 2026-12-02, LIVE-2826): each step and answer is one short line. The body ends on the
+// one paid step (Join Crew to /pricing); the email form stays the page's free ask.
 const HOW_IT_WORKS = [
-  { t: 'Leave your email', b: 'Enter your address below. First name is optional. It takes ten seconds.' },
-  { t: 'Confirm it’s you', b: 'We send one email with a link. Click it and you’re on the list. No link, no list.' },
-  { t: 'Hear from Daniel', b: 'A few notes a month on Circles, practices, and events. Unsubscribe any time, one click.' },
+  { t: 'Leave your email', b: 'First name is optional.' },
+  { t: 'Confirm it’s you', b: 'Click the link we send. No click, no list.' },
+  { t: 'Hear from Daniel', b: 'A few notes a month. Unsubscribe in one click.' },
 ]
 
 const FAQS = [
   {
     q: 'Who is emailing me?',
-    a: 'Daniel Tyack, through Frequency. Real notes from a real person, not an automated drip.',
+    a: 'Daniel Tyack, through Frequency. A real person, not an automated drip.',
   },
   {
     q: 'How often will you email me?',
-    a: 'A few times a month at most. Circles, practices, events, and the odd invite when something opens near you.',
-  },
-  {
-    q: 'Why do I have to confirm?',
-    a: 'So nobody ends up on the list by accident or because someone typed the wrong address. You only get notes after you click the confirm link we send.',
+    a: 'A few times a month at most: new Circles, classes and events around North County.',
   },
   {
     q: 'Can I leave later?',
-    a: 'Any time. Every email has a one-click unsubscribe, and it always works.',
+    a: 'Any time. Every email has a one-click unsubscribe.',
   },
 ]
 
