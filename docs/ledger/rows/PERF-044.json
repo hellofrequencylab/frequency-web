@@ -1,0 +1,19 @@
+{
+  "id": "PERF-044",
+  "title": "Build Google maps after the page has loaded, so they stop slowing the Events page's first photo",
+  "status": "done",
+  "priority": "P1",
+  "lane": "live",
+  "size": "S",
+  "source": {
+    "file": "components/maps/use-near-viewport.ts",
+    "ref": "public page speed re-measure 2026-12-02 (PERF-042, PERF-043); coordinator go-ahead 2026-12-02 19:40Z"
+  },
+  "detail": "With PERF-042 and PERF-043 live, /events still painted at 6.3 s on a throttled phone (run 46949002914, 6336/6484/6340 ms). The largest paint is a 146 KB event photo that the page already requests first at high priority, but it took 4.9 s to arrive: the map tile sits in the first screen, so the near-viewport gate (SCAN-904) let Google's map scripts (map.js, main.js, controls.js, ~520 ms of script) and tiles download beside it. Every other public page measured 1.8-2.8 s. Fix: under Frequency useNearViewport also waits for the window load event and the next idle moment (2 s cap) before a map builds; DAWN still builds on mount. One gate, so every Google map (Events tile, rail map, Space and event maps) stops racing its page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-044.mjs",
+    "note": "Fails on main: a map builds as soon as its box nears the viewport. Passes when it also waits for load and idle."
+  },
+  "wave": "W7"
+}
