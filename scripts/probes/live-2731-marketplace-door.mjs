@@ -1,4 +1,4 @@
-// LIVE-2724: the Marketplace link opens the Market, never Events. /marketplace redirects by the
+// LIVE-2731: the Marketplace link opens the Market, never Events. /marketplace redirects by the
 // commerce_last cookie; a single visit to the Events tab (/events?price=paid) stamped "events" and
 // sent every later Marketplace click to Events. Only a remembered "market" may pass through.
 import { readFileSync } from 'node:fs'

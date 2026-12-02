@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-2724",
+  "id": "LIVE-2731",
   "title": "The Marketplace link opens the Market, never Events",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "FOUND 2026-12-02: /marketplace redirects by the commerce_last cookie (ADR-868). The Events tab of the Marketplace area links /events?price=paid, which stamps the cookie 'events', so after one visit every Marketplace click (rail and header) opened Events and the Market looked gone. Reproduced live in Chrome: /events?price=paid then /marketplace landed on Events. Not caused by the demo removal SQL or the header row. Fix: only a remembered 'market' passes; Classifieds, Housing (held, LIVE-2266) and Events all land on /market. The rail keeps its own Events row.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/live-2724-marketplace-door.mjs",
+    "cmd": "node scripts/probes/live-2731-marketplace-door.mjs",
     "note": "Fails while /marketplace can redirect to any surface other than Market."
   },
   "closed": "2026-12-02",
