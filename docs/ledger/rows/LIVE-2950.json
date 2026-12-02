@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2950",
+  "title": "Open /pricing on one four-step ladder: Member, Crew, Business, Collective",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/plan-ladder.tsx",
+    "ref": "Owner 2026-12-02, pricing evolution concept (pricing-ladder-concept.html), \"This is a vibe. Build it\""
+  },
+  "detail": "Owner 2026-12-02: \"a major evolution and polish on the pricing page ... simplified and more coherent ... There's a scroll through section that shows all the different tiers. Can you visualize a way to make this more of a primary experience?\" Feature Member always free, Crew pay what you want, Business, Collective. The concept (one ladder, every price visible, a tap instead of a scroll) was approved with \"This is a vibe. Build it.\"\n\nBEFORE. The page opened on three cards with their own switches, and the tiers were walked a second time far below in a scroll-locked seven-step walk-through with its own Monthly / Yearly and Non Profit switches. The walk-through priced Business at $490 a year while the cards showed the $441 Founding Year, and offered a free trial the Founding Year does not have.\n\nFIX. A short hero, then one ladder: four steps rising left to right (Member, Crew, Business, Collective), each with its job and its price, Business recommended and open. A tap on a step, or on an \"I want to\" chip, opens that plan's card under the ladder (a tab list, arrow keys move along it). Every step price is the card's own figure, so one Monthly / Yearly switch and the Non Profit switch flip both by CSS. On a phone the steps stack into rows. The walk-through, its model, its sheet and its measuring tests are removed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2950-pricing-ladder.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

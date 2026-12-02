@@ -1,0 +1,42 @@
+# Card-size copies of event photos (PERF-047). Hourly, so a new upload gets its small copy within the
+# hour; the page shows the full-size original until then. Dispatch to run now or as a dry run.
+# Full notes: scripts/make-card-photos.mjs.
+#
+# PUBLIC REPO: the log prints object paths and sizes only. Every object it touches is in a public bucket.
+name: card-photos
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the card copies (off = dry run)'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: card-photos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.0.9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Make card copies
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/make-card-photos.mjs ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}

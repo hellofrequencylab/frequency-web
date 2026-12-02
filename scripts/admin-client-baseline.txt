@@ -1004,6 +1004,7 @@ lib/crm/member-detail.ts
 lib/crm/member-network.ts
 lib/crm/message-path-io.ts
 lib/crm/optin/store.ts
+lib/crm/outreach-short-link.ts
 lib/crm/people-search.ts
 lib/crm/person.ts
 lib/crm/pipeline.ts

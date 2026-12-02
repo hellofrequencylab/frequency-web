@@ -118,6 +118,51 @@ export async function callSpaceOwner(): Promise<string | null> {
 }
 
 /**
+ * Someone picked a walkthrough time as a guest (LIVE-2844). The booking itself waits for the confirm link,
+ * but the person does not: their root contact and an open deal (at the first stage, source creator_call)
+ * land now, with where they came from (utm, channel), so a guest who never clicks the confirm email is
+ * still a Deal someone can write to. Confirming later moves the same deal to Call booked
+ * (onCreatorCallBooked). Any other service is ignored. Never throws.
+ */
+export async function onCreatorCallHeld(input: {
+  serviceTypeId: string | null
+  email: string
+  name: string | null
+  acquisition?: Record<string, unknown> | null
+}): Promise<{ dealId: string | null }> {
+  const out = { dealId: null as string | null }
+  try {
+    if (input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return out
+    const spaceId = await getRootSpaceId()
+    if (!spaceId) return out
+    const captured = await captureLead({
+      spaceId,
+      door: 'website_booking',
+      email: input.email,
+      displayName: input.name,
+      label: 'Picked a walkthrough time',
+      channel: 'system',
+      metadata: { source: 'creator_call_hold', ...(input.acquisition ? { acquisition: input.acquisition } : {}) },
+    })
+    if (!captured) return out
+    const open = await openCreatorDeal(spaceId, captured.contactId)
+    out.dealId =
+      open?.id ??
+      (await createDealForCapturedLead({
+        spaceId,
+        contactId: captured.contactId,
+        displayName: input.name,
+        email: input.email,
+        source: 'creator_call',
+        ownerId: await callSpaceOwner(),
+      }))
+  } catch {
+    /* best-effort: the hold already stands */
+  }
+  return out
+}
+
+/**
  * A creator call was booked (by the link, by Vera, or moved to a new time). Find the booker's deal on
  * Frequency's pipeline, or open one, move it to Call booked, hand it to the call's host, and put one
  * to-do on the deal at the call's time so it shows in Today and on the calendar. A moved booking moves

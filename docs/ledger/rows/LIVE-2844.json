@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2844",
+  "title": "A guest who picks a walkthrough time is a Deal at once, with where they came from",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner ask 2026-12-02 (project thread 'Plan creator outreach and signup funnel'): the easiest signup path, then book a call; signup audit gap 2 (no lead until the confirm click) and gap 4 (no utm on the deal)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at afb044bb: true. A guest booking of the creator call places a 30-minute hold and sends only the confirm email; captureLead and onCreatorCallBooked run in confirmGuestBooking, so a guest who never clicks the link left no contact and no Deal, and a confirmed one carried no utm.\n\nBuilt: onCreatorCallHeld (lib/crm/creator-deal.ts). createGuestBooking calls it after a hold is placed; for the creator-call service only (now the Frequency walkthrough) it captures the root contact (door website_booking, label 'Picked a walkthrough time', metadata.acquisition = channel + first-touch utm from resolveAcquisition) and reuses the open deal or opens one at the first stage (source creator_call, held by the call Space's owner). It never moves the deal: confirming still moves it to Call booked through onCreatorCallBooked. Every other service is untouched. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2844.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on afb044bb (no hold-time capture). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

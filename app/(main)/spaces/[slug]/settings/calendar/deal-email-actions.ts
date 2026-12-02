@@ -11,6 +11,7 @@ import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 import { DEAL_EMAIL_TEMPLATES, claimLinkInNotes, dealTemplateById, hasUnfilledTemplate, fillDealTemplate, templateForDeal, type DealEmailTemplate } from '@/lib/crm/deal-email-templates'
 import { midTan, notesHaveSomethingTrue } from '@/lib/crm/first-touch-check'
 import { readLeadPage } from '@/lib/crm/lead-page'
+import { outreachShortLink } from '@/lib/crm/outreach-short-link'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
@@ -34,9 +35,16 @@ async function fillFor(slug: string, me: string, t: DealEmailTemplate, name: str
   const space = await getVisibleSpaceBySlug(slug, me)
   if (!space || space.type !== 'root') return null
   const senderName = await dealEmailSenderName(me)
-  const callLink = t.firstTouch ? null : `${APP_URL}${CREATOR_CALL_PATH}`
-  const claimLink = t.id === 'found_event' ? claimLinkInNotes(notes) : null
-  const startLink = t.firstTouch && t.id !== 'found_event' ? `${APP_URL}${LAUNCH_PATH}` : null
+  // Owner 2026-12-02: "I want the shortlink Frequency system". Every link is a /q short link; the tags that say it came
+  // from a Deal email ride behind it, never in the words (LIVE-3014).
+  const tag = `utm_source=deal_email&utm_medium=founder_email&utm_campaign=creator-beta-dec&utm_content=${encodeURIComponent(t.id)}`
+  const short = (url: string | null, kind: string) =>
+    url ? outreachShortLink(`${url}${url.includes('?') ? '&' : '?'}${tag}`, { title: `Deal email: ${t.id} ${kind}`, sourceTag: 'creator-beta-dec', createdBy: me }) : Promise.resolve(null)
+  const [callLink, claimLink, startLink] = await Promise.all([
+    short(t.firstTouch ? null : `${APP_URL}${CREATOR_CALL_PATH}`, 'walkthrough'),
+    short(t.id === 'found_event' ? claimLinkInNotes(notes) : null, 'claim'),
+    short(t.firstTouch && t.id !== 'found_event' ? `${APP_URL}${LAUNCH_PATH}` : null, 'start'),
+  ])
   return { space, senderName, callLink, claimLink, startLink, filled: fillDealTemplate(t, { name, senderName, callLink, claimLink, startLink }) }
 }
 

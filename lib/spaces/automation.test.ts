@@ -205,6 +205,7 @@ import {
   deleteSpaceRule,
   createSpaceSequence,
   addSequenceStep,
+  updateSequenceStep,
   deleteSequenceStep,
   setSpaceSequenceEnabled,
   deleteSpaceSequence,
@@ -306,6 +307,25 @@ describe('automation permission gating', () => {
     const res = await addSequenceStep('space-A', 'seq1', { subject: 's', body: 'b', delayHours: 24 })
     expect('error' in res).toBe(true)
     expect(rec.calls.some((c) => c.verb === 'insert')).toBe(false)
+  })
+
+  // LIVE-2936: editing a step takes the same gate and validation as adding one, and binds space_id.
+  it('updateSequenceStep is gated, validates, and binds the step id AND space_id', async () => {
+    canEdit = false
+    expect('error' in (await updateSequenceStep('space-A', 'step1', { subject: 's', body: 'b', delayHours: 24 }))).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(false)
+
+    canEdit = true
+    expect(await updateSequenceStep('space-A', 'step1', { subject: '  ', body: 'b', delayHours: 24 })).toEqual({
+      error: 'Give the step a subject.',
+    })
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(false)
+
+    const res = await updateSequenceStep('space-A', 'step1', { subject: 'Hi {{first_name}}', body: 'b', delayHours: 48 })
+    expect('error' in res).toBe(false)
+    expect(rec.calls.some((c) => c.verb === 'update')).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'eq' && c.col === 'id' && c.val === 'step1')).toBe(true)
+    expect(rec.calls.some((c) => c.verb === 'eq' && c.col === 'space_id' && c.val === 'space-A')).toBe(true)
   })
 })
 

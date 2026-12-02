@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2936",
+  "title": "Any step of a Space drip sequence can be edited in place, with merge fields filled per contact",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/automation/sequences-panel.tsx",
+    "ref": "Owner 2026-12-02 (creator outreach): click any email in a Space drip sequence and edit it like a proper funnel tool, with merge fields, for founder outreach through Space Automation > Sequences."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Steps could be added and deleted but not edited (no update action, no edit control), and only {{personal_line}} was filled, and only in personal mode. Built: an Edit control on every step opens an inline form (wait, subject, message, reply in thread for a personal follow-up) that saves through updateSequenceStep (lib/spaces/automation.ts + the 'use server' wrapper), with the same canEditProfile gate and validateStep validation as add, binding id AND space_id. Merge fields live in a new pure module, lib/spaces/drip-merge.ts (dripMergeValues + fillDripMergeFields, unit tested): {{first_name}} (context first_name or name, else the contact's display_name, else \"there\"), {{personal_line}}, {{event_name}} and {{claim_link}} (from the enrollment's context; an empty one drops its whole line in a body and just goes in a subject), {{call_link}} (CREATOR_CALL_URL, the walkthrough booking link). The runner fills subject and body in BOTH modes; it reads the contact's display_name alongside profile_id. The panel lists the fields under the message box. fillPersonalLine is folded into the new module (its test moved to drip-merge.test.ts). Reorder skipped: not half there.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2936.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main before this change (no updateSequenceStep, no drip-merge module, sends fill no merge fields). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

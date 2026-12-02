@@ -41,7 +41,7 @@
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
-import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { SITE_URL } from '@/lib/site'
 import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
 import { listUnsubscribeHeaders } from '@/lib/email'
@@ -58,10 +58,10 @@ import {
   pacificDayStart,
   personalCapRemaining,
   personalEmailBody,
-  fillPersonalLine,
   outreachFromAddress,
   type DripMode,
 } from '@/lib/spaces/drip-personal'
+import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
@@ -113,10 +113,14 @@ interface DueEnrollmentRow {
 }
 
 /** A sequence's send settings (LIVE-2930). Before the migration every sequence reads as marketing. */
+const PAUSED_RECHECK_MS = 60 * 60_000
+
 interface SequenceMode {
   mode: DripMode
   fromName: string | null
   dailyCap: number | null
+  /** The sequence's on/off switch. A personal sequence that is off holds its people (LIVE-2936). */
+  enabled: boolean
 }
 
 /** One drip step, as read for a send. */
@@ -276,6 +280,13 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         seqMode = await readSequenceMode(db, row.space_id, row.sequence_id)
         modes.set(row.sequence_id, seqMode)
       }
+      if (seqMode.mode === 'personal' && !seqMode.enabled) {
+        // OFF means nobody hears from this sequence, including people already in it: hold and look
+        // again in an hour. Turning it back on resumes them where they were. (Marketing is unchanged.)
+        await hold(db, row.id, row.current_step, new Date(Date.now() + PAUSED_RECHECK_MS).toISOString())
+        held++
+        continue
+      }
       if (seqMode.mode === 'personal') {
         const ctx = row.context && typeof row.context === 'object' ? row.context : {}
         // RESUME: the dead sender stamps context.last_step_sent the moment its send is accepted.
@@ -313,9 +324,12 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
       // contact simply doesn't receive this step; we still advance so the sequence progresses (the
       // NEXT step re-checks consent). A hard seam error stops the enrollment.
       if (!alreadySent) {
+        // LIVE-2936: fill the merge fields for this contact (an empty field drops its line).
+        const contact = await readContact(db, row.space_id, row.contact_id)
+        const merge = mergeValuesFor(row, contact.displayName)
         const res = await sendSpaceCampaignSystem(row.space_id, {
-          subject: step.subject,
-          html: renderCampaignHtml(step.body, await dripBrand(row.space_id)),
+          subject: fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject,
+          html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
           recipients: [{ contactId: row.contact_id, email: row.email }],
         })
         if (isError(res) && res.error === SPACE_NOT_ACTIVE_EMAIL_ERROR) {
@@ -454,7 +468,7 @@ async function readSequenceMode(
   spaceId: string,
   sequenceId: string,
 ): Promise<SequenceMode> {
-  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null }
+  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null, enabled: true }
   try {
     const q = db.from('space_drip_sequences') as unknown as {
       select: (c: string) => {
@@ -466,7 +480,7 @@ async function readSequenceMode(
       }
     }
     const { data, error } = await q
-      .select('mode, from_name, daily_cap')
+      .select('mode, from_name, daily_cap, enabled')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -475,6 +489,7 @@ async function readSequenceMode(
       mode: normalizeDripMode(data.mode),
       fromName: normalizeFromName(data.from_name),
       dailyCap: typeof data.daily_cap === 'number' ? data.daily_cap : null,
+      enabled: data.enabled !== false,
     }
   } catch {
     return marketing
@@ -609,7 +624,8 @@ async function sendPersonalStep(
   const consent = await canEmailContact(email, 'transactional', spaceId)
   if (!consent.allowed) return { kind: 'stop', reason: 'unsubscribed' }
   if (await isContactTopicMuted({ email, spaceId, topic: 'marketing' })) return { kind: 'stop', reason: 'muted' }
-  const profileId = await contactProfileId(db, spaceId, row.contact_id)
+  const contact = await readContact(db, spaceId, row.contact_id)
+  const profileId = contact.profileId
   if (profileId) {
     const gate = await resolveSendGate(profileId, 'email', 'lifecycle', {
       email,
@@ -625,13 +641,15 @@ async function sendPersonalStep(
 
   const ctx = row.context && typeof row.context === 'object' ? row.context : {}
   let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null
-  let subject = step.subject
+  // LIVE-2936: the merge fields, filled for this contact (an empty field drops its line).
+  const merge = mergeValuesFor(row, contact.displayName)
+  let subject = fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject
   if (step.reply_in_thread && row.conversation_id) {
     const conv = await getConversationById(row.conversation_id)
     if (conv && conv.spaceId === spaceId) {
       const inReplyTo = typeof ctx.thread_message_id === 'string' ? ctx.thread_message_id : null
       thread = { conversationId: conv.id, ref: conv.ref, inReplyTo }
-      const base = (conv.subject ?? '').trim() || step.subject
+      const base = (conv.subject ?? '').trim() || subject
       subject = base.toLowerCase().startsWith('re:') ? base : `Re: ${base}`
     }
   }
@@ -649,7 +667,7 @@ async function sendPersonalStep(
     profileId,
     spaceId,
     subject: subject.slice(0, 200),
-    body: personalEmailBody(fillPersonalLine(step.body, row.personal_line), unsubscribeUrl),
+    body: personalEmailBody(fillDripMergeFields(step.body, merge), unsubscribeUrl),
     // A cold first touch carries the one-click unsubscribe header too, so the inbox shows its own
     // Unsubscribe button beside the sender: leaving beats reporting (owner ask 2026-12-02).
     extraHeaders: listUnsubscribeHeaders(unsubscribeUrl),
@@ -690,26 +708,38 @@ async function sendPersonalStep(
   return { kind: 'sent' }
 }
 
-/** The member profile behind a Space contact, or null (a lead with no account). FAIL-SAFE. */
-async function contactProfileId(
+/** The merge-field values for one enrollment (LIVE-2936): its context and personal line, the contact's
+ *  name, and the walkthrough booking link. */
+function mergeValuesFor(row: DueEnrollmentRow, contactName: string | null) {
+  return dripMergeValues({
+    contactName,
+    personalLine: row.personal_line,
+    context: row.context,
+    callLink: CREATOR_CALL_URL,
+  })
+}
+
+/** A Space contact's member profile (null for a lead with no account) and display name (for
+ *  {{first_name}}). FAIL-SAFE to nulls. */
+async function readContact(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
   spaceId: string,
   contactId: string,
-): Promise<string | null> {
+): Promise<{ profileId: string | null; displayName: string | null }> {
   try {
     const q = db.from('contacts') as unknown as {
       select: (c: string) => {
         eq: (c: string, v: string) => {
           eq: (c: string, v: string) => {
-            maybeSingle: () => Promise<{ data: { profile_id?: string | null } | null }>
+            maybeSingle: () => Promise<{ data: { profile_id?: string | null; display_name?: string | null } | null }>
           }
         }
       }
     }
-    const { data } = await q.select('profile_id').eq('id', contactId).eq('space_id', spaceId).maybeSingle()
-    return data?.profile_id ?? null
+    const { data } = await q.select('profile_id, display_name').eq('id', contactId).eq('space_id', spaceId).maybeSingle()
+    return { profileId: data?.profile_id ?? null, displayName: data?.display_name ?? null }
   } catch {
-    return null
+    return { profileId: null, displayName: null }
   }
 }
 

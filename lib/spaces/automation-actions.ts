@@ -16,6 +16,7 @@ import {
   updateSpaceSequenceSettings as updateSpaceSequenceSettingsImpl,
   instantiateAutomationTemplate as instantiateAutomationTemplateImpl,
   addSequenceStep as addSequenceStepImpl,
+  updateSequenceStep as updateSequenceStepImpl,
   deleteSequenceStep as deleteSequenceStepImpl,
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
   deleteSpaceSequence as deleteSpaceSequenceImpl,
@@ -112,6 +113,19 @@ export async function addSequenceStep(
   input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await addSequenceStepImpl(spaceId, sequenceId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Edit a step's subject, body, wait and reply-in-thread (LIVE-2936). Gated on canEditProfile (see the
+ *  implementation). */
+export async function updateSequenceStep(
+  spaceId: string,
+  slug: string,
+  stepId: string,
+  input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
+): Promise<ActionResult> {
+  const res = await updateSequenceStepImpl(spaceId, stepId, input)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

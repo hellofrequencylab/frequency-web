@@ -9,13 +9,13 @@
 // DAWN page's links, unchanged (docs/CHECKOUT.md).
 //
 // THREE PLANS UP FRONT (owner 2026-12-02, "3 pricing tiers that are super simple, with addons in deeper
-// menus"). The page opens on Crew, Business and Collective, Business in the middle and recommended. Joining
-// free is a line, not a card. Non Profit is a switch that swaps verified prices onto the cards. Network,
-// the add-ons, the full feature grid, the walk-through and the Collective or Network explainer all sit
-// below the fold. Nothing is deleted from the product: each is still on the page, one scroll or click down.
-// The Founding Year rides the Business and Collective cards (the Yearly switch shows it, and is the default
-// while it sells) instead of a section of its own above them.
-import { Fragment } from 'react'
+// menus"), ON ONE LADDER (owner 2026-12-02, "make this more of a primary experience ... This is a vibe.
+// Build it"). The page opens on four steps, Member (always free), Crew, Business and Collective, every price
+// on screen at once, Business recommended and open. A tap on a step, or on an "I want to" chip, opens that
+// plan's card under the ladder (plan-ladder.tsx). The scroll-locked walk-through it grew from is gone. Non
+// Profit is a switch that swaps verified prices onto Business. Network, the add-ons, the full feature grid
+// and the Collective or Network explainer sit below. The Founding Year rides the Business and Collective
+// cards (the Yearly switch shows it, and is the default while it sells).
 import Link from 'next/link'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
@@ -32,10 +32,10 @@ import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
 import { NonprofitScope, NonprofitSwitch, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
-import type { CalcModel } from './calculator-model'
-import { MotionLinks, OwnersMotion, PlanLadderMotion } from './plan-motion'
+import { MotionLinks, OwnersMotion } from './plan-motion'
+import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
+import { PlanLadder, type LadderStep } from './plan-ladder'
 import { PricingAddOns } from './pricing-addons'
-import { PricingCalculator } from './pricing-calculator'
 import { photoBg, photoImg } from '../shared/parts'
 import { PhotoBgPreload } from '../shared/photo-bg-preload'
 
@@ -62,6 +62,25 @@ const PHOTOS = {
 
 /** The three plans the page opens on, in the order they stand (owner 2026-12-02). */
 export const FRONT_PLANS = ['crew', 'business', 'collective'] as const
+
+/** The ladder's four steps: the free Member rung, then the three plans (owner 2026-12-02). */
+const LADDER_PLANS = ['member', ...FRONT_PLANS] as const
+
+/** Each step's hue (tokens only): a quiet first rung, then the cards' own hues. */
+const LADDER_HUE: Record<LadderStepId, string> = {
+  member: 'var(--fq-text-muted)',
+  crew: HUES[0]!,
+  business: HUES[1]!,
+  collective: HUES[2]!,
+}
+
+/** What each step says on the ladder, and the chip that routes a person who is not sure. Copy only. */
+const LADDER_COPY: Record<LadderStepId, { job: string; want: string }> = {
+  member: { job: 'Join Circles and Events near you.', want: 'join a community' },
+  crew: { job: 'Run your own group. Pay what you want.', want: 'run my own group' },
+  business: { job: 'Sell tickets, memberships and a shop.', want: 'sell tickets or memberships' },
+  collective: { job: 'Grow together with partner Spaces.', want: 'run several Spaces together' },
+}
 
 /** The public Founding Year offer (owner 2026-12-01: "Public Founding section on /pricing"). Every figure is
  *  read from FOUNDING_YEAR; the page passes it only while the offer sells and a seat is left. Since the
@@ -151,6 +170,10 @@ function offeringView(o: Offering, hue: string): PlanCardView {
  *  partner cap or FOUNDING_YEAR. Selling is the one wall between Crew and Business (ADR-1978). */
 function frontPoints(o: Offering, founding: boolean): string[] {
   const lines: string[] = []
+  if (o.id === 'member') {
+    // The free rung: what a person does here, then the plain promise. No fee line: nothing is paid.
+    return ['Find Circles and Events near you, and RSVP.', 'Host a Circle and a couple of free Events of your own.', o.billing]
+  }
   if (o.id === 'crew') {
     // Owner 2026-12-02 (LIVE-2754): Crew is every leadership tool on your own Space, donations and tips, no selling.
     lines.push(
@@ -223,6 +246,29 @@ function PriceBlock({ label, anchor, show }: { label: string; anchor?: string | 
         {per && <span className="pb-per">{per}</span>}
       </span>
     </div>
+  )
+}
+
+/** One figure on a ladder step: the lead word, the amount and its unit. With `show`, the period it belongs to. */
+function StepFig({ label, show }: { label: string; show?: 'month' | 'year' }) {
+  const { lead, amount, per } = splitPrice(label)
+  return (
+    <span className="pl-fig" data-period-show={show}>
+      {lead && <small>{lead}</small>}
+      <strong>{amount}</strong>
+      {per && <em>{per}</em>}
+    </span>
+  )
+}
+
+/** A ladder step's price: the card's monthly and yearly figures, so the page's one switch flips both. */
+function StepPrice({ view }: { view: PlanCardView }) {
+  if (!view.yearly) return <StepFig label={view.price} />
+  return (
+    <>
+      <StepFig label={view.price} show="month" />
+      <StepFig label={view.yearly} show="year" />
+    </>
   )
 }
 
@@ -315,7 +361,6 @@ export function FrequencyPricing({
   grid,
   faq,
   yearlyNote,
-  calculator,
   addOns,
   founding = null,
 }: {
@@ -326,25 +371,44 @@ export function FrequencyPricing({
   /** The yearly line under the Monthly / Yearly switch (annualDiscountNote), so the page never states
    *  a discount the charge does not apply. */
   yearlyNote: string
-  /** The scroll-through's seven steps (calculator-model.ts), read off the same offerings as the cards. */
-  calculator: CalcModel
   /** Every add-on and included extra with its price (lib/pricing/pricing-addons.ts). */
   addOns: AddOnGroups
   /** The Founding Year offer, or null once it no longer sells. */
   founding?: FoundingSectionView | null
 }) {
   const byId = new Map([...members, ...spaces].map((o) => [o.id, o]))
-  const front = FRONT_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
+  const ladderPlans = LADDER_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
+  const front = ladderPlans.filter((o) => o.id !== 'member')
   const nonprofit = byId.get('nonprofit') ?? null
   const network = byId.get('network') ?? null
   const featId = front.find((o) => o.featured)?.id
   const selling = Boolean(founding)
+  // The ladder's steps: each step's price is the card's own price (Founding behind Yearly while it sells).
+  const ladder: LadderStep[] = ladderPlans.map((o) => {
+    const id = o.id as LadderStepId
+    const view = frontView(o, LADDER_HUE[id], selling)
+    const price =
+      id === 'business' && nonprofit ? (
+        <>
+          <span className="pb-np" data-np-show="off">
+            <StepPrice view={view} />
+          </span>
+          <span className="pb-np" data-np-show="on">
+            <StepPrice view={frontView(nonprofit, LADDER_HUE.business, false)} />
+          </span>
+        </>
+      ) : (
+        <StepPrice view={view} />
+      )
+    return { id, name: o.label, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured }
+  })
+  const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
   const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
   const colPrice = (id: string) => (id === 'free' ? byId.get('crew')?.monthly : byId.get(id)?.monthly)
   return (
     <>
-      <section className="phero big" data-energy="charge" data-screen-label="01 Hero">
+      <section className="phero pb-hero" data-energy="charge" data-screen-label="01 Hero">
         <PhotoBgPreload src={HERO_PHOTO} />
         <div className="bg" style={photoBg(HERO_PHOTO)} />
         <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.3 })} />
@@ -361,7 +425,7 @@ export function FrequencyPricing({
           <h1 className="h-xl">
             Pick how you <em className="fq-iri-text">show up.</em>
           </h1>
-          <p>{`Join free. Run your Space with Crew. Sell with Business. Partner with Collective. On every selling plan your regulars are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}</p>
+          <p>{`Join free. Run your Space with Crew. Sell with Business. Grow together with Collective. On every selling plan your regulars are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}</p>
           <div className="ctas">
             <a className="btn fq-iri-btn" href="#plans">
               See the plans
@@ -382,35 +446,47 @@ export function FrequencyPricing({
             <div className="wrap">
               <div className="sh">
                 <div className="label">
-                  <b>Three plans</b>Pick one, change any time
+                  <b>Four steps</b>Tap one to see what it gets you
                 </div>
-                <h2 className="h-l">Crew, Business or Collective.</h2>
+                <h2 className="h-l">Member, Crew, Business or Collective.</h2>
                 <p className="pb-note">{PLAN_STORY.selling}</p>
               </div>
-              <PlanPeriodSwitch note={yearlyNote} />
-              {nonprofit && <NonprofitSwitch />}
-              <div className="pb-row">
-                <div className="pb-plans n3">
-                  {front.map((o, i) => {
-                    const card = <PlanCard key={o.id} view={frontView(o, HUES[i % HUES.length]!, selling)} />
-                    // Non Profit is the Business toolkit at a verified price (it is a discount, not a plan), so
-                    // the switch swaps it in where Business stands.
-                    if (o.id !== 'business' || !nonprofit) return card
-                    return (
-                      <Fragment key={o.id}>
-                        <div className="pb-np" data-np-show="off">
-                          {card}
-                        </div>
-                        <div className="pb-np" data-np-show="on">
-                          <PlanCard view={{ ...frontView(nonprofit, HUES[i % HUES.length]!, false), featured: false }} />
-                        </div>
-                      </Fragment>
-                    )
-                  })}
-                </div>
+              <div className="pl-ctl">
+                <PlanPeriodSwitch note={yearlyNote} />
+                {nonprofit && <NonprofitSwitch />}
               </div>
+              <PlanLadder steps={ladder} initial={opensOn}>
+                {ladderPlans.map((o) => {
+                  const view = frontView(o, LADDER_HUE[o.id as LadderStepId], selling)
+                  const card = <PlanCard view={view} />
+                  return (
+                    <div
+                      key={o.id}
+                      className="pl-panel"
+                      data-step={o.id}
+                      role="tabpanel"
+                      id={ladderPanelId(o.id as LadderStepId)}
+                      aria-labelledby={ladderTabId(o.id as LadderStepId)}
+                    >
+                      {o.id === 'business' && nonprofit ? (
+                        // Non Profit is the Business toolkit at a verified price (a discount, not a plan), so the
+                        // switch swaps it in where Business stands.
+                        <>
+                          <div className="pb-np" data-np-show="off">
+                            {card}
+                          </div>
+                          <div className="pb-np" data-np-show="on">
+                            <PlanCard view={{ ...frontView(nonprofit, LADDER_HUE.business, false), featured: false }} />
+                          </div>
+                        </>
+                      ) : (
+                        card
+                      )}
+                    </div>
+                  )
+                })}
+              </PlanLadder>
               <p className="pb-note">
-                Just looking? <Link href={members.find((m) => m.id === 'member')?.cta.href ?? '/join'}>Join free, no card</Link>.
                 Running chapters? <a href="#network">See Network</a>. Need more? <a href="#addons">See add-ons</a>.
               </p>
               {founding && <FoundingLine seatsLeft={founding.seatsLeft} />}
@@ -478,7 +554,8 @@ export function FrequencyPricing({
                 </div>
                 <h2 className="h-l">Network, for one owner with chapters.</h2>
                 <p className="pb-note">
-                  One membership that works in every chapter, central admins who see the whole network, and a chapter
+                  Different owners working together is a Collective. One owner with chapters is a Network: one
+                  membership that works in every chapter, central admins who see the whole network, and a chapter
                   leader running each one. <Link href="/for/networks">See how a Network works</Link>.
                 </p>
               </div>
@@ -494,6 +571,10 @@ export function FrequencyPricing({
                   </div>
                 </div>
               </div>
+              <div className="pm-split">
+                <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
+              </div>
+              <MotionLinks />
             </div>
           </section>
         )}
@@ -527,44 +608,6 @@ export function FrequencyPricing({
           </div>
         </div>
       </section>
-
-      {/* HOW THE PLANS FIT TOGETHER, for the reader who wants the whole story: the walk-through and the
-          Collective or Network explainer. Below the questions, so they never stand between a visitor and
-          the three cards. */}
-      <PlanPeriodScope>
-        <PricingCalculator model={calculator} />
-
-        <section className="sec pb-sec" id="collective-or-network" data-screen-label="06 Collective or Network">
-          <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
-          <div className="wrap">
-            <div className="sh">
-              <div className="label">
-                <b>Which plan</b>One Space to a whole network
-              </div>
-              <h2 className="h-l">Run one Space, partner with others, or run a whole network.</h2>
-              <p className="pb-note">
-                Collective is for separate groups that partner: each keeps its own members, payouts and settings, and you
-                share a calendar and cross-list each other&apos;s Circles and Journeys. Network is for one organization with
-                chapters: one membership works in every chapter, central admins see the whole network, and each chapter
-                leader runs their own.
-              </p>
-            </div>
-            <PlanLadderMotion crew={members.find((o) => o.id === 'crew')} spaces={spaces} partnerCap={COLLECTIVE_PARTNER_CAP} />
-            <div className="pm-split">
-              <div className="sh">
-                <div className="label">
-                  <b>Collective or Network?</b>Ask who owns the Spaces
-                </div>
-                <p className="pb-note">
-                  Different owners working together is a Collective. One owner with chapters is a Network.
-                </p>
-              </div>
-              <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
-            </div>
-            <MotionLinks />
-          </div>
-        </section>
-      </PlanPeriodScope>
 
       <KeepGoing
         title="Pick your plan."

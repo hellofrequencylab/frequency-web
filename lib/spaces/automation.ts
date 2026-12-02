@@ -525,6 +525,33 @@ export async function addSequenceStep(
   }
 }
 
+/** Edit a step's subject, body, wait and reply-in-thread (LIVE-2936). The same gate and validation as
+ *  addSequenceStep; the write binds both id AND space_id, so a step from another Space is "not found".
+ *  Fail-closed. */
+export async function updateSequenceStep(
+  spaceId: string,
+  stepId: string,
+  input: { subject: unknown; body: unknown; delayHours: unknown; replyInThread?: unknown },
+): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const valid = validateStep(input.subject, input.body, input.delayHours)
+  if ('error' in valid) return fail(valid.error)
+  const patch: Row = { subject: valid.subject, body: valid.body, delay_hours: valid.delayHours }
+  const write = (p: Row) =>
+    table('space_drip_steps').update(p).eq('id', stepId).eq('space_id', spaceId).select('id').maybeSingle()
+  try {
+    // LIVE-2930: reply_in_thread when the column exists; a plain step still saves on a database without it.
+    let { data, error } = await write({ ...patch, reply_in_thread: input.replyInThread === true })
+    if (error && input.replyInThread !== true) ({ data, error } = await write(patch))
+    if (error) return fail('Could not save the step. Try again.')
+    if (!data) return fail('Step not found.')
+  } catch {
+    return fail('Could not save the step. Try again.')
+  }
+  return ok()
+}
+
 /** Delete a step. Gated on canEditProfile AND the step belonging to the Space (write binds both id AND
  *  space_id). Fail-closed. */
 export async function deleteSequenceStep(spaceId: string, stepId: string): Promise<ActionResult> {
