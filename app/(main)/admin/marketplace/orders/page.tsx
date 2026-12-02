@@ -1,5 +1,6 @@
 import { Receipt } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -135,12 +136,12 @@ export default async function MarketplaceOrdersPage() {
 
   return (
     <AdminTemplate
-      title="Orders"
-      eyebrow="Marketplace"
+      title="Market"
+      eyebrow="Platform"
       description="Every commerce order across the Frequency Store, the Market, and Space storefronts. Refund a paid order from here. A split order lists the transfer each seller is owed, and a stuck one can be sent again."
-      back={{ href: '/admin/marketplace', label: 'Marketplace' }}
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/marketplace/orders" />
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Paid" value={counts.paid ?? 0} />
         <StatCard label="Refunded" value={counts.refunded ?? 0} />
