@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2690",
+  "title": "Booking the creator call moves the deal to Call booked, gives it to the call's host and puts the call in Today",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner 2026-12-01 (project thread Plan a deals flow to book calls), plan https://claude.ai/artifact/BxXY2vRJyetgKaz4tP3r81; cards 23:52Z (stages renamed Call booked / Call held; the call host holds the deal, Daniel before booking; new Space owners become deals only when they book); build approved 2026-12-02 00:45Z"
+  },
+  "detail": "BEFORE. Every lead door ends at the 15-minute creator call (claim screen, day-1 owner email, Vera), but a booking of that service never touched Frequency's pipeline. 0 creator-call bookings so far, 2 open deals, both at Lead. A booked call showed nowhere a deal is worked.\n\nFIX. afterBookingPlaced (lib/spaces/booking.ts) hands every placed booking to onCreatorCallBooked (lib/crm/creator-deal.ts), best-effort. For the creator-call service only, it seals the booker as a root-Space contact (door website_booking, label 'Booked a creator call'), reuses their open deal or opens one (source creator_call), moves it forward to Call booked (by name, then the old name Qualified, then position 3; never backwards; lib/crm/creator-deal-core.ts), hands it to the booking's host (else the Daniel Tyack Space owner), and puts one deal to-do 'Creator call with {name}' at the call time, 15 minutes, assigned to the holder. A moved booking moves that same to-do. Deal to-dos already show in Today and on the calendar. Data step done 2026-12-02: Frequency's stages Qualified and Proposal renamed Call booked and Call held.\n\nNEXT (own rows): claim reach-out to-do + project for every new deal; Held / No-show after the call; Vera moves stages; count line; FlowWeb leads become deals.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-2690-creator-call-deal.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

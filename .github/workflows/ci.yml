@@ -141,9 +141,17 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm lint
 
+  # The suite runs as three parallel jobs (two unit shards + the backlog contract), so the
+  # required `test` result arrives in ~7 min instead of ~15 (2026-12-02). Every test still
+  # runs on every PR; the `test-result` job below reports under the required name `test`.
   test:
+    name: test-shard (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [unit-1, unit-2, backlog]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6.0.9
@@ -156,8 +164,9 @@ jobs:
       # The complete backlog contract launches its own bounded probe pool. Keep it out of
       # the unrelated test worker pool, then run it with the same coverage and budgets.
       - name: Test
-        run: node scripts/ci-test-suites.mjs
+        run: node scripts/ci-test-suites.mjs ${{ matrix.part }}
       - name: Test Services theme conformance against the generated preview
+        if: matrix.part == 'backlog'
         env:
           CONFORMANCE_URL: http://127.0.0.1:4173/ServicesPreview.html
           CONFORMANCE_REQUIRE_PREVIEW: '1'
@@ -172,6 +181,18 @@ jobs:
           trap 'kill "$server"; rm -rf "$RENDER_OUT"' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null "$CONFORMANCE_URL"
           pnpm exec playwright test theme-conformance.spec.ts --project=desktop --workers=1
+
+  # Reports the three test shards under the required check name `test`. It fails unless
+  # every shard succeeded, so a skipped, cancelled or failed shard can never read as green.
+  test-result:
+    name: test
+    needs: test
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every test shard passed
+        run: test "${{ needs.test.result }}" = success
 
   # Typecheck plus every contract guard: about a minute of real work in total.
   checks:
