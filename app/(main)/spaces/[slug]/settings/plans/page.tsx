@@ -109,7 +109,7 @@ export default async function SpacePlansPage({
       description="Everything your team is working on, who owns it and when it is due."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks}>Start a project</StartPlanButton> : undefined}
+      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks} team={loaded.suite.team} viewerId={viewerProfileId}>Start a project</StartPlanButton> : undefined}
     >
       {featureLocked ? (
         <FeatureLockedNotice

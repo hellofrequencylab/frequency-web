@@ -26,7 +26,8 @@ export function PlanOwnerField({
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const options = [
-    { value: '', label: 'Unassigned' },
+    // Every project has an owner: the empty choice shows only on one that still has none.
+    ...(ownerProfileId ? [] : [{ value: '', label: 'No owner yet' }]),
     ...people.map((p) => ({ value: p.value, label: p.label })),
     // An owner who has since left the team still shows, so the field never lies.
     ...(ownerProfileId && !people.some((p) => p.value === ownerProfileId) ? [{ value: ownerProfileId, label: 'A past teammate' }] : []),
