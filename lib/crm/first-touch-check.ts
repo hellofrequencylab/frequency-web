@@ -71,6 +71,19 @@ export function notesHaveSomethingTrue(notes: string | null | undefined): boolea
     .some((l) => l.length >= 20 && !BOILERPLATE.test(l) && !/^https?:\/\/\S+$/.test(l))
 }
 
+// A picture emoji, not a digit or a sign that also counts as Emoji. A skin tone is part of the emoji before it.
+const EMOJI_SRC = '\\p{Extended_Pictographic}(?:\\uFE0F)?(?:[\\u{1F3FB}-\\u{1F3FF}])?(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F)?)*'
+const EMOJI = new RegExp(EMOJI_SRC, 'u')
+const EMOJI_G = new RegExp(EMOJI_SRC, 'gu')
+
+/** Every skin tone made the medium one (owner 2026-12-02: "Make all skin tone emojis mid tan"): another tone becomes
+ *  medium, and a hand or person with no tone gets it. Run on every draft before anyone reads it. */
+export function midTan(text: string): string {
+  return text
+    .replace(/[\u{1F3FB}-\u{1F3FF}]/gu, '\u{1F3FD}')
+    .replace(/(\p{Emoji_Modifier_Base})(?![\u{1F3FB}-\u{1F3FF}])/gu, '$1\u{1F3FD}')
+}
+
 /** Every reason this draft cannot be shown. Empty means it passes. */
 export function checkDealEmail(draft: { subject: string; body: string }, ctx: FirstTouchContext): string[] {
   const out: string[] = []
@@ -88,6 +101,10 @@ export function checkDealEmail(draft: { subject: string; body: string }, ctx: Fi
   // Daniel uses one now and then on a warm line, never on the ask (outreach-voice.ts section 6).
   if ((draft.body.match(/!/g) ?? []).length > 1 || /!/.test(draft.subject)) out.push('It has more than one exclamation point.')
   if (/\?!|!\?/.test(all)) out.push('It shouts the question.')
+  // Owner 2026-12-02: "an appropriate emoji or two ... all skin tone emojis mid tan". Never in the subject.
+  if (EMOJI.test(draft.subject)) out.push('The subject has an emoji.')
+  if ((draft.body.match(EMOJI_G) ?? []).length > 2) out.push('It has more than two emoji.')
+  if (/[\u{1F3FB}\u{1F3FC}\u{1F3FE}\u{1F3FF}]/u.test(all)) out.push('An emoji skin tone is not the medium tone.')
   if (/[—–]/.test(all)) out.push('It has an em dash.')
   for (const [re, what] of BANNED) if (re.test(all)) out.push(`It reads like a pitch: ${what}.`)
   if (ctx.venue && /creator/i.test(all)) out.push('It calls a place a creator.')

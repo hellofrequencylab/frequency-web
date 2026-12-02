@@ -4,7 +4,7 @@ import { completeText } from '@/lib/ai/complete'
 import { withVoice } from '@/lib/ai/voice'
 import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
 import { aiRateLimited } from '@/lib/ai/rate-limit'
-import { checkDealEmail, type FirstTouchContext } from '@/lib/crm/first-touch-check'
+import { checkDealEmail, midTan, type FirstTouchContext } from '@/lib/crm/first-touch-check'
 import { OUTREACH_CRITERIA, OUTREACH_GRADER_SYSTEM, OUTREACH_MIN_TOTAL } from '@/lib/crm/outreach-voice'
 import { DEAL_EMAIL_SYSTEM, dealEmailPrompt, gradePasses, gradePrompt, parseDealEmail, parseGrade, type DealEmailFacts, type DealEmailDraft } from './deal-email-core'
 
@@ -45,6 +45,7 @@ export async function veraDealEmail(
       const out = parseDealEmail(res.text)
       if (!out) return null
       if ('hold' in out) return { held: out.hold }
+      out.body = midTan(out.body)
       reasons = checkDealEmail(out, { ...check, detailSource: out.detailSource })
       if (reasons.length) continue
       reasons = await secondRead(out, check.knownText, actor)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkDealEmail, leadPageUrl, notesHaveSomethingTrue } from './first-touch-check'
+import { checkDealEmail, leadPageUrl, midTan, notesHaveSomethingTrue } from './first-touch-check'
 
 // LIVE-2980: the gold notes pass; the seven-paragraph pitch that went to Baba Coffee on 2026-12-02 never would.
 
@@ -131,5 +131,21 @@ describe('a follow-up', () => {
     const body = "Hi Robert, just floating this back up in case it got buried.\n\nIf you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: https://frequencylocal.com/call\n\nDaniel Tyack\nFounder, Frequency"
     expect(checkDealEmail({ subject: 'your vinyl nights', body }, { firstTouch: false, allowedLinks: ['https://frequencylocal.com/call'], knownText: '', detailSource: null })).toEqual([])
     expect(checkDealEmail({ subject: 'your vinyl nights', body }, { firstTouch: true, allowedLinks: ['https://frequencylocal.com/call'], knownText: '', detailSource: null }).join()).toMatch(/a call or a demo/)
+  })
+})
+
+describe('emoji (owner 2026-12-02: "an appropriate emoji or two ... all skin tone emojis mid tan")', () => {
+  const ctx = { firstTouch: false, allowedLinks: [], knownText: '', detailSource: null }
+  it('makes every skin tone the medium one', () => {
+    expect(midTan('Thanks \u{1F64F}')).toBe('Thanks \u{1F64F}\u{1F3FD}')
+    expect(midTan('Hey \u{1F44B}\u{1F3FB}')).toBe('Hey \u{1F44B}\u{1F3FD}')
+    expect(midTan('Waves \u{1F30A}')).toBe('Waves \u{1F30A}')
+  })
+  it('allows one or two in the body, none in the subject, and only the medium tone', () => {
+    const body = (e: string) => `Hey Robert, the vinyl nights look fun ${e}\n\nWant to come check it out?\n\nDaniel Tyack\nFounder`
+    expect(checkDealEmail({ subject: 'vinyl nights', body: body('\u{1F3B6}\u{1F64F}\u{1F3FD}') }, ctx).join()).not.toMatch(/emoji|tone/)
+    expect(checkDealEmail({ subject: 'vinyl nights', body: body('\u{1F3B6}\u{1F3B6}\u{1F3B6}') }, ctx).join()).toMatch(/more than two emoji/)
+    expect(checkDealEmail({ subject: 'vinyl nights \u{1F3B6}', body: body('') }, ctx).join()).toMatch(/subject has an emoji/)
+    expect(checkDealEmail({ subject: 'vinyl nights', body: body('\u{1F64F}\u{1F3FB}') }, ctx).join()).toMatch(/medium tone/)
   })
 })

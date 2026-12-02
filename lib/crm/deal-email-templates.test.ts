@@ -52,9 +52,9 @@ describe('founder outreach notes', () => {
     expect(claim).toBe('https://frequencylocal.com/events/claim/h9ut_W-x')
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: 'Mara Lin', senderName: 'Daniel Tyack', thing: 'friday breathwork', claimLink: claim })
     expect(out.subject).toBe('your friday breathwork')
-    expect(out.body.startsWith('Hi Mara, ')).toBe(true)
+    expect(out.body.startsWith('Hey Mara, ')).toBe(true)
     expect(out.body).toContain(`It's yours if you want it: ${claim}`)
-    expect(out.body.endsWith('Daniel Tyack\nFounder, Frequency')).toBe(true)
+    expect(out.body.endsWith('Daniel Tyack\nFounder')).toBe(true)
     expect(hasUnfilledTemplate(out.body)).toBe(true)
     const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad, and it caught my eye.')
     expect(hasUnfilledTemplate(written)).toBe(false)
@@ -63,7 +63,7 @@ describe('founder outreach notes', () => {
 
   it('drops the claim sentence tail with no link, and someone else signs as themselves', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: null, senderName: 'Feargal Byrne' })
-    expect(out.body.startsWith('Hi there,')).toBe(true)
+    expect(out.body.startsWith('Hey there,')).toBe(true)
     expect(out.body).toContain("It's yours if you want it.")
     expect(out.body).not.toMatch(/\{|claim_link/)
     expect(out.body.endsWith('Feargal\nFrequency')).toBe(true)

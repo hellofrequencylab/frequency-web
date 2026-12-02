@@ -40,7 +40,7 @@ Source of truth is Daniel's real sends (Nov 17 "Yo Sean" note, Nov 18 sound-bath
 
 Three short paragraphs, then the sign-off. Total 40 to 75 words is the sweet spot; 90 is the ceiling.
 
-1. **Greeting + the true detail + the warm reaction (one paragraph, 1 to 2 sentences).** "Hi {first name}," then what we came across, then why it caught his eye. This is the only place a compliment lives, and it must sit right after the specific detail so it is about them, not generic.
+1. **Greeting + the true detail + the warm reaction (one paragraph, 1 to 2 sentences).** "Hey {first name}," (owner 2026-12-02: "Hey", for everyone) then what we came across, then why it caught his eye. This is the only place a compliment lives, and it must sit right after the specific detail so it is about them, not generic.
 2. **Who Daniel is + the beta (one paragraph, 1 to 2 sentences).** He is a neighbor in North County building Frequency, and the beta is open here. At most one plain sentence on what Frequency is, and it is about neighbors finding each other or finding things to do close to home, never about what it does for their business. For a listed event, this paragraph is "I added it to Frequency, it's yours if you want it: {claim link}". For everyone else, the closing ask carries the way in: "Want to get your events up? It takes about 12 minutes to set up your page: {launch link}" (a place: "Want to list what you host?").
 3. **The one question (one line).** Soft, easy to say yes or no to, no pressure.
 4. **Sign-off** (section 9).
@@ -62,7 +62,6 @@ Quoted from his real sends:
 - "come check it out", "come look around"
 - "We're beta launching here in North County SD"
 - "neighbors nearby", "close to home", "local", "here in North County"
-- "I'm Daniel, a local community builder and the founder of Frequency" (long form, see section 9 note)
 - "would love to chat", "grab a coffee", "shoot some ideas around"
 - "on the regs", "all set up", "make for some fun collaboration" (met people only)
 - "hosts like you", "people who would love it"
@@ -78,32 +77,32 @@ creator (for anyone in email 1), Creator Beta, platform, tool / tools, features,
 
 - **Sentence length:** short to medium, 6 to 20 words. He strings two clauses with "and" more than he uses semicolons. Never a semicolon.
 - **Contractions:** always where natural (I'm, we're, I'd, it's, won't). His "I love what you are up to" is the one uncontracted phrase he repeats; keep it as he writes it.
-- **Exclamation points: at most one per note, on a warm line (greeting reaction or "come check it out"), never on the question or the sign-off.** Justification: 3 of his 4 real messages use them ("good meeting you the other day!", "the founder of Frequency!", "What a lovely way to spend an evening together!"), so zero sounds unlike him; but his warmest notes put one or two on the friendly lines only, and the brand canon caps it at one. 
-- **Emoji: none in email 1.** Justification: he used one (🙏🏼) in the sound-bath outreach and one (❤️) in a broadcast to people who already know him. With a stranger, a place or a business, one emoji is a gamble on tone and a spam-filter signal, and the brand canon says rare to none. Revisit if Daniel says otherwise.
+- **Exclamation points: one per note (owner 2026-12-02), on a warm line (greeting reaction or "come check it out"), never on the question or the sign-off.** Justification: 3 of his 4 real messages use them ("good meeting you the other day!", "the founder of Frequency!", "What a lovely way to spend an evening together!"), so zero sounds unlike him; but his warmest notes put one or two on the friendly lines only, and the brand canon caps it at one. 
+- **Emoji: one or two, only where they fit** (owner 2026-12-02: "I like an appropriate emoji or two"), on a warm line, never in the subject. Any emoji with a skin tone is always the medium tone (🏽, "mid tan"): 🙏🏽 👋🏽 🙌🏽. Good: 🙏🏽 after the thanks, 🌊 for a beach event, 🎶 for music. Never a string of them, never on the question.
 - **Case:** sentence case. "North County" and "Frequency" capitalized. Their event name as they write it.
 - **Paragraphs:** 3, each 1 to 2 sentences. One blank line between.
 
 ## 7. Openers by lead type (pick one, fill with the true detail)
 
 **A. An event we listed (unclaimed).** Then the claim-link line: "I added it to Frequency so more neighbors can find it. It's yours if you want it: {claim link}"
-1. "Hi {name}, I came across your {event} at {place} and it caught my eye."
-2. "Hi {name}, your {event} caught my eye, and I love what you are up to."
-3. "Hi {name}, I came across your {event} and thought, what a lovely way to spend a {day} together."
+1. "Hey {name}, I came across your {event} at {place} and it caught my eye."
+2. "Hey {name}, your {event} caught my eye, and I love what you are up to."
+3. "Hey {name}, I came across your {event} and thought, what a lovely way to spend a {day} together."
 
 **B. A person who hosts (teacher, healer, coach, artist, organizer).**
-1. "Hi {name}, your {offering} caught my eye, and I love what you are up to."
-2. "Hi {name}, I came across your {offering} in {town} and had to say hi."
-3. "Hi {name}, I came across {a true line from their page, paraphrased}. What a lovely thing to bring to North County."
+1. "Hey {name}, your {offering} caught my eye, and I love what you are up to."
+2. "Hey {name}, I came across your {offering} in {town} and had to say hi."
+3. "Hey {name}, I came across {a true line from their page, paraphrased}. What a lovely thing to bring to North County."
 
 **C. A place that hosts (cafe, studio, shop, farm, brewery).** Never "creator", never "your community" as a sales term.
-1. "Hi {name}, I came across the {thing that happens there} at {place}. Love that {town} has a spot like that."
-2. "Hi {name}, {place}'s {specific thing} caught my eye, and I love what you are up to."
-3. "Hi {name}, I came across {place} while looking for {kind of gathering} around here, and the {specific thing} stood out."
+1. "Hey {name}, I came across the {thing that happens there} at {place}. Love that {town} has a spot like that."
+2. "Hey {name}, {place}'s {specific thing} caught my eye, and I love what you are up to."
+3. "Hey {name}, I came across {place} while looking for {kind of gathering} around here, and the {specific thing} stood out."
 
-**D. Someone Daniel met.** "Hey" or "Yo" is fine here, only here.
+**D. Someone Daniel met.** "Hey", or "Yo" for someone he knows well.
 1. "Yo {name}, good meeting you the other day! I dug your {idea / vibe}."
 2. "Hey {name}, good meeting you at {where}. I keep thinking about your {idea}."
-3. "Hi {name}, good meeting you at {where}, and I love what you're up to with {thing}."
+3. "Hey {name}, good meeting you at {where}, and I love what you're up to with {thing}."
 
 **Middle line (A to C), pick one:** "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now." / "We're beta launching here in North County, and I'd love for you to come check it out." / "I'm Daniel, I'm building Frequency here in North County, and I'd love for you to come look around the beta."
 
@@ -119,12 +118,12 @@ With the launch link (everyone but a listed event): "Want to get your events up?
 
 ## 9. Sign-off
 
-Default, as he actually signs:
+As he signs (owner 2026-12-02):
 
 Daniel Tyack
-Founder, Frequency
+Founder
 
-No phone, no links, no title block, no tagline. If someone other than Daniel sends, use their own first name and "Frequency". Pending Daniel's answer: whether "Frequency" belongs on the title line, and whether the long intro line "I'm Daniel, a local community builder and the founder of Frequency" should replace the short middle line (it costs about 13 of the 90 words).`
+No phone, no links, no title block, no tagline. If someone other than Daniel sends, use their own first name and "Frequency". Keep the intro short: "I'm Daniel, a neighbor here in North County" (owner 2026-12-02: "I like short"), never the long "local community builder and the founder" line.`
 
 /** The six things the second read scores, 0 to 2 each. Keys match the JSON the grader returns. */
 export const OUTREACH_CRITERIA = ['sounds_like_daniel', 'true_specific_detail', 'neighbor_not_pitch', 'one_easy_question', 'shape_and_length', 'right_for_the_lead'] as const
@@ -146,7 +145,7 @@ First check every hard rule in section 2. Any break: verdict REJECT, list the br
 | 3 | **Neighbor, not pitch** | Explains what Frequency does for them, talks benefits, growth, audience, reach, sounds like it wants something | Says only: neighbor, building Frequency here, beta is open, come check it out. Nothing to buy, book or sign up for |
 | 4 | **One easy question** | Question is a demand, a meeting request, or buried mid-paragraph; or the ask is a statement with a link | One short, low-pressure closing question that is easy to answer yes or no |
 | 5 | **Shape and length** | 4+ paragraphs, over 80 words, long sentences, a P.S., a second ask | 3 short paragraphs, roughly 40 to 75 words, one idea per paragraph, clean sign-off |
-| 6 | **Right for the lead** | Wrong opener for the lead type (a cafe treated like a teacher, "Yo" to a stranger, claim link on a lead with no listed event) | Opener and middle line fit the lead type in section 7; claim link only for a listed event, the launch link for everyone else |
+| 6 | **Right for the lead** | Wrong opener for the lead type (a cafe treated like a teacher, "Yo" to a stranger, "Hi" instead of "Hey", claim link on a lead with no listed event) | Opener and middle line fit the lead type in section 7; claim link only for a listed event, the launch link for everyone else |
 
 **Pass:** 10 or more, and no criterion at 0. **Return** the score per criterion, one sentence of why for anything under 2, and a rewritten line for the weakest criterion.
 

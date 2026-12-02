@@ -38,7 +38,7 @@ export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
     who: 'Someone who runs a gathering we came across and listed on Frequency for them, unclaimed. We have never written to them.',
     firstTouch: true,
     subject: 'your {thing}',
-    body: `Hi {first_name}, ${PERSONAL_LINE}
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
 I added it to Frequency so more neighbors around here can find it. It's yours if you want it: {claim_link}
 
@@ -52,7 +52,7 @@ Want to come check it out?
     who: 'A teacher, coach, healer, artist or organizer who hosts gatherings around North County. We came across them online. We have never written to them.',
     firstTouch: true,
     subject: 'your {thing}',
-    body: `Hi {first_name}, ${PERSONAL_LINE}
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
 I'm Daniel, a neighbor here in North County. We're beta launching Frequency here, and I'd love for you to come check it out.
 
@@ -66,7 +66,7 @@ Want to get your events up? It takes about 12 minutes to set up your page: {star
     who: 'A local business or venue (a cafe, shop, studio, farm or hall) where gatherings happen. Not a creator. We came across them online. We have never written to them.',
     firstTouch: true,
     subject: 'hello from a neighbor',
-    body: `Hi {first_name}, ${PERSONAL_LINE}
+    body: `Hey {first_name}, ${PERSONAL_LINE}
 
 I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now. I'd love for you to come check it out.
 
@@ -94,7 +94,7 @@ Want to grab a coffee sometime and shoot some ideas around?
     who: 'Someone we already wrote to once, a few days ago, who has not replied.',
     firstTouch: false,
     subject: 'your {thing}',
-    body: `Hi {first_name}, just floating this back up in case it got buried.
+    body: `Hey {first_name}, just floating this back up in case it got buried.
 
 If you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: {call_link}
 
@@ -130,11 +130,11 @@ export function templateForDeal(
   return BY_ID.get('come_host')!
 }
 
-// Words that name a group, not a person: "San Diego Watercolor Society" reads "Hi there", never "Hi San".
+// Words that name a group, not a person: "San Diego Watercolor Society" reads "Hey there", never "Hey San".
 const ORG_WORD = /\b(society|college|university|school|group|team|collective|club|studio|studios|center|centre|church|foundation|association|company|co\.?|llc|inc|coffee|cafe|café|farm|gallery|shop|community|network|lab|labs|collab|project|organizer|unknown)\b/i
 
 /** The first name to greet: the person in brackets ("Baba Coffee (Robert Pastor)" is Robert), else the first word
- *  of a name that reads as a person's, else null ("Hi there"). */
+ *  of a name that reads as a person's, else null ("Hey there"). */
 export function greetingName(name: string | null | undefined): string | null {
   const s = (name ?? '').trim()
   if (!s) return null
@@ -145,11 +145,11 @@ export function greetingName(name: string | null | undefined): string | null {
   return /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(first) ? first : null
 }
 
-/** Daniel signs the way he really does ("Daniel Tyack", then "Founder, Frequency"); anyone else signs with their own
+/** Daniel signs the way he really does ("Daniel Tyack", then "Founder"; owner 2026-12-02); anyone else signs with their own
  *  first name and Frequency. */
 function signOffFor(senderName: string): string {
   const first = senderName.trim().split(/\s+/)[0] || senderName.trim()
-  return /^daniel$/i.test(first) ? 'Daniel Tyack\nFounder, Frequency' : `${first}\nFrequency`
+  return /^daniel$/i.test(first) ? 'Daniel Tyack\nFounder' : `${first}\nFrequency`
 }
 
 interface TemplateFill {
@@ -166,12 +166,12 @@ interface TemplateFill {
   startLink?: string | null
 }
 
-/** Fill a template's merge fields. A missing first name reads "Hi there"; a missing link drops its sentence. */
+/** Fill a template's merge fields. A missing first name reads "Hey there"; a missing link drops its sentence. */
 export function fillDealTemplate(t: Pick<DealEmailTemplate, 'subject' | 'body'>, f: TemplateFill): { subject: string; body: string } {
   const first = greetingName(f.name)
   const sub = (s: string) =>
     s
-      .replace(/Hi \{first_name\}/g, first ? `Hi ${first}` : 'Hi there')
+      .replace(/Hey \{first_name\}/g, first ? `Hey ${first}` : 'Hey there')
       .replace(/\{first_name\}/g, first ?? '')
       .replace(/\{thing\}/g, (f.thing ?? '').trim() || 'events')
       .replace(/\{sign_off\}/g, signOffFor(f.senderName))

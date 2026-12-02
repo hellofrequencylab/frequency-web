@@ -10,7 +10,7 @@ const bad = []
 const t = read('lib/crm/deal-email-templates.ts')
 if (/case study|founding businesses|utm_|community collective/i.test(t)) bad.push('the first notes still pitch or track')
 if (!/id: 'venue'/.test(t) || !/VENUE_HUNT/.test(t)) bad.push('a place that hosts gets the same note as a creator')
-if (!/Founder, Frequency/.test(t)) bad.push('the notes are not signed the way Daniel signs')
+if (!/Daniel Tyack\\nFounder/.test(t)) bad.push('the notes are not signed the way Daniel signs')
 
 const check = read('lib/crm/first-touch-check.ts')
 if (!/FIRST_TOUCH_MAX_WORDS = 90/.test(check)) bad.push('no 90-word cap on a first note')

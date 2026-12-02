@@ -9,7 +9,7 @@ import { dealEmailSenderName, readDealEmailStart, recordDealEmailSent, spaceCont
 import { veraDealEmail } from '@/lib/ai/deal-email'
 import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 import { DEAL_EMAIL_TEMPLATES, claimLinkInNotes, dealTemplateById, hasUnfilledTemplate, fillDealTemplate, templateForDeal, type DealEmailTemplate } from '@/lib/crm/deal-email-templates'
-import { notesHaveSomethingTrue } from '@/lib/crm/first-touch-check'
+import { midTan, notesHaveSomethingTrue } from '@/lib/crm/first-touch-check'
 import { readLeadPage } from '@/lib/crm/lead-page'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
@@ -134,7 +134,7 @@ export async function sendDealEmail(
   if (hasUnfilledTemplate(subject) || hasUnfilledTemplate(String(input?.body ?? ''))) {
     return fail('Swap the [Add one line about them] line for something true about them before sending.')
   }
-  const sent = await startSpaceConversationAction(slug, { email: to, subject, body: String(input?.body ?? '') })
+  const sent = await startSpaceConversationAction(slug, { email: to, subject, body: midTan(String(input?.body ?? '')) })
   if (isError(sent)) return sent
   // The send found or made this Space's contact for the address; the deal links to it when it had none.
   await recordDealEmailSent({
