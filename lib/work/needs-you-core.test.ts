@@ -163,7 +163,9 @@ describe('buildNeedsYou', () => {
 })
 
 describe('projects on Today', () => {
-  const owned = (over: Partial<SpacePlan> & { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over })
+  // Stored statuses from before 20270346960000 (on_track, at_risk, blocked) still reach this reader until
+  // the migration is applied, so the fixtures keep them as raw strings (LIVE-2652).
+  const owned = (over: { id: string } & Record<string, unknown>) => plan({ ownerProfileId: 'me', ...over } as unknown as Partial<SpacePlan> & { id: string })
 
   it('flags an owner’s project past its due day as Overdue unless it is Done', () => {
     expect(isProjectOverdue({ dueOn: '2026-11-28', status: 'on_track' }, TODAY)).toBe(true)
@@ -178,7 +180,7 @@ describe('projects on Today', () => {
       owned({ id: 'stuck', status: 'blocked' }),
       owned({ id: 'wobbly', status: 'at_risk' }),
       owned({ id: 'fine', status: 'on_track', dueOn: '2026-12-20' }),
-      plan({ id: 'leos', ownerProfileId: 'them', status: 'blocked' } as Partial<SpacePlan> & { id: string }),
+      plan({ id: 'leos', ownerProfileId: 'them', status: 'blocked' } as unknown as Partial<SpacePlan> & { id: string }),
     ]
     expect(projectRows(input({ plans }), 'me', 'mine').map((r) => r.id)).toEqual(['project-overdue-late', 'project-blocked-stuck', 'project-at_risk-wobbly'])
     expect(projectRows(input({ plans }), 'me', 'everyone').map((r) => r.id)).toContain('project-blocked-leos')
