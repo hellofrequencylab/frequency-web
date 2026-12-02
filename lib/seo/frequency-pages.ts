@@ -87,8 +87,8 @@ export const FREQUENCY_PAGE_SEO = {
     description:
       'Find community gatherings or host one with Frequency. Explore local Circles, events, check-in and paid tickets and memberships.',
     shareTitle: 'Features · Frequency',
-    headline: 'Want to gather? Start with the next date.',
-    lede: 'Find a community gathering or host one yourself. Open a feature to see the steps, from choosing a Circle to welcoming guests.',
+    headline: 'Five apps for one class? Use one.',
+    lede: 'For teachers, healers and hosts in North County. Your page, calendar, check-in, email and payments in one place. Open a feature to see the steps.',
     crumbs: [{ name: 'Features', path: '/features' }],
   },
   // /stories has no published story yet: the page is an empty state and an invitation ("No stories

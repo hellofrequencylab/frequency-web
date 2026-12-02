@@ -23,6 +23,8 @@ export interface KeepGoingProps {
   body?: string
   primary: KeepGoingAction
   secondary?: KeepGoingAction
+  /** The free path under a paid primary: a quiet text link, never a second button (owner 2026-12-02). Band only. */
+  quiet?: KeepGoingAction
   kicker?: string
   energy?: Energy
   variant?: 'band' | 'row'
@@ -35,6 +37,7 @@ export function KeepGoing({
   body,
   primary,
   secondary,
+  quiet,
   kicker = 'Keep going',
   energy = 'charge',
   variant = 'band',
@@ -74,6 +77,11 @@ export function KeepGoing({
               <Link className="btn btn-ghost fq-iri-rim" href={secondary.href}>
                 {secondary.label}
               </Link>
+            )}
+            {quiet && (
+              <p>
+                <Link href={quiet.href}>{quiet.label}</Link>
+              </p>
             )}
           </div>
         </div>

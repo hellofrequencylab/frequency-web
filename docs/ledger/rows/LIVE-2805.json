@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2805",
+  "title": "Features page stripped down for hosts: Spaces half first, pain up front, and one paid step at the end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/features/frequency-features.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): the home sample approved (PR #5861); fan the same process out to every other marketing page, creators and hosts first, one paid step per page; pin updates approved on the decision card at 19:11Z"
+  },
+  "detail": "Premise re-tested (ADR-1082) at origin/main 2026-12-02: true. /features opened on a generic hero and ran the People half before the Spaces half. It carried a Pass it on job and a Circle meter card that no page links to, plus a plans note row. Its closer offered only free doors ('Free for Spaces until you charge').\n\nAudience (GA4 Nov 4 to Dec 1, bots removed): about 300 real users, nearly all in North County San Diego, on phones, arriving from Google Ads. /features is a low-traffic reference page reached from the nav and the Spaces page. Production niches: yoga teachers, healers (breathwork, sound, reiki), and circle and workshop hosts.\n\nBuilt: the H1 and lede lead with the host's pain and name the reader (\"five apps for one class\"; teachers, healers and hosts in North County). The SEO headline and lede follow. The Spaces half comes first in the tour map, the jump bar and the sections. The Pass it on job (f-invites, f-host) and the Circle meter card (f-meter) are cut; every anchor another page links to stays. The plans note row is cut. The closing KeepGoing band is now the one paid step (Founding Year pricing at /pricing), with free as a quiet link; to support that, KeepGoing gains an optional quiet text link (band only). No price, fee or percentage is typed.\n\nPin changed with the owner's approval (decision card 2026-12-02 19:11Z): in scripts/probes/marketing-final-voice.mjs, the f-invites eligibility assertion now applies only while f-invites exists.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-2805.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on origin/main (People half first, free-only closer). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -17,7 +17,9 @@ for (const path of targets) assert(!retired.test(read(path).replace(/\s+/g, ' ')
 const features = read(targets.at(-1))
 assert(/id: 'f-tickets'[^\n]+tier: 'Business'/.test(features), 'Paid tickets must show the Business tier')
 assert(/id: 'f-membership-p'[^\n]+listed benefits/.test(features), 'Membership card must describe listed benefits rather than guaranteed Circle admission')
-assert(/id: 'f-invites'[^\n]+Eligible public events/.test(features), 'Guest RSVP must state eligibility')
+// LIVE-2805 (owner 2026-12-02, decision card 19:11Z): the Pass it on job (f-invites) is cut from /features; if it
+// comes back, its guest RSVP line must still state eligibility.
+assert(!/id: 'f-invites'/.test(features) || /id: 'f-invites'[^\n]+Eligible public events/.test(features), 'Guest RSVP must state eligibility')
 for (const path of ['components/frequency/site/pages/people/frequency-people.tsx','components/frequency/site/pages/spaces/frequency-spaces.tsx']) {
   assert(read(path).includes('faqSchema(QUESTIONS.map'), 'Visible FAQ and JSONLD must retain the same source')
 }
