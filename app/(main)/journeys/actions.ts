@@ -25,6 +25,9 @@ import {
   normalizeJourneyMeeting,
   planSpaceId,
   setPlanSpace,
+  getPlanById,
+  planIsHouseProgram,
+  setPlanRemixMode,
   type PlanVisibility,
   type PlanStatus,
   type PageWidgetConfig,
@@ -40,6 +43,7 @@ import { canEditJourney } from '@/lib/journeys/authoring'
 import { normalizeJourneyCoverFocus } from '@/lib/journeys/header'
 import { writeJourneyOutcomes } from '@/lib/journeys/outcomes'
 import { mergePageLayout } from '@/lib/journeys/page-layout-merge'
+import { isRemixMode } from '@/lib/journeys/remix-policy'
 import { writeJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { writeJourneyFaq, type JourneyFaqItem } from '@/lib/journeys/faq'
 import { reviewJourneyForLibrary } from '@/lib/ai/journey-review'
@@ -658,6 +662,21 @@ export async function setJourneyDelivery(
 ): Promise<ActionResult> {
   if (!(await assertOwner(planId))) return fail('Not allowed.')
   const saved = await updatePlan(planId, patch)
+  if (!saved.ok) return fail(saved.error)
+  revalidatePath('/journeys', 'layout')
+  return ok()
+}
+
+/** The owner's remix switch (JRN-035, owner 2026-12-01): open (copy everything), outline only, or
+ *  closed. An empty value puts it back to the default for its kind (free open, paid closed). Core
+ *  Courses and Frequency's own Journeys are never remixed, so the switch refuses them. */
+export async function setJourneyRemixMode(planId: string, mode: string): Promise<ActionResult> {
+  if (!(await assertOwner(planId))) return fail('Not allowed.')
+  const loaded = await getPlanById(planId)
+  if (!loaded) return fail('That Journey is gone.')
+  if (await planIsHouseProgram(loaded.plan)) return fail('Frequency\'s Core Courses are never remixed.')
+  if (mode !== '' && !isRemixMode(mode)) return fail('Pick how this Journey can be remixed.')
+  const saved = await setPlanRemixMode(planId, mode === '' ? null : mode)
   if (!saved.ok) return fail(saved.error)
   revalidatePath('/journeys', 'layout')
   return ok()

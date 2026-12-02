@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1460",
+  "title": "Space Shop products can be a gift card, a download or a link after purchase, not only a shipped good",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/item-form.tsx",
+    "ref": "Owner 2026-12-01 23:52Z: a Space owner's gift card saved as physical, so checkout opened Stripe's page asking for a shipping address. Audit https://claude.ai/artifact/WFre956RXfW68w7Y41m8fJ"
+  },
+  "detail": "Premise re-tested (ADR-1082) at 3e03c733: true. The Space Catalog form offered Product, Service or Ticket, and Product always saved product_kind 'physical'. A physical cart forces hosted Stripe Checkout with a shipping address (lib/commerce/checkout.ts), so a gift card asked the buyer for an address and left the page. Production: House of Fates created \"Gift Card - $20\" at 23:47Z as physical; the owner's own test order at 23:49Z is pending on the hosted page.\n\nBuilt, no migration: lib/commerce/delivery.ts (pure) declares four ways a product reaches the buyer: ship, download, gift card, link after purchase. Ship stores as physical; the other three store as digital, which checkout already treats as intangible and keeps on the on-page card form. The detail (download link, destination link and its button words, a note to buyers) lives under commerce_products.metadata.delivery and is re-sanitized on the server; links must be http(s). The Catalog form shows the four choices under How buyers get it, asks only for what the choice needs, hides Condition unless the item ships, and lets a gift card carry amount variants. Catalog cards name the delivery and flag a download or link with no URL. The public product page states what the buyer gets (instant download, gift card code by email, access on payment, ships from the seller).\n\nNot in this row: sending the download link, the link or a gift card code automatically when paid (a later row with the gift card codes table), one-page checkout for physical goods and guest buyers (later rows). Until then a seller sends these by hand from the order, as today.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1460.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on 3e03c733: the Catalog form has no delivery choices and saves every product as physical; create and edit do not derive or sanitize a delivery. Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

@@ -2237,9 +2237,11 @@ export async function sendCoursePreviewEmail(params: {
   week1Url: string
   courseUrl: string
   run: { label: string; time: string; seatUrl: string } | null
+  /** A paid course sold by call: the price line and the booking link replace the free seat. */
+  offer?: { priceLine: string; callUrl: string } | null
   confirmUrl: string | null
 }) {
-  const { to, courseTitle, week1Url, courseUrl, run, confirmUrl } = params
+  const { to, courseTitle, week1Url, courseUrl, run, offer, confirmUrl } = params
   const t = escapeHtml(courseTitle)
   const html = emailShell(
     `
@@ -2249,7 +2251,13 @@ export async function sendCoursePreviewEmail(params: {
     </p>
     <p style="margin:0 0 28px;">${emailButton('Read Week 1', week1Url)}</p>
     ${
-      run
+      offer
+        ? `<p data-fq="fq-p" style="${pStyle}">
+      ${run ? `<strong>The next Run:</strong> ${escapeHtml(run.label)}, ${escapeHtml(run.time)}, on Zoom. ` : ''}${escapeHtml(offer.priceLine)}
+      Book a 15-minute call and we will get you in.
+    </p>
+    <p style="margin:0 0 28px;">${emailButton('Book a call to join', offer.callUrl)}</p>`
+        : run
         ? `<p data-fq="fq-p" style="${pStyle}">
       <strong>The next Run:</strong> ${escapeHtml(run.label)}, ${escapeHtml(run.time)}, on Zoom. Free.
       Save your seat once and you’re in for every session, with reminders and the replay.
@@ -2275,7 +2283,9 @@ export async function sendCoursePreviewEmail(params: {
     '',
     `Read it now, no account needed: ${week1Url}`,
     '',
-    run
+    offer
+      ? `${run ? `The next Run: ${run.label}, ${run.time}, on Zoom. ` : ''}${offer.priceLine} Book a 15-minute call and we will get you in: ${offer.callUrl}`
+      : run
       ? `The next Run: ${run.label}, ${run.time}, on Zoom. Free. Save your seat: ${run.seatUrl}`
       : `The whole course is free on Frequency: ${courseUrl}`,
     ...(confirmUrl ? ['', `Want notes from Frequency when a new course or Run opens? Confirm here: ${confirmUrl}`] : []),

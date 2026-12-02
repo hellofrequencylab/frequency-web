@@ -1,6 +1,6 @@
 'use server'
 
-import { getPlan, getVeraReview, normalizeJourneyMeeting } from '@/lib/journey-plans'
+import { getPlan, getPlanRemixMode, getVeraReview, normalizeJourneyMeeting, planIsHouseProgram } from '@/lib/journey-plans'
 import { readJourneyOutcomes } from '@/lib/journeys/outcomes'
 import { readJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { readJourneyFaq } from '@/lib/journeys/faq'
@@ -39,6 +39,8 @@ export interface JourneyRailData {
   review: StoredVeraReview | null
   /** Active membership tiers of the owning Space, for the LIVE-411 select. Empty when personal. */
   spaceTiers: { value: string; label: string }[]
+  /** A Core Course or one of Frequency's own Journeys: never remixed, so the remix switch is hidden. */
+  remixLocked: boolean
 }
 
 /** Load a Journey's editable settings by slug, but only for a viewer who may edit it
@@ -51,7 +53,13 @@ export async function getJourneyRailData(slug: string): Promise<JourneyRailData 
   const caps = await getJourneyCapabilities(plan.id)
   if (!caps.has('journey.editSettings')) return null
 
-  const review = await getVeraReview(plan.id)
+  // The remix switch shows what is true now: the owner's choice, or the default for the Journey's kind
+  // (free open, paid closed) when they have not picked (JRN-035).
+  const [review, remixLocked, remixMode] = await Promise.all([
+    getVeraReview(plan.id),
+    planIsHouseProgram(plan),
+    getPlanRemixMode(plan),
+  ])
   // Discovery/delivery attributes ride the plan row under looser typing (mirrors the edit page).
   const p = plan as unknown as {
     difficulty?: string | null
@@ -83,6 +91,7 @@ export async function getJourneyRailData(slug: string): Promise<JourneyRailData 
     outcomes: readJourneyOutcomes(plan.page_config),
     guarantee: readJourneyGuarantee(plan.page_config),
     faq: readJourneyFaq(plan.page_config),
+    remix_mode: remixMode,
   }
 
   const root = await loadRootSpaceId()
@@ -105,6 +114,7 @@ export async function getJourneyRailData(slug: string): Promise<JourneyRailData 
     status: plan.status,
     review,
     spaceTiers,
+    remixLocked,
   }
 }
 
