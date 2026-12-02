@@ -1,14 +1,14 @@
 ---
-title: The Beta offer
+title: Founding Year and the beta
 description: The beta end date, Founding Year offer, and where to check current plan prices and fees.
 category: spaces
 order: 18
 group: Money and plans
 published: 2026-10-26
-updated: 2026-11-18
+updated: 2026-12-02
 audience: host
 featureKeys: [billing]
-keywords: [open beta, beta end date, founding offer, early pricing, when does beta end, launch]
+keywords: [open beta, beta end date, founding year, founding offer, when does beta end, launch]
 status: published
 ---
 
@@ -16,11 +16,11 @@ Frequency's open beta runs through January 31, 2027. That is the one beta end da
 
 ## Know what the beta gives you
 
-Beta access continues through January 31, 2027. The current tools, limits and selling fees for each Space plan are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
+Beta access continues through January 31, 2027. A Space you open during the beta stays free after it ends. After that, a new Space you open yourself needs Crew. The current tools, limits and selling fees for each plan (Crew, Business and Collective) are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
 
 ## Understand Founding Year
 
-Founding Year is a paid first-year offer for eligible purchases during the beta. It closes January 31, 2027. Check the [pricing page](/pricing) for current availability, price and terms.
+Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Pick Yearly on either plan and the Founding price shows on the card. It closes January 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
 
 Two things are easy to mix up:
 
