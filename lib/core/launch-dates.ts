@@ -17,6 +17,9 @@ export const LAUNCH_ON = '2027-01-01'
 /** The last day of the beta as members read it, no year (surrounding copy gives the year). */
 export const BETA_ENDS_DAY_LABEL = 'January 31'
 
+/** The last day of the beta with its year, for copy that stands alone (LIVE-2904): read, never typed. */
+export const BETA_ENDS_FULL_LABEL = `${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_ON.slice(0, 4)}`
+
 /** The launch day as members read it, no year. */
 const LAUNCH_DAY_LABEL = 'January 1'
 
@@ -48,6 +51,12 @@ export function betaPhaseOn(day: string) {
 /** The Pacific calendar date (YYYY-MM-DD) of an instant: the beta phases are Pacific days. PURE. */
 export function pacificDay(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+}
+
+/** Is the beta over at `at` (the day after BETA_ENDS_ON, Pacific)? COPY ONLY (LIVE-2904): it picks the
+ *  sentence a surface says about opening a new Space. Whether a gate bites is the beta_grace row. PURE. */
+export function betaOverAt(at: Date): boolean {
+  return pacificDay(at) > BETA_ENDS_ON
 }
 
 /** THE CREATOR BETA TAG (owner 2026-12-01, beta launch audit card "Real but light"). A Space opened while the

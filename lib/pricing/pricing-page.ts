@@ -583,6 +583,31 @@ export const CREW_NOTE = (() => {
   } as const
 })()
 
+/** THE THREE PUBLIC PLANS (owner 2026-12-02, LIVE-2904), in card order: Crew, Business, Collective. Every
+ *  answer-engine surface names these three and nothing else as a plan. Joining free is a line, a free
+ *  Space is not a plan, Non Profit is a switch and Network sits below the fold (besidePlansLine). */
+const PUBLIC_PLAN_IDS = ['crew', 'business', 'collective'] as const
+
+/** The three public plans out of a full offering list, in card order. PURE. */
+export function publicPlanOfferings(offerings: Offering[]): Offering[] {
+  return PUBLIC_PLAN_IDS.map((id) => offerings.find((o) => o.id === id)).filter((o): o is Offering => !!o)
+}
+
+/** The one line beside the three plans: joining is free, Non Profit is a switch (what it does, never a
+ *  fourth price: LIVE-2904 review), Network is for chapters.
+ *  Every figure is READ from the offerings, so nothing here can go stale. PURE. */
+export function besidePlansLine(offerings: Offering[]): string {
+  const np = offerings.find((o) => o.id === 'nonprofit')
+  const net = offerings.find((o) => o.id === 'network')
+  return [
+    'Joining is free, and it is not a plan.',
+    np
+      ? `${np.label} is a switch for verified nonprofits: it shows nonprofit prices on the plans, ${np.findersFee ? `with a finder’s fee of ${np.findersFee}` : 'with no finder’s fee'}.`
+      : '',
+    net ? `Running chapters? ${net.label} is for one organization with chapters, ${net.monthly}.` : '',
+  ].filter(Boolean).join(' ')
+}
+
 /** The options every ANSWER-ENGINE surface (llms.txt, llms-full.txt) resolves its ladder from. All
  *  optional: omitted, the summary reads the code defaults, which is what a pure/static caller wants.
  *  A route that can reach the operator's config passes it, so an edit at /admin/pricing moves the
@@ -593,8 +618,8 @@ interface LadderSummaryInput {
   betaActive?: boolean
 }
 
-/** The pricing summary an answer engine can lift: the whole ladder, member rungs and Space rungs, plus
- *  the add-ons and the per-rung take-rates. PURE.
+/** The pricing summary an answer engine can lift: the three public plans (LIVE-2904), the line beside
+ *  them, the add-ons and the per-plan take-rates. PURE.
  *
  *  DERIVED FROM THE GRID (Phase 5, ADR-916). Every line is built from lib/pricing/pricing-grid.ts
  *  allOfferings, the same model /pricing renders, so the corpus an answer engine quotes is the page. It
@@ -603,9 +628,9 @@ interface LadderSummaryInput {
 export function pricingLadderSummary(input: LadderSummaryInput = {}): string[] {
   const values = input.values ?? PRICING_DEFAULTS
   const catalog = input.catalog ?? pricingCatalog()
-  const offerings = allOfferings({ values, catalog, betaActive: input.betaActive })
+  const all = allOfferings({ values, catalog, betaActive: input.betaActive })
   const lines: string[] = [`- ${PLAN_STORY.spine}`, `- ${PLAN_STORY.ladder}`, `- ${PLAN_STORY.selling}`]
-  for (const o of offerings) {
+  for (const o of publicPlanOfferings(all)) {
     const price = o.listAnchor ? `${o.monthly} (list ${o.listAnchor})` : o.monthly
     // A pay-what-you-want rung carries "from" on BOTH figures, because each has to stand alone in a
     // table cell. Read as one sentence they stutter ("from $4.99/mo or from $49.90/yr"), so the second
@@ -615,6 +640,7 @@ export function pricingLadderSummary(input: LadderSummaryInput = {}): string[] {
       `- ${offeringLadderLabel(o)}: ${price}${yearly}. ${o.tagline} ${o.forWho} Fee: ${o.takeRate}.`,
     )
   }
+  lines.push(`- ${besidePlansLine(all)}`)
   for (const a of PRICING_ADDONS) {
     lines.push(`- ${a.label} add-on: ${proAddonPrice(a.key, catalog)}. ${addonAvailability(a.key)}`)
   }

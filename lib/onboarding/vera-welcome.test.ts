@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { BETA_ENDS_FULL_LABEL } from '@/lib/core/launch-dates'
 import { buildVeraOpening, buildWelcomeSlides } from './vera-welcome'
 
 describe('buildVeraOpening', () => {
@@ -64,10 +65,33 @@ describe('buildVeraOpening branches by persona (LIVE-796, ADR-1715)', () => {
     expect(o.message).toMatch(/one Circle/)
     expect(o.suggestions[0]).toBe('Start one Circle')
   })
-  it('hands a practitioner a free Space', () => {
-    const o = buildVeraOpening({ ...base, persona: 'practitioner' })
-    expect(o.message).toMatch(/free Space/)
-    expect(o.suggestions[0]).toBe('Open a free Space')
+  // LIVE-2904 (owner 2026-12-02): a free Space is no longer a plan. During the beta a new Space stays free;
+  // after it, a new Space runs on Crew.
+  it('hands a practitioner their own Space', () => {
+    const o = buildVeraOpening({ ...base, persona: 'practitioner', now: new Date('2026-12-15T12:00:00Z') })
+    expect(o.message).toMatch(/Open your Space/)
+    expect(o.message).toMatch(/stays free/)
+    expect(o.message).not.toMatch(/free Space|Hosting is free/)
+    expect(o.suggestions[0]).toBe('Open your Space')
+  })
+  // The beta runs THROUGH its last day (Pacific), so on that day a new Space still stays free and the line
+  // says "by", never "before".
+  it('still says a new Space stays free on the last day of the beta', () => {
+    const o = buildVeraOpening({ ...base, persona: 'practitioner', now: new Date('2027-01-31T20:00:00Z') })
+    expect(o.message).toContain(`A Space you open by ${BETA_ENDS_FULL_LABEL} stays free.`)
+    expect(o.message).not.toMatch(/before January/)
+  })
+  it('names the same new-Space rule on the Spaces slide, either side of the beta end', () => {
+    const during = buildWelcomeSlides({ ...base, now: new Date('2027-01-31T20:00:00Z') }).find((s) => s.art === 'spaces')!
+    expect(during.body).toContain(`A Space you open by ${BETA_ENDS_FULL_LABEL} stays free.`)
+    const after = buildWelcomeSlides({ ...base, now: new Date('2027-02-02T12:00:00Z') }).find((s) => s.art === 'spaces')!
+    expect(after.body).toContain('A new Space runs on Crew')
+    expect(after.body).not.toMatch(/stays free/)
+  })
+  it('says a new Space runs on Crew once the beta is over', () => {
+    const o = buildVeraOpening({ ...base, persona: 'practitioner', now: new Date('2027-02-02T12:00:00Z') })
+    expect(o.message).toMatch(/runs on Crew/)
+    expect(o.message).not.toMatch(/stays free/)
   })
   it('keeps the tour for everyone else', () => {
     expect(buildVeraOpening({ ...base, persona: 'visitor' })).toEqual(buildVeraOpening(base))

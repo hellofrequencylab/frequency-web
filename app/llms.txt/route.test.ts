@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { CATEGORY_LINE, CONTACT_EMAIL, SITE_URL } from '@/lib/site'
+import { PLAN_STORY } from '@/lib/pricing/plan-story'
 
 // ── /llms.txt is the paragraph answer engines quote about us ───────────────────────────────────
 //
@@ -118,7 +119,16 @@ describe('it publishes counts, and only counts', () => {
     expect(out).toContain('### What is Frequency?')
     expect(out).toContain('### Where is Frequency available?')
     expect(out).toContain('Tips only, no platform fee (0%), plus card processing')
-    expect(out).toContain('Donations and tips only, with Crew')
+    // LIVE-2904 (owner 2026-12-02): the corpus names three plans, read from PLAN_STORY.ladder. This pinned the
+    // free Space's fee line ('Donations and tips only, with Crew'), which left with the free Space as a rung.
+    expect(out).toContain(PLAN_STORY.ladder)
+    expect(out).toContain('Joining is free, and it is not a plan.')
+    // The line beside the plans says what the Non Profit switch does, not a fourth price (LIVE-2904 review).
+    expect(out).toContain('Non Profit is a switch for verified nonprofits: it shows nonprofit prices on the plans, with no finder’s fee.')
+    // The /pricing entry says the three plans once, not twice.
+    const pricingEntry = out.split('\n').find((l) => l.includes(`](${SITE_URL}/pricing)`)) ?? ''
+    expect(pricingEntry.split('Three plans, one verb each.').length - 1).toBe(1)
+    expect(out).not.toContain('Donations and tips only, with Crew')
     expect(out).toContain(`[What's happening](${SITE_URL}/discover/events)`)
     // Owner approved rewriting this pin on 2026-11-18 (LIVE-2388): Default is retired and the library grew.
     expect(out).toMatch(/A library of \d+ themes, led by New World/)
