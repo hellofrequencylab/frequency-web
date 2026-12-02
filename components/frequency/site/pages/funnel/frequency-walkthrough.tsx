@@ -56,7 +56,7 @@ export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { st
           <ul className="fwk-facts">
             <li>10 minutes on a video call</li>
             <li>The link comes with your confirmation</li>
-            <li>Rather talk with Feargal? Pick him under &ldquo;With&rdquo;</li>
+            <li>Rather talk with Feargal? Choose Feargal under &ldquo;With&rdquo;</li>
           </ul>
         </div>
         <div className={`fwk-book ${signedIn ? 'theme-light-lock' : 'dark'}`} data-screen-label="02 Book">
