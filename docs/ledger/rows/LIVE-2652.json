@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-2652",
+  "title": "Project status is Active, Deferred or Done, with Overdue only on Active projects",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/project-status.ts",
+    "ref": "Owner card 2026-12-01 23:01Z (Projects simplify audit): \"Active, Deferred, Done\" plus automatic Overdue, replacing On track / At risk / Blocked / Done. ADR-2001."
+  },
+  "detail": "FOUND 2026-12-01: projects answered \"where is this at?\" with four owner words that nobody used (all 14 live projects sat on On track). Migration 20270346960000 maps on_track, at_risk and blocked to active, puts archived projects that are not done on deferred, defaults to active and checks the three words. The app offers Active, Deferred and Done, reads anything else as Active, and flags Overdue only on an Active project past its due day. The board columns follow status in the follow-up UI change.\n\nThree status words, and Overdue only where it means something.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/project-status-2026-12-01.mjs LIVE-2652",
+    "note": "Passes once the consequence in the title holds."
+  },
+  "closed": "2026-12-01",
+  "wave": "W7"
+}
