@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { CirclesClient } from './circles-client'
 import { NewCircleCompose } from '@/components/compose/new-circle-compose'
@@ -116,6 +117,8 @@ export default async function AdminCirclesPage({
       actions={<NewCircleCompose hubs={hubs} />}
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/circles" />
+
       <AdminSection>
         <CirclesClient circles={circles} hubs={hubs} hosts={hostProfiles ?? []} initialEditId={edit ?? null} />
       </AdminSection>

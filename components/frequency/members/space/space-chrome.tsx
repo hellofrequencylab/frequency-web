@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { optimizedCover } from '@/components/frequency/site/pages/shared/photo-bg'
 import type { CoverScrim } from '@/app/(main)/spaces/[slug]/manage/layout/preferences'
 import type { HeroButtonOrientation, HeroHeight } from '@/lib/spaces/hero-config'
 import '@/app/themes/active/kit-members'
@@ -88,6 +89,25 @@ export function FqSpaceChrome({
   aside?: ReactNode
   children: ReactNode
 }) {
+  // THE COVER, ASKED FOR FIRST AND AT THE RIGHT SIZE (2026-12-02 speed re-measure). Both sizes draw the cover
+  // as a CSS background, which the browser only discovers once the stylesheets apply, and a member's upload
+  // is the full original. So the element carries two optimizer renditions as custom properties (space-page.css
+  // picks 1080px under 860px wide, else 1920px) and two preload links (React hoists them into <head>) start
+  // the same rendition from the HTML at high priority. One copy per visitor, never both.
+  const coverSm = coverImage ? optimizedCover(coverImage, 1080) : ''
+  const coverLg = coverImage ? optimizedCover(coverImage, 1920) : ''
+  const coverStyle = {
+    '--fqs-cover': `url('${coverLg}')`,
+    '--fqs-cover-sm': `url('${coverSm}')`,
+    backgroundPosition: coverFocus,
+  } as CSSProperties
+  const coverPreload = coverImage ? (
+    <>
+      <link rel="preload" as="image" href={coverSm} media="(max-width: 860px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={coverLg} media="(min-width: 861px)" fetchPriority="high" />
+    </>
+  ) : null
+
   // The name block: shared by both sizes. On the Hero size the logo chip leads it; on the Header size the
   // chip hangs off the cover instead.
   const identity = (
@@ -116,6 +136,7 @@ export function FqSpaceChrome({
   )
   const body = (
     <>
+      {coverPreload}
       {back && (tall || !isPublic) && (
         <Link className="meta fqs-back" href={back.href}>
           ← {back.label}
@@ -128,7 +149,7 @@ export function FqSpaceChrome({
           data-scrim={scrim}
           data-height={height}
           data-buttons={buttons}
-          style={{ backgroundImage: `url('${coverImage}')`, backgroundPosition: coverFocus }}
+          style={coverStyle}
         >
           {coverBadge && <div className="fqs-cover-badge">{coverBadge}</div>}
           {coverAction && <div className="fqs-cover-action">{coverAction}</div>}
@@ -146,7 +167,7 @@ export function FqSpaceChrome({
               className="fqs-cover-img"
               role="img"
               aria-label=""
-              style={{ backgroundImage: `url('${coverImage}')`, backgroundPosition: coverFocus }}
+              style={coverStyle}
             />
             {coverBadge && <div className="fqs-cover-badge">{coverBadge}</div>}
             {coverAction && <div className="fqs-cover-action">{coverAction}</div>}

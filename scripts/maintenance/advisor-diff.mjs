@@ -47,16 +47,26 @@ function targetOf(lint) {
   return lint.metadata?.name ?? lint.metadata?.entity ?? lint.target ?? null
 }
 
+/** The schema the object lives in, when the payload says. */
+function schemaOf(lint) {
+  return lint.metadata?.schema ?? null
+}
+
 /**
  * PURE diff (testable): given one or more advisor payloads and the accepted-risk allowlist,
  * return the fresh (non-accepted) lints grouped by level.
  *
  * @param {unknown[]} payloads
- * @param {{ acceptedByName?: Record<string, string>, acceptedByTarget?: Record<string, string[]> }} accepted
+ * `acceptedBySchema` is scoped by BOTH the advisory name and the schema: `{ no_primary_key:
+ * ['ops_backup'] }` silences a missing key on a hand-made snapshot table and nothing else, so a
+ * different advisory on the same schema still surfaces.
+ *
+ * @param {{ acceptedByName?: Record<string, string>, acceptedByTarget?: Record<string, string[]>, acceptedBySchema?: Record<string, string[]> }} accepted
  */
 export function diffAdvisors(payloads, accepted) {
   const acceptedByName = accepted.acceptedByName ?? {}
   const acceptedByTarget = accepted.acceptedByTarget ?? {}
+  const acceptedBySchema = accepted.acceptedBySchema ?? {}
   const lints = payloads.flatMap(findLints)
 
   const isAccepted = (l) => {
@@ -65,6 +75,11 @@ export function diffAdvisors(payloads, accepted) {
     if (targets) {
       const t = targetOf(l)
       if (t && targets.includes(t)) return true
+    }
+    const schemas = acceptedBySchema[l.name]
+    if (schemas) {
+      const s = schemaOf(l)
+      if (s && schemas.includes(s)) return true
     }
     return false
   }
@@ -93,9 +108,21 @@ export function formatReport(diff) {
     const group = diff.byLevel[lvl] ?? []
     if (!group.length) continue
     const byName = new Map()
-    for (const l of group) byName.set(l.name, (byName.get(l.name) ?? 0) + 1)
+    for (const l of group) {
+      const entry = byName.get(l.name) ?? { n: 0, targets: [] }
+      entry.n += 1
+      const t = targetOf(l)
+      if (t) entry.targets.push(schemaOf(l) ? `${schemaOf(l)}.${t}` : t)
+      byName.set(l.name, entry)
+    }
     lines.push(`**${lvl}**`)
-    for (const [name, n] of byName) lines.push(`- \`${name}\` × ${n}`)
+    // Name the objects, so the reader can act without re-running the advisor (the 2026-11-30
+    // sweep said "no_primary_key × 2" and nothing else). Capped so a broad class stays readable.
+    for (const [name, { n, targets }] of byName) {
+      const shown = targets.slice(0, 8).map((t) => `\`${t}\``).join(', ')
+      const more = targets.length > 8 ? `, +${targets.length - 8} more` : ''
+      lines.push(`- \`${name}\` × ${n}${shown ? `: ${shown}${more}` : ''}`)
+    }
     lines.push('')
   }
   lines.push('_Fix it, or (if it is a conscious trade-off) add it to `scripts/maintenance/accepted-advisories.json` with a rationale + ADR ref._')

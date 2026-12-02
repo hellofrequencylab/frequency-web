@@ -4,6 +4,7 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { requireAdmin } from '@/lib/admin/guard'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { listPendingVerifications, formatEin } from '@/lib/spaces/nonprofit-verification'
 import { ReviewConsole } from './review-console'
 
@@ -22,12 +23,14 @@ export default async function NonprofitVerificationsPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Studio"
-      title="Non Profit verifications"
+      eyebrow="Platform"
+      title="Verification"
       icon={ShieldCheck}
       width="wide"
       description="Space owners requesting the Non Profit plan submit their 501(c)(3) details here. Approve to grant the discounted plan, or reject with a reason the owner can act on."
     >
+      <AdminFamilyTabs page="/admin/nonprofit-verifications" />
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard label="Awaiting review" value={pending.length} icon={Inbox} />
       </div>
