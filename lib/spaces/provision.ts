@@ -44,6 +44,7 @@ import { resolvePicker } from '@/lib/spaces/space-picker'
 import { NEW_SPACE_THEME, isMegaThemeId, withMegaTheme } from '@/lib/theme/mega-theme'
 import { parseIntents, parsePlanHint, planWantsBilling } from '@/lib/spaces/create-wizard'
 import { recordEngagementEvent } from '@/lib/engagement/events'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 
 /** The fields the create wizard collects. `visibility` defaults to 'network' (discoverable). The
  *  `modeVariant` (the Focus, Space Modes M3) is optional: null resolves to the type's default Focus. */
@@ -331,6 +332,10 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   await finishSpaceBirth(spaceId, type, birth)
   // The niche door starts the tools only when no explicit choice or Focus already picked a preset (ADR-1882).
   if (!birth.presetId) await startSpaceFromNiche(spaceId, picked.niche)
+  // A billed Crew owner's new Space is born with the Crew Space tools (LIVE-2901). After the birth writes
+  // above, so their read-modify-write of the entitlements blob cannot drop it. A no-op while
+  // CREW_SPACE_TOOLS is off; never throws.
+  await syncCrewSpaceEntitlements(profileId)
   // The theme the owner chose on /themes dresses the new Space (LIVE-SYS-7). Best-effort and logged: a failed
   // theme write never blocks the Space, and the owner can pick the theme again from the editor.
   // No pick ("Pick later", a door with no theme) starts the Space in New World (LIVE-2058): website, email, Spotlight

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   tiers: {} as Record<string, string | null>,
+  statuses: {} as Record<string, string | null>,
   spaces: [] as { id: string; plan: string | null; owner_profile_id: string | null }[],
   paidPlans: new Set(['business', 'collective']),
   fail: false,
@@ -18,7 +19,9 @@ vi.mock('@/lib/supabase/admin', () => ({
         if (state.fail) return { data: null, error: { message: 'down' } }
         if (table === 'profiles') {
           const id = filters.id
-          return id in state.tiers ? { data: { membership_tier: state.tiers[id] }, error: null } : { data: null, error: null }
+          return id in state.tiers
+            ? { data: { membership_tier: state.tiers[id], membership_payment_status: state.statuses[id] ?? null }, error: null }
+            : { data: null, error: null }
         }
         const list = state.spaces.filter((s) =>
           Object.entries(filters).every(([k, v]) => (s as Record<string, unknown>)[k] === v),
@@ -58,17 +61,22 @@ import {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(BETA_CREW_PAYS_UNTIL.getTime() + 1000))
-  state.tiers = { free: 'free', crew: 'crew', blank: null, odd: 'supporter' }
+  state.tiers = { free: 'free', crew: 'crew', blank: null, odd: 'supporter', comp: 'crew', lapsed: 'crew' }
+  // LIVE-2901: paying for Crew needs a paying Stripe status. `comp` is a Crew written straight into the
+  // column (no status) and `lapsed` a canceled one; neither pays.
+  state.statuses = { crew: 'active', odd: 'active', lapsed: 'canceled' }
   state.spaces = []
   state.fail = false
 })
 
 describe('profilePaysForCrew', () => {
-  it('is true only for the billed crew column', async () => {
+  it('is true only for the billed crew column with a paying status', async () => {
     expect(await profilePaysForCrew('crew')).toBe(true)
     expect(await profilePaysForCrew('free')).toBe(false)
     expect(await profilePaysForCrew('blank')).toBe(false)
     expect(await profilePaysForCrew('odd')).toBe(false)
+    expect(await profilePaysForCrew('comp')).toBe(false)
+    expect(await profilePaysForCrew('lapsed')).toBe(false)
     expect(await profilePaysForCrew('missing')).toBe(false)
     expect(await profilePaysForCrew(null)).toBe(false)
   })

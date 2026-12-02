@@ -30,7 +30,7 @@
 //
 // PURE: a blob in, a blob out. No React / Next / Supabase.
 
-import { BILLING_NAMESPACE } from './entitlements'
+import { BILLING_NAMESPACE, RESERVED_ENTITLEMENT_NAMESPACES } from './entitlements'
 import type { SpaceFunctionDef } from './functions'
 
 /**
@@ -60,8 +60,9 @@ export function nextEntitlementsForFunctionToggle(
   enabled: boolean,
 ): Record<string, unknown> | null {
   // The namespace collision above. Refused in BOTH directions: enabling would write `billing: true`,
-  // which destroys the grants just as thoroughly as `false` does.
-  if (def.key === BILLING_NAMESPACE) return null
+  // which destroys the grants just as thoroughly as `false` does. The Crew Space tools namespace
+  // (`crew`, LIVE-2901) is reserved the same way, so no future function key can clobber it.
+  if (def.key === BILLING_NAMESPACE || RESERVED_ENTITLEMENT_NAMESPACES.has(def.key)) return null
 
   const next = { ...current }
 

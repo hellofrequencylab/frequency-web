@@ -36,7 +36,14 @@
 // server seam (lib/pricing/beta-state.ts) resolves the IO and hands the result in.
 
 import type { FeatureGate, GateAxis } from './gates'
-import { ADDON_ENTITLEMENT_KEYS, planEntitlementKeys, SPACE_PLANS, type SpacePlan } from './plans'
+import {
+  ADDON_ENTITLEMENT_KEYS,
+  CREW_SPACE_ENTITLEMENT_KEYS,
+  planEntitlementKeys,
+  SPACE_PLANS,
+  type SpacePlan,
+} from './plans'
+import { crewSpaceToolsOn } from './billed-crew'
 
 const BILLING_ADDON_KEYS: ReadonlySet<string> = new Set(Object.values(ADDON_ENTITLEMENT_KEYS).flat())
 import { tierLabelOnAxis, tierRankOnAxis } from './feature-tiers'
@@ -77,7 +84,8 @@ export function targetForTier(minTier: string): BetaNoticeTarget | null {
   return { axis: 'tier', tier: minTier }
 }
 
-/** The tier a SPACE ENTITLEMENT KEY belongs to: the LOWEST paid plan whose depth set grants it,
+/** The tier a SPACE ENTITLEMENT KEY belongs to: Crew when the Crew Space tools switch is on and Crew
+ *  carries the key, else the LOWEST paid plan whose depth set grants it,
  *  derived from the plan -> entitlement-keys map (lib/pricing/plans.ts) that the billing resolver
  *  itself writes. Deriving it means the notice can never name a tier the plan ladder disagrees with.
  *  Null when NO plan grants the key (an add-on-only key, or an unknown one). PURE.
@@ -89,6 +97,17 @@ export function targetForEntitlementKey(key: string): BetaNoticeTarget | null {
   // An add-on key (Vera AI) is bought on any paid plan; Collective merely includes it (ADR-1709), so
   // naming Collective as "the plan that unlocks it" would mislead a Business owner. Name nothing.
   if (BILLING_ADDON_KEYS.has(wanted)) return null
+  // Crew Space tools (LIVE-2901, R8): with the switch on, Crew is the lowest door to every management
+  // tool on the owner's own Space, so the notice names Crew rather than Business.
+  if (crewSpaceToolsOn() && CREW_SPACE_ENTITLEMENT_KEYS.includes(wanted)) return { axis: 'tier', tier: 'crew' }
+  return spacePlanTargetForEntitlementKey(wanted)
+}
+
+/** The LOWEST paid Space plan whose depth set grants this key, ignoring the Crew door. What a Space
+ *  (rather than its owner's own membership) can buy to get the key. Null when no plan grants it. PURE. */
+export function spacePlanTargetForEntitlementKey(key: string): BetaNoticeTarget | null {
+  const wanted = (key ?? '').trim()
+  if (!wanted || BILLING_ADDON_KEYS.has(wanted)) return null
   for (const plan of SPACE_PLANS) {
     if (tierRankOnAxis('plan', plan) <= 0) continue // skip the free floor
     if (planEntitlementKeys(plan as SpacePlan).includes(wanted)) return { axis: 'plan', tier: plan }
