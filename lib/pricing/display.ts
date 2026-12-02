@@ -160,9 +160,22 @@ export function annualDiscountNote(values: PricingDefaults): string {
   // without changing a single invoice. `values` stays in the signature because the other notes in
   // this module take it and callers pass one object; the parameter is intentionally unused here.
   void values
+  return yearlyNote()
+}
+
+/** The yearly line with no settings to read: "Yearly is two months free.", from ANNUAL_MONTHS_FREE, the
+ *  constant yearlyFromMonthly bills by. For a surface that has no PricingDefaults in hand. PURE. */
+export function yearlyNote(): string {
   const months = ANNUAL_MONTHS_FREE
   if (months <= 0) return 'Monthly or yearly.'
   return `Yearly is ${months === 2 ? 'two' : months === 1 ? 'one' : String(months)} month${months === 1 ? '' : 's'} free.`
+}
+
+/** The short tag beside a Yearly switch: "2 months free", or '' when yearly saves nothing. Read from
+ *  ANNUAL_MONTHS_FREE, never typed (LIVE-2754). PURE. */
+export function yearlyTag(): string {
+  const months = ANNUAL_MONTHS_FREE
+  return months > 0 ? `${months} month${months === 1 ? '' : 's'} free` : ''
 }
 
 /** The plain trial line for the operator-set trial length, e.g. "14-day free trial." Null when the

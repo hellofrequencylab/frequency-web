@@ -19,6 +19,11 @@ import { ManageSubscriptionButton } from './manage-subscription'
 import { loadExtraSpaceQuote } from '@/lib/collective/extra-space-billing'
 import { loadMemberSpaceManagement } from '@/lib/collective/member-spaces-store'
 import { MemberSpaceEditor } from './member-space-editor'
+import Link from 'next/link'
+import { addOnHref, addOnLabel } from '@/lib/pricing/addon-links'
+
+/** The add-ons a Space owner adds from inside the Space, in the order the /pricing add-ons section lists them. */
+const SPACE_ADDON_KEYS = ['custom_domain', 'vera_ai'] as const
 
 // BILLING BODY — the chrome-free plan-and-usage hub, lifted out of the standalone /settings/billing page
 // (Stage D2) so it renders in TWO places from one source: (1) that page, wrapped in its FocusTemplate
@@ -41,7 +46,9 @@ const AGREEMENT_METHOD_LABEL: Record<AgreementMethod, string> = {
   other: 'Other',
 }
 
-export async function BillingBody({ slug }: { slug: string }) {
+/** `initialPlan` and `initialPeriod` come from the page's `?plan=` and `?period=`, so a link (the Founding Year
+ *  button, the Create a Space hand-off) opens the pricing box on that plan and period (LIVE-2754). */
+export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: string; initialPlan?: string | null; initialPeriod?: string | null }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -159,13 +166,15 @@ export async function BillingBody({ slug }: { slug: string }) {
           </div>
         )}
 
-        {/* THE PRICING BOX: where this Space sits on the six-rung ladder, and the one place to compare, buy or
-            change a plan. A free Space buys inline; a Space that already pays changes plan in the Stripe
+        {/* THE PRICING BOX: where this Space sits among the three plans (Network one click down), and the one
+            place to compare, buy or change a plan. A free Space buys inline; a Space that already pays changes plan in the Stripe
             portal, so a second checkout can never bill it twice. Staff preview and non-owners see it read-only. */}
         <MemberPricingBox
           data={pricingData}
           focus="space"
           personal={personal}
+          initialPlan={initialPlan}
+          initialPeriod={initialPeriod}
           space={{
             slug: space.slug,
             name: brandName,
@@ -178,6 +187,29 @@ export async function BillingBody({ slug }: { slug: string }) {
             sellable,
           }}
         />
+
+        {/* ADD-ONS, ONE CLICK DOWN (R5, LIVE-2754): never in the plan cards, always a link away. Each link is the
+            add-on's own /pricing/add/<key> route, which sends the owner to the right page inside this Space. */}
+        <p className="text-meta text-muted">
+          Add-ons:{' '}
+          {SPACE_ADDON_KEYS.map((key, i) => {
+            const href = addOnHref(key)
+            const label = addOnLabel(key)
+            if (!href || !label) return null
+            return (
+              <span key={key}>
+                {i > 0 && ' · '}
+                <Link href={href} className="font-semibold text-primary-strong underline">
+                  {label}
+                </Link>
+              </span>
+            )
+          })}
+          {' · '}
+          <Link href="/pricing#addons" className="font-semibold text-primary-strong underline">
+            See every add-on
+          </Link>
+        </p>
 
         {/* The honest receipt (Phase 5, ADR-811 §A): the real dollars the network sourced, proving promise
             #4. Renders nothing until there is network-sourced business, so it never brags about zero. */}

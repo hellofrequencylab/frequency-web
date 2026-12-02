@@ -79,7 +79,7 @@ export const COMPARISONS: Comparison[] = [
     theyAreGoodAt:
       'Partiful makes one party easy. The invite looks good, the RSVPs land in one place, and the reminders send themselves. For a single night, it does the job well.',
     theDifference:
-      'Frequency is built for the part after the party. A Circle is a small group that picks a day and keeps it, so the people you liked once become the people you see on a Tuesday. Sending the invite is the easy part. Holding the standing room is the harder part, and that is the whole point.',
+      'Frequency is built for the part after the party. A Circle is a small group that picks a day and keeps it, so the people you liked once become the people you see on a Tuesday. Sending the invite is the easy part. Getting people to come back is the harder part, and that is the whole point.',
     contrast: [
       { dimension: 'What it is', them: 'A one-off invite for a single event.', us: 'A standing Circle that meets again and again.' },
       { dimension: 'After the event', them: 'The thread goes quiet until the next party.', us: 'The same faces come back again.' },
@@ -225,7 +225,7 @@ export function comparisonCopy(c: Comparison): ComparisonCopy {
   const faq = [
     {
       q: `Is Frequency a good alternative to ${c.name}?`,
-      a: `It depends what you want. ${c.theyAreGoodAt} If what you actually want is a small group that keeps meeting in person near you, Frequency is the better fit: you find a Circle, show up, and come back, and the same faces become real friends. ${c.name} and Frequency can sit side by side. One handles the one-off, the other holds the standing room.`,
+      a: `It depends what you want. ${c.theyAreGoodAt} If what you actually want is a small group that keeps meeting in person near you, Frequency is the better fit: you find a Circle, show up, and come back, and the same faces become real friends. ${c.name} and Frequency can sit side by side. One handles the one-off, the other keeps the group meeting.`,
     },
     {
       q: `What is the difference between Frequency and ${c.name}?`,

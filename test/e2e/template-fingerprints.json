@@ -19,16 +19,16 @@
   ],
   "surfaces": {
     "pricing": {
-      "fingerprint": "d154dc605734a562",
-      "capturedIn": "1de86c986"
+      "fingerprint": "89cbf0183e6cbbe5",
+      "capturedIn": "ffaad3a3d"
     },
     "the-community": {
       "fingerprint": "d8e183dd69b3bf05",
-      "capturedIn": "1de86c986"
+      "capturedIn": "ffaad3a3d"
     },
     "the-lab": {
       "fingerprint": "552ea6d37b7ba067",
-      "capturedIn": "1de86c986"
+      "capturedIn": "ffaad3a3d"
     }
   }
 }

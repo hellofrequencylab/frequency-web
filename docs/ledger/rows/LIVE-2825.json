@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-2825",
+  "title": "Mindless timer page ends on one Join Crew step for people who want to breathe with others",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/mindless/page.tsx",
+    "ref": "Owner 2026-12-02 (project thread 'Strip down marketing page copy'): do the home page's strip-down on every other marketing page; one paid step per page; pins approved for every page (decision card 19:11Z)"
+  },
+  "detail": "Premise re-tested (ADR-1082) at the branch base: true. /mindless was a hero and the breathing timer with nothing after it: no membership step and no door to the breathwork and sound groups the timer's visitors are closest to.\n\nAudience: 8 signed-out sessions in 60 days (beacon); the visitor wants five calm minutes now. The page was already minimal, so nothing is cut: the timer stays the whole first screen. Under it, one closer names breathwork circles, sound baths and meditation across North County and offers the one paid step: Join Crew to /pricing, with 'Or join free' as a quiet link. No price is typed and no wellness outcome is promised. No pins needed changing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/mindless-paid-closer.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on the branch base (no closer). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}

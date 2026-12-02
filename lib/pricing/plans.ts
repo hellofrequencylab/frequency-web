@@ -251,6 +251,22 @@ export const BUSINESS_DEPTH_ENTITLEMENT_KEYS: readonly string[] = [
   'program',
 ]
 
+/** The keys that SELL or BRAND, never part of a Crew Space's tools: your own sending identity and your
+ *  own domain. Selling itself is not a key at all (the payments gate reads the plan), so a Crew Space,
+ *  which keeps plan `free`, never sells whatever its keys say. */
+const CREW_SPACE_EXCLUDED_KEYS: ReadonlySet<string> = new Set([SPACE_EMAIL_CUSTOM_IDENTITY_KEY, 'custom_domain'])
+
+/** CREW SPACE TOOLS (LIVE-2901, R8, owner ruling 2026-12-02). A Space owned by a member who pays for
+ *  Crew gets every leadership and management tool (CRM, playbooks, email campaigns, reporting,
+ *  automations, the multi-page website, team roles, multiple pipelines, Programs): the Business depth
+ *  minus anything that sells or brands. It is NOT a plan. The Space keeps `plan = 'free'`, so every
+ *  meter stays at the free Space size and the payments gate keeps selling off with no change. Written
+ *  to the `entitlements.crew` namespace by syncCrewSpaceEntitlements (lib/pricing/crew-space-sync.ts)
+ *  and read only while CREW_SPACE_TOOLS is on (lib/spaces/entitlements.ts). */
+export const CREW_SPACE_ENTITLEMENT_KEYS: readonly string[] = BUSINESS_DEPTH_ENTITLEMENT_KEYS.filter(
+  (key) => !CREW_SPACE_EXCLUDED_KEYS.has(key),
+)
+
 /** Collective depth (ADR-1709): the Business depth plus Vera AI, which the Collective plan includes
  *  instead of selling it as the add-on. Collective-only features (member Spaces, the network home)
  *  gate on the plan rank, not on a key here. Non Profit Collective grants the same set. */

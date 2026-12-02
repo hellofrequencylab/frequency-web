@@ -1,7 +1,7 @@
 "use client";
 
 // THE PRICING CALCULATOR (design handoff "Pricing calculator", 2026-10-21 revision): a step-locked walk through
-// the seven tiers (Visitor, Member, Crew, Free Space, Business, Collective, Network) and a final plan picker. A
+// the six tiers (Visitor, Member, Crew, Business, Collective, Network) and a final plan picker. A
 // "galaxy" of orbs, photo discs and dots morphs between tiers; a dock at the bottom pitches the tier you are on
 // and, on a Space tier, folds open into a short setup that hands off to Create a Space.
 //
@@ -33,7 +33,6 @@ const STEPS = [
   "visitor",
   "member",
   "crew",
-  "free",
   "business",
   "collective",
   "network",
@@ -44,12 +43,11 @@ const N = STEPS.length;
 const PICKS: CalcStepId[] = [
   "member",
   "crew",
-  "free",
   "business",
   "collective",
   "network",
 ];
-const SPACE_STEPS: CalcStepId[] = ["free", "business", "collective", "network"];
+const SPACE_STEPS: CalcStepId[] = ["business", "collective", "network"];
 /** Pace: the panel fade in seconds (the prototype's "Slow"). */
 const FADE_S = 1.4;
 /** The action line over each tier's name (design copy; words only, no money). */
@@ -57,7 +55,6 @@ const ACT: Record<StepKey, string> = {
   visitor: "Welcome",
   member: "Become a Member",
   crew: "Join the Crew",
-  free: "Start a Free Space",
   business: "Launch your Business",
   collective: "Create with the Collective",
   network: "Expand your Network",
@@ -78,7 +75,6 @@ const HALO: Record<CalcStepId, [number, number, number]> = {
   visitor: [168, 155, 194],
   member: [217, 207, 234],
   crew: [255, 231, 163],
-  free: [61, 242, 255],
   business: [255, 196, 107],
   collective: [255, 155, 216],
   network: [255, 43, 214],
@@ -187,25 +183,7 @@ function buildLayouts(): Record<CalcStepId, Layout> {
   o.lb.push({ t: "You", x: 50, y: 50, k: "in" });
   L.member = o;
 
-  o = mk();
-  put(o, "IRI", C, 22, 0.5);
-  put(o, "YOU", C, 10);
-  for (let i = 0; i < 6; i++) put(o, `P${i + 1}`, pt(50, 50, 31, i * 60), 9);
-  for (let i = 0; i < 6; i++)
-    put(o, `A${i + 1}`, pt(50, 50, 44, i * 60 + 10), 2, 0.95);
-  for (let i = 0; i < 6; i++)
-    put(o, `G${i + 1}`, pt(50, 50, 44, i * 60 + 40), 2, 0.95);
-  for (let i = 0; i < 4; i++)
-    put(o, `M${i + 1}`, pt(50, 50, 31, i * 90 + 30), 2.2);
-  ring(o, 50, 50, 31, 0.8);
-  ring(o, 50, 50, 44, 0.5);
-  ring(o, 50, 50, 17, 0.35);
-  o.lb.push(
-    { t: "You", x: 50, y: 50, k: "in" },
-    { t: "keeping Circles free", x: 50, y: 64.5, k: "u" },
-  );
-  L.crew = o;
-
+  // Crew is where your own Space starts (owner 2026-12-02), so its picture is the Space with you beside it.
   o = mk();
   put(o, "SP", C, 26);
   const yf = pt(50, 50, 36, -40);
@@ -225,7 +203,7 @@ function buildLayouts(): Record<CalcStepId, Layout> {
     { t: "Your Space", x: 50, y: 50, k: "in" },
     { t: "You", x: yf[0], y: yf[1] + 4.6, k: "u" },
   );
-  L.free = o;
+  L.crew = o;
 
   o = mk();
   put(o, "SP", C, 22);
@@ -336,7 +314,7 @@ const price = (p: CalcPrice) => `${p.pre}${p.amount}`;
 export function PricingCalculator({ model }: { model: CalcModel }) {
   const steps = model.steps;
   const byId = (id: CalcStepId): CalcStep => steps.find((s) => s.id === id)!;
-  const recommended = steps.find((s) => s.recommended)?.id ?? "collective";
+  const recommended = steps.find((s) => s.recommended)?.id ?? "business";
 
   const [p, setP] = useState(0);
   const [sel, setSel] = useState<CalcStepId>(recommended);
@@ -721,7 +699,7 @@ export function PricingCalculator({ model }: { model: CalcModel }) {
             <header className="pc-head">
               <p className="pc-count" aria-hidden="true">
                 {String(Math.min(step, N - 2) + 1).padStart(2, "0")}{" "}
-                <span>/ 07</span>
+                <span>/ {String(N - 1).padStart(2, "0")}</span>
               </p>
               <div className="pc-ctl">
                 <div
@@ -745,7 +723,7 @@ export function PricingCalculator({ model }: { model: CalcModel }) {
                     className={yearly ? "on" : undefined}
                     onClick={() => setYearly(true)}
                   >
-                    Yearly<small>2 months free</small>
+                    Yearly{model.yearlyTag ? <small>{model.yearlyTag}</small> : null}
                   </button>
                 </div>
                 <button
@@ -843,7 +821,7 @@ export function PricingCalculator({ model }: { model: CalcModel }) {
                         <p className="pc-k pc-eyebrow">
                           <span className="pc-dot" aria-hidden="true" />
                           {s
-                            ? `${String(i + 1).padStart(2, "0")} / 07${s.recommended ? " · Recommended" : ""}`
+                            ? `${String(i + 1).padStart(2, "0")} / ${String(N - 1).padStart(2, "0")}${s.recommended ? " · Recommended" : ""}`
                             : "Pick your plan"}
                         </p>
                         <p className="pc-tier fq-iri-text">
@@ -1033,7 +1011,7 @@ export function PricingCalculator({ model }: { model: CalcModel }) {
                   <span data-bad={bad ? "1" : undefined}>
                     {bad
                       ? "Give your Space a name to start."
-                      : `${yearly && /\$/.test(dockPrice.amount) ? "2 months free on yearly. " : ""}${dk.note}`}
+                      : `${yearly && /\$/.test(dockPrice.amount) ? `${model.yearlyNote} ` : ""}${dk.note}`}
                   </span>
                 </div>
                 {isSpace ? (

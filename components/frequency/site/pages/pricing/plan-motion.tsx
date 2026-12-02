@@ -62,17 +62,17 @@ function Price({ label, yearly, anchor }: { label: string; yearly?: string | nul
   )
 }
 
-/** 01 · The Space plans. Four columns on a dashed horizon, each with a floating motif: a quiet ring (Free),
- *  a gold orb (Business), three orbs with a dot travelling between them (Collective) and a small orbiting
- *  system (Network). Hover or focus a motif for what the plan adds. */
-export function PlanLadderMotion({ spaces, partnerCap }: { spaces: readonly Offering[]; partnerCap: number }) {
+/** 01 · The Space plans. Four columns on a dashed horizon, each with a floating motif: a quiet ring (Crew,
+ *  your own Space; owner 2026-12-02, LIVE-2754), a gold orb (Business), three orbs with a dot travelling
+ *  between them (Collective) and a small orbiting system (Network). Hover or focus a motif for what the plan
+ *  adds. */
+export function PlanLadderMotion({ crew, spaces, partnerCap }: { crew: Offering | undefined; spaces: readonly Offering[]; partnerCap: number }) {
   const by = new Map(spaces.map((o) => [o.id, o]))
-  const free = by.get('free')
   const business = by.get('business')
   const collective = by.get('collective')
   const network = by.get('network')
   const nonprofit = by.get('nonprofit')
-  if (!free || !business || !collective || !network) return null
+  if (!crew || !business || !collective || !network) return null
   const baseChapter = `${formatCents(NETWORK_PLAN.baseCents)} + ${formatCents(NETWORK_PLAN.chapterCents)} a chapter, ${NETWORK_PLAN.includedChapters} at the least, from ${formatCents(NETWORK_PLAN.monthlyCents)}`
   return (
     <figure className="pm-fig" aria-labelledby="pm-ladder-h">
@@ -84,18 +84,18 @@ export function PlanLadderMotion({ spaces, partnerCap }: { spaces: readonly Offe
         <div className="pm-col" style={vars({ '--pm-c': 'var(--fq-x-aqua-neon)' })}>
           <div className="pm-stage">
             <div className="pm-float" style={vars({ '--pm-d': '6s' })}>
-              <div className="pm-hit" tabIndex={0} role="group" aria-label={`${free.label}: what it adds`} aria-describedby="pm-t-free">
+              <div className="pm-hit" tabIndex={0} role="group" aria-label={`${crew.label}: what it adds`} aria-describedby="pm-t-crew">
                 <span className="pm-ring" />
-                <Tip id="pm-t-free" title="Host free. The whole thing.">
-                  {`Comes with Crew, and hosting is free after that. Donations and tips only, with no platform fee on your own people, ${PLAN_STORY.plusProcessing}.`}
+                <Tip id="pm-t-crew" title="Your own Space, every leadership tool.">
+                  {`CRM, email, automations, website, team roles and Programs, at a price you pick. Donations and tips with no platform fee, ${PLAN_STORY.plusProcessing}, and no selling.`}
                 </Tip>
               </div>
             </div>
           </div>
           <div className="pm-cap">
-            <span className="ig-k">{free.label}</span>
-            <Price label={free.monthly} />
-            <em>A Space runs.</em>
+            <span className="ig-k">{crew.label}</span>
+            <Price label={crew.monthly} yearly={crew.yearly} />
+            <em>Crew runs your Space.</em>
           </div>
         </div>
 
@@ -140,7 +140,7 @@ export function PlanLadderMotion({ spaces, partnerCap }: { spaces: readonly Offe
           <div className="pm-cap">
             <span className="ig-k">{collective.label}</span>
             <Price label={collective.monthly} yearly={collective.yearly} anchor={collective.listAnchor} />
-            {collective.listAnchor && <span className="pm-pill">Beta pricing</span>}
+            {collective.listAnchor && <span className="pm-pill">Founding</span>}
             <em>Collective unites.</em>
           </div>
         </div>

@@ -28,8 +28,8 @@
 /** The one narrative spine every pricing/marketing surface can reuse verbatim: what is free, WHY a
  *  plan, and how the network fee works, stated so a skeptic believes it. No em dashes.
  *
- *  THE PLAN LADDER (ADR-1709, LIVE-759). Members join, Crew hosts, a Space runs, Business adds tools,
- *  Collective connects, Network unites. Selling starts at Business, your own people cost 0%, and one
+ *  THE THREE PLANS (owner 2026-12-02, LIVE-2754). Joining is free. Crew runs your Space, Business sells,
+ *  Collective partners; Network sits below them for one organization with chapters. Selling starts at Business, your own people cost 0%, and one
  *  capped finder's fee applies once to a customer Frequency introduces (ADR-1978). Card processing
  *  applies to paid transactions and is the seller's.
  *
@@ -38,23 +38,24 @@
 export const PLAN_STORY = {
   /** The whole spine in one breath. */
   spine:
-    'Frequency is where your local community happens. People join free. Host free with Crew. You pay when you start charging. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
+    'Frequency is where your local community happens. People join free. Crew runs your Space at a price you pick. Business sells. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
   /** The three lines on their own (CORE-MODEL §1), for a surface that already has its own first
    *  sentence: the site description, the llms.txt header. PROG-R8 (ADR-1499) added this so the
    *  <meta> description and the crawler corpus READ the lines rather than retype them; the spine
    *  above keeps them too, because the home document's hero is the spine verbatim. */
-  lines: 'People join free. Host free with Crew. You pay when you start charging.',
-  /** The ladder in one line: six tiers, one verb each (ADR-1709; Network added by the 2026-10-16 split). */
+  lines: 'People join free. Crew runs your Space at a price you pick. Business sells.',
+  /** The plans in one line (owner 2026-12-02, LIVE-2754): three plans, one verb each, joining free, and
+   *  Network named once for the one organization with chapters. Replaces the six-tier ladder (ADR-1709). */
   ladder:
-    'Six tiers, one verb each. Members join. Crew hosts. A Space runs. Business adds tools. Collective connects. Network unites.',
-  /** WHY a plan, in the model's own terms: hosting is free, and paid plans add tools and selling
-   *  options. Every surface interpolates this instead of arguing it again. */
+    'Three plans, one verb each. Crew runs your Space. Business sells. Collective partners. Joining is free, and Network is there for one organization with chapters.',
+  /** WHY a plan, in the model's own terms: Crew runs a Space with every leadership tool, and Business is
+   *  where selling starts. Every surface interpolates this instead of arguing it again. */
   paid:
-    'A Space comes with Crew, the personal membership you fund at whatever amount you choose, and hosting it is free. The pricing page shows which tools, limits, selling options and fees apply to each Space plan.',
+    'Crew runs your Space with every leadership tool, at a price you pick. Spaces opened during the beta stay free. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan.',
   /** The selling line (ADR-1709, ADR-1978): only a paying account takes money. Selling is Business
-   *  and up; a free Space takes donations and tips because it comes with Crew, and sells nothing. */
+   *  and up; Crew takes donations and tips, and sells nothing. */
   selling:
-    'Selling starts at Business: paid tickets, paid memberships, a shop and booking deposits. A free Space sells nothing. It takes donations and tips, because it comes with Crew.',
+    'Selling starts at Business: paid tickets, paid memberships, a shop and booking deposits. Crew sells nothing. It takes donations and tips.',
   /** The fee line (ADR-1978): 0% on your own people, card processing passed through, and ONE finder's
    *  fee, charged once and capped. No figure here: the rate and the cap are read beside this sentence. */
   rate:
@@ -66,10 +67,10 @@ export const PLAN_STORY = {
   /** The Space and Crew upsell in one line, for any surface that opens a Space: the page, the doors, the
    *  emails. The requirement is ADR-810's creation gate, which bites when the beta ends. */
   crewSpace:
-    'A Space comes with Crew, funded at whatever amount you choose. Hosting a Space is free, and a plan is only for when you charge. See /pricing for current plan details and fees.',
-  /** Crew in one breath: support plus a host kit, in the canon's words (ADR-1084). */
+    'A Space comes with Crew, funded at whatever amount you choose. Spaces opened during the beta stay free, and Business is only for when you sell. See /pricing for current plan details and fees.',
+  /** Crew in one breath (owner 2026-12-02): the plan that runs your own Space, pay what you want. */
   crew:
-    'Crew is how a member backs the community and hosts more. Your first Space comes with it, and a Space plan is only for when you charge. Members contribute what they want for Crew and receive the same personal membership benefits.',
+    'Crew runs your own Space with every leadership tool: CRM, email, automations, website, team roles and Programs, plus donations and tips. You pick the amount, and every amount gets the same Crew.',
   /** Collective in one breath: separate groups that partner (the 2026-10-16 split; Network is the
    *  one-owner-with-chapters plan). */
   collective:

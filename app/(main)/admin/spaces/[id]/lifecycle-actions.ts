@@ -7,6 +7,7 @@ import { authorizeAction } from '@/lib/admin/guard'
 import { logAdminAction } from '@/lib/admin/audit'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { addSpaceMember } from '@/lib/spaces/membership'
+import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 import { refreshSite } from '@/lib/sites/site-cache'
 import type { SpaceStatus } from '@/lib/spaces/types'
 import { parseInput, z, uuid } from '@/lib/validation'
@@ -198,6 +199,9 @@ export async function transferSpaceOwnership(
   //    (space_id, profile_id) promotes an existing member instead of duplicating. Best-effort beyond
   //    the owner-reference write, but logged either way so a partial state is visible in the trail.
   const seated = await addSpaceMember({ spaceId: id, profileId: newOwner, role: 'admin', status: 'active' })
+  // 3. The Crew Space tools follow the owner, never the Space row (LIVE-2901): the new owner's sync sets
+  //    this Space to what THEY are owed. A no-op while CREW_SPACE_TOOLS is off; never throws.
+  await syncCrewSpaceEntitlements(newOwner)
 
   await logAdminAction({
     actorId: caller!.id,

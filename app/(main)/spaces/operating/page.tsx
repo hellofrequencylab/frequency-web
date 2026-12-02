@@ -25,6 +25,7 @@ import { syncSpaceTeamRooms } from '@/lib/spaces/membership'
 import { spaceConversationHrefForViewer } from '@/lib/comms/conversations'
 import { planHrefForViewer } from '@/lib/calendar/plan-notify'
 import { spaceTypeLabel } from '@/components/spaces/space-type'
+import { newSpacePlanLine } from '@/lib/core/launch-dates'
 
 // "Spaces you run" — the operator's FRONT DOOR to the Spaces they own or admin (the hub the
 // operator-context switcher links to as "Manage your spaces"). Distinct from /spaces/directory
@@ -173,7 +174,7 @@ function NoSpacesSplash() {
         <Link href="/spaces/directory" className={buttonClasses('secondary', 'md')}>
           Browse the directory
         </Link>
-        <p className="text-body-sm text-subtle">Free to start. One connected network, shared discovery.</p>
+        <p className="text-body-sm text-subtle">{`${newSpacePlanLine()}. One connected network, shared discovery.`}</p>
       </div>
     </section>
   )

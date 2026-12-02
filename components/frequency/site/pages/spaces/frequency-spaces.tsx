@@ -1,73 +1,59 @@
-// THE SPACES PAGE BODY under the Frequency design: templates/website/Spaces.html, section by section, in
-// the "site" kit's markup. Served at /spaces.
+// THE SPACES PAGE BODY under the Frequency design: templates/website/Spaces.html, in the "site" kit's
+// markup. Served at /spaces.
 //
 // The shell lane owns the kit root, header, footer and FX layer. This body pins its own side to Spaces
 // (`data-pa-side="e"`, the design's `data-lock="e"`), so the sun side colour holds whatever the visitor
 // last chose on Home.
 //
-// Sample data replaced: the hero pill's "San Diego" and the "On the map" ranking read the real directory
-// in its STANDING order (../shared/data.ts), the same earned order /discover/spaces uses. The design's
-// "Gathered 18 times this month" has no public figure behind it, so the pill shows the Space's upcoming
-// gatherings when it has any, else its kind. Copy is the design's, verbatim.
+//   01 Hero        the host's pain (dates, payments and people in three places), one door to the builder
+//                  and a quiet door back for someone looking for something to do
+//   02 Your path   three photo chapters: Be found, Know who came, Bring them back
+//   02x On the map the real directory in its STANDING order (../shared/data.ts)
+//   03 Your type   the five kinds of Space, each to its /for door (SCAN-1017)
+//   05 Questions   the FAQ the FAQPage JSON-LD carries, from the same array
+//   06 Closer      the one paid step: Founding Year pricing, with free as a quiet text link
 //
-// THE HYBRID: one section the design lacks is kept from the DAWN page, the four builder guides, restyled
-// as the design's feature cards. The questions carry FAQPage JSON-LD. Motion is the shell's FX loop and
-// the closing band is the shell's <KeepGoing>.
+// THE STRIP-DOWN (owner, 2026-12-02): less copy, more space, one paid membership step at the end, hosts
+// first. The buyers are solo and small-team teachers and hosts (yoga, breathwork, sound, dance, circles,
+// coaches and healers), so the hero leads with their pain and the type cards name their practices. Cut:
+// the Grow chapter, every per-chapter link row, the Features sheet, the builder guides and the free-only
+// Keep going band. No price, fee or percentage is typed here: the closer sends hosts to /pricing.
 //
-// THE SHOWCASE (owner 2026-11-04, "make each a different layout that speaks to the service"): the path is
-// four full-bleed photo chapters with the words on glass; the first one shows a Space page in a real
-// theme (the Nocturne kit renders in public/themes/midnight, the same pictures the theme page shows); the
-// five kinds of Space are photo cards on a scroll-snap rail; the features read as a tool sheet. Layout
-// styles: .pa-show in site-pages-showcase.css.
+// THE SHOWCASE (owner 2026-11-04): the path is full-bleed photo chapters with the words on glass; the
+// first one shows a Space page in a real theme (the Nocturne kit renders in public/themes/midnight); the
+// five kinds of Space are photo cards on a scroll-snap rail. Layout styles: .pa-show in
+// site-pages-showcase.css.
 
 import '@/app/themes/active/site-pages-a'
 import '@/app/themes/active/site-pages-showcase'
 import Link from 'next/link'
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { getRankedSpaces } from '../shared/data'
-import { feature, SITE } from '../shared/links'
-import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
+import { SITE } from '../shared/links'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { themePagePath } from '@/lib/themes/library'
-import { Acts, type Act, aura, LocPill, photo, photoBg, photoImg, WhatsOnList } from '../shared/parts'
+import { aura, LocPill, photo, photoBg, photoImg, WhatsOnList } from '../shared/parts'
 import { PhotoBgPreload } from '../shared/photo-bg-preload'
+
+const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 
 /** Each kind links to its door (SCAN-1017): under the Frequency design nothing else on the site reached
  *  the /for pages. Venues have no door of their own, so their card opens the Spaces directory. */
 const TYPES: { icon: FqIconName; kind: string; line: string; href: string; photo: string; alt: string }[] = [
-  { icon: 'breath', kind: 'Studios', line: 'Share your next class.', href: '/for/studios', photo: photo('gathering-05.jpg'), alt: 'A full outdoor class on a lawn between houses' },
-  { icon: 'contacts', kind: 'Coaches + practitioners', line: 'A client list you keep.', href: '/for/coaches-and-healers', photo: '/images/site/sound-healing.jpg', alt: 'A practitioner smiling among singing bowls on the sand' },
-  { icon: 'ticket', kind: 'Event hosts', line: 'Invite guests to the next date.', href: '/for/event-hosts', photo: '/brand/frequency/broll/yoga-rave-glowsticks-web.jpg', alt: 'A crowd with glowsticks at a night event' },
-  { icon: 'space', kind: 'Cafés + venues', line: 'A place for local groups to meet.', href: '/discover/spaces', photo: '/images/site/community-dinner.jpg', alt: 'Friends sharing a dinner on a patio under heaters' },
+  { icon: 'breath', kind: 'Studios', line: 'Yoga, dance and movement classes.', href: '/for/studios', photo: photo('gathering-05.jpg'), alt: 'An outdoor class on a lawn between houses' },
+  { icon: 'contacts', kind: 'Coaches + practitioners', line: 'Breathwork, sound and bodywork.', href: '/for/coaches-and-healers', photo: '/images/site/sound-healing.jpg', alt: 'A practitioner smiling among singing bowls on the sand' },
+  { icon: 'ticket', kind: 'Event hosts', line: 'Ecstatic dance, socials and sound baths.', href: '/for/event-hosts', photo: '/brand/frequency/broll/yoga-rave-glowsticks-web.jpg', alt: 'A crowd with glowsticks at a night event' },
+  { icon: 'space', kind: 'Cafés + venues', line: 'A home base for local groups.', href: '/discover/spaces', photo: '/images/site/community-dinner.jpg', alt: 'Friends sharing a dinner on a patio under heaters' },
   { icon: 'gem', kind: 'Non Profits', line: 'Supporters, programs and donations.', href: '/for/nonprofits', photo: '/images/site/group-of-friends.jpg', alt: 'A group posing together after a community session' },
 ]
 
-const FEATURES: { id: string; icon: FqIconName; title: string; body: string }[] = [
-  { id: 'f-page', icon: 'page', title: 'Your page', body: 'A page for your Space you change yourself.' },
-  { id: 'f-standing', icon: 'standing', title: 'Standing', body: 'Placement earned by gathering, never sold.' },
-  { id: 'f-circles-s', icon: 'circle', title: 'Circles', body: 'Your steady place.' },
-  { id: 'f-events-s', icon: 'ticket', title: 'Events', body: 'Post a one-off to the town calendar.' },
-  { id: 'f-doorqr', icon: 'qr', title: 'Door QR', body: 'One code for every experience you run.' },
-  { id: 'f-contacts', icon: 'contacts', title: 'Contacts', body: 'Who came, who’s new, who hasn’t been back.' },
-  { id: 'f-firsttimers', icon: 'nudge', title: 'First-timer nudges', body: 'A notification after an eligible first check-in.' },
-  { id: 'f-programs-s', icon: 'program', title: 'Programs', body: 'A path your Circle walks together.' },
-]
-
-/** Kept from the DAWN page (lib/page-editor/templates/spaces.ts, "Guides for builders"): the builder
- *  guides that make /spaces the hub of that cluster. Not in the design; restyled as its feature cards. */
-const GUIDES: { href: string; icon: FqIconName; title: string; body: string }[] = [
-  { href: '/loneliness', icon: 'space', title: 'What a third space is', body: 'The definition, why they got rare, and how to build one today.' },
-  { href: '/how-to-build-community', icon: 'circle', title: 'How to run a community space', body: 'The operator playbook: a rhythm, a room, a few regulars, light tooling.' },
-  { href: '/networks', icon: 'page', title: 'Run every chapter as one', body: 'For organizations with chapters: shared membership, one calendar and one report.' },
-  { href: '/how-to-start-a-circle', icon: 'host', title: 'How to start a Circle', body: 'Pick one thing, set a standing time, invite a few people, keep the format simple.' },
-]
-
 const QUESTIONS: [string, string][] = [
-  ['Another tool?', 'Your Space brings together your calendar, guest list, contacts and invitations. Paid options include tickets and memberships.'],
-  ['What does it cost?', 'Hosting has free options within the published allowances. Selling starts at Business. Your own bookings carry no fee, plus card processing, and a customer the network introduces costs one capped finder’s fee, once. Compare Collective for separate groups on the Pricing page. One organization with chapters takes Network.'],
+  ['One more app to manage?', 'It replaces a few. Your calendar, guest list, contacts and invites live in one Space.'],
+  ['What does it cost?', 'Opening a Space is free. Selling tickets and memberships starts at Business, and the pricing page has the Founding Year offer. One organization with chapters takes Network.'],
   ['Will you sell my members?', 'Never. Your contacts are yours.'],
-  ['How do I rank higher?', 'Gather more often. Standing comes from how often you meet and who’s in the room, never from money.'],
+  ['How do I rank higher?', 'Gather more often. Standing comes from how often you meet and who shows up, never from money.'],
 ]
 
 /** One full-bleed photo chapter: the photo fills the band, the words sit on glass on one side. */
@@ -76,7 +62,6 @@ function ShowChapter({
   n,
   title,
   body,
-  acts,
   src,
   alt,
   rev,
@@ -86,7 +71,6 @@ function ShowChapter({
   n: string
   title: string
   body: string
-  acts: Act[]
   src: string
   alt: string
   rev?: boolean
@@ -105,7 +89,6 @@ function ShowChapter({
           <span className="n">{n}</span>
           <h2 className="h-l">{title}</h2>
           <p className="body-l">{body}</p>
-          <Acts items={acts} />
         </div>
         {aside}
       </div>
@@ -164,14 +147,14 @@ export async function FrequencySpaces() {
             You’ve built a community. <em className="fq-iri-text">Let the people looking for one find it.</em>
           </h1>
           <p>
-            Give your community a place to find the next class, Circle or event. Share your dates on the local calendar and keep in touch with people who come.
+            Your schedule in one app, payments in another, your people in a group chat. One Space puts your classes, circles and events on the North County calendar.
           </p>
           <div className="ctas">
             <Link className="btn fq-iri-btn" href={SITE.createSpace}>
               Open your Space
             </Link>
             <Link className="btn btn-ghost fq-iri-rim" href={SITE.people}>
-              I’m looking for a community →
+              Looking for something to do? →
             </Link>
           </div>
         </div>
@@ -181,21 +164,17 @@ export async function FrequencySpaces() {
         <div className="wrap">
           <div className="sh">
             <div className="label">
-              <b>Your path</b>Four steps
+              <b>How it works</b>Three steps
             </div>
-            <h2 className="h-l">Build community around the next gathering.</h2>
+            <h2 className="h-l">Post once. Get found. Keep them coming back.</h2>
           </div>
         </div>
 
         <ShowChapter
           label="02a Be found"
           n="01 · Be found"
-          title="Help people find your next gathering."
-          body="Open your Space and add your next gathering. People can find the date on the local calendar and visit your page to learn more."
-          acts={[
-            { href: feature('f-page'), icon: 'page', title: 'Set up your page', sub: 'Change it yourself, anytime' },
-            { href: feature('f-events-s'), icon: 'event', title: 'Post your first experience', sub: 'A Circle, an event or a program' },
-          ]}
+          title="Post your class once."
+          body="It shows on your page and on the local calendar, where people near you are already looking."
           src={photo('gathering-04.jpg')}
           alt="A Space set up for guests on a garden lawn"
           aside={<ThemePreview />}
@@ -206,11 +185,7 @@ export async function FrequencySpaces() {
           rev
           n="02 · Open the door"
           title="Know who came."
-          body="Invite people to scan your QR code when they arrive. See who checked in and who is new, so you can welcome first-timers by name."
-          acts={[
-            { href: feature('f-doorqr'), icon: 'qr', title: 'Print your door QR', sub: 'One code for every experience' },
-            { href: feature('f-firsttimers'), icon: 'nudge', title: 'Greet first-timers', sub: 'See eligible first-time check-ins' },
-          ]}
+          body="One QR code at the door. See who’s new and greet them by name."
           src={photo('gathering-02.jpg')}
           alt="Guests arriving at a beach gathering, arms up"
         />
@@ -218,28 +193,10 @@ export async function FrequencySpaces() {
         <ShowChapter
           label="02c Bring them back"
           n="03 · Bring them back"
-          title="Give them a rhythm."
-          body="Plan regular Circles and programs, or offer a recurring Space membership. Check the membership’s included benefits and linked Circle."
-          acts={[
-            { href: feature('f-programs-s'), icon: 'program', title: 'Build a program', sub: 'A path your Circle walks together' },
-            { href: feature('f-memberships'), icon: 'membership', title: 'Sell memberships', sub: 'Set out membership benefits' },
-          ]}
+          title="Turn first-timers into regulars."
+          body="Set a weekly time, run a program or offer a membership. Your people always know what’s next."
           src={photo('gathering-09.jpg')}
           alt="A regular group in a big hug mid-session"
-        />
-
-        <ShowChapter
-          label="02d Grow"
-          rev
-          n="04 · Grow"
-          title="Share the hosting with a regular."
-          body="Invite a regular to host under your Space. Keep a way to see the gatherings you run together."
-          acts={[
-            { href: feature('f-standing'), icon: 'standing', title: 'How standing works', sub: 'Earned, never bought' },
-            { href: SITE.pricing, icon: 'tip', title: 'See pricing', sub: '0% on your regulars, plus card processing' },
-          ]}
-          src={photo('night-yoga-rave-web.jpg')}
-          alt="People gathering at night under pink light"
         />
       </section>
 
@@ -249,7 +206,7 @@ export async function FrequencySpaces() {
             <div className="label">
               <b>On the map</b>Standing, not ads
             </div>
-            <h2 className="h-l">Find Spaces sharing local gatherings.</h2>
+            <h2 className="h-l">Spaces already gathering near you.</h2>
           </div>
           <WhatsOnList
             mode="spaces"
@@ -260,7 +217,7 @@ export async function FrequencySpaces() {
             style={{ height: 'min(620px,78vh)' }}
           />
           <p className="body-l" style={{ marginTop: 20 }}>
-            Spaces are ranked by how often they gather and who’s in the room. Nobody can pay their way up.
+            Ranked by how often they gather. Nobody can pay their way up.
           </p>
         </div>
       </section>
@@ -296,40 +253,6 @@ export async function FrequencySpaces() {
         </div>
       </section>
 
-      <section className="sec sec-next show-kit" data-screen-label="Features">
-        <span className="rings" aria-hidden="true" />
-        <div className="fq-grain" />
-        <div className="wrap">
-          <div className="sh">
-            <div className="label">
-              <b>Features</b>What you get
-            </div>
-            <h2 className="h-l">Everything you need to run it.</h2>
-          </div>
-          <div className="show-sheet fq-panel">
-            {FEATURES.map((f) => (
-              <Link key={f.id} href={feature(f.id)}>
-                <span className="ic">
-                  <FqIcon name={f.icon} />
-                </span>
-                <div>
-                  <h3>{f.title}</h3>
-                  <p>{f.body}</p>
-                </div>
-                <span className="ar" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            ))}
-          </div>
-          <p style={{ margin: '24px 0 0' }}>
-            <Link className="btn btn-ghost fq-iri-rim" href={feature('spaces')}>
-              See all features →
-            </Link>
-          </p>
-        </div>
-      </section>
-
       <section className="sec sec-next" data-screen-label="05 Questions">
         <div className="fq-aura" style={aura(0.22)} />
         <div className="wrap show-qa">
@@ -351,37 +274,33 @@ export async function FrequencySpaces() {
         </div>
       </section>
 
-      <section className="sec sec-next" id="guides" data-screen-label="05x Guides">
+      {/* 06 The closer is the page's one paid step (owner 2026-12-02): Founding Year pricing. Free stays a
+          quiet text link under it. No price is typed here; /pricing reads the catalog. */}
+      <section className="closer" id="membership" data-time="night" data-night="uv" data-energy="charge" data-screen-label="06 Membership">
+        <div className="bg" />
+        <div className="fq-aura" style={aura(0.35)} />
+        <div className="shade" />
+        <div className="fq-grain" />
         <div className="wrap">
-          <div className="sh">
-            <div className="label">
-              <b>Guides for builders</b>Free to read
-            </div>
-            <h2 className="h-l">How to build a third space.</h2>
+          <p className="label" style={{ justifyContent: 'center', color: 'var(--fq-text-muted)' }}>
+            Founding Year
+          </p>
+          <h2 className="h-xl" style={{ marginTop: 22 }}>
+            Get paid. <em className="fq-iri-text">Keep your people.</em>
+          </h2>
+          <p style={{ color: 'var(--fq-text-body)', fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))', lineHeight: 1.55, maxWidth: '44ch', margin: '28px auto 0' }}>
+            Business is for teachers and hosts who sell classes, tickets and memberships. Lock in the Founding price through {BETA_UNTIL}, and the Founding Member badge is yours for good.
+          </p>
+          <div className="ctas">
+            <Link className="btn fq-iri-btn" href={SITE.pricing}>
+              See Founding Year pricing
+            </Link>
           </div>
-          <div className="g4f">
-            {GUIDES.map((g) => (
-              <Link className="pop" key={g.href} href={g.href}>
-                <span className="pglow" />
-                <span className="pc">
-                  <span className="ic">
-                    <FqIcon name={g.icon} />
-                  </span>
-                  <h3>{g.title}</h3>
-                  <p>{g.body}</p>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <p style={{ margin: '18px 0 0', fontSize: 'var(--fq-text-body-s)', color: 'var(--fq-text-muted)' }}>
+            <Link href={SITE.createSpace}>Or open your Space free</Link>
+          </p>
         </div>
       </section>
-
-      <KeepGoing
-        title="Open your Space. It’s free."
-        body="Start with your name and next gathering. See the plan details before you start charging."
-        primary={{ href: SITE.createSpace, label: 'Open your Space →' }}
-        secondary={{ href: SITE.pricing, label: 'See pricing' }}
-      />
     </div>
   )
 }
