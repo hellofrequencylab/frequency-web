@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   PERSONAL_DAILY_CAP_DEFAULT,
-  PERSONAL_OPT_OUT_LINE,
   fillPersonalLine,
   inPersonalSendWindow,
   nextPersonalSendAt,
@@ -12,6 +11,7 @@ import {
   pacificDayStart,
   personalCapRemaining,
   personalEmailBody,
+  personalOptOutLine,
 } from './drip-personal'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 
@@ -112,11 +112,14 @@ describe('mode, From name and body', () => {
     expect(normalizeFromName(7)).toBeNull()
   })
 
-  it('ends every personal email with the postal line and the no thanks line', () => {
-    const out = personalEmailBody('Hi Sam,\n\nSaw your sound bath.  ')
+  it('ends every personal email with the friendly way out, then the postal line', () => {
+    const url = 'https://frequencylocal.com/unsubscribe?s=1&e=sam%40x.test&t=abc'
+    const out = personalEmailBody('Hi Sam,\n\nSaw your sound bath.  ', url)
     expect(out.startsWith('Hi Sam,\n\nSaw your sound bath.')).toBe(true)
-    expect(out.endsWith(`${PLATFORM_POSTAL_LINE}\n${PERSONAL_OPT_OUT_LINE}`)).toBe(true)
-    expect(PERSONAL_OPT_OUT_LINE).toBe('Not for you? Reply "no thanks" and I won\'t write again.')
+    expect(out.endsWith(`${personalOptOutLine(url)}\n\n--\n${PLATFORM_POSTAL_LINE}`)).toBe(true)
+    expect(personalOptOutLine(url)).toContain('reply "no thanks" or unsubscribe here')
+    expect(personalOptOutLine(url)).toContain(url)
+    expect(personalOptOutLine(url)).not.toMatch(/UNSUBSCRIBE|spam/)
   })
 
   it('fills the personal line, or drops its line when there is none', () => {

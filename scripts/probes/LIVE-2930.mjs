@@ -36,7 +36,7 @@ need(/const ZONE = HOME_TZ\b/.test(personal) && /HOME_TZ = 'America\/Los_Angeles
 need(/WINDOW_DAYS = new Set\(\[2, 3, 4\]\)/.test(personal), 'the send window is not Tue to Thu')
 need(/WINDOW_START_HOUR = 8\b/.test(personal) && /WINDOW_END_HOUR = 10\b/.test(personal), 'the send window is not 8 to 10am')
 need(/PERSONAL_DAILY_CAP_DEFAULT = 30\b/.test(personal) && /PERSONAL_DAILY_CAP_MAX = 30\b/.test(personal), 'the daily cap is not 30')
-need(personal.includes('PLATFORM_POSTAL_LINE') && personal.includes('Not for you? Reply "no thanks" and I won\\\'t write again.'), 'the personal footer is missing the postal line or the no thanks line')
+need(personal.includes('PLATFORM_POSTAL_LINE') && personal.includes('reply "no thanks" or unsubscribe here'), 'the personal footer is missing the postal line or the no thanks line')
 need(/export function outreachFromAddress[\s\S]*?if \(!v\) return null/.test(personal), 'the outreach From does not fail closed when unset')
 
 // 3. The runner sends personal steps through the conversation path, transactional bar, outreach domain.
