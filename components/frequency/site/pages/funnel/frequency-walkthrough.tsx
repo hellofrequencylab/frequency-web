@@ -10,7 +10,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { BookingMember } from '@/modules/booking'
 import { readPublicBookingSetup } from '@/lib/spaces/booking'
-import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 import '@/app/themes/active/site-funnel'
 
@@ -19,7 +19,7 @@ const PORTRAIT = '/brand/frequency/photos/daniel-tyack.jpg'
 // WHERE THE SERVICE LIVES (2026-12-02): the walkthrough is moving from the blank root Space to Daniel's real
 // Frequency Space (/spaces/hq), and outreach stays keyed on the root. So the page finds the Space that actually
 // holds the walkthrough service, the real one first, rather than trusting one slug through the move.
-const BOOKING_SPACE_SLUGS = ['hq', CREATOR_CALL_SPACE_SLUG]
+const BOOKING_SPACE_SLUGS = [CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_SPACE_SLUG]
 
 async function walkthroughSpace(viewerProfileId: string | null) {
   for (const slug of BOOKING_SPACE_SLUGS) {

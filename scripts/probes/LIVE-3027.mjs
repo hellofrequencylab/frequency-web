@@ -13,7 +13,7 @@ need(/CREATOR_CALL_PATH = '\/walkthrough'/.test(call), 'outreach links do not po
 need(/surface=\{signedIn \? 'commons' : 'stage'\}/.test(layout), 'no dark-for-visitor, light-for-member shell')
 need(/only=\{\{ serviceId: CREATOR_CALL_SERVICE_ID/.test(body), 'the page does not lock the booking card to the walkthrough')
 need(/CREATOR_CALL_SERVICE_ID/.test(body) && /readPublicBookingSetup/.test(body), 'the page does not find the Space that holds the walkthrough service')
-need(/serviceId === CREATOR_CALL_SERVICE_ID[\s\S]{0,120}redirect\(/.test(book), 'old Book links do not redirect to /walkthrough')
+need(/serviceId === CREATOR_CALL_SERVICE_ID\) redirect\(walkthroughRedirect/.test(book), 'old Book links do not redirect to /walkthrough')
 need(/only\?: \{ serviceId: string/.test(member), 'the booking engine has no single-service mode')
 if (fails.length) { console.error('LIVE-3027 FAIL:\n- ' + fails.join('\n- ')); process.exit(1) }
 console.log('LIVE-3027 ok: the walkthrough books on /walkthrough, dark signed out, light signed in.')
