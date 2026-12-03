@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState, useSyncExternalStore, useTransition } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarCheck, Check, Clock, Loader2 } from 'lucide-react'
-import { Button, buttonClasses } from '@/components/ui/button'
+import { ArrowLeft, CalendarCheck, Check, Clock, Globe, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, Input, Textarea, labelClasses } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
@@ -16,7 +16,8 @@ import {
 import type { OpenSlot, BookingQuestion } from '@/lib/spaces/booking'
 import { groupSlotsByDay, sessionLengthLabel, timezoneLabel } from '@/lib/spaces/booking-format'
 import { cn } from '@/lib/utils'
-import { choiceTileClasses } from '@/components/ui/choice-tile'
+import { Select } from '@/components/ui/select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { BookingMonthGrid } from '@/components/spaces/booking-month-grid'
 
 // MEMBER BOOKING PICKER (client). The interactive half of the Practitioner Book tab: a member taps a
@@ -38,6 +39,15 @@ import { BookingMonthGrid } from '@/components/spaces/booking-month-grid'
 // MONTH GRID (BOOK-013). The picker leads with a month calendar (BookingMonthGrid) with the open days
 // marked, the first open day chosen, and only that day's times as buttons, so a 60 day window of 30 minute
 // slots is one month and a handful of times on a phone, not hundreds of buttons.
+//
+// THREE COLUMNS (booking polish, 2026-12-03, owner: "learn some things from cal.com and implement the tasty
+// stuff"). The picker sizes itself by ITS OWN width (a container query), not the window's, because it sits in
+// a full Space Book page, a half-width card on /walkthrough and a Space website alike. Wide: the details
+// column (the caller's `aside`, else the session length) with the time zone menu, then the month, then the
+// chosen day's times as a list under a 12h / 24h switch. Middle: details on top, month and times side by
+// side. Narrow: one column. Picking a time swaps the month and times for the confirm step, with a way back,
+// while the details column keeps the chosen time in view. The visitor can change the time zone (detected
+// from the browser first); both choices are remembered on this device only. No Cal.com branding or assets.
 
 const NO_OP_SUBSCRIBE = () => () => {}
 
@@ -58,11 +68,102 @@ function useViewerTimezone(fallback: string): string {
   )
 }
 
-/** BOOK-009: the zone this browser reports, sent with a booking so the booker's emails state their own
- *  time. Null when the browser will not say; the server checks it is a real zone either way. */
-function browserTimeZone(): string | null {
+/** BOOK-009: the zone this browser reports. Null when the browser will not say. */
+function detectedTimeZone(): string | null {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || null
+  } catch {
+    return null
+  }
+}
+
+// THE VISITOR'S TWO CHOICES (time zone, 12h or 24h), kept on this device. Storage can be missing or throw (a
+// private window), so a choice also lives in memory for the visit and the page works the same without it.
+const PREF_EVENT = 'fq-booking-pref'
+const TZ_PREF = 'fq-booking-tz'
+const HOURS_PREF = 'fq-booking-hours'
+const prefMemory = new Map<string, string>()
+
+function readPref(key: string): string | null {
+  if (prefMemory.has(key)) return prefMemory.get(key) ?? null
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writePref(key: string, value: string) {
+  prefMemory.set(key, value)
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Remembered for this visit only.
+  }
+  window.dispatchEvent(new Event(PREF_EVENT))
+}
+
+function subscribePref(onChange: () => void) {
+  window.addEventListener(PREF_EVENT, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(PREF_EVENT, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
+
+function usePref(key: string): string | null {
+  return useSyncExternalStore(
+    subscribePref,
+    () => readPref(key),
+    () => null,
+  )
+}
+
+/** 24 when this browser's locale writes the clock that way (en-GB, de, fr), else 12. */
+function localeHours(): '12' | '24' {
+  try {
+    const cycle = new Intl.DateTimeFormat(undefined, {
+      hour: 'numeric',
+    }).resolvedOptions().hourCycle
+    return cycle === 'h23' || cycle === 'h24' ? '24' : '12'
+  } catch {
+    return '12'
+  }
+}
+
+let zoneList: string[] | null = null
+/** Every zone this browser knows, read once. The server and first render list only the zones in play. */
+function allZones(): string[] {
+  if (!zoneList) {
+    try {
+      zoneList = Intl.supportedValuesOf('timeZone')
+    } catch {
+      zoneList = []
+    }
+  }
+  return zoneList
+}
+
+const NO_ZONES: string[] = []
+function useZoneList(): string[] {
+  return useSyncExternalStore(NO_OP_SUBSCRIBE, allZones, () => NO_ZONES)
+}
+
+/** "America/Los_Angeles" reads "America/Los Angeles". */
+function zoneName(zone: string): string {
+  return zone.replace(/_/g, ' ')
+}
+
+/** Today's local YYYY-MM-DD in `zone`, for the month grid's dot. */
+function todayIn(zone: string): string | null {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date())
   } catch {
     return null
   }
@@ -79,6 +180,7 @@ export function BookingPicker({
   guest = null,
   initialStartsAt = null,
   hostId = null,
+  aside = null,
 }: {
   spaceId: string
   /** The open slots (absolute UTC instants), grouped by day in the viewer's timezone at render. */
@@ -100,19 +202,25 @@ export function BookingPicker({
   initialStartsAt?: string | null
   /** LIVE-2849: the person the booker picked on a team service. Null = any free host. */
   hostId?: string | null
+  /** The details column (the service, its length, where, who). Null shows the session length alone. */
+  aside?: ReactNode
 }) {
   const router = useRouter()
   // BOOK-022: a link to one time opens on that time, ready to confirm. A time that has gone is said so.
-  const [selected, setSelected] = useState<OpenSlot | null>(
-    () => (initialStartsAt ? (slots.find((s) => s.startsAt === initialStartsAt) ?? null) : null),
+  const [selected, setSelected] = useState<OpenSlot | null>(() =>
+    initialStartsAt ? (slots.find((s) => s.startsAt === initialStartsAt) ?? null) : null,
   )
-  const [linkedGone, setLinkedGone] = useState(() => !!initialStartsAt && !slots.some((s) => s.startsAt === initialStartsAt))
+  const [linkedGone, setLinkedGone] = useState(
+    () => !!initialStartsAt && !slots.some((s) => s.startsAt === initialStartsAt),
+  )
   const [dayKey, setDayKey] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<string | null>(null)
   const [pending, startBooking] = useTransition()
+  // The confirm step, scrolled into view when a time is picked (on a phone it opens below the details).
+  const confirmRef = useRef<HTMLDivElement>(null)
   // Guest mode only: who is booking, their opt-in, and the honeypot.
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
@@ -121,8 +229,29 @@ export function BookingPicker({
   const isGuest = !!guest
   const isReschedule = !isGuest && !!rescheduleBookingId
 
-  // The viewer's own timezone (falls back to the Space tz on the server + first client render).
-  const viewerTz = useViewerTimezone(spaceTimezone)
+  // The viewer's own timezone (falls back to the Space tz on the server + first client render), unless they
+  // picked another from the menu.
+  const detectedTz = useViewerTimezone(spaceTimezone)
+  const zones = useZoneList()
+  const storedTz = usePref(TZ_PREF)
+  const pickedTz = storedTz && zones.includes(storedTz) ? storedTz : null
+  const viewerTz = pickedTz ?? detectedTz
+  const storedHours = usePref(HOURS_PREF)
+  const autoHours = useSyncExternalStore(NO_OP_SUBSCRIBE, localeHours, () => '12' as const)
+  const hours: '12' | '24' = storedHours === '24' || storedHours === '12' ? storedHours : autoHours
+  const todayKey = useSyncExternalStore(
+    NO_OP_SUBSCRIBE,
+    () => todayIn(viewerTz),
+    () => null,
+  )
+  // BOOK-009: the zone sent with a booking, so the booker's emails state their own time: the one they picked,
+  // else the one the browser reports. The server checks it is a real zone either way.
+  const browserTimeZone = () => pickedTz ?? detectedTimeZone()
+  const zoneOptions = useMemo(() => {
+    const inPlay = [...new Set([viewerTz, detectedTz, spaceTimezone])]
+    const rest = zones.filter((z) => !inPlay.includes(z))
+    return [...inPlay, ...rest].map((z) => ({ value: z, label: zoneName(z) }))
+  }, [zones, viewerTz, detectedTz, spaceTimezone])
 
   const days = useMemo(() => groupSlotsByDay(slots, viewerTz), [slots, viewerTz])
   // The chosen day, else the first open one (also after a refresh empties the chosen day).
@@ -138,9 +267,11 @@ export function BookingPicker({
 
   const timeFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: viewerTz,
-    hour: 'numeric',
+    hour: hours === '24' ? '2-digit' : 'numeric',
     minute: '2-digit',
+    hourCycle: hours === '24' ? 'h23' : 'h12',
   })
+  const weekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
   const dayFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: viewerTz,
     weekday: 'long',
@@ -224,8 +355,9 @@ export function BookingPicker({
       weekday: 'long',
       month: 'long',
       day: 'numeric',
-      hour: 'numeric',
+      hour: hours === '24' ? '2-digit' : 'numeric',
       minute: '2-digit',
+      hourCycle: hours === '24' ? 'h23' : 'h12',
     }).format(new Date(booked))
     return (
       <div className="rounded-card border border-success/30 bg-success-bg px-6 py-8 text-center">
@@ -249,196 +381,274 @@ export function BookingPicker({
     )
   }
 
+  const zoneMenu = (
+    <div className="space-y-1">
+      <label className="flex items-center gap-2 text-body-sm text-text">
+        <Globe className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+        <span className="sr-only">Time zone</span>
+        <Select
+          value={viewerTz}
+          onChange={(e) => writePref(TZ_PREF, e.target.value)}
+          options={zoneOptions}
+          wrapperClassName="inline-block w-max max-w-full"
+          className="text-body-sm"
+          data-booking-tz
+        />
+      </label>
+      {sameZone ? null : <p className="pl-6 text-meta text-muted">Host&apos;s time is {spaceTzLabel}.</p>}
+    </div>
+  )
+
+  const backToTimes = () => {
+    setSelected(null)
+    setNote('')
+    setError(null)
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="@container" data-booking-picker>
       {linkedGone && (
-        <p className="rounded-card border border-border bg-surface-elevated/40 px-3 py-2 text-body-sm text-text" role="status">
+        <p
+          className="mb-4 rounded-card border border-border bg-surface-elevated/40 px-3 py-2 text-body-sm text-text"
+          role="status"
+        >
           That time has been taken. Here are the times still open.
         </p>
       )}
-      <p className="flex items-center gap-1.5 text-body-sm text-muted">
-        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {sessionLabel ? `${sessionLabel}. ` : ''}
-        {sameZone
-          ? `Times shown in ${spaceTzLabel}.`
-          : `Times shown in your time (${viewerTzLabel}). This space runs on ${spaceTzLabel}.`}{' '}
-        Pick a day, then a time.
-      </p>
-
-      <BookingMonthGrid
-        days={days}
-        selectedKey={day?.key ?? null}
-        onSelect={(key) => {
-          setDayKey(key)
-          setSelected(null)
-          setLinkedGone(false)
-          setError(null)
-        }}
-      />
-
-      {day && (
-        <div>
-          <h3 className="mb-2 text-body-sm font-bold tracking-tight text-text">{day.label}</h3>
-          <div className="flex flex-wrap gap-2">
-            {day.slots.map((slot) => {
-              const active = selected?.startsAt === slot.startsAt
-              return (
-                <button
-                  key={slot.startsAt}
-                  type="button"
-                  onClick={() => {
-                    setSelected(active ? null : slot)
-                    setError(null)
-                  }}
-                  aria-pressed={active}
-                  className={choiceTileClasses(
-                    active,
-                    cn('rounded-control px-3 py-1.5 text-body-sm font-semibold tabular-nums', active ? 'text-primary-strong' : 'text-text'),
-                  )}
-                >
-                  {timeFmt.format(new Date(slot.startsAt))}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {selected && (
-        <div className="space-y-3 rounded-card border border-border bg-surface p-4 lift-1">
-          <p className="text-body-sm font-semibold text-text">
-            Confirm {timeFmt.format(new Date(selected.startsAt))} on{' '}
-            {dayFmt.format(new Date(selected.startsAt))} ({viewerTzLabel})
-          </p>
-          <p className="flex items-center gap-1.5 text-meta text-muted">
-            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {selected.slotMinutes} minute session
-          </p>
-          {!isReschedule && (
-            <>
-              {isGuest && (
-                <>
-                  <Field label="Your name">
-                    <Input
-                      className="w-full"
-                      value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
-                      maxLength={120}
-                      autoComplete="name"
-                      required
-                    />
-                  </Field>
-                  <Field label="Email" hint="Your confirmation goes here.">
-                    <Input
-                      className="w-full"
-                      type="email"
-                      value={guestEmail}
-                      onChange={(e) => setGuestEmail(e.target.value)}
-                      maxLength={254}
-                      autoComplete="email"
-                      required
-                    />
-                  </Field>
-                  {/* Honeypot. Hidden from sight and from assistive tech, so only a bot ever fills it. */}
-                  <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-                    <Field label="Company" labelClassName={labelClasses}>
-                      <Input
-                        type="text"
-                        tabIndex={-1}
-                        autoComplete="off"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                      />
-                    </Field>
-                  </div>
-                </>
-              )}
-              {questions.map((q) => (
-                <div key={q.id}>
-                  <label htmlFor={`bq-${q.id}`} className="text-meta font-medium text-muted">
-                    {q.label}
-                    {q.required ? ' *' : ''}
-                  </label>
-                  {q.type === 'long' ? (
-                    <Textarea
-                      id={`bq-${q.id}`}
-                      value={answers[q.id] ?? ''}
-                      onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
-                      rows={2}
-                      maxLength={2000}
-                      className="mt-1"
-                    />
-                  ) : (
-                    <Input
-                      id={`bq-${q.id}`}
-                      value={answers[q.id] ?? ''}
-                      onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
-                      maxLength={2000}
-                      className="mt-1"
-                    />
-                  )}
-                </div>
-              ))}
-              <div>
-                <label htmlFor="booking-note" className="text-meta font-medium text-muted">
-                  Add a note (optional)
-                </label>
-                <Textarea
-                  id="booking-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Anything the practitioner should know before your session."
-                  rows={3}
-                  maxLength={500}
-                  className="mt-1"
-                />
-              </div>
-              {isGuest && (
-                <Checkbox
-                  checked={optIn}
-                  onChange={(e) => setOptIn(e.target.checked)}
-                  label="Keep me posted about news and new times."
-                />
-              )}
-            </>
+      <div
+        className={cn(
+          'grid gap-6',
+          selected
+            ? '@3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]'
+            : '@xl:grid-cols-[minmax(0,1fr)_minmax(0,12rem)] @4xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,13rem)]',
+        )}
+      >
+        {/* Details: the service, its length and where, then the time zone. */}
+        <div
+          className={cn(
+            'min-w-0 space-y-4',
+            selected
+              ? '@3xl:border-r @3xl:border-border @3xl:pr-6'
+              : '@xl:col-span-2 @4xl:col-span-1 @4xl:border-r @4xl:border-border @4xl:pr-6',
           )}
-          {error && (
-            <p className="rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
-              {error}
+        >
+          {aside ??
+            (sessionLabel ? (
+              <p className="flex items-center gap-2 text-body-sm text-text">
+                <Clock className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                {sessionLabel}
+              </p>
+            ) : null)}
+          {selected ? (
+            <p className="flex items-start gap-2 text-body-sm font-semibold text-text">
+              <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+              <span>
+                {dayFmt.format(new Date(selected.startsAt))}, {timeFmt.format(new Date(selected.startsAt))}
+              </span>
             </p>
-          )}
-          <div className="flex items-center gap-3">
-            <Button type="button" onClick={confirm} disabled={pending}>
-              {pending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />{' '}
-                  {isReschedule ? 'Rescheduling' : 'Booking'}
-                </>
-              ) : (
-                <>
-                  <Check className="h-4 w-4" aria-hidden />{' '}
-                  {isReschedule ? 'Confirm reschedule' : 'Confirm booking'}
-                </>
-              )}
-            </Button>
+          ) : null}
+          {zoneMenu}
+        </div>
+
+        {selected ? (
+          <div ref={confirmRef} className="min-w-0 scroll-mt-4 space-y-3">
             <button
               type="button"
-              onClick={() => {
-                setSelected(null)
-                setNote('')
-                setError(null)
-              }}
+              onClick={backToTimes}
               disabled={pending}
-              className={buttonClasses('ghost', 'md')}
+              className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-primary-strong transition-colors hover:text-primary"
             >
-              Cancel
+              <ArrowLeft className="h-4 w-4" aria-hidden /> Back to times
             </button>
+            <div className="space-y-3">
+              <p className="text-body-sm font-semibold text-text">
+                Confirm {timeFmt.format(new Date(selected.startsAt))} on {dayFmt.format(new Date(selected.startsAt))} (
+                {viewerTzLabel})
+              </p>
+              {!isReschedule && (
+                <>
+                  {isGuest && (
+                    <>
+                      <Field label="Your name">
+                        <Input
+                          className="w-full"
+                          value={guestName}
+                          onChange={(e) => setGuestName(e.target.value)}
+                          maxLength={120}
+                          autoComplete="name"
+                          required
+                        />
+                      </Field>
+                      <Field label="Email" hint="Your confirmation goes here.">
+                        <Input
+                          className="w-full"
+                          type="email"
+                          value={guestEmail}
+                          onChange={(e) => setGuestEmail(e.target.value)}
+                          maxLength={254}
+                          autoComplete="email"
+                          required
+                        />
+                      </Field>
+                      {/* Honeypot. Hidden from sight and from assistive tech, so only a bot ever fills it. */}
+                      <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+                        <Field label="Company" labelClassName={labelClasses}>
+                          <Input
+                            type="text"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            value={company}
+                            onChange={(e) => setCompany(e.target.value)}
+                          />
+                        </Field>
+                      </div>
+                    </>
+                  )}
+                  {questions.map((q) => (
+                    <div key={q.id}>
+                      <label htmlFor={`bq-${q.id}`} className="text-meta font-medium text-muted">
+                        {q.label}
+                        {q.required ? ' *' : ''}
+                      </label>
+                      {q.type === 'long' ? (
+                        <Textarea
+                          id={`bq-${q.id}`}
+                          value={answers[q.id] ?? ''}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: e.target.value,
+                            }))
+                          }
+                          rows={2}
+                          maxLength={2000}
+                          className="mt-1"
+                        />
+                      ) : (
+                        <Input
+                          id={`bq-${q.id}`}
+                          value={answers[q.id] ?? ''}
+                          onChange={(e) =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: e.target.value,
+                            }))
+                          }
+                          maxLength={2000}
+                          className="mt-1"
+                        />
+                      )}
+                    </div>
+                  ))}
+                  <div>
+                    <label htmlFor="booking-note" className="text-meta font-medium text-muted">
+                      Add a note (optional)
+                    </label>
+                    <Textarea
+                      id="booking-note"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Anything the practitioner should know before your session."
+                      rows={3}
+                      maxLength={500}
+                      className="mt-1"
+                    />
+                  </div>
+                  {isGuest && (
+                    <Checkbox
+                      checked={optIn}
+                      onChange={(e) => setOptIn(e.target.checked)}
+                      label="Keep me posted about news and new times."
+                    />
+                  )}
+                </>
+              )}
+              {error && (
+                <p className="rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+                <Button type="button" onClick={confirm} disabled={pending}>
+                  {pending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />{' '}
+                      {isReschedule ? 'Rescheduling' : 'Booking'}
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-4 w-4" aria-hidden />{' '}
+                      {isReschedule ? 'Confirm reschedule' : 'Confirm booking'}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <>
+            <div className="min-w-0">
+              <BookingMonthGrid
+                days={days}
+                selectedKey={day?.key ?? null}
+                todayKey={todayKey}
+                onSelect={(key) => {
+                  setDayKey(key)
+                  setSelected(null)
+                  setLinkedGone(false)
+                  setError(null)
+                }}
+              />
+            </div>
+
+            {day && (
+              <div className="min-w-0 @4xl:border-l @4xl:border-border @4xl:pl-6">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="text-body font-semibold tracking-tight text-text" aria-label={day.label}>
+                    {weekdayFmt.format(new Date(`${day.key}T12:00:00Z`))}{' '}
+                    <span className="font-normal text-muted">{Number(day.key.slice(8))}</span>
+                  </h3>
+                  <SegmentedControl
+                    label="Clock"
+                    size="xs"
+                    value={hours}
+                    onChange={(v) => writePref(HOURS_PREF, v)}
+                    segments={[
+                      { value: '12', label: '12h', className: 'min-h-7 px-2' },
+                      { value: '24', label: '24h', className: 'min-h-7 px-2' },
+                    ]}
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2 @xl:max-h-96 @xl:grid-cols-1 @xl:overflow-y-auto @xl:pr-1">
+                  {day.slots.map((slot) => (
+                    <button
+                      key={slot.startsAt}
+                      type="button"
+                      onClick={() => {
+                        setSelected(slot)
+                        setError(null)
+                        requestAnimationFrame(() => {
+                          const top = confirmRef.current?.getBoundingClientRect().top
+                          if (top !== undefined && (top < 0 || top > window.innerHeight / 2)) {
+                            confirmRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                          }
+                        })
+                      }}
+                      data-booking-slot
+                      className="rounded-control border border-border-strong px-3 py-2.5 text-center text-body-sm font-semibold tabular-nums text-text transition-colors motion-reduce:transition-none hover:border-primary hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {timeFmt.format(new Date(slot.startsAt))}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {error && !selected && (
-        <p className="rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
+        <p className="mt-4 rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
           {error}
         </p>
       )}
