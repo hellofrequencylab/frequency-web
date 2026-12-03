@@ -14,7 +14,7 @@
 import { GoogleMark } from '@/components/google-mark'
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
@@ -216,8 +216,10 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
       <div className="fq-aura" aria-hidden="true" />
       <div className="fq-grain" aria-hidden="true" />
       <div className="fb-grid">
-        <div className="fb-col">
-          <div className="fb-top">
+        {/* THE WORKBENCH (2026-12-03): the builder is the hero. A compact heading row spans the page, then the step
+            card and the thing it makes sit side by side, so the first field is above the fold on a laptop. */}
+        <header className="fb-head">
+          <div className="fb-head-row">
             <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>{feature === 'spotlight' ? 'Free' : newSpacePlanLine()}</b></span>
             <div className={`fb-clock fb-clock-${view.state}`} role="timer" aria-live="off" aria-label={view.aria}>
               <svg viewBox="0 0 36 36" className="fb-ring" aria-hidden="true">
@@ -228,7 +230,6 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
               <span className="fb-clock-k">{view.caption}</span>
             </div>
           </div>
-
           <h1 id="fb-h1" className="cs-h1 fb-h1">
             {phase === 'done' ? <>Your {entry.made} is <em className="fq-iri-text">{entry.doneWord}.</em></> : <>{copy.headline} <em className="fq-iri-text">in {entry.minutes} minutes.</em></>}
           </h1>
@@ -237,17 +238,19 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
               ? under ? `Built in ${formatClock(elapsed)}. That beat the clock.` : elapsed > 0 ? `Built in ${formatClock(elapsed)}. Nicely done.` : entry.doneWord === 'live' ? 'Saved and live. Change anything, any time.' : 'Saved as a draft. Nothing sends until you press Send.'
               : copy.sub}
           </p>
+        </header>
 
-          <ol className="fb-steps" aria-label="Steps">
+        <div className="fb-col">
+          <ol className="fb-steps" aria-label="Steps" style={{ '--fb-n': steps.length + 1 } as CSSProperties}>
             {steps.map((s, i) => (
-              <li key={s.id} className="fb-step" data-state={phase === 'done' || i < doneSteps ? 'done' : phase === 'build' && i === step ? 'now' : 'off'}>
-                <span className="fb-step-dot">{phase === 'done' || i < doneSteps ? <FqIcon name="check" size={11} /> : i + 1}</span>
-                <span className="fb-step-l">{s.label}</span>
+              <li key={s.id} className="fb-step" data-state={phase === 'done' || i < doneSteps ? 'done' : phase === 'build' && i === step ? 'now' : 'off'} aria-current={phase === 'build' && i === step ? 'step' : undefined}>
+                <span className="fb-step-bar" aria-hidden="true" />
+                <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' || i < doneSteps ? <FqIcon name="check" size={10} /> : i + 1}</span>{s.label}</span>
               </li>
             ))}
-            <li className="fb-step" data-state={phase === 'done' ? 'done' : phase === 'build' ? 'off' : 'now'}>
-              <span className="fb-step-dot">{phase === 'done' ? <FqIcon name="check" size={11} /> : steps.length + 1}</span>
-              <span className="fb-step-l">{entry.doneWord === 'live' ? 'Go live' : 'Save it'}</span>
+            <li className="fb-step" data-state={phase === 'done' ? 'done' : phase === 'build' ? 'off' : 'now'} aria-current={phase === 'claim' || phase === 'sent' ? 'step' : undefined}>
+              <span className="fb-step-bar" aria-hidden="true" />
+              <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' ? <FqIcon name="check" size={10} /> : steps.length + 1}</span>{entry.doneWord === 'live' ? 'Go live' : 'Save it'}</span>
             </li>
           </ol>
 
@@ -255,7 +258,6 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
             {phase === 'build' && current ? (
               <div className="cs-card fb-card" key={current.id}>
                 <div className="cs-card-head">
-                  <span className="cs-card-eyebrow">Step {step + 1} of {steps.length + 1}</span>
                   <h2 className="cs-card-h">{current.title}</h2>
                   {current.sub ? <p className="cs-fine">{current.sub}</p> : null}
                 </div>
@@ -275,7 +277,6 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
             {phase === 'claim' ? (
               <div className="cs-card fb-card">
                 <div className="cs-card-head">
-                  <span className="cs-card-eyebrow">Step {steps.length + 1} of {steps.length + 1}</span>
                   <h2 className="cs-card-h">{entry.doneWord !== 'live' ? <>Ready? <em>Save it.</em></> : signedIn ? <>Ready? <em>Go live.</em></> : <>Save it and <em>go live.</em></>}</h2>
                   <p className="cs-fine">{signedIn ? 'It saves to your account right now. You can change anything later.' : copy.claimLine}</p>
                 </div>
