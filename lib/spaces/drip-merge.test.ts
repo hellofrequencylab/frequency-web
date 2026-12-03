@@ -71,3 +71,22 @@ describe('fillDripMergeFields', () => {
     expect(DRIP_MERGE_FIELDS).toEqual(['first_name', 'personal_line', 'event_name', 'claim_link', 'call_link'])
   })
 })
+
+describe('tracked outreach links (LIVE-3040)', () => {
+  it('tags the target with the sequence, step and link', async () => {
+    const { dripTrackedTarget, dripLinkSourceTag } = await import('./drip-merge')
+    const out = new URL(dripTrackedTarget('https://frequencylocal.com/walkthrough', { sequenceId: 'AB12-cd34-ef', stepOrder: 2, field: 'call_link' }))
+    expect(out.pathname).toBe('/walkthrough')
+    expect(out.searchParams.get('utm_source')).toBe('outreach')
+    expect(out.searchParams.get('utm_campaign')).toBe(dripLinkSourceTag('AB12-cd34-ef'))
+    expect(out.searchParams.get('utm_content')).toBe('step2-call')
+  })
+  it('names one short link per person, step and link', async () => {
+    const { dripLinkTitle } = await import('./drip-merge')
+    expect(dripLinkTitle({ enrollmentId: 'e1', stepOrder: 1, field: 'claim_link' })).toBe('Outreach e1 step 1 claim')
+  })
+  it('leaves an unparsable link alone', async () => {
+    const { dripTrackedTarget } = await import('./drip-merge')
+    expect(dripTrackedTarget('not a url', { sequenceId: 's', stepOrder: 1, field: 'claim_link' })).toBe('not a url')
+  })
+})

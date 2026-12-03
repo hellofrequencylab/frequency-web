@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3040",
+  "title": "Send every founder outreach link as a tagged short link, so each step's clicks, bookings and claims show",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-links.ts",
+    "ref": "Owner 2026-12-03 15:26Z: \"Are all of those fully wrapped with tracking tags? I want full analysis and adjustments based on engagement.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Deal emails already used /q short links (lib/crm/outreach-short-link.ts), but personal sequence steps filled {{claim_link}} and {{call_link}} with plain addresses, so a click could not be counted or tied to a step. BUILT: the personal send path wraps each link the step uses in a /q short link whose target carries utm_source=outreach, utm_medium=email, utm_campaign=outreach-<sequence id prefix> and utm_content=step<n>-claim|call; one short link per person, step and link (title 'Outreach <enrollment> step <n> claim|call', source_tag outreach-<sequence>), reused on a resend. /q logs the click and sets first touch, so a booking or a new Space reads back to the step. Fail-safe: no short link means the plain page. No open pixel: personal notes stay plain text for deliverability. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3040.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (plain links). Passes after; vitest drip-merge + drip-runner passed (26), lint clean on changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

@@ -20,7 +20,7 @@ export const DRIP_MERGE_FIELDS = [
 ] as const
 
 type DripMergeKey = (typeof DRIP_MERGE_FIELDS)[number]
-type DripMergeValues = Record<DripMergeKey, string>
+export type DripMergeValues = Record<DripMergeKey, string>
 
 const KNOWN = new Set<string>(DRIP_MERGE_FIELDS)
 const TOKEN = /\{\{\s*([a-z_]+)\s*\}\}/g
@@ -89,4 +89,36 @@ export function fillDripMergeFields(text: string, values: DripMergeValues, opts:
   })
   const out = replace(kept.join('\n'))
   return dropped ? out.replace(/\n{3,}/g, '\n\n').trim() : out
+}
+
+// ── TRACKED LINKS (LIVE-3040) ────────────────────────────────────────────────────────────────────────
+// A personal step's links go out as /q short links (lib/spaces/drip-links.ts). The short link's target carries
+// these tags, so a click, a booking or a claim says which sequence and which step it came from. Pure.
+
+/** The two link fields a personal step can hold. */
+export const DRIP_LINK_FIELDS = ['claim_link', 'call_link'] as const
+export type DripLinkField = (typeof DRIP_LINK_FIELDS)[number]
+
+/** The short link's source tag: every link of one sequence shares it, so clicks add up per sequence. */
+export function dripLinkSourceTag(sequenceId: string): string {
+  return `outreach-${sequenceId.replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase()}`
+}
+
+/** `url` with the outreach tags added: which sequence, which step, which link. Leaves an unparsable url alone. */
+export function dripTrackedTarget(url: string, opts: { sequenceId: string; stepOrder: number; field: DripLinkField }): string {
+  try {
+    const u = new URL(url)
+    u.searchParams.set('utm_source', 'outreach')
+    u.searchParams.set('utm_medium', 'email')
+    u.searchParams.set('utm_campaign', dripLinkSourceTag(opts.sequenceId))
+    u.searchParams.set('utm_content', `step${Math.max(1, Math.floor(opts.stepOrder))}-${opts.field === 'claim_link' ? 'claim' : 'call'}`)
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
+/** The short link's title: one row per person, step and link, so a click names who clicked. */
+export function dripLinkTitle(opts: { enrollmentId: string; stepOrder: number; field: DripLinkField }): string {
+  return `Outreach ${opts.enrollmentId} step ${opts.stepOrder} ${opts.field === 'claim_link' ? 'claim' : 'call'}`
 }
