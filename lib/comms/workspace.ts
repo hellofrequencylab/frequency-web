@@ -11,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanConversationBody } from '@/lib/comms/message-body'
 import { splitQuotedReply } from '@/lib/comms/quoted-reply'
 import { healMissingBodies } from '@/lib/comms/inbound'
+import { CONVERSATION_STATUSES } from '@/lib/comms/labels'
 import {
   mapAssignmentHistory,
   assignmentProfileIds,
@@ -44,6 +45,10 @@ interface ConversationListFilter {
    *  Set for a caller admitted via a team staff domain instead — the list collapses to the PLATFORM lane
    *  (space_id null or the root space) and every tenant thread stays sealed. */
   platformLaneOnly?: boolean
+  /** Only threads the other person has written in (true), or only sends nobody answered yet (false). The platform
+   *  inbox shows real conversations only (owner 2026-12-03: "I only want actual convos with customers here"); a
+   *  reply moves a thread across by itself, because the inbound message stamps last_inbound_at. */
+  replied?: boolean | null
   limit?: number
 }
 
@@ -295,6 +300,8 @@ export async function listWorkspaceConversations(filter: ConversationListFilter)
     else if (filter.platformLaneOnly) q = q.or(await platformLaneClause())
     if (filter.status) q = q.eq('status', filter.status)
     if (filter.channel) q = q.eq('channel', filter.channel)
+    if (filter.replied === true) q = q.not('last_inbound_at', 'is', null)
+    else if (filter.replied === false) q = q.is('last_inbound_at', null)
 
     const { data, error } = await q
     const rows = (data as ConvRow[] | null) ?? []
@@ -572,23 +579,30 @@ function authorNameFor(
 export async function conversationStatusCounts(
   filter: Omit<ConversationListFilter, 'status'>,
 ): Promise<Record<string, number>> {
+  // One exact head count per status. The old read pulled the rows and counted them, and PostgREST stops every
+  // response at 1,000 rows, so the inbox read "Open 1000 / Total 1000" whatever the truth was.
   const counts: Record<string, number> = {}
   try {
-    let q = db().from('comms_conversations').select('status').limit(2000)
-    // Mirror listWorkspaceConversations' scoping so counts can never contradict a scoped list (a
-    // leader-scoped caller must not get platform-wide totals).
-    if (filter.ownedOrAssignedTo) {
-      q = q.or(`owner_profile_id.eq.${filter.ownedOrAssignedTo},assigned_to.eq.${filter.ownedOrAssignedTo}`)
-    }
-    if (filter.scope === 'mine') q = q.eq('assigned_to', filter.viewerProfileId)
-    else if (filter.scope === 'unassigned') q = q.is('assigned_to', null)
-    if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
-    else if (filter.platformLaneOnly) q = q.or(await platformLaneClause())
-    if (filter.channel) q = q.eq('channel', filter.channel)
-    const { data } = await q
-    for (const r of (data as { status: string }[] | null) ?? []) {
-      counts[r.status] = (counts[r.status] ?? 0) + 1
-    }
+    const lane = !filter.spaceId && filter.platformLaneOnly ? await platformLaneClause() : null
+    await Promise.all(
+      CONVERSATION_STATUSES.map(async (status) => {
+        let q = db().from('comms_conversations').select('id', { count: 'exact', head: true }).eq('status', status)
+        // Mirror listWorkspaceConversations' scoping so counts can never contradict a scoped list (a
+        // leader-scoped caller must not get platform-wide totals).
+        if (filter.ownedOrAssignedTo) {
+          q = q.or(`owner_profile_id.eq.${filter.ownedOrAssignedTo},assigned_to.eq.${filter.ownedOrAssignedTo}`)
+        }
+        if (filter.scope === 'mine') q = q.eq('assigned_to', filter.viewerProfileId)
+        else if (filter.scope === 'unassigned') q = q.is('assigned_to', null)
+        if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
+        else if (lane) q = q.or(lane)
+        if (filter.channel) q = q.eq('channel', filter.channel)
+        if (filter.replied === true) q = q.not('last_inbound_at', 'is', null)
+        else if (filter.replied === false) q = q.is('last_inbound_at', null)
+        const { count, error } = await q
+        if (!error && count) counts[status] = count
+      }),
+    )
   } catch {
     /* fail-safe */
   }
