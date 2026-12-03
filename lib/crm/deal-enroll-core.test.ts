@@ -6,6 +6,7 @@ import {
   claimTokensInNotes,
   cleanPersonalLine,
   dealEmail,
+  dealFirstName,
   enrollContext,
   founderKeyForSequenceName,
   hasMoneyWords,
@@ -100,10 +101,19 @@ describe('candidate filtering', () => {
 })
 
 describe('the personal line and the hold-back rule', () => {
-  it('draws one sentence from the notes, skipping links, addresses and labelled lines', () => {
-    expect(openerFromNotes(NOTES)).toBe('Runs a weekly sound bath at the Leucadia community garden on Sundays.')
-    expect(openerFromNotes('Email: a@b.com\nhttps://x.com\n- Teaches pottery to kids in Vista \u2014 mostly weekends')).toBe(
-      'Teaches pottery to kids in Vista, mostly weekends.',
+  it('opens with a line said to them, never a description of them or the FlowWeb stamp (owner 2026-12-03)', () => {
+    // A description reads "Hey Maya, Runs a weekly sound bath...": not an opener, so the row is held.
+    expect(openerFromNotes(NOTES)).toBe('')
+    expect(openerFromNotes('Found by FlowWeb (hunt: Frequency event creators, region: north-county-sd).\nOrganization: Soul of Yoga')).toBe('')
+    expect(openerFromNotes('Email: a@b.com\nhttps://x.com\n- I saw your pottery nights for kids in Vista \u2014 mostly weekends')).toBe(
+      'I saw your pottery nights for kids in Vista, mostly weekends.',
+    )
+    expect(openerFromNotes('Sound meditation teacher.\nOpening line: Your full moon sound bath at Moonlight Beach looked lovely')).toBe(
+      'Your full moon sound bath at Moonlight Beach looked lovely.',
+    )
+    // A title is not the end of a sentence.
+    expect(openerFromNotes('I saw the New Moms Meetup co-hosted by Dr. Lisel Lewis in Solana Beach.')).toBe(
+      'I saw the New Moms Meetup co-hosted by Dr. Lisel Lewis in Solana Beach.',
     )
   })
 
@@ -150,7 +160,8 @@ describe('no money words (owner ruling 2026-12-02)', () => {
   })
 
   it('never drafts a line from a money sentence in the notes', () => {
-    expect(openerFromNotes('Offers a free first class.\nTeaches pottery to kids in Vista.')).toBe('Teaches pottery to kids in Vista.')
+    expect(openerFromNotes('I saw your free first class.\nI saw your pottery nights for kids in Vista.')).toBe('I saw your pottery nights for kids in Vista.')
+    expect(openerFromNotes('Opening line: Your classes are free to try.')).toBe('')
   })
 
   it('tells Vera no money words', () => {
@@ -163,7 +174,8 @@ describe('venues get the venue sequence', () => {
     const cafe = deal({ source: 'flowweb', title: 'Pannikin Coffee', notes: 'Hunt: Businesses that host the community\nHosts a Tuesday open mic in the back room.', event: null, contactEmail: 'hi@pannikin.test' })
     expect(screenDeal(cafe, opts({ key: 'venue' }))).toEqual({ email: 'hi@pannikin.test' })
     expect(screenDeal(cafe, opts({ key: 'come_host' }))).toEqual({ skip: 'other_sequence' })
-    expect(openerFromNotes(cafe.notes)).toBe('Hosts a Tuesday open mic in the back room.')
+    expect(openerFromNotes(cafe.notes)).toBe('')
+    expect(openerFromNotes(`${cafe.notes}\nOpening line: I heard about the Tuesday open mic in your back room.`)).toBe('I heard about the Tuesday open mic in your back room.')
   })
 })
 
@@ -192,6 +204,45 @@ describe('context building', () => {
     expect(ctx.event_name).toBe('Sound Bath Sundays')
     const claimed = enrollContext(deal({ event: { title: 'x', claimToken: TOKEN, claimedAt: 'now', organizerContact: null } }), 'https://f.test')
     expect(claimed.claim_link).toBeUndefined()
-    expect(enrollContext(deal({ dealContactName: null }), 'https://f.test').first_name).toBeUndefined()
+    // Always set, so the runner never falls back to the first word of a business name.
+    expect(enrollContext(deal({ dealContactName: null }), 'https://f.test').first_name).toBe('there')
+  })
+})
+
+describe('first names (owner 2026-12-03: "the names are crazy")', () => {
+  const name = (title: string, email: string | null = null, contactName: string | null = null, dealContactName: string | null = null) =>
+    dealFirstName({ title, contactName, dealContactName }, email)
+
+  it('never greets a business, a place, a title or a handle', () => {
+    expect(name('Oceanside Museum of Art', 'info@oma-online.org')).toBe('')
+    expect(name('The Nurture Collective', 'info@x.com')).toBe('')
+    expect(name('Fire and Mud Studios', 'fireandmudstudios@gmail.com')).toBe('')
+    expect(name('Covet Art Gallery (Oceanside)', 'covetartgallery@gmail.com')).toBe('')
+    expect(name('RISE Spiritual Center', 'contact@rise.com')).toBe('')
+    expect(name('askHUH?', null, 'krissie')).toBe('')
+  })
+
+  it('finds the person in brackets, past a title, and in their own name', () => {
+    expect(name('The Hop Stop (Rebecca Saldivar)', 'rebecca@thehopstopsd.com')).toBe('Rebecca')
+    expect(name('Fern Acupuncture (Dr. Elise Lasko)', 'elise@fernacupuncture.com', 'Dr. Elise Lasko')).toBe('Elise')
+    expect(name('Pamo Valley Winery Tasting Room (Jennifer Lane)', 'info@pamovalleywinery.com')).toBe('Jennifer')
+    expect(name('Cinderella de Groot (Femme Flow Dance)', 'info@divinelightcollective.com')).toBe('Cinderella')
+    expect(name('Happy Blue Marble (Elizabeth)', 'hi@happybluemarble.com', 'Happy Blue Marble', 'Elizabeth (Happy Blue Marble)')).toBe('Elizabeth')
+  })
+
+  it('greets the person the address belongs to, or "there" when it is someone it cannot place', () => {
+    expect(
+      dealFirstName({ title: 'Duck Foot Brewing Leucadia (Matt DelVecchio)', contactName: null, dealContactName: null, notes: 'Organization: Duck Foot Brewing (Kenna Quiroga, events contact)' }, 'kenna@duckfootbeer.com'),
+    ).toBe('Kenna')
+    expect(name('Duck Foot Brewing Leucadia (Matt DelVecchio)', 'kenna@duckfootbeer.com')).toBe('')
+    expect(name('Carruth Cellars (Jen Dredla)', 'jen@carruthcellars.com')).toBe('Jen')
+    expect(name('Erika Chaker', 'erika@erikachaker.com')).toBe('Erika')
+    expect(name('Shiva J', 'contact@shivaj.com')).toBe('Shiva')
+  })
+
+  it('carries "there" into the email when no name reads as a person', () => {
+    const ctx = enrollContext(deal({ title: 'Soul of Yoga', contactName: 'Soul of Yoga', dealContactName: null, contactEmail: 'info@soulofyoga.com' }), 'https://f.test')
+    const values = dripMergeValues({ personalLine: 'x', context: ctx, contactName: 'Soul of Yoga', callLink: 'https://f.test/book' })
+    expect(fillDripMergeFields('Hey {{first_name}},', values)).toBe('Hey there,')
   })
 })
