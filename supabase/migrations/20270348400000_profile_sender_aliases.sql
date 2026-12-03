@@ -11,7 +11,8 @@ create table if not exists public.profile_sender_aliases (
   primary key (profile_id, email)
 );
 alter table public.profile_sender_aliases enable row level security;
-revoke all on public.profile_sender_aliases from public, anon, authenticated;
+revoke all on table public.profile_sender_aliases from public;
+revoke all on table public.profile_sender_aliases from anon, authenticated;
 grant select, insert, update, delete on public.profile_sender_aliases to service_role;
 
 create or replace function public.enqueue_conversation_email_intent(

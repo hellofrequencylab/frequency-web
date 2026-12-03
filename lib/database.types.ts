@@ -16094,6 +16094,35 @@ export type Database = {
           },
         ]
       }
+      profile_sender_aliases: {
+        Row: {
+          created_at: string
+          email: string
+          note: string | null
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          note?: string | null
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          note?: string | null
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_sender_aliases_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           achievement_count: number
