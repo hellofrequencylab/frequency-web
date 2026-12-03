@@ -109,6 +109,9 @@ export interface ServiceType {
   /** LIVE-2849: the people a booker may pick between, for a service booked by turns with two or more hosts.
    *  Absent otherwise. A booker who picks nobody gets whoever is free. */
   reps?: ServiceRep[]
+  /** BOOK-024: 'zoom' = each booking gets its own Zoom meeting on the host's account (the location link,
+   *  when set, is the fallback). Null = the location alone, as before. */
+  meetingProvider?: 'zoom' | null
 }
 
 /** LIVE-2849: one host a booker may pick, as the booking page names them. */
@@ -622,6 +625,7 @@ type ServiceTypeRow = {
   location_value?: string | null
   min_notice_minutes?: number | null
   booking_window_days?: number | null
+  meeting_provider?: string | null
 }
 type BookingRow = {
   id: string
@@ -761,6 +765,8 @@ const SERVICE_TYPE_COLS_P3 = `${SERVICE_TYPE_COLS}, questions`
 const SERVICE_TYPE_COLS_LOC = `${SERVICE_TYPE_COLS_P3}, location_kind, location_value`
 // BOOK-016: a service's own notice and window. Read first; a database without the columns falls back.
 const SERVICE_TYPE_COLS_RULES = `${SERVICE_TYPE_COLS_LOC}, min_notice_minutes, booking_window_days`
+// BOOK-024: the meeting provider. Read first; a database without the column falls back.
+const SERVICE_TYPE_COLS_MEETING = `${SERVICE_TYPE_COLS_RULES}, meeting_provider`
 
 /** Map a raw availability row to a clean window (drops malformed rows, fail-closed). */
 function mapAvailabilityRow(r: AvailabilityRow): AvailabilityWindow | null {
@@ -873,6 +879,7 @@ function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
     location: cleanServiceLocation(r.location_kind, r.location_value),
     minNoticeMinutes: optionalInt(r.min_notice_minutes, 0, 43200),
     bookingWindowDays: optionalInt(r.booking_window_days, 1, 365),
+    meetingProvider: r.meeting_provider === 'zoom' ? 'zoom' : null,
   }
 }
 
@@ -887,7 +894,7 @@ async function readServiceTypes(
     const mapped = data.map(mapServiceTypeRow)
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
-  for (const cols of [SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
+  for (const cols of [SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
     try {
       const ext = await serviceTypesTable()
         .select(cols)
@@ -1712,6 +1719,8 @@ export interface ServiceTypeInput {
   minNoticeMinutes?: number | null
   /** BOOK-016: how many days out it can be booked. Null = the Space's rule; omitted = unchanged. */
   bookingWindowDays?: number | null
+  /** BOOK-024: 'zoom' makes a Zoom meeting per booking. Null clears it; omitted = unchanged. */
+  meetingProvider?: 'zoom' | null
 }
 
 /** Coerce raw booking questions to a clean, stable list (each gets an id; blank labels dropped). */
@@ -1743,6 +1752,8 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   /** undefined = the caller did not say, so a saved value is kept. */
   min_notice_minutes: number | null | undefined
   booking_window_days: number | null | undefined
+  /** undefined = the caller did not say, so a saved value is kept. */
+  meeting_provider: 'zoom' | null | undefined
 } | null {
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : ''
   if (!name) return null
@@ -1769,6 +1780,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     location: raw.location ? cleanServiceLocation(raw.location.kind, raw.location.value) : null,
     min_notice_minutes: raw.minNoticeMinutes === undefined ? undefined : optionalInt(raw.minNoticeMinutes, 0, 43200),
     booking_window_days: raw.bookingWindowDays === undefined ? undefined : optionalInt(raw.bookingWindowDays, 1, 365),
+    meeting_provider: raw.meetingProvider === undefined ? undefined : raw.meetingProvider === 'zoom' ? 'zoom' : null,
   }
 }
 
@@ -1843,7 +1855,12 @@ export async function setSpaceServiceTypes(
         min_notice_minutes: row.min_notice_minutes === undefined ? (before?.minNoticeMinutes ?? null) : row.min_notice_minutes,
         booking_window_days: row.booking_window_days === undefined ? (before?.bookingWindowDays ?? null) : row.booking_window_days,
       }
-      const shapes = [withRules, withLocation, withQuestions, base]
+      // BOOK-024: the meeting provider. A value the caller did not send keeps what is saved.
+      const withMeeting = {
+        ...withRules,
+        meeting_provider: row.meeting_provider === undefined ? (before?.meetingProvider ?? null) : row.meeting_provider,
+      }
+      const shapes = [withMeeting, withRules, withLocation, withQuestions, base]
       let saved = false
       if (row.id && existingIds.has(row.id)) {
         keptIds.add(row.id)
@@ -2711,6 +2728,11 @@ export async function afterBookingPlaced(
 ): Promise<void> {
   const { notifyBookingConfirmed, scheduleBookingReminder, scheduleBookingFollowUp } = await import('@/lib/spaces/booking-notify')
   const booker = placed.booker
+  // BOOK-024: a Zoom service gets its own meeting (or keeps its moved one) before the mail goes, so the
+  // confirmation, the reminder and the invite carry the link. Best-effort; the service link stands in.
+  await import('@/lib/spaces/booking-meeting')
+    .then((m) => m.ensureBookingMeeting(placed.bookingId))
+    .catch(() => {})
   await notifyBookingConfirmed({
     bookingId: placed.bookingId,
     spaceId: space.id,
@@ -2989,6 +3011,10 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
   }
   // A hold was never confirmed: there is no confirmation to take back and nothing on a timeline.
   if (isHold) return ok()
+  // BOOK-024: the booking's Zoom meeting goes with it. Best-effort.
+  await import('@/lib/spaces/booking-meeting')
+    .then((m) => m.releaseBookingMeeting(bookingId))
+    .catch(() => {})
 
   // Best-effort cancellation notice (never blocks the cancel).
   if (space) {
@@ -3374,6 +3400,12 @@ export async function cancelBookingByOrder(orderId: string, opts?: { strict?: bo
     if (error && opts?.strict) {
       const message = typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
       throw new Error(`[booking] cancel failed: ${message}`)
+    }
+    // BOOK-024: a cancelled paid booking's Zoom meeting goes too. Best-effort.
+    if (!error) {
+      await import('@/lib/spaces/booking-meeting')
+        .then((m) => m.releaseOrderMeetings(orderId))
+        .catch(() => {})
     }
   } catch (error) {
     if (opts?.strict) throw error

@@ -471,6 +471,7 @@
 # EMAIL-093: lib/calendar/time-confirm.ts reads members' email addresses (auth.users) to send the confirmed date's calendar invite, the lib/calendar/plan-notify.ts recipient seam; the date itself is kept on the caller's session.
 # SCAN-1361: lib/auth/first-account.ts runs once at sign-in for the caller's own new profile (id read by auth_user_id on the session): first-touch acquisition into meta, the guarded free-to-crew beta comp (membership_tier is not member-writable), as the /join induction and lib/attribution/acquisition.ts already do under service role.
 # LIVE-2901: lib/pricing/crew-space-sync.ts runs from the Stripe webhook, the checkout return, Space create, claim and owner transfer, after each caller's own check; it reads one profile's billed Crew columns and writes only the reserved entitlements.crew object on the Spaces that profile owns (entitlements are service-role only).
+# BOOK-024: lib/integrations/zoom/store.ts holds each person's sealed Zoom tokens in profile_zoom_connections, a table with no RLS policies (service role only); every caller proves the person first (the settings actions and the OAuth callback read the session, the booking path acts for the booking's host). lib/spaces/booking-meeting.ts runs after a booking is placed or cancelled (callers already authorized) and writes only the meeting columns of that booking.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -1144,6 +1145,7 @@ lib/importer/harvest/media.ts
 lib/importer/harvest/staging-lifecycle.ts
 lib/importer/materialize.ts
 lib/importer/store.ts
+lib/integrations/zoom/store.ts
 lib/journey-plans.ts
 lib/journeys/cohost-shares.ts
 lib/journeys/compose.ts
@@ -1331,6 +1333,7 @@ lib/spaces/audiences.ts
 lib/spaces/automation.ts
 lib/spaces/benefits-store.ts
 lib/spaces/booking-guest-manage.ts
+lib/spaces/booking-meeting.ts
 lib/spaces/booking-notify.ts
 lib/spaces/booking.ts
 lib/spaces/broadcast-audience.ts

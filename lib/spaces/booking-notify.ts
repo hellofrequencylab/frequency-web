@@ -350,6 +350,21 @@ async function serviceWhereOf(admin: Admin, serviceTypeId: unknown): Promise<Boo
   }
 }
 
+/** BOOK-024: where a booking happens. Its own Zoom meeting first (made by lib/spaces/booking-meeting.ts),
+ *  else the service's location. A database without the meeting columns reads as no meeting. */
+async function bookingWhereOf(admin: Admin, bookingId: string | null | undefined, serviceTypeId: unknown): Promise<BookingWhere | null> {
+  if (bookingId) {
+    try {
+      const { data, error } = await looseFrom(admin, 'space_bookings').select('meeting_join_url').eq('id', bookingId).maybeSingle()
+      const url = !error && typeof data?.meeting_join_url === 'string' ? data.meeting_join_url.trim() : ''
+      if (/^https:\/\/\S+$/i.test(url)) return { kind: 'video', value: url }
+    } catch {
+      /* fall through to the service's own location */
+    }
+  }
+  return serviceWhereOf(admin, serviceTypeId)
+}
+
 /** The service a booking is for, by booking id. Null on any miss. */
 async function bookingServiceId(admin: Admin, bookingId: string | null | undefined): Promise<string | null> {
   if (!bookingId) return null
@@ -417,7 +432,7 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
     // BOOK-008: an invite, not a published copy. Same UID across a move, a higher SEQUENCE each time.
     const invite = ctx.invite ?? (await inviteIdentity(admin, ctx.bookingId))
     // BOOK-010: where it happens, in the email and as the invite's LOCATION.
-    const where = await serviceWhereOf(admin, await bookingServiceId(admin, ctx.bookingId))
+    const where = await bookingWhereOf(admin, ctx.bookingId, await bookingServiceId(admin, ctx.bookingId))
     const inviteBase = {
       method: 'REQUEST' as const,
       uid: invite.uid,
@@ -674,7 +689,7 @@ export async function runBookingReminder(payload: Record<string, unknown>): Prom
   // BOOK-009: a reminder only ever goes to the booker, so it states their own zone when they gave one.
   const tz = (await bookerZoneOf(admin, booking.id)) ?? (await bookingTimezone(admin, booking.space_id))
   const serviceName = await serviceNameOf(admin, booking.service_type_id)
-  const where = await serviceWhereOf(admin, booking.service_type_id)
+  const where = await bookingWhereOf(admin, booking.id, booking.service_type_id)
 
   // A guest booker (LIVE-835) has no profile for the notification router's gate: the reminder is the
   // same transactional email, enqueued straight onto the outbox (sendRawEmail still honours global

@@ -261,3 +261,6 @@ contact_consents
 
 # BOOK-019: public.space_service_type_hosts, who takes each bookable service; service role only (lib/spaces/booking-hosts.ts, setServiceHosts), no policies.
 space_service_type_hosts
+
+# BOOK-024: public.profile_zoom_connections, each person's sealed Zoom tokens; service role only (lib/integrations/zoom/store.ts), no policies.
+profile_zoom_connections

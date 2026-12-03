@@ -6,7 +6,8 @@ import { BookingAvailabilityForm } from '@/modules/booking'
 import { BookingAvailabilitySummary } from '@/modules/booking'
 import { BookingServiceTypesForm } from '@/modules/booking'
 import { BookingScheduleForm } from '@/modules/booking'
-import { BookingFollowUpForm, BookingServiceHostsForm } from '@/modules/booking'
+import { BookingFollowUpForm, BookingServiceHostsForm, BookingZoomConnect } from '@/modules/booking'
+import { readZoomStatus } from '@/lib/integrations/zoom/actions'
 import { readFollowUpSettings } from '@/lib/spaces/booking-follow-up'
 import { BookingOwnerList } from '@/modules/booking'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
@@ -56,11 +57,12 @@ export async function AvailabilitySection({
     )
   }
 
-  const [windows, services, schedule, hosts] = await Promise.all([
+  const [windows, services, schedule, hosts, zoom] = await Promise.all([
     listSpaceAvailability(space.id),
     listSpaceServiceTypes(space.id),
     getSpaceSchedule(space.id),
     getServiceHostsForEditor(space.id),
+    readZoomStatus(),
   ])
   // Seed the timezone from the schedule (P2) or the saved windows, else a sensible default.
   // BOOK-001: never seed UTC or a value the runtime cannot read. The Space's own calendar zone is the
@@ -104,6 +106,18 @@ export async function AvailabilitySection({
               team={hosts.team}
               initial={hosts.byService}
             />
+          </fieldset>
+        </section>
+      ) : null}
+
+      {/* YOUR ZOOM (BOOK-024): each host connects their own Zoom, so a Zoom service makes a meeting per
+          booking on the host's account. Shown once a service is set to Zoom, or when this person already
+          connected one (so they can always disconnect). */}
+      {services.some((s) => s.meetingProvider === 'zoom') || zoom.state !== 'none' ? (
+        <section>
+          <SectionHeader title="Your Zoom" />
+          <fieldset disabled={staffViewing} className="contents">
+            <BookingZoomConnect slug={space.slug} status={zoom} />
           </fieldset>
         </section>
       ) : null}
