@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3029",
+  "title": "Launch Your Business opens with the builder above the fold: look rows over the preview, stepper above the card",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/create-space/create-space-studio.tsx",
+    "ref": "Owner ask 2026-12-03 15:08Z: \"All these pages need a rework\" (the builder pages, after /create-a-space)"
+  },
+  "detail": "VERIFIED on main (2026-12-03): /launch-your-business opened with three rows of look controls (11 theme chips, 9 accent dots, 9 niche chips) and a floating Draft badge above the headline, then an 84px headline, so at 1280x800 the name field sat near the fold. While building, the steps bar ran under the preview across the whole page with its labels hidden, and the hero was vertically centred in a full-viewport box, leaving dead space.\n\nFIX. The look rows and the Draft badge move on top of the preview they restyle, each row one line that scrolls sideways. The headline tops out at 64px (44px while building). While building, the steps bar sits above the step card in the left column with its labels showing; on a phone it comes before the card. The hero starts at the top instead of centring. Same controls, same copy, LookRows unchanged. The six feature builders are LIVE-3028.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3029-launch-builder-fold.mjs",
+    "evidence": "Fails on main (look rows above the headline, 84px headline, steps under the preview, centred hero). Passes on this branch. Rendered locally at 390, 1280 and 1920, intro and building.",
+    "checked": "2026-12-03"
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
