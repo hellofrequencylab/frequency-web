@@ -17,7 +17,7 @@ describe('the website and email builders (LIVE-2483)', () => {
     expect(missingField('email', cleanDraft('email', { from: 'Sunrise Yoga', subject: 'Hello' }))).toBe('body')
   })
 
-  it('offers all four builders, and calls only the email draft ready instead of live', () => {
+  it('offers every builder, and calls only the email draft ready instead of live', () => {
     expect(FEATURES.every((f) => f.open)).toBe(true)
     expect(FEATURES.filter((f) => f.doneWord === 'ready').map((f) => f.id)).toEqual(['email'])
   })

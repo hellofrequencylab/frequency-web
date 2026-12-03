@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dealEmailPrompt, emailInNotes, gradePasses, gradePrompt, parseDealEmail, parseGrade } from './deal-email-core'
+import { dealEmailPrompt, emailInNotes, notesForVera, gradePasses, gradePrompt, parseDealEmail, parseGrade } from './deal-email-core'
 
 const facts = {
   title: 'Breath & Sound by the Sea',
@@ -14,11 +14,13 @@ const facts = {
 
 describe('dealEmailPrompt', () => {
   it('carries the deal, the lead source and the notes, and no call link on a first note', () => {
-    const p = dealEmailPrompt({ ...facts, template: { subject: 'your event', body: 'Hi Mara', who: 'An organizer', firstTouch: true } })
+    const p = dealEmailPrompt({ ...facts, template: { subject: 'your event', body: 'Hey Mara: https://frequencylocal.com/q/abc', who: 'An organizer', firstTouch: true } })
     expect(p).toContain('Deal: Breath & Sound by the Sea')
     expect(p).toContain('Their name: Mara')
     expect(p).toContain('claim link')
-    expect(p).toContain('https://frequencylocal.com/events/claim/abc')
+    // The one link rides the base note as a short link; the raw claim link in the notes is ours, not hers.
+    expect(p).toContain('https://frequencylocal.com/q/abc')
+    expect(p).not.toContain('https://frequencylocal.com/events/claim/abc')
     expect(p).not.toContain('Call link')
     expect(p).toContain('Who they are: An organizer')
     expect(p).toContain('Sender: Daniel at Frequency')
@@ -88,5 +90,22 @@ describe('the second read (LIVE-2980)', () => {
     const p = gradePrompt({ subject: 'hi', body: 'Hi Robert' }, 'vinyl nights')
     expect(p).toContain('vinyl nights')
     expect(p).toContain('Hi Robert')
+  })
+})
+
+describe('the notes Vera reads', () => {
+  it('drops our own bookkeeping: FlowWeb lines, claim links and "unclaimed" (the Yoga Fits Me draft, 2026-12-02)', () => {
+    const notes = `Found by FlowWeb (hunt: Hosts, region: north-county-sd).
+Organization: Yoga Fits Me (Jennifer Butler)
+Goal: a free 10-minute walkthrough (Creator Beta).
+Unclaimed events on Frequency:
+- Full Moon Sound Bath & Cacao Ceremony (unclaimed). Claim link: https://frequencylocal.com/events/claim/abcDEF123
+Teaches restorative yoga and sound healing.`
+    const out = notesForVera(notes)
+    expect(out).toContain('Full Moon Sound Bath & Cacao Ceremony')
+    expect(out).toContain('Teaches restorative yoga and sound healing.')
+    expect(out).toContain('Organization: Yoga Fits Me (Jennifer Butler)')
+    expect(out).not.toMatch(/unclaimed|claim link|flowweb|goal:|frequencylocal\.com/i)
+    expect(dealEmailPrompt({ title: 'Jennifer Butler (Yoga Fits Me)', notes, senderName: 'Daniel Tyack', spaceName: 'Frequency' } as never)).not.toMatch(/unclaimed/i)
   })
 })

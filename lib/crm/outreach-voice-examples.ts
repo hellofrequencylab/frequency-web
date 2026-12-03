@@ -62,9 +62,9 @@ export const OUTREACH_GOLD: readonly GoldExample[] = [
     subject: 'your friday breathwork',
     body: `Hey there, your Breath & Sound by the Sea caught my eye, the Friday beach breathwork at 2300 Ocean St in Carlsbad. What a lovely way to end the week together!
 
-I added it to Frequency so more neighbors can find it. It's yours if you want it: ${CLAIM_BREATH}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put it up there so more neighbors can find it.
 
-Would you be up for taking a look?
+Would you be up for taking a look? It's yours whenever you'd like it: ${CLAIM_BREATH}
 
 ${SIGN}`,
     knownText: `Weekly Friday beach breathwork + sound + craniosacral at 2300 Ocean St, Carlsbad. Posted from The Group's WhatsApp.
@@ -77,9 +77,9 @@ ${SIGN}`,
     subject: 'tai chi in temecula',
     body: `Hey there, your Tai Chi Drop-In Classes in Temecula caught my eye, and I love what you are up to at Oom Yung Doe.
 
-I added them to Frequency so more neighbors can find them. They're yours if you want them: ${CLAIM_TAICHI}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put them up there so more neighbors can find them.
 
-Want to come check it out?
+Want to come check it out? They're yours whenever you'd like them: ${CLAIM_TAICHI}
 
 ${SIGN}`,
     knownText: `Oom Yung Doe Temecula. Martial arts school. Eventbrite organizer of Tai Chi Drop-In Classes, Temecula.
@@ -92,9 +92,9 @@ ${SIGN}`,
     subject: 'the archives art show',
     body: `Hey Taylor, I came across The Archives Art Show at Village Rock Shop in Carlsbad and it caught my eye. An art show in a rock shop is my kind of night.
 
-I added it to Frequency so more neighbors can find it. It's yours if you want it: ${CLAIM_ARCHIVES}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put it up there so more neighbors can find it.
 
-Would you be open to taking a look and telling me what you think?
+Would you be open to taking a look and telling me what you think? It's yours whenever you'd like it: ${CLAIM_ARCHIVES}
 
 ${SIGN}`,
     knownText: `The Archives Art Show at Village Rock Shop, Carlsbad. Host: Taylor Gallegos, local artist.
@@ -107,9 +107,9 @@ ${SIGN}`,
     subject: 'movement and menus',
     body: `Hey there, I came across Movement & Menus in Encinitas and thought, what a lovely way to spend an evening together.
 
-I added it to Frequency so more neighbors can find it. It's yours if you want it: ${CLAIM_MENUS}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put it up there so more neighbors can find it.
 
-Want to come check it out?
+Want to come check it out? It's yours whenever you'd like it: ${CLAIM_MENUS}
 
 ${SIGN}`,
     knownText: `Movement & Menus by Yoga With Mekena, Encinitas. Next date Dec 6 at 526 2nd St.
@@ -122,9 +122,9 @@ ${SIGN}`,
     subject: 'your full moon gathering',
     body: `Hey Chelsea and Polina, your Full Moon Gathering & Fire Ceremony caught my eye, and I love what you two are up to.
 
-I added it to Frequency so more neighbors can find it. It's yours if you want it: ${CLAIM_MOON}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put it up there so more neighbors can find it.
 
-Would you be up for taking a look?
+Would you be up for taking a look? It's yours whenever you'd like it: ${CLAIM_MOON}
 
 ${SIGN}`,
     knownText: `Full Moon Gathering & Fire Ceremony. Co-hosts: Chelsea Hanson and Polina.
@@ -137,9 +137,9 @@ ${SIGN}`,
     subject: 'locals in heaven',
     body: `Hey there, Locals in Heaven at The Leucadian caught my eye. Love seeing Leucadia show up for itself.
 
-I added it to Frequency so more neighbors can find it. It's yours if you want it: ${CLAIM_HEAVEN}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put it up there so more neighbors can find it.
 
-Would you be open to taking a look and telling me what you think?
+Would you be open to taking a look and telling me what you think? It's yours whenever you'd like it: ${CLAIM_HEAVEN}
 
 ${SIGN}`,
     knownText: `Locals in Heaven at The Leucadian. Organizer: Leucadia 101 Main Street Association.
@@ -441,6 +441,22 @@ Page fact: Teacher trainings and community classes in Encinitas.`
 const SOUL_DETAIL = 'Teacher trainings and community classes in Encinitas'
 
 export const OUTREACH_BAD: readonly BadExample[] = [
+  {
+    lead: 'found_event',
+    subject: 'Your sound baths are on Frequency (unclaimed)',
+    body: `Hi Jennifer,
+
+You've got two events listed on Frequency already, the Candlelight Sound Bath and the Full Moon Sound Bath & Cacao Ceremony. Both showed up in our local search, so we added them. Nobody's managing them yet.
+
+You can claim both listings for free and add your upcoming December and January dates yourself. One link covers the whole series: https://frequencylocal.com/events/claim/FNMkVBmNEaPxnNQtUydsE4VOEKeOAzBH`,
+    knownText: `Organization: Yoga Fits Me (Jennifer Butler)
+- Candlelight Sound Bath
+- Full Moon Sound Bath & Cacao Ceremony`,
+    detailSource: 'Full Moon Sound Bath & Cacao Ceremony',
+    allowedLinks: [],
+    why: 'The Yoga Fits Me draft (owner 2026-12-02: "the worst intro ... supposed to acknowledge her existence before bossing her around"). It opens with what we did to her events and what she should do about it, in our own words (listed, unclaimed, our local search, nobody managing them), offers it "for free", and never says hello, who Daniel is, or asks her anything.',
+    expect: /opens "Hi", not "Hey"|system notice/,
+  },
   {
     lead: 'venue',
     subject: 'What you are building, Robert',

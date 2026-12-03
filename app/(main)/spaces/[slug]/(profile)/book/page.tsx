@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_PATH, CREATOR_CALL_SERVICE_ID, ROOT_SPACE_SLUG, rootBookingRedirect } from '@/lib/events/creator-call'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -27,6 +28,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 }
 
+/** /walkthrough with the query a walkthrough Book link carried, minus `service` (the page books that one only). */
+function walkthroughRedirect(query: Record<string, string | string[] | undefined>): string {
+  const out = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (key === 'service' || value === undefined) continue
+    for (const v of Array.isArray(value) ? value : [value]) out.append(key, v)
+  }
+  const qs = out.toString()
+  return qs ? `${CREATOR_CALL_PATH}?${qs}` : CREATOR_CALL_PATH
+}
+
 /** BOOK-013: `?service=<id>` is a shareable link to one service. Only a plain id-shaped value passes; the
  *  booking surface then ignores any id that is not one of the Space's active services. */
 function serviceParam(raw: string | string[] | undefined): string | null {
@@ -48,12 +60,18 @@ export default async function SpaceActionPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ service?: string | string[]; at?: string | string[] }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { slug } = await params
   const query = await searchParams
   const serviceId = serviceParam(query.service)
   const startsAt = startsAtParam(query.at)
+  // THE WALKTHROUGH PAGE (LIVE-3027, owner 2026-12-02): every Book link to the walkthrough service, on the root
+  // Space (the first founder links) or on hq, opens Daniel's /walkthrough page, with ?at and utm_* carried over.
+  if (serviceId === CREATOR_CALL_SERVICE_ID) redirect(walkthroughRedirect(query))
+  // LIVE-3015: the root Space is a blank platform row, never a booking page. Anything else sent to its Book tab
+  // lands on the branded Frequency Space with its query intact.
+  if (slug === ROOT_SPACE_SLUG) redirect(rootBookingRedirect(query, CREATOR_CALL_BOOKING_SLUG))
   const viewerProfileId = await getMyProfileId()
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()

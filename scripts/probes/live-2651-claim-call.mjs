@@ -15,7 +15,11 @@ if (!concierge.includes('captureLead(')) bad.push('a claim captures no lead on t
 if (!concierge.includes('createDealForCapturedLead(')) bad.push('a claim opens no deal on the pipeline')
 if (!concierge.includes("type: 'crm_event_claim'")) bad.push('the team gets no bell for a claim')
 if (!concierge.includes('enqueueEmail(')) bad.push('the team gets no email for a claim')
-if (!/\/book\?service=\$\{CREATOR_CALL_SERVICE_ID\}/.test(call)) bad.push('the call link does not open one booking service')
+// LIVE-3027 (owner 2026-12-02): the call link is now Daniel's /walkthrough page, which books that one service only.
+const walkthrough = read('components/frequency/site/pages/funnel/frequency-walkthrough.tsx')
+const oneService = /\/book\?service=\$\{CREATOR_CALL_SERVICE_ID\}/.test(call)
+  || (/CREATOR_CALL_PATH = '\/walkthrough'/.test(call) && /only=\{\{ serviceId: CREATOR_CALL_SERVICE_ID/.test(walkthrough))
+if (!oneService) bad.push('the call link does not open one booking service')
 const callBlocks = page.split("claimed === '1' && isHost").slice(1)
 if (callBlocks.length < 2) bad.push('both event templates must branch on a fresh claim')
 for (const b of callBlocks) if (!b.slice(0, 1400).includes('href={CREATOR_CALL_URL}')) bad.push('a claimed-event panel offers no call button')

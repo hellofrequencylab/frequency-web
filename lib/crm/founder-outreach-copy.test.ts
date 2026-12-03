@@ -10,6 +10,8 @@ import {
   walkthroughNudgeSkip,
   withWalkthroughFollowupSent,
 } from './founder-outreach-copy'
+import { checkDealEmail } from './first-touch-check'
+import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 
 // FOUNDER OUTREACH COPY (LIVE-2932): relaxed and human, one question, no booking link on a first email.
 
@@ -17,6 +19,26 @@ const all = Object.values(FOUNDER_SEQUENCES).flatMap((s) => s.steps)
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length
 
 describe('founder outreach copy', () => {
+  it('passes every first note through the same checks as the Deal drawer, opening with them (owner 2026-12-02)', () => {
+    const claim = 'https://frequencylocal.com/q/abc123'
+    const line = 'Your Friday breathwork on the beach in Carlsbad caught my eye.'
+    const values = dripMergeValues({ contactName: 'Mara Lopez', personalLine: line, context: { event_name: 'friday breathwork', claim_link: claim }, callLink: 'https://frequencylocal.com/call' })
+    for (const [key, seq] of Object.entries(FOUNDER_SEQUENCES)) {
+      const first = seq.steps[0]
+      const note = { subject: fillDripMergeFields(first.subject, values, { inline: true }), body: fillDripMergeFields(first.body, values) }
+      const why = checkDealEmail(note, {
+        firstTouch: true,
+        allowedLinks: [claim],
+        knownText: line,
+        detailSource: 'Friday breathwork on the beach in Carlsbad',
+        venue: key === 'venue',
+        signOff: 'Daniel Tyack\nFounder',
+      })
+      expect([key, why]).toEqual([key, []])
+    }
+  })
+
+
   it('keeps every email short, plain and free of em or en dashes', () => {
     for (const step of all) {
       expect(words(step.body)).toBeLessThanOrEqual(90)
@@ -98,9 +120,9 @@ describe('walkthrough follow-ups', () => {
   it('writes both notes plain, short, signed Daniel, with the rebook link and no em dashes', () => {
     for (const kind of ['nudge', 'missed'] as const) {
       const m = walkthroughFollowupEmail(kind, { name: 'Maya Lopez', rebookUrl: 'https://x.test/book' })
-      expect(m.body.startsWith('Hi Maya,')).toBe(true)
+      expect(m.body.startsWith('Hey Maya,')).toBe(true)
       expect(m.body).toContain('https://x.test/book')
-      expect(m.body.trim().endsWith('Daniel')).toBe(true)
+      expect(m.body.trim().endsWith('Daniel Tyack\nFounder')).toBe(true)
       expect(m.body + m.subject).not.toMatch(/[–—]/)
       expect(words(m.body)).toBeLessThanOrEqual(60)
       expect(`${m.subject}\n${m.body}`).not.toMatch(/free|\$|price|trial|discount|january|jan 31|founding/i)
@@ -108,7 +130,7 @@ describe('walkthrough follow-ups', () => {
     expect(walkthroughFollowupEmail('nudge', { name: null, rebookUrl: 'u' }).body).toContain(
       'Looks like you picked a time. Tap the link in the confirm email to lock it in.',
     )
-    expect(walkthroughFollowupEmail('missed', { name: 'a@b.co', rebookUrl: 'u' }).body.startsWith('Hi there,')).toBe(true)
+    expect(walkthroughFollowupEmail('missed', { name: 'a@b.co', rebookUrl: 'u' }).body.startsWith('Hey there,')).toBe(true)
   })
 
   const hold = { id: 'h1', status: 'pending', startsAt: iso(NOW + 24 * H), endsAt: iso(NOW + 24.2 * H), createdAt: iso(NOW - 2 * H), guestConfirmedAt: null }

@@ -35,7 +35,7 @@ export interface StudioField {
   label: string
   placeholder?: string
   hint?: string
-  kind?: 'input' | 'textarea' | 'url' | 'email' | 'choice'
+  kind?: 'input' | 'textarea' | 'url' | 'email' | 'choice' | 'date' | 'time'
   /** For a choice: the options, one tap each. */
   options?: readonly { value: string; label: string; hint?: string }[]
   rows?: number
@@ -364,7 +364,7 @@ function Field({ field, max, value, onChange }: { field: StudioField; max: numbe
       ) : field.kind === 'textarea' ? (
         <Textarea variant="seamless" id={id} aria-label={field.label} className="cs-offer" rows={field.rows ?? 3} value={value} placeholder={field.placeholder} maxLength={max} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <Input variant="seamless" id={id} aria-label={field.label} type={field.kind === 'url' ? 'url' : field.kind === 'email' ? 'email' : 'text'} inputMode={field.kind === 'url' ? 'url' : undefined} value={value} placeholder={field.placeholder} maxLength={max} autoComplete={field.autoComplete} onChange={(e) => onChange(e.target.value)} />
+        <Input variant="seamless" id={id} aria-label={field.label} type={field.kind === 'url' || field.kind === 'email' || field.kind === 'date' || field.kind === 'time' ? field.kind : 'text'} inputMode={field.kind === 'url' ? 'url' : undefined} value={value} placeholder={field.placeholder} maxLength={max} autoComplete={field.autoComplete} onChange={(e) => onChange(e.target.value)} />
       )}
       {field.examples?.length ? (
         <div className="cs-chips fb-chips">

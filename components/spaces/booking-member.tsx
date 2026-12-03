@@ -50,21 +50,30 @@ export async function BookingMember({
   ownerProfileId,
   serviceId = null,
   startsAt = null,
+  only = null,
 }: {
   spaceId: string
   slug: string
   ownerProfileId: string | null
+  /** WALKTHROUGH (owner 2026-12-02): show ONE service and nothing else (the /walkthrough page), with this
+   *  person picked first under "With". The service list and the way back to it are hidden. */
+  only?: { serviceId: string; hostName?: string | null } | null
   /** BOOK-013: a shared service link's id, preselected when it names an active service. */
   serviceId?: string | null
   /** BOOK-022: a time a link offered (`?at=`), preselected while it is still open. */
   startsAt?: string | null
 }) {
-  if (!(await getMyProfileId())) return <GuestBooking spaceId={spaceId} slug={slug} serviceId={serviceId} startsAt={startsAt} />
+  if (only) serviceId = only.serviceId
+  if (!(await getMyProfileId())) return <GuestBooking spaceId={spaceId} slug={slug} serviceId={serviceId} startsAt={startsAt} only={only} />
 
-  const [slots, services] = await Promise.all([
+  const [slots, allServices] = await Promise.all([
     listOpenSlots(spaceId),
     listBookableServices(spaceId),
   ])
+  const services = only ? allServices.filter((s) => s.id === only.serviceId) : allServices
+  if (only && services.length === 0) {
+    return <EmptyState icon={CalendarDays} title="No open times right now." description="Check back soon for new times." />
+  }
 
   // P1: service-first flow when the Space has any active service type. Operators and members share it.
   if (services.length > 0) {
@@ -84,6 +93,8 @@ export async function BookingMember({
           depositsLive={depositsLive}
           initialServiceId={serviceId}
           initialStartsAt={startsAt}
+          lockService={!!only}
+          initialHostName={only?.hostName ?? null}
         />
       </>
     )
@@ -153,11 +164,13 @@ async function GuestBooking({
   slug,
   serviceId,
   startsAt,
+  only = null,
 }: {
   spaceId: string
   slug: string
   serviceId: string | null
   startsAt: string | null
+  only?: { serviceId: string; hostName?: string | null } | null
 }) {
   const visible = await getVisibleSpaceBySlug(slug, null)
   if (!visible || visible.id !== spaceId) {
@@ -172,15 +185,21 @@ async function GuestBooking({
 
   const guest = { slug: visible.slug }
   const setup = await readPublicBookingSetup(spaceId)
-  if (setup.services.length > 0) {
+  const services = only ? setup.services.filter((s) => s.id === only.serviceId) : setup.services
+  if (only && services.length === 0) {
+    return <EmptyState icon={CalendarDays} title="No open times right now." description="Check back soon for new times." />
+  }
+  if (services.length > 0) {
     return (
       <BookingServiceMember
         spaceId={spaceId}
-        services={setup.services}
+        services={services}
         timezone={setup.timezone}
         guest={guest}
         initialServiceId={serviceId}
         initialStartsAt={startsAt}
+        lockService={!!only}
+        initialHostName={only?.hostName ?? null}
       />
     )
   }

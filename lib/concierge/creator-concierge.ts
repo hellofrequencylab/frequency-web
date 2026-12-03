@@ -18,7 +18,7 @@ import {
   readCalendarBlocks,
   validateAndPlaceBooking,
 } from '@/lib/spaces/booking'
-import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_SERVICE_ID, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { leadRecipients } from '@/lib/crm/lead-notify'
 import {
   bookedMessage,
@@ -323,7 +323,7 @@ export async function runCreatorConciergeStep(payload: Record<string, unknown>):
     const q = db().from('spaces').select('id') as unknown as {
       eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { id: string } | null }> }
     }
-    const { data } = await q.eq('slug', CREATOR_CALL_SPACE_SLUG).maybeSingle()
+    const { data } = await q.eq('slug', CREATOR_CALL_BOOKING_SLUG).maybeSingle()
     return data?.id ? await getSpaceById(data.id) : null
   })()
   if (!callSpace) return
