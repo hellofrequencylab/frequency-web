@@ -15,7 +15,7 @@ for (const id of ['found_event', 'come_host', 'venue', 'business_card', 'follow_
 // LIVE-2980 (owner 2026-12-02: "hey neighbor, come check out the beta"): ids follow the kind of lead, first notes
 // say "the beta" and ask no call; only the follow-up offers 10 minutes. Vera's call goes through the checks.
 if (!/OUTREACH_BETA_NAME = 'beta'/.test(t) || (t.match(/come check (?:it|out the beta)/g) ?? []).length < 4) bad.push('first notes do not invite them to the beta')
-if (!/10 minutes|10-minute/.test(t)) bad.push('the follow-up offers no 10-minute look')
+if (!/15 minutes|15-minute/.test(t)) bad.push('the follow-up offers no 15-minute look')
 if (/[—–]/.test(t.replace(/^\s*\/\/.*$/gm, ''))) bad.push('a template carries an em dash')
 
 const dir = 'app/(main)/spaces/[slug]/settings/calendar/'

@@ -96,7 +96,7 @@ Want to grab a coffee sometime and shoot some ideas around?
     subject: 'your {thing}',
     body: `Hey {first_name}, just floating this back up in case it got buried.
 
-If you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: {call_link}
+If you'd like, I'm happy to show you around the beta in 15 minutes. Grab any time that suits you: {call_link}
 
 {sign_off}`,
   },

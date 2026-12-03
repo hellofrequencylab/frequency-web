@@ -472,7 +472,7 @@ This December we're opening the doors as our Creator Beta: everything you need t
 
 We're also choosing 10 founding businesses to work with closely this winter: hands-on setup help, in exchange for letting us share how it goes as a case study.
 
-Book a free 10-minute walkthrough and we'll show you around and set things up together.
+Book a free 15-minute walkthrough and we'll show you around and set things up together.
 Pick a time: https://frequencylocal.com/spaces/frequency/book?service=e04a1d31&amp;utm_source=deal_email&amp;utm_campaign=creator-beta-dec
 
 Or poke around first: https://frequencylocal.com/create-a-space?utm_source=deal_email
@@ -694,7 +694,7 @@ ${SIGN}`,
     subject: 'vinyl nights at baba',
     body: `Hey Robert, your vinyl nights at Baba Coffee caught my eye.
 
-I'm Daniel, a neighbor building Frequency here in North County. Could I show you around in a 10-minute walkthrough?
+I'm Daniel, a neighbor building Frequency here in North County. Could I show you around in a 15-minute walkthrough?
 
 ${SIGN}`,
     knownText: BABA_PAGE,

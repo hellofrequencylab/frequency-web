@@ -6,8 +6,8 @@ import { getMyProfileId } from '@/lib/auth'
 // THE WALKTHROUGH PAGE (owner 2026-12-02): a plain Frequency site page where every outreach booking link lands.
 // It belongs to no member profile or Space account: it only uses the booking engine underneath. The old Space
 // Book link redirects here. A booking page for people we wrote to, not a search landing: kept out of the index.
-const TITLE = 'Book a 10-minute Frequency walkthrough'
-const DESCRIPTION = 'Pick a time for a 10-minute video walkthrough of Frequency with the Frequency team.'
+const TITLE = 'Book a 15-minute Frequency walkthrough'
+const DESCRIPTION = 'Pick a time for a 15-minute video walkthrough of Frequency with the Frequency team.'
 
 export const metadata: Metadata = {
   title: TITLE,
