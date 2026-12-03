@@ -384,11 +384,15 @@ export function FrequencyJoin({
     const pos = await getBrowserPosition()
     if (!pos) {
       setLocating(false)
-      setLocNote('Location is off for this site. Type your town instead.')
+      setLocNote('We couldn’t get your location. Type your town or ZIP instead, or skip this step.')
       document.getElementById('jb-city')?.focus()
       return
     }
-    const found = await reversePlace(pos.lat, pos.lng)
+    // The town lookup is a third-party call; give it six seconds, then fall back to typing.
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 6000)
+    const found = await reversePlace(pos.lat, pos.lng, ctrl.signal)
+    clearTimeout(t)
     setLocating(false)
     if (!found) {
       setLocNote('We found you but not your town’s name. Type it instead.')
@@ -656,7 +660,7 @@ export function FrequencyJoin({
                   </p>
                 )}
                 <div className="jb-field">
-                  <label htmlFor="jb-city">Or type your town</label>
+                  <label htmlFor="jb-city">Or type your town or ZIP</label>
                   <span className="jb-city">
                     <Input
                       id="jb-city"
