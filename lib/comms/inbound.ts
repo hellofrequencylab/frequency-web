@@ -569,6 +569,24 @@ async function resolveAgent(profileId: string | null): Promise<{ email: string; 
   }
 }
 
+/** Is `from` the agent's own address: their login email, or another mailbox of theirs listed in
+ *  profile_sender_aliases (LIVE-3061: Daniel answers forwarded threads from his work domain, not his Gmail
+ *  login, and those replies were refused). The house token in the recipient address still authorizes the
+ *  reply; this only widens which of the agent's own From addresses count. FAIL-SAFE: false on a read error. */
+async function isAgentSenderAddress(agentId: string, loginEmail: string, from: string | null | undefined): Promise<boolean> {
+  const sender = (from ?? '').trim().toLowerCase()
+  if (!sender) return false
+  if (sender === loginEmail.toLowerCase()) return true
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = createAdminClient() as unknown as { from: (t: string) => any }
+    const { data } = await db.from('profile_sender_aliases').select('email').eq('profile_id', agentId).eq('email', sender).maybeSingle()
+    return Boolean(data?.email)
+  } catch {
+    return false
+  }
+}
+
 /** Forward a member's inbound reply to the assigned agent's (else owner's) real inbox. The forwarded copy's
  *  Reply-To is the HOUSE address, so when the agent hits reply in their mail app it routes back OUTBOUND to
  *  the member (routeHouseReplyOutbound). Best-effort; never throws. */
@@ -614,7 +632,7 @@ async function routeHouseReplyOutbound(conv: ConversationRow, parsed: ParsedInbo
   if (!conversationSigningAvailable()) return { status: 'error', conversationId: conv.id, ref: conv.ref }
 
   if (atomicBridgeEnabled()) {
-    if (!agentId || !agent || !parsed.messageId || parsed.from !== agent.email.toLowerCase()) {
+    if (!agentId || !agent || !parsed.messageId || !(await isAgentSenderAddress(agentId, agent.email, parsed.from))) {
       return { status: 'error', conversationId: conv.id, ref: conv.ref }
     }
     try {
