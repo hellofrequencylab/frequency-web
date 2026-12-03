@@ -106,6 +106,87 @@ export function dealPersonName(f: Pick<DealEnrollFacts, 'contactName' | 'dealCon
   return n && !n.includes('@') ? n.slice(0, 120) : null
 }
 
+// FIRST NAMES (owner 2026-12-03: "the names are crazy"). A Deal's name fields are often a business ("Oceanside
+// Museum of Art", "The Hop Stop (Rebecca Saldivar)", "Dr. Elise Lasko"), so the first word is not a first name.
+// A greeting uses a first name only when it is clearly a person's, and says "there" otherwise.
+
+/** Words that mark a name as a business, a place or a group, never a person. */
+const ORG_WORD =
+  /\b(the|brewing|brewery|beer|coffee|cafe|caf\u00e9|gallery|museum|studios?|center|centre|winery|cellars?|vineyards?|books?|bookstore|team|club|society|association|foundation|arts?|yoga|collective|company|co|corp|inc|llc|theat(?:er|re)|farm|bar|cyclery|games?|gaming|comics|school|church|fellowship|partnership|conservancy|committee|market|house|room|music|wellness|spiritual|meetup|coaching|leadership|acupuncture|imagery|healing|degrees|mead|cider|tasting|lab|labs|events?|group|community|city|county|library|ranch|shop|store|hotel|kitchen|restaurant|salon|spa|academy|institute|guild|circle|project|productions?|media|creative|collab|sweets|swap|living|dance|flow|sound|meditation|therapy|fitness|breathwork|ceremony|retreats?|band|oceanside|carlsbad|encinitas|vista|escondido|leucadia|solana|marcos|fallbrook|ramona|poway|cardiff|diego|north|county|valley|village)\b/i
+const TITLE_WORD = /^(dr|mr|mrs|ms|mx|prof|rev|coach)\.?$/i
+/** A role inbox, which says nothing about whose name to use. */
+const ROLE_LOCAL = /^(info|hello|hi|hey|fun|owner|connect|namaste|home|museum|education|contact|events?|booking|bookings|admin|office|team|studio|support|sales|marketing|press|media|general|mail|inquiries|enquiries|rentals|programs?|gallery|shop|store|orders)$/i
+
+/** The people a name field names: "Biz (Jen Lane, events contact)" gives "Jen Lane"; "A and B" gives both. */
+function personCandidates(raw: string | null | undefined): string[] {
+  const s = (raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!s || s.includes('@')) return []
+  const out: string[] = []
+  const paren = /\(([^)]*)\)/.exec(s)
+  if (paren) out.push(...paren[1].split(/,|\+|\band\b|&|\//i).map((p) => p.trim()))
+  // The name outside the brackets: a business ("Fire and Mud Studios") is never split into "Fire".
+  const outer = s.replace(/\([^)]*\)/g, ' ').trim()
+  if (outer && !outer.split(/\s+/).some((w) => ORG_WORD.test(w))) out.push(...outer.split(/\+|\band\b|&/i).map((p) => p.trim()))
+  return out.filter(Boolean)
+}
+
+/** The first name in `candidate` when it reads as a person's name, else ''. Pure. */
+function personFirstName(candidate: string | null | undefined): string {
+  const words = (candidate ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+  while (words.length && TITLE_WORD.test(words[0])) words.shift()
+  if (words.length === 0 || words.length > 4) return ''
+  if (words.some((w) => ORG_WORD.test(w) || /[0-9@&/#:]/.test(w))) return ''
+  const first = words[0]
+  // A real first name: a capital then lower case (Ana, Mary-Kate, O'Neil), never an all-caps word or a handle.
+  if (!/^[A-Z][a-z\u00e0-\u00ff]+(?:[-'][A-Za-z\u00e0-\u00ff]+)*$/.test(first) || first.length > 11) return ''
+  if (words.slice(1).some((w) => !/^([A-Z][A-Za-z\u00e0-\u00ff'.-]*|de|da|del|della|di|du|la|le|van|von|der|den|bin|al)$/.test(w))) return ''
+  return first.slice(0, 40)
+}
+
+/** The people the notes' "Organization:" line names: "Organization: Duck Foot (Kenna Quiroga, events contact)". */
+function notesCandidates(notes: string | null | undefined): string[] {
+  return (notes ?? '')
+    .split(/\r?\n/)
+    .filter((l) => /^\s*(organi[sz]ation|contact|organizer|host)s?\s*:/i.test(l))
+    .flatMap((l) => personCandidates(l.replace(/^[^:]*:/, '')))
+}
+
+/**
+ * The first name a note to this Deal opens with, or '' for "Hey there". Reads every person the name fields
+ * and the notes name. When the address we write to is clearly one person's (kenna@...), the name must be that
+ * person's, so a note to Kenna never opens "Hey Matt"; a personal address that matches no name gets "there".
+ * Pure.
+ */
+export function dealFirstName(
+  f: Pick<DealEnrollFacts, 'contactName' | 'dealContactName' | 'title'> & Partial<Pick<DealEnrollFacts, 'notes'>>,
+  email?: string | null,
+): string {
+  const fields = [f.contactName, f.dealContactName, f.title]
+  // Bracketed people first ("Happy Blue Marble (Elizabeth)"), then whole names, then the notes.
+  const bracketed = fields.flatMap((v) => (/\(([^)]*)\)/.exec(v ?? '')?.[1] ?? '').split(/,|\+|\band\b|&|\//i).map((p) => p.trim()))
+  const domain = ((email ?? '').split('@')[1] ?? '').toLowerCase().replace(/[^a-z]/g, '')
+  // A name spelled out in their own domain is the business (Happy Blue Marble at happybluemarble.com).
+  const isBrand = (p: string) => {
+    const joined = p.toLowerCase().replace(/[^a-z]/g, '')
+    return joined.length >= 5 && !!domain && domain.includes(joined)
+  }
+  const people = [...bracketed, ...fields.flatMap(personCandidates), ...notesCandidates(f.notes)]
+    .filter((p) => !isBrand(p))
+    .map((p) => ({ first: personFirstName(p), words: p.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !TITLE_WORD.test(w)) }))
+    .filter((p) => p.first)
+  const local = ((email ?? '').split('@')[0] ?? '').toLowerCase()
+  const head = local.split(/[._+-]/)[0] ?? ''
+  if (!local || ROLE_LOCAL.test(head)) return people[0]?.first ?? ''
+  const match = people.find(({ first, words }) => {
+    const f1 = first.toLowerCase()
+    return local.includes(f1) || (head.length >= 3 && f1.startsWith(head)) || words.slice(1).some((w) => local.includes(w))
+  })
+  if (match) return match.first
+  // A short, all-letters address part reads as a person (kenna@, jen@) we cannot place: say "there".
+  if (/^[a-z]{2,8}$/.test(head) && local === head) return ''
+  return people[0]?.first ?? ''
+}
+
 /**
  * Screen one Deal for a sequence. `key` is the founder sequence the target sequence is (null when it is not
  * one of the three, then any source passes); `source` narrows to one Deal source when set. `enrolledEmails`
@@ -138,6 +219,8 @@ export function screenDeal(
 
 const DASHES = /\s*[\u2013\u2014]\s*/g
 const META_LINE = /^(email|e-mail|phone|tel|cell|ig|instagram|facebook|fb|website|site|web|url|link|claim|source|goal|next|todo|to do|status|stage|deal|notes?|address|contact|follow[ -]?up|hunt|organi[sz]ation|org|name|title|role|location|where|when)\b\s*[:\-]/i
+/** The stamp FlowWeb and the scrapers write first: "Found by FlowWeb (hunt: ...)". Never an opener. */
+const FOUND_STAMP = /^(found (by|at|via|on)|hunt|scraped|imported)\b/i
 const HAS_LINK = /(https?:\/\/|www\.|\/events\/claim\/|@[a-z0-9-]+\.[a-z]{2,})/i
 const HYPE = /\b(amazing|incredible|awesome|game[- ]?chang|revolution|world[- ]class|best[- ]in[- ]class|synerg|crush|10x|!)/i
 
@@ -159,19 +242,31 @@ export function cleanPersonalLine(raw: string | null | undefined): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** A line someone wrote down as the note's opener: "Opening line: I loved your full moon circle at the beach." */
+const OPENING_LABEL = /^\s*(opening line|opener|personal line|line)\s*:\s*/i
+/** A sentence said TO the person (the greeting reads "Hey Maya, <line>"), not a description of them. */
+const SAID_TO_THEM = /^(i\b|i'(m|ve|d)\b|your\b|you\b|you'(re|ve)\b|loved\b|love\b|saw\b|caught\b|big fan\b|congrats\b|congratulations\b|been\b|just\b|really\b|so\b)/i
+/** Sentences end at . ? !, never after a title or an abbreviation ("Co-hosted by Dr. Lisel Lewis"). */
+const SENTENCE_SPLIT = /(?<!\b(?:Dr|Mr|Mrs|Ms|Mx|St|Ste|Jr|Sr|Prof|Rev|Co|Inc|vs|No|Mt|Ave|Blvd|Rd)\.)(?<=[.?!])\s+/
+
 /**
- * The line a Deal's notes give us before anyone edits it: the first sentence in the notes that is about the
- * person, skipping links, addresses, labelled bookkeeping (Email:, Goal:, Claim:) and hype. '' when the notes
- * hold nothing to draw on, which holds the row back. Pure.
+ * The line a Deal's notes give us before anyone edits it (owner 2026-12-03: openers read like labels, "Sound
+ * meditation teacher.", or the FlowWeb stamp). An "Opening line:" someone wrote wins. Otherwise the first
+ * sentence in the notes that is said to the person (I saw..., Your...), skipping links, labelled bookkeeping,
+ * the "Found by" stamp and hype. A description of them is not an opener. '' holds the row back. Pure.
  */
 export function openerFromNotes(notes: string | null | undefined): string {
   const lines = (notes ?? '').split(/\r?\n/).map((l) => l.replace(/^[-*\u2022>\s]+/, '').trim())
   for (const line of lines) {
-    if (!line || META_LINE.test(line) || HAS_LINK.test(line)) continue
-    const sentences = line.split(/(?<=[.?!])\s+/)
-    for (const sentence of sentences) {
+    if (!OPENING_LABEL.test(line)) continue
+    const s = line.replace(OPENING_LABEL, '').trim()
+    if (s && !HAS_LINK.test(s) && !hasMoneyWords(s)) return cleanPersonalLine(s)
+  }
+  for (const line of lines) {
+    if (!line || META_LINE.test(line) || FOUND_STAMP.test(line) || HAS_LINK.test(line)) continue
+    for (const sentence of line.split(SENTENCE_SPLIT)) {
       const s = sentence.trim()
-      if (s.length < 15 || HAS_LINK.test(s) || HYPE.test(s) || hasMoneyWords(s) || /\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/.test(s)) continue
+      if (s.length < 15 || !SAID_TO_THEM.test(s) || HAS_LINK.test(s) || HYPE.test(s) || hasMoneyWords(s) || /\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/.test(s)) continue
       return cleanPersonalLine(s)
     }
   }
@@ -194,15 +289,18 @@ export function holdReason(
 
 /** The enrollment's context bag: the merge-field facts plus where it came from. Pure. */
 export function enrollContext(
-  f: Pick<DealEnrollFacts, 'dealId' | 'source' | 'contactName' | 'dealContactName' | 'event'>,
+  f: Pick<DealEnrollFacts, 'dealId' | 'source' | 'contactName' | 'dealContactName' | 'event'> & Partial<Pick<DealEnrollFacts, 'title' | 'contactEmail' | 'notes'>>,
   appUrl: string,
   edits: { firstName?: string | null; eventName?: string | null } = {},
 ): Record<string, string> {
   const ctx: Record<string, string> = { deal_id: f.dealId, enrolled_from: 'deals' }
   if (f.source) ctx.deal_source = f.source.slice(0, 60)
   const name = dealPersonName(f)
-  const first = (edits.firstName ?? '').trim() || (name ? name.split(/\s+/)[0] : '')
-  if (first && !first.includes('@')) ctx.first_name = first.slice(0, 40)
+  // Always set: the runner falls back to the first word of a name field when this is missing, which is how a
+  // note once opened "Hey Oceanside". "there" when no name reads as a person's.
+  const edited = (edits.firstName ?? '').trim()
+  const first = edited && !edited.includes('@') ? edited : dealFirstName({ contactName: f.contactName, dealContactName: f.dealContactName, title: f.title ?? '', notes: f.notes ?? null }, dealEmail({ contactEmail: f.contactEmail ?? null, event: f.event, notes: f.notes ?? null }))
+  ctx.first_name = (first || 'there').slice(0, 40)
   if (name) ctx.name = name
   if (f.event && !f.event.claimedAt) {
     const eventName = (edits.eventName ?? '').replace(/\s+/g, ' ').trim() || f.event.title.trim()
@@ -227,10 +325,11 @@ export function founderKeyForSequenceName(
 // ── Vera's line (a person asks for it per row; it lands in the editable box, never straight in an email) ──
 
 export const VERA_LINE_SYSTEM = `You write one sentence Daniel, a local in North County, could say to a person he wants to meet.
-It goes right after "Neighbor in North County here." in a short first email.
+It goes right after "Hey <their first name>," at the top of a short first email, so it is said TO them.
 
 Rules:
-- One true sentence about them or their work, taken only from the facts. Never invent anything.
+- One true sentence to them about their work, taken only from the facts. Never invent anything.
+- Start with "I" or "Your" (I came across your Sunday sound baths in Leucadia.), never a description like "Sound healer in Vista."
 - Plain and warm, like a neighbor. No hype, no compliments stacked up, no pitch, no question.
 - No money words at all: nothing about free, prices, costs, trials, discounts, offers, deadlines or dates, and never "founding".
 - Under 25 words. No em dashes. No exclamation points. No greeting, no sign-off, no links, no email addresses.

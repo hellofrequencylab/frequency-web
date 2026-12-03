@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3051",
+  "title": "Greet founder outreach with a real first name or \"there\", and open with a line said to the person",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/deal-enroll-core.ts",
+    "ref": "Owner 2026-12-03 17:30Z: \"Let's not send the scraped emails yet. Go read what you wrote, the names are crazy\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. On the 150 Lead Deals on the Frequency Space the queue greeted the first word of a name field (Hey Oceanside, Hey The, Hey Pair, Hey Dr., Hey Matt to kenna@), and when context had no first_name the runner fell back to the contact's first word. Every FlowWeb opener was the stamp 'Found by FlowWeb (hunt: ...)' and event openers were descriptions ('Sound meditation teacher.') pasted after 'Hey Name,'. BUILT: dealFirstName reads brackets, titles, the notes' Organization line and the address; a business, place, title, handle or all-caps word is never a name; a name spelled in their own domain is the brand; a personal address that matches no name gets 'there'. enrollContext always sets first_name ('there' when none). openerFromNotes takes an 'Opening line:' someone wrote, else a sentence said to them (I..., Your...), never the stamp or a description, and no longer splits after Dr. Vera's line prompt says the line follows 'Hey <name>,'. Sequences were turned off before anyone was enrolled; nothing sent. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3051.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main. Passes after; vitest lib/crm 789 passed plus new first-name tests; lint clean on changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
