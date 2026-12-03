@@ -17,6 +17,8 @@ if (!receipt.includes('isFoundingMonthMetadata(opts.sub.metadata)') || !receipt.
 const page = read('components/frequency/site/pages/pricing/frequency-pricing.tsx')
 if (!page.includes('view.fine = [`Your own people:')) bad.push('the Founding Business card still prints the ordinary trial and fee fine print')
 
+if (!read('components/frequency/site/pages/create-space/create-space-studio.tsx').includes('foundingClaim ? foundingSeatLine()')) bad.push('the builder a Founding Business claim lands on does not mention the seat')
+
 if (bad.length) {
   console.error(`LIVE-3048 open:\n - ${bad.join('\n - ')}`)
   process.exit(1)
