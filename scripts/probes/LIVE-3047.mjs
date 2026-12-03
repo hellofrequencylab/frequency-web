@@ -8,7 +8,7 @@ const bad = []
 const page = read('components/frequency/site/pages/pricing/frequency-pricing.tsx')
 if (!page.includes('<PlanPeriodScope initial="month">')) bad.push('/pricing does not open on Monthly')
 if (!page.includes('PeriodNudge') || !page.includes("'Pay yearly for your Founding Year'")) bad.push('the cards carry no yearly prompt')
-if (!page.includes("'Creator Beta offer · Founding Business'") || !page.includes('Creator Beta ends')) bad.push('the Creator Beta price is not marked')
+if (!page.includes("'Creator Beta offer · Founding Business'") || !page.includes('Founding seats close')) bad.push('the Creator Beta price is not marked')
 if (!page.includes('className="pk-pts"')) bad.push('the cards have no short bullet list')
 if (!/`\/spaces\/new\?plan=\$\{plan\}&period=\$\{period\}`/.test(read('lib/pricing/founding-links.ts'))) bad.push('a visitor with no Space loses the period')
 if (!read('lib/create-space/plan-intent.ts').includes('export function decodePlanIntent')) bad.push('the plan intent cannot carry a period')

@@ -189,6 +189,12 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     expect(html).toContain('Pay yearly for your Founding Year and save $147')
     expect(html).toContain('Creator Beta offer · Founding Business')
     expect(html).toContain('147 of 150 Founder seats left')
+    // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
+    expect(html).toContain('<s>$149/mo</s>')
+    expect(html).toContain('Save $600 a year')
+    expect(html).toContain('<s>$1,490/yr</s>')
+    expect(html).toContain('$500 on the year')
+    expect(html).toContain('<dt>You save</dt>')
     // No separate Founding section of cards above the plans any more.
     expect(html).not.toContain('Business Founding Year</h3>')
     expect(count(html, 'data-period-show="year"')).toBe(count(html, 'data-period-show="month"'))

@@ -1,0 +1,27 @@
+// LIVE-3049 (owner 2026-12-03, "make the founder pricing RELEVANT. If you hide the price the deal isn't a deal ...
+// Demonstrate the value", and "go through this entire page and fix it"): every Founder price on /pricing is set
+// against the regular price it beats, in plain sight, with what it saves; the steps line up; the countdown counts to
+// the day Founding seats close (owner card: "Founding seats close Jan 31"). Reads the source.
+import { readFileSync } from 'node:fs'
+
+const read = (f) => readFileSync(f, 'utf8')
+const bad = []
+const body = read('components/frequency/site/pages/pricing/frequency-pricing.tsx')
+const css = read('app/themes/frequency/site-pages-b.css')
+const route = read('app/(marketing)/pricing/page.tsx')
+
+if (!/function DealBlock\(/.test(body) || !/<span>Regular price<\/span>/.test(body)) bad.push('the plan card does not show the regular price beside the Founder price')
+if (!/\['You save',/.test(body)) bad.push('the plan card does not say what the Founder price saves')
+if (!/yearlyFromMonthly\(centsOf\(o\.listAnchor\) \?\? o\.monthlyCents\)/.test(body)) bad.push('the Founding Year is not set against the regular yearly price')
+if (!/<s>\{deal\.regular\}<\/s>/.test(body)) bad.push('the ladder steps do not strike the regular price above the Founder price')
+if (!/pb-hf-plan/.test(body) || !/collectiveDeal/.test(body)) bad.push('the hero does not set the Business and Collective Founder prices against their regular prices')
+if (/\.pl-step:nth-child\(4\)\{min-height/.test(css) || !/\.pl-steps\{[^}]*align-items:stretch/.test(css)) bad.push('the ladder steps are still different heights')
+if (!/COLLECTIVE_FOUNDING_ENDS_AT/.test(route) || /BETA_PHASES/.test(route)) bad.push('the countdown does not count to the day Founding seats close')
+if (!body.includes('Founding seats close')) bad.push('the pill does not say when Founding seats close')
+if (!/PLAN_STORY\.rate\.replace\(/.test(body)) bad.push('/pricing still tells a reader to see /pricing')
+
+if (bad.length) {
+  console.error(`LIVE-3049 open:\n - ${bad.join('\n - ')}`)
+  process.exit(1)
+}
+console.log('LIVE-3049 holds: every Founder price on /pricing stands against its regular price with what it saves, the steps line up, and the countdown is to January 31.')
