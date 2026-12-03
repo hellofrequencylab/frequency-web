@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3064",
+  "title": "The beta join's location button never spins forever; it falls back to typing a town or ZIP",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/geo-browser.ts",
+    "ref": "Owner 2026-12-03 22:51Z: \"find Rae Ann Wright ... She used the beta link from my spotlight and it got stuck. Was she able to do anything?\""
+  },
+  "detail": "Premise re-tested (ADR-1082): signup_leads holds Rae Ann Wright (beta_induction, qr_scan from Daniel's nfc tag, 12-03 18:21Z) at step_reached 1: name and email saved, no town, no auth user, no sign-in email sent. The next step is the town step. getBrowserPosition passed timeout 8000 to getCurrentPosition, but the browser only starts that timer once permission is granted, so a dismissed or ignored prompt (iPhone Safari) never settled and the button read Finding you... forever. BUILT: a 12 s wall-clock deadline settles getBrowserPosition to null (all four callers already degrade), the reverse town lookup aborts after 6 s, and the join form says it couldn't get your location and to type a town or ZIP, or skip. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3064.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. lib/geo-browser.test.ts settles an unanswered prompt to null."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
