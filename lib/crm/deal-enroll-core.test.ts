@@ -180,7 +180,7 @@ describe('context building', () => {
     const step = FOUNDER_SEQUENCES.listed_event.steps[0]
     const values = dripMergeValues({ personalLine: 'x', context: ctx, callLink: 'https://frequencylocal.com/book' })
     const body = fillDripMergeFields(step.body, values)
-    expect(body).toContain('Hi Maya,')
+    expect(body).toContain('Hey Maya,')
     expect(body).toContain('your Sunday Sound Bath')
     expect(body).toContain(`/events/claim/${TOKEN}`)
     expect(fillDripMergeFields(step.subject, values, { inline: true })).toBe('your Sunday Sound Bath')

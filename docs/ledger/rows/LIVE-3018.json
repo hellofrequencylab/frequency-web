@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3018",
+  "title": "Every outreach note says hi and notices their work before it asks for anything",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/first-touch-check.ts",
+    "ref": "Owner 2026-12-02 on the Yoga Fits Me Deal draft: \"This is an INTRO email that's supposed to acknowledge her existence before bossing her around\", then \"That's a solid vibe. Implement that and re write all the emails.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on main: true. The checks let \"Hi\", a subject with \"(unclaimed)\", \"showed up in our local search, so we added them. Nobody's managing them yet\" and a missing sign-off through; the founder sequences opened \"Hi\", told a stranger \"Claiming it lets you fix the details and take RSVPs\", asked for a 10-minute walkthrough in email 1 and signed \"Daniel\"; Vera read our own bookkeeping (Found by FlowWeb, Goal:, Unclaimed events on Frequency, raw claim links) and copied it.\n\nBuilt: the checks read the note's opening: it says \"Hey\", carries the true detail, and has no ask, link or word about us; system wording (unclaimed, listing, claim, our search, nobody managing) and a wrong sign-off are held. The Yoga Fits Me draft is a never-again test and a bad example in Vera's shelf. The listed-event note and golds now say hi, then who Daniel is, then the light invite with the one link. The founder sequences (all four first notes and the three follow-ups, plus the walkthrough notes) are rewritten in the same voice, signed Daniel Tyack / Founder, and every first note runs through the same checks in test. Vera's notes are scrubbed of our internal lines (notesForVera) and her Frequency notes must end with Daniel's sign-off. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3018.mjs",
+    "checked": "2026-12-02",
+    "evidence": "Fails on main (no opening check, sequences open Hi, no notesForVera). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-02"
+}
