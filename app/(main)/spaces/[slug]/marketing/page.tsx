@@ -84,7 +84,7 @@ export default async function SpaceMarketingPage({
       eyebrow={brandName}
       title="Email"
       description="Design a branded email on the canvas, block by block. It starts in your space colors."
-      width="wide"
+      width="full"
     >
       <SpaceEmailTabs slug={space.slug} />
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
