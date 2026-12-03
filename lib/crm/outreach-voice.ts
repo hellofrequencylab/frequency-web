@@ -71,7 +71,7 @@ Also fine and in his register: "came across", "neighbor", "around here", "folks"
 
 ## 5. Words and phrases Daniel never uses (never write these)
 
-creator (for anyone in email 1), Creator Beta, platform, tool / tools, features, solution, all-in-one, in one place, stitch, ecosystem, community collective, founding businesses, case study, walkthrough, demo, quick call, 10-minute call, book a time, pick a time, onboard, poke around, shouting into the feed, leverage, unlock, seamless, supercharge, game-changer, revolution, synergy, partner / partnership, opportunity, reach out, touch base, circle back, I hope this finds you, I saw your, love what you're doing (bare, with no detail before it), excited to announce, thrilled, free, price, trial, fee, cost, pay, any date or deadline, Midnight, full room, packed house, sold out.
+creator (for anyone in email 1), Creator Beta, platform, tool / tools, features, solution, all-in-one, in one place, stitch, ecosystem, community collective, founding businesses, case study, walkthrough, demo, quick call, 15-minute call, book a time, pick a time, onboard, poke around, shouting into the feed, leverage, unlock, seamless, supercharge, game-changer, revolution, synergy, partner / partnership, opportunity, reach out, touch base, circle back, I hope this finds you, I saw your, love what you're doing (bare, with no detail before it), excited to announce, thrilled, free, price, trial, fee, cost, pay, any date or deadline, Midnight, full room, packed house, sold out.
 
 ## 6. Rhythm
 

@@ -22,7 +22,7 @@ import {
 
 // CREATOR DEALS, THE WRITES (LIVE-2690, deals flow plan 2026-12-01).
 //
-// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked free 10-minute walkthrough.
+// A creator deal lives on Frequency's own (root) pipeline and its goal is a booked free 15-minute walkthrough.
 // Owner card 2026-12-01 23:52Z: the call's host holds the deal once it is booked; Daniel holds it before.
 //
 // authz-delegated: nothing here takes a Space or a deal id from a person. Every write is bound to the
@@ -136,7 +136,7 @@ export async function onCreatorCallHeld(input: {
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
     // LIVE-2938: picking a time is a yes, so the founder outreach drip stops now, not only once they confirm
-    // (a "grab any 10 minutes" follow-up to someone who just picked a time reads as a robot).
+    // (a "grab any 15 minutes" follow-up to someone who just picked a time reads as a robot).
     await stopDripEnrollments({ spaceId, email: input.email, reason: 'booked' })
     const captured = await captureLead({
       spaceId,

@@ -2147,7 +2147,7 @@ export default async function EventDetailPage({
                 <span className="h3">It is yours. Now let&rsquo;s fill it.</span>
                 <span className="t2">
                   You are the host now, so you can edit anything on this page. Your event is live where people
-                  nearby look for things to do. Book a free 10-minute walkthrough and we will help you set up the rest.
+                  nearby look for things to do. Book a free 15-minute walkthrough and we will help you set up the rest.
                 </span>
               </span>
               <a className="btn pa lg" href={CREATOR_CALL_URL}>
@@ -2428,7 +2428,7 @@ export default async function EventDetailPage({
                 It is yours. You are the host now, so you can edit anything on this page.
               </p>
               <p className="mt-1 text-body-sm text-text">
-                Your event is live where people nearby look for things to do. Book a free 10-minute walkthrough
+                Your event is live where people nearby look for things to do. Book a free 15-minute walkthrough
                 and we will help you set up the rest.
               </p>
               <a className={`mt-3 ${buttonClasses('primary', 'sm')}`} href={CREATOR_CALL_URL}>

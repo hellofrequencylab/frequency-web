@@ -14,7 +14,7 @@ import { CourseLeadForm } from './course-lead-form'
 import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { BOC_JOURNEY_SLUG, bocPriceLine } from '@/lib/courses/boc-offer'
 
-/** The Business of Community is sold by a 10-minute call (owner 2026-12-01), so its Week 1 page books the call. */
+/** The Business of Community is sold by a 15-minute call (owner 2026-12-01), so its Week 1 page books the call. */
 
 const KIND: Record<string, string> = {
   reading: 'Read',
@@ -78,7 +78,7 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
             <ActionPanel title={first ? 'Join the next Run' : 'Keep going'}>
               <p>
                 {paidByCall
-                  ? `${run}, live on Zoom. ${bocPriceLine()} Book a 10-minute call and we will get you in.`
+                  ? `${run}, live on Zoom. ${bocPriceLine()} Book a 15-minute call and we will get you in.`
                   : first
                   ? `${run}, live on Zoom. Free. Save your seat once and you’re in for every session.`
                   : 'The rest of the course is free on Frequency. Make an account and pick up where this leaves off.'}
