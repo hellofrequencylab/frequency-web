@@ -30,9 +30,7 @@ import type { MessagingCampaignItem, MessagingFunnelItem } from '@/lib/messaging
 import type { SentItem } from '@/lib/messaging/control-panel'
 import type { SegmentOption } from '@/modules/email-design/client'
 
-export type MarketingView = 'sent' | 'waiting' | 'drafts' | 'funnels'
-const VIEWS: readonly MarketingView[] = ['sent', 'waiting', 'drafts', 'funnels']
-export const isMarketingView = (v: unknown): v is MarketingView => typeof v === 'string' && (VIEWS as readonly string[]).includes(v)
+import type { MarketingView } from '@/lib/messaging/marketing-view'
 
 /** The campaigns still being worked on: written, scheduled or paused, never the sent ones. */
 const UPCOMING = ['draft', 'scheduled', 'paused'] as const
