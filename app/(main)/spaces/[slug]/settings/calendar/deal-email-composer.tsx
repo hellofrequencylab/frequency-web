@@ -13,8 +13,8 @@ import { PERSONAL_LINE, hasUnfilledTemplate } from '@/lib/crm/deal-email-templat
 // analyzed each deal and has a message ready to send").
 //
 // Open whenever the deal is: To (the deal's contact, else an address from the project notes, always
-// editable), Subject and Message, already holding Vera's draft. When the box opens empty, Vera writes one
-// from what the deal holds. The person reads, edits and presses Send; nothing goes without that press.
+// editable), Subject and Message, already holding the note Vera left waiting on the deal (LIVE-2778, written
+// each morning). When the deal has none yet, Vera writes one as the box opens. The person reads, edits and presses Send; nothing goes without that press.
 // Send runs the Space's own conversation path, so consent, unsubscribes and suppressions still refuse it,
 // and replies land in the Space's conversations.
 
@@ -52,7 +52,7 @@ export function DealEmailComposer({ slug, planId, onSent }: { slug: string; plan
     })
   }
 
-  // Open: who it goes to, then Vera's draft when the box is empty. Asked once per open drawer.
+  // Open: who it goes to and Vera's waiting note; Vera writes one only when none is waiting. Once per open.
   useEffect(() => {
     if (asked.current) return
     asked.current = true
@@ -67,7 +67,12 @@ export function DealEmailComposer({ slug, planId, onSent }: { slug: string; plan
       setTemplates(res.data.templates ?? [])
       setTemplateId(res.data.suggested ?? '')
       picked.current = res.data.suggested ?? ''
-      writeWithVera()
+      // Vera's note already waiting on the deal (LIVE-2778) opens ready; only a deal without one asks her now.
+      if (res.data.draft) {
+        setSubject(res.data.draft.subject)
+        setBody(res.data.draft.body)
+        setByVera(true)
+      } else writeWithVera()
     })
     // writeWithVera is stable for this slug and plan; the box asks once per open.
     // eslint-disable-next-line react-hooks/exhaustive-deps

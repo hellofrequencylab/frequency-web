@@ -19,7 +19,8 @@ if (!/not in anything we know about them/.test(check)) bad.push('the personal li
 const vera = read('lib/ai/deal-email.ts')
 if (!/checkDealEmail\(/.test(vera) || !/held/.test(vera)) bad.push('Vera shows drafts without the checks')
 
-const actions = read('app/(main)/spaces/[slug]/settings/calendar/deal-email-actions.ts')
+// Vera's call moved to lib/crm/deal-drafts.ts (LIVE-2778), shared by the drawer and the morning run.
+const actions = read('app/(main)/spaces/[slug]/settings/calendar/deal-email-actions.ts') + read('lib/crm/deal-drafts.ts')
 if (!/readLeadPage\(/.test(actions) || !/notesHaveSomethingTrue\(/.test(actions)) bad.push('Vera writes with nothing true to say')
 
 const test = read('lib/crm/first-touch-check.test.ts')

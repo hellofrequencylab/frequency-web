@@ -990,6 +990,7 @@ lib/crm/contact-allowance.ts
 lib/crm/contact-consent.ts
 lib/crm/contacts-roster.ts
 lib/crm/creator-deal.ts
+lib/crm/deal-drafts.ts
 lib/crm/deal-email.ts
 lib/crm/deal-enroll.ts
 lib/crm/deals-pace.ts

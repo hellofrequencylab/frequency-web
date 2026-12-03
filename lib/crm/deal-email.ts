@@ -3,7 +3,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { escapeLike } from '@/lib/search-sanitize'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
-import { emailInNotes, type DealEmailFacts } from '@/lib/ai/deal-email-core'
+import { emailInNotes, type DealEmailDraft, type DealEmailFacts } from '@/lib/ai/deal-email-core'
 import { REACH_OUT_TODO_PREFIX, movesForward, pickCreatorStage } from './creator-deal-core'
 
 // EMAIL THE PERSON ON A DEAL, FROM ITS PROJECT (owner ask 2026-12-02: "draft an email to the person from the
@@ -135,6 +135,8 @@ export async function recordDealEmailSent(input: {
   } catch {
     /* the stage is a convenience too */
   }
+  // The note went, so the waiting draft is spent; the next open writes the follow-up from the new stage.
+  await storeDealDraft(spaceId, dealId, null)
   await recordPlanActivity({
     planId: input.planId,
     actorProfileId: input.actorProfileId,
@@ -161,5 +163,31 @@ export async function spaceContactIdByEmail(spaceId: string, email: string): Pro
     return str(data?.id)
   } catch {
     return null
+  }
+}
+
+/** Vera's waiting note on a deal (LIVE-2778), else null. Never throws: before the column exists it is null. */
+export async function readStoredDealDraft(spaceId: string, dealId: string): Promise<{ subject: string; body: string } | null> {
+  try {
+    const { data } = await db().from('crm_deals').select('vera_draft').eq('space_id', spaceId).eq('id', dealId).maybeSingle()
+    const d = data?.vera_draft as { subject?: unknown; body?: unknown } | null | undefined
+    const subject = str(d?.subject)
+    const body = str(d?.body)
+    return subject && body ? { subject, body } : null
+  } catch {
+    return null
+  }
+}
+
+/** Keep (or with null, clear) Vera's waiting note on a deal. Best-effort: the draft is a convenience. */
+export async function storeDealDraft(spaceId: string, dealId: string, draft: DealEmailDraft | null): Promise<void> {
+  try {
+    await db()
+      .from('crm_deals')
+      .update({ vera_draft: draft ? { subject: draft.subject, body: draft.body } : null, vera_draft_at: draft ? new Date().toISOString() : null })
+      .eq('id', dealId)
+      .eq('space_id', spaceId)
+  } catch {
+    /* the column may not exist yet; the drawer drafts on open instead */
   }
 }

@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 // person presses Send. Nothing is sent before that press.
 
 const mocks = vi.hoisted(() => ({
-  load: vi.fn(async () => ({ data: { email: 'evelyn@revereimagery.com', name: 'Evelyn' } })),
+  load: vi.fn(async (): Promise<{ data: { email: string; name: string; draft: { subject: string; body: string } | null } }> => ({ data: { email: 'evelyn@revereimagery.com', name: 'Evelyn', draft: null } })),
   draft: vi.fn(async () => ({ data: { subject: 'Coffee this week?', body: 'Hi Evelyn,\n\nYour brand shoots...' } })),
   send: vi.fn(async () => ({ data: { ref: 'r1' } })),
   fill: vi.fn(async () => ({ data: { subject: 'Your event is on the North County calendar', body: 'Hi Mara,\n\n[Add one line about them]\n\nPick a time: https://x' } })),
@@ -49,6 +49,15 @@ describe('The message box on a Deal project', () => {
     await act(async () => button('Send').click())
     expect(mocks.send).toHaveBeenCalledWith('frequency', 'p1', { email: 'evelyn@revereimagery.com', subject: 'Coffee this week?', body: 'Hi Evelyn,\n\nYour brand shoots...' })
     expect(host.textContent).toContain('Sent to evelyn@revereimagery.com')
+  })
+
+  it('opens with the note Vera left waiting on the deal, without asking her again', async () => {
+    mocks.load.mockImplementationOnce(async () => ({ data: { email: 'evelyn@revereimagery.com', name: 'Evelyn', draft: { subject: 'Your Thursday shoots', body: 'Hi Evelyn, waiting note' } } }))
+    await act(async () => root.render(<DealEmailComposer slug="frequency" planId="p1" />))
+    expect(mocks.draft).not.toHaveBeenCalled()
+    expect(field('subject').value).toBe('Your Thursday shoots')
+    expect(field('body').value).toBe('Hi Evelyn, waiting note')
+    expect(button('Rewrite with Vera')).toBeTruthy()
   })
 
   it('starts from the suggested outreach template, and holds Send until the personal line is written (LIVE-2840)', async () => {

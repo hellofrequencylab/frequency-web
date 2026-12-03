@@ -23,7 +23,8 @@ const composer = read(dir + 'deal-email-composer.tsx')
 if (!/Start from/.test(composer) || !/startDealEmailFromTemplate\(/.test(composer)) bad.push('the composer has no "Start from" template pick')
 if (!/disabled=\{busy \|\| unfilled/.test(composer)) bad.push('Send is not held while the personal line is a marker')
 
-const actions = read(dir + 'deal-email-actions.ts')
+// Vera's call moved to lib/crm/deal-drafts.ts (LIVE-2778), shared by the drawer and the morning run.
+const actions = read(dir + 'deal-email-actions.ts') + read('lib/crm/deal-drafts.ts')
 if (!/template: f \? \{ \.\.\.f\.filled/.test(actions)) bad.push('Vera is not handed the outreach template')
 if (!/hasUnfilledTemplate\(subject\)/.test(actions)) bad.push('the server sends an email that still has the template marker')
 
