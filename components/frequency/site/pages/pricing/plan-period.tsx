@@ -3,8 +3,8 @@
 // The Monthly / Yearly switch on the Frequency pricing page. It holds no prices: every plan card
 // renders both figures at build time, each in a `data-period-show` span, and this island only writes
 // `data-period` on its wrapper so the kit CSS shows the matching one. A labelled radiogroup, the same
-// contract as the DAWN page's PricingIntervalScope. The page opens on Yearly while the Founding Year
-// sells (owner 2026-12-02), and on Monthly otherwise.
+// contract as the DAWN page's PricingIntervalScope. The page always opens on Monthly (owner 2026-12-03:
+// "Starts on monthly with prompts to save by paying yearly"), and each card prompts the yearly saving.
 //
 // The Non Profit switch beside it works the same way: the Business card and the verified Non Profit card
 // are both rendered, each in a `data-np-show` wrapper, and the switch writes `data-np` so CSS shows one.
@@ -28,7 +28,7 @@ export function PlanPeriodScope({ children, initial = 'month' }: { children: Rea
 }
 
 /** The switch. Outside a scope there is nothing to flip, so it renders nothing. */
-export function PlanPeriodSwitch({ note }: { note: string }) {
+export function PlanPeriodSwitch({ note, badge = null }: { note: string; badge?: string | null }) {
   const ctx = useContext(PeriodContext)
   if (!ctx) return null
   const { period, setPeriod } = ctx
@@ -45,11 +45,26 @@ export function PlanPeriodSwitch({ note }: { note: string }) {
             onClick={() => setPeriod(p)}
           >
             {p === 'month' ? 'Monthly' : 'Yearly'}
+            {p === 'year' && badge ? <span className="pb-period-badge">{badge}</span> : null}
           </button>
         ))}
       </div>
-      <p className="pb-period-note">{note}</p>
+      {/* The badge on Yearly already says it; the note stays for a reader (and a deal the badge cannot parse). */}
+      <p className={badge ? 'pb-period-note sr-only' : 'pb-period-note'}>{note}</p>
     </div>
+  )
+}
+
+/** The yearly prompt under a card's price ("Pay yearly and save $147"): a button that flips the page's one switch,
+ *  so the person sees the yearly figure in place instead of being sent somewhere. `show` keeps it on its period. */
+export function PeriodNudge({ to, label, show }: { to: Period; label: string; show: Period }) {
+  const ctx = useContext(PeriodContext)
+  if (!ctx) return null
+  return (
+    <button type="button" className="pk-nudge" data-period-show={show} onClick={() => ctx.setPeriod(to)}>
+      {label}
+      <span aria-hidden="true"> →</span>
+    </button>
   )
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paidPlanHint, planIntentFinish } from './plan-intent'
+import { decodePlanIntent, encodePlanIntent, paidPlanHint, planIntentFinish } from './plan-intent'
 import { doorArrival } from './door'
 
 describe('paidPlanHint', () => {
@@ -31,5 +31,23 @@ describe('planIntentFinish', () => {
     expect(planIntentFinish({ slug: 's', plan: 'business', preferences: { planIntent: 'business' } })).toBeNull()
     expect(planIntentFinish({ slug: 's', plan: 'free', preferences: {} })).toBeNull()
     expect(planIntentFinish(null)).toBeNull()
+  })
+})
+
+describe('the period rides with the plan (Founding Business monthly, 2026-12-03)', () => {
+  it('encodes and decodes plan:period, and a plain plan has no period', () => {
+    expect(encodePlanIntent('business', 'month')).toBe('business:month')
+    expect(encodePlanIntent('business', 'weekly')).toBe('business')
+    expect(encodePlanIntent('free', 'month')).toBe('')
+    expect(decodePlanIntent('business:month')).toEqual({ plan: 'business', period: 'month' })
+    expect(decodePlanIntent('collective')).toEqual({ plan: 'collective', period: null })
+    expect(decodePlanIntent('free:month')).toBeNull()
+  })
+  it('is read off the signed-out door and lands the billing page on that period', () => {
+    const q: Record<string, string> = { plan: 'business', period: 'month' }
+    expect(doorArrival((k) => q[k] ?? null).period).toBe('month')
+    expect(planIntentFinish({ slug: 's', plan: 'free', preferences: { planIntent: 'business', planPeriod: 'month' } })?.href).toBe(
+      '/spaces/s/settings/billing?plan=business&period=month',
+    )
   })
 })

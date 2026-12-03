@@ -8,7 +8,7 @@ import { palette } from '@/lib/theme/palette'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { NextBestStep } from '@/lib/launch/next-best-step'
 import { WELCOME_OFFER } from '@/lib/offers/operator-offer'
-// The free 10-minute walkthrough (the creator call) lives in one place (lib/events/creator-call.ts).
+// The free 15-minute walkthrough (the creator call) lives in one place (lib/events/creator-call.ts).
 import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
 export type OperatorDay = 0 | 1 | 3 | 7
@@ -16,10 +16,10 @@ export type OperatorDay = 0 | 1 | 3 | 7
 export const OPERATOR_DAYS: readonly OperatorDay[] = [0, 1, 3, 7]
 /** The days that actually SEND (EMAIL-096, owner gameplan 2026-12-01: few emails, a person instead of a drip). A new
  *  Space owner gets the "You're live" note when they launch and ONE onboarding email on day 1, which carries the Crew
- *  line and the offer of a free 10-minute walkthrough. Day 0, 3 and 7 stay as copy, unsent. */
+ *  line and the offer of a free 15-minute walkthrough. Day 0, 3 and 7 stay as copy, unsent. */
 export const OPERATOR_SEND_DAYS: readonly OperatorDay[] = [1]
 
-const CREATOR_CALL_LINE = 'Want a hand? Book a free 10-minute walkthrough and we will set it up together.'
+const CREATOR_CALL_LINE = 'Want a hand? Book a free 15-minute walkthrough and we will set it up together.'
 const CREATOR_CALL_CTA = 'Book a walkthrough'
 
 export type OperatorFocus = 'packages' | 'membership' | 'ticketed' | 'donations' | 'venue' | 'network' | 'general'

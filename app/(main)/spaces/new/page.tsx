@@ -1,4 +1,4 @@
-import { paidPlanHint } from '@/lib/create-space/plan-intent'
+import { paidPlanHint, planPeriodHint } from '@/lib/create-space/plan-intent'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { envFlag } from '@/lib/env/string'
@@ -38,7 +38,7 @@ export const metadata = {
 export default async function NewSpacePage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string | string[]; plan?: string | string[]; name?: string | string[]; intents?: string | string[]; niche?: string | string[]; theme?: string | string[] }>
+  searchParams: Promise<{ mode?: string | string[]; plan?: string | string[]; period?: string | string[]; name?: string | string[]; intents?: string | string[]; niche?: string | string[]; theme?: string | string[] }>
 }) {
   // Gate: only an authenticated member may create a space (the action re-checks server-side).
   // A signed-out operator opens the wizard that needs no account, /launch-your-business, carrying what the door knew (its
@@ -63,7 +63,8 @@ export default async function NewSpacePage({
     const launchStart = '/launch/start'
     // The paid plan a /pricing card named rides on, so the launch can end on its billing page (SCAN-1362).
     const plan = paidPlanHint(params.plan)
-    const query = new URLSearchParams({ new: '1', ...(plan ? { plan } : {}), ...(niche ? { niche } : {}), ...(seed ? { mode: seed.mode } : {}) })
+    const period = plan ? planPeriodHint(rawParams.period) : null
+    const query = new URLSearchParams({ new: '1', ...(plan ? { plan } : {}), ...(period ? { period } : {}), ...(niche ? { niche } : {}), ...(seed ? { mode: seed.mode } : {}) })
     redirect(`${launchStart}?${query.toString()}`)
   }
 

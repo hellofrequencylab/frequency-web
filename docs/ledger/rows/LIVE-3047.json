@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3047",
+  "title": "Rework /pricing: open on Monthly with yearly prompts, simple plan cards, marked Creator Beta pricing, and keep Monthly on a Founding Business claim",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-03 15:17Z (screenshot of /pricing): start on monthly with prompts to save by paying yearly; polish the chooser; simpler bullet features; rework every section's story and CTAs; Creator Beta until Jan 1, beta pricing clearly marked with urgency to buy the founding year. Funnel check 2026-12-03: signed-out Claim a Founding Business seat dropped Monthly; the page still said 10-minute walkthrough."
+  },
+  "detail": "Premise re-tested (ADR-1082): true on main. The chooser opened on Yearly while the Founding Year sold; cards were long sentences; the Founding offer was one dense paragraph under the ladder; resolveFoundingStart dropped the period for a visitor with no Space, so the builder's plan intent carried only the plan and the billing page opened on Yearly; CREATOR_CALL_LABEL said 10 minutes while the /walkthrough service is 15. BUILT: the page always opens on Monthly; the Yearly switch wears a 'two months free' badge read off annualDiscountNote; each card prompts the yearly saving computed from its own two figures (a button that flips the switch in place). Every plan card is one component: name, ticked short bullets, fine print (fees, trial) on the left; price, a marked beta-price box (Founding Business monthly, Founding Year yearly, with the seat count and the course bonus while it is live), the button and the yearly prompt on the right. The hero carries a Creator Beta pill with days left (read off BETA_PHASES), a Claim a Founding Business seat primary and three Founding facts; the ladder steps say Free through January 31 and Founding Year; Network uses the same card; add-ons get a short heading; the FAQ offers the walkthrough; the closer claims a Founder seat. Period carry: the founding redirect keeps ?period for a visitor, the door reads it, the builder hands over plan:period, the cookie and the new Space keep it (preferences.planPeriod), and the launch's billing link opens on it. Walkthrough label, the day-1 operator email and the course template say 15 minutes; the LIVE-2841 probe's label pin moved with it. No money typed: every figure is read from the catalog, FOUNDING_YEAR or the fee module. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3047.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main. Passes after; vitest pricing, create-space, lib/pricing, operator-emails, events passed (2424); lint clean on changed files; local renders at 390, 1280, 1440, 1920, 2000 signed out."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

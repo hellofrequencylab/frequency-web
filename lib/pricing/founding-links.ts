@@ -18,7 +18,8 @@ export function resolveFoundingStart(
   period: 'year' | 'month' = 'year',
 ): string {
   const slugs = viewer.signedIn ? viewer.spaceSlugs : []
-  if (slugs.length === 0) return `/spaces/new?plan=${plan}`
+  // The period rides along, so a visitor who claimed the monthly Founding Business ends on Monthly, not Yearly.
+  if (slugs.length === 0) return `/spaces/new?plan=${plan}&period=${period}`
   if (slugs.length > 1) return '/spaces/operating'
   // The plan page opens on the plan named, on Yearly, where the Founding price is (LIVE-2754).
   return period === 'month'

@@ -15,8 +15,8 @@ const read = (f) => {
   }
 }
 
-if (!/export const CREATOR_CALL_LABEL = 'Book a free 10-minute walkthrough'/.test(read('lib/events/creator-call.ts'))) {
-  bad.push('CREATOR_CALL_LABEL is not the free 10-minute walkthrough')
+if (!/export const CREATOR_CALL_LABEL = 'Book a free 15-minute walkthrough'/.test(read('lib/events/creator-call.ts'))) {
+  bad.push('CREATOR_CALL_LABEL is not the free 15-minute walkthrough')
 }
 
 // No user copy in app, components or lib still offers the call as time with one person.
@@ -42,4 +42,4 @@ if (bad.length) {
   console.error(`LIVE-2841 open:\n - ${bad.join('\n - ')}`)
   process.exit(1)
 }
-console.log('LIVE-2841 holds: the creator call is a free 10-minute walkthrough, and December is the Creator Beta.')
+console.log('LIVE-2841 holds: the creator call is a free 15-minute walkthrough (the /walkthrough service length, 2026-12-03), and December is the Creator Beta.')

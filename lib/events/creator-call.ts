@@ -1,4 +1,4 @@
-// The one place the creator call link lives (LIVE-2651). It opens the free 10-minute "Frequency
+// The one place the creator call link lives (LIVE-2651). It opens the free 15-minute "Frequency
 // walkthrough" service (first on the Daniel Tyack Space, now on Frequency, see below), so a creator lands on that
 // walkthrough and not on the Space's other services. Owner ruling 2026-12-01: every claimed event's
 // next step is this call. Owner ruling 2026-12-02 (LIVE-2841): it is offered as a free 10-minute
@@ -31,7 +31,7 @@ export const CREATOR_CALL_SERVICE_ID = 'e04a1d31-8a90-4d71-a68e-7deaf7f313af'
  *  member profile. Same service and engine underneath; the old Space Book links redirect here. */
 export const CREATOR_CALL_PATH = '/walkthrough'
 export const CREATOR_CALL_URL = `${APP_URL}${CREATOR_CALL_PATH}`
-export const CREATOR_CALL_LABEL = 'Book a free 10-minute walkthrough'
+export const CREATOR_CALL_LABEL = 'Book a free 15-minute walkthrough'
 
 /** Where a /spaces/<root>/book link goes instead (LIVE-3015): the same booking page on the branded Space,
  *  every query value (service, at, utm_*) carried over. Pure, so the guard test can pin it. */

@@ -178,12 +178,17 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
       founding={{ seatsLeft: 147 }}
     />,
   )
-  it('opens on Yearly and claims a Founder seat from the Business and Collective cards', () => {
-    expect(html).toContain('data-period="year"')
+  it('opens on Monthly with a yearly prompt, marks the beta price, and claims a Founder seat (owner 2026-12-03)', () => {
+    // "Starts on monthly with prompts to save by paying yearly. I don't want to hit them with yearly sticker shock first."
+    expect(html).toContain('data-period="month"')
+    expect(html).not.toContain('data-period="year"')
+    expect(html).toContain('href="/pricing/founding/business?period=month"')
     expect(html).toContain('href="/pricing/founding/business"')
     expect(html).toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
-    expect(html).toContain('147 of 150 numbered Founder seats are left.')
+    expect(html).toContain('Pay yearly for your Founding Year and save $147')
+    expect(html).toContain('Creator Beta offer · Founding Business')
+    expect(html).toContain('147 of 150 Founder seats left')
     // No separate Founding section of cards above the plans any more.
     expect(html).not.toContain('Business Founding Year</h3>')
     expect(count(html, 'data-period-show="year"')).toBe(count(html, 'data-period-show="month"'))

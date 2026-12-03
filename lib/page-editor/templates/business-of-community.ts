@@ -51,12 +51,12 @@ export const BOC_FAQ: { q: string; a: string }[] = [
     q: 'What does it cost?',
     // A getter, so the inclusion line drops on its own after December 31 (bocPriceLine).
     get a() {
-      return `${bocPriceLine()} Book a 10-minute call and we will get you in. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
+      return `${bocPriceLine()} Book a 15-minute call and we will get you in. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
     },
   },
   {
     q: 'When is the next workshop?',
-    a: 'The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Book a 10-minute call to join and the Zoom link comes to you. New Runs start through the year.',
+    a: 'The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Book a 15-minute call to join and the Zoom link comes to you. New Runs start through the year.',
   },
   {
     q: 'How much time does it take?',

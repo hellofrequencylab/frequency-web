@@ -7,6 +7,10 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { AddOnGroups, AddOnRow } from '@/lib/pricing/pricing-addons'
 import type { Offering } from '@/lib/pricing/pricing-grid'
 import { splitPrice } from './split-price'
+import { OWN_AUDIENCE_BPS } from '@/lib/billing/pricing-keys'
+
+/** What a seller pays on a sale to their own people, read from the fee module, never typed. */
+const OWN_RATE = `${OWN_AUDIENCE_BPS / 100}%`
 
 function AddOnCard({ row }: { row: AddOnRow }) {
   const { lead, amount, per } = splitPrice(row.price)
@@ -56,13 +60,10 @@ export function PricingAddOns({ addOns, spaces }: { addOns: AddOnGroups; spaces:
         <div className="wrap">
           <div className="sh">
             <div className="label">
-              <b>Need more?</b>Add-ons and fees, one click down
+              <b>Need more?</b>One click down
             </div>
-            <h2 className="h-l">{`We only earn on a customer we introduce. Your own people are 0% on every plan, ${PLAN_STORY.plusProcessing}.`}</h2>
-            <p className="pb-note">
-              Every plan already runs the whole product. The extras you can add, what comes with a plan, and the fee on
-              each kind of sale are all here.
-            </p>
+            <h2 className="h-l">Add-ons and fees, plainly.</h2>
+            <p className="pb-note">{`We only earn on a customer we introduce. Your own people are ${OWN_RATE} on every plan, ${PLAN_STORY.plusProcessing}. Every plan already runs the whole product; the extras are here.`}</p>
           </div>
           <details className="pb-compare">
             <summary className="btn btn-ghost fq-iri-rim">See add-ons and fees</summary>

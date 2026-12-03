@@ -22,7 +22,7 @@ import { WIZARD_INTENTS, parseIntents } from '@/lib/spaces/create-wizard'
 import { isMegaNicheId, type MegaNicheId, type MegaThemeId } from '@/lib/theme/mega-theme'
 import { isPreviewKit, kitAccentIndex } from './preview-site'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
-import { paidPlanHint } from './plan-intent'
+import { paidPlanHint, planPeriodHint } from './plan-intent'
 
 type IntentId = (typeof WIZARD_INTENTS)[number]['id']
 
@@ -38,6 +38,8 @@ export interface DoorArrival {
   niche: MegaNicheId | null
   /** The paid plan the door named, absent when none (SCAN-1362). */
   plan?: string
+  /** The billing period that door named with it (`month` for the Founding Business button), absent when none. */
+  period?: 'month' | 'year'
 }
 
 /** The kit a cold visit starts on: New World once it is offered (Daniel, 2026-11-03), the house look until then. */
@@ -63,9 +65,11 @@ export function goalsFromDoor(mode: string | null | undefined, intents: string |
 }
 
 /** The plan hint as an optional field, so an arrival without one is unchanged. */
-function planOf(raw: string): { plan?: string } {
+function planOf(raw: string, rawPeriod: string): { plan?: string; period?: 'month' | 'year' } {
   const plan = paidPlanHint(raw)
-  return plan ? { plan } : {}
+  if (!plan) return {}
+  const period = planPeriodHint(rawPeriod)
+  return period ? { plan, period } : { plan }
 }
 
 /** Read a door's hints off an address. `get` is URLSearchParams.get or a server page's params. Total. */
@@ -80,7 +84,7 @@ export function doorArrival(get: (key: string) => string | string[] | null | und
     name: one(get('name')).trim().slice(0, NAME_MAX),
     goals: goalsFromDoor(one(get('mode')) || null, one(get('intents')) || null),
     niche: isMegaNicheId(niche) ? niche : null,
-    ...planOf(one(get('plan'))),
+    ...planOf(one(get('plan')), one(get('period'))),
   }
 }
 
