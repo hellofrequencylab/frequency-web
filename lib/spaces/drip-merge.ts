@@ -97,7 +97,7 @@ export function fillDripMergeFields(text: string, values: DripMergeValues, opts:
 
 /** The two link fields a personal step can hold. */
 export const DRIP_LINK_FIELDS = ['claim_link', 'call_link'] as const
-export type DripLinkField = (typeof DRIP_LINK_FIELDS)[number]
+type DripLinkField = (typeof DRIP_LINK_FIELDS)[number]
 
 /** The short link's source tag: every link of one sequence shares it, so clicks add up per sequence. */
 export function dripLinkSourceTag(sequenceId: string): string {
