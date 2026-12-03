@@ -517,14 +517,6 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
         <div className="fq-grain" aria-hidden="true" />
         <div className="cs-grid" data-mode={mode}>
           <div className="cs-top">
-            <div className="cs-top-row">
-              <LookRows kits={PREVIEW_KITS} kit={draft.kit} accents={accents} accentAt={draft.accentAt} onKit={onKit} onAccent={onAccent} niches={nicheChoices} niche={draft.niche} nicheDisabled={busy} onNiche={(id) => edit((d) => chooseDraftNiche(d, nicheChoices, id))} />
-              <div className="cs-badge">
-                <span className="cs-dot" />
-                <b>Draft</b>
-                <span>Only you can see this</span>
-              </div>
-            </div>
             <Heading id={shell ? undefined : 'cs-h1'} className="cs-h1" data-morph="h1">
               <span>{h1Lead}</span><em className="fq-iri-text">{h1Time}</em>
               {intro ? <span className="cs-sr"> {INTRO_H1_CLAUSE}</span> : null}
@@ -569,6 +561,16 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
           </div>
 
           <div className="cs-preview" data-morph="preview">
+            {/* The look sits on top of the preview it restyles (2026-12-03 layout pass): the theme, accent and niche rows
+                were three lines above the headline and pushed the builder below the fold. */}
+            <div className="cs-lookbar">
+              <LookRows kits={PREVIEW_KITS} kit={draft.kit} accents={accents} accentAt={draft.accentAt} onKit={onKit} onAccent={onAccent} niches={nicheChoices} niche={draft.niche} nicheDisabled={busy} onNiche={(id) => edit((d) => chooseDraftNiche(d, nicheChoices, id))} />
+              <div className="cs-badge">
+                <span className="cs-dot" />
+                <b>Draft</b>
+                <span>Only you can see this</span>
+              </div>
+            </div>
             <div className="cs-glow" aria-hidden="true" style={{ background: `radial-gradient(closest-side, ${accent.fill}, transparent)` }} />
             <SpacePreview
               kit={draft.kit}
