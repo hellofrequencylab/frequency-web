@@ -54,7 +54,7 @@ async function WalkthroughBooking({ startsAt }: { startsAt: string | null }) {
  *  the Stage (a visitor), the always-light lock on Commons (a member, even one whose app is in dark mode).
  *
  *  LAYOUT (owner 2026-12-02, "make this page look good"): a compact header (label, a heading sized to two lines,
- *  the promise, the facts and the two hosts), then the booking card full width below it, so the picker has room
+ *  the promise and the facts), then the booking card full width below it, and the team as small avatars under the card (owner: not at the top), so the picker has room
  *  for its details | month | times columns instead of being squeezed into half the page. */
 export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { startsAt?: string | null; signedIn?: boolean }) {
   return (
@@ -77,25 +77,22 @@ export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { st
               <li>Link in your confirmation</li>
             </ul>
           </div>
-          <div className="fwk-hosts" aria-label="Who runs the walkthrough">
-            <p className="fwk-hosts-label">Your hosts</p>
-            {GUIDES.map((g) => (
-              <a key={g.handle} className="fwk-host" href={`/people/${g.handle}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- fixed local photos, already sized */}
-                <img src={g.photo} alt="" width={800} height={800} className="fwk-photo" />
-                <span>
-                  <b>{g.name}</b>
-                  <span>{g.role}</span>
-                </span>
-              </a>
-            ))}
-            <p className="fwk-hosts-note">Pick whoever&apos;s free, or choose one of us.</p>
-          </div>
         </header>
         <div className={`fwk-book ${signedIn ? 'theme-light-lock' : 'dark'}`} data-kit="members" data-screen-label="02 Book">
           <Suspense fallback={<p className="fwk-empty">Loading times</p>}>
             <WalkthroughBooking startsAt={startsAt} />
           </Suspense>
+        </div>
+        <div className="fwk-team" aria-label="Who runs the walkthrough">
+          <span className="fwk-faces">
+            {GUIDES.map((g) => (
+              <a key={g.handle} href={`/people/${g.handle}`} title={g.name}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- fixed local photos, already sized */}
+                <img src={g.photo} alt={g.name} width={800} height={800} className="fwk-photo" />
+              </a>
+            ))}
+          </span>
+          <span>Run by the Frequency team</span>
         </div>
       </div>
     </section>
