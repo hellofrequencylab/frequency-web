@@ -9,6 +9,7 @@ import { readDealEmailStart, readStoredDealDraft, recordDealEmailSent, spaceCont
 import { dealFill, writeDealDraft } from '@/lib/crm/deal-drafts'
 import { DEAL_EMAIL_TEMPLATES, dealTemplateById, hasUnfilledTemplate, templateForDeal } from '@/lib/crm/deal-email-templates'
 import { midTan } from '@/lib/crm/first-touch-check'
+import { checkOutgoingEmail, emailCheckSummary } from '@/lib/email-studio/send-check'
 import { startSpaceConversationAction } from '../../crm/conversations-actions'
 
 // EMAIL THE PERSON ON A DEAL, FROM THE PROJECT DRAWER (owner ask 2026-12-02). Three steps, each gated the
@@ -104,7 +105,14 @@ export async function sendDealEmail(
   if (hasUnfilledTemplate(subject) || hasUnfilledTemplate(String(input?.body ?? ''))) {
     return fail('Swap the [Add one line about them] line for something true about them before sending.')
   }
-  const sent = await startSpaceConversationAction(slug, { email: to, subject, body: midTan(String(input?.body ?? '')) })
+  // LIVE-3052: THE EMAIL CHECK on the email as written. A greeting that is not their name, a merge field left in, a
+  // label from the notes, or (on Frequency's own deals) a break from Daniel's voice refuses the send with the reasons;
+  // the composer is where the person fixes it.
+  const space = await getVisibleSpaceBySlug(slug, g.me)
+  const body = midTan(String(input?.body ?? ''))
+  const check = checkOutgoingEmail({ kind: 'outreach', oneToOne: true, subject, body, to, fullName: start.name, frequencyVoice: space?.type === 'root' })
+  if (check.blocks.length > 0) return fail(`Fix this before it sends: ${emailCheckSummary(check)}`)
+  const sent = await startSpaceConversationAction(slug, { email: to, subject, body })
   if (isError(sent)) return sent
   // The send found or made this Space's contact for the address; the deal links to it when it had none.
   await recordDealEmailSent({

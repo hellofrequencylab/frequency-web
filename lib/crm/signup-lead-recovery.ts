@@ -35,6 +35,7 @@ import { log } from '@/lib/log'
 import { releaseLifecycleSend, reserveLifecycleSend } from '@/lib/lifecycle/cap-io'
 import type { Json } from '@/lib/database.types'
 import { RECOVERY_EXCLUDED_SOURCES, isRecoveryExcludedSource, recoveryExcludedSourceFilter } from '@/lib/crm/lead-sources'
+import { usableFirstName } from '@/lib/email-studio/send-check'
 
 /** A lead is cold once its last touch is at least this old. */
 export const RECOVERY_QUIET_HOURS = 24
@@ -91,10 +92,9 @@ export function selectRecoveryLeads<T extends RecoveryCandidate>(rows: readonly 
 
 /** The best short name the funnel learned, or null: the greeting is "Hi, " without one. */
 export function recoveryFirstName(lead: Pick<RecoveryLeadRow, 'first_name' | 'display_name'>): string | null {
-  const first = (lead.first_name ?? '').trim()
-  if (first) return first
-  const display = (lead.display_name ?? '').trim()
-  return display ? display.split(/\s+/)[0] : null
+  // LIVE-3052: only a word that reads as a person's first name greets them ("Hi Oceanside," or "Hi THE," never goes
+  // out); anything else falls back to the bare greeting.
+  return usableFirstName(lead.first_name) ?? usableFirstName(lead.display_name)
 }
 
 /** Where the note sends them: /join, carrying the Funnel they were on when the payload names one

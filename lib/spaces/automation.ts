@@ -27,6 +27,7 @@ import { checkActiveAutomationMeter } from '@/lib/spaces/counted-meters'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
+import { fixHeldDripEmail, skipHeldDripEmail } from '@/lib/spaces/drip-held'
 import {
   loadDealEnrollQueue,
   enrollApprovedDeals,
@@ -689,6 +690,26 @@ export async function dealLineWithVera(spaceId: string, dealId: string): Promise
   if (!profileId) return fail('Sign in to manage automation.')
   const line = await veraDealLine(spaceId, dealId, profileId)
   return line ? ok({ line }) : fail('Vera could not write a line for this one. Write it yourself.')
+}
+
+// ── HELD BY THE EMAIL CHECK (LIVE-3052) ─────────────────────────────────────────────────────────────
+// The steps the drip runner refused to send because the email check blocked them (the console page lists them with
+// lib/spaces/drip-held.ts listHeldDripEmails behind its own manage gate). Same gate as Start.
+
+/** Save one person's fixed email for the held step and send it on its way. Refused while it still fails the check. */
+export async function fixHeldDripEmailAction(spaceId: string, enrollmentId: string, edit: { subject: string; body: string }): Promise<ActionResult<{ fixed: true }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const res = await fixHeldDripEmail(spaceId, String(enrollmentId ?? ''), edit)
+  return 'error' in res ? fail(res.error) : ok({ fixed: true })
+}
+
+/** Stop this one person's sequence instead of sending the held email. */
+export async function skipHeldDripEmailAction(spaceId: string, enrollmentId: string): Promise<ActionResult<{ stopped: true }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const res = await skipHeldDripEmail(spaceId, String(enrollmentId ?? ''))
+  return 'error' in res ? fail(res.error) : ok({ stopped: true })
 }
 
 // ── TEST SEND: one personal step to the editor's own inbox (LIVE-2938) ───────────────────────────────

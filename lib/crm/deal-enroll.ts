@@ -6,7 +6,9 @@ import { canEmailContact } from '@/lib/crm/contact-consent'
 import { captureLead } from '@/lib/crm/lead-capture'
 import { spaceContactIdByEmail } from '@/lib/crm/deal-email'
 import { FOUNDER_SEQUENCES } from '@/lib/crm/founder-outreach-copy'
-import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { dripMergeValues } from '@/lib/spaces/drip-merge'
+import { checkDripDraft, dripEditKeys, dripStepDraft } from '@/lib/spaces/drip-check'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import { completeText } from '@/lib/ai/complete'
 import { withVoice } from '@/lib/ai/voice'
@@ -78,12 +80,16 @@ export interface DealQueueRow {
   /** The merge-field facts the enrollment will carry (first_name, event_name, claim_link, ...). */
   context: Record<string, string>
   hold: DealHoldReason | null
+  /** A place, not a person who hosts: "creator" is wrong for them (the email check reads it). */
+  venue: boolean
 }
 
 /** The queue for one sequence. */
 export interface DealQueue {
   sequence: { id: string; name: string; enabled: boolean; personal: boolean; key: FounderKey | null }
-  firstStep: { subject: string; body: string } | null
+  firstStep: { stepOrder: number; subject: string; body: string } | null
+  /** Frequency itself is writing (the root Space): the email check holds Daniel's voice rules (LIVE-3052). */
+  frequencyVoice: boolean
   callLink: string
   /** Lead-stage open Deals by source, for the source filter. */
   sources: { source: string; count: number }[]
@@ -115,7 +121,18 @@ async function readSequence(spaceId: string, sequenceId: string) {
       personal: seq.mode === 'personal',
       key: founderKeyForSequenceName(name, FOUNDER_SEQUENCES),
     },
-    firstStep: first ? { subject: String(first.subject ?? ''), body: String(first.body ?? '') } : null,
+    firstStep: first ? { stepOrder: Number(first.step_order) || 1, subject: String(first.subject ?? ''), body: String(first.body ?? '') } : null,
+    frequencyVoice: await isFrequencySpace(spaceId),
+  }
+}
+
+/** True for Frequency's own root Space, whose outreach is Daniel writing (lib/events/creator-call.ts). */
+async function isFrequencySpace(spaceId: string): Promise<boolean> {
+  try {
+    const { data } = await db().from('spaces').select('slug').eq('id', spaceId).maybeSingle()
+    return data?.slug === CREATOR_CALL_SPACE_SLUG
+  } catch {
+    return true // fail toward the stricter check
   }
 }
 
@@ -273,6 +290,7 @@ export async function loadDealEnrollQueue(spaceId: string, sequenceId: string, s
         line,
         context,
         hold: holdReason(seq.sequence.key, line, context),
+        venue: seq.sequence.key === 'venue',
       }
     })
     return { ...seq, callLink: CREATOR_CALL_URL, sources, rows, skipped }
@@ -288,6 +306,9 @@ export interface DealEnrollApproval {
   personalLine: string
   firstName?: string | null
   eventName?: string | null
+  /** The first email as the person fixed it in the queue (links stay {{claim_link}} / {{call_link}}). */
+  subject?: string | null
+  body?: string | null
 }
 
 /**
@@ -318,6 +339,23 @@ export async function enrollApprovedDeals(
     const line = cleanPersonalLine(approval.personalLine)
     const context = enrollContext(f, APP_URL, { firstName: approval.firstName, eventName: approval.eventName })
     if (holdReason(seq.sequence.key, line, context)) continue
+    // LIVE-3052: THE EMAIL CHECK, again on the server, on the first email exactly as it will read (the person's fix
+    // when they made one). A row it blocks is left out, never enrolled with a broken greeting or a stray label.
+    const first = seq.firstStep
+    const edited = { subject: (approval.subject ?? '').trim(), body: (approval.body ?? '').trim() }
+    const draft = edited.subject && edited.body
+      ? edited
+      : dripStepDraft(first, dripMergeValues({ contactName: dealPersonName(f), personalLine: line, context, callLink: CREATOR_CALL_URL }))
+    const check = checkDripDraft(draft, { to: email, fullName: dealPersonName(f), orgName: f.title, venue: seq.sequence.key === 'venue', frequencyVoice: seq.frequencyVoice })
+    if (check.blocks.length > 0) {
+      log.info('crm.deal_enroll.held_by_email_check', { spaceId, dealId: f.dealId, reasons: check.blocks.map((b) => b.rule) })
+      continue
+    }
+    if (edited.subject && edited.body) {
+      const keys = dripEditKeys(first.stepOrder)
+      context[keys.subject] = edited.subject.slice(0, 200)
+      context[keys.body] = edited.body.slice(0, 5000)
+    }
     const contactId = f.contactId ?? (await contactFor(spaceId, f, email, seq.sequence.key))
     if (!contactId) continue
     recipients.push({ contactId, email, personalLine: line, context })

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3052",
+  "title": "One email check every generated or personalized email passes before it is queued or sent, with an inline fix for anything it flags",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/email-studio/send-check.ts",
+    "ref": "Owner 2026-12-03 17:48Z: \"Create a check and edit system before any email gets written.\" After the founder outreach nearly went out greeting \"Hey Oceanside\", \"Hey The\", \"Hey Dr.\" and opening with \"Found by FlowWeb (hunt: ...)\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true on main. Rendering the 98 sendable founder first emails from the 197 open Frequency Deals with main's code, 95 carried the FlowWeb stamp or a business word as the greeting (\"Hey Duck\" to kenna@, \"Hey Pamo\", \"Hey Baba\"), and nothing between the copy and the send would have stopped them. BUILT: lib/email-studio/send-check.ts, a pure check on the email as it will read. Universal blocks: a greeting that is not a person's first name (business, title, article, all caps, the brand in the address, the wrong person for a personal inbox), an unrendered merge field or placeholder, internal or debug text (FlowWeb, hunt:, notes labels, ids, row ids, TODO, dev hosts, the AI talking about itself). Legal: an unsubscribe and the postal line. Frequency's own voice (the root Space and Frequency's campaigns): opens Hey and signs Daniel Tyack / Founder, at most one !, two emoji, 140 words, no money talk in outreach, a listing never priced, a place never a creator, no full room imagery, never Midnight, no hard claims, links only through /q, every quoted price a live catalog or Founding Year price, and only a paid Founding Year ever called locked. Wired: the Deals enroll queue shows each rendered first email with the check and an Edit this email box, and a flagged row cannot be enrolled; the server re-checks before enrolling; the personal drip runner checks each step before and after its short links and HOLDS a flagged one (context.check_hold), which the automation console lists under Held by the email check with a live-checked editor (a fix is that person's own copy of the step) or a stop; marketing drips, the Deal drawer send, Email Studio send, schedule and quiet sends refuse on a block; {{first_name}} and the come-back note never greet with a business word. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3052.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. vitest send-check, drip-check, drip-merge, drip-runner, lib/spaces, lib/crm signup recovery and deal enroll, lib/email-studio: passed. Prod read 12-03: main's copy blocked on 95 of 98 sendable first emails; PR #5947's copy and the 15 emails sent 12-03 17:55Z all pass; the Dec 8 and Dec 22 launch drafts pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

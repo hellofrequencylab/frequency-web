@@ -12,6 +12,7 @@ import { isError } from '@/lib/action-result'
 import { cleanPersonalLine, holdReason, SKIP_LABELS, type DealSkipReason } from '@/lib/crm/deal-enroll-core'
 import type { DealQueue, DealQueueRow } from '@/lib/crm/deal-enroll'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { checkDripDraft, dripStepDraft } from '@/lib/spaces/drip-check'
 import { enrollDealsInSequence, loadDealEnrollQueue, writeDealLineWithVera } from '@/lib/spaces/automation-actions'
 
 // ENROLL FROM DEALS (LIVE-2937). The founder outreach review queue inside the Space automation console.
@@ -20,12 +21,17 @@ import { enrollDealsInSequence, loadDealEnrollQueue, writeDealLineWithVera } fro
 // the rest. Enrolling sends nothing: the personal drip runner sends each step later, Tuesday to Thursday
 // mornings Pacific, under the daily limit, and a reply, booking, claim or unsubscribe stops it.
 // Every action is gated server-side like Start. No em dashes, no hardcoded colours.
+// LIVE-3052: each row's first email runs through the email check as it will go out (lib/spaces/drip-check.ts). A
+// row the check blocks cannot be enrolled until the person fixes it here, by its fields or by editing the email
+// itself; the server checks the same email again before it enrolls anyone.
 
 interface Draft {
   include: boolean
   line: string
   firstName: string
   eventName: string
+  /** The person's own edit of the first email, or null to use the step filled in. */
+  email: { subject: string; body: string } | null
 }
 
 const HOLD_TEXT = {
@@ -40,6 +46,7 @@ function draftFor(row: DealQueueRow): Draft {
     line: row.line,
     firstName: row.context.first_name ?? '',
     eventName: row.context.event_name ?? '',
+    email: null,
   }
 }
 
@@ -48,6 +55,32 @@ function contextWith(row: DealQueueRow, d: Draft): Record<string, string> {
   if (d.firstName.trim()) ctx.first_name = d.firstName.trim()
   if (d.eventName.trim() && ctx.claim_link) ctx.event_name = d.eventName.trim()
   return ctx
+}
+
+/** One row's first email as it will read (the person's edit when they made one) and what the email check says. */
+function emailFor(queue: DealQueue, row: DealQueueRow, d: Draft) {
+  const step = queue.firstStep ?? { stepOrder: 1, subject: '', body: '' }
+  const values = dripMergeValues({ contactName: row.name, personalLine: cleanPersonalLine(d.line), context: contextWith(row, d), callLink: queue.callLink })
+  const draft = d.email ?? dripStepDraft(step, values)
+  const check = checkDripDraft(draft, { to: row.email, fullName: row.name, orgName: row.title, venue: row.venue, frequencyVoice: queue.frequencyVoice })
+  // The read-only preview shows where each link goes; the send turns them into /q short links.
+  const preview = { subject: fillDripMergeFields(draft.subject, values, { inline: true }) || draft.subject, body: fillDripMergeFields(draft.body, values) }
+  return { draft, check, preview }
+}
+
+/** What the email check found: each block holds the row until it is fixed; a warning is for a person to read. */
+function EmailCheckNotes({ check }: { check: ReturnType<typeof checkDripDraft> }) {
+  if (check.blocks.length === 0 && check.warnings.length === 0) return <p className="text-meta text-success">Passes the email check.</p>
+  return (
+    <ul className="space-y-0.5">
+      {check.blocks.map((b, i) => (
+        <li key={`b${i}`} className="text-meta text-danger">Held: {b.detail}</li>
+      ))}
+      {check.warnings.map((w, i) => (
+        <li key={`w${i}`} className="text-meta text-warning">Check: {w.detail}</li>
+      ))}
+    </ul>
+  )
 }
 
 export function DealEnrollQueue({
@@ -77,7 +110,7 @@ export function DealEnrollQueue({
     if (!queue) return []
     return queue.rows.filter((r) => {
       const d = drafts[r.dealId]
-      return d?.include && holdReason(key, d.line, contextWith(r, d)) === null
+      return d?.include && holdReason(key, d.line, contextWith(r, d)) === null && emailFor(queue, r, d).check.blocks.length === 0
     })
   }, [queue, drafts, key])
 
@@ -133,6 +166,8 @@ export function DealEnrollQueue({
         personalLine: cleanPersonalLine(d.line),
         firstName: d.firstName.trim() || null,
         eventName: d.eventName.trim() || null,
+        subject: d.email?.subject ?? null,
+        body: d.email?.body ?? null,
       }
     })
     start(async () => {
@@ -218,9 +253,8 @@ export function DealEnrollQueue({
                 const d = drafts[row.dealId] ?? draftFor(row)
                 const ctx = contextWith(row, d)
                 const hold = holdReason(key, d.line, ctx)
-                const values = dripMergeValues({ contactName: row.name, personalLine: cleanPersonalLine(d.line), context: ctx, callLink: queue.callLink })
-                const subject = queue.firstStep ? fillDripMergeFields(queue.firstStep.subject, values, { inline: true }) : ''
-                const body = queue.firstStep ? fillDripMergeFields(queue.firstStep.body, values) : ''
+                const { draft, check, preview } = emailFor(queue, row, d)
+                const blocked = check.blocks.length > 0
                 return (
                   <li key={row.dealId} className="space-y-3 rounded-card border border-border bg-surface p-4 lift-1">
                     <div className="flex items-start justify-between gap-3">
@@ -233,8 +267,8 @@ export function DealEnrollQueue({
                         </p>
                       </div>
                       <Checkbox
-                        checked={d.include && !hold}
-                        disabled={readOnly || pending || !!hold}
+                        checked={d.include && !hold && !blocked}
+                        disabled={readOnly || pending || !!hold || blocked}
                         onChange={(e) => patch(row.dealId, { include: e.target.checked })}
                         label="Enroll"
                       />
@@ -292,10 +326,44 @@ export function DealEnrollQueue({
                     {hold && <p className="text-meta text-warning">{HOLD_TEXT[hold]}</p>}
 
                     {queue.firstStep && (
-                      <div className="space-y-1 rounded-card border border-border bg-surface-elevated/30 p-3">
-                        <p className="text-meta text-muted">First email</p>
-                        <p className="text-body-sm font-semibold text-text">{subject}</p>
-                        <p className="whitespace-pre-line text-body-sm text-text">{body}</p>
+                      <div className="space-y-2 rounded-card border border-border bg-surface-elevated/30 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-meta text-muted">First email</p>
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => patch(row.dealId, { email: d.email ? null : draft })}
+                              disabled={pending}
+                              className="text-meta font-medium text-muted transition-colors hover:text-text disabled:opacity-50"
+                            >
+                              {d.email ? 'Undo my edit' : 'Edit this email'}
+                            </button>
+                          )}
+                        </div>
+                        {d.email ? (
+                          <div className="space-y-2">
+                            <Input
+                              aria-label="Subject"
+                              value={d.email.subject}
+                              onChange={(e) => patch(row.dealId, { email: { subject: e.target.value, body: d.email?.body ?? '' } })}
+                              disabled={readOnly || pending}
+                            />
+                            <Textarea
+                              aria-label="Email"
+                              rows={9}
+                              value={d.email.body}
+                              onChange={(e) => patch(row.dealId, { email: { subject: d.email?.subject ?? '', body: e.target.value } })}
+                              disabled={readOnly || pending}
+                            />
+                            <p className="text-meta text-muted">Leave {'{{claim_link}}'} and {'{{call_link}}'} as they are. They become short links when it sends.</p>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-body-sm font-semibold text-text">{preview.subject}</p>
+                            <p className="whitespace-pre-line text-body-sm text-text">{preview.body}</p>
+                          </>
+                        )}
+                        <EmailCheckNotes check={check} />
                       </div>
                     )}
                   </li>

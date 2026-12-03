@@ -64,6 +64,8 @@ import {
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
+import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
 import { envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
@@ -330,8 +332,18 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         // LIVE-2936: fill the merge fields for this contact (an empty field drops its line).
         const contact = await readContact(db, row.space_id, row.contact_id)
         const merge = mergeValuesFor(row, contact.displayName)
+        const subject = fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject
+        const text = fillDripMergeFields(step.body, merge) // what the check reads; the html fills the same
+        // LIVE-3052: the email check on what this contact will read (the seam adds the legal footer after).
+        const check = checkOutgoingEmail({ kind: 'campaign', subject, body: text, to: row.email, fullName: contact.displayName, footerAddedLater: true })
+        if (check.blocks.length > 0) {
+          const at = await holdForCheck(db, row, step.step_order, check.blocks.map((b) => b.detail))
+          await hold(db, row.id, row.current_step, (at.kind === 'wait' ? at.at : new Date(Date.now() + SPACE_HOLD_RECHECK_MS)).toISOString())
+          held++
+          continue
+        }
         const res = await sendSpaceCampaignSystem(row.space_id, {
-          subject: fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject,
+          subject,
           html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
           recipients: [{ contactId: row.contact_id, email: row.email }],
         })
@@ -662,6 +674,13 @@ async function sendPersonalStep(
 
   const ctx = row.context && typeof row.context === 'object' ? row.context : {}
   let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null
+  // LIVE-3052: THE EMAIL CHECK. This person's email for this step (their own fixed copy when someone fixed it in the
+  // console, which from here on IS the step for this send), filled and read the way it will go out. A block HOLDS the step and records why on the enrollment, so the
+  // automation console lists it with an edit box; it never sends and is never dropped.
+  step = { ...step, ...dripStepTemplate(step, ctx) }
+  const who = { to: email, fullName: typeof ctx.name === 'string' ? ctx.name : contact.displayName, orgName: typeof ctx.name === 'string' ? ctx.name : null }
+  const precheck = checkDripDraft(dripStepDraft(step, mergeValuesFor(row, contact.displayName)), { ...who, frequencyVoice: founderLane })
+  if (precheck.blocks.length > 0) return holdForCheck(db, row, step.step_order, precheck.blocks.map((b) => b.detail))
   // LIVE-2936: the merge fields, filled for this contact (an empty field drops its line).
   // LIVE-3040: the step's links go out as tagged /q short links, one per person, step and link.
   const { withTrackedDripLinks } = await import('@/lib/spaces/drip-links')
@@ -684,6 +703,10 @@ async function sendPersonalStep(
   }
 
   const unsubscribeUrl = buildSpaceUnsubscribeUrl({ baseUrl: SITE_URL, spaceId, email })
+  const finalBody = personalEmailBody(fillDripMergeFields(step.body, merge), unsubscribeUrl)
+  // The same check on the exact words that go out (a short link that fell back to a raw link is caught here).
+  const final = checkOutgoingEmail({ kind: 'outreach', subject, body: finalBody, ...who, frequencyVoice: founderLane })
+  if (final.blocks.length > 0) return holdForCheck(db, row, step.step_order, final.blocks.map((b) => b.detail))
   const started = await startConversationMessage({
     ownerProfileId,
     actorProfileId: ownerProfileId,
@@ -696,7 +719,7 @@ async function sendPersonalStep(
     profileId,
     spaceId,
     subject: subject.slice(0, 200),
-    body: personalEmailBody(fillDripMergeFields(step.body, merge), unsubscribeUrl),
+    body: finalBody,
     // A cold first touch carries the one-click unsubscribe header too, so the inbox shows its own
     // Unsubscribe button beside the sender: leaving beats reporting (owner ask 2026-12-02).
     extraHeaders: listUnsubscribeHeaders(unsubscribeUrl),
@@ -722,7 +745,7 @@ async function sendPersonalStep(
         conversation_id: started.conversationId,
         last_sent_at: sentAt,
         context: {
-          ...ctx,
+          ...withoutCheckHold(ctx),
           thread_message_id:
             (typeof ctx.thread_message_id === 'string' && ctx.thread_message_id) || started.messageId || null,
           last_step_sent: step.step_order,
@@ -735,6 +758,38 @@ async function sendPersonalStep(
     // best-effort: the email went; the advance still moves the enrollment on.
   }
   return { kind: 'sent' }
+}
+
+/** HOLD one personal step the email check refused (LIVE-3052): record what is wrong on the enrollment (the console's
+ *  held list reads it), then wait an hour. Fixing the person's email in the console clears it and makes the step due;
+ *  a fix to the step's copy or the contact's name is picked up on the next look. Best-effort record. */
+async function holdForCheck(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  row: DueEnrollmentRow,
+  stepOrder: number,
+  reasons: string[],
+): Promise<PersonalOutcome> {
+  log.warn('cron.space_drips.held_by_email_check', { id: row.id, step: stepOrder, reasons: reasons.slice(0, 5) })
+  const ctx = row.context && typeof row.context === 'object' ? row.context : {}
+  try {
+    const q = db.from('space_drip_enrollments') as unknown as {
+      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
+    }
+    await q
+      .update({ context: { ...ctx, check_hold: { step: stepOrder, at: new Date().toISOString(), reasons: reasons.slice(0, 12) } } })
+      .eq('id', row.id)
+      .eq('status', 'sending')
+  } catch {
+    // best-effort: the hold itself still happens; the next look records it again.
+  }
+  return { kind: 'wait', at: new Date(Date.now() + SPACE_HOLD_RECHECK_MS) }
+}
+
+/** The context without a stale check hold, once the step has gone out. */
+function withoutCheckHold(ctx: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...ctx }
+  delete rest.check_hold
+  return rest
 }
 
 /** The merge-field values for one enrollment (LIVE-2936): its context and personal line, the contact's
