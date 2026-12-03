@@ -279,7 +279,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
 }
 
 /** A plan card's view. While the Founding offer sells, Business and Collective carry the beta price: Monthly Business
- *  is the Founding Business (free through January 31, then locked, LIVE-2952) and Yearly is the Founding Year. Each
+ *  is the Founding Business (free through January 31, then the monthly price, LIVE-2952) and Yearly is the Founding Year. Each
  *  beta price is shown as a deal: the regular price struck, the Founder price, and what it saves. */
 function cardView(o: Offering, hue: string, founding: FoundingSectionView | null): PlanCardView {
   const plan = o.id === 'business' || o.id === 'collective' ? o.id : null
@@ -325,7 +325,8 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
       ...(regularYear > foundingCents ? [['You save', `${dollarsFromCents(regularYear - foundingCents)} on the year`] as [string, string]] : []),
       ...boc,
       ['Your year', `${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}`],
-      ['Then', `${dollarsFromCents(renewCents)} a year${renewCents < regularYear ? ', locked' : ''}`],
+      // Paying the Founding Year is what locks the price (owner 2026-12-03).
+      ['Then', `${dollarsFromCents(renewCents)} a year, locked while you keep the plan`],
       ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
     ],
     step:
@@ -343,15 +344,17 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     deal: { month: base.deal?.month ?? null, year: yearDeal },
   }
   if (plan === 'business') {
-    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then the monthly price,
-    // locked. Set against the monthly price it would otherwise be from today.
+    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then the monthly price.
+    // Monthly is NOT locked (owner 2026-12-03: "Business is not grandfathered in at $49 unless they pay the full year /
+    // founding rate"), so the lock is the reason to pay for the Founding Year.
     view.deal!.month = {
       name: 'Founder price',
       regular: o.monthly,
       price: '$0',
       until: `through ${FOUNDING_MONTH.freeThroughLabel}`,
       rows: [
-        ['Then', `${o.monthly.replace('/mo', ' a month')}, locked while you stay`],
+        ['Then', `${o.monthly.replace('/mo', ' a month')}, month to month`],
+        ['Lock it', 'Pay for the Founding Year to lock your price'],
         ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
         ['Setup', 'We build your Space with you on a 15-minute call'],
       ],
@@ -683,7 +686,7 @@ export function FrequencyPricing({
           )}
           <p>
             {founding
-              ? `Founder prices for the first ${FOUNDING_YEAR.seatCap} Spaces, kept for as long as you keep the plan. Members always join free, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing} on every plan.`
+              ? `Founder prices for the first ${FOUNDING_YEAR.seatCap} Spaces. Pay for your Founding Year and the price is locked for as long as you keep the plan. Members always join free, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing} on every plan.`
               : `Join free. Run your Space with Crew. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           <div className="ctas">
@@ -709,7 +712,7 @@ export function FrequencyPricing({
                 </b>
                 <span>
                   <s>{business!.monthly}</s>
-                  {` then ${business!.monthly}, locked while you stay`}
+                  {` then ${business!.monthly}. Pay yearly to lock it.`}
                 </span>
               </li>
               {collectiveDeal && (
@@ -753,7 +756,7 @@ export function FrequencyPricing({
                 <div className="label">
                   {founding ? (
                     <>
-                      <b>Creator Beta</b>Founding prices, locked with a seat
+                      <b>Creator Beta</b>Founding prices, while seats last
                     </>
                   ) : (
                     <>

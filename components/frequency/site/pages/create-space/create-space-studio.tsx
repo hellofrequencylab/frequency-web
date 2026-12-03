@@ -668,5 +668,5 @@ export function CreateSpaceStudio({ initialResume = null, nicheChoices = [] }: {
 
 /** The note a Founding Business claim arrives to, read off the offer's own facts (LIVE-2952). */
 function foundingSeatLine(): string {
-  return `Your Founding Business seat: free through ${FOUNDING_MONTH.freeThroughLabel}, then $${FOUNDING_MONTH.monthlyRateCents / 100} a month, locked`
+  return `Your Founding Business seat: free through ${FOUNDING_MONTH.freeThroughLabel}, then $${FOUNDING_MONTH.monthlyRateCents / 100} a month`
 }

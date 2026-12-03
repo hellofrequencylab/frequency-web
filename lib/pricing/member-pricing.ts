@@ -292,7 +292,7 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
         ? {
             yearlyCents: foundingYearCents('business'),
             listYearlyCents: yearlyFromMonthly(bizNow),
-            // The monthly Founding Business (LIVE-2952): free through January 31, then $49 a month, locked.
+            // The monthly Founding Business (LIVE-2952): free through January 31, then $49 a month (not locked: only the Founding Year locks the price, owner 2026-12-03).
             note: { month: foundingMonthNote(), year: foundingYearNote('business') },
             foundingYear: { cents: foundingYearCents('business') },
           }

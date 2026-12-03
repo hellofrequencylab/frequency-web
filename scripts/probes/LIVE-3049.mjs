@@ -20,6 +20,10 @@ if (!/COLLECTIVE_FOUNDING_ENDS_AT/.test(route) || /BETA_PHASES/.test(route)) bad
 if (!body.includes('Founding seats close')) bad.push('the pill does not say when Founding seats close')
 if (!/PLAN_STORY\.rate\.replace\(/.test(body)) bad.push('/pricing still tells a reader to see /pricing')
 
+// Monthly Business is not locked; only the Founding Year locks the price (owner 2026-12-03).
+if (/locked (for as long as you stay|while you stay)/.test(read('lib/billing/founding-month.ts') + body)) bad.push('monthly Founding Business still promises a locked price')
+if (/a month, locked`/.test(read('components/frequency/site/pages/create-space/create-space-studio.tsx'))) bad.push('the builder seat line still promises a locked monthly price')
+
 if (bad.length) {
   console.error(`LIVE-3049 open:\n - ${bad.join('\n - ')}`)
   process.exit(1)
