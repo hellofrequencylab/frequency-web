@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3041",
+  "title": "Sign founder outreach as Daniel Tyack, Founder, Frequency, frequencylocal.com, so the code copy matches what is live",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/founder-outreach-copy.ts",
+    "ref": "Owner 2026-12-03: \"I want them to feel like a plain text email from the Founder with a quality signature line.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The 16 live founder sequence steps on the Frequency Space were re-signed in production on 2026-12-03 ('Daniel Tyack / Founder, Frequency / frequencylocal.com'), but SIGN_OFF in code still said 'Daniel Tyack / Founder', so a fresh 'Load founder sequences' or a walkthrough follow-up would go out with the old line. BUILT: SIGN_OFF carries the full signature; tests pin it. Notes stay plain text. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3041.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (short sign-off). Passes after; vitest lib/crm (785) and lib/spaces passed."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

@@ -32,7 +32,7 @@ describe('founder outreach copy', () => {
         knownText: line,
         detailSource: 'Friday breathwork on the beach in Carlsbad',
         venue: key === 'venue',
-        signOff: 'Daniel Tyack\nFounder',
+        signOff: 'Daniel Tyack\nFounder, Frequency\nfrequencylocal.com',
       })
       expect([key, why]).toEqual([key, []])
     }
@@ -122,7 +122,7 @@ describe('walkthrough follow-ups', () => {
       const m = walkthroughFollowupEmail(kind, { name: 'Maya Lopez', rebookUrl: 'https://x.test/book' })
       expect(m.body.startsWith('Hey Maya,')).toBe(true)
       expect(m.body).toContain('https://x.test/book')
-      expect(m.body.trim().endsWith('Daniel Tyack\nFounder')).toBe(true)
+      expect(m.body.trim().endsWith('Daniel Tyack\nFounder, Frequency\nfrequencylocal.com')).toBe(true)
       expect(m.body + m.subject).not.toMatch(/[–—]/)
       expect(words(m.body)).toBeLessThanOrEqual(60)
       expect(`${m.subject}\n${m.body}`).not.toMatch(/free|\$|price|trial|discount|january|jan 31|founding/i)
