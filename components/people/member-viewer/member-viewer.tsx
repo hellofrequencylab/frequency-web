@@ -426,7 +426,13 @@ export function MemberViewer({
       <div className="flex min-w-0 items-start gap-5">
         {/* LEFT: the list, a skinny column that scrolls within itself. Kept narrow (w-64) so the detail
             pane + its composer get the most room on desktop. */}
-        <div className="min-w-0 flex-1 lg:w-64 lg:flex-none">
+        <div
+          className={cn(
+            'min-w-0 flex-1 lg:w-64 lg:flex-none',
+            // The CRM roster's rich rows carry role tags + a signals line: a touch wider on big screens.
+            detailVariant === 'crm' && 'xl:w-80',
+          )}
+        >
           {visible.length === 0 ? (
             empty
           ) : (
@@ -631,7 +637,7 @@ function MemberMeta({ member }: { member: MemberSummary }) {
   const items: React.ReactNode[] = []
   if (member.activeThisWeek) {
     items.push(
-      <span key="active" className="inline-flex items-center gap-1 font-medium text-success">
+      <span key="active" className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-success">
         <span className="h-1.5 w-1.5 rounded-pill bg-success" aria-hidden />
         Active this week
       </span>,
@@ -720,8 +726,11 @@ function ListRow({
           )}
           <p className="truncate text-meta text-subtle">{member.headline ?? `@${member.handle}`}</p>
           {rich && <MemberMeta member={member} />}
+          {/* Rich (CRM) rows give Say hi its own line under the signals, so the name, the standing line
+              and "Active this week" keep the full column width instead of squeezing beside the pill. */}
+          {rich && onWelcome && <WelcomeGlowMark member={member} onOpen={onWelcome} className="mt-2" />}
         </div>
-        {onWelcome && <WelcomeGlowMark member={member} onOpen={onWelcome} className="self-center" />}
+        {!rich && onWelcome && <WelcomeGlowMark member={member} onOpen={onWelcome} className="self-center" />}
       </button>
     </li>
   )
