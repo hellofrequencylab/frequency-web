@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3053",
+  "title": "Move a Deal to Contacted when a founder outreach note from a sequence goes out",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Owner via coordinator 2026-12-03 20:22Z: the 15 organizers sent the listed-event note were still at Lead on Deals"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. 15 listed-event notes went at 17:55Z and all 15 Deals stayed at Lead: the drip runner stamped the enrollment but never touched the Deal, while a Deal drawer send, a FlowWeb note and Vera's note all move it to Contacted. BUILT: after a founder-lane personal step sends, the runner calls creatorDealTouched(contact, 'contacted'), which moves the open Deal forward only and closes its Reach out to-do. The 15 were moved to Contacted by SQL the same day. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3053.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main. Passes after; lint clean on the changed file."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
