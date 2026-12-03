@@ -4,8 +4,8 @@ import { clockView } from './clock'
 import { cleanDraft, cleanLink, missingField, parseDraft } from './draft'
 
 describe('feature catalog', () => {
-  it('names four builders, each with its own page and a short clock', () => {
-    expect(FEATURES.map((f) => f.id)).toEqual(['spotlight', 'space', 'website', 'email'])
+  it('names six builders, each with its own page and a short clock', () => {
+    expect(FEATURES.map((f) => f.id)).toEqual(['spotlight', 'space', 'website', 'email', 'event', 'series'])
     for (const f of FEATURES) {
       expect(f.href.startsWith('/')).toBe(true)
       expect(f.minutes).toBeGreaterThan(0)
@@ -15,6 +15,8 @@ describe('feature catalog', () => {
     expect(isFeatureId('space')).toBe(true)
     expect(isFeatureId('nope')).toBe(false)
     expect(finishHref('email')).toBe('/finish/email')
+    expect(feature('event')).toMatchObject({ name: 'Post Your Event', href: '/post-your-event', minutes: 3, made: 'event' })
+    expect(feature('series')).toMatchObject({ name: 'Start a Series', href: '/start-a-series', minutes: 4, made: 'series' })
   })
 
   it('offers only open builders next, never the one just built, starting after it', () => {
@@ -24,7 +26,8 @@ describe('feature catalog', () => {
       expect(ids).not.toContain(f.id)
       for (const id of ids) expect(open).toContain(id)
     }
-    expect(nextFeatures('spotlight', ['space', 'website', 'email'])).toEqual([])
+    expect(nextFeatures('spotlight', ['space', 'website', 'email', 'event', 'series'])).toEqual([])
+    expect(nextFeatures('event').map((f) => f.id)).toEqual(['series', 'spotlight', 'space', 'website', 'email'])
   })
 })
 
