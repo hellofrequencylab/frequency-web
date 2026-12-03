@@ -22,6 +22,7 @@ import { ConfirmDraftUnsubscribe } from './confirm-draft-unsubscribe'
 import { isDraftLink } from '@/lib/create-space/draft-io'
 import { isFeatureDraftLink } from '@/lib/feature-builder/draft-io'
 import { UnsubscribeFrame, ManageLink } from './card'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 
 // Token-authorised transactional landing (reached from an email link, never crawled). Already in
 // robots.ts DISALLOW; this page-level noindex is defense-in-depth so the URL can never enter the index.
@@ -75,15 +76,21 @@ export default async function UnsubscribePage({
       </UnsubscribeFrame>
     }
 
-    const spaceName = await loadSpaceName(s)
+    const { name: spaceName, slug } = await loadSpaceName(s)
+    // The root Frequency Space carries Daniel's founder outreach (owner ruling 2026-12-02): that is mail
+    // from Frequency itself, so the page must not say it leaves Frequency untouched.
+    const founder = slug === CREATOR_CALL_SPACE_SLUG
     const stored = await getContactPreferences(e, s)
     const initial: ContactTopicState[] = (CONTACT_TOPICS as readonly NotificationTopic[]).map((topic) => {
       const row = stored.find((r) => r.topic === topic && r.channel === 'email')
       return { topic, subscribed: row ? row.state === 'subscribed' : true }
     })
 
-    return <UnsubscribeFrame title={`Email from ${spaceName}`} description="Choose what you'd like to keep. This only affects this one sender, not Frequency itself.">
-      <PreferenceCenter spaceId={s} email={e} token={t} spaceName={spaceName} initial={initial} />
+    return <UnsubscribeFrame
+      title={founder ? 'Notes from Daniel at Frequency' : `Email from ${spaceName}`}
+      description={founder ? "Choose what you'd like to keep. Turn everything off and you won't hear from us again." : "Choose what you'd like to keep. This only affects this one sender, not Frequency itself."}
+    >
+      <PreferenceCenter spaceId={s} email={e} token={t} spaceName={spaceName} initial={initial} founder={founder} />
       <ManageLink />
     </UnsubscribeFrame>
   }
@@ -110,14 +117,15 @@ export default async function UnsubscribePage({
 
 // Best-effort Space name for the preference-center copy. Falls back to a neutral label
 // so a missing/renamed Space never breaks the page. Admin client: this page has no login.
-async function loadSpaceName(spaceId: string): Promise<string> {
+async function loadSpaceName(spaceId: string): Promise<{ name: string; slug: string | null }> {
   try {
     const admin = createAdminClient()
-    const { data } = await admin.from('spaces').select('name').eq('id', spaceId).maybeSingle()
-    const name = (data as { name?: string } | null)?.name
-    return name && name.trim().length ? name.trim() : 'this space'
+    const { data } = await admin.from('spaces').select('name, slug').eq('id', spaceId).maybeSingle()
+    const row = data as { name?: string; slug?: string } | null
+    const name = row?.name
+    return { name: name && name.trim().length ? name.trim() : 'this space', slug: row?.slug ?? null }
   } catch {
-    return 'this space'
+    return { name: 'this space', slug: null }
   }
 }
 

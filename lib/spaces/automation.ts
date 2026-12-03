@@ -764,8 +764,9 @@ export async function sendSequenceStepTest(
   } catch {
     return fail('Could not send the test. Try again.')
   }
-  // The real sends hold while this Space's email switch is off, so say so beside a test that went out.
-  const emailOff = !(await isSpaceEmailEnabled(spaceId).catch(() => true))
+  // The real sends hold while this Space's email switch is off, so say so beside a test that went out. The
+  // root Frequency Space is the founder lane (a platform send from Daniel), which that switch never gates.
+  const emailOff = space.slug !== CREATOR_CALL_SPACE_SLUG && !(await isSpaceEmailEnabled(spaceId).catch(() => true))
   return ok({ to, emailOff })
 }
 
