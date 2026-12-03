@@ -328,7 +328,7 @@ export const spec: ArticleSpec = {
   // The host's one paid step (owner 2026-12-02): Founding Year, to /pricing, which reads the catalog.
   close: {
     heading: 'Be the reason your people have somewhere to go.',
-    body: 'Business is for hosts who sell classes, tickets and memberships. Lock in the Founding price while the beta runs, and the Founding Member badge is yours for good.',
+    body: 'Business is for hosts who sell classes, tickets and memberships. Pay for your Founding Year while the beta runs to lock in the Founding price, and the Founding Member badge is yours for good.',
     ctaLabel: 'See Founding Year pricing',
     ctaHref: '/pricing',
   },

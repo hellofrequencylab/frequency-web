@@ -16,7 +16,7 @@ export const PAID_STEP_CTA = 'See Founding Year pricing'
 export function PaidStep({
   id,
   title,
-  body = `Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`,
+  body = `Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`,
   freeHref,
   freeLabel = 'Or open your Space free',
 }: {

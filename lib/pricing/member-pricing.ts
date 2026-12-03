@@ -261,7 +261,7 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
   // "Founding" is the one name for the offer (owner 2026-12-02); "Beta pricing" is retired.
   const founding =
     colList > colNow
-      ? `Founding price, ${dollars(colList)} a month at list. Offer ends ${COLLECTIVE_FOUNDING_ENDS_LABEL}, and the price is yours for as long as you keep the plan. `
+      ? `Founding price, ${dollars(colList)} a month at list. Offer ends ${COLLECTIVE_FOUNDING_ENDS_LABEL}. Pay for the Founding Year to lock it for as long as you keep the plan. `
       : ''
 
   // Open while it can be bought and a Founder seat is left (LIVE-2542). An unknown count keeps it open,

@@ -7,7 +7,8 @@ import 'server-only'
 //      (not a Founding Business yet: no badge, no fee perk) and carries `meta.founding_month`.
 //   2. FIRST PAYMENT: the first paid invoice on that subscription (February 1, 2027 or later) makes the row
 //      'active' and writes the same `meta.founding_year` record a Founding Year carries, so the fee perk,
-//      the badge and the $49 lock read it with no second path. The seat is kept for good from here.
+//      the badge read it with no second path. It locks NO price (owner card 2026-12-03): only a paid Founding
+//      Year locks one. The seat is kept for good from here.
 //   3. CANCEL BEFORE PAYING: the subscription ends with nothing paid. The seat goes back (owner card
 //      2026-12-02): `founding_month.released_at` is set and the row lapses. A row that paid is left to the
 //      ordinary lapse, which keeps the badge.
@@ -17,7 +18,7 @@ import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isRecognitionRevoked } from '@/lib/founding/lifecycle'
 import { FOUNDING_YEAR } from './founding-year'
-import { FOUNDING_MONTH, isFoundingMonthMetadata, type FoundingMonthClaim } from './founding-month'
+import { isFoundingMonthMetadata, type FoundingMonthClaim } from './founding-month'
 
 type Row = Record<string, unknown>
 type Db = {
@@ -65,8 +66,9 @@ export async function recordFoundingMonthFromSession(s: Stripe.Checkout.Session)
       kind: 'business',
       // An existing active row (a member founder turned owner, say) is never stepped down to reserved.
       status: row?.status === 'active' ? 'active' : 'reserved',
-      locked_rate_cents:
-        typeof row?.locked_rate_cents === 'number' && row.locked_rate_cents > 0 ? row.locked_rate_cents : FOUNDING_MONTH.monthlyRateCents,
+      // No locked rate for a monthly claim (owner card 2026-12-03, "Stop the monthly lock"): only a paid Founding Year
+      // locks one. A rate the row already holds (a Founding Year bought before) is kept as it is.
+      locked_rate_cents: typeof row?.locked_rate_cents === 'number' && row.locked_rate_cents > 0 ? row.locked_rate_cents : null,
       meta: { ...oldMeta, founding_month: claim },
       updated_at: new Date().toISOString(),
     }

@@ -291,7 +291,7 @@ export async function FrequencySpaces() {
             Get paid. <em className="fq-iri-text">Keep your people.</em>
           </h2>
           <p style={{ color: 'var(--fq-text-body)', fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))', lineHeight: 1.55, maxWidth: '44ch', margin: '28px auto 0' }}>
-            Business is for teachers and hosts who sell classes, tickets and memberships. Lock in the Founding price through {BETA_UNTIL}, and the Founding Member badge is yours for good.
+            Business is for teachers and hosts who sell classes, tickets and memberships. Pay for your Founding Year by {BETA_UNTIL} to lock in the Founding price, and the Founding Member badge is yours for good.
           </p>
           <div className="ctas">
             <Link className="btn fq-iri-btn" href={SITE.pricing}>

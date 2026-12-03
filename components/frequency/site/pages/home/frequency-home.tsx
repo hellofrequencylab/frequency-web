@@ -484,7 +484,7 @@ export async function FrequencyHome() {
           >
             <Sided
               p="Crew is pay what you want. It keeps Frequency independent and gives you the tools to lead a group of your own."
-              e={`Business is for hosts who sell tickets and memberships. Lock in the Founding price through ${BETA_UNTIL}, and the Founding Member badge is yours for good.`}
+              e={`Business is for hosts who sell tickets and memberships. Pay for your Founding Year by ${BETA_UNTIL} to lock in the Founding price, and the Founding Member badge is yours for good.`}
             />
           </p>
           <div className="ctas">

@@ -616,8 +616,8 @@ export function MemberPricingBox({
                 {trial
                   ? `Free for ${data.trialDays} days, then ${money(summaryCents)}${yearly ? '/yr' : '/mo'}. Cancel before the trial ends and nothing is charged. `
                   : ''}
-                {foundingYear ? `${tier.note.year} ` : ''}
-                The price you start on is yours for as long as you keep the plan. Change or cancel any time in Billing.
+                {foundingYear ? `${tier.note.year} Your Founding Year price is locked for as long as you keep the plan. ` : ''}
+                Change or cancel any time in Billing.
               </p>
             </div>
             <div className="pbx-co-col">

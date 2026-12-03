@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3050",
+  "title": "Only a paid Founding Year locks a price: billing stops locking $49 for a monthly Founding Business, and no page promises a monthly lock",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/founding-month-record.ts",
+    "ref": "Owner 2026-12-03 16:27Z: \"Business is not grandfathered in at $49 unless they pay the full year / founding rate.\" Card 16:31Z: \"Stop the monthly lock\". 16:31Z on the remaining lock lines: \"Do what's best\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true on main. A monthly Founding Business claim wrote founding_members.locked_rate_cents = 4900, and the reconcile stored the charged Stripe price as space_subscription_items.locked_price_id, which a later renewal or add-on change re-bills, so a monthly Founder was grandfathered at $49 in billing. Copy promised a lock without the Founding Year in nine places: Collective's catalog note (FOUNDING_RATE_NOTE), BETA_RATE_NOTE, the member pricing box's Collective note and its 'The price you start on is yours for as long as you keep the plan' line under every checkout, the /pricing Collective monthly 'Locked' row, the 'Lock in the Founding price through January 31' line on home, Spaces, courses, features, compare, the for index, the niche door and the feature-builder paid step, the How to build community template, and the admin pricing console's 'grandfathered' description. BUILT: the monthly claim records no locked rate (a rate the row already holds stays); a subscription carrying the monthly Founding metadata persists its items with lockedPriceId null, so renewals and add-on changes bill the live price; a plain subscription is unchanged. Every line now says paying for the Founding Year is what locks the price; the member pricing box says it only on a Founding Year checkout. Not changed: the general grandfather that stores the charged price for every other Space subscription (ADR-460), which this owner rule may also reach; flagged to the owner. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3050.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. vitest lib/billing/space-subscriptions-reconcile (new case), lib/pricing, founding-month, site pages, pricing box and marketing pricing: 962 passed. check:backlog --probes=all: 3211 agree. Lint clean on changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

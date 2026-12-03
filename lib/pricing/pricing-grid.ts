@@ -213,9 +213,10 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
   },
 }
 
-/** The honest beta framing shown ONLY beside a real crossed-out anchor: the rate is locked for as long
+/** The honest beta framing shown ONLY beside a real crossed-out anchor. Only a paid Founding Year locks the rate
+ *  (owner 2026-12-03); before that it read: the rate is locked for as long
  *  as the subscription is kept (lib/pricing/beta.ts grandfathering). No countdown, no urgency. */
-export const BETA_RATE_NOTE = 'Beta rate. Yours for as long as you keep the plan.'
+export const BETA_RATE_NOTE = 'Beta rate. Pay for the Founding Year to lock it for as long as you keep the plan.'
 
 /** Build the price half of an offering from a display PriceRow (the shared priceRow shaping, which is
  *  also what decides whether a crossed-out anchor reads at all). */
