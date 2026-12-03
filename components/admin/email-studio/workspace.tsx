@@ -223,6 +223,7 @@ export function EmailStudioWorkspace({
 
   return (
     <div
+      data-email-studio=""
       className={`grid gap-4 ${
         listOpen === true
           ? 'lg:grid-cols-[260px_minmax(0,1fr)]'

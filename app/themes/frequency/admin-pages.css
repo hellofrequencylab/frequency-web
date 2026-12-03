@@ -329,6 +329,9 @@
    lib/calendar/planner/kinds.ts (the presentation table) reads the same words the handoff does.
    Responsive by the CALENDAR'S width, not the window's: the console's own sidebar takes 264px, so a
    window that is wide for a page is narrow for this. Under 820px the rail and Details are sheets. */
+/* The Email Studio editor (EMAIL-105) is a work surface like the calendar: the email list, the block rail and a
+   600px email preview read best across the console's whole width, so it lifts the page column's cap. */
+[data-design="frequency"] [data-kit="admin"] .ad-main:has([data-email-studio]) { max-width: none; }
 [data-design="frequency"] [data-kit="admin"] .ad-main:has(.cal-suite) { max-width: none; padding: var(--fq-space-3) var(--fq-space-3) var(--fq-space-3); }
 @media (max-width: 959px) {
   [data-design="frequency"] [data-kit="admin"] .ad-main:has(.cal-suite) { padding: var(--fq-space-3) var(--fq-space-3) calc(var(--tab-bar-clearance, 94px) + 12px); }
