@@ -181,6 +181,24 @@ describe('sendSpacePlanReceipt', () => {
     expect(text).toContain('Billing starts when the trial ends')
   })
 
+  it('a monthly Founding Business names the first charge date, the amount and how to stop it', async () => {
+    const s = { ...sub([{ unit: 4900 }], 'trialing'), metadata: { founding_year: 'monthly' } } as unknown as Stripe.Subscription
+    await sendSpacePlanReceipt({ spaceId: 'space-1', plan: 'business', sub: s })
+    const text = (m.enqueueEmail.mock.calls[0][0] as Record<string, string>).text
+    expect(text).toContain('Nothing is charged until February 1, 2027')
+    expect(text).toContain('$49 a month')
+    expect(text).toContain('until you cancel')
+    expect(text).toContain('Cancel before then and nothing is charged')
+    expect(text).not.toContain('—')
+  })
+
+  it('an ordinary trial names the day billing starts', async () => {
+    const s = { ...sub([{ unit: 2900 }], 'trialing'), trial_end: Date.parse('2026-12-17T20:00:00Z') / 1000 } as unknown as Stripe.Subscription
+    await sendSpacePlanReceipt({ spaceId: 'space-1', plan: 'business', sub: s })
+    const text = (m.enqueueEmail.mock.calls[0][0] as Record<string, string>).text
+    expect(text).toContain('Billing starts when the trial ends, on December 17, 2026')
+  })
+
   it('a Space with no owner sends nothing, says so, and does not throw', async () => {
     m.spaces.set('space-1', { owner_profile_id: null, name: 'Blue Door', brand_name: null, slug: 'blue-door' })
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})

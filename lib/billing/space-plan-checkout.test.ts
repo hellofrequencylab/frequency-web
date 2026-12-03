@@ -422,6 +422,9 @@ describe('the Founding Year checkout', () => {
     await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'month' })
     expect(last().metadata.founding_year).toBeUndefined()
     expect(last().subscription_data.trial_period_days).toBe(14)
+    // Stripe refuses a Checkout Session whose subscription_data names proration_behavior without a
+    // billing_cycle_anchor (funnel scan 2026-12-03): the plain path must never send it.
+    expect((last().subscription_data as Record<string, unknown>).proration_behavior).toBeUndefined()
     lock.priceId = 'price_locked'
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
     expect(last().metadata.founding_year).toBeUndefined()
