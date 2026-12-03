@@ -236,6 +236,10 @@ export async function cancelGuestBookingByToken(
     return fail('Could not cancel the booking. Try again.')
   }
   if (!flipped) return ok() // a second press, or the owner cancelled first
+  // BOOK-024: the booking's Zoom meeting goes with it. Best-effort.
+  await import('@/lib/spaces/booking-meeting')
+    .then((m) => m.releaseBookingMeeting(row.id))
+    .catch(() => {})
 
   try {
     const [{ notifyBookingCancelled }, { siteBookUrl }, serviceName] = await Promise.all([

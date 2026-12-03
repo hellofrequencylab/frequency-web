@@ -1,0 +1,20 @@
+{
+  "id": "BOOK-024",
+  "title": "A Zoom service gives every booking its own meeting, moved on a reschedule and deleted on a cancel",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking-meeting.ts",
+    "ref": "Owner ask 2026-12-02 (Zoom Pro account, founder walkthrough booking had no meeting link)"
+  },
+  "detail": "FOUND 2026-12-02: a booked video session carried only one static link per service (BOOK-010). The founder walkthrough is booked by turns between two hosts, so one pasted link sent every booker to the same personal room, and nothing changed when a booking moved or was cancelled.\n\nFIX. Each person connects their own Zoom (user-managed Zoom General app, OAuth, tokens sealed under CALENDAR_SYNC_ENCRYPTION_KEY with a Zoom-only label, profile_zoom_connections, service role only). A service can be set to 'Zoom, a new meeting each time' (space_service_types.meeting_provider); its link field becomes the backup. afterBookingPlaced makes the meeting before the confirmation on the booking host's account (else the service hosts in order, else the Space owner) and stores it on the booking (space_bookings.meeting_*). The confirmation, reminder and calendar invite read the booking's meeting link first, then the service location. A reschedule moves the same meeting (same link) when the host is unchanged, else deletes and remakes it; every cancel path (member, admin, guest, refunded order) deletes it. A refused token marks the connection broken and the backup link is used. Gate: ZOOM_CLIENT_ID / ZOOM_CLIENT_SECRET (docs/RUNBOOKS.md, Zoom meetings for bookings). Migration 20270347850000_zoom_booking_meetings.sql.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/booking-zoom-meetings.mjs",
+    "note": "Passes when a placed booking makes the meeting before the confirmation, the mail reads the booking's link, and every cancel path deletes it."
+  },
+  "closed": "2026-12-02",
+  "wave": "W7"
+}

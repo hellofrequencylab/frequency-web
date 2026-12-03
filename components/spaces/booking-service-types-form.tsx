@@ -36,8 +36,9 @@ interface ServiceDraft {
   description: string
   durationMinutes: number
   questions: BookingQuestion[]
-  /** BOOK-010: where it happens. '' = not set. */
-  locationKind: '' | 'in_person' | 'phone' | 'video'
+  /** BOOK-010: where it happens. '' = not set. BOOK-024: 'zoom' = a Zoom meeting per booking (the link
+   *  field is then the optional fallback). */
+  locationKind: '' | 'in_person' | 'phone' | 'video' | 'zoom'
   locationValue: string
   /** BOOK-016: this service's own notice (minutes) and window (days). null = the Space's scheduling rule. */
   minNoticeMinutes: number | null
@@ -65,11 +66,13 @@ const LOCATION_KINDS = [
   { value: 'in_person', label: 'In person' },
   { value: 'phone', label: 'Phone call' },
   { value: 'video', label: 'Video call' },
+  { value: 'zoom', label: 'Zoom, a new meeting each time' },
 ] as const
-const LOCATION_PLACEHOLDER: Record<'in_person' | 'phone' | 'video', string> = {
+const LOCATION_PLACEHOLDER: Record<'in_person' | 'phone' | 'video' | 'zoom', string> = {
   in_person: 'The address people come to',
   phone: 'The number you call from, or ask them to call',
   video: 'Your meeting link, starting https://',
+  zoom: 'Optional. Used when Zoom is not connected, starting https://',
 }
 
 function toDrafts(services: ServiceType[]): ServiceDraft[] {
@@ -79,7 +82,7 @@ function toDrafts(services: ServiceType[]): ServiceDraft[] {
     description: s.description ?? '',
     durationMinutes: s.durationMinutes,
     questions: s.questions,
-    locationKind: s.location?.kind ?? '',
+    locationKind: s.meetingProvider === 'zoom' ? 'zoom' : (s.location?.kind ?? ''),
     locationValue: s.location?.value ?? '',
     minNoticeMinutes: s.minNoticeMinutes,
     bookingWindowDays: s.bookingWindowDays,
@@ -186,6 +189,11 @@ export function BookingServiceTypesForm({
         setError(`Add the meeting link for ${r.name.trim()}, starting https://`)
         return
       }
+      if (r.locationKind === 'zoom' && r.locationValue.trim() && !/^https?:\/\/\S+$/i.test(r.locationValue.trim())) {
+        setError(`The backup link for ${r.name.trim()} needs to start with https://`)
+        return
+      }
+      const kind = r.locationKind === 'zoom' ? 'video' : r.locationKind
       services.push({
         id: r.id,
         name: r.name.trim(),
@@ -197,9 +205,10 @@ export function BookingServiceTypesForm({
           .map((q) => ({ ...q, label: q.label.trim() }))
           .filter((q) => q.label),
         location:
-          r.locationKind && r.locationValue.trim()
-            ? { kind: r.locationKind, value: r.locationValue.trim() }
+          kind && r.locationValue.trim()
+            ? { kind, value: r.locationValue.trim() }
             : null,
+        meetingProvider: r.locationKind === 'zoom' ? 'zoom' : null,
         minNoticeMinutes: r.minNoticeMinutes,
         bookingWindowDays: r.bookingWindowDays,
       })
@@ -321,18 +330,30 @@ export function BookingServiceTypesForm({
               {r.locationKind ? (
                 <label className="flex flex-col gap-1">
                   <span className="text-meta font-medium text-muted">
-                    {r.locationKind === 'in_person' ? 'Address' : r.locationKind === 'phone' ? 'Phone number' : 'Meeting link'}
+                    {r.locationKind === 'in_person'
+                      ? 'Address'
+                      : r.locationKind === 'phone'
+                        ? 'Phone number'
+                        : r.locationKind === 'zoom'
+                          ? 'Backup link'
+                          : 'Meeting link'}
                   </span>
                   <Input
                     value={r.locationValue}
                     onChange={(e) => update(i, { locationValue: e.target.value })}
                     placeholder={LOCATION_PLACEHOLDER[r.locationKind]}
                     maxLength={500}
-                    inputMode={r.locationKind === 'phone' ? 'tel' : r.locationKind === 'video' ? 'url' : undefined}
+                    inputMode={r.locationKind === 'phone' ? 'tel' : r.locationKind === 'video' || r.locationKind === 'zoom' ? 'url' : undefined}
                   />
                 </label>
               ) : null}
             </div>
+            {r.locationKind === 'zoom' ? (
+              <p className="text-meta text-muted">
+                Each booking gets its own Zoom meeting on the host&apos;s account. Hosts connect their Zoom under
+                Your Zoom on this page. If nobody is connected, the backup link goes out instead.
+              </p>
+            ) : null}
 
             {/* BOOK-016: this service's own notice and window. Left alone, the Space's scheduling rules apply. */}
             <div className="grid gap-2 sm:grid-cols-2">
