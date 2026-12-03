@@ -26,6 +26,8 @@ const BODIES: Record<keyof typeof FREQUENCY_PAGE_SEO, string> = {
   createSpace: 'components/frequency/site/pages/feature-builder/create-a-space-studio.tsx',
   launchWebsite: 'components/frequency/site/pages/feature-builder/launch-your-website-studio.tsx',
   emailMarketing: 'components/frequency/site/pages/feature-builder/email-marketing-studio.tsx',
+  postEvent: 'components/frequency/site/pages/feature-builder/post-your-event-studio.tsx',
+  startSeries: 'components/frequency/site/pages/feature-builder/start-a-series-studio.tsx',
   launchBusiness: 'components/frequency/site/pages/create-space/create-space-studio.tsx',
   network: 'components/frequency/site/pages/themes/frequency-network.tsx',
   temple: 'components/frequency/site/pages/themes/frequency-temple.tsx',

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { CREATOR_CALL_BOOKING_SLUG, ROOT_SPACE_SLUG, rootBookingRedirect } from '@/lib/events/creator-call'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -48,10 +49,13 @@ export default async function SpaceActionPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ service?: string | string[]; at?: string | string[] }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { slug } = await params
   const query = await searchParams
+  // LIVE-3015: the root Space is a blank platform row, never a booking page. Links sent before the walkthrough
+  // moved (/spaces/frequency/book?service=...) land on the branded Frequency Space with their query intact.
+  if (slug === ROOT_SPACE_SLUG) redirect(rootBookingRedirect(query, CREATOR_CALL_BOOKING_SLUG))
   const serviceId = serviceParam(query.service)
   const startsAt = startsAtParam(query.at)
   const viewerProfileId = await getMyProfileId()

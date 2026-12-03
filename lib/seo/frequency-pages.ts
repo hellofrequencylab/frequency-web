@@ -160,6 +160,26 @@ export const FREQUENCY_PAGE_SEO = {
       { name: 'Create a Space', path: '/create-a-space' },
     ],
   },
+  postEvent: {
+    path: '/post-your-event',
+    title: 'Post Your Event: a class, workshop or gathering in 3 minutes',
+    description:
+      'Post your event on Frequency in about 3 minutes: what it is, where and when. It gets its own page to share and a place on your calendar.',
+    shareTitle: 'Post your event on Frequency',
+    headline: 'Your next event, on the calendar in 3 minutes.',
+    lede: 'For teachers, healers and hosts in North County. A sound bath, a workshop, a pop-up? Type it once and send people one link.',
+    crumbs: [{ name: 'Post Your Event', path: '/post-your-event' }],
+  },
+  startSeries: {
+    path: '/start-a-series',
+    title: 'Start a Series: a weekly class or circle in 4 minutes',
+    description:
+      'Start a weekly class or circle on Frequency in about 4 minutes: pick the day and time once and it shows up every week, with one link for all of it.',
+    shareTitle: 'Start a weekly series on Frequency',
+    headline: 'Your weekly class, on the calendar in 4 minutes.',
+    lede: 'For teachers, healers and hosts in North County. Same class or circle every week? Set it once and it shows up every week, with one link for all of it.',
+    crumbs: [{ name: 'Start a Series', path: '/start-a-series' }],
+  },
   launchBusiness: {
     path: '/launch-your-business',
     title: 'Launch Your Business: website, Spotlight and Space in 12 minutes',

@@ -44,7 +44,7 @@ export const FEATURE_KEYS: FeatureKey[] = [
   // ── Discovery ───────────────────────────────────────────────────────────────
   { key: 'people', label: 'People directory', area: 'discovery', routes: ['/people'], core: true },
   { key: 'search', label: 'Search', area: 'discovery', routes: ['/search'], core: true },
-  { key: 'events', label: 'Events & RSVPs', area: 'discovery', routes: ['/events'], core: true },
+  { key: 'events', label: 'Events & RSVPs', area: 'discovery', routes: ['/events', '/post-your-event', '/start-a-series'], core: true },
   { key: 'marketplace', label: 'Classifieds', area: 'discovery', routes: ['/classifieds'], core: true },
 
   // ── Content ─────────────────────────────────────────────────────────────────
