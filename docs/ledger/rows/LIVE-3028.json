@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3028",
+  "title": "The feature builders open with the builder above the fold: compact heading, step card and live preview side by side",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/feature-studio.tsx",
+    "ref": "Owner ask 2026-12-03 15:07Z (screenshot of /create-a-space at 1280): \"This layout needs an overhaul\", then \"All these pages need a rework\""
+  },
+  "detail": "VERIFIED on main (2026-12-03): every feature builder (/create-a-space, /post-your-event, /start-a-series, /free-spotlight, /launch-your-website, /email-marketing) opened with a kicker, a separate clock pill and a 72px three-line H1 with long subcopy, all in the left column, so at 1280x800 the first field sat below the fold while the preview floated alone on the right with dead space under it.\n\nFIX. One shared layout (FeatureStudio): a compact heading row spans the page (kicker and a one-line clock pill side by side, a 28 to 44px H1, the subcopy), then the step card and the live preview start on the same line as two columns. The steps bar is a segmented stepper across the card's width, so the card no longer repeats \"Step N of M\". The preview is sticky while the card fills in. One column under 900px, heading then card then preview. Copy unchanged. Launch Your Business is a different builder (create-space studio) and is not part of this row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3028-builder-workbench.mjs",
+    "evidence": "Fails on main (no heading row, 72px H1, repeated step eyebrow, preview not sticky). Passes on this branch. Rendered locally at 390, 1280, 1440, 1920 and 2000: first field above the fold at 1280x800.",
+    "checked": "2026-12-03"
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
