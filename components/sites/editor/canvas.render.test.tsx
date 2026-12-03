@@ -31,6 +31,18 @@ describe('website canvas skins', () => {
     act(() => root.unmount())
     container.remove()
   })
+  // LIVE-3070: the frame is drawn in the browser only, so no server-written sheet exists to reuse. Without its
+  // own copy every theme section (header, hero, story, footer) rendered as bare text in the editor.
+  it('loads the theme skin sheet itself and hands it to the chrome', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    chromeRender.mockClear()
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="NewWorld" />))
+    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).toContain('.sv-hero'))
+    act(() => root.unmount())
+    container.remove()
+  })
 })
 
 // SSR can load srcDoc before hydration attaches React's onLoad callback.
