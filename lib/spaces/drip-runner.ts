@@ -663,7 +663,15 @@ async function sendPersonalStep(
   const ctx = row.context && typeof row.context === 'object' ? row.context : {}
   let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null
   // LIVE-2936: the merge fields, filled for this contact (an empty field drops its line).
-  const merge = mergeValuesFor(row, contact.displayName)
+  // LIVE-3040: the step's links go out as tagged /q short links, one per person, step and link.
+  const { withTrackedDripLinks } = await import('@/lib/spaces/drip-links')
+  const merge = await withTrackedDripLinks(mergeValuesFor(row, contact.displayName), {
+    text: `${step.subject}\n${step.body}`,
+    sequenceId: row.sequence_id,
+    enrollmentId: row.id,
+    stepOrder: step.step_order,
+    createdBy: ownerProfileId,
+  })
   let subject = fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject
   if (step.reply_in_thread && row.conversation_id) {
     const conv = await getConversationById(row.conversation_id)
