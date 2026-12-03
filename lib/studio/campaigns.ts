@@ -312,9 +312,12 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
   // IMPORTED CONTACT LIST ONLY (`imported_contacts`) — just the uploaded list (source='import'), nothing
   // else. The mirror of `site_signups`. Reached as opt-out subscribers exactly like the all_contacts
   // import rows (suppression-gated at send). Scoped to the root space, excludes unsubscribed.
+  // EMAIL-106 (owner, 2026-12-03): this list gets invitations to join, so a person who has joined (their row
+  // keeps source='import' and gains a profile_id) leaves it. They hear from Frequency as a member from then on.
   if (parsed.slug === 'imported_contacts') {
     const impq = platformContacts(db, rootId)
       .eq('source', 'import')
+      .is('profile_id', null)
       .neq('consent_state', 'unsubscribed')
     const data = await readContactRows(impq)
     return data
