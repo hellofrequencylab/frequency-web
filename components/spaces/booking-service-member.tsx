@@ -44,6 +44,8 @@ export function BookingServiceMember({
   initialServiceId = null,
   initialStartsAt = null,
   payOnFrequency = null,
+  lockService = false,
+  initialHostName = null,
 }: {
   spaceId: string
   services: ServiceType[]
@@ -60,13 +62,23 @@ export function BookingServiceMember({
   /** LIVE-2594: on the website, a paid service is booked and paid on the Space's Book page on Frequency (a deposit
    *  needs a buyer account, and the guest door refuses it). The app origin and the Space slug build that link. */
   payOnFrequency?: { origin: string; slug: string } | null
+  /** WALKTHROUGH (owner 2026-12-02): a page made for ONE service (the /walkthrough page) hides the way back to
+   *  the service list, so the visitor only ever sees that service. */
+  lockService?: boolean
+  /** WALKTHROUGH: the person picked first under "With" (matched by name), e.g. Daniel Tyack. Any available and
+   *  every other person stay one tap away. Ignored when no rep has that name. */
+  initialHostName?: string | null
 }) {
   // Undefined until the visitor picks or goes back, so a link's service (which can arrive after
   // hydration on the website) still applies; null is the list.
   const [chosenId, setChosenId] = useState<string | null | undefined>(undefined)
   const selectedId = chosenId === undefined ? initialServiceId : chosenId
   const selected = services.find((s) => s.id === selectedId) ?? null
-  const [hostId, setHostId] = useState<string | null>(null)
+  const [hostId, setHostId] = useState<string | null>(() => {
+    if (!initialHostName) return null
+    const linked = services.find((s) => s.id === initialServiceId)
+    return linked?.reps?.find((r) => r.name === initialHostName)?.id ?? null
+  })
   const reps = selected?.reps ?? []
   const pickedHost = reps.some((r) => r.id === hostId) ? hostId : null
   const [loaded, setLoaded] = useState<{ key: string; slots: OpenSlot[] } | null>(null)
@@ -110,13 +122,13 @@ export function BookingServiceMember({
   if (selected) {
     return (
       <div className="space-y-5">
-        <button
+        {lockService ? null : <button
           type="button"
           onClick={back}
           className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-primary-strong transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden /> All services
-        </button>
+        </button>}
 
         <div className="rounded-card border border-border bg-surface-elevated/40 px-4 py-3">
           <p className="text-body-sm font-bold text-text">{selected.name}</p>
