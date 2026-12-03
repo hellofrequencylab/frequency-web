@@ -8380,9 +8380,9 @@
         },
         {
           "file": "docs/ledger/rows/LIVE-2778.json",
-          "status": "added",
-          "sha256": "2e3530b6b41c8cf914357837138fe218561e57a10079713bd553e8bbc96440fe",
-          "baseMode": "000000",
+          "status": "modified",
+          "sha256": "e5ce92991c8da9044b59910264014949f806ac8d83fcd55f58582b58170e97ce",
+          "baseMode": "100644",
           "headMode": "100644"
         },
         {
@@ -8402,7 +8402,7 @@
         {
           "file": "lib/crm/deal-email.ts",
           "status": "modified",
-          "sha256": "c04604b6a57e0cf09eb18941229e99f80701bfd28ba6c61426fa80d1b766e4e1",
+          "sha256": "d0a939ce350529c319f5f6f220c34aee22ba0a207837d90a26a427479780b837",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8418,13 +8418,6 @@
           "status": "modified",
           "sha256": "05acab83508724b04129dc3152c13b383b3bd49919ea25ed828d345706e3e8dd",
           "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/probes/LIVE-2778.mjs",
-          "status": "added",
-          "sha256": "4641d177323e817b10654d8e24025579910013f4621f613c60a11d5e91e6cdeb",
-          "baseMode": "000000",
           "headMode": "100644"
         },
         {
