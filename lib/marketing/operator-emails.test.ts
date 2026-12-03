@@ -40,7 +40,7 @@ describe('buildOperatorEmail', () => {
     expect(buildOperatorEmail({ day: 7, focus: 'general', ...base }).text).not.toContain(PLAN_STORY.crewSpace)
   })
 
-  it('offers the free 10-minute walkthrough on day 1 only (EMAIL-096)', () => {
+  it('offers the free 15-minute walkthrough on day 1 only (EMAIL-096)', () => {
     const d1 = buildOperatorEmail({ day: 1, focus: 'general', ...base })
     expect(d1.text).toContain(CREATOR_CALL_PATH)
     expect(d1.html).toContain(CREATOR_CALL_PATH.replace(/&/g, '&amp;').split('?')[0])

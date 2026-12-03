@@ -26,6 +26,7 @@ import { pricingAddOns } from '@/lib/pricing/pricing-addons'
 import { pricingFaqFront } from './pricing-faq'
 import { founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
 import { founderSeatsTaken } from '@/lib/billing/founder-seats'
+import { BETA_PHASES, pacificDay } from '@/lib/core/launch-dates'
 
 // EVERY figure on this page is READ, never written. Prices, the yearly deal, the trial length, the
 // per-tier take-rate, the add-on and seat amounts, and every cell of the comparison grid come from
@@ -215,6 +216,12 @@ export default async function PricingPage() {
     foundingYearOpen() && (taken === null || founderSeatsLeft(taken) > 0)
       ? { seatsLeft: taken === null ? null : founderSeatsLeft(taken) }
       : null
+  // THE CREATOR BETA CLOCK (owner 2026-12-03: "we are in Creator BETA until Jan 1 ... a sense of urgency"). Read off
+  // BETA_PHASES at revalidation, whole Pacific days, today counted. Gone once the phase is over.
+  const hosts = BETA_PHASES.find((p) => p.id === 'hosts')
+  const today = pacificDay(new Date())
+  const daysLeft = hosts ? Math.round((Date.parse(hosts.endsOn) - Date.parse(today)) / 86_400_000) + 1 : 0
+  const beta = hosts && daysLeft > 0 ? { endsLabel: hosts.endsLabel, daysLeft } : null
   return (
     <>
       {/* The breadcrumb is the trail the design's hero shows: Home / For spaces / Pricing. */}
@@ -236,6 +243,7 @@ export default async function PricingPage() {
         yearlyNote={annualDiscountNote(input.values)}
         addOns={pricingAddOns(input)}
         founding={founding}
+        beta={beta}
       />
     </>
   )

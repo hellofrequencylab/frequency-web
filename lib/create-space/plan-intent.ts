@@ -20,12 +20,43 @@ export function paidPlanHint(raw: unknown): Exclude<WizardPlan, 'free'> | null {
   return parsePlanHint(one) as Exclude<WizardPlan, 'free'>
 }
 
+/** The billing period a /pricing button named (`?period=`), or null. The Founding Business button names Monthly, and a
+ *  Founding Year button names Yearly; dropped, the owner landed on the wrong one (funnel check 2026-12-03). Total. */
+type PlanPeriod = 'month' | 'year'
+export function planPeriodHint(raw: unknown): PlanPeriod | null {
+  const one = Array.isArray(raw) ? raw[0] : raw
+  return one === 'month' || one === 'year' ? one : null
+}
+
+/** The plan and its period as ONE value (`business:month`), so the builder's hand-over and the cookie carry both in the
+ *  field they already send. A plain plan reads back with no period. Total. */
+export function encodePlanIntent(plan: string | null | undefined, period?: string | null): string {
+  const p = paidPlanHint(plan)
+  if (!p) return ''
+  const per = planPeriodHint(period)
+  return per ? `${p}:${per}` : p
+}
+
+/** Read `business:month` (or a plain `business`) back: the paid plan and its period, or null. Total. */
+export function decodePlanIntent(raw: unknown): { plan: Exclude<WizardPlan, 'free'>; period: PlanPeriod | null } | null {
+  const one = Array.isArray(raw) ? raw[0] : raw
+  if (typeof one !== 'string') return null
+  const [planPart, periodPart] = one.split(':')
+  const plan = paidPlanHint(planPart)
+  return plan ? { plan, period: planPeriodHint(periodPart) } : null
+}
+
+/** A billing href with the period the button named, when it named one. */
+function withPeriod(href: string, period: PlanPeriod | null): string {
+  return period ? `${href}&period=${period}` : href
+}
+
 /** Where a launched Space's owner finishes the plan they clicked: its billing page on that plan, with the plan's name, or
  *  null when they named none or the Space is already on a paid plan. Total. */
 export function planIntentFinish(space: { slug: string; plan?: string | null; preferences?: unknown } | null): { label: string; href: string } | null {
   if (!space) return null
   if (space.plan && space.plan !== 'free') return null
-  const prefs = space.preferences && typeof space.preferences === 'object' ? (space.preferences as { planIntent?: unknown }) : {}
+  const prefs = space.preferences && typeof space.preferences === 'object' ? (space.preferences as { planIntent?: unknown; planPeriod?: unknown }) : {}
   const plan = paidPlanHint(prefs.planIntent)
-  return plan ? { label: WIZARD_PLAN_COPY[plan].label, href: setupFinishFor(space.slug, plan, '') } : null
+  return plan ? { label: WIZARD_PLAN_COPY[plan].label, href: withPeriod(setupFinishFor(space.slug, plan, ''), planPeriodHint(prefs.planPeriod)) } : null
 }

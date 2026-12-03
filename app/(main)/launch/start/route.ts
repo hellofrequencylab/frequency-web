@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const seed = resolveOnboardingNicheSeed(rawNiche, q.get('mode'))
   const niche = seed?.niche ?? resolvePicker({ niche: rawNiche }).niche ?? null
   // The paid plan a /pricing card named (SCAN-1362): kept until the launch makes the Space, which stores it.
-  await rememberPlanIntent(q.get('plan'))
+  await rememberPlanIntent(q.get('plan'), q.get('period'))
 
   // The Theme Kit to start on: the button's ?kit=, else the one they last looked at (lib/create-space/last-kit.ts). Held
   // as the Spotlight answers' theme, which the launch prefills from. A kit the builder does not offer is dropped.

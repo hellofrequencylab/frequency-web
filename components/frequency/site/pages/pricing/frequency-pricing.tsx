@@ -24,7 +24,7 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
-import { foundingMonthNote } from '@/lib/billing/founding-month'
+import { FOUNDING_MONTH, foundingMonthNote } from '@/lib/billing/founding-month'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { OWN_AUDIENCE_BPS } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
@@ -32,7 +32,7 @@ import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
-import { NonprofitScope, NonprofitSwitch, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
+import { NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
@@ -85,171 +85,212 @@ const LADDER_COPY: Record<LadderStepId, { job: string; want: string }> = {
 
 /** The public Founding Year offer (owner 2026-12-01: "Public Founding section on /pricing"). Every figure is
  *  read from FOUNDING_YEAR; the page passes it only while the offer sells and a seat is left. Since the
- *  three-plan strip-down (owner 2026-12-02) it rides ON the Business and Collective cards: the Yearly switch
- *  shows the Founding price and its button claims a Founder seat, and the seat count is one line under the
- *  cards. */
+ *  three-plan strip-down (owner 2026-12-02) it rides ON the Business and Collective cards, marked as beta
+ *  pricing, and the seat count sits beside it. */
 export interface FoundingSectionView {
   /** Seats left of the 150, or null when the count could not be read (the line then names the cap). */
   seatsLeft: number | null
 }
 
-function dollarsFromCents(cents: number): string {
-  return `$${(cents / 100).toLocaleString('en-US')}`
+/** The Creator Beta clock (owner 2026-12-03: "we are in Creator BETA until Jan 1 ... a sense of urgency"). Read off
+ *  BETA_PHASES by the route at render; null once the Creator Beta is over. Real dates only, no invented scarcity. */
+export interface CreatorBetaView {
+  /** The phase's last day as people read it ("December 31"). */
+  endsLabel: string
+  /** Whole days left, today included. */
+  daysLeft: number
 }
+
+function dollarsFromCents(cents: number): string {
+  return `$${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: cents % 100 ? 2 : 0, minimumFractionDigits: cents % 100 ? 2 : 0 })}`
+}
+
+/** The cents in a display label ("$490/yr" is 49000), or null when it carries no figure. Read, never priced. */
+function centsOf(label: string | null | undefined): number | null {
+  const m = label?.match(/\$([\d,]+(?:\.\d{1,2})?)/)
+  return m ? Math.round(Number(m[1]!.replace(/,/g, '')) * 100) : null
+}
+
+/** The last day a Founding seat can be claimed, as people read it (the sale closes when the paid year starts). */
+const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 
 /** The Founding Year price per plan, read from FOUNDING_YEAR (never typed). */
 const FOUNDING_PRICE = { business: FOUNDING_YEAR.priceCents.business, collective: FOUNDING_YEAR.priceCents.collective } as const
 
-/** The Founding Year lines a Business or Collective card carries while it sells. */
-function foundingPoints(plan: 'business' | 'collective'): string[] {
-  const price = dollarsFromCents(FOUNDING_PRICE[plan])
-  const renew = dollarsFromCents(FOUNDING_YEAR.renewalCents[plan])
-  return [
-    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then $49 locked.
-    ...(plan === 'business' ? [foundingMonthNote()] : []),
-    `Founding Year: ${price} for ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}, then ${renew} a year. No finder's fee all year.`,
-    // Owner ruling 2026-12-01: a Founding Year paid by December 31 includes the course. Drops off by itself after.
-    ...(bocBonusLive() ? [`Pay by December 31 and The Business of Community (${BOC_PRICE}) is included.`] : []),
-  ]
+/** The seat line, read off the live count. */
+function seatLine(f: FoundingSectionView): string {
+  return f.seatsLeft === null
+    ? `${FOUNDING_YEAR.seatCap} numbered Founder seats`
+    : `${f.seatsLeft} of ${FOUNDING_YEAR.seatCap} Founder seats left`
 }
 
-/** The line under the three cards while the Founding Year sells: seats left, the close, and the call. */
-function FoundingLine({ seatsLeft }: FoundingSectionView) {
-  const seats =
-    seatsLeft === null
-      ? `There are ${FOUNDING_YEAR.seatCap} numbered Founder seats.`
-      : `${seatsLeft} of ${FOUNDING_YEAR.seatCap} numbered Founder seats are left.`
-  return (
-    <p className="pb-note" id="founding">
-      {`Founding Year: pay for your first year by the end of ${FOUNDING_CLOSES_LABEL} and you hold a Founder seat. ${seats} The beta stays free until your paid year starts. `}
-      Founding Business includes a 15-minute call where we build your Space with you. Questions first?{' '}
-      <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
-    </p>
-  )
+/** The Founding Year paid by December 31 includes the course (owner ruling 2026-12-01). Drops off by itself after. */
+function bocLine(): string | null {
+  return bocBonusLive() ? `Pay by December 31 and The Business of Community (${BOC_PRICE}) is included.` : null
 }
-
-/** The last day a Founding Year can be bought, as people read it (the sale closes when the paid year starts). */
-const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 
 /** A CSS custom property on a style prop. React types only know the standard properties. */
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
 }
 
-/** What one plan card shows. Every plan row on the page renders through it. */
+/** The beta-price box on a card, for one billing period. */
+interface OfferBox {
+  tag: string
+  lines: string[]
+}
+
+/** What one plan card shows. Every plan card on the page renders through it. */
 interface PlanCardView {
+  id: string
   name: string
   who: string
   price: string
-  /** The yearly price, shown when the switch is on Yearly. Absent (free, or set by the Space): the
-   *  monthly price stands for both. */
+  /** The yearly price, shown when the switch is on Yearly. Absent (free): the monthly price stands for both. */
   yearly?: string | null
-  /** The struck list price where the config carries a beta anchor ("$29"), else null. */
-  anchor?: string | null
+  /** The struck price beside the figure, per period: the list price under a beta price, or twelve months beside
+   *  a yearly price that saves. */
+  was?: { month?: string | null; year?: string | null }
+  /** Short bullets: what you get. Five at most. */
   points: string[]
-  detail?: string
+  /** The fine print under the bullets: fees, trial, how it bills. */
+  fine: string[]
+  /** The beta-price box, per period, while the beta offer runs. */
+  offer?: { month?: OfferBox | null; year?: OfferBox | null }
   cta?: { label: string; href: string }
   /** The button while the switch is on Yearly, when it differs (a Founding Year claims a seat). */
   ctaYear?: { label: string; href: string }
+  /** The yearly prompt under a monthly price ("Pay yearly and save $147"). */
+  save?: string | null
   featured?: boolean
   hue: string
 }
 
-function offeringView(o: Offering, hue: string): PlanCardView {
-  return {
-    name: o.label,
-    who: o.tagline,
-    price: o.monthly,
-    yearly: o.yearly,
-    anchor: o.listAnchor,
-    points: [o.billing, o.trial, o.betaNote, o.takeRate].filter((x): x is string => Boolean(x)),
-    detail: o.forWho,
-    cta: o.cta,
-    featured: o.featured,
-    hue,
+/** What a seller pays on a sale to their own people, read from the fee module, never typed. */
+const OWN_AUDIENCE_RATE = `${OWN_AUDIENCE_BPS / 100}%`
+
+/** What each plan gets you, in short bullets a person can scan. Copy only: every figure is read from the offering,
+ *  the partner cap or the Network plan. Selling is the one wall between Crew and Business (ADR-1978). */
+function bullets(o: Offering): string[] {
+  switch (o.id) {
+    case 'member':
+      return ['Find Circles and Events near you', 'RSVP and show up, free', 'Host a Circle and a couple of free Events']
+    case 'crew':
+      return ['Every tool to lead your own Space', 'CRM, email, automations and a website', 'Team roles and Programs', 'Donations and tips (no selling)']
+    case 'business':
+    case 'nonprofit':
+      return [
+        'Everything in Crew, with the limits lifted',
+        'Paid tickets and memberships',
+        'A shop and booking deposits',
+        `${OWN_AUDIENCE_RATE} on your own people`,
+        ...(o.id === 'nonprofit' ? ['Donations built in, no finder’s fee'] : []),
+      ]
+    case 'collective':
+      return ['Everything in Business', `Link up to ${COLLECTIVE_PARTNER_CAP} partner Spaces`, 'A shared calendar and cross-listed Circles', 'Vera AI and a custom domain included']
+    case 'network':
+      return [
+        'One membership that works in every chapter',
+        'Central admins who see the whole network',
+        'A leader runs each chapter',
+        `${NETWORK_PLAN.includedChapters} chapters to start, up to ${NETWORK_PLAN.maxChapters}`,
+      ]
+    default:
+      return []
   }
 }
 
-/** What each front card says, in five lines or so. Copy only: every figure is read from the offering, the
- *  partner cap or FOUNDING_YEAR. Selling is the one wall between Crew and Business (ADR-1978). */
-function frontPoints(o: Offering, founding: boolean): string[] {
-  const lines: string[] = []
-  if (o.id === 'member') {
-    // The free rung: what a person does here, then the plain promise. No fee line: nothing is paid.
-    return ['Find Circles and Events near you, and RSVP.', 'Host a Circle and a couple of free Events of your own.', o.billing]
-  }
-  if (o.id === 'crew') {
-    // Owner 2026-12-02 (LIVE-2754): Crew is every leadership tool on your own Space, donations and tips, no selling.
-    lines.push(
-      'Every tool to lead your own Space: CRM, email, automations, website, team roles and Programs.',
-      'Donations and tips on your Space. No selling.',
-      'Host more Circles, Events and Journeys.',
-      'Every amount gets the same Crew.',
-    )
-  } else if (o.id === 'business' || o.id === 'nonprofit') {
-    lines.push(
-      'Everything in Crew.',
-      'Paid tickets, memberships, a shop and booking deposits.',
-      'The same tools with the limits lifted.',
-    )
-  } else if (o.id === 'collective') {
-    lines.push(
-      'Everything in Business.',
-      `A hub that links up to ${COLLECTIVE_PARTNER_CAP} partner Spaces, with a shared calendar.`,
-      'Vera AI and a custom domain included.',
-    )
-  }
-  lines.push(o.takeRate)
-  if (o.trial) lines.push(o.trial)
-  if (founding && (o.id === 'business' || o.id === 'collective')) lines.push(...foundingPoints(o.id))
-  return lines
+/** The fine print: how it bills, the fee on an introduced customer, the trial. Read off the offering. */
+function finePrint(o: Offering): string[] {
+  if (o.id === 'member') return [o.billing]
+  if (o.id === 'crew') return ['Pay what you want. Every amount gets the same Crew.', `Tips: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
+  const fee = o.findersFee ? `${o.findersFee} on a customer Frequency introduces. Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.` : `No finder’s fee. Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`
+  return [fee, ...(o.trial ? [o.trial] : [])]
+}
+
+/** "Pay yearly and save $X", from the card's own two figures. Null when yearly saves nothing. */
+function saveLine(monthlyCents: number, yearlyLabel: string | null | undefined, lead = 'Pay yearly'): string | null {
+  const year = centsOf(yearlyLabel)
+  if (!year || monthlyCents <= 0) return null
+  const saved = monthlyCents * 12 - year
+  return saved > 0 ? `${lead} and save ${dollarsFromCents(saved)}` : null
 }
 
 /** Where a Founder seat is claimed: the session-free /pricing/founding/<plan> door (LIVE-2645). */
 const CLAIM_HREF = { business: foundingStartHref('business'), collective: foundingStartHref('collective') } as const
 
-/** What a seller pays on a sale to their own people, read from the fee module, never typed. */
-const OWN_AUDIENCE_RATE = `${OWN_AUDIENCE_BPS / 100}%`
-
-/** A front card: the offering's name, price and button, its own short lines, and while the Founding Year
- *  sells, the Founding price behind Yearly with a button that claims a Founder seat. */
-function frontView(o: Offering, hue: string, founding: boolean): PlanCardView {
+/** A plan card's view. While the Founding offer sells, Business and Collective carry the beta price: Monthly Business
+ *  is the Founding Business (free through January 31, then locked, LIVE-2952) and Yearly is the Founding Year. */
+function cardView(o: Offering, hue: string, founding: FoundingSectionView | null): PlanCardView {
   const plan = o.id === 'business' || o.id === 'collective' ? o.id : null
-  const claim = founding && plan
-  return {
+  const claim = Boolean(founding && plan)
+  const base: PlanCardView = {
+    id: o.id,
     name: o.label,
     who: o.tagline,
     price: o.monthly,
-    yearly: claim ? `${dollarsFromCents(FOUNDING_PRICE[plan])}/yr` : o.yearly,
-    anchor: o.listAnchor,
-    points: frontPoints(o, founding),
-    // While it sells, monthly Business is the Founding Business and its button claims a seat too (LIVE-2952).
-    cta: claim && plan === 'business' ? { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') } : o.cta,
-    ctaYear: claim ? { label: `Claim a ${o.label} seat`, href: CLAIM_HREF[plan] } : undefined,
+    yearly: o.yearly,
+    was: { month: o.listAnchor ? `${o.listAnchor}/mo` : null, year: null },
+    points: bullets(o),
+    fine: finePrint(o),
+    cta: o.cta,
+    save: saveLine(o.monthlyCents, o.yearly),
     featured: o.featured,
     hue,
   }
+  // A beta note the catalog carries (Collective's list price under its beta price, Network's founding offer).
+  if (!claim && o.betaNote && o.monthlyCents > 0) {
+    base.offer = { month: { tag: 'Founding offer', lines: [o.betaNote] }, year: { tag: 'Founding offer', lines: [o.betaNote] } }
+  }
+  if (!claim || !plan || !founding) return base
+
+  const foundingYear = `${dollarsFromCents(FOUNDING_PRICE[plan])}/yr`
+  const renew = dollarsFromCents(FOUNDING_YEAR.renewalCents[plan])
+  const twelve = o.monthlyCents * 12
+  const seats = seatLine(founding)
+  const yearBox: OfferBox = {
+    tag: 'Creator Beta offer · Founding Year',
+    lines: [
+      `${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}, then ${renew} a year. No finder’s fee all year.`,
+      ...(bocLine() ? [bocLine()!] : []),
+      `${seats}.`,
+    ],
+  }
+  const view: PlanCardView = {
+    ...base,
+    yearly: foundingYear,
+    was: { ...base.was, year: twelve > FOUNDING_PRICE[plan] ? `${dollarsFromCents(twelve)}/yr` : null },
+    ctaYear: { label: "Claim a Founding Year seat", href: CLAIM_HREF[plan] },
+    save: saveLine(o.monthlyCents, foundingYear, 'Pay yearly for your Founding Year'),
+    offer: { month: base.offer?.month ?? null, year: yearBox },
+  }
+  if (plan === 'business') {
+    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then the monthly price, locked.
+    view.offer!.month = { tag: 'Creator Beta offer · Founding Business', lines: [foundingMonthNote(), `${seats}.`] }
+    view.cta = { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') }
+  }
+  return view
 }
 
 /** A card's price row. With `show`, it is one of the card's two periods and the kit CSS shows it only
  *  while the switch is on that period; without it the figure stands for both. */
-function PriceBlock({ label, anchor, show }: { label: string; anchor?: string | null; show?: 'month' | 'year' }) {
+function PriceBlock({ label, was, show }: { label: string; was?: string | null; show?: 'month' | 'year' }) {
   const { lead, amount, per } = splitPrice(label)
   // A figure or a one-word price ("Free") takes the display size; a phrase ("Set by the Space") steps down.
   const big = /\d/.test(amount) || !/\s/.test(amount)
   return (
     <div className={big ? 'pb-price' : 'pb-price is-text'} data-period-show={show}>
-      {anchor && (
-        <s className="pb-was">
-          <span className="sr-only">Was </span>
-          {anchor}/mo
-        </s>
-      )}
       <span className="pb-fig">
         {lead && <span className="pb-lead">{lead}</span>}
         <span className="pb-amt">{amount}</span>
         {per && <span className="pb-per">{per}</span>}
       </span>
+      {was && (
+        <s className="pb-was">
+          <span className="sr-only">Was </span>
+          {was}
+        </s>
+      )}
     </div>
   )
 }
@@ -266,67 +307,114 @@ function StepFig({ label, show }: { label: string; show?: 'month' | 'year' }) {
   )
 }
 
-/** A ladder step's price: the card's monthly and yearly figures, so the page's one switch flips both. */
+/** A ladder step's price: the card's monthly and yearly figures, so the page's one switch flips both. A step whose
+ *  card carries a beta price says so under the figure. */
 function StepPrice({ view }: { view: PlanCardView }) {
   if (!view.yearly) return <StepFig label={view.price} />
   return (
     <>
       <StepFig label={view.price} show="month" />
       <StepFig label={view.yearly} show="year" />
+      {(view.offer?.month || view.offer?.year) && (
+        <>
+          <span className="pl-beta" data-period-show="month">
+            {view.offer?.month ? (view.id === 'business' ? `Free through ${FOUNDING_MONTH.freeThroughLabel}` : 'Founding offer') : ''}
+          </span>
+          <span className="pl-beta" data-period-show="year">
+            {view.offer?.year ? 'Founding Year' : ''}
+          </span>
+        </>
+      )}
     </>
   )
 }
 
-/** One plan card, in five named rows: head, price, points, detail, CTA. Inside a plan row the rows
- *  are a subgrid, so every card lines its price, its list and its button up with its neighbours (a
- *  flex column with the CTA pinned to the bottom where subgrid is missing). The price is sized off the
- *  card's own width (a container query), and wraps rather than clips. The featured plan, read off
- *  `Offering.featured`, wears the kit's iridescent rim and the "Recommended" flag the DAWN card uses. */
-function PlanCard({ view }: { view: PlanCardView }) {
-  const year = view.yearly ?? null
-  const btn = view.featured ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
+/** The beta-price box. */
+function Offer({ box, show }: { box: OfferBox; show?: 'month' | 'year' }) {
   return (
-    <div className={`pop pb-plan${view.featured ? ' is-feat' : ''}`} style={vars({ '--fq-pc': view.hue })}>
+    <div className="pk-offer" data-period-show={show}>
+      <span className="pk-tag">{box.tag}</span>
+      {box.lines.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+    </div>
+  )
+}
+
+/** One plan card: a left side that says what you get (name, bullets, fine print) and a right side that sells it
+ *  (price, the beta box, the button, the yearly prompt). On a narrow card the two stack. The featured plan, read off
+ *  `Offering.featured`, wears the kit's iridescent rim and the "Recommended" flag. */
+function PlanCard({ view }: { view: PlanCardView }) {
+  // Every card's button is the one thing to do on it, so it is the primary button (only one card shows at a time).
+  const btn = 'btn fq-iri-btn'
+  const pair = Boolean(view.yearly)
+  return (
+    <div className={`pop pb-plan pk${view.featured ? ' is-feat' : ''}`} style={vars({ '--fq-pc': view.hue })}>
       <span className="pglow" />
-      <article className={`pc pb-pc${view.featured ? ' fq-iri-rim' : ''}`}>
-        <header className="pb-head">
-          <div className="pb-top">
-            <span className="pb-orb" aria-hidden="true" />
-            <h3>{view.name}</h3>
-            {view.featured && <span className="pb-flag">Recommended</span>}
-          </div>
-          <p className="pb-who">{view.who}</p>
-        </header>
-        {year ? (
-          <>
-            <PriceBlock label={view.price} anchor={view.anchor} show="month" />
-            <PriceBlock label={year} show="year" />
-          </>
-        ) : (
-          <PriceBlock label={view.price} anchor={view.anchor} />
-        )}
-        <ul className="pb-pts">
-          {view.points.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-        {view.detail ? <p className="pb-for">{view.detail}</p> : <span className="pb-for" aria-hidden="true" />}
-        <div className="pb-cta">
-          {view.cta && view.ctaYear ? (
+      <article className={`pc pb-pc pk-card${view.featured ? ' fq-iri-rim' : ''}`}>
+        <div className="pk-main">
+          <header className="pb-head">
+            <div className="pb-top">
+              <span className="pb-orb" aria-hidden="true" />
+              <h3>{view.name}</h3>
+              {view.featured && <span className="pb-flag">Recommended</span>}
+            </div>
+            <p className="pb-who">{view.who}</p>
+          </header>
+          <ul className="pk-pts">
+            {view.points.map((p) => (
+              <li key={p}>
+                <span className="pk-tick" aria-hidden="true" />
+                {p}
+              </li>
+            ))}
+          </ul>
+          {view.fine.length > 0 && (
+            <div className="pk-fine">
+              {view.fine.map((f) => (
+                <p key={f}>{f}</p>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="pk-buy">
+          {pair ? (
             <>
-              <Link className={btn} href={view.cta.href} data-period-show="month">
-                {view.cta.label}
-              </Link>
-              <Link className={btn} href={view.ctaYear.href} data-period-show="year">
-                {view.ctaYear.label}
-              </Link>
+              <PriceBlock label={view.price} was={view.was?.month} show="month" />
+              <PriceBlock label={view.yearly!} was={view.was?.year} show="year" />
             </>
           ) : (
-            view.cta && (
-              <Link className={btn} href={view.cta.href}>
-                {view.cta.label}
-              </Link>
-            )
+            <PriceBlock label={view.price} />
+          )}
+          {pair && (view.offer?.month || view.offer?.year) && (
+            <>
+              {view.offer?.month ? <Offer box={view.offer.month} show="month" /> : <span className="pk-offer is-none" data-period-show="month" />}
+              {view.offer?.year ? <Offer box={view.offer.year} show="year" /> : <span className="pk-offer is-none" data-period-show="year" />}
+            </>
+          )}
+          <div className="pb-cta">
+            {view.cta && view.ctaYear ? (
+              <>
+                <Link className={btn} href={view.cta.href} data-period-show="month">
+                  {view.cta.label}
+                </Link>
+                <Link className={btn} href={view.ctaYear.href} data-period-show="year">
+                  {view.ctaYear.label}
+                </Link>
+              </>
+            ) : (
+              view.cta && (
+                <Link className={btn} href={view.cta.href}>
+                  {view.cta.label}
+                </Link>
+              )
+            )}
+          </div>
+          {pair && (
+            <>
+              {view.save ? <PeriodNudge to="year" label={view.save} show="month" /> : <span className="pk-nudge is-none" data-period-show="month" />}
+              <PeriodNudge to="month" label="Or pay monthly" show="year" />
+            </>
           )}
         </div>
       </article>
@@ -368,6 +456,7 @@ export function FrequencyPricing({
   yearlyNote,
   addOns,
   founding = null,
+  beta = null,
 }: {
   members: Offering[]
   spaces: Offering[]
@@ -380,18 +469,20 @@ export function FrequencyPricing({
   addOns: AddOnGroups
   /** The Founding Year offer, or null once it no longer sells. */
   founding?: FoundingSectionView | null
+  /** The Creator Beta clock, or null once it is over. */
+  beta?: CreatorBetaView | null
 }) {
   const byId = new Map([...members, ...spaces].map((o) => [o.id, o]))
   const ladderPlans = LADDER_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
   const front = ladderPlans.filter((o) => o.id !== 'member')
   const nonprofit = byId.get('nonprofit') ?? null
   const network = byId.get('network') ?? null
+  const business = byId.get('business') ?? null
   const featId = front.find((o) => o.featured)?.id
-  const selling = Boolean(founding)
-  // The ladder's steps: each step's price is the card's own price (Founding behind Yearly while it sells).
+  // The ladder's steps: each step's price is the card's own price (the beta price behind it while it sells).
   const ladder: LadderStep[] = ladderPlans.map((o) => {
     const id = o.id as LadderStepId
-    const view = frontView(o, LADDER_HUE[id], selling)
+    const view = cardView(o, LADDER_HUE[id], founding)
     const price =
       id === 'business' && nonprofit ? (
         <>
@@ -399,7 +490,7 @@ export function FrequencyPricing({
             <StepPrice view={view} />
           </span>
           <span className="pb-np" data-np-show="on">
-            <StepPrice view={frontView(nonprofit, LADDER_HUE.business, false)} />
+            <StepPrice view={cardView(nonprofit, LADDER_HUE.business, null)} />
           </span>
         </>
       ) : (
@@ -411,6 +502,10 @@ export function FrequencyPricing({
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
   const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
   const colPrice = (id: string) => (id === 'free' ? byId.get('crew')?.monthly : byId.get(id)?.monthly)
+  // The yearly deal in a few words for the switch ("two months free"), read off the same note.
+  const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
+  const claimMonth = foundingStartHref('business', 'month')
+  const businessMonthly = business?.monthly.replace('/mo', ' a month') ?? null
   return (
     <>
       <section className="phero pb-hero" data-energy="charge" data-screen-label="01 Hero">
@@ -427,43 +522,78 @@ export function FrequencyPricing({
             <span aria-hidden="true">/</span>
             <span aria-current="page">Pricing</span>
           </nav>
+          {beta && (
+            <a className="pb-beta-pill" href="#plans">
+              <i aria-hidden="true" />
+              {`Creator Beta ends ${beta.endsLabel}`}
+              <em>{beta.daysLeft === 1 ? 'Last day' : `${beta.daysLeft} days left`}</em>
+            </a>
+          )}
           <h1 className="h-xl">
             Pick how you <em className="fq-iri-text">show up.</em>
           </h1>
-          <p>{`Join free. Run your Space with Crew. Sell with Business. Grow together with Collective. On every selling plan your regulars are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}</p>
+          <p>{`Join free. Run your Space with Crew. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}</p>
           <div className="ctas">
-            <a className="btn fq-iri-btn" href="#plans">
-              See the plans
-            </a>
+            {founding ? (
+              <Link className="btn fq-iri-btn" href={claimMonth}>
+                Claim a Founding Business seat
+              </Link>
+            ) : (
+              <a className="btn fq-iri-btn" href="#plans">
+                See the plans
+              </a>
+            )}
             <a className="btn btn-ghost fq-iri-rim" href={CREATOR_CALL_URL}>
               {CREATOR_CALL_LABEL}
             </a>
           </div>
+          {founding && businessMonthly && (
+            <ul className="pb-hero-facts" id="founding" aria-label="Founding Business">
+              <li>
+                <b>{`Free through ${FOUNDING_MONTH.freeThroughLabel}`}</b>
+                <span>Business, built with you on a 15-minute call</span>
+              </li>
+              <li>
+                <b>{`Then ${businessMonthly}`}</b>
+                <span>Locked for as long as you stay</span>
+              </li>
+              <li>
+                <b>{seatLine(founding)}</b>
+                <span>{`The offer closes ${FOUNDING_CLOSES_LABEL}`}</span>
+              </li>
+            </ul>
+          )}
         </div>
       </section>
 
-      <PlanPeriodScope initial={selling ? 'year' : 'month'}>
+      <PlanPeriodScope initial="month">
         <NonprofitScope>
           <section className="sec pb-sec pb-photo" id="plans" data-screen-label="02 Plans">
             <div className="pb-bgph" style={photoBg(PHOTOS.spaces)} aria-hidden="true" />
             <div className="pb-scrim" aria-hidden="true" />
             <div className="fq-grain" aria-hidden="true" />
             <div className="wrap">
-              <div className="sh">
+              <div className="sh pb-sh-c">
                 <div className="label">
-                  <b>Four steps</b>Tap one to see what it gets you
+                  {founding ? (
+                    <>
+                      <b>Creator Beta</b>Founding prices, locked with a seat
+                    </>
+                  ) : (
+                    <>
+                      <b>Four steps</b>Tap one to see what it gets you
+                    </>
+                  )}
                 </div>
                 <h2 className="h-l">Member, Crew, Business or Collective.</h2>
-                <p className="pb-note">{PLAN_STORY.selling}</p>
               </div>
               <div className="pl-ctl">
-                <PlanPeriodSwitch note={yearlyNote} />
+                <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
                 {nonprofit && <NonprofitSwitch />}
               </div>
               <PlanLadder steps={ladder} initial={opensOn}>
                 {ladderPlans.map((o) => {
-                  const view = frontView(o, LADDER_HUE[o.id as LadderStepId], selling)
-                  const card = <PlanCard view={view} />
+                  const card = <PlanCard view={cardView(o, LADDER_HUE[o.id as LadderStepId], founding)} />
                   return (
                     <div
                       key={o.id}
@@ -481,7 +611,7 @@ export function FrequencyPricing({
                             {card}
                           </div>
                           <div className="pb-np" data-np-show="on">
-                            <PlanCard view={{ ...frontView(nonprofit, LADDER_HUE.business, false), featured: false }} />
+                            <PlanCard view={{ ...cardView(nonprofit, LADDER_HUE.business, null), featured: false }} />
                           </div>
                         </>
                       ) : (
@@ -491,10 +621,10 @@ export function FrequencyPricing({
                   )
                 })}
               </PlanLadder>
-              <p className="pb-note">
-                Running chapters? <a href="#network">See Network</a>. Need more? <a href="#addons">See add-ons</a>.
+              <p className="pb-note pb-note-c">
+                Running chapters? <a href="#network">See Network</a>. Need more? <a href="#addons">See add-ons</a>. Not sure?{' '}
+                <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
               </p>
-              {founding && <FoundingLine seatsLeft={founding.seatsLeft} />}
             </div>
           </section>
         </NonprofitScope>
@@ -503,9 +633,9 @@ export function FrequencyPricing({
           <span className="st-sig" aria-hidden="true" />
           <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
           <div className="wrap">
-            <div className="sh">
+            <div className="sh pb-sh-c">
               <div className="label">
-                <b>Features</b>By plan
+                <b>Features</b>Side by side
               </div>
               <h2 className="h-l">Every feature, every plan.</h2>
               <p className="pb-note">{PLAN_STORY.meters}</p>
@@ -545,7 +675,7 @@ export function FrequencyPricing({
                 </table>
               </div>
             </details>
-            <p className="pb-note">{PLAN_STORY.rate}</p>
+            <p className="pb-note pb-note-c">{PLAN_STORY.rate}</p>
           </div>
         </section>
 
@@ -553,27 +683,26 @@ export function FrequencyPricing({
           <section className="sec pb-sec" id="network" data-screen-label="04 Network">
             <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
             <div className="wrap">
-              <div className="sh">
-                <div className="label">
-                  <b>Running chapters?</b>One organization, many chapters
-                </div>
-                <h2 className="h-l">Network, for one owner with chapters.</h2>
-                <p className="pb-note">
-                  Different owners working together is a Collective. One owner with chapters is a Network: one
-                  membership that works in every chapter, central admins who see the whole network, and a chapter
-                  leader running each one. <Link href="/for/networks">See how a Network works</Link>.
-                </p>
-              </div>
               <div className="pb-people">
-                <figure className="pb-people-ph fq-iri-rim">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
-                  <img loading="lazy" decoding="async" {...photoImg(PHOTOS.people, '(max-width: 960px) 100vw, 36vw')} alt={PHOTOS.peopleAlt} />
-                  <span className="fq-grain" aria-hidden="true" />
-                </figure>
-                <div className="pb-row">
-                  <div className="pb-plans n1">
-                    <PlanCard view={offeringView(network, HUES[3]!)} />
+                <div className="pb-net-copy">
+                  <div className="sh">
+                    <div className="label">
+                      <b>Chapters</b>One organization
+                    </div>
+                    <h2 className="h-l">Network, for one owner with chapters.</h2>
+                    <p className="pb-note">
+                      Different owners working together is a Collective. One owner with chapters is a Network.{' '}
+                      <Link href="/for/networks">See how a Network works</Link>.
+                    </p>
                   </div>
+                  <figure className="pb-people-ph fq-iri-rim">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
+                    <img loading="lazy" decoding="async" {...photoImg(PHOTOS.people, '(max-width: 960px) 100vw, 36vw')} alt={PHOTOS.peopleAlt} />
+                    <span className="fq-grain" aria-hidden="true" />
+                  </figure>
+                </div>
+                <div className="pb-row">
+                  <PlanCard view={cardView(network, HUES[3]!, null)} />
                 </div>
               </div>
               <div className="pm-split">
@@ -596,6 +725,9 @@ export function FrequencyPricing({
                 <b>Questions</b>Plainly answered
               </div>
               <h2 className="h-l">Before you ask.</h2>
+              <p className="pb-note">
+                Still unsure? <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a> and we will show you around.
+              </p>
             </div>
             <figure className="pb-faq-ph fq-iri-rim">
               {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
@@ -614,12 +746,23 @@ export function FrequencyPricing({
         </div>
       </section>
 
-      <KeepGoing
-        title="Pick your plan."
-        body={`Crew, Business or Collective. On every selling plan your regulars stay at ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
-        primary={{ href: '#plans', label: 'See the plans →' }}
-        secondary={{ href: '#features', label: 'Compare features' }}
-      />
+      {founding && businessMonthly ? (
+        <KeepGoing
+          kicker={beta ? `Creator Beta · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founder seats'}
+          title="Claim your Founder seat."
+          body={`Business is free through ${FOUNDING_MONTH.freeThroughLabel}, then ${businessMonthly}, locked for as long as you stay. ${seatLine(founding)}.${bocLine() ? ` ${bocLine()}` : ''}`}
+          primary={{ href: claimMonth, label: 'Claim a Founding Business seat →' }}
+          secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
+          quiet={{ href: '#plans', label: 'Or compare every plan' }}
+        />
+      ) : (
+        <KeepGoing
+          title="Pick your plan."
+          body={`Crew, Business or Collective. On every selling plan your regulars stay at ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
+          primary={{ href: '#plans', label: 'See the plans →' }}
+          secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
+        />
+      )}
     </>
   )
 }

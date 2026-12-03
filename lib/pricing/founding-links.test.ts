@@ -11,11 +11,11 @@ describe('Founding Year buttons (LIVE-2645)', () => {
   })
 
   it('send a visitor straight to start a Space with the plan named, no sign-in wall first', () => {
-    expect(resolveFoundingStart('business', { signedIn: false, spaceSlugs: [] })).toBe('/spaces/new?plan=business')
+    expect(resolveFoundingStart('business', { signedIn: false, spaceSlugs: [] })).toBe('/spaces/new?plan=business&period=year')
   })
 
   it('send a member with no Space to start one', () => {
-    expect(resolveFoundingStart('collective', { signedIn: true, spaceSlugs: [] })).toBe('/spaces/new?plan=collective')
+    expect(resolveFoundingStart('collective', { signedIn: true, spaceSlugs: [] })).toBe('/spaces/new?plan=collective&period=year')
   })
 
   it('send an owner to their plan page, and someone with several to pick one', () => {
@@ -25,7 +25,11 @@ describe('Founding Year buttons (LIVE-2645)', () => {
     expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe('/spaces/operating')
   })
 
+  it('keep Monthly for a signed-out Founding Business claim (funnel check 2026-12-03)', () => {
+    expect(resolveFoundingStart('business', { signedIn: false, spaceSlugs: [] }, 'month')).toBe('/spaces/new?plan=business&period=month')
+  })
+
   it('ignore Space slugs on a signed-out read', () => {
-    expect(resolveFoundingStart('business', { signedIn: false, spaceSlugs: ['studio'] })).toBe('/spaces/new?plan=business')
+    expect(resolveFoundingStart('business', { signedIn: false, spaceSlugs: ['studio'] })).toBe('/spaces/new?plan=business&period=year')
   })
 })

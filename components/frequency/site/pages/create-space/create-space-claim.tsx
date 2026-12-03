@@ -16,6 +16,7 @@ import { claimWithEmail, claimWithGoogle, continueSignedIn } from '@/app/(market
 import { serializeDraft } from '@/lib/create-space/builder'
 import { browserZone } from '@/lib/create-space/lead'
 import { doorArrival } from '@/lib/create-space/door'
+import { encodePlanIntent } from '@/lib/create-space/plan-intent'
 import type { BuilderDraft } from '@/lib/create-space/builder'
 import { joinList } from '@/lib/create-space/preview-site'
 
@@ -63,7 +64,9 @@ const serverZone = () => null
  *  The server keeps only a paid plan it knows. */
 const browserPlan = () => {
   const q = new URLSearchParams(window.location.search)
-  return doorArrival((k) => q.get(k)).plan ?? ''
+  const a = doorArrival((k) => q.get(k))
+  // `business:month` when the door named a period too (the Founding Business button), so the billing page opens on it.
+  return encodePlanIntent(a.plan, a.period)
 }
 const serverPlan = () => ''
 

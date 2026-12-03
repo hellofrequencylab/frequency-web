@@ -70,6 +70,9 @@ export interface CreateSpaceInput {
   /** The plan the wizard was opened for (`?plan=` from /pricing). A HINT: the Space is always born
    *  free; a paid hint only sends the owner to billing when the setup walk ends. */
   plan?: string | null
+  /** The billing period the same button named (`month` / `year`), kept beside the plan so the billing page opens on
+   *  it. Absent leaves the billing page's own default. */
+  planPeriod?: string | null
   /** What the owner said they want to do here (WIZARD_INTENTS ids, a multi-select, never a niche). Kept on
    *  the Space and in the audit draft, and recorded FIRST-PARTY ONLY: never sent to an ad pixel. */
   intents?: string[]
@@ -231,6 +234,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   const seedPreferences: Record<string, unknown> = {
     ...withMegaTheme({}, picked),
     ...(planIntent ? { planIntent } : {}),
+    ...(planIntent && (input.planPeriod === 'month' || input.planPeriod === 'year') ? { planPeriod: input.planPeriod } : {}),
     ...(intents.length ? { startingIntents: intents } : {}),
     ...birth.preferences,
     ...(heardAbout ? { heardAbout } : {}),
