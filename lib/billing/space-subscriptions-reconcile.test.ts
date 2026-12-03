@@ -10,7 +10,7 @@ import type Stripe from 'stripe'
 // Capture the calls into the entitlement writers.
 let addonCalls: { spaceId: string; plan: string; addons: string[] }[] = []
 let planCalls: { spaceId: string; plan: string }[] = []
-let persistCalls: { spaceId: string; itemKeys: string[]; status: string }[] = []
+let persistCalls: { spaceId: string; itemKeys: string[]; status: string; locked: (string | null)[] }[] = []
 
 vi.mock('@/lib/pricing/space-plan', () => ({
   setSpaceAddons: (spaceId: string, input: { plan: string; addons: string[] }) => {
@@ -29,8 +29,8 @@ vi.mock('./space-subscription-items', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./space-subscription-items')>()
   return {
     ...actual,
-    persistSpaceSubscriptionItems: (spaceId: string, items: { itemKey: string }[], status: string) => {
-      persistCalls.push({ spaceId, itemKeys: items.map((i) => i.itemKey), status })
+    persistSpaceSubscriptionItems: (spaceId: string, items: { itemKey: string; lockedPriceId: string | null }[], status: string) => {
+      persistCalls.push({ spaceId, itemKeys: items.map((i) => i.itemKey), status, locked: items.map((i) => i.lockedPriceId) })
       return Promise.resolve()
     },
   }
@@ -152,6 +152,17 @@ describe('reconcileSpacePlanSubscription, multi-item set-to-target (ADR-460)', (
     expect(addonCalls[0].plan).toBe('business')
     expect(addonCalls[0].addons.sort()).toEqual(['ai'])
     expect(persistCalls[0].itemKeys.sort()).toEqual(['ai', 'business'])
+  })
+
+  it('a monthly Founding Business locks no price; a plain monthly Business keeps the charged price (owner card 2026-12-03)', async () => {
+    await reconcileSpacePlanSubscription(
+      fakeSub({ status: 'trialing', items: [fakeItem('business_base_month')], metadata: { plan: 'business', founding_year: 'monthly' } }),
+    )
+    expect(persistCalls[0].itemKeys).toEqual(['business'])
+    expect(persistCalls[0].locked).toEqual([null])
+    persistCalls.length = 0
+    await reconcileSpacePlanSubscription(fakeSub({ status: 'active', items: [fakeItem('business_base_month')], metadata: { plan: 'business' } }))
+    expect(persistCalls[0].locked[0]).toBeTruthy()
   })
 
   it('a trialing loadout persists items as trialing (the trial is granted as active entitlements)', async () => {

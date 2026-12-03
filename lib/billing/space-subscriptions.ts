@@ -31,6 +31,7 @@ import {
 } from './space-subscription-items'
 import { grantBetaFounding } from './beta-founding'
 import { foundingPaymentSignal } from './founding-payment'
+import { isFoundingMonthMetadata } from './founding-month'
 import { lapseFoundingStatus } from '@/lib/founding/status'
 import { setSpaceSeatQuantity } from '@/lib/spaces/seats'
 import { syncTierCircleAccess } from '@/lib/spaces/tier-circle'
@@ -133,7 +134,14 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
     settledPlan = plan
     const addons = addonsForItemKeys(itemKeys)
     await setSpaceAddons(spaceId, { plan, addons })
-    await persistSpaceSubscriptionItems(spaceId, items, itemStatusForSubscription(status))
+    // A monthly Founding Business holds NO locked price (owner card 2026-12-03, "Stop the monthly lock"): only a paid
+    // Founding Year locks a rate, so a later renewal or add-on change on a monthly Founder bills the live price.
+    const monthlyFounder = isFoundingMonthMetadata((sub.metadata ?? {}) as Record<string, string>)
+    await persistSpaceSubscriptionItems(
+      spaceId,
+      monthlyFounder ? items.map((i) => ({ ...i, lockedPriceId: null })) : items,
+      itemStatusForSubscription(status),
+    )
     // Persist the LICENSED operator-seat count onto spaces.seat_quantity from the real per-seat
     // `operator_seat` item's quantity (ADR-799). Only that item counts — the flat plan items must not be
     // read as seats (the reverted ADR-465 bug). The seat wall (seats.ts) reads this column.

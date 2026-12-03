@@ -281,8 +281,8 @@ describe('beta pricing: the crossed-out anchor idiom (ADR-463)', () => {
       expect(o.betaNote).toBe(o.listAnchor ? note : null)
     }
     // The lock is the grandfather promise, not a countdown or a scarcity line.
-    expect(BETA_RATE_NOTE).toMatch(/as long as you keep the plan/)
-    expect(FOUNDING_RATE_NOTE).toMatch(/as long as you keep the plan/)
+    expect(BETA_RATE_NOTE).toMatch(/Pay for the Founding Year to lock it/)
+    expect(FOUNDING_RATE_NOTE).toMatch(/Pay for the Founding Year to lock your rate/)
   })
 
   it('invents no beta rate for the free Space or Non Profit (single price, no strike)', () => {

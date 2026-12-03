@@ -139,7 +139,7 @@ function StepScreenView({ kind }: { kind: StepScreen }) {
 function paidLine(config: FunnelConfig): string {
   if (config.slug === 'networks') return 'Network gives every chapter its own Space under one home. The pricing page has the Founding Year plans.'
   if (config.nonprofit) return 'Non Profit is for organizations that take donations and run programs. The pricing page has the Founding price.'
-  return `Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`
+  return `Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`
 }
 
 /** "Thu 7:00pm" into the date tile's two lines: "Thu" over "7pm". */

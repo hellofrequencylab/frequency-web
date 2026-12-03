@@ -387,7 +387,7 @@ function FoundingConfigSection({ founding }: { founding: FoundingConfig }) {
   return (
     <AdminSection
       title="Founding rates"
-      description="The Founding Businesses cohort. These are locked reference rates: a Founding Business is grandfathered at its rate for as long as it keeps the plan. Nothing here charges."
+      description="The Founding Businesses cohort. These are reference rates: a Founding Business that paid its Founding Year keeps that rate for as long as it keeps the plan; a monthly Founding Business pays the live monthly price. Nothing here charges."
     >
       <FormSection
         title="Founding Businesses"

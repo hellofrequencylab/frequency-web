@@ -91,7 +91,7 @@ export function FrequencyCompareIndex() {
       <KeepGoing
         kicker="Founding Year"
         title="Get paid. Keep your people."
-        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        body={`Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`}
         primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
         quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />
@@ -201,7 +201,7 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
       <KeepGoing
         kicker="Founding Year"
         title="Get paid. Keep your people."
-        body={`Business is for hosts who sell tickets, sessions and memberships. Lock in the Founding price through ${BETA_ENDS_DAY_LABEL}, 2027, and the Founding Member badge is yours for good.`}
+        body={`Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`}
         primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
         quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />

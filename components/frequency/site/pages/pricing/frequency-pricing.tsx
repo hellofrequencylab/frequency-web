@@ -256,7 +256,8 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
     price: o.monthly,
     rows: [
       ['You save', `${dollarsFromCents(perMonth)} a month, ${dollarsFromCents(perMonth * 12)} a year`],
-      ['Locked', 'For as long as you keep the plan'],
+      // Only a paid Founding Year locks a price (owner 2026-12-03), so monthly says how to get the lock.
+      ['Lock it', 'Pay for the Founding Year to lock your price'],
     ],
     step: `Save ${dollarsFromCents(perMonth * 12)} a year`,
   }
@@ -270,7 +271,6 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
           price: o.yearly,
           rows: [
             ['You save', `${dollarsFromCents(listYear - yearCents)} a year`],
-            ['Locked', 'For as long as you keep the plan'],
           ],
           step: `Save ${dollarsFromCents(listYear - yearCents)} a year`,
         }
