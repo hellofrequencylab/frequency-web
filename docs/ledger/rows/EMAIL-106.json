@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-106",
+  "title": "Daniel's personal list stops emailing people who have already joined",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/studio/campaigns.ts",
+    "ref": "Owner 2026-12-03: plan the personal list emails through New Year, inviting his people into the early beta as a thank-you, and suppress anyone who has joined or converted."
+  },
+  "detail": "The personal list (imported_contacts, 495 mailable on 2026-12-03) gets a series of invitations to join Frequency from Dec 4 into January. Premise re-tested (ADR-1082) on 2026-12-03: true. The audience took every source='import' row that was not unsubscribed, and a person who signs up keeps source='import' and gains a profile_id, so 2 people who had already joined were still on it and would have kept getting invitations. Converted (paying) people have accounts, so they are covered by the same rule.\n\nFix: the imported_contacts audience also requires profile_id is null. A person who joins leaves the list and hears from Frequency as a member. The sender rule (sent as Daniel Tyack only), consent gate, suppression and the one-per-7-days cap are unchanged.\n\nTest: lib/studio/campaigns-imported-contacts.test.ts (fails without the change, passes with it). No migration, no flag.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-106.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. vitest campaigns-imported-contacts, campaigns-site-signups, personal-list: passed. Prod read 12-03: 498 imported rows, 495 not unsubscribed, 2 with an account (matched by profile_id and by sign-in email)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
