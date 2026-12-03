@@ -3,11 +3,11 @@ import { FrequencyWalkthrough } from '@/components/frequency/site/pages/funnel/f
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 import { getMyProfileId } from '@/lib/auth'
 
-// THE WALKTHROUGH PAGE (owner 2026-12-02): where every founder email's booking link lands. Daniel's page on the
-// site chrome, not the Frequency Space's Book tab (which read as an empty member profile). The old Space link
-// redirects here. A booking page for people Daniel wrote to, not a search landing: kept out of the index.
-const TITLE = 'Book a 10-minute walkthrough with Daniel Tyack'
-const DESCRIPTION = 'Pick a time for a 10-minute video walkthrough of Frequency with Daniel Tyack, founder, here in North County.'
+// THE WALKTHROUGH PAGE (owner 2026-12-02): a plain Frequency site page where every outreach booking link lands.
+// It belongs to no member profile or Space account: it only uses the booking engine underneath. The old Space
+// Book link redirects here. A booking page for people we wrote to, not a search landing: kept out of the index.
+const TITLE = 'Book a 10-minute Frequency walkthrough'
+const DESCRIPTION = 'Pick a time for a 10-minute video walkthrough of Frequency with the Frequency team.'
 
 export const metadata: Metadata = {
   title: TITLE,

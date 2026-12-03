@@ -335,9 +335,9 @@
 [data-design="frequency"] [data-kit="site"] .fwk{position:relative;padding:136px 0 clamp(64px,8vw,104px)}
 [data-design="frequency"] [data-kit="site"] .fwk-grid{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,5vw,72px);align-items:start}
 [data-design="frequency"] [data-kit="site"] .fwk-copy{position:sticky;top:120px}
-[data-design="frequency"] [data-kit="site"] .fwk-who{display:flex;align-items:center;gap:16px;margin-bottom:28px}
-[data-design="frequency"] [data-kit="site"] .fwk-photo{width:88px;height:88px;border-radius:50%;object-fit:cover;object-position:center 22%;box-shadow:0 0 0 3px var(--fq-surface-card),0 18px 40px -18px var(--fq-uv-void)}
-[data-design="frequency"] [data-kit="site"] .fwk-name{display:flex;flex-direction:column;gap:2px}
+[data-design="frequency"] [data-kit="site"] .fwk-who{display:flex;align-items:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+[data-design="frequency"] [data-kit="site"] .fwk-photo{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:center 22%;box-shadow:0 0 0 3px var(--fq-surface-card),0 18px 40px -18px var(--fq-uv-void)}
+[data-design="frequency"] [data-kit="site"] .fwk-name{display:flex;flex-direction:column;gap:2px;margin-left:4px;font-size:15px;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fwk-name b{font:600 var(--fq-text-h4)/1.2 var(--fq-font-display);letter-spacing:-0.02em;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .fwk-name span{font-size:15px;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fwk-copy .label{margin-bottom:18px}
@@ -351,6 +351,6 @@
 [data-design="frequency"] [data-kit="site"] .fwk{padding-top:104px}
 [data-design="frequency"] [data-kit="site"] .fwk-grid{grid-template-columns:minmax(0,1fr)}
 [data-design="frequency"] [data-kit="site"] .fwk-copy{position:static}
-[data-design="frequency"] [data-kit="site"] .fwk-photo{width:72px;height:72px}
+[data-design="frequency"] [data-kit="site"] .fwk-photo{width:56px;height:56px}
 [data-design="frequency"] [data-kit="site"] .fwk-facts{margin-top:20px}
 }
