@@ -6,6 +6,7 @@ import { listGuestOpenSlotsAction, listOpenSlotsForService } from '@/lib/spaces/
 import type { OpenSlot, ServiceType } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
 import { BookingPicker } from '@/components/spaces/booking-picker'
+import { BookingSummary } from '@/components/spaces/booking-summary'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatPriceCents } from '@/lib/commerce/types'
@@ -106,6 +107,25 @@ export function BookingServiceMember({
   // LIVE-2594: a paid service picked on the website. The guest door cannot take a deposit, so send the visitor to
   // sign in and book it on the Space's Book page, which opens deposit checkout.
   const paidOnSite = !!(selected && guest && payOnFrequency && depositsLive && selected.productId)
+  const repChoice =
+    reps.length > 1 ? (
+      <div className="space-y-2" data-booking-reps>
+        <p className="text-meta font-semibold text-muted">With</p>
+        <SegmentedControl
+          label="Who you book with"
+          value={pickedHost ?? ANY}
+          onChange={(v) => setHostId(v === ANY ? null : v)}
+          segments={[{ value: ANY, label: 'Any available' }, ...reps.map((r) => ({ value: r.id, label: r.name }))]}
+          className="flex-wrap"
+        />
+      </div>
+    ) : null
+  // Switching the person reloads the times; the last list for this service stays up meanwhile, so the picker
+  // does not blink out and back.
+  const shownSlots =
+    slots ?? (selectedKey && loaded && loaded.key.startsWith(`${selectedKey}:`) ? loaded.slots : null)
+  const pickerReady = !!selected && !paidOnSite && !!shownSlots && shownSlots.length > 0
+
   // Step 2: a service is chosen. Show its times (or a calm empty state), plus a way back.
   if (selected) {
     return (
@@ -118,33 +138,13 @@ export function BookingServiceMember({
           <ArrowLeft className="h-4 w-4" aria-hidden /> All services
         </button>
 
-        <div className="rounded-card border border-border bg-surface-elevated/40 px-4 py-3">
-          <p className="text-body-sm font-bold text-text">{selected.name}</p>
-          <p className="flex items-center gap-1.5 text-meta text-muted">
-            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {durationLabel(selected.durationMinutes)}
-            {selected.description ? ` · ${selected.description}` : ''}
-          </p>
-          {selected.location ? (
-            <p className="mt-1 flex items-center gap-1.5 text-meta text-muted">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {whereLabel(selected.location)}
-            </p>
-          ) : null}
-        </div>
-
-        {reps.length > 1 ? (
-          <div className="space-y-2" data-booking-reps>
-            <p className="text-meta font-semibold text-muted">With</p>
-            <SegmentedControl
-              label="Who you book with"
-              value={pickedHost ?? ANY}
-              onChange={(v) => setHostId(v === ANY ? null : v)}
-              segments={[{ value: ANY, label: 'Any available' }, ...reps.map((r) => ({ value: r.id, label: r.name }))]}
-              className="flex-wrap"
-            />
-          </div>
-        ) : null}
+        {/* Once the times are in, the details and the "With" choice move into the picker's first column. */}
+        {pickerReady ? null : (
+          <>
+            <BookingSummary service={selected} />
+            {repChoice}
+          </>
+        )}
 
         {paidOnSite && selected && payOnFrequency ? (
           <div className="rounded-card border border-border bg-surface p-4">
@@ -159,11 +159,11 @@ export function BookingServiceMember({
               Sign in to book
             </a>
           </div>
-        ) : slots === null ? (
+        ) : shownSlots === null ? (
           <div className="flex items-center gap-2 px-1 text-body-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading times
           </div>
-        ) : slots.length === 0 ? (
+        ) : shownSlots.length === 0 ? (
           <EmptyState
             icon={CalendarDays}
             title="No open times for this service yet."
@@ -176,7 +176,7 @@ export function BookingServiceMember({
         ) : (
           <BookingPicker
             spaceId={spaceId}
-            slots={slots}
+            slots={shownSlots}
             spaceTimezone={timezone}
             serviceTypeId={selected.id}
             questions={selected.questions}
@@ -184,6 +184,12 @@ export function BookingServiceMember({
             guest={guest}
             initialStartsAt={selected.id === initialServiceId ? initialStartsAt : null}
             hostId={pickedHost}
+            aside={
+              <>
+                <BookingSummary service={selected} />
+                {repChoice}
+              </>
+            }
           />
         )}
       </div>

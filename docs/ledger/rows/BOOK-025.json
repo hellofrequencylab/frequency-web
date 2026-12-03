@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-025",
+  "title": "Book pages read like the best schedulers: details, month and times side by side, a time zone menu and a 12h / 24h switch",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/booking-picker.tsx",
+    "ref": "Owner 2026-12-03 00:12Z, with a screenshot of a Cal.com booking page: \"Learn some things from cal.com and implement the tasty stuff on frequency\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every Book page (a Space's Book tab, /walkthrough, a Space website) stacked the service box, the With chips, a sentence about time zones, the month and the times in one column, with no way to change the zone or the clock. BUILT in the shared picker, so all three get it: the picker sizes by its own width (a container query), so a full Book page shows three columns (details with the time zone menu, the month, the chosen day's times as a list), a half-width card shows details on top with month and times side by side, and a phone shows one column. Open days are filled square tiles, other days plain numbers, the chosen day the solid fill, today a dot. The times column has a day header and a 12h / 24h switch (default from the browser's locale). The time zone is detected, can be changed from a menu of every zone, and the picked zone is the one sent with the booking so the emails match; both choices are kept on the device, with an in-memory fallback when storage is blocked. Picking a time swaps the month and times for the confirm step with Back to times, while the details column keeps the chosen time in view, and on a phone the step scrolls into view. The service details (name, length, price, where with a video, phone or pin icon, description) and the With choice moved into the first column (BookingSummary). Weighed and left out: month / week / column view switches (low lift for single-service booking pages with a handful of times a day). Reschedule, cancel and booking questions already exist (BOOK-007, P3). No Cal.com branding or assets. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-025.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (9 checks). Passes after. vitest components/spaces + lib/spaces/booking passed (398). LIVE-2849 and booking-audit BOOK-006/009/013/022 probes pass. Checked in a local render at 390, 1280, 1440, 1920 and 2000: 24h switch, zone change and reload memory verified."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
