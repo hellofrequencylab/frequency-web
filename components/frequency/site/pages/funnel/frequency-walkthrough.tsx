@@ -59,7 +59,7 @@ export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { st
           <div className="label">
             <b>Frequency walkthrough</b>
           </div>
-          <h1 className="h-xl">Book a 10-minute Frequency walkthrough.</h1>
+          <h1 className="h-xl">Book a 10&#8209;minute Frequency walkthrough.</h1>
           <p className="fn-lede">
             A quick video tour of Frequency. We&apos;ll set up your page with you and answer anything you&apos;re wondering
             about.
@@ -77,7 +77,7 @@ export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { st
             <span className="fwk-name">Daniel and Feargal from the Frequency team</span>
           </div>
         </div>
-        <div className={`fwk-book ${signedIn ? 'theme-light-lock' : 'dark'}`} data-screen-label="02 Book">
+        <div className={`fwk-book ${signedIn ? 'theme-light-lock' : 'dark'}`} data-kit="members" data-screen-label="02 Book">
           <Suspense fallback={<p className="fwk-empty">Loading times</p>}>
             <WalkthroughBooking startsAt={startsAt} />
           </Suspense>

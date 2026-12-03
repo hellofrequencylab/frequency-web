@@ -341,7 +341,7 @@
 [data-design="frequency"] [data-kit="site"] .fwk-name b{font:600 var(--fq-text-h4)/1.2 var(--fq-font-display);letter-spacing:-0.02em;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .fwk-name span{font-size:15px;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fwk-copy .label{margin-bottom:18px}
-[data-design="frequency"] [data-kit="site"] .fwk-copy .h-xl{max-width:12ch}
+[data-design="frequency"] [data-kit="site"] .fwk-copy .h-xl{font-size:clamp(40px,4.4vw,64px);max-width:14ch}
 [data-design="frequency"] [data-kit="site"] .fwk-facts{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5;color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] .fwk-facts li{position:relative;padding-left:22px}
 [data-design="frequency"] [data-kit="site"] .fwk-facts li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--fq-ig-orb)}
