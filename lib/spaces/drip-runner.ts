@@ -757,6 +757,12 @@ async function sendPersonalStep(
   } catch {
     // best-effort: the email went; the advance still moves the enrollment on.
   }
+  // LIVE-3053: a founder note that went is the first touch, so the person's open Deal moves forward to Contacted
+  // (never back) and its "Reach out" to-do closes, the same as a note sent from the Deal drawer or by Vera.
+  if (founderLane) {
+    const { creatorDealTouched } = await import('@/lib/crm/creator-deal')
+    await creatorDealTouched(row.contact_id, 'contacted')
+  }
   return { kind: 'sent' }
 }
 
