@@ -29,6 +29,7 @@ import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { appUrl } from './stripe'
 import { asFoundingYearPlan, FOUNDING_YEAR, foundingYearCents, isFoundingYearMetadata } from './founding-year'
+import { FOUNDING_MONTH, isFoundingMonthMetadata } from './founding-month'
 import { SPACE_PLAN_LABEL, type SpacePlan } from '@/lib/pricing/plans'
 import { CONTACT_EMAIL } from '@/lib/site'
 import {
@@ -229,26 +230,42 @@ export async function sendSpacePlanReceipt(opts: {
       ? `$${foundingYearCents(fyPlan) / 100} Founding Year, ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}`
       : subscriptionPriceLabel(opts.sub)
     const trialing = !fyPlan && opts.sub.status === 'trialing'
+    // The monthly Founding Business (LIVE-2952) holds its first charge to February 1, 2027. The receipt is the
+    // acknowledgment a free period that turns paid owes (funnel scan 2026-12-03): the first charge date, the
+    // amount, that it renews until cancelled, and how to cancel.
+    const foundingMonth = trialing && isFoundingMonthMetadata(opts.sub.metadata)
+    // When an ordinary trial's first charge lands, read off the subscription (null when Stripe gave none).
+    const trialEnds = trialing && typeof opts.sub.trial_end === 'number' ? receiptDate(new Date(opts.sub.trial_end * 1000)) : null
+    const monthly = `$${FOUNDING_MONTH.monthlyRateCents / 100} a month`
     await sendMoneyReceipt({
       profileId: space.ownerProfileId,
       subject: `${space.name} is on the ${planLabel} plan`,
       content: {
         greetingName: await displayNameFor(space.ownerProfileId),
-        lead: trialing
-          ? `${space.name} is on the ${planLabel} plan. Your trial is running, so nothing has been charged yet.`
-          : `${space.name} is on the ${planLabel} plan.`,
+        lead: foundingMonth
+          ? `${space.name} is a Founding Business. Nothing is charged until ${FOUNDING_MONTH.firstChargeLabel}.`
+          : trialing
+            ? `${space.name} is on the ${planLabel} plan. Your trial is running, so nothing has been charged yet.`
+            : `${space.name} is on the ${planLabel} plan.`,
         lines: [
           { label: 'Space', value: space.name },
           { label: 'Plan', value: planLabel },
-          { label: 'Price', value: price ?? '' },
+          { label: 'Price', value: foundingMonth ? `${monthly} from ${FOUNDING_MONTH.firstChargeLabel}, locked` : (price ?? '') },
           { label: 'Started', value: receiptDate() },
+          ...(foundingMonth
+            ? [{ label: 'First charge', value: FOUNDING_MONTH.firstChargeLabel }]
+            : trialEnds
+              ? [{ label: 'First charge', value: trialEnds }]
+              : []),
         ],
         closing: [
           fyPlan
             ? `Your Founding Year is paid through ${FOUNDING_YEAR.yearEndsLabel}. It then renews at $${FOUNDING_YEAR.renewalCents[fyPlan] / 100} a year until you cancel it.`
-            : trialing
-              ? 'Billing starts when the trial ends. Cancel before then and nothing is charged.'
-              : 'It renews on its own until you cancel it.',
+            : foundingMonth
+              ? `On ${FOUNDING_MONTH.firstChargeLabel} your card is charged ${monthly}, and it renews every month at that price until you cancel. Cancel before then and nothing is charged, and your Founder seat goes back.`
+              : trialing
+                ? `Billing starts when the trial ends${trialEnds ? `, on ${trialEnds}` : ''}. It then renews on its own until you cancel it. Cancel before then and nothing is charged.`
+                : 'It renews on its own until you cancel it.',
           'Everything about the plan, including cancelling, is in Plan and billing for this Space.',
           // The one next step (EMAIL-095): a person, not a tour. The sender is a no-reply address, so it names
           // the inbox a person reads.

@@ -41,6 +41,8 @@ import { browserZone, leadEmailOf } from '@/lib/create-space/lead'
 import { CLAIM_ERROR_PARAM, claimErrorLine } from '@/lib/create-space/claim-error'
 import { SIGNAL_URL, visitorKeyFrom } from '@/lib/create-space/signal'
 import { newSpacePlanLine } from '@/lib/core/launch-dates'
+import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
+import { foundingYearOpen } from '@/lib/billing/founding-year'
 import type { CreateSpaceSignal } from '@/lib/create-space/signal'
 import { PREVIEW_KITS, deriveSite, joinList, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
 import { acceptUpload, getUploads, putUpload } from '@/lib/create-space/uploads'
@@ -334,6 +336,8 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
   const building = phase === 'build'
   const hasName = draft.name.trim().length > 0
   const intro = building && step === 0 && !hasName
+  // Arrived from "Claim a Founding Business seat" (funnel scan 2026-12-03): say the seat is what this build ends in.
+  const foundingClaim = arrival.plan === 'business' && arrival.period === 'month' && foundingYearOpen()
   const mode = intro ? 'intro' : 'building'
   const siteName = draft.name.trim() || 'Business Name'
   const handle = claimedHandle(draft)
@@ -557,7 +561,7 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
             ) : null}
             {!building && saved ? <SavedCard draft={draft} firstOffer={site.offers[0].t} tools={mode3.tools} saved={saved} trapped={trapped} /> : null}
 
-            {intro ? <p className="cs-note" data-morph="note"><i />{newSpacePlanLine()}. Build it first, save it last. It stays a private draft until you activate it.</p> : null}
+            {intro ? <p className="cs-note" data-morph="note"><i />{foundingClaim ? foundingSeatLine() : newSpacePlanLine()}. Build it first, save it last. It stays a private draft until you activate it.</p> : null}
           </div>
 
           <div className="cs-preview" data-morph="preview">
@@ -660,4 +664,9 @@ export function CreateSpaceStudio({ initialResume = null, nicheChoices = [] }: {
       <FromUrl initialResume={initialResume} nicheChoices={nicheChoices} />
     </Suspense>
   )
+}
+
+/** The note a Founding Business claim arrives to, read off the offer's own facts (LIVE-2952). */
+function foundingSeatLine(): string {
+  return `Your Founding Business seat: free through ${FOUNDING_MONTH.freeThroughLabel}, then $${FOUNDING_MONTH.monthlyRateCents / 100} a month, locked`
 }

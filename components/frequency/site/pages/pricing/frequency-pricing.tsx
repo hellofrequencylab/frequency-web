@@ -268,6 +268,9 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then the monthly price, locked.
     view.offer!.month = { tag: 'Creator Beta offer · Founding Business', lines: [foundingMonthNote(), `${seats}.`] }
     view.cta = { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') }
+    // Both periods are a Founding seat here, so the ordinary fine print (a 14-day trial, a finder's fee) would
+    // contradict the offer box beside it (funnel scan 2026-12-03). Only the own-people line still holds.
+    view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
   }
   return view
 }

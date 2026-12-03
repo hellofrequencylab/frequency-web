@@ -486,11 +486,12 @@ export async function createSpaceLoadoutCheckout(
   // 14-day per-item trial (operator-editable via pricing settings, default 14). Stripe starts the
   // subscription in `trialing`, which the reconciler treats as active, so the plan is granted during the
   // trial and auto-converts when it ends. Proration is Stripe's default for a multi-item subscription.
+  // 🔴 NO `proration_behavior` HERE (funnel scan 2026-12-03). On a Checkout Session it only governs the
+  // proration from a `billing_cycle_anchor`, and Stripe REFUSES the session when it is sent without one
+  // ("can only be passed if billing_cycle_anchor ... exist"), so every non-Founding plan checkout failed.
   const trialDays = (await getPricingValues()).trial.days
-  const subscriptionData: { metadata: typeof metadata; trial_period_days?: number; proration_behavior?: 'create_prorations' } =
-    trialDays > 0
-      ? { metadata, trial_period_days: trialDays, proration_behavior: 'create_prorations' }
-      : { metadata, proration_behavior: 'create_prorations' }
+  const subscriptionData: { metadata: typeof metadata; trial_period_days?: number } =
+    trialDays > 0 ? { metadata, trial_period_days: trialDays } : { metadata }
 
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
