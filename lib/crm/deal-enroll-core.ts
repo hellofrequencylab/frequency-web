@@ -166,9 +166,11 @@ export function dealFirstName(
   const bracketed = fields.flatMap((v) => (/\(([^)]*)\)/.exec(v ?? '')?.[1] ?? '').split(/,|\+|\band\b|&|\//i).map((p) => p.trim()))
   const domain = ((email ?? '').split('@')[1] ?? '').toLowerCase().replace(/[^a-z]/g, '')
   // A name spelled out in their own domain is the business (Happy Blue Marble at happybluemarble.com).
+  // Two words is a person's own name (erika@erikachaker.com), so only one word or three and more count.
   const isBrand = (p: string) => {
     const joined = p.toLowerCase().replace(/[^a-z]/g, '')
-    return joined.length >= 5 && !!domain && domain.includes(joined)
+    const words = p.trim().split(/\s+/).length
+    return words !== 2 && joined.length >= 5 && !!domain && domain.includes(joined)
   }
   const people = [...bracketed, ...fields.flatMap(personCandidates), ...notesCandidates(f.notes)]
     .filter((p) => !isBrand(p))

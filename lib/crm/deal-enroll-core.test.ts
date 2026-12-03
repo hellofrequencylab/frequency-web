@@ -236,6 +236,8 @@ describe('first names (owner 2026-12-03: "the names are crazy")', () => {
     ).toBe('Kenna')
     expect(name('Duck Foot Brewing Leucadia (Matt DelVecchio)', 'kenna@duckfootbeer.com')).toBe('')
     expect(name('Carruth Cellars (Jen Dredla)', 'jen@carruthcellars.com')).toBe('Jen')
+    expect(name('Erika Chaker', 'erika@erikachaker.com')).toBe('Erika')
+    expect(name('Shiva J', 'contact@shivaj.com')).toBe('Shiva')
   })
 
   it('carries "there" into the email when no name reads as a person', () => {
