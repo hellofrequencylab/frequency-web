@@ -391,7 +391,7 @@ export async function getControlPanel(filters: ControlPanelFilters = {}): Promis
 // FAIL-SAFE throughout: a read that fails drops its rows, never the page.
 
 /** One person who got a personal outreach email. */
-export interface OutreachRecipient {
+interface OutreachRecipient {
   name: string | null
   email: string
   sentAt: string

@@ -15,12 +15,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { formatDateMedium, formatDateShort, formatTimeShort } from '@/lib/format-date'
 import { DELIVERY_STATE_LABEL, type DeliveryState } from '@/lib/email-studio/campaign-delivery'
 import type { SentItem } from '@/lib/messaging/control-panel'
 import { campaignPeopleAction, type CampaignPerson } from '@/app/(main)/admin/crm/marketing/sent-actions'
 
-const TZ = 'America/Los_Angeles'
+const TZ = HOME_TZ
 
 const STATE_TONE: Record<DeliveryState, StatusTone> = {
   held: 'warning',
