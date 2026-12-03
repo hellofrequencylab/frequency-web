@@ -4,7 +4,7 @@
 // (lib/email-studio/campaign-delivery.ts). Read-only; the marketing read floor, same as the stats panel beside it.
 
 import { requireAdmin } from '@/lib/admin/guard'
-import { readCampaignEvents, readCampaignIntended } from '@/lib/email-studio/campaign-delivery-read'
+import { readCampaignEvents, readCampaignIntended } from '@/lib/email-studio/analytics'
 import { deliveryStateFromEvents, type DeliveryState } from '@/lib/email-studio/campaign-delivery'
 
 export interface CampaignPerson {

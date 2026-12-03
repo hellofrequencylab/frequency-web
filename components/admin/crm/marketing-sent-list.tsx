@@ -17,7 +17,7 @@ import { chipClasses } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
 import { formatDateMedium, formatDateShort, formatTimeShort } from '@/lib/format-date'
 import { DELIVERY_STATE_LABEL, type DeliveryState } from '@/lib/email-studio/campaign-delivery'
-import type { SentItem } from '@/lib/messaging/sent-log'
+import type { SentItem } from '@/lib/messaging/control-panel'
 import { campaignPeopleAction, type CampaignPerson } from '@/app/(main)/admin/crm/marketing/sent-actions'
 
 const TZ = 'America/Los_Angeles'
@@ -81,7 +81,7 @@ export function MarketingSentList({ items, onOpenCampaign }: { items: SentItem[]
         <EmptyState variant="no-results" title="No sent email matches." description="Try a different word from the subject or the audience." />
       ) : (
         <div className="overflow-hidden rounded-card border border-border bg-surface" role="list" aria-label="Sent emails">
-          <div className="hidden grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,13rem)_5.5rem_4.5rem_4.5rem] gap-3 border-b border-border bg-surface-elevated px-4 py-2.5 text-2xs font-semibold uppercase tracking-wide text-muted md:grid" aria-hidden>
+          <div className="hidden grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,13rem)_5.5rem_4.5rem_4.5rem] gap-3 border-b border-border bg-surface-elevated px-4 py-2.5 eyebrow text-muted md:grid" aria-hidden>
             <span>Sent</span>
             <span>Email</span>
             <span>To</span>

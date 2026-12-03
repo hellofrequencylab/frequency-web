@@ -27,7 +27,7 @@ import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import { messagingStatusMeta } from '@/lib/messaging/status'
 import type { MessagingCampaignItem, MessagingFunnelItem } from '@/lib/messaging/console'
-import type { SentItem } from '@/lib/messaging/sent-log'
+import type { SentItem } from '@/lib/messaging/control-panel'
 import type { SegmentOption } from '@/modules/email-design/client'
 
 export type MarketingView = 'sent' | 'waiting' | 'drafts' | 'funnels'
