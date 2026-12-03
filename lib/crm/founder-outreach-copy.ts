@@ -24,17 +24,22 @@ interface FounderStep {
   replyInThread: boolean
 }
 
-const SIGN_OFF = 'Daniel'
+// Daniel signs the way he really does (owner 2026-12-02: "Daniel Tyack / Founder").
+const SIGN_OFF = 'Daniel Tyack\nFounder'
 
-const followUps = (thing: 'listing' | 'page' | 'calendar'): FounderStep[] => [
+// Every note opens with them: "Hey", then the true thing we came across, before any ask, link or word about us
+// (owner 2026-12-02 on the listed-event draft: "an INTRO email that's supposed to acknowledge her existence before
+// bossing her around"). The same shape as the Deal drawer's notes (lib/crm/deal-email-templates.ts), and every
+// first note passes the same checks (lib/crm/first-touch-check.ts) in founder-outreach-copy.test.ts.
+const followUps = (): FounderStep[] => [
   {
     day: 3,
     subject: '',
     replyInThread: true,
     body: [
-      'Just floating this back up in case it got buried.',
+      'Hey {{first_name}}, just floating this back up in case it got buried.',
       '',
-      `If a hand would help, grab any 10 minutes here and we'll set up your ${thing} together: {{call_link}}`,
+      "If you'd like, I'm happy to show you around the beta in 10 minutes. Grab any time that suits you: {{call_link}}",
       '',
       SIGN_OFF,
     ].join('\n'),
@@ -44,9 +49,9 @@ const followUps = (thing: 'listing' | 'page' | 'calendar'): FounderStep[] => [
     subject: '',
     replyInThread: true,
     body: [
-      "One more thought. This winter we're picking 10 local businesses to work with closely. We help set everything up, and we share how it goes.",
+      "Hey {{first_name}}, one more thought. This winter I'm working closely with a few hosts around here, helping get things set up and hearing what they need.",
       '',
-      "I think you'd be a great fit. Interested?",
+      "I think you'd be a great fit. Would you be up for it?",
       '',
       SIGN_OFF,
     ].join('\n'),
@@ -56,7 +61,7 @@ const followUps = (thing: 'listing' | 'page' | 'calendar'): FounderStep[] => [
     subject: '',
     replyInThread: true,
     body: [
-      "I'll leave it here so I'm not cluttering your inbox. If a local home for what you run ever sounds useful, just reply.",
+      "Hey {{first_name}}, I'll leave it here so I'm not cluttering your inbox. If a local home for what you run ever sounds useful, just reply.",
       '',
       "Either way, glad you're doing what you do around here.",
       '',
@@ -74,18 +79,16 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'your {{event_name}}',
         replyInThread: false,
         body: [
-          'Hi {{first_name}},',
+          'Hey {{first_name}}, {{personal_line}}',
           '',
-          "Local here in North County. I saw your {{event_name}} and added it to Frequency, a community calendar I'm building for people who run things around here.",
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your {{event_name}} on it so more neighbors can find it.",
           '',
-          "The listing's yours if you want it. Claiming it lets you fix the details and take RSVPs: {{claim_link}}",
-          '',
-          "We're in beta and I'd love for you to come check it out. Want a hand setting it up?",
+          "Want to come check out the beta? It's yours whenever you'd like it: {{claim_link}}",
           '',
           SIGN_OFF,
         ].join('\n'),
       },
-      ...followUps('listing'),
+      ...followUps(),
     ],
   },
   come_host: {
@@ -93,21 +96,19 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
     steps: [
       {
         day: 0,
-        subject: 'quick question, {{first_name}}',
+        subject: 'hello from a neighbor',
         replyInThread: false,
         body: [
-          'Hi {{first_name}},',
+          'Hey {{first_name}}, {{personal_line}}',
           '',
-          'Neighbor in North County here. {{personal_line}}',
+          "I'm Daniel, a neighbor here in North County. We're beta launching Frequency here so people can find things to do close to home.",
           '',
-          "I'm building Frequency, a local home where teachers and organizers list events, take bookings and keep their people in one place. We're in beta now, and I'd love for you to come check it out.",
-          '',
-          'Would a 10-minute walkthrough be useful? No pressure either way.',
+          "Would you want to come check it out? I'd love to see your gatherings on it.",
           '',
           SIGN_OFF,
         ].join('\n'),
       },
-      ...followUps('page'),
+      ...followUps(),
     ],
   },
   met: {
@@ -115,21 +116,19 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
     steps: [
       {
         day: 0,
-        subject: 'good to meet you, {{first_name}}',
+        subject: 'good meeting you',
         replyInThread: false,
         body: [
-          'Hi {{first_name}},',
+          'Hey {{first_name}}, good meeting you! {{personal_line}}',
           '',
-          'Good to meet you, and thanks for the card. {{personal_line}}',
+          "We're beta launching Frequency here in North County, and I'd love for you to come check it out.",
           '',
-          "Quick reminder of what I'm building: Frequency, a local home for creators and hosts to run events, bookings and their people in one place. We're in beta now, and I'd love for you to come check it out.",
-          '',
-          'Want a quick 10-minute walkthrough sometime?',
+          'Want to grab a coffee sometime and shoot some ideas around?',
           '',
           SIGN_OFF,
         ].join('\n'),
       },
-      ...followUps('page'),
+      ...followUps(),
     ],
   },
   venue: {
@@ -140,18 +139,16 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'hello from a neighbor',
         replyInThread: false,
         body: [
-          'Hi {{first_name}},',
+          'Hey {{first_name}}, {{personal_line}}',
           '',
-          'Neighbor in North County here. {{personal_line}}',
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and a lot of that happens in places like yours.",
           '',
-          "I'm building Frequency, a local calendar for the gatherings that happen around here, and a lot of them happen in places like yours. We're in beta now, and I'd love for you to come check it out.",
-          '',
-          'Would a 10-minute walkthrough be useful? No pressure either way.',
+          'Would you want to come check out the beta?',
           '',
           SIGN_OFF,
         ].join('\n'),
       },
-      ...followUps('calendar'),
+      ...followUps(),
     ],
   },
 }
@@ -249,7 +246,7 @@ export function walkthroughFollowupEmail(
   kind: WalkthroughFollowupKind,
   input: { name: string | null | undefined; rebookUrl: string },
 ): { subject: string; body: string } {
-  const hi = `Hi ${greetingName(input.name)},`
+  const hi = `Hey ${greetingName(input.name)},`
   if (kind === 'nudge') {
     return {
       subject: 'your walkthrough time',

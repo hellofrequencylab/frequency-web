@@ -49,6 +49,8 @@ export interface FirstTouchContext {
   detailSource: string | null
   /** True when the lead is a place, not a person who hosts: the word "creator" is wrong for them. */
   venue?: boolean
+  /** How the note must end ("Daniel Tyack\nFounder" on Frequency's own deals). Unset: any sign-off. */
+  signOff?: string | null
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
@@ -84,6 +86,29 @@ export function midTan(text: string): string {
     .replace(/(\p{Emoji_Modifier_Base})(?![\u{1F3FB}-\u{1F3FF}])/gu, '$1\u{1F3FD}')
 }
 
+// A system notice, not a neighbor (owner 2026-12-02 on the Yoga Fits Me draft: "the worst intro"): how we found
+// them, what we did to their event, what state their page is in. Matched with the links taken out.
+const NOTICE: readonly RegExp[] = [
+  /\bunclaimed\b/i,
+  /\blistings?\b/i,
+  /\bclaim(?:s|ed|ing)?\b/i,
+  /(?:our|a) (?:local )?search|showed up in|scraped|we found (?:you|them|it)|we added (?:them|it|your)/i,
+  /\b(?:nobody|no one)(?:'s|’s| is) (?:managing|running|looking after)/i,
+]
+
+// The first paragraph acknowledges them before anything else (owner 2026-12-02: "an INTRO email that's supposed to
+// acknowledge her existence before bossing her around"): no ask, no link, no us.
+const OPENING_ASK = /\bclaim|sign up|set up|\bjoin\b|check (?:it |us )?out|\bclick|\bgrab\b|\bbook\b|\blist (?:it|your|what)|get your|take a look|come (?:by|see|check|look|try)|\badd your|\bfix\b|\bupdate\b/i
+const OPENING_US = /\bfrequency\b|\bwe\b|\bwe're\b|\bour\b|\bi'm building|\bbeta\b/i
+
+/** The note's first paragraph: the greeting and what we came across about them. A greeting on a line of its own
+ *  ("Hi Jennifer,") belongs with the paragraph after it. */
+function opening(body: string): string {
+  const paras = body.trim().split(/\n\s*\n/)
+  const first = paras[0] ?? ''
+  return first.split(/\s+/).length <= 4 && paras[1] ? `${first}\n\n${paras[1]}` : first
+}
+
 /** Every reason this draft cannot be shown. Empty means it passes. */
 export function checkDealEmail(draft: { subject: string; body: string }, ctx: FirstTouchContext): string[] {
   const out: string[] = []
@@ -107,9 +132,19 @@ export function checkDealEmail(draft: { subject: string; body: string }, ctx: Fi
   if (/[\u{1F3FB}\u{1F3FC}\u{1F3FE}\u{1F3FF}]/u.test(all)) out.push('An emoji skin tone is not the medium tone.')
   if (/[—–]/.test(all)) out.push('It has an em dash.')
   for (const [re, what] of BANNED) if (re.test(all)) out.push(`It reads like a pitch: ${what}.`)
+  const words_ = all.replace(URL_RE, ' ')
+  if (/unclaimed|listing|claim|frequency|\(/i.test(draft.subject)) out.push('The subject reads like a system notice, not a note to a neighbor.')
+  if (NOTICE.some((re) => re.test(words_))) out.push('It reads like a system notice (how we found them, their listing, claiming it), not a neighbor saying hello.')
+  if (ctx.signOff && !draft.body.trim().endsWith(ctx.signOff.trim())) out.push(`It is not signed "${ctx.signOff.trim().replace(/\n/g, ' / ')}".`)
   if (ctx.venue && /creator/i.test(all)) out.push('It calls a place a creator.')
   else if (ctx.firstTouch && /\bcreators?\b/i.test(all)) out.push('It calls them a creator.')
   if (ctx.firstTouch) {
+    const open = opening(draft.body)
+    if (!/^(?:hey|yo)\b/i.test(open)) out.push(`It opens "${open.split(/[\s,]/)[0]}", not "Hey".`)
+    if (URL_RE.test(open)) out.push('Its first paragraph carries a link; the first lines are about them.')
+    URL_RE.lastIndex = 0
+    if (/\?/.test(open) || OPENING_ASK.test(open)) out.push('It asks them to do something before it says anything about them.')
+    if (OPENING_US.test(open)) out.push('Its first paragraph is about us, not them.')
     if (CALL_ASK.test(all)) out.push('It reads like a pitch: asking for a call or a demo.')
     const asks = (withoutSignOff(draft.body).replace(URL_RE, '').match(/\?/g) ?? []).length
     if (asks !== 1) out.push(asks === 0 ? 'It never asks a question.' : 'It asks more than one question.')
@@ -121,6 +156,7 @@ export function checkDealEmail(draft: { subject: string; body: string }, ctx: Fi
       const anchors = detail.split(/[^a-z0-9']+/).filter((w) => w.length >= 5)
       const body = norm(draft.body)
       if (!anchors.some((w) => body.includes(w))) out.push('Its line about them does not show up in the email.')
+      else if (!anchors.some((w) => norm(open).includes(w))) out.push('Its line about them is not in the first paragraph; the note opens with them.')
     }
   }
   return out

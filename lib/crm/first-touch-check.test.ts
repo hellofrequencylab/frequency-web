@@ -38,20 +38,20 @@ const CLAIM = 'https://frequencylocal.com/events/claim/h9utWFldQ76anEFUtr6MIDKPl
 
 const GOLD_LISTED = {
   subject: 'your friday breathwork',
-  body: `Hi there, I came across your Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad, and it caught my eye.
+  body: `Hey there, I came across Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad, and it caught my eye. What a lovely way to start a weekend!
 
-I added it to Frequency so more neighbors around here can find it. It's yours if you want it: ${CLAIM}
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your Friday breathwork on it so more neighbors can find it.
 
-Want to come check it out?
+Want to come check out the beta? It's yours whenever you'd like it: ${CLAIM}
 
 Daniel Tyack
-Founder, Frequency`,
+Founder`,
 }
 
 const BABA_PAGE = 'Baba Coffee Roasters. Small batch coffee roasted in Oceanside. Open mic every Thursday night on the patio.'
 const GOLD_VENUE = {
   subject: 'thursday open mic',
-  body: `Hi Robert, I came across the open mic every Thursday night on the patio at Baba Coffee. Love that Oceanside has a spot like that!
+  body: `Hey Robert, I came across the open mic every Thursday night on the patio at Baba Coffee. Love that Oceanside has a spot like that!
 
 I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.
 
@@ -61,7 +61,48 @@ Daniel Tyack
 Founder, Frequency`,
 }
 
+// The listed-event intro the owner called "the worst intro" (2026-12-02, Yoga Fits Me): it told her what we did to
+// her events and what to do about it before it said hello.
+const JENNIFER_NOTES = `Organization: Yoga Fits Me (Jennifer Butler)
+Email: namaste@yogafitsme.com
+- Candlelight Sound Bath. Claim link: https://frequencylocal.com/events/claim/FNMkVBmNEaPxnNQtUydsE4VOEKeOAzBH
+- Full Moon Sound Bath & Cacao Ceremony.`
+const JENNIFER_BAD = {
+  subject: 'Your sound baths are on Frequency (unclaimed)',
+  body: `Hi Jennifer,
+
+You've got two events listed on Frequency already, the Candlelight Sound Bath and the Full Moon Sound Bath & Cacao Ceremony. Both showed up in our local search, so we added them. Nobody's managing them yet.
+
+You can claim both listings for free and add your upcoming December and January dates yourself. One link covers the whole series: https://frequencylocal.com/events/claim/FNMkVBmNEaPxnNQtUydsE4VOEKeOAzBH`,
+}
+
 describe('the checks before a Deal email is shown', () => {
+  it('holds the Yoga Fits Me intro: it bossed her around before it said hello', () => {
+    const why = checkDealEmail(JENNIFER_BAD, {
+      firstTouch: true,
+      allowedLinks: ['https://frequencylocal.com/q/abc123'],
+      knownText: JENNIFER_NOTES,
+      detailSource: 'Full Moon Sound Bath & Cacao Ceremony',
+      signOff: 'Daniel Tyack\nFounder',
+    }).join('\n')
+    expect(why).toMatch(/opens "Hi", not "Hey"/)
+    expect(why).toMatch(/subject reads like a system notice/)
+    expect(why).toMatch(/reads like a system notice/)
+    expect(why).toMatch(/about us, not them/)
+    expect(why).toMatch(/money talk/)
+    expect(why).toMatch(/link it should not/)
+    expect(why).toMatch(/never asks a question/)
+    expect(why).toMatch(/not signed "Daniel Tyack \/ Founder"/)
+  })
+
+  it('holds a first paragraph that asks before it says hello', () => {
+    const ctx = { firstTouch: true, allowedLinks: [CLAIM], knownText: LISTED_NOTES, detailSource: 'Weekly Friday beach breathwork + sound + craniosacral at 2300 Ocean St, Carlsbad' }
+    const asks = GOLD_LISTED.body.replace('What a lovely way to start a weekend!', `Grab it here: ${CLAIM}`)
+    const why = checkDealEmail({ ...GOLD_LISTED, body: asks }, ctx).join('\n')
+    expect(why).toMatch(/first paragraph carries a link/)
+    expect(why).toMatch(/asks them to do something before/)
+  })
+
   it('holds the Baba Coffee pitch for every reason it was wrong', () => {
     const why = checkDealEmail(BABA_PITCH, { firstTouch: true, allowedLinks: [], knownText: BABA_NOTES, detailSource: null, venue: true }).join('\n')
     expect(why).toMatch(/words; a first note stays under 90/)
