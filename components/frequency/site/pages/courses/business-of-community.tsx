@@ -263,11 +263,9 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               <span className="boc-faces">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
                 <img {...photoImg(p('guide-daniel'), '44px')} alt="Daniel Tyack" />
-                {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
-                <img {...photoImg(p('guide-feargal'), '44px')} alt="Feargal Walsh" />
               </span>
               <p>
-                Led by <b>Daniel Tyack</b> and <b>Feargal Walsh</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()}
+                Led by <b>Daniel Tyack</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()}
               </p>
             </div>
           </div>
@@ -510,7 +508,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <ul className="boc-list">
                   <li>
                     <Check />
-                    Four 90-minute sessions with Daniel and Feargal
+                    Four 90-minute sessions with Daniel
                   </li>
                   <li>
                     <Check />
@@ -557,19 +555,19 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
         </div>
       </section>
 
-      <section className="sec boc-warm" id="guides" data-screen-label="07 Your guides">
+      <section className="sec boc-warm" id="guides" data-screen-label="07 Your guide">
         <div className="wrap">
           <Head
-            label="Your guides"
+            label="Your guide"
             title={
               <>
-                Taught by people who run <em className="boc-s">communities</em> and build the tools to make them work.
+                Taught by someone who runs <em className="boc-s">communities</em> and builds the tools to make them work.
               </>
             }
           >
-            Daniel and Feargal lead every session of the workshop together. Frequency hosts it.
+            Daniel leads every session of the workshop. Frequency hosts it.
           </Head>
-          <div className="boc-guides">
+          <div className="boc-guides" style={{ gridTemplateColumns: '1fr', maxWidth: 640, marginInline: 'auto' }}>
             <article className="boc-guide">
               {/* eslint-disable-next-line @next/next/no-img-element -- a 160px round portrait, sized by .boc-guide-ph */}
               <img className="boc-guide-ph" loading="lazy" decoding="async" {...photoImg(p('guide-daniel'), '160px')} alt="Daniel Tyack" />
@@ -582,21 +580,6 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 </p>
                 <p className="boc-m boc-leads-line">
                   <b>Leads</b> the live sessions, the stories and the Settle practice
-                </p>
-              </div>
-            </article>
-            <article className="boc-guide">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a 160px round portrait, sized by .boc-guide-ph */}
-              <img className="boc-guide-ph" loading="lazy" decoding="async" {...photoImg(p('guide-feargal'), '160px')} alt="Feargal Walsh" />
-              <div>
-                <span className="boc-lab">Experience and Technology, Frequency</span>
-                <h3 className="boc-h3">Feargal Walsh</h3>
-                <p className="boc-p">
-                  Feargal leads Frequency’s technology and member experience. He turns the systems organizers need into tools
-                  that are simple to run week after week.
-                </p>
-                <p className="boc-m boc-leads-line">
-                  <b>Leads</b> the operating tools, and setting it all up on Frequency
                 </p>
               </div>
             </article>

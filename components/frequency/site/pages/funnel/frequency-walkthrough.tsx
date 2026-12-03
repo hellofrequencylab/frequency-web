@@ -5,7 +5,7 @@
 //
 // The booking card is the SAME engine as every Book page (BookingMember on the walkthrough service), so
 // availability, the rep turns, confirmations and the meeting link all still work. It is locked to the one service
-// and opens on Any available; Daniel Tyack or Feargal Walsh by name stay one tap away.
+// and opens on Any available. Daniel Tyack is the one host (owner 2026-12-03: Feargal removed from the walkthrough).
 import { Suspense } from 'react'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -14,11 +14,10 @@ import { readPublicBookingSetup } from '@/lib/spaces/booking'
 import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import '@/app/themes/active/site-funnel'
 
-// The two hosts, each linked to their own member profile (owner 2026-12-02; handles verified in production:
-// danieltyack and feargal are the profiles booked as the service's hosts).
+// The host, linked to his member profile (owner 2026-12-03: Feargal removed; danieltyack is the service's
+// only host in production, so the avatars match who can actually be booked).
 const GUIDES = [
   { name: 'Daniel Tyack', handle: 'danieltyack', role: 'Founder', photo: '/brand/frequency/photos/boc-guide-daniel.jpg' },
-  { name: 'Feargal Walsh', handle: 'feargal', role: 'Technology and member experience', photo: '/brand/frequency/photos/boc-guide-feargal.jpg' },
 ]
 
 // WHERE THE SERVICE LIVES (2026-12-02): the walkthrough is moving from the blank root Space to the hq
