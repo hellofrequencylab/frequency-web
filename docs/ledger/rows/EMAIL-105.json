@@ -1,0 +1,20 @@
+{
+  "id": "EMAIL-105",
+  "title": "The Email Studio page uses the full screen, with a folding email list and a sticky test-send bar",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/email-studio/workspace.tsx",
+    "ref": "Owner ask 2026-12-03 (screenshot of /spaces/frequency/marketing at desktop width)"
+  },
+  "detail": "FOUND 2026-12-03: the Space Email Studio page (/spaces/<slug>/marketing) rendered inside FocusTemplate width 'wide' (max-w-3xl, 768px). The email list, the block rail and the live email canvas shared that column, so on a 1280 to 2000 screen they sat cramped in the middle with wide empty gutters, the 600px email card rendered near 300px (the heading wrapped one word per line), list titles cut off, and the test-send controls floated at the bottom of a tall form.\n\nFIX. FocusTemplate gains width 'full' and the page uses it. The email list is 260px, two-line titles, keeps its own scroll, and sits open from 1600px wide; below that it folds behind an 'Emails' toggle (and folds again after a pick on a narrow screen). On this page only (EmailEditorPane studioBar), the compose toolbar splits: a sticky studio bar carries the list toggle, the email's name and status, merge tags, emoji, the test address and 'Send test to me'; the subject, preheader, From name, type and replies lay out in a grid across the width. Popup composers keep the classic toolbar. No action, save or send path changed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-105.mjs",
+    "note": "Passes when the page runs full width, the list folds behind a toggle, and the test-send actions sit in a sticky studio bar with the popup fallback intact."
+  },
+  "closed": "2026-12-03",
+  "wave": "W7"
+}

@@ -2,8 +2,9 @@
 
 import { formatDateShort } from '@/lib/format-date'
 import type { NodeLayout } from '@/lib/entity-blocks/node-tree'
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
-import { Copy, Loader2, Mail, Plus, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
+import { Copy, Loader2, Mail, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { EmailEditorPane, SHARED_SAVED_LIBRARY } from './editor-pane'
 import {
   createEmailDraft,
@@ -73,6 +74,16 @@ function statusTone(status: string): string {
   return STATUS_TONE[status] ?? 'text-muted'
 }
 
+// The width at which the email list sits open beside the editor by default. Below it the list folds away so the
+// block rail and a full 600px email preview get the room; the "Emails" toggle opens it at any width.
+const LIST_WIDE_QUERY = '(min-width: 1600px)'
+
+function subscribeWide(onChange: () => void): () => void {
+  const mq = window.matchMedia(LIST_WIDE_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
 function formatWhen(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
@@ -112,6 +123,18 @@ export function EmailStudioWorkspace({
   const [pending, startTransition] = useTransition()
 
   const reqRef = useRef(0)
+
+  // The email list: open by default on a wide screen, folded below it. `listChoice` is the operator's own
+  // toggle (null until they touch it); `wide` is null on the server, where CSS alone decides (no flash).
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(LIST_WIDE_QUERY).matches, () => null)
+  const [listChoice, setListChoice] = useState<boolean | null>(null)
+  const listOpen: boolean | null = selectedId == null ? true : (listChoice ?? wide)
+  const toggleList = () => setListChoice(!(listOpen ?? false))
+  const pick = (id: string) => {
+    setSelectedId(id)
+    // On a narrow screen the list folds back once an email is picked, so the editor is what shows.
+    if (!window.matchMedia(LIST_WIDE_QUERY).matches) setListChoice(false)
+  }
 
   // Load the selected campaign into the editor whenever the selection changes. The state updates live inside
   // the async `run` (not the effect body), so a newer selection's request always wins via the req guard.
@@ -196,10 +219,26 @@ export function EmailStudioWorkspace({
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, subject } : c)))
   }, [])
 
+  const selectedCard = cards.find((c) => c.id === selectedId)
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-      {/* LEFT: the email list */}
-      <aside className="space-y-3">
+    <div
+      className={`grid gap-4 ${
+        listOpen === true
+          ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
+          : listOpen === null
+            ? 'min-[1600px]:grid-cols-[260px_minmax(0,1fr)]'
+            : ''
+      }`}
+    >
+      {/* LEFT: the email list. On a wide screen it keeps its own scroll beside the editor. */}
+      <aside
+        id="email-studio-list"
+        aria-label="Emails"
+        className={`space-y-3 lg:sticky lg:top-[var(--app-header-h)] lg:max-h-[calc(100dvh-var(--app-header-h)-1.5rem)] lg:self-start lg:overflow-y-auto lg:pr-1 ${
+          listOpen === true ? '' : listOpen === null ? 'hidden min-[1600px]:block' : 'hidden'
+        }`}
+      >
         <button
           type="button"
           onClick={onNew}
@@ -233,13 +272,13 @@ export function EmailStudioWorkspace({
                   >
                     <button
                       type="button"
-                      onClick={() => setSelectedId(card.id)}
+                      onClick={() => pick(card.id)}
                       aria-current={active}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <span className="flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden />
-                        <span className="min-w-0 flex-1 truncate text-body-sm font-semibold text-text">
+                      <span className="flex items-start gap-1.5">
+                        <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden />
+                        <span className="line-clamp-2 min-w-0 flex-1 text-body-sm font-semibold text-text">
                           {card.subject.trim() || 'Untitled'}
                         </span>
                       </span>
@@ -310,6 +349,36 @@ export function EmailStudioWorkspace({
               // The team's shared saved sections are staff-gated: only the admin bundle (no injected actions)
               // gets them. A Space workspace keeps its saved sections in the browser (LIVE-2523).
               savedLibrary={actions ? undefined : SHARED_SAVED_LIBRARY}
+              studioBar={
+                arrangement === 'canvas' ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={toggleList}
+                      aria-expanded={listOpen ?? undefined}
+                      aria-controls="email-studio-list"
+                      className="shrink-0"
+                    >
+                      {listOpen ? (
+                        <PanelLeftClose className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <PanelLeftOpen className="h-4 w-4" aria-hidden />
+                      )}
+                      Emails
+                    </Button>
+                    <span className="min-w-0">
+                      <span className="block truncate text-body-sm font-semibold text-text">
+                        {selectedCard?.subject.trim() || 'Untitled'}
+                      </span>
+                      <span className={`eyebrow block ${statusTone(selectedCard?.status ?? 'draft')}`}>
+                        {selectedCard?.status ?? 'draft'}
+                      </span>
+                    </span>
+                  </>
+                ) : undefined
+              }
             />
           </div>
         )}

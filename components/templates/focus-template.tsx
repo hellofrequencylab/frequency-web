@@ -19,6 +19,8 @@ const WIDTHS = {
   default: 'max-w-2xl',
   wide: 'max-w-3xl',
   xl: 'max-w-5xl',
+  // A full-width work surface (the Email Studio editor): the shell's own padding is the only gutter.
+  full: 'max-w-none',
 } as const
 
 export function FocusTemplate({

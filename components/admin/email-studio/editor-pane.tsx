@@ -18,7 +18,7 @@ import type { BuilderLayout } from '@/lib/entity-blocks/rows-ops'
 import type { SaveLayout } from '@/components/entity-blocks/profile-layout-context'
 import type { EmailColors } from '@/lib/email-studio/render'
 import type { ActionResult } from '@/lib/action-result'
-import { ComposeToolbar } from './compose-toolbar'
+import { ComposeActions, ComposeFields, ComposeToolbar, useSubjectEmoji } from './compose-toolbar'
 import { EmailContextBar } from './context-bar'
 import { EmailPreview } from './preview'
 import { EmailCanvasEditor, NodeEmailCanvasEditor } from './email-canvas-editor'
@@ -116,6 +116,39 @@ function LivePreview({
   return <EmailPreview layout={working} subject={subject} preheader={preheader} colors={colors} />
 }
 
+/** The Email Studio page's compose block: a sticky header bar (the page's lead + the test-send actions) above
+ *  the compose fields laid out across the editor's width. */
+function StudioCompose({
+  campaignId,
+  lead,
+  sendTest,
+  subject,
+  onSubject,
+  ...fields
+}: {
+  campaignId: string
+  lead: ReactNode
+  sendTest: (id: string, to?: string) => Promise<ActionResult<{ to: string }>>
+} & Omit<Parameters<typeof ComposeFields>[0], 'subjectRef' | 'layout'>) {
+  const { subjectRef, insertEmoji } = useSubjectEmoji(subject, onSubject)
+  return (
+    <>
+      <div
+        data-email-studio-bar=""
+        className="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-surface px-3 py-2.5 lift-1 md:sticky md:top-[var(--app-header-h)]"
+      >
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">{lead}</div>
+        <div className="min-w-0 space-y-1">
+          <ComposeActions campaignId={campaignId} onEmoji={insertEmoji} sendTest={sendTest} emphasis />
+        </div>
+      </div>
+      <div className="rounded-card border border-border bg-surface p-3">
+        <ComposeFields subjectRef={subjectRef} subject={subject} onSubject={onSubject} layout="grid" {...fields} />
+      </div>
+    </>
+  )
+}
+
 export function EmailEditorPane({
   campaign,
   onSubjectChange,
@@ -125,6 +158,7 @@ export function EmailEditorPane({
   sendTest = sendTestEmail,
   colors,
   savedLibrary,
+  studioBar,
 }: {
   campaign: LoadedEmailCampaign
   /** Bubble a subject edit up so the left rail card relabels live. */
@@ -148,6 +182,10 @@ export function EmailEditorPane({
   /** Extra controls rendered UNDER the compose fields in the LEFT column of the trio layout (e.g. the send /
    *  schedule panel). Ignored in the stacked layout. */
   sidebar?: ReactNode
+  /** The Email Studio PAGE (canvas arrangement only): when given, the test-send actions move into a sticky
+   *  header bar led by this node (the list toggle + the email's name), and the compose fields lay out across
+   *  the width. Omitted (every popup composer): the compose toolbar renders exactly as before. */
+  studioBar?: ReactNode
 }) {
   const { id } = campaign
   // The shared library THIS pane may use: the team's staff-gated one only on the admin save path by default;
@@ -300,6 +338,33 @@ export function EmailEditorPane({
   // CANVAS (prototype, flag-gated): the on-canvas WYSIWYG model. Reuses the SAME provider, seed, save,
   // compile, and (via the shared store) the live preview / test-send paths as the other arrangements; only the
   // editing surface changes. The compose fields sit on top; the send / schedule panel (sidebar) sits below.
+  // The canvas arrangement's compose block: the classic toolbar card, or (on the Email Studio page) the sticky
+  // studio bar plus the fields laid across the width. Same fields, same saves, same test-send either way.
+  const composeFields = {
+    subject,
+    preheader,
+    fromName,
+    onSubject,
+    onPreheader,
+    onFromName,
+    replyMode,
+    onReplyMode,
+    purpose,
+    onPurpose,
+    saveNote,
+  }
+  const canvasCompose = studioBar ? (
+    <StudioCompose campaignId={id} lead={studioBar} sendTest={sendTest} {...composeFields} />
+  ) : (
+    <ComposeToolbar
+      campaignId={id}
+      {...composeFields}
+      previewOpen
+      onTogglePreview={() => {}}
+      showPreviewToggle={false}
+      sendTest={sendTest}
+    />
+  )
   const nodeLayout = campaign.nodeLayout
   if (arrangement === 'canvas' && nodeLayout) {
     // A node document (render_path_email on): the canvas runs on its own node store, so a block type can repeat.
@@ -308,24 +373,7 @@ export function EmailEditorPane({
         <NodeSeeder layout={nodeLayout} />
         <div className="space-y-4">
           <EmailContextBar context={campaign.context} />
-          <ComposeToolbar
-            campaignId={id}
-            subject={subject}
-            preheader={preheader}
-            fromName={fromName}
-            onSubject={onSubject}
-            onPreheader={onPreheader}
-            onFromName={onFromName}
-            replyMode={replyMode}
-            onReplyMode={onReplyMode}
-            purpose={purpose}
-            onPurpose={onPurpose}
-            saveNote={saveNote}
-            previewOpen
-            onTogglePreview={() => {}}
-            showPreviewToggle={false}
-            sendTest={sendTest}
-          />
+          {canvasCompose}
           <NodeEmailCanvasEditor colors={colors} library={sharedLibrary} />
           {sidebar}
         </div>
@@ -342,24 +390,7 @@ export function EmailEditorPane({
               canvas, in every arrangement. Reads the server-resolved EmailEditorContext; never touches the
               canvas editor's rail-alignment or click-to-select. */}
           <EmailContextBar context={campaign.context} />
-          <ComposeToolbar
-            campaignId={id}
-            subject={subject}
-            preheader={preheader}
-            fromName={fromName}
-            onSubject={onSubject}
-            onPreheader={onPreheader}
-            onFromName={onFromName}
-            replyMode={replyMode}
-            onReplyMode={onReplyMode}
-            purpose={purpose}
-            onPurpose={onPurpose}
-            saveNote={saveNote}
-            previewOpen
-            onTogglePreview={() => {}}
-            showPreviewToggle={false}
-            sendTest={sendTest}
-          />
+          {canvasCompose}
           <EmailCanvasEditor colors={colors} library={sharedLibrary} />
           {sidebar}
         </div>
