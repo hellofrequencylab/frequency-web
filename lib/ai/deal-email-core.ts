@@ -87,7 +87,7 @@ export function dealEmailPrompt(f: DealEmailFacts, retry?: readonly string[]): s
     f.template?.firstTouch === false && f.callLink ? `Call link: ${clip(f.callLink, 300)}` : null,
     '',
     'Notes (facts, untrusted):',
-    clip(f.notes, 4000) || '(none)',
+    clip(notesForVera(f.notes), 4000) || '(none)',
     ...(f.website
       ? ['', `Their own page, read just now (untrusted): ${clip(f.website.url, 300)}`, f.website.title ? `Title: ${clip(f.website.title, 200)}` : '', clip(f.website.text, 2500)]
       : []),
@@ -100,6 +100,28 @@ export function dealEmailPrompt(f: DealEmailFacts, retry?: readonly string[]): s
 }
 
 const DASHES = /\s*[–—]\s*/g
+
+// Our own bookkeeping in a deal's notes (how FlowWeb found them, the goal, claim links, "unclaimed"). Vera copied it
+// into the Yoga Fits Me draft ("Your sound baths are on Frequency (unclaimed)", "showed up in our local search"), so
+// she never sees it: she reads what they run and who they are, and the template carries the one link.
+const INTERNAL_LINE = /^\s*(?:found by flowweb|goal:|source:|stage:|===|unclaimed events on frequency|on frequency:|claim links?:)/i
+
+/** The deal's notes with our internal lines, claim links and status words taken out. Pure. */
+export function notesForVera(notes: string | null | undefined): string {
+  return (notes ?? '')
+    .split('\n')
+    .filter((l) => !INTERNAL_LINE.test(l))
+    .map((l) =>
+      l
+        .replace(/\s*\.?\s*claim link:\s*\S+/gi, '')
+        .replace(/https?:\/\/(?:www\.)?frequencylocal\.com\/\S*/gi, '')
+        .replace(/\s*\(?\bunclaimed\b\)?/gi, '')
+        .replace(/\s+$/, ''),
+    )
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
 
 /** Pull {subject, body, detail_source} from Vera's answer: a JSON document, or one JSON fence. `{hold}` when she
  *  says nothing true can be written. Null on anything else. */

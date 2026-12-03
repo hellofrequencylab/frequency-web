@@ -6,7 +6,9 @@ import 'server-only'
 // lands here as its builder ships; an unwired feature answers an error, never a silent success.
 
 import { revalidatePath } from 'next/cache'
+import { createEvent } from '@/app/(main)/events/actions'
 import { setMySpotlightEnabled, setSpotlightPublished } from '@/app/(main)/settings/profile/actions'
+import { formatRepeat, type RepeatWeekday } from '@/lib/events/repeat-rule'
 import { personalSpotlightHref } from '@/lib/launch/personal'
 import { loadStoredProfile, savePersonalSpotlight } from '@/lib/launch/personal-io'
 import { publishWebsiteWords } from '@/lib/launch/handoff-io'
@@ -17,9 +19,10 @@ import { siteSubdomainHost } from '@/lib/sites/host'
 import { createSpaceEmailDraft, saveSpaceEmailDraft } from '@/lib/spaces/email-drafts'
 import { publishStarterSite } from '@/lib/spaces/starter-site'
 import { getSpaceById, patchSpaceWords } from '@/lib/spaces/store'
+import { HOME_TZ } from '@/lib/time/zone'
 import type { Space } from '@/lib/spaces/types'
 import type { FeatureId } from './catalog'
-import { handleFrom, spaceTypeFrom, websiteKitFrom, type FeatureDraft } from './draft'
+import { handleFrom, nextSeriesStart, spaceTypeFrom, websiteKitFrom, type FeatureDraft } from './draft'
 
 export type ApplyResult = { ok: true; liveHref: string | null } | { ok: false; error: string }
 
@@ -73,7 +76,7 @@ async function applySpace(profileId: string, draft: FeatureDraft): Promise<Apply
 }
 
 /** The Space a website or an email goes on: the person's newest Space, or a new one named for it (with the look,
- *  when the builder picked one). A website and an email list only exist on a Space, so one is made when there is none. */
+ *  when the builder picked one). A website, an email list and a host's event live on a Space, so one is made when there is none. */
 async function spaceFor(profileId: string, name: string, theme?: string): Promise<{ space: Space; made: boolean } | { error: string }> {
   const newest = (await listOwnedSpaces(profileId)).at(-1)
   const owned = newest ? await getSpaceById(newest.id) : null
@@ -121,11 +124,50 @@ async function applyEmail(profileId: string, draft: FeatureDraft): Promise<Apply
   return { ok: true, liveHref: `/spaces/${space.slug}/marketing` }
 }
 
+/** Post one event on the person's Space (LIVE-3003) through createEvent, the ONE event writer, with the fields the
+ *  event form sends: scope 'space' on the person's newest Space (made quietly, named for the event, when they have
+ *  none), the wall clock as typed, Pacific time, public. createEvent re-checks that they run the Space, meters it and
+ *  makes the occurrences of a series. `recurrenceRule` set makes it a series. */
+async function postEvent(profileId: string, draft: FeatureDraft, startsAt: string, recurrenceRule: string | null): Promise<ApplyResult> {
+  const found = await spaceFor(profileId, draft.title ?? '')
+  if ('error' in found) return { ok: false, error: found.error }
+  const place = (draft.place ?? '').trim()
+  const fd = new FormData()
+  fd.set('title', draft.title ?? '')
+  fd.set('description', draft.line ?? '')
+  fd.set('location', place)
+  fd.set('scopeType', 'space')
+  fd.set('scopeId', found.space.id)
+  fd.set('startsAt', startsAt)
+  fd.set('visibility', 'public')
+  fd.set('timeZone', HOME_TZ)
+  if (/^online$/i.test(place)) fd.set('attendanceMode', 'online')
+  if (recurrenceRule) fd.set('recurrenceRule', recurrenceRule)
+  const made = await createEvent(fd)
+  if ('error' in made) return { ok: false, error: made.error }
+  revalidatePath(`/spaces/${found.space.slug}`)
+  return { ok: true, liveHref: `/events/${made.data.slug}` }
+}
+
+async function applyEvent(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
+  return postEvent(profileId, draft, `${draft.date}T${draft.time}`, null)
+}
+
+/** A weekly series with no end: the next date on the picked weekday is its first, the rule repeats it. */
+async function applySeries(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
+  const startsAt = nextSeriesStart(draft.day ?? '', draft.time ?? '', new Date(), HOME_TZ)
+  if (!startsAt) return { ok: false, error: RETRY }
+  const rule = formatRepeat({ freq: 'WEEKLY', interval: 1, byDay: [draft.day as RepeatWeekday] })
+  return postEvent(profileId, draft, startsAt, rule)
+}
+
 const APPLY: Partial<Record<FeatureId, (profileId: string, draft: FeatureDraft) => Promise<ApplyResult>>> = {
   spotlight: applySpotlight,
   space: applySpace,
   website: applyWebsite,
   email: applyEmail,
+  event: applyEvent,
+  series: applySeries,
 }
 
 export async function applyFeature(profileId: string, feature: FeatureId, draft: FeatureDraft): Promise<ApplyResult> {

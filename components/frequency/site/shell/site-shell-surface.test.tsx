@@ -91,6 +91,7 @@ describe('every public layout wears the site shell under Frequency', () => {
     'app/(public)/layout.tsx',
     'app/discover/layout.tsx',
     'app/for/layout.tsx',
+    'app/walkthrough/layout.tsx',
   ]
   const COMMONS = [
     'app/guidelines/layout.tsx',

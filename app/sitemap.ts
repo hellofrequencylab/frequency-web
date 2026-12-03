@@ -303,6 +303,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${SITE_URL}/create-a-space`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/launch-your-website`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/email-marketing`, changeFrequency: "monthly", priority: 0.7 },
+          // The host funnel (LIVE-3003): one event, or a weekly series.
+          { url: `${SITE_URL}/post-your-event`, changeFrequency: "monthly", priority: 0.7 },
+          { url: `${SITE_URL}/start-a-series`, changeFrequency: "monthly", priority: 0.7 },
           // /themes (LIVE-1460): the theme gallery.
           { url: `${SITE_URL}/themes`, changeFrequency: "monthly", priority: 0.6 },
           // /themes/nocturne (LIVE-1380): the Nocturne Theme Kit's feature page (it was /themes/midnight).

@@ -8380,15 +8380,15 @@
         },
         {
           "file": "docs/ledger/rows/LIVE-2778.json",
-          "status": "added",
-          "sha256": "2e3530b6b41c8cf914357837138fe218561e57a10079713bd553e8bbc96440fe",
-          "baseMode": "000000",
+          "status": "modified",
+          "sha256": "e5ce92991c8da9044b59910264014949f806ac8d83fcd55f58582b58170e97ce",
+          "baseMode": "100644",
           "headMode": "100644"
         },
         {
           "file": "lib/ai/deal-email.ts",
           "status": "modified",
-          "sha256": "2cb3bd6987cf1d7e20f74d940ceeeddd3962c7d9b81938dd73d61a715748cf23",
+          "sha256": "e43a80159cbcee946ba24af76147d9a3f0336fa1f2821dcbd309445f332e2b84",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8402,7 +8402,7 @@
         {
           "file": "lib/crm/deal-email.ts",
           "status": "modified",
-          "sha256": "c04604b6a57e0cf09eb18941229e99f80701bfd28ba6c61426fa80d1b766e4e1",
+          "sha256": "d0a939ce350529c319f5f6f220c34aee22ba0a207837d90a26a427479780b837",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8421,16 +8421,9 @@
           "headMode": "100644"
         },
         {
-          "file": "scripts/probes/LIVE-2778.mjs",
-          "status": "added",
-          "sha256": "4641d177323e817b10654d8e24025579910013f4621f613c60a11d5e91e6cdeb",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
           "file": "scripts/probes/LIVE-2840.mjs",
           "status": "modified",
-          "sha256": "130c7ab0265c8bcf724c4180bfce7caa5fea666c3e232602a28a8e895fe8628a",
+          "sha256": "b0cb5039a266ce686298801988eccabc873e3916a3ad953fe0abe78c586014ac",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -8621,6 +8614,203 @@
           "file": "supabase/migrations/20270347600000_space_drip_personal_mode.sql",
           "status": "added",
           "sha256": "b93c2039a1feb143eef62adcf01acbb97a37746c05803659c9d9eae15172c285",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 5922,
+      "expiresAt": "2026-12-09T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270347850000_zoom_booking_meetings.sql",
+          "sha256": "93ead54d55f515bc33c37346a71df6ba7d7dfc1dadb769caad89c09bc7972130"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "f95ef29e6c5111510b3c603cb7f50f1722cf4374f4446ca0125d6f2c074600b2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/availability/section.tsx",
+          "status": "modified",
+          "sha256": "1f4e802e4ccf51e2b48f05e2ea7ed6363facfd1eba062ac66b8cabdfc39bbb44",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/integrations/zoom/callback/route.ts",
+          "status": "added",
+          "sha256": "c9b7e5c7043254ba1ae6dc44de498d67830ff6c36904499117548c02d43806eb",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/booking-service-types-form.tsx",
+          "status": "modified",
+          "sha256": "8733118c40b7312ab53a4819607e3b755a466c6422d268e0b458e4c0e43c066b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/booking-zoom-connect.tsx",
+          "status": "added",
+          "sha256": "218d3c933015d71846931248f3427bf9edd6f7e16c8f8e03a7e7e25c68a044b7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "4e8474b560b9f1e7a872b3b6e4490f1f8cd1291d13a7171b0bc62fbf6fe30f97",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/BOOK-024.json",
+          "status": "added",
+          "sha256": "839b2e999703236032915329acfab50d845e8daba49f12ea953d16e08498b7eb",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/actions.ts",
+          "status": "added",
+          "sha256": "bcf75a9548c5bcd4352656533b9c1b49abb708e3279209eded3354917c6aea60",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/api.ts",
+          "status": "added",
+          "sha256": "db37c150eea97631d5f5fa11577f1c9d2103f67a83353ae0306b83766bd8cc0c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/oauth.ts",
+          "status": "added",
+          "sha256": "904ad3715e829fb4f4b5c49b010be6b62fbcf383ff475223ea095b6dd0e7e848",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/seal.ts",
+          "status": "added",
+          "sha256": "ebd93e99de2e603d3ae5f177bb0fcf6daf0a73ff02fe97a32ea145510978d1c5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/store.ts",
+          "status": "added",
+          "sha256": "89e3531c2dc3400a92e8e9190ff692b745a273b96ee56eec933d687d22db4924",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/integrations/zoom/zoom.test.ts",
+          "status": "added",
+          "sha256": "9b8a5601acff1a769c860d3d85899274676d046dfe1a003392f4a4bdd6048f67",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-guest-manage.ts",
+          "status": "modified",
+          "sha256": "1ac1102bc426d397c133008f61a5a6d530c2d60c561760319b3b2520a4a90498",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-meeting.ts",
+          "status": "added",
+          "sha256": "319d8ce4127f56968fdbfbd965d1a46df7e7068fddfc4d4f5669624a934e0a31",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking-notify.ts",
+          "status": "modified",
+          "sha256": "c67e2322311e0bfcd036528088d6f8ede209b21eee0464efd8ca446c8b1a9d45",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/booking.ts",
+          "status": "modified",
+          "sha256": "a7e18989ff4702a1cccc4a39389bbde8c83dbba52efa6df284396ad40d56ceed",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "modules/booking/index.ts",
+          "status": "modified",
+          "sha256": "e368936eadd5f39e5873622427e55d5834a3c4d4674adee4405c21db0e186547",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "0cf5fc15ea97beade0b34602ff136eb44427949b512742812e0b3c154a8a2bb8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "bb396f70eeaed3b29123c8fc50321f5d2ec77b87ebd35576970835a0b960852f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/booking-zoom-meetings.mjs",
+          "status": "added",
+          "sha256": "4a09342e93044700be3620dfa12758159b3c8c6faa0b03896488746caee23936",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "fe2a4f4c702acede4933bdc5fbb5c4afd1e24a6a0735187781b0543bd41cd1e7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "0a4f222d7ea13e5f7a99d4f7492cc0e6c919fcc1b3292087b7c09914e819f0d8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270347850000_zoom_booking_meetings.sql",
+          "status": "added",
+          "sha256": "93ead54d55f515bc33c37346a71df6ba7d7dfc1dadb769caad89c09bc7972130",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/zoom_booking_meetings.test.sql",
+          "status": "added",
+          "sha256": "ff6934eaf4a6d27a573bda6dcd16470039a97690885741400f5a36ad9cc975b2",
           "baseMode": "000000",
           "headMode": "100644"
         }

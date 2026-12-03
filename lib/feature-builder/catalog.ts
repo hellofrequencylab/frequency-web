@@ -8,7 +8,7 @@
 
 import type { FqIconName } from '@/components/frequency/icon'
 
-export type FeatureId = 'spotlight' | 'space' | 'website' | 'email'
+export type FeatureId = 'spotlight' | 'space' | 'website' | 'email' | 'event' | 'series'
 
 interface FeatureEntry {
   id: FeatureId
@@ -35,9 +35,13 @@ export const FEATURES: readonly FeatureEntry[] = [
   { id: 'space', name: 'Create a Space', href: '/create-a-space', minutes: 5, promise: 'A home for what you run, with its own page, people and tools.', icon: 'space', made: 'Space', open: true, doneWord: 'live' },
   { id: 'website', name: 'Launch Your Website', href: '/launch-your-website', minutes: 5, promise: 'A real website at your own address, in the look you pick.', icon: 'globe', made: 'website', open: true, doneWord: 'live' },
   { id: 'email', name: 'Email Marketing', href: '/email-marketing', minutes: 4, promise: 'Your list and your first email, written and ready to send.', icon: 'send', made: 'first email', open: true, doneWord: 'ready' },
+  // The host funnel (owner 2026-12-02, LIVE-3003): first outreach to local hosts lands on these two. Each one posts a
+  // real event through createEvent on the person's Space, made quietly behind it when they have none.
+  { id: 'event', name: 'Post Your Event', href: '/post-your-event', minutes: 3, promise: 'One date, one place, one line. Live on the calendar.', icon: 'event', made: 'event', open: true, doneWord: 'live' },
+  { id: 'series', name: 'Start a Series', href: '/start-a-series', minutes: 4, promise: 'A weekly class or circle, on the calendar every week.', icon: 'clock', made: 'series', open: true, doneWord: 'live' },
 ]
 
-/** The whole-business builder sits beside the four: it does all of them in one sitting. */
+/** The whole-business builder sits beside the quick builders: it does most of them in one sitting. */
 export const LAUNCH_BUSINESS = { name: 'Launch Your Business', href: '/launch-your-business', minutes: 12, promise: 'All of it in one go: Space, Spotlight, website and bookings.' } as const
 
 /** The builders whose pages exist, in catalog order. */
@@ -54,7 +58,7 @@ export function isFeatureId(v: unknown): v is FeatureId {
 }
 
 /** What the what's-next card offers after `done`: every other feature not already built, in catalog order, the one
- *  right after `done` first. Never empty-handed: with all four built it offers nothing and the card says so. */
+ *  right after `done` first. With every builder built it offers nothing. */
 export function nextFeatures(done: FeatureId, built: readonly FeatureId[] = []): FeatureEntry[] {
   const at = FEATURES.findIndex((f) => f.id === done)
   const ring = [...FEATURES.slice(at + 1), ...FEATURES.slice(0, at)]
