@@ -167,7 +167,7 @@ export async function spaceContactIdByEmail(spaceId: string, email: string): Pro
 }
 
 /** Vera's waiting note on a deal (LIVE-2778), else null. Never throws: before the column exists it is null. */
-export async function readStoredDealDraft(spaceId: string, dealId: string): Promise<DealEmailDraft | null> {
+export async function readStoredDealDraft(spaceId: string, dealId: string): Promise<{ subject: string; body: string } | null> {
   try {
     const { data } = await db().from('crm_deals').select('vera_draft').eq('space_id', spaceId).eq('id', dealId).maybeSingle()
     const d = data?.vera_draft as { subject?: unknown; body?: unknown } | null | undefined
@@ -184,7 +184,7 @@ export async function storeDealDraft(spaceId: string, dealId: string, draft: Dea
   try {
     await db()
       .from('crm_deals')
-      .update({ vera_draft: draft, vera_draft_at: draft ? new Date().toISOString() : null })
+      .update({ vera_draft: draft ? { subject: draft.subject, body: draft.body } : null, vera_draft_at: draft ? new Date().toISOString() : null })
       .eq('id', dealId)
       .eq('space_id', spaceId)
   } catch {
