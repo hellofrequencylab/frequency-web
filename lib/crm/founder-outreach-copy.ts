@@ -25,7 +25,7 @@ interface FounderStep {
 }
 
 // Daniel signs the way he really does (owner 2026-12-02: "Daniel Tyack / Founder").
-const SIGN_OFF = 'Daniel Tyack\nFounder'
+const SIGN_OFF = 'Daniel Tyack\nFounder, Frequency\nfrequencylocal.com'
 
 // Every note opens with them: "Hey", then the true thing we came across, before any ask, link or word about us
 // (owner 2026-12-02 on the listed-event draft: "an INTRO email that's supposed to acknowledge her existence before
