@@ -24,6 +24,7 @@
 // killing actions (a stray click must not arm a send). Voice canon: no em dashes.
 
 import { formatDateMedium } from '@/lib/format-date'
+import { audienceLabel } from '@/lib/messaging/audience-label'
 import { Suspense } from 'react'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -64,7 +65,7 @@ function QueueRow({ item }: { item: OutboundItem }) {
   const badge = STATUS_BADGE[item.approvalStatus] ?? { label: item.approvalStatus, tone: 'neutral' as BadgeTone }
   const when = formatWhen(item.createdAt)
   const meta = [
-    item.segment ? `Segment: ${item.segment}` : null,
+    item.segment ? `To ${audienceLabel(item.segment)}` : null,
     item.count != null ? `${item.count} recipient${item.count === 1 ? '' : 's'}` : null,
     when ? `Created ${when}` : null,
   ].filter(Boolean)
@@ -120,18 +121,21 @@ function QueueRow({ item }: { item: OutboundItem }) {
   )
 }
 
-async function ApprovalQueueBody() {
-  // Three fail-safe reads through the spine (each returns [] on any error), so this
-  // panel can never take the page down. Every ready and paused row joins the queue;
-  // drafts join only when they still carry a phase_id (the stranded rows LIVE-058
-  // exists for).
+/** Everything the queue holds. Three fail-safe reads through the spine (each returns [] on any error), so this
+ *  panel can never take the page down. Every ready and paused row joins the queue; drafts join only when they still
+ *  carry a phase_id (the stranded rows LIVE-058 exists for). Exported so the Marketing view switch can count it. */
+export async function loadApprovalQueue(): Promise<OutboundItem[]> {
   const [ready, drafts, paused] = await Promise.all([
     listReadyForApproval(),
     listOutboundByStatus('draft'),
     listOutboundByStatus('paused'),
   ])
   const strayDrafts = drafts.filter((i) => i.phaseId != null)
-  const items = orderQueue([...ready, ...paused, ...strayDrafts])
+  return orderQueue([...ready, ...paused, ...strayDrafts])
+}
+
+async function ApprovalQueueBody() {
+  const items = await loadApprovalQueue()
 
   if (items.length === 0) {
     return (

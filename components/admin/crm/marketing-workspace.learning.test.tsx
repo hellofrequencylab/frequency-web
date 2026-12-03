@@ -7,7 +7,8 @@ import type { MessagingCampaignItem } from '@/lib/messaging/console'
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), analyze: vi.fn(), apply: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
 vi.mock('@/app/(main)/admin/email-studio/actions', () => ({ deleteEmailDraft: vi.fn(), analyzeCampaignLearningAction: mocks.analyze, applyCampaignLearningRevisionAction: mocks.apply }))
-vi.mock('@/components/admin/messaging/messaging-console', () => ({ MessagingConsole: () => null }))
+vi.mock('@/components/admin/messaging/messaging-console', () => ({ MessagingConsole: () => null, FunnelCard: () => null }))
+vi.mock('@/components/admin/crm/marketing-sent-list', () => ({ MarketingSentList: () => null }))
 vi.mock('@/components/admin/crm/campaign-analytics-expansion', () => ({ CampaignAnalyticsExpansion: () => null }))
 vi.mock('@/components/admin/crm/marketing-compose-popup', () => ({ MarketingComposePopup: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? <div data-testid="compose-popup"><button onClick={onClose}>Close mock composer</button></div> : null }))
 vi.mock('@/modules/email-design/client', () => ({ CampaignLearningPanel: ({ targetCampaignId, sourceCampaigns }: { targetCampaignId: string; sourceCampaigns: Array<{ id: string }> }) => <div data-testid="learning-panel" data-target={targetCampaignId} data-sources={JSON.stringify(sourceCampaigns.map((source) => source.id))} /> }))
@@ -22,7 +23,7 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals() })
-const render = async (campaigns: MessagingCampaignItem[], openCampaignId?: string) => act(async () => root.render(<MarketingWorkspace campaigns={campaigns} funnels={[]} segments={[]} openCampaignId={openCampaignId} />))
+const render = async (campaigns: MessagingCampaignItem[], openCampaignId?: string) => act(async () => root.render(<MarketingWorkspace campaigns={campaigns} funnels={[]} segments={[]} initialView="drafts" openCampaignId={openCampaignId} />))
 const choose = async (id: string) => act(async () => {
   const select = host.querySelector('select')!
   select.value = id; select.dispatchEvent(new Event('change', { bubbles: true }))

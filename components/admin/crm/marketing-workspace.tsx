@@ -1,43 +1,77 @@
 'use client'
 
-// MARKETING WORKSPACE — the client body of the CRM Marketing tab. It reuses the messaging console
-// (Campaigns + Funnels, colored by status) and makes the tab SELF-CONTAINED: composing, editing,
-// scheduling, sending, and deleting all happen here in the draft-first popup. "New email" and a row's
-// "Open" both open the in-place popup. The one deliberate link out is "Draft with Vera", the guided
-// generator (/admin/marketing/messaging/new), kept always-visible so the wizard is reachable and not
-// buried in an empty state. Voice canon: no em dashes.
+// MARKETING WORKSPACE: the client body of the CRM Marketing tab, built around the three questions the owner asks
+// (2026-12-03: "This page is hella confusing" / "Where can I see the marketing emails that have gone out"):
+//   Sent            what went out, newest first, with who got it and how it did (the default view)
+//   Waiting on you  emails ready for your approval, or held by the email check
+//   Drafts          what you are still writing, plus "improve a draft from a past email"
+//   Funnels         the triggered series, when there are any
+// One SegmentedControl switches them; the view rides in ?view= so a link lands on it. Composing stays the in-place
+// draft-first popup ("New email", a row's "Open"), and "Draft with Vera" stays the always-visible door to the guided
+// generator. Voice canon: no em dashes.
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Search, Send, Sparkles } from 'lucide-react'
-import { MessagingConsole } from '@/components/admin/messaging/messaging-console'
+import { ArrowUpRight, Send, Sparkles, Trash2 } from 'lucide-react'
 import { Button, buttonClasses } from '@/components/ui/button'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { StatusChip } from '@/components/admin/status'
+import { EmptyState } from '@/components/ui/empty-state'
+import { FunnelCard } from '@/components/admin/messaging/messaging-console'
 import { MarketingComposePopup } from '@/components/admin/crm/marketing-compose-popup'
-import { CampaignAnalyticsExpansion } from '@/components/admin/crm/campaign-analytics-expansion'
+import { MarketingSentList } from '@/components/admin/crm/marketing-sent-list'
 import { deleteEmailDraft, analyzeCampaignLearningAction, applyCampaignLearningRevisionAction } from '@/app/(main)/admin/email-studio/actions'
 import { CampaignLearningPanel } from '@/modules/email-design/client'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
+import { messagingStatusMeta } from '@/lib/messaging/status'
 import type { MessagingCampaignItem, MessagingFunnelItem } from '@/lib/messaging/console'
+import type { SentItem } from '@/lib/messaging/control-panel'
 import type { SegmentOption } from '@/modules/email-design/client'
-import { Input } from '@/components/ui/field'
+
+export type MarketingView = 'sent' | 'waiting' | 'drafts' | 'funnels'
+const VIEWS: readonly MarketingView[] = ['sent', 'waiting', 'drafts', 'funnels']
+export const isMarketingView = (v: unknown): v is MarketingView => typeof v === 'string' && (VIEWS as readonly string[]).includes(v)
+
+/** The campaigns still being worked on: written, scheduled or paused, never the sent ones. */
+const UPCOMING = ['draft', 'scheduled', 'paused'] as const
+
+const countLabel = (label: string, n: number) => (
+  <span className="inline-flex items-center gap-1.5">
+    {label}
+    {n > 0 && <span className="tabular-nums text-muted">{n}</span>}
+  </span>
+)
 
 export function MarketingWorkspace({
   campaigns: initialCampaigns,
   funnels,
   segments,
+  sent = [],
+  audienceById = {},
+  waiting = null,
+  waitingCount = 0,
+  initialView = 'sent',
   openCampaignId,
 }: {
   campaigns: MessagingCampaignItem[]
   funnels: MessagingFunnelItem[]
   segments: SegmentOption[]
+  /** Everything that went out (lib/messaging/sent-log.ts). */
+  sent?: SentItem[]
+  /** Each campaign's audience in plain words. */
+  audienceById?: Record<string, string>
+  /** The server-rendered "Waiting on you" panel (the approval queue and any held outreach). */
+  waiting?: React.ReactNode
+  waitingCount?: number
+  initialView?: MarketingView
   /** When present (the `?open=<id>` param), open that campaign straight into the composer on mount. The
    *  guided generator routes here after Vera drafts a single campaign, so the operator lands on their draft. */
   openCampaignId?: string
 }) {
   const router = useRouter()
-  const [query, setQuery] = useState('')
+  const [view, setView] = useState<MarketingView>(initialView)
   const [composeOpen, setComposeOpen] = useState(false)
   // undefined = compose a NEW email; a string = open THAT existing campaign in the popup.
   const [composeCampaignId, setComposeCampaignId] = useState<string | undefined>(undefined)
@@ -47,27 +81,30 @@ export function MarketingWorkspace({
   const [learningTarget, setLearningTarget] = useState('')
   const [, startTransition] = useTransition()
 
-  // Adopt fresh server data whenever a refresh lands new props (the compose popup autosaves without
-  // revalidating, so a draft made in the popup would otherwise never join this list until a hard reload;
-  // closeCompose triggers router.refresh()). This is React's "adjust state during render" pattern for
-  // prop-derived state — it reconciles synchronously without a cascading-render effect. Optimistic local
-  // edits (a delete below) don't change `initialCampaigns`, so they are never clobbered between refreshes.
+  // Adopt fresh server data whenever a refresh lands new props (React's "adjust state during render" pattern for
+  // prop-derived state). Optimistic local deletes don't change `initialCampaigns`, so they are never clobbered.
   const [lastInitial, setLastInitial] = useState(initialCampaigns)
   if (initialCampaigns !== lastInitial) {
     setLastInitial(initialCampaigns)
     setCampaigns(initialCampaigns)
   }
 
-  const q = query.trim().toLowerCase()
-  const filteredCampaigns = useMemo(
-    () => (q ? campaigns.filter((c) => c.name.toLowerCase().includes(q)) : campaigns),
-    [campaigns, q],
-  )
-  const filteredFunnels = useMemo(
-    () => (q ? funnels.filter((f) => f.name.toLowerCase().includes(q)) : funnels),
-    [funnels, q],
-  )
-  const selectedLearningTarget = campaigns.find((campaign) => campaign.id === learningTarget && ['draft', 'paused', 'scheduled'].includes(campaign.status))
+  const drafts = campaigns.filter((c) => (UPCOMING as readonly string[]).includes(c.status))
+  const sentCampaigns = campaigns.filter((c) => c.status === 'sent')
+  const selectedLearningTarget = drafts.find((c) => c.id === learningTarget)
+
+  function chooseView(next: MarketingView) {
+    setView(next)
+    // Keep the view in the address so a refresh or a shared link lands on it, without a navigation.
+    try {
+      const url = new URL(window.location.href)
+      if (next === 'sent') url.searchParams.delete('view')
+      else url.searchParams.set('view', next)
+      window.history.replaceState(window.history.state, '', url.toString())
+    } catch {
+      /* the view still switches */
+    }
+  }
 
   function openNew() {
     setComposeCampaignId(undefined)
@@ -79,21 +116,15 @@ export function MarketingWorkspace({
     setComposeOpen(true)
   }
 
-  // STABLE close identity: the popup's Dialog runs a focus-trap effect keyed on [open, onClose], so a fresh
-  // onClose on every parent re-render would refire that effect and yank focus out of the field the operator is
-  // typing in (and, once focus lands on the Close control, a typed space would activate it and shut the popup).
-  // A useCallback keeps the identity fixed so the trap only ever sets up / tears down when the popup truly opens
-  // or closes, never mid-compose.
-  // On close, also re-pull the server console so a draft composed in the popup (or a just-sent / scheduled
-  // status change) shows immediately, instead of only after a manual reload. router is stable, so the close
-  // identity stays fixed and the Dialog focus-trap never re-fires mid-compose.
+  // STABLE close identity: the popup's Dialog runs a focus-trap effect keyed on [open, onClose], so a fresh onClose
+  // on every render would yank focus mid-compose. On close, re-pull the server data so a new draft or a just-sent
+  // status shows at once.
   const closeCompose = useCallback(() => {
     setComposeOpen(false)
     router.refresh()
   }, [router])
 
-  // Deep-link open (`?open=<id>`): open that campaign into the composer once, on the first mount that carries
-  // the param. A ref guards against re-firing if the component re-renders with the same param still in the URL.
+  // Deep-link open (`?open=<id>`): open that campaign into the composer once.
   const openedDeepLink = useRef(false)
   useEffect(() => {
     if (openCampaignId && !openedDeepLink.current) {
@@ -120,31 +151,26 @@ export function MarketingWorkspace({
     })
   }
 
+  const segmentsList = [
+    { value: 'sent' as const, label: countLabel('Sent', sent.length) },
+    { value: 'waiting' as const, label: countLabel('Waiting on you', waitingCount) },
+    { value: 'drafts' as const, label: countLabel('Drafts', drafts.length) },
+    ...(funnels.length > 0 || view === 'funnels' ? [{ value: 'funnels' as const, label: countLabel('Funnels', funnels.length) }] : []),
+  ]
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" aria-hidden />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search campaigns and funnels..."
-            aria-label="Search campaigns and funnels"
-            className="pl-9 pr-3"
-          />
-        </label>
-        {/* Guided generator front door — always reachable, not just from an empty state. Routes to the
-            Vera-led wizard (pick a goal, answer a few questions, let Vera draft it). */}
-        <Link
-          href="/admin/marketing/messaging/new"
-          className={buttonClasses('secondary', 'md', 'shrink-0')}
-        >
-          <Sparkles className="h-4 w-4" aria-hidden /> Draft with Vera
-        </Link>
-        <Button type="button" onClick={openNew} className="shrink-0">
-          <Send className="h-4 w-4" aria-hidden /> New email
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl label="Marketing views" value={view} onChange={chooseView} segments={segmentsList} />
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Guided generator front door, always reachable. */}
+          <Link href="/admin/marketing/messaging/new" className={buttonClasses('secondary', 'md', 'shrink-0')}>
+            <Sparkles className="h-4 w-4" aria-hidden /> Draft with Vera
+          </Link>
+          <Button type="button" onClick={openNew} className="shrink-0">
+            <Send className="h-4 w-4" aria-hidden /> New email
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -153,44 +179,107 @@ export function MarketingWorkspace({
         </p>
       )}
 
-      <MessagingConsole
-        campaigns={filteredCampaigns}
-        funnels={filteredFunnels}
-        onOpenCampaign={openExisting}
-        onNewCampaign={openNew}
-        onDeleteCampaign={handleDelete}
-        deletingId={deletingId}
-        renderExpansion={(id) => <CampaignAnalyticsExpansion campaignId={id} />}
-      />
+      {view === 'sent' && <MarketingSentList items={sent} onOpenCampaign={openExisting} />}
 
-      {!composeOpen && campaigns.some((campaign) => campaign.status === 'sent') && (
-        <section className="space-y-3 rounded-card border border-border bg-surface p-4" aria-label="Learn from a past email">
-          <h2 className="text-body font-semibold text-text">Learn from a past email</h2>
-          <p className="text-body-sm text-muted">Choose an upcoming email to review against a past send. Applying a revision returns it to draft for fresh approval and scheduling.</p>
-          <label className="block space-y-1 text-body-sm text-text">
-            <span>Upcoming email</span>
-            <Select value={learningTarget} onChange={(event) => setLearningTarget(event.target.value)}>
-              <option value="">Choose an email</option>
-              {campaigns.filter((campaign) => ['draft', 'paused', 'scheduled'].includes(campaign.status)).map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name || 'Untitled email'}</option>)}
-            </Select>
-          </label>
-          {selectedLearningTarget && <CampaignLearningPanel
-            key={learningTarget}
-            targetCampaignId={learningTarget}
-            sourceCampaigns={campaigns.filter((campaign) => campaign.status === 'sent').map((campaign) => ({ id: campaign.id, subject: campaign.name }))}
-            analyzeAction={analyzeCampaignLearningAction}
-            applyRevisionAction={applyCampaignLearningRevisionAction}
-            onApplied={() => { setLearningTarget(''); router.refresh() }}
-          />}
-        </section>
+      {view === 'waiting' && <div className="space-y-3">{waiting}</div>}
+
+      {view === 'drafts' && (
+        <div className="space-y-4">
+          {drafts.length === 0 ? (
+            <EmptyState
+              variant="cleared"
+              title="No drafts."
+              description="Start one from New email. It saves as a draft until you send it."
+              action={
+                <button type="button" onClick={openNew} className={buttonClasses('primary', 'sm')}>
+                  New email
+                </button>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface" aria-label="Drafts">
+              {drafts.map((c) => {
+                const meta = messagingStatusMeta(c.status)
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                    <button type="button" onClick={() => openExisting(c.id)} className="min-w-0 flex-1 text-left">
+                      <span className="block truncate text-body-sm font-semibold text-text">{c.name.trim() || 'Untitled email'}</span>
+                      <span className="block truncate text-meta text-muted">To {audienceById[c.id] ?? c.segment}</span>
+                    </button>
+                    <span className="flex items-center gap-3">
+                      <StatusChip tone={meta.tone} size="sm">
+                        {meta.label}
+                      </StatusChip>
+                      <button
+                        type="button"
+                        onClick={() => openExisting(c.id)}
+                        className="inline-flex items-center gap-1 text-meta font-semibold text-primary-strong hover:underline"
+                      >
+                        Open <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                      {c.status === 'draft' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(c.id)}
+                          disabled={deletingId === c.id}
+                          aria-label={`Delete ${c.name.trim() || 'untitled'} draft`}
+                          className="rounded p-1 text-subtle transition-colors hover:text-danger disabled:opacity-50 motion-reduce:transition-none"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {!composeOpen && sentCampaigns.length > 0 && drafts.length > 0 && (
+            <section className="space-y-3 rounded-card border border-border bg-surface p-4" aria-label="Learn from a past email">
+              <h2 className="text-body font-semibold text-text">Improve a draft from a past email</h2>
+              <p className="text-body-sm text-muted">Pick a draft and Vera reviews it against how a past send did. Applying a revision returns it to draft for fresh approval.</p>
+              <label className="block space-y-1 text-body-sm text-text">
+                <span>Draft</span>
+                <Select value={learningTarget} onChange={(event) => setLearningTarget(event.target.value)}>
+                  <option value="">Choose a draft</option>
+                  {drafts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name || 'Untitled email'}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              {selectedLearningTarget && (
+                <CampaignLearningPanel
+                  key={learningTarget}
+                  targetCampaignId={learningTarget}
+                  sourceCampaigns={sentCampaigns.map((c) => ({ id: c.id, subject: c.name }))}
+                  analyzeAction={analyzeCampaignLearningAction}
+                  applyRevisionAction={applyCampaignLearningRevisionAction}
+                  onApplied={() => {
+                    setLearningTarget('')
+                    router.refresh()
+                  }}
+                />
+              )}
+            </section>
+          )}
+        </div>
       )}
 
-      <MarketingComposePopup
-        open={composeOpen}
-        onClose={closeCompose}
-        segments={segments}
-        campaignId={composeCampaignId}
-      />
+      {view === 'funnels' &&
+        (funnels.length === 0 ? (
+          <EmptyState variant="first-use" title="No funnels yet." description="A funnel is a series of emails that fires from a trigger, like joining. Build one with Draft with Vera." />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {funnels.map((f) => (
+              <FunnelCard key={f.id} funnel={f} />
+            ))}
+          </div>
+        ))}
+
+      <MarketingComposePopup open={composeOpen} onClose={closeCompose} segments={segments} campaignId={composeCampaignId} />
     </div>
   )
 }

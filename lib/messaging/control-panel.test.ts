@@ -76,3 +76,15 @@ describe('applyTouchFilters', () => {
     expect(applyTouchFilters(rows, { ref: 'camp-1', status: 'bounced' })).toEqual([])
   })
 })
+
+describe('campaignTouchStatus (the shared delivery truth, owner 2026-12-03)', () => {
+  it('never leaves a sent campaign row at its stale queued', async () => {
+    const { campaignTouchStatus } = await import('./control-panel')
+    expect(campaignTouchStatus('queued', 'delivered', true)).toBe('delivered')
+    expect(campaignTouchStatus('queued', 'clicked', true)).toBe('clicked')
+    expect(campaignTouchStatus('queued', undefined, true)).toBe('held')
+    expect(campaignTouchStatus('queued', 'held', true)).toBe('held')
+    expect(campaignTouchStatus('queued', undefined, false)).toBe('queued')
+    expect(campaignTouchStatus('suppressed', 'delivered', true)).toBe('suppressed')
+  })
+})
