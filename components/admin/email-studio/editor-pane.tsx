@@ -136,6 +136,9 @@ function StudioCompose({
       <div
         data-email-studio-bar=""
         className="z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-surface px-3 py-2.5 lift-1 md:sticky md:top-[var(--app-header-h)]"
+        // Opaque on purpose: a theme may paint bordered cards as see-through glass, and a sticky bar the email
+        // scrolls under must hide what passes beneath it.
+        style={{ background: 'var(--color-surface)' }}
       >
         <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">{lead}</div>
         <div className="min-w-0 space-y-1">
