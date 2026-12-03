@@ -11,6 +11,8 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { listCampaigns } from '@/lib/studio/campaigns'
+import { deliveryStateFromEvents, type DeliveryState } from '@/lib/email-studio/campaign-delivery'
+import { readCampaignEvents } from '@/lib/email-studio/campaign-delivery-read'
 
 // ── Vocabulary ──────────────────────────────────────────────────────────────────────────────────
 
@@ -18,6 +20,7 @@ import { listCampaigns } from '@/lib/studio/campaigns'
  *  `opened` / `clicked` / `bounced` are upgraded from email_events; the rest are send-gate outcomes. */
 export type TouchStatus =
   | 'queued'
+  | 'held'
   | 'sent'
   | 'delivered'
   | 'opened'
@@ -29,6 +32,7 @@ export type TouchStatus =
 
 export const TOUCH_STATUSES: readonly TouchStatus[] = [
   'queued',
+  'held',
   'sent',
   'delivered',
   'opened',
@@ -164,51 +168,28 @@ function engagementKey(campaignId: string | null | undefined, email: string): st
 }
 
 /**
- * `<campaignId>|<email>` -> the strongest engagement event (bounced > clicked > opened > delivered)
- * from the webhook ledger. EXACT: only events carrying this campaign's id upgrade its row. FAIL-SAFE
- * to an empty map (e.g. before the campaign_id column exists), so touches simply keep their send
- * status.
+ * `<campaignId>|<email>` -> that person's state for that campaign, from the webhook ledger (email_events), through
+ * the ONE reading every Marketing screen shares (lib/email-studio/campaign-delivery.ts). Read BY CAMPAIGN id, paged
+ * past PostgREST's 1,000-row cap: the old read asked by email with one capped page, so a 250-row ledger whose people
+ * had 1,000+ events between them came back short and every row stayed at its stale `queued` (owner 2026-12-03: "Why
+ * does marketing show no stats?"). FAIL-SAFE to an empty map.
  */
-async function readEngagement(emails: string[]): Promise<Map<string, TouchStatus>> {
-  const out = new Map<string, TouchStatus>()
-  const unique = [...new Set(emails.map((e) => e.toLowerCase()).filter(Boolean))]
-  if (unique.length === 0) return out
-  // Rank so a later, weaker event never downgrades a stronger one already seen.
-  const rank: Record<string, number> = { delivered: 1, opened: 2, clicked: 3, bounced: 4 }
-  try {
-    const { data, error } = await (
-      db() as unknown as {
-        from: (t: string) => {
-          select: (c: string) => {
-            in: (
-              col: string,
-              vals: string[],
-            ) => {
-              limit: (
-                n: number,
-              ) => Promise<{ data: { email: string | null; event_type: string; campaign_id: string | null }[] | null; error: unknown }>
-            }
-          }
-        }
-      }
-    )
-      .from('email_events')
-      .select('email, event_type, campaign_id')
-      .in('email', unique)
-      .limit(5000)
-    if (error || !data) return out
-    for (const row of data) {
-      if (!row.email) continue
-      const et = row.event_type
-      if (!(et in rank)) continue
-      const key = engagementKey(row.campaign_id, row.email)
-      const prev = out.get(key)
-      if (!prev || rank[et] > rank[prev]) out.set(key, et as TouchStatus)
-    }
-    return out
-  } catch {
-    return out
+async function readCampaignStates(campaignIds: string[]): Promise<Map<string, DeliveryState>> {
+  const out = new Map<string, DeliveryState>()
+  const events = await readCampaignEvents(campaignIds)
+  for (const [campaignId, byEmail] of events) {
+    for (const [email, types] of byEmail) out.set(engagementKey(campaignId, email), deliveryStateFromEvents(types))
   }
+  return out
+}
+
+/** A campaign row's status: the shared delivery state when the campaign has gone out (a row with no event is
+ *  `held`, it never reached Resend), else the row's own send-gate status. Pure. */
+export function campaignTouchStatus(rowStatus: string, state: DeliveryState | undefined, campaignSent: boolean): TouchStatus {
+  const base = normalizeOutreachStatus(rowStatus)
+  if (base === 'skipped' || base === 'suppressed') return base
+  if (state && state !== 'held') return state === 'complained' ? 'bounced' : state
+  return campaignSent && base === 'queued' ? 'held' : base
 }
 
 /** display-name map for a set of profile ids. FAIL-SAFE to an empty map. */
@@ -333,14 +314,13 @@ export async function getControlPanel(filters: ControlPanelFilters = {}): Promis
   const campaignLabel = new Map(campaigns.map((c) => [c.id, c.subject]))
   const dispatchLabel = new Map(dispatchLabels.map((d) => [d.id, d.label]))
 
-  // Upgrade campaign email rows with engagement (opened/clicked/bounced) from the webhook ledger.
-  const engagement = await readEngagement(outreach.map((o) => o.email))
+  // Every campaign row's status comes from the delivery ledger (the one reading Marketing shares), never the
+  // row's own `queued`, which the send never moves on.
+  const sentCampaigns = new Set(campaigns.filter((c) => c.status === 'sent' || c.sentAt).map((c) => c.id))
+  const states = await readCampaignStates(outreach.map((o) => o.campaign_id ?? '').filter(Boolean))
 
   const campaignTouches: RecipientTouch[] = outreach.map((o) => {
-    const base = normalizeOutreachStatus(o.status)
-    const upgraded = engagement.get(engagementKey(o.campaign_id, o.email))
-    // Only ever UPGRADE (a real bounce/click/open beats "sent"); never downgrade a delivered row.
-    const status: TouchStatus = upgraded ?? base
+    const status = campaignTouchStatus(o.status, states.get(engagementKey(o.campaign_id, o.email)), !!o.campaign_id && sentCampaigns.has(o.campaign_id))
     return {
       id: `os_${o.id}`,
       source: 'campaign',

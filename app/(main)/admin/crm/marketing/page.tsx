@@ -1,47 +1,61 @@
-// CRM › Marketing — send email to the whole community or a section (all members, a saved segment, a
-// circle, or individuals), with campaigns + funnels + drafts + sent in one place. Reuses the messaging
-// console (one source of truth) and the gated email-studio send pipeline; the "New email" popup always
-// saves as a draft. Gate mirrors the messaging surface (admin floor OR the marketing capability).
+// CRM › Marketing: every email Frequency sends to people on purpose, arranged around the three questions the owner
+// actually asks (2026-12-03, "This page is hella confusing" / "Where can I see the marketing emails that have gone
+// out"): what went out (Sent, the default), what is waiting on me (approvals and emails the check held), and what I
+// am still writing (Drafts). One view at a time, switched in place (components/admin/crm/marketing-workspace.tsx).
 //
-// Layout (owner directive 2026-07): a top-level workspace, so NO back-link and NO on-page Settings bar.
-// The pipeline quick-stats live in a compact card in the header's right slot (~1/3). Body order: Email
-// performance (small inline stats) → Everything you send → Best practices + open-rate playbook.
-// LIVE-058 (2026-08-19) adds the approval queue between Email performance and Everything you send: the
-// review-and-arm surface for the approval spine (lib/outbound/approvals.ts), which is why the spine's
-// revalidatePaths point at this route. The named three keep their relative order.
+// Every number on the page comes from ONE reading of the delivery ledger (lib/email-studio/campaign-delivery.ts),
+// so Sent agrees with the Control panel tab. The account-wide health strip and the best-practice playbook moved to
+// a closed "Sending health" section at the bottom: useful, never in the way. Gate mirrors the messaging surface
+// (admin floor OR the marketing capability). The approval spine still revalidates this route (LIVE-058).
 
 import { Send } from 'lucide-react'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
-import { AdminTemplate, AdminSection } from '@/components/templates'
+import { AdminTemplate } from '@/components/templates'
 import { requireAdmin } from '@/lib/admin/guard'
 import { getMessagingConsole } from '@/lib/messaging/console'
+import { getSentLog } from '@/lib/messaging/sent-log'
 import { listSegmentOptions } from '@/lib/studio/campaigns'
 import { getMarketingEmailOverview } from '@/lib/email-studio/analytics'
-import { MarketingWorkspace } from '@/components/admin/crm/marketing-workspace'
-import { MarketingQuickStats } from '@/components/admin/crm/marketing-quick-stats'
+import { loadRootSpaceId } from '@/lib/spaces/store'
+import { listHeldDripEmails } from '@/lib/spaces/drip-held'
+import { MarketingWorkspace, isMarketingView } from '@/components/admin/crm/marketing-workspace'
 import { EmailPerformance } from '@/components/admin/crm/email-performance'
 import { EmailBestPractices } from '@/components/admin/crm/email-best-practices'
-import { ApprovalQueue } from '@/components/admin/crm/approval-queue'
+import { ApprovalQueue, loadApprovalQueue } from '@/components/admin/crm/approval-queue'
+import { HeldOutreachNotice } from '@/components/admin/crm/held-outreach-notice'
 
 export const dynamic = 'force-dynamic'
+
+async function heldOutreachCount(): Promise<number> {
+  try {
+    const rootId = await loadRootSpaceId()
+    return rootId ? (await listHeldDripEmails(rootId)).length : 0
+  } catch {
+    return 0
+  }
+}
 
 export default async function CrmMarketingPage({
   searchParams,
 }: {
-  // `open=<campaignId>` opens that draft straight into the composer (the guided generator routes here after
-  // Vera drafts a single campaign, so the operator lands on their new draft ready to review). Heavily-modified
-  // Next.js: searchParams is a Promise.
-  searchParams: Promise<{ open?: string }>
+  // `open=<campaignId>` opens that draft straight into the composer (the guided generator routes here after Vera
+  // drafts a single campaign). `view=` picks the view (sent, waiting, drafts, funnels). Heavily-modified Next.js:
+  // searchParams is a Promise.
+  searchParams: Promise<{ open?: string; view?: string }>
 }) {
   await requireAdmin('admin', { staff: 'marketing' })
-  const { open } = await searchParams
-  // getMarketingEmailOverview is fail-safe (returns an all-zero overview on any error), so it is safe on the
-  // critical path — it feeds both the header "Emails sent" stat and the Email performance strip.
-  const [{ campaigns, funnels, counts }, segments, emailOverview] = await Promise.all([
+  const { open, view } = await searchParams
+  const [{ campaigns, funnels }, segments, emailOverview, queue, held] = await Promise.all([
     getMessagingConsole(),
     listSegmentOptions(),
     getMarketingEmailOverview(),
+    loadApprovalQueue(),
+    heldOutreachCount(),
   ])
+  const segmentNames = new Map(segments.map((s) => [s.key, s.label]))
+  const { items: sent, audienceById } = await getSentLog(campaigns, segmentNames)
+  // A deep link straight to a draft opens on Drafts, so the list behind the composer is the one it belongs to.
+  const initialView = isMarketingView(view) ? view : open ? 'drafts' : 'sent'
 
   return (
     <AdminTemplate
@@ -52,39 +66,37 @@ export default async function CrmMarketingPage({
       hideBackLink
       adminBar={false}
       contentSpacing="tight"
-      description="Send email to the whole community or a section: all members, a saved segment, a circle, or individuals. Campaigns and funnels live here, and the composer always saves as a draft until you send."
-      actions={<MarketingQuickStats counts={counts} overview={emailOverview} />}
-      actionsAlign="center"
+      description="Every email Frequency sends to people: what went out, what is waiting on you, and what you are still writing."
     >
       <AdminFamilyTabs page="/admin/crm/marketing" />
 
-      <AdminSection
-        title="Email performance"
-        description="How everything you send is landing: delivered, opened, clicked, bounced, and flagged. Clicks are the signal to trust (Apple Mail privacy inflates opens)."
-      >
-        <EmailPerformance overview={emailOverview} />
-      </AdminSection>
+      <MarketingWorkspace
+        campaigns={campaigns}
+        funnels={funnels}
+        segments={segments}
+        sent={sent}
+        audienceById={audienceById}
+        waitingCount={queue.length + held}
+        waiting={
+          <>
+            {held > 0 && <HeldOutreachNotice count={held} />}
+            <ApprovalQueue />
+          </>
+        }
+        initialView={initialView}
+        openCampaignId={open}
+      />
 
-      <AdminSection
-        title="Waiting on approval"
-        description="Nothing sends without approval. Emails marked ready stop here for the call: approve to arm, pause to hold, cancel to kill. Every decision lands in the audit trail."
-      >
-        <ApprovalQueue />
-      </AdminSection>
-
-      <AdminSection
-        title="Everything you send"
-        description="Campaigns and funnels in one place, colored by status. Click a sent email to fold open its stats and Vera's read on your opens."
-      >
-        <MarketingWorkspace campaigns={campaigns} funnels={funnels} segments={segments} openCampaignId={open} />
-      </AdminSection>
-
-      <AdminSection
-        title="Best practices"
-        description="Live health checks on your deliverability, plus the levers that move open rate."
-      >
-        <EmailBestPractices overview={emailOverview} />
-      </AdminSection>
+      <details className="group rounded-card border border-border bg-surface">
+        <summary className="cursor-pointer list-none px-4 py-3 text-body-sm font-semibold text-text">
+          Sending health and tips
+          <span className="ml-2 font-normal text-muted">All email we send, receipts and sign-in links included</span>
+        </summary>
+        <div className="space-y-6 border-t border-border px-4 py-4">
+          <EmailPerformance overview={emailOverview} />
+          <EmailBestPractices overview={emailOverview} />
+        </div>
+      </details>
     </AdminTemplate>
   )
 }

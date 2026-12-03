@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3053",
+  "title": "Marketing opens on what went out (Sent, Waiting on you, Drafts), with every send number read from the one delivery record",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/marketing/page.tsx",
+    "ref": "Owner 2026-12-03 20:12Z: \"This page is hella confusing. Where can I see the marketing emails that have gone out\"; 20:15Z \"Why are these all queued?\"; 20:16Z \"Why does marketing show no stats?\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true on main and in prod 12-03. /admin/crm/marketing stacked a stats strip, Email performance, Waiting on approval, one mixed table of drafts, paused and sent rows with raw audience keys (profiles:<uuid>), Learn from a past email and Best practices; the 15 personal outreach emails sent 12-03 17:55Z appeared nowhere. Control panel read outreach_sends.status, which the platform send writes as queued and never moves (1,136 rows queued, 0 with a resend_id), and its by-email event read stopped at PostgREST's 1,000-row cap, so it showed Queued, Delivered 0, Opened 0. BUILT: lib/email-studio/campaign-delivery.ts, one per-person state from the campaign's Resend events (no event = Not sent), and campaign-delivery-read.ts, the paged by-campaign read; the Control panel, the new Sent list and its people list all read it. Marketing is now one kit SegmentedControl: Sent (default; campaigns plus each day of personal outreach from the platform Space's sequences, date, audience in plain words, people, opened, clicked, folding open to the email, each person's state, or each outreach thread with replied and clicked), Waiting on you (the approval queue plus emails the email check held, linking to the fix), Drafts (with Improve a draft from a past email), Funnels when any exist. Health strip and playbook moved to a closed Sending health section. Ops 12-03 (Daniel: \"drop any unsent\"): the 160 Nov 17 leftovers parked in notification_queue set to failed. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3053.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. vitest campaign-delivery, audience-label, control-panel, marketing-workspace.learning, approval-queue: 24 passed. Prod read 12-03: It's hard to find a place to belong = 557 meant, 396 delivered, 178 opened, 11 clicked, 160 never handed to Resend (daily quota 11-17), now dropped."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

@@ -24,6 +24,7 @@ const BASE = '/admin/marketing/messaging/control-panel'
 /** How each unified status reads: a tone + a glyph, following the presentation legend. */
 const STATUS_META: Record<TouchStatus, { tone: StatusTone; glyph: string; label: string }> = {
   queued: { tone: 'info', glyph: '⏳', label: 'Queued' },
+  held: { tone: 'warning', glyph: '⏸️', label: 'Not sent' },
   sent: { tone: 'neutral', glyph: '📤', label: 'Sent' },
   delivered: { tone: 'success', glyph: '✅', label: 'Delivered' },
   opened: { tone: 'success', glyph: '👁️', label: 'Opened' },
@@ -69,8 +70,8 @@ export function MessagingControlPanel({ data }: { data: ControlPanelData }) {
         <p className="mt-1">
           Every row is one person and one message: a campaign email or a Dispatch, and where it
           landed. A status moves from Sent to Delivered to Opened to Clicked as the recipient engages.
-          Skipped and Suppressed mean the send-gate held the message back (a turned-off preference, a
-          missing consent, or a bounced address), so it never left. Filter by campaign, by person, or by
+          Not sent means it was held before it reached our mail provider. Skipped and Suppressed mean the
+          send-gate held it back (a turned-off preference, a missing consent, or a bounced address). Filter by campaign, by person, or by
           status to narrow the ledger.
         </p>
       </div>
