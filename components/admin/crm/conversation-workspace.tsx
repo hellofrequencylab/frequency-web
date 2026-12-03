@@ -89,6 +89,7 @@ export function ConversationWorkspace({
   actions = {},
   showScopes = true,
   readOnly = false,
+  view,
 }: {
   rows: ConversationListRow[]
   thread: ConversationThread | null
@@ -103,8 +104,10 @@ export function ConversationWorkspace({
   showScopes?: boolean
   /** Read-only view (a staff previewer of a Space): render the thread but no composer / triage controls. */
   readOnly?: boolean
+  /** The platform inbox's list view (`sent` = sends nobody answered), carried on every in-workspace link. */
+  view?: string
 }) {
-  const baseParams = { scope, status, id: thread?.id }
+  const baseParams = { view, scope, status, id: thread?.id }
 
   return (
     <div className="space-y-3">
@@ -114,7 +117,7 @@ export function ConversationWorkspace({
           SCOPES.map((s) => (
             <Link
               key={s.key}
-              href={hrefWith(basePath, { status }, { scope: s.key })}
+              href={hrefWith(basePath, { view, status }, { scope: s.key })}
               className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
                 scope === s.key ? 'bg-primary text-on-primary' : 'border border-border text-muted hover:bg-surface-elevated'
               }`}
@@ -124,7 +127,7 @@ export function ConversationWorkspace({
           ))}
         {showScopes && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
         <Link
-          href={hrefWith(basePath, { scope }, { status: undefined })}
+          href={hrefWith(basePath, { view, scope }, { status: undefined })}
           className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
             !status ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated'
           }`}
@@ -134,7 +137,7 @@ export function ConversationWorkspace({
         {(['open', 'waiting', 'resolved'] as const).map((st) => (
           <Link
             key={st}
-            href={hrefWith(basePath, { scope }, { status: st })}
+            href={hrefWith(basePath, { view, scope }, { status: st })}
             className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
               status === st ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated'
             }`}
@@ -147,8 +150,8 @@ export function ConversationWorkspace({
       {rows.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title="No conversations here"
-          description="When a ticketed send goes out or a reply comes in, the thread shows up in this view."
+          title={view === 'sent' ? 'Every send has an answer' : 'No conversations here'}
+          description={view === 'sent' ? 'Emails nobody has replied to yet wait here.' : 'When someone writes in or replies to an email, the thread shows up here.'}
         />
       ) : (
         // The reader bounds its own height (default: the viewport; the pull handle can stretch it), so the

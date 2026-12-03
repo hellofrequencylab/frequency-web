@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3060",
+  "title": "Conversations holds only real conversations; one-way sends wait under Sent, no reply, and the counts are exact",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/conversations/page.tsx",
+    "ref": "Owner 2026-12-03 20:14Z: \"Let's manage these conversations better. I only want actual convos with customers here, let's do the marketing messages in another tab or whatever is cleverest\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true in prod 12-03. comms_conversations held ~1,265 platform threads, every one kind crm over email; only 5 had an inbound message. Campaign blasts (575 on 11-12, 558 on 11-17) and outreach sends each open a thread per person, so the inbox was a wall of one-way sends, and its tiles read Open 1000 / Total 1000 because conversationStatusCounts pulled rows under PostgREST's 1,000-row cap. BUILT: the workspace list and counts take replied (last_inbound_at set or not); the platform inbox shows replied threads by default and a SegmentedLinks switch to Sent, no reply (?view=sent) for the rest; a reply moves a thread across by itself because the inbound message stamps last_inbound_at; counts are exact head counts per status; tiles are Open conversations, Waiting on you, Sent, no reply. Space and leader inboxes unchanged (replied unset). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3060.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. Prod read 12-03: 1,261 one-way platform threads vs 5 with a reply."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
