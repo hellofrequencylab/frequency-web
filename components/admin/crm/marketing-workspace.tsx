@@ -29,8 +29,10 @@ import { messagingStatusMeta } from '@/lib/messaging/status'
 import type { MessagingCampaignItem, MessagingFunnelItem } from '@/lib/messaging/console'
 import type { SentItem } from '@/lib/messaging/control-panel'
 import type { SegmentOption } from '@/modules/email-design/client'
-import type { MarketingView } from '@/lib/messaging/marketing-view'
 
+export type MarketingView = 'sent' | 'waiting' | 'drafts' | 'funnels'
+const VIEWS: readonly MarketingView[] = ['sent', 'waiting', 'drafts', 'funnels']
+export const isMarketingView = (v: unknown): v is MarketingView => typeof v === 'string' && (VIEWS as readonly string[]).includes(v)
 
 /** The campaigns still being worked on: written, scheduled or paused, never the sent ones. */
 const UPCOMING = ['draft', 'scheduled', 'paused'] as const
