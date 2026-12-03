@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3054",
+  "title": "Open the Email Studio send rail on the audience the draft was saved with",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/crm/marketing-compose-popup.tsx",
+    "ref": "Owner 2026-12-03 20:54Z screenshot: personal list draft showed Audience 'All members', preview size 83"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Campaign 5192aa34 is stored with segment imported_contacts (495), and its header read \"Daniel Tyack's personal list\", but the compose popup mounted SendPanel without the segment prop, so the rail fell back to its first option (members, 83) and Send now would have sent to that. BUILT: loadEmailCampaign returns the stored segment and the popup passes it, so the rail opens on the saved audience. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3054.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main. Passes after; lint clean on the changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

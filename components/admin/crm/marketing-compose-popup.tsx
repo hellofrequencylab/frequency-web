@@ -133,6 +133,7 @@ function ComposeBody({
               <SendPanel
                 campaignId={loaded.id}
                 status={(loaded.context.status as CampaignStatus) ?? 'draft'}
+                segment={loaded.segment}
                 segments={segments}
               />
             </aside>

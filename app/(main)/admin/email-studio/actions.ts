@@ -156,6 +156,9 @@ export interface LoadedEmailCampaign {
   /** The campaign as a node document, present only while render_path_email is on. The canvas editor runs on it. */
   nodeLayout?: NodeLayout
   context: EmailEditorContext
+  /** The stored audience key (`campaigns.segment`), so the send rail opens on the audience the draft was saved with
+   *  instead of the first option (LIVE-3054). */
+  segment?: string
 }
 
 /** A plain-language audience label from a stored `campaigns.segment` key: a built-in audience keeps its
@@ -401,6 +404,7 @@ export async function loadEmailCampaign(id: string): Promise<LoadedEmailCampaign
     id: data.id,
     subject,
     preheader: data.preheader ?? '',
+    ...(data.segment ? { segment: data.segment } : {}),
     fromName,
     replyMode,
     purpose,
