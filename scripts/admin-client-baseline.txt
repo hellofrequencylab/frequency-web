@@ -472,6 +472,7 @@
 # SCAN-1361: lib/auth/first-account.ts runs once at sign-in for the caller's own new profile (id read by auth_user_id on the session): first-touch acquisition into meta, the guarded free-to-crew beta comp (membership_tier is not member-writable), as the /join induction and lib/attribution/acquisition.ts already do under service role.
 # LIVE-2901: lib/pricing/crew-space-sync.ts runs from the Stripe webhook, the checkout return, Space create, claim and owner transfer, after each caller's own check; it reads one profile's billed Crew columns and writes only the reserved entitlements.crew object on the Spaces that profile owns (entitlements are service-role only).
 # BOOK-024: lib/integrations/zoom/store.ts holds each person's sealed Zoom tokens in profile_zoom_connections, a table with no RLS policies (service role only); every caller proves the person first (the settings actions and the OAuth callback read the session, the booking path acts for the booking's host). lib/spaces/booking-meeting.ts runs after a booking is placed or cancelled (callers already authorized) and writes only the meeting columns of that booking.
+# LIVE-3052: lib/spaces/drip-held.ts lists and fixes a Space's drip enrollments the email check held, as lib/spaces/drip-enroll.ts writes them; every call takes a Space id its caller gated (requireAutomationEditor, or the automation page's manage gate) and binds every read and write to that space_id. No member session owns these rows.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -1352,6 +1353,7 @@ lib/spaces/discovery.ts
 lib/spaces/dispatch.ts
 lib/spaces/donations.ts
 lib/spaces/drip-enroll.ts
+lib/spaces/drip-held.ts
 lib/spaces/drip-runner.ts
 lib/spaces/email-analytics.ts
 lib/spaces/email-domain-onboarding.ts

@@ -64,6 +64,7 @@ import {
 import { resolveProductRefs, productVarsFromLayout } from './product-block'
 import { resolveDataBlockRefs } from './data-blocks'
 import { MERGE_TAG_DEFAULT_FALLBACKS } from './types'
+import { checkOutgoingEmail, emailCheckSummary } from './send-check'
 import { lintVoice } from './voice-lint'
 import { isQuietSegment, quietDedupeKey, QUIET_ONE_SHOT_REFUSAL, QUIET_SEGMENT_DAYS } from './quiet'
 import type { EntityLayout } from '@/lib/entity-blocks/layout'
@@ -278,6 +279,21 @@ export function campaignAuthoredCopy(doc: EmailRenderDoc): string {
 /** The operator-facing refusal for the lint's one hard rule. Plain voice, actionable. */
 export const VOICE_EM_DASH_ERROR =
   'This email contains an em or en dash. We keep those out of everything we send, so swap each one for a period, comma, or parentheses, then try again.'
+
+/** THE EMAIL CHECK on a Frequency campaign (LIVE-3052): the compiled email with every merge tag at its fallback, read
+ *  the way a recipient does. Frequency's voice, live prices and the lock rule; the shell owns the legal footer. Returns
+ *  the refusal, or null when it passes. Pure over the doc. */
+function campaignCheckError(doc: EmailRenderDoc): string | null {
+  const compiled = compileEmailDoc(doc)
+  const res = checkOutgoingEmail({
+    kind: 'campaign',
+    frequencyVoice: true,
+    footerAddedLater: true,
+    subject: applyMergeTags(doc.subject, {}, { fallbacks: MERGE_TAG_DEFAULT_FALLBACKS, escape: false }),
+    body: applyMergeTags(compiled.html ?? '', {}, { fallbacks: MERGE_TAG_DEFAULT_FALLBACKS }),
+  })
+  return res.blocks.length > 0 ? `Fix this before it sends: ${emailCheckSummary(res)}` : null
+}
 
 /** Lint a stored campaign's authored copy. Returns the hard-rule flag plus the soft findings as
  *  operator-facing lines (the em dash line is excluded: it is the refusal, not a warning). */
@@ -562,6 +578,8 @@ export async function scheduleCampaign(
 
   // Voice floor (voice-lint): scheduling ARMS a send, so the one hard rule is enforced here too.
   if (lintVoice(campaignAuthoredCopy(doc)).hasEmDash) return fail(VOICE_EM_DASH_ERROR)
+  const checkError = campaignCheckError(doc)
+  if (checkError) return fail(checkError)
 
   // EMAIL-082: the personal list only gets mail sent as Daniel.
   const personalError = input.segment === PERSONAL_LIST_SEGMENT ? personalListSenderError(input.segment, await loadCampaignFromName(campaignId)) : null
@@ -766,6 +784,8 @@ export async function sendCampaignNow(
   // shippable as written", so the real send refuses BEFORE the row is claimed; the soft findings
   // (banned phrases, exclamations) are warnings the panel surfaces and never block.
   if (lintVoice(campaignAuthoredCopy(rawDoc)).hasEmDash) return fail(VOICE_EM_DASH_ERROR)
+  const checkError = campaignCheckError(rawDoc)
+  if (checkError) return fail(checkError)
 
   // EMAIL-082: the personal list only gets mail sent as Daniel (re-checked here, so a From name changed after
   // scheduling cannot slip through).
@@ -1244,6 +1264,8 @@ export async function sendQuietCampaign(campaignId: string, limit: number): Prom
   const subjectTemplate = rawDoc.subject.trim()
   if (!subjectTemplate) return fail('The campaign has no subject to send.')
   if (lintVoice(campaignAuthoredCopy(rawDoc)).hasEmDash) return fail(VOICE_EM_DASH_ERROR)
+  const checkError = campaignCheckError(rawDoc)
+  if (checkError) return fail(checkError)
 
   const rootSpaceId = await loadRootSpaceId()
   if (!rootSpaceId) return fail('No root Space: a quiet-member send cannot be ledgered, so it does not run.')

@@ -10,6 +10,8 @@
 // bare token or a sentence with a hole in it; in a subject the token just goes. An unknown token is left
 // alone, so a typo shows up in the test send instead of vanishing.
 
+import { usableFirstName } from '@/lib/email-studio/send-check'
+
 /** The fields a step can use, in the order the sequences panel lists them. */
 export const DRIP_MERGE_FIELDS = [
   'first_name',
@@ -30,11 +32,13 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
 }
 
-/** The first word of a display name, or '' for a blank name or one that is really an email address. */
+/** The first word of a display name when it reads as a person's first name, else '' (a blank name, an email
+ *  address, or a business, title or article word: "Oceanside", "The", "Dr." never open a note, LIVE-3052). */
 function firstWord(name: unknown): string {
   const s = str(name)
-  if (!s || s.includes('@')) return ''
-  return s.split(' ')[0].slice(0, 40)
+  // "there" is the chosen greeting for a lead with no name (LIVE-3051 sets it on purpose): keep it, never fall through.
+  if (s.toLowerCase() === FIRST_NAME_FALLBACK) return FIRST_NAME_FALLBACK
+  return (usableFirstName(s) ?? '').slice(0, 40)
 }
 
 /** An http(s) link, or '' (a context value that is not a link never goes out as one). */

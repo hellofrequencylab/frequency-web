@@ -14,6 +14,8 @@ import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SequencesPanel } from '@/components/spaces/automation/sequences-panel'
 import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
 import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
+import { HeldDripEmails } from '@/components/spaces/automation/held-drip-emails'
+import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
@@ -63,10 +65,11 @@ export async function AutomationBody({ slug }: { slug: string }) {
 
   // RENDER is gated above, so these per-Space reads (each space_id-scoped + fail-safe) only run for an
   // authorized viewer. Tags + segments feed the audience pickers.
-  const [sequences, tags, segments] = await Promise.all([
+  const [sequences, tags, segments, held] = await Promise.all([
     listSpaceSequences(space.id),
     listAudienceTags(space.id),
     listSpaceSegments(space.id),
+    listHeldDripEmails(space.id),
   ])
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
@@ -109,6 +112,18 @@ export async function AutomationBody({ slug }: { slug: string }) {
             readOnly={staffViewing}
           />
         </section>
+
+        {/* HELD BY THE EMAIL CHECK (LIVE-3052): steps the runner refused to send, each fixable inline. Shown only
+            when something is held. */}
+        {held.length > 0 && (
+          <section>
+            <SectionHeader title={`Held by the email check (${held.length})`} />
+            <p className="mb-3 text-body-sm text-muted">
+              These did not send because something in them looked wrong. Fix each one, or stop emails to that person.
+            </p>
+            <HeldDripEmails spaceId={space.id} slug={space.slug} rows={held} readOnly={staffViewing} />
+          </section>
+        )}
 
         {/* ENROLL FROM DEALS (LIVE-2937): Frequency's own founder outreach. Lead-stage Deals go into a
             personal sequence only after a person reads each line and first email here. Nothing sends

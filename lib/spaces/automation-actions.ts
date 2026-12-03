@@ -26,6 +26,8 @@ import {
   dealLineWithVera as dealLineWithVeraImpl,
   sendSequenceStepTest as sendSequenceStepTestImpl,
   loadFounderSequences as loadFounderSequencesImpl,
+  fixHeldDripEmailAction as fixHeldDripEmailImpl,
+  skipHeldDripEmailAction as skipHeldDripEmailImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { type ActionResult } from '@/lib/action-result'
@@ -226,4 +228,25 @@ export async function enrollDealsInSequence(
 /** Vera's one line for a Deal, for the person to edit. Gated like Start. */
 export async function writeDealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
   return dealLineWithVeraImpl(spaceId, dealId)
+}
+
+// ── Held by the email check (LIVE-3052) ─────────────────────────────────────────────────────────
+
+/** Save one person's fixed email for a held step; refused while it still fails the check. Gated like Start. */
+export async function fixHeldDripEmail(
+  spaceId: string,
+  slug: string,
+  enrollmentId: string,
+  edit: { subject: string; body: string },
+): Promise<ActionResult<{ fixed: true }>> {
+  const res = await fixHeldDripEmailImpl(spaceId, enrollmentId, edit)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Stop one person's sequence instead of sending the held email. Gated like Start. */
+export async function skipHeldDripEmail(spaceId: string, slug: string, enrollmentId: string): Promise<ActionResult<{ stopped: true }>> {
+  const res = await skipHeldDripEmailImpl(spaceId, enrollmentId)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
 }
