@@ -23,7 +23,7 @@ for (const name of ['beach-joy', 'group-hug', 'circle-sunrise', 'hands-up', 'fir
 
 const wizard = read('lib/spaces/create-wizard.ts')
 if (/id !== 'services'|id !== 'new-world'/.test(wizard)) bad.push('WIZARD_THEMES hides Services or New World by hand instead of through SITE_THEMES')
-if (!/MEGA_THEMES\.filter\(\(\{ id \}\) => id !== 'free-human' && SITE_THEMES\.some\(\(t\) => t\.id === id\)\)/.test(wizard)) bad.push('WIZARD_THEMES is not gated on SITE_THEMES')
+if (!/MEGA_THEMES\.filter\(\(\{ id \}\) => SITE_THEMES\.some\(\(t\) => t\.id === id\)\)/.test(wizard)) bad.push('WIZARD_THEMES is not gated on SITE_THEMES')
 if (!/'new-world' \? 'New World'/.test(wizard)) bad.push('New World has no picker label')
 
 const door = read('lib/create-space/door.ts')

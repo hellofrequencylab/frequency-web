@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { operatorStartHref } from '@/lib/site'
 import { SPACE_MANIFEST } from '@/lib/studio/entities/space'
 import { SITE_THEMES } from '@/lib/theme/site-style'
+import { THEME_LIBRARY } from '@/lib/themes/library'
+import { PREVIEW_KITS } from '@/lib/create-space/preview-site'
 import { withLookStep, chosenWizardTheme, WIZARD_THEMES, createWizardSteps, parseIntents, parsePlanHint, planWantsBilling, setupFinishFor, suggestModeForIntents, WIZARD_PLANS } from './create-wizard'
 
 describe('parsePlanHint', () => {
@@ -61,8 +63,18 @@ describe('the look step (LIVE-1531)', () => {
     expect(withLookStep(createWizardSteps(SPACE_MANIFEST)).map((s) => s.key)).toEqual(['intents', 'model', 'identity', 'look', 'start'])
   })
   it('offers every Mega Theme with a pitch, New World first and Designer second (owner 2026-11-04, Pin 11)', () => {
-    expect(WIZARD_THEMES.map((t) => t.id)).toEqual(['new-world', 'designer', 'frequency', 'bold', 'wildheart', 'network-kit', 'temple-kit', 'midnight', 'services', 'cyberwitch', 'mindless'].filter((id) => SITE_THEMES.some((t) => t.id === id)))
+    expect(WIZARD_THEMES.map((t) => t.id)).toEqual(['new-world', 'designer', 'frequency', 'bold', 'wildheart', 'network-kit', 'temple-kit', 'midnight', 'free-human', 'services', 'cyberwitch', 'mindless'].filter((id) => SITE_THEMES.some((t) => t.id === id)))
     for (const t of WIZARD_THEMES) expect(t.hint.length, t.id).toBeGreaterThan(0)
+  })
+  it('offers exactly the themes the public /themes gallery shows, Honey by its name (LIVE-3096)', () => {
+    expect(WIZARD_THEMES.map((t) => t.id).sort()).toEqual(THEME_LIBRARY.map((t) => t.id).sort())
+    expect(WIZARD_THEMES.find((t) => t.id === 'free-human')?.label).toBe('Honey')
+  })
+  it('every builder preview kit has a name and a pitch, never its raw id or an empty hint (LIVE-3096)', () => {
+    for (const k of PREVIEW_KITS) {
+      expect(k.label, k.id).not.toBe(k.id)
+      expect(k.hint.length, k.id).toBeGreaterThan(0)
+    }
   })
   it("sends the owner's pick, else the theme a /themes page named, else none", () => {
     expect(chosenWizardTheme('temple-kit', 'midnight')).toBe('temple-kit')
