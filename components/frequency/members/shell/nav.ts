@@ -15,7 +15,8 @@
 //                 policy pages ride under it as a small text row (FQ_ABOUT_LINKS), not as items.
 //   RAIL FOOT     FQ_WORK_MENU (at most 5): Your Spaces (each Space into its console), Create,
 //                 Creator Lab (the Core Courses), Leadership (host tools), Admin console (staff). Your Spaces and Create are lifted to
-//                 the rail's top by liftTopGroups (owner, 2026-11-17). One link per console: each console
+//                 the rail's top by liftTopGroups (owner, 2026-11-17); the rest ride the You pop-up at the
+//                 rail's foot, not the rail (owner, 2026-12-04). One link per console: each console
 //                 owns its own sub-navigation.
 //   HUBS          HUB_LINKS: hub route → the long-tail children that hub page renders (hubLinks()).
 //                 nav-coverage.test.ts checks every DAWN destination is reachable through the above.
