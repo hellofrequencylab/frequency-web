@@ -54,7 +54,7 @@ Want to come check out the beta? It's yours whenever you'd like it: {claim_link}
     subject: 'your {thing}',
     body: `Hey {first_name}, ${PERSONAL_LINE}
 
-I'm Daniel, a neighbor here in North County. We're beta launching Frequency here so people can find things to do close to home, and I'd love for you to come check it out.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the ${OUTREACH_BETA_NAME} is open now. I'd love for you to come check it out.
 
 Want to get your events up? It takes about 12 minutes: {start_link}
 
@@ -82,7 +82,7 @@ Want to put up what you host? It takes about 12 minutes: {start_link}
     subject: 'good meeting you',
     body: `Hey {first_name}, good meeting you! ${PERSONAL_LINE}
 
-We're beta launching Frequency here in North County, and I'd love for you to come check it out. If you want to get your events up, it takes about 12 minutes: {start_link}
+I'm building Frequency here in North County, the ${OUTREACH_BETA_NAME} is open now, and I'd love for you to come check it out. If you want to get your events up, it takes about 12 minutes: {start_link}
 
 Want to grab a coffee sometime and shoot some ideas around?
 

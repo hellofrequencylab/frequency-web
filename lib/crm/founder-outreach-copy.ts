@@ -6,6 +6,8 @@
 //     (owner ruling 2026-12-02: the walkthrough link comes in a follow-up or after a yes). A listed event's
 //     first email keeps its claim link, because the listing is theirs.
 //   - short, plain, no pitch words, no em dashes (CONTENT-VOICE), never "re:" on a first email.
+//   - OPEN BETA (owner 2026-12-04: "we are in open Beta now"): the beta is open today, so no note says it is
+//     coming, launching or opening on a date. "the beta is open now", never "beta launching" or a waitlist.
 //   - NO MONEY WORDS (owner ruling 2026-12-02): no free, prices, trials or deadlines. Listing is always free
 //     anyway; the pitch is just "hey neighbor, come check out the beta".
 //   - the postal line and the friendly way out are added at send time (lib/spaces/drip-personal.ts), not here.
@@ -101,7 +103,7 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         body: [
           'Hey {{first_name}}, {{personal_line}}',
           '',
-          "I'm Daniel, a neighbor here in North County. We're beta launching Frequency here so people can find things to do close to home.",
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.",
           '',
           "Would you want to come check it out? I'd love to see your gatherings on it.",
           '',
@@ -121,7 +123,7 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         body: [
           'Hey {{first_name}}, good meeting you! {{personal_line}}',
           '',
-          "We're beta launching Frequency here in North County, and I'd love for you to come check it out.",
+          "I'm building Frequency here in North County, the beta is open now, and I'd love for you to come check it out.",
           '',
           'Want to grab a coffee sometime and shoot some ideas around?',
           '',
@@ -141,9 +143,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         body: [
           'Hey {{first_name}}, {{personal_line}}',
           '',
-          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and a lot of that happens in places like yours.",
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now. A lot of that happens in places like yours.",
           '',
-          'Would you want to come check out the beta?',
+          'Want to come check it out?',
           '',
           SIGN_OFF,
         ].join('\n'),

@@ -83,6 +83,17 @@ describe('founder outreach copy', () => {
     expect(FOUNDER_SEQUENCES.venue.steps[0].body.toLowerCase()).not.toContain('creator')
   })
 
+  it('says the beta is open now, never that it is coming (owner 2026-12-04: "we are in open Beta now")', () => {
+    for (const seq of Object.values(FOUNDER_SEQUENCES)) {
+      for (const step of seq.steps) {
+        expect(`${step.subject}\n${step.body}`).not.toMatch(/beta launching|launching soon|coming soon|wait ?list|opens on|opening on|dec(ember)? 8/i)
+      }
+    }
+    for (const key of ['come_host', 'met', 'venue'] as const) {
+      expect(FOUNDER_SEQUENCES[key].steps[0].body).toContain('the beta is open now')
+    }
+  })
+
   it('never mentions money: no free, prices, trials or deadlines (owner ruling 2026-12-02)', () => {
     for (const seq of Object.values(FOUNDER_SEQUENCES)) {
       for (const step of seq.steps) {
