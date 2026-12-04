@@ -203,7 +203,7 @@ export default async function CircleDetailLayout({
   // calls the same loaders and gets memo hits, so the shell costs no extra reads.
   const [shell, myProfileId] = await Promise.all([loadCircleShell(slug), getMyProfileId()])
   if (!shell) {
-    // A retired Space Circle (archived by the cutover, ADR-1938) forwards to its Space's wall.
+    // A retired Space Circle (archived by the cutover, ADR-1938) forwards to its Space's page.
     const home = await retiredSpaceCircleHome(slug)
     if (home) permanentRedirect(home)
     notFound()

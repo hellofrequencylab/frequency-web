@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1558",
+  "title": "Old Circle links for Spaces (The Group and its chapters) land on the Space page Google can index, so they stop dropping out of search",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/retired-space-circle.ts",
+    "ref": "Owner 2026-12-04 02:50Z, with an incognito Google screenshot for \"the group san diego\": \"now all our frequency local pages are out of search except this one way down there\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Cause, two changes that were each fine alone: (1) LIVE-2080 (#4599, 2026-11-04) archived every Space Circle and made /circles/<slug> and /discover/circles/<slug> 308 to /spaces/<slug>/community; (2) SCAN-1271 (#5319, 2026-11-19) made a Space tab the sitemap does not list say noindex, and an empty Community wall is such a tab. Measured on production 2026-12-04: /discover/circles/the-group-encinitas 308s to /spaces/the-group-encinitas/community, which says robots noindex, follow. Every The Group Circle URL Google had ranked (The Group SD at /discover/circles/the-group, and one per chapter) now forwards onto a page that asks to be dropped, so Google drops it and the 308 passes nothing. The Space profiles themselves were fine (index, follow, self-canonical, in the sitemap, LocalBusiness JSON-LD) but newer and unranked. FIX: the forward lands on the Space profile /spaces/<slug> (indexable, in the sitemap, one tap from the wall; a Space with its own domain canonicals on to it, e.g. the-group to thegrouplocal.com). Checked and clean: robots.txt allows /spaces/ and /discover/circles/ for every crawler; the SEC-049 event guard only reads event paths and lets Googlebot through; the Group chapter pages render index, follow for a plain fetch. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1558.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (forwards to /spaces/${space.slug}/community). Passes on the branch."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}
