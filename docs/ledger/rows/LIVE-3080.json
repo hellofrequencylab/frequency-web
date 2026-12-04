@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3080",
+  "title": "The beta join keeps a typed town even when it was not picked from the suggestions",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/join/frequency-join.tsx",
+    "ref": "Owner 2026-12-03 23:32Z: \"Please audit all register for beta pages, instances and flows. I want to be sure they are all good\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on production 2026-12-04 00:02Z with a test account: on /join (phone width) the location button now settles after 13 s and points to typing a town (LIVE-3064 holds), but a town typed into the field and not picked from the suggestion list was dropped. The list comes from Photon, a third-party lookup that can be slow or blocked; with no pick the button read Skip and the finished profile had meta.beta.location null. BUILT: a typed town of two or more characters is kept as typed (no coordinates), the button reads Continue, and it is parked and added to the lead like a picked one. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3080.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (exit 1, three findings), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}
