@@ -24,6 +24,7 @@ import { FEATURE_SIGNAL_URL, type FeatureSignal } from '@/lib/feature-builder/si
 import { visitorKeyFrom } from '@/lib/create-space/signal'
 import { feature as featureEntry, type FeatureId } from '@/lib/feature-builder/catalog'
 import { DRAFT_FIELDS, cleanDraft, type FeatureDraft } from '@/lib/feature-builder/draft'
+import { fillEmpty, knownFromDrafts, seedFor } from '@/lib/feature-builder/carry'
 import { clockView, readClock, startClock, stopClock, type ClockState } from '@/lib/feature-builder/clock'
 import { formatClock } from '@/lib/launch/clock'
 import { newSpacePlanLine } from '@/lib/core/launch-dates'
@@ -135,6 +136,9 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
     // Restoring browser-only state after hydration is the one setState an effect is for here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (stored && !done) setDraft((d) => ({ ...d, ...Object.fromEntries(Object.entries(stored).filter(([, v]) => v)) }))
+    // LIVE-3122: nothing saved for this builder yet, so what the other builders already hold (a Spotlight's name and
+    // line) fills the fields still empty. A member's profile seed came from the server and is already in place.
+    else if (!done) setDraft((d) => fillEmpty(d, seedFor(feature, knownFromDrafts((f) => (f === feature ? null : readStored(f))))))
     setClock(done ? stopClock(feature) : c)
     setNow(wallClock())
     if (done) { try { window.localStorage.removeItem(draftKey(feature)) } catch { /* nothing kept */ } }

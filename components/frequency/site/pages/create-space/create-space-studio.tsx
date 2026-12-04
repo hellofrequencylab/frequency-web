@@ -50,6 +50,8 @@ import type { UploadKind } from '@/lib/create-space/uploads'
 import { parseWizardResume, type WizardResume } from '@/lib/launch/wizard-resume'
 import { CLOCK_BUDGET_MS, formatClock } from '@/lib/launch/clock'
 import { PREVIEW_FONT_SHEET, previewAccentVars, previewTokens } from '@/lib/theme/preview-tokens'
+import { firstLine, type KnownFacts } from '@/lib/feature-builder/carry'
+import { OFFER_MAX } from '@/lib/create-space/intents-from-offer'
 import './create-space.css'
 import './create-space-themes.css'
 
@@ -91,12 +93,13 @@ type Phase = 'build' | 'saved'
 
 // `shell` is the Suspense fallback streamed before the address is read. It renders the same hero without a heading
 // element or the heading's id, so the server HTML carries one h1 and one #cs-h1, not two (SCAN-1264).
-function Island({ arrival, draftToken, claimError = null, initialResume = null, timedEntry = false, nicheChoices = [], shell = false }: { arrival: DoorArrival & { modeHint?: string }; draftToken: string | null; claimError?: string | null; initialResume?: WizardResume | null; timedEntry?: boolean; nicheChoices?: readonly NicheChoice[]; shell?: boolean }) {
+function Island({ arrival, draftToken, claimError = null, initialResume = null, timedEntry = false, nicheChoices = [], shell = false, known = {} }: { arrival: DoorArrival & { modeHint?: string }; draftToken: string | null; claimError?: string | null; initialResume?: WizardResume | null; timedEntry?: boolean; nicheChoices?: readonly NicheChoice[]; shell?: boolean; known?: KnownFacts }) {
   // A door's hints (lib/create-space/door.ts) prime the start: the name is typed in, the goals light the preview's
   // offer cards before a sentence is written, and the niche rides to the launch. Nothing is marked done for them.
   // The accent picked beside the kit's Use button arrives picked: they chose it there, so it is not asked again.
   const [draft, setDraft] = useState<BuilderDraft>(() => initialResume?.draft ?? ({
-    ...emptyDraft(arrival.kit, arrival.chosen), name: arrival.name, goals: arrival.goals, niche: arrival.niche, ...(arrival.modeHint ? { modeHint: arrival.modeHint } : {}),
+    // LIVE-3122: a member starts with what their Spotlight and profile already say. Typed in, never marked done.
+    ...emptyDraft(arrival.kit, arrival.chosen), ...carried(known), ...(arrival.name ? { name: arrival.name } : {}), goals: arrival.goals, niche: arrival.niche, ...(arrival.modeHint ? { modeHint: arrival.modeHint } : {}),
     ...(arrival.accentAt !== undefined ? { accentAt: arrival.accentAt, accentPicked: true } : {}),
   }))
   const [step, setStep] = useState(initialResume?.draft ? initialResume.cursor : 0)
@@ -640,12 +643,18 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
 
 const noopSubscribe = () => () => {}
 
+/** The builder fields a member's known facts fill (LIVE-3122): only the ones that are known. */
+function carried(known: KnownFacts): Partial<BuilderDraft> {
+  const pick = { name: known.spaceName || known.name, hostName: known.name, email: known.email, phone: known.phone, where: known.place, offer: firstLine(known.spaceLine || known.line, OFFER_MAX) }
+  return Object.fromEntries(Object.entries(pick).filter(([, v]) => v)) as Partial<BuilderDraft>
+}
+
 /** The cookie string as it was when the page first read it. Read once so a pick made in the builder (which writes the
  *  same cookies) never changes the arrival and remounts the island under the visitor's hands. */
 let bootCookie: string | undefined
 const firstCookie = () => (bootCookie ??= document.cookie)
 
-function FromUrl({ initialResume, nicheChoices }: { initialResume: WizardResume | null; nicheChoices: readonly NicheChoice[] }) {
+function FromUrl({ initialResume, nicheChoices, known }: { initialResume: WizardResume | null; nicheChoices: readonly NicheChoice[]; known: KnownFacts }) {
   const params = useSearchParams()
   const asked = nicheArrival(doorArrival((k) => params.get(k)), nicheChoices, params.get('niche'), params.get('mode'))
   // No kit in the address: start on the one they last looked at or last picked here (lib/create-space/last-kit.ts), with
@@ -655,13 +664,13 @@ function FromUrl({ initialResume, nicheChoices }: { initialResume: WizardResume 
   const kit = asked.chosen ? asked.kit : last ?? asked.kit
   const accentAt = asked.accentAt ?? (cookie ? lastAccentAt(kit, cookie) ?? undefined : undefined)
   const arrival = { ...asked, kit, chosen: asked.chosen || !!last, ...(accentAt !== undefined ? { accentAt } : {}) }
-  return <Island key={`${arrival.kit}:${arrival.chosen}:${arrival.accentAt ?? ''}:${arrival.name}:${arrival.goals.join()}:${arrival.niche ?? ''}:${arrival.modeHint ?? ''}`} arrival={arrival} draftToken={params.get('draft')} claimError={params.get(CLAIM_ERROR_PARAM)} initialResume={initialResume} nicheChoices={nicheChoices} timedEntry={params.get('timer') === '12' || params.get('entry') === '12-minutes'} />
+  return <Island key={`${arrival.kit}:${arrival.chosen}:${arrival.accentAt ?? ''}:${arrival.name}:${arrival.goals.join()}:${arrival.niche ?? ''}:${arrival.modeHint ?? ''}`} arrival={arrival} draftToken={params.get('draft')} claimError={params.get(CLAIM_ERROR_PARAM)} initialResume={initialResume} nicheChoices={nicheChoices} known={known} timedEntry={params.get('timer') === '12' || params.get('entry') === '12-minutes'} />
 }
 
-export function CreateSpaceStudio({ initialResume = null, nicheChoices = [] }: { initialResume?: WizardResume | null; nicheChoices?: readonly NicheChoice[] }) {
+export function CreateSpaceStudio({ initialResume = null, nicheChoices = [], known = {} }: { initialResume?: WizardResume | null; nicheChoices?: readonly NicheChoice[]; known?: KnownFacts }) {
   return (
     <Suspense fallback={<Island arrival={doorArrival(() => null)} draftToken={null} nicheChoices={nicheChoices} shell />}>
-      <FromUrl initialResume={initialResume} nicheChoices={nicheChoices} />
+      <FromUrl initialResume={initialResume} nicheChoices={nicheChoices} known={known} />
     </Suspense>
   )
 }

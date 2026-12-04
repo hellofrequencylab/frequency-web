@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3122",
+  "title": "Every builder starts with what the person already told us: a Spotlight's name, line and link carry into Create a Space, Launch Your Business, website and email",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/feature-builder/carry.ts",
+    "ref": "Owner report 2026-12-04 (in-person onboarding: a member made her free Spotlight, then Create a Space asked for her name and line again)"
+  },
+  "detail": "FOUND 2026-12-04: the quick builders each started blank. The personal Spotlight saves the name, line and link onto the profile (display name, bio, website), but /create-a-space, /launch-your-business, /launch-your-website and /email-marketing never read the profile, and a visitor's Spotlight draft in the browser was never read by the next builder. A Space made after a Spotlight also opened with a blank About.\n\nFIX. One pure map (lib/feature-builder/carry.ts seedFor) from known facts to each builder's fields, filling only empty fields. Members: lib/feature-builder/known-io.ts reads the profile Spotlight and the newest Space under their own session, and each builder page seeds from it (Launch Your Business fills name, host name, email, phone, town and offer, not marked done). Visitors: FeatureStudio fills a builder with nothing saved from the other builders' drafts in this browser. applySpace writes the profile bio as the new Space's About.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3122.mjs",
+    "note": "Fails on main: no builder page reads the profile Spotlight, the studio never reads another builder's draft and a new Space has no About. Passes once all hold."
+  },
+  "closed": "2026-12-04",
+  "wave": "W7"
+}

@@ -11,6 +11,7 @@ import { NextSteps } from './next-steps'
 import type { StudioDone } from './feature-studio'
 import { PaidStep } from './paid-step'
 import { Questions, type FaqItem } from './sections'
+import type { FeatureDraft } from '@/lib/feature-builder/draft'
 
 const FAQ: readonly FaqItem[] = [
   { q: 'What is a Spotlight?', a: 'Your own page on Frequency: your name, one line about what you do and the links that matter. Share one address instead of five.' },
@@ -19,10 +20,10 @@ const FAQ: readonly FaqItem[] = [
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 
-export function FreeSpotlightPage({ signedIn, done, error, seedName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; seedName?: string }) {
+export function FreeSpotlightPage({ signedIn, done, error, seedName, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; seedName?: string; seed?: Partial<FeatureDraft> }) {
   return (
     <>
-      <FreeSpotlightStudio signedIn={signedIn} done={done} error={error} seedName={seedName} next={<NextSteps done="spotlight" outHref="/" />} />
+      <FreeSpotlightStudio signedIn={signedIn} done={done} error={error} seedName={seedName} seed={seed} next={<NextSteps done="spotlight" outHref="/" />} />
       <Questions id="fb-faq" items={FAQ} />
       <PaidStep id="fb-paid" title={<>Running classes or sessions? <em className="fq-iri-text">Get paid here.</em></>} freeHref="#get-started" freeLabel="Or build your Spotlight free, above" />
     </>

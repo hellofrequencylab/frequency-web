@@ -3,6 +3,7 @@
 // is read on the client. The markup lives in components/frequency/site/pages/create-space.
 import { redirect } from 'next/navigation'
 import { getMyProfileId } from '@/lib/auth'
+import { loadKnownFacts } from '@/lib/feature-builder/known-io'
 import { ownedWizardEntry } from '@/lib/launch/entry-io'
 import { getActiveLaunch } from '@/lib/launch/store'
 import { getOnboardingNicheChoices } from '@/lib/create-space/niche-choices.server'
@@ -23,10 +24,12 @@ export default async function CreateASpacePage({ searchParams }: { searchParams:
   if (entry) redirect(entry)
   const launch = profileId ? await getActiveLaunch(profileId) : null
   if (launch?.resume?.phase === 'launch') redirect('/launch')
+  // LIVE-3122: a member's Spotlight and profile fill the builder, so nothing they told us is asked again.
+  const known = profileId && !launch?.resume?.draft ? await loadKnownFacts(profileId) : {}
   return (
     <>
       <JsonLd data={frequencyPageJsonLd(FREQUENCY_PAGE_SEO.launchBusiness)} />
-      <CreateSpaceStudio initialResume={launch?.resume ?? null} nicheChoices={getOnboardingNicheChoices()} />
+      <CreateSpaceStudio initialResume={launch?.resume ?? null} nicheChoices={getOnboardingNicheChoices()} known={known} />
       <SoundFamiliar />
       <Questions />
       <Closing />

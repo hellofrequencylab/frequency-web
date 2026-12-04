@@ -64,7 +64,7 @@ function EmailPreview({ draft }: { draft: FeatureDraft }) {
   )
 }
 
-export function EmailMarketingStudio({ signedIn, done, error, next, spaceName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; spaceName?: string }) {
+export function EmailMarketingStudio({ signedIn, done, error, next, spaceName, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; spaceName?: string; seed?: Partial<FeatureDraft> }) {
   return (
     <FeatureStudio
       feature="email"
@@ -80,7 +80,7 @@ export function EmailMarketingStudio({ signedIn, done, error, next, spaceName }:
       error={error}
       preview={(d) => <EmailPreview draft={d} />}
       next={next}
-      seed={spaceName ? { from: spaceName } : undefined}
+      seed={{ ...seed, ...(spaceName ? { from: spaceName } : {}) }}
     />
   )
 }

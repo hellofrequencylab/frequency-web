@@ -72,7 +72,7 @@ function WebsitePreview({ draft }: { draft: FeatureDraft }) {
   )
 }
 
-export function LaunchYourWebsiteStudio({ signedIn, done, error, next, spaceName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; spaceName?: string }) {
+export function LaunchYourWebsiteStudio({ signedIn, done, error, next, spaceName, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; spaceName?: string; seed?: Partial<FeatureDraft> }) {
   return (
     <FeatureStudio
       feature="website"
@@ -88,7 +88,7 @@ export function LaunchYourWebsiteStudio({ signedIn, done, error, next, spaceName
       error={error}
       preview={(d) => <WebsitePreview draft={d} />}
       next={next}
-      seed={{ kit: LOOKS[0]?.id ?? 'new-world', ...(spaceName ? { name: spaceName } : {}) }}
+      seed={{ kit: LOOKS[0]?.id ?? 'new-world', ...seed, ...(spaceName ? { name: spaceName } : {}) }}
     />
   )
 }

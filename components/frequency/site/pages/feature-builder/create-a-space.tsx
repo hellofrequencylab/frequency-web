@@ -11,6 +11,7 @@ import type { StudioDone } from './feature-studio'
 import { PaidStep } from './paid-step'
 import { Questions, type FaqItem } from './sections'
 import { openSpaceLine } from '@/lib/core/launch-dates'
+import type { FeatureDraft } from '@/lib/feature-builder/draft'
 
 /** A function, so the cost answer reads the beta date when the page renders, not when the module loads. */
 const faq = (): readonly FaqItem[] => [
@@ -20,10 +21,10 @@ const faq = (): readonly FaqItem[] => [
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 
-export function CreateASpacePage({ signedIn, done, error }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null }) {
+export function CreateASpacePage({ signedIn, done, error, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; seed?: Partial<FeatureDraft> }) {
   return (
     <>
-      <CreateASpaceStudio signedIn={signedIn} done={done} error={error} next={<NextSteps done="space" outHref="/" />} />
+      <CreateASpaceStudio signedIn={signedIn} done={done} error={error} seed={seed} next={<NextSteps done="space" outHref="/" />} />
       <Questions id="fb-space-faq" items={faq()} />
       <PaidStep id="fb-space-paid" title={<>Ready to take bookings? <em className="fq-iri-text">Go Business.</em></>} freeHref="#get-started" freeLabel="Or open your Space free, above" />
     </>
