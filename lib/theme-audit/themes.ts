@@ -6,7 +6,7 @@ import { SITE_THEME_DEFS, isPrivateTheme, type SiteThemeId } from '@/lib/theme/s
 import { EDITOR_THEME_OF } from '@/lib/sites/site-render-style'
 import type { WebsiteTheme } from '@/lib/sites/editor/state'
 
-export interface AuditTheme {
+interface AuditTheme {
   /** The site theme id (the one saved on a Space). */
   id: SiteThemeId
   /** The editor's id: `data-website-theme` and the websiteThemeVars key. */
@@ -20,7 +20,7 @@ export interface AuditTheme {
 }
 
 /** The skin name site-page.tsx gives each theme: Bold wears the Menswork skin, Frequency none, every other theme its own id. */
-export const skinOf = (id: SiteThemeId): string | null => (id === 'frequency' ? null : id === 'bold' ? 'menswork' : id)
+const skinOf = (id: SiteThemeId): string | null => (id === 'frequency' ? null : id === 'bold' ? 'menswork' : id)
 
 const registerOf = (id: SiteThemeId): AuditTheme['register'] =>
   id === 'new-world' || id === 'services' || id === 'mindless' ? 'night' : id === 'aiden-tyack' ? 'day' : null

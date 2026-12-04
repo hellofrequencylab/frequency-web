@@ -21,7 +21,7 @@ export function selectorClasses(css: string): Set<string> {
 
 /** Every attribute hook a stylesheet selects on, as `name` (presence) and `name=value` (LIVE-3098): the role and contract
  *  sheets style many blocks by `[data-role="..."]` and similar, which a class-only count read as unstyled. */
-export function selectorAttrs(css: string): Set<string> {
+function selectorAttrs(css: string): Set<string> {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}')
   const out = new Set<string>()
   for (const m of clean.matchAll(/\[\s*([a-zA-Z][\w-]*)\s*(?:([~|^$*]?=)\s*["']?([^"'\]]*)["']?)?\s*\]/g)) {
