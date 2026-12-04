@@ -19,6 +19,7 @@ import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
+import { THEME_LIBRARY } from '@/lib/themes/library'
 
 // Honey's library path (lib/sites/free-human-photos.ts freeHumanPhotoSrc), kept here so the preview never loads the photo table JSON.
 const freeHumanPhotoSrc = (name: string): string => (name.startsWith('fq-') ? `/brand/frequency/photos/${name.slice(3)}.jpg` : `/sites/free-human/photos/${name}.webp`)
@@ -318,7 +319,7 @@ export const PREVIEW_KITS = PREVIEW_KIT_ORDER.map((id) => {
   const t = WIZARD_THEMES.find((w) => w.id === id)
   // LIVE-3081: Free Human is left out of WIZARD_THEMES (private in the pickers) but offered here, so its label comes from
   // the site theme defs ("Honey"), never the raw id.
-  return { id, label: t?.label ?? SITE_THEME_DEFS.find((d) => d.id === id)?.label ?? id, hint: t?.hint ?? '' }
+  return { id, label: t?.label ?? SITE_THEME_DEFS.find((d) => d.id === id)?.label ?? id, hint: t?.hint ?? THEME_LIBRARY.find((l) => l.id === id)?.tagline ?? SITE_THEME_DEFS.find((d) => d.id === id)?.description ?? '' }
 })
 
 export function isPreviewKit(v: unknown): v is MegaThemeId {

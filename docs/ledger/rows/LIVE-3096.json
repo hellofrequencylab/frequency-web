@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3096",
+  "title": "The Create a Space look step offers Honey like the /themes gallery does, and no preview kit shows a raw id or empty pitch",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/create-wizard.ts",
+    "ref": "Owner 2026-12-04 01:21Z theme audit: \"Reconcile public themes with the Create Space picker. Honey is public in the gallery but excluded by a stale private Free Human filter; the preview fallback can expose the raw ID and an empty hint.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on main c04b7104: WIZARD_THEMES filtered `id !== 'free-human'` on top of SITE_THEMES, a leftover of LIVE-1910 from before Honey went public (LIVE-2358, 2026-11-18; free-human is not in RETIRED_FROM_PICKERS). So /spaces/new's look step, the website studio's look chips and draft recovery's kit label had no Honey, and PREVIEW_KITS fell back to an empty hint for it (LIVE-3081 had fixed only the label). BUILT: WIZARD_THEMES is every public theme in picker order (Honey after Nocturne), and the PREVIEW_KITS fallback reads the library tagline, then the theme description. Tests pin the look step to the gallery's ids and every preview kit to a name and a pitch. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3096.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main c04b7104 (exit 1: WIZARD_THEMES still drops Honey), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}
