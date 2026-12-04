@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3095",
+  "title": "Theme pages badge each surface from its manifest, and Bold and Wildheart say all four are ready",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/frequency-theme-feature.tsx",
+    "ref": "Owner 2026-12-04 01:21Z theme audit: \"Make surface readiness truthful. The gallery shows Bold and Wildheart at 2/4, while the shared detail page labels every surface Ready. Derive each badge and CTA from manifest readiness.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): the shared feature page (Bold, Wildheart, Services, Mindless, Honey) rendered a hard-coded Ready on all four surfaces and New World's page did the same, while /themes read the manifests and counted Bold and Wildheart at 2/4. The manifests were the stale side: Bold and Wildheart's whole-page Spotlight layouts (LIVE-2357) and kit email set (LIVE-2359) shipped 2026-11-18 and lib/themes/four-parts.test.ts holds both, at the same level as every other kit marked ready. BUILT: themeSurfaceStatus(id, surface) in lib/themes/library.ts answers from the manifest; the shared page and New World read it for every badge, the ghost CTA says 'See the ready surfaces' and the free Spotlight button hides when a theme's Spotlight is not ready. Bold and Wildheart library entries say ready/ready, manifests regenerated (pnpm gen:theme-manifests), the showcase card fallback matches. Gallery now counts 44/44. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3095.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main c04b7104 (exit 1: the shared theme page hard-codes Ready), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

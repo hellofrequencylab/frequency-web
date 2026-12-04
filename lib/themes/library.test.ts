@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MEGA_THEMES } from '@/lib/theme/mega-theme'
 import { isPrivateTheme } from '@/lib/theme/site-style'
-import { THEME_ASSET_SLOTS, THEME_LIBRARY, themeAssetPath, themeCatalogFacts, themeIdFromSlug, themePagePath } from './library'
+import { THEME_ASSET_SLOTS, THEME_LIBRARY, themeAssetPath, themeCatalogFacts, themeIdFromSlug, themePagePath, themeSurfaceStatus } from './library'
 import { THEME_ASSETS_READY } from './library-assets'
 
 describe('theme library', () => {
@@ -46,12 +46,28 @@ describe('theme library', () => {
 // LIVE-1866: the catalog reads the manifests.
 describe('themeCatalogFacts', () => {
   it('answers readiness from the manifest library entry and both registers from a supported register dial', () => {
-    expect(themeCatalogFacts('wildheart')).toEqual({ ready: { spotlight: false, website: true, email: false, space: true }, registers: null })
+    expect(themeCatalogFacts('wildheart')).toEqual({ ready: { spotlight: true, website: true, email: true, space: true }, registers: null })
     expect(themeCatalogFacts('new-world')).toEqual({ ready: { spotlight: true, website: true, email: true, space: true }, registers: 'both' })
     expect(themeCatalogFacts('midnight')?.ready).toEqual({ spotlight: true, website: true, email: true, space: true })
   })
   it('agrees with the library for every theme that has an entry, and knows nothing about an id with no manifest', () => {
     for (const t of THEME_LIBRARY) expect(themeCatalogFacts(t.id)?.ready, t.id).toEqual(Object.fromEntries(t.surfaces.map((s) => [s.id, s.status === 'ready'])))
     expect(themeCatalogFacts('nope')).toBeNull()
+  })
+})
+
+// LIVE-3095: every theme page badge reads themeSurfaceStatus, the manifest's own answer, and the shared feature page and New World
+// page never hard-code Ready. Bold and Wildheart are ready on all four: the four-part guard holds their Spotlight layouts and
+// kit email set (LIVE-2357, LIVE-2359).
+describe('themeSurfaceStatus', () => {
+  it('answers each surface from the manifest, soon for an unknown id', () => {
+    for (const t of THEME_LIBRARY) for (const s of t.surfaces) expect(themeSurfaceStatus(t.id, s.id), `${t.id} ${s.id}`).toBe(s.status)
+    expect(themeSurfaceStatus('nope', 'website')).toBe('soon')
+  })
+  it('is what the theme pages read, never a hard-coded Ready', () => {
+    const feature = readFileSync('components/frequency/site/pages/themes/frequency-theme-feature.tsx', 'utf8')
+    expect(feature).toMatch(/themeSurfaceStatus\(theme,/)
+    expect(feature).not.toMatch(/className="nwf-st ready">Ready</)
+    expect(readFileSync('components/frequency/site/pages/themes/frequency-new-world.tsx', 'utf8')).not.toMatch(/site: 'ready', spotlight: 'ready'/)
   })
 })
