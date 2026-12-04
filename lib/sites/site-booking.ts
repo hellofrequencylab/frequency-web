@@ -48,6 +48,11 @@ async function guestBookingUrl(space: GuestLinkSpace, pageSlug: string): Promise
     boundSiteDomain({ id: space.id, slug: space.slug, domain: space.domain ?? null, parentId: space.parentId, ownerProfileId: space.ownerProfileId }),
     getSiteSpace(space.slug).catch(() => null),
   ])
+  // BOOK-027: only a bound custom domain keeps a guest's links on the website. The free
+  // <slug>.frequencylocal.com subdomain has no valid certificate, so a guest who clicked their confirm link
+  // there hit a browser security wall (2026-12-04, the walkthrough on hq). Without a bound domain the links
+  // open the Space page on Frequency, where /book, /confirm-booking and /manage-booking all answer.
+  if (!bound) return guestBookingPageUrl('', false, appOrigin(), space.slug, pageSlug)
   const base = siteBaseUrl(space.slug, bound, appOrigin())
   return guestBookingPageUrl(base, readWebsitePublished(site?.preferences), appOrigin(), space.slug, pageSlug)
 }
