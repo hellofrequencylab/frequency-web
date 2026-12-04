@@ -26,7 +26,7 @@ function asRecord(v: unknown): Json | null {
 }
 
 /** The first token-shaped field of a sign-in reply, at the top level or under `data`. */
-export function readToken(body: unknown): string | null {
+function readToken(body: unknown): string | null {
   const top = asRecord(body)
   for (const r of [top, asRecord(top?.data)]) {
     const t = r?.auth_token ?? r?.token
@@ -68,7 +68,7 @@ async function get(path: string): Promise<unknown> {
 }
 
 /** The list inside a reply: the body itself, or its first array-valued field. */
-export function readList(body: unknown): Json[] {
+function readList(body: unknown): Json[] {
   if (Array.isArray(body)) return body.filter((x): x is Json => !!asRecord(x))
   const r = asRecord(body)
   if (!r) return []
@@ -92,7 +92,7 @@ function pick(r: Json | null, ...keys: string[]): string | null {
 }
 
 /** The organization id: INSTANTCARD_ORG_ID, else the first one the profile names. */
-export function readOrgId(profile: unknown): string | null {
+function readOrgId(profile: unknown): string | null {
   const r = asRecord(profile)
   const roots = [r, asRecord(r?.data), asRecord(r?.user), asRecord(r?.profile)]
   for (const root of roots) {
@@ -110,7 +110,7 @@ export function readOrgId(profile: unknown): string | null {
   return null
 }
 
-export type InstantCardSnapshot =
+type InstantCardSnapshot =
   | { ok: false; error: string }
   | {
       ok: true

@@ -49,7 +49,7 @@ export default async function CyberUnicornPage({ searchParams }: { searchParams:
       )}
       {instantCardConfigured() && (
         <AdminSection title="Printed cards (InstantCard)" description="The card printer's account, read only: balance, templates and shipping methods. Nothing here orders cards.">
-          <Suspense fallback={<p className="text-meta text-ink-muted">Checking InstantCard…</p>}>
+          <Suspense fallback={<p className="text-meta text-muted">Checking InstantCard…</p>}>
             <InstantCardPanel />
           </Suspense>
         </AdminSection>
