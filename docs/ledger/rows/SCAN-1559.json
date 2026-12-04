@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1559",
+  "title": "The old extensionless Open Graph image URL permanently redirects to the current root JPEG",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "next.config.ts",
+    "ref": "Google Search Console 404 sample from 2026-11-29; direct production request on 2026-12-04 UTC returned 404 for /opengraph-image while /opengraph-image.jpg returned 200 image/jpeg."
+  },
+  "detail": "The root share image is the static app/opengraph-image.jpg. Search Console still reported the retired extensionless URL as missing, and a live request confirmed the old address returns 404 while the canonical asset returns 200. Keep external references working with a permanent redirect to the existing image. The canonical metadata URL and sitemap do not change; no database or production setting is involved.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1559.mjs",
+    "evidence": "The redirect rule is permanent and the target is a real, non-empty JPEG."
+  },
+  "closed": "2026-12-03"
+}
