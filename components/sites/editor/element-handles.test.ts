@@ -177,4 +177,18 @@ describe('named element handles', () => {
     title.dispatchEvent(new Event('pointerleave'))
     expect(controls.dataset.hover).toBeUndefined()
   })
+
+  it('keeps the browser from dragging a link or picture out of a named element, so the element drag gets the press', () => {
+    const { section, root } = hero()
+    const title = section.querySelector<HTMLElement>('[data-el="title"]')!
+    title.innerHTML = '<a href="/book">Book a call</a>'
+    const cleanup = attachElementHandles({ section, layoutRoot: root, placements: {}, label: (name) => name, onPlace: vi.fn(), focusKey: { current: null }, sectionId: 'hero' })
+    const drag = new Event('dragstart', { bubbles: true, cancelable: true })
+    title.querySelector('a')!.dispatchEvent(drag)
+    expect(drag.defaultPrevented).toBe(true)
+    cleanup()
+    const after = new Event('dragstart', { bubbles: true, cancelable: true })
+    title.querySelector('a')!.dispatchEvent(after)
+    expect(after.defaultPrevented).toBe(false)
+  })
 })

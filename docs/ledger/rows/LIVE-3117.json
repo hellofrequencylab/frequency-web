@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3117",
+  "title": "A button, card or picture in the website editor moves when dragged, instead of the browser dragging its link",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/element-handles.ts",
+    "ref": "Owner report 2026-12-04 (danieltyack.com/admin/editor, Services hero Main button: 'When I click, it grabs the link, not the element')"
+  },
+  "detail": "FOUND 2026-12-04: on the website editor canvas a named element that is a link (the hero's Main button, cards) or holds a picture could not be dragged by its body. The text path of LIVE-2616 waits for the pointer to travel 4px before it starts the element drag and does not cancel the press, so the browser's own link or image drag started first, fired pointercancel and dropped the element drag; the URL followed the pointer instead.\n\nFIX. Each named element cancels dragstart (text being typed in keeps its own), the canvas root cancels any native drag in edit mode except the section reorder label, and the canvas sheet sets -webkit-user-drag:none on links and pictures in sections (Safari). Preview is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3117.mjs",
+    "note": "Fails on main: nothing on the canvas stops the browser's native link or picture drag. Passes once named elements and the canvas root cancel dragstart and the sheet turns off user-drag on links and pictures."
+  },
+  "closed": "2026-12-04",
+  "wave": "W7"
+}

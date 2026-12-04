@@ -207,6 +207,11 @@ export function attachElementHandles({ section, layoutRoot, placements, align: s
     const enter = () => { controls.dataset.hover = 'true' }, leave = () => { delete controls.dataset.hover }
     node.addEventListener('pointerenter', enter); node.addEventListener('pointerleave', leave)
     cleanup.push(() => { node.removeEventListener('pointerenter', enter); node.removeEventListener('pointerleave', leave) })
+    // A button or card is often a link, and a link or picture pressed and pulled starts the browser's own drag (the URL
+    // or image follows the pointer) and cancels the element drag (LIVE-3117). Text being typed in keeps its own drag.
+    const nativeDrag = (event: DragEvent) => { if (!(event.target as HTMLElement | null)?.closest?.('[contenteditable=true]')) event.preventDefault() }
+    node.addEventListener('dragstart', nativeDrag)
+    cleanup.push(() => node.removeEventListener('dragstart', nativeDrag))
 
     for (const resize of [false, true]) {
       const button = doc.createElement('button')
