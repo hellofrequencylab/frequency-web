@@ -31,7 +31,7 @@ import {
   funnelStartHref,
   type FunnelConfig,
 } from '@/lib/marketing/funnel-config'
-import { FOUNDING_PLACE, OPENING_DATE_LABEL } from '@/lib/site'
+import { FOUNDING_PLACE, OPEN_BETA_LABEL } from '@/lib/site'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { PAID_STEP_CTA } from '@/components/frequency/site/pages/feature-builder/paid-step'
 import { ROUTES as SITE } from '@/lib/frequency/site-nav'
@@ -42,7 +42,7 @@ import { NicheStartPill } from './start-pill'
 import { NicheTools } from './tools'
 
 const TAP = 'Tap a tool to read what you can do with it.'
-const OPENING = `Opening ${OPENING_DATE_LABEL}`
+const OPENING = OPEN_BETA_LABEL
 const PX_STEPS = ['.05', '.16', '.27']
 
 /** The little app screen under a how-it-works step. */

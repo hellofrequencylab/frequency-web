@@ -112,7 +112,7 @@ export async function GET() {
   const out: string[] = [
     `# ${SITE_NAME}: full content for language models`,
     '',
-    `> ${SITE_DESCRIPTION} ${SITE_TAGLINE}. Opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. Contact: ${CONTACT_EMAIL}.`,
+    `> ${SITE_DESCRIPTION} ${SITE_TAGLINE}. In open beta in ${FOUNDING_PLACE} now; the official launch is ${OPENING_DATE_LABEL}. Contact: ${CONTACT_EMAIL}.`,
     '',
     `Curated short version: ${SITE_URL}/llms.txt`,
     '',
