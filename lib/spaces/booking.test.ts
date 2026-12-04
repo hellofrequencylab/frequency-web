@@ -70,6 +70,7 @@ type BookRow = {
   note: string | null
   answers?: unknown
   service_type_id?: string | null
+  host_profile_id?: string | null
   // SCAN-834: the website guest hold columns.
   guest_confirm_token?: string | null
   guest_confirm_expires_at?: string | null
@@ -1133,6 +1134,15 @@ describe('createGuestBooking (LIVE-835) holds the slot until the guest confirms 
     expect(db.bookings).toHaveLength(2)
     expect(db.bookings[0]!.status).toBe('cancelled')
     expect(db.bookings[1]!.status).toBe('pending')
+  })
+
+  it('the click tells the host the hold was given to, not only the owner (BOOK-026)', async () => {
+    const target = (await listPublicOpenSlots('space-1'))[0]!.startsAt
+    await createGuestBooking({ spaceId: 'space-1', startsAtISO: target, name: 'Ada', email: 'ada@example.com' })
+    db.bookings[0]!.host_profile_id = 'host-9'
+    notifySpies.confirmed.mockClear()
+    await confirmGuestBooking(db.bookings[0]!.guest_confirm_token!)
+    expect(notifySpies.confirmed.mock.calls[0]?.[0]).toMatchObject({ hostProfileId: 'host-9' })
   })
 
   it('the click confirms the hold, and only then records the lead with the opt-in', async () => {

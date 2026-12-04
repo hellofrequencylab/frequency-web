@@ -147,6 +147,11 @@ export function notificationHref(n: NotificationItem): string {
     case 'membership':
       return '/circles'
 
+    // A booking told to its owner or host (BOOK-026) references the Space SLUG, so it opens that
+    // Space's bookings list; no slug falls back to the Spaces-you-run hub.
+    case 'booking':
+      return id ? `/spaces/${id}/settings/offerings?tab=bookings` : '/spaces/operating'
+
     // A refund or other order notice (lib/commerce/checkout.ts) opens the buyer's order list
     // rather than the feed (LIVE-2361).
     case 'order':

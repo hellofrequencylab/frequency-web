@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-027",
+  "title": "A guest's booking links open Frequency or the Space's own domain, never the free subdomain with no valid certificate",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/site-booking.ts",
+    "ref": "Owner 2026-12-04 16:44Z, with a screenshot of NET::ERR_CERT_INVALID on hq.frequencylocal.com: \"I just had Ocho confirm his booking from the email, and it went to this. We can't have that happening.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. guestBookingUrl built a published website's confirm, manage and book links on its site base, which is the free <slug>.frequencylocal.com subdomain when no domain is bound, and that host has no valid certificate. FIXED: without a bound domain the links open the Space page on Frequency (/spaces/<slug>/confirm-booking, /manage-booking, /book), which all answer; a bound custom domain keeps them on the website as before. The walkthrough guest's held booking (12-04) was confirmed through the Frequency confirm page the same minute. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-027.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main. Passes after. vitest lib/sites/site-booking and lib/spaces/booking* passed (169)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}
