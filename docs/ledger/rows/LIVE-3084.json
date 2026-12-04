@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3084",
+  "title": "Staff can see the InstantCard card printer's account, balance and templates on the card console",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/cards/instantcard.ts",
+    "ref": "Owner 2026-12-04 00:27Z chose InstantCard to print, chip and mail member cards; 00:49Z \"let's get you into that API\"; 01:11Z kept the password secret in Vercel"
+  },
+  "detail": "First slice of printed member cards (Crew, Business, Founder). The InstantCard login lives only in Vercel as secret env (INSTANTCARD_EMAIL, INSTANTCARD_PASSWORD, optional INSTANTCARD_ORG_ID), so the check runs on the server. lib/cards/instantcard.ts signs in to REST API v2, caches the 8-hour token for 7, and reads profile, organization, balance, card templates with their fields, and shipping providers. It has no ordering calls. /admin/cyberunicorn (Admin, Janitor) shows a read-only Printed cards section when the login is set, behind Suspense; errors print one plain line and never the token. Ordering, the card_orders table, address capture and triggers are later rows. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3084.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (no client, no panel), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

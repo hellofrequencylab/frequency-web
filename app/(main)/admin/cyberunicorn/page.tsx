@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Nfc } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
@@ -6,6 +7,8 @@ import { StaffCardLinkBox } from '@/components/member-cards/staff-card-link'
 import { CyberUnicornConsole } from '@/components/spaces/loyalty/cyberunicorn-console'
 import { findSpaceForConsole, listBadgeRequests, listSpacesForConsole } from '@/lib/devices/badges'
 import { scannerDevicesEnabled } from '@/lib/devices/store'
+import { instantCardConfigured } from '@/lib/cards/instantcard'
+import { InstantCardPanel } from '@/components/member-cards/instantcard-panel'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +45,13 @@ export default async function CyberUnicornPage({ searchParams }: { searchParams:
       {on && (
         <AdminSection title="Card links" description="Change where any member's tap card opens: a page on Frequency or any link.">
           <StaffCardLinkBox />
+        </AdminSection>
+      )}
+      {instantCardConfigured() && (
+        <AdminSection title="Printed cards (InstantCard)" description="The card printer's account, read only: balance, templates and shipping methods. Nothing here orders cards.">
+          <Suspense fallback={<p className="text-meta text-ink-muted">Checking InstantCard…</p>}>
+            <InstantCardPanel />
+          </Suspense>
         </AdminSection>
       )}
     </AdminTemplate>
