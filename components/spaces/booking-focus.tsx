@@ -53,9 +53,15 @@ export async function BookingFocus({
     <section className="space-y-6 sm:space-y-8" data-booking-focus>
       <header className="max-w-3xl px-1">
         <p className="eyebrow text-primary-strong">Book with {brandName}</p>
-        <h2 className="mt-3 text-balance font-section text-display-h3 font-bold leading-tight tracking-tight text-text sm:text-display-h2">
+        {/* A heading by role, not an <h2>: the Space page caps every h2/h3.font-section at its section size
+            ([data-space-page] in the theme), and this one is the page's lead line at the /walkthrough size. */}
+        <div
+          role="heading"
+          aria-level={2}
+          className="mt-3 text-balance font-section text-display-h3 font-bold leading-tight tracking-tight text-text sm:text-display-h2"
+        >
           {title}
-        </h2>
+        </div>
         <p className="mt-3 max-w-prose text-body text-muted">{lede}</p>
         {facts.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="About this booking">
