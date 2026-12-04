@@ -215,7 +215,8 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
     c.kind === 'operator' ? [{ group: 'Your Spaces', label: c.label, href: c.href, icon: 'space' as const }] : [],
   )
   const allWorkGroups = groupRows([...spaceRows, ...FQ_WORK_MENU], menuViewer, profileHref, { drafts: myFrequency?.drafts })
-  // Your Space and Create ride the rail's top (owner, 2026-11-17); Leadership and Admin stay below.
+  // Your Space and Create ride the rail's top (owner, 2026-11-17); Creator Lab, Leadership and Admin
+  // ride the You pop-up at the rail's foot (owner, 2026-12-04).
   const { door: spaceDoor, create: createGroup, rest: workGroups } = liftTopGroups(allWorkGroups)
   const createFirst = createGroup?.rows[0]
   const skins = SELECTABLE_SKINS.map((s) => ({ id: s.id, label: s.label }))
@@ -275,20 +276,6 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
           ))}
         </div>
       )}
-      {/* Role sections (menu strategy 2026-11-03): Your Spaces, Create, Leadership and the Admin console are
-          drawn only for the roles that hold them, open in the rail instead of folded under the You tab. */}
-      {workGroups.map((g) => (
-        <div className="fqm-group" key={g.label}>
-          <span className="fqm-group-h">{g.label}</span>
-          {g.rows.map((r) => (
-            <Link key={r.key} href={r.href ?? '#'} className="rl-row">
-              <FqIcon name={FQ_WORK_GROUP_ICON[g.label] ?? 'more'} />
-              <span>{r.label}</span>
-              <DraftsCount href={r.href} count={r.count} />
-            </Link>
-          ))}
-        </div>
-      ))}
       <Suspense fallback={null}>
         <WithStats stats={stats}>
           {(d) =>
@@ -334,12 +321,6 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
           )
         })}
       </nav>
-      {workGroups.length > 0 && <span className="fqm-divider" aria-hidden />}
-      {workGroups.map((g) => (
-        <Link key={g.label} href={g.rows[0]?.href ?? '#'} className="fqm-mi" aria-label={g.label} data-tip={g.label}>
-          <FqIcon name={FQ_WORK_GROUP_ICON[g.label] ?? 'more'} />
-        </Link>
-      ))}
       {circles.length > 0 && <span className="fqm-divider" aria-hidden />}
       {circles.slice(0, 5).map((c) => (
         <Link key={c.key} href={c.href} className="fqm-circle-orb" data-live={c.notices > 0 ? '' : undefined} aria-label={c.label} data-tip={c.label} data-tip-sub={c.notices > 0 ? `${c.notices} new` : ''}>
@@ -388,6 +369,22 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
           </small>
         </span>
       </Link>
+      {/* The role doors (owner, 2026-12-04: "make the left menu simpler by listing Creator Lab, Leadership
+          and Admin Console in the pop up on the bottom left"). Each is drawn only for the roles that hold
+          it; Your Spaces and Create stay at the rail's top. */}
+      {workGroups.length > 0 && (
+        <nav className="fqm-work" aria-label="Your work">
+          {workGroups.flatMap((g) =>
+            g.rows.map((r) => (
+              <Link key={r.key} href={r.href ?? '#'} className="rl-row">
+                <FqIcon name={FQ_WORK_GROUP_ICON[g.label] ?? 'more'} />
+                <span>{r.label}</span>
+                <DraftsCount href={r.href} count={r.count} />
+              </Link>
+            )),
+          )}
+        </nav>
+      )}
       {/* The critical doors first, then the full map (LIVE-1011, owner 2026-10-19: "add critical links like
           Home | Account | Etc before Site Map"). Signed-out stand-ins get no Account door. */}
       <nav className="fqm-you-foot" aria-label="Quick links">

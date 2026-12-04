@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3113",
+  "title": "Simpler left menu: Creator Lab, Leadership and Admin console move into the You pop-up",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/members-shell.tsx",
+    "ref": "Owner 2026-12-04: \"The bottom left used to have a lot of stuff in it... make the left menu simpler by listing Creator Lab, Leadership and Admin Console in the pop up on the bottom left.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. History: until LIVE-2090 (#4546, 2026-11-03) the You pop-up at the rail's foot carried the work menu (Your Spaces, Create, Leadership, Admin console); that PR moved them into the open rail as role sections, leaving the pop-up with only its quick links. LIVE-2343 (#5176) lifted Your Spaces and Create to the rail's top; JRN-029 (#5719) added Creator Lab as a fourth rail section. BUILT: the rail's open and folded faces no longer draw the role sections; the You pop-up lists Creator Lab, Leadership and Admin console (each gated as before) above its quick links. Your Spaces and Create stay at the rail's top; the phone drawer is unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3113.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (3 findings). Passes after; vitest nav tests 29 passed; lint clean on changed files."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}
