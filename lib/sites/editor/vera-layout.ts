@@ -422,8 +422,11 @@ export function applyWebsiteVeraLayout(doc: Data, config: Config, changes: Websi
       case 'design': next = applyDesign(next, change.sectionId, change.setting, change.choice); break
       case 'option': next = applyOption(next, config, change.sectionId, change.field, change.choice); break
     }
-    const ok = next !== before || (change.kind === 'move' && index === change.toPosition - 1)
-    results.push({ change, ok, line: ok ? line : `${line}: the page could not take that change` })
+    // A line that leaves the page exactly as it was is not applied (LIVE-3118): a section already at that position,
+    // or a setting it already has, used to count, so Vera said "Applied 1" and nothing on the page moved.
+    const unchanged = next === before || JSON.stringify(next) === JSON.stringify(before)
+    const ok = !unchanged
+    results.push({ change, ok, line: ok ? line : `${line}: it is already that way, so nothing changed` })
   }
   return { doc: next, results }
 }
