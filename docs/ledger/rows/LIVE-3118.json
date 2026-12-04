@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3118",
+  "title": "Vera only says a change was applied when the page actually changed, and sends a single-element move to the canvas drag",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/vera-layout.ts",
+    "ref": "Owner report 2026-12-04 (danieltyack.com/admin/editor: asked Vera to move the hero button up, applied her awkward line, she said 'Applied 1 to your draft' and nothing moved)"
+  },
+  "detail": "FOUND 2026-12-04: Vera's layout tool has no change kind for one element inside a section (heading, button, picture), so an ask to move the button up came back as a section line (a move to the position it already held, or a section setting). applyWebsiteVeraLayout counted a move to the section's current position as applied on purpose, and the editor confirmed with a bare count, so she reported 'Applied 1' for a change that did nothing.\n\nFIX. A line that leaves the page exactly as it was is no longer applied and says 'it is already that way, so nothing changed'. The confirmation names what changed ('Done: Move Services hero to position 2. Undo puts it back.') or says 'Nothing on the page changed.'. Her system prompt says she cannot move one element and must point to the canvas drag (body or grip handle, or arrow keys on the handle) and never propose a no-op. An element-level Vera change kind is not built; the canvas drag is the path (LIVE-3117 fixes dragging a link-like element).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3118.mjs",
+    "note": "Fails on main: a no-op move counts as applied, the confirmation is a bare count, and the prompt does not route element moves to the canvas. Passes once all three hold."
+  },
+  "closed": "2026-12-04",
+  "wave": "W7"
+}

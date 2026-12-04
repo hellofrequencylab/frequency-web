@@ -731,7 +731,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     else if (applied) updateDoc(doc, { label: `Vera: ${applied} layout ${applied === 1 ? 'change' : 'changes'}` })
     setLayoutProposal(null)
     const missed = results.filter((r) => !r.ok).map((r) => r.line)
-    setVeraStatus([applied ? `Applied ${applied} to your draft. Undo reverses ${applied === 1 ? 'it' : 'them'} in one step.` : 'Nothing was applied.', ...missed].join(' '))
+    // Say what changed in the line's own words (LIVE-3118), never a bare count, and say plainly when nothing did.
+    const done = results.filter((r) => r.ok).map((r) => r.line)
+    setVeraStatus([applied ? `Done: ${done.join('. ')}. Undo puts it back.` : 'Nothing on the page changed.', ...missed].join(' '))
     if (FQ_EDITOR && applied) say(`Vera applied ${applied} ${applied === 1 ? 'change' : 'changes'} to your draft`)
   }
   function toggleLayoutLine(index: number) {

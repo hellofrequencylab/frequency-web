@@ -75,6 +75,13 @@ describe('Vera layout vocabulary (LIVE-2097)', () => {
     expect(doc.content.map((b) => b.props.id)).toEqual(['hero', 'contact', 'about'])
   })
 
+  it('does not count a line that leaves the page as it was (a section already in place)', () => {
+    const { doc: next, results } = applyWebsiteVeraLayout(doc, config, [{ kind: 'move', sectionId: 'hero', toPosition: 1 }, { kind: 'width', sectionId: 'hero', width: 'wide' }, { kind: 'width', sectionId: 'hero', width: 'wide' }])
+    expect(results.map((r) => r.ok)).toEqual([false, true, false])
+    expect(results[0].line).toContain('nothing changed')
+    expect(next.content.map((b) => b.props.id)).toEqual(['hero', 'contact', 'about'])
+  })
+
   it('reports a line whose section is gone instead of hiding it', () => {
     const { results } = applyWebsiteVeraLayout(doc, config, [{ kind: 'move', sectionId: 'gone', toPosition: 1 }])
     expect(results[0]).toMatchObject({ ok: false })
