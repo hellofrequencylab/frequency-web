@@ -1,0 +1,276 @@
+{
+ "Crew front": [
+  {
+   "layer": "number_large",
+   "x": 226,
+   "y": 226,
+   "w": 778,
+   "h": 230,
+   "font": "Unbounded 700 230px",
+   "color": "rgb(42, 26, 69)",
+   "text": "0042"
+  },
+  {
+   "layer": "logo",
+   "x": 90,
+   "y": 98,
+   "w": 250,
+   "h": 51,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  },
+  {
+   "layer": "edition",
+   "x": 825,
+   "y": 88,
+   "w": 174,
+   "h": 70,
+   "font": "Unbounded 500 30px",
+   "color": "rgb(246, 240, 255)",
+   "text": "Crew"
+  },
+  {
+   "layer": "name",
+   "x": 90,
+   "y": 471,
+   "w": 790,
+   "h": 92,
+   "font": "\"Hanken Grotesk\" 600 84px",
+   "color": "rgb(246, 240, 255)",
+   "text": "Your name"
+  },
+  {
+   "layer": "number",
+   "x": 90,
+   "y": 591,
+   "w": 166,
+   "h": 30,
+   "font": "Unbounded 400 30px",
+   "color": "rgb(217, 207, 234)",
+   "text": "No. 0042"
+  },
+  {
+   "layer": "subline",
+   "x": 296,
+   "y": 591,
+   "w": 278,
+   "h": 30,
+   "font": "Unbounded 400 30px",
+   "color": "rgb(217, 207, 234)",
+   "text": "Your role or title"
+  },
+  {
+   "layer": "tap",
+   "x": 918,
+   "y": 545,
+   "w": 80,
+   "h": 80,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  }
+ ],
+ "Business front": [
+  {
+   "layer": "number_large",
+   "x": 417,
+   "y": 300,
+   "w": 587,
+   "h": 230,
+   "font": "Unbounded 700 230px",
+   "color": "rgb(234, 221, 202)",
+   "text": "0117"
+  },
+  {
+   "layer": "business_logo",
+   "x": 90,
+   "y": 86,
+   "w": 132,
+   "h": 132,
+   "font": "system-ui 400 13px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  },
+  {
+   "layer": "business_name",
+   "x": 250,
+   "y": 86,
+   "w": 420,
+   "h": 126,
+   "font": "\"Hanken Grotesk\" 700 60px",
+   "color": "rgb(52, 49, 46)",
+   "text": "Your business name"
+  },
+  {
+   "layer": "owner_name",
+   "x": 250,
+   "y": 226,
+   "w": 420,
+   "h": 38,
+   "font": "\"Hanken Grotesk\" 500 32px",
+   "color": "rgb(77, 73, 69)",
+   "text": "Owner or contact name"
+  },
+  {
+   "layer": "edition",
+   "x": 755,
+   "y": 88,
+   "w": 243,
+   "h": 70,
+   "font": "Unbounded 500 30px",
+   "color": "rgb(47, 127, 116)",
+   "text": "Business"
+  },
+  {
+   "layer": "number",
+   "x": 90,
+   "y": 587,
+   "w": 165,
+   "h": 34,
+   "font": "Unbounded 500 34px",
+   "color": "rgb(52, 49, 46)",
+   "text": "No. 0117"
+  },
+  {
+   "layer": "icon",
+   "x": 818,
+   "y": 549,
+   "w": 72,
+   "h": 72,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  },
+  {
+   "layer": "tap",
+   "x": 918,
+   "y": 545,
+   "w": 80,
+   "h": 80,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  }
+ ],
+ "Founder front": [
+  {
+   "layer": "number_large",
+   "x": 220,
+   "y": 212,
+   "w": 772,
+   "h": 230,
+   "font": "Unbounded 700 230px",
+   "color": "rgba(0, 0, 0, 0)",
+   "text": "0007"
+  },
+  {
+   "layer": "logo",
+   "x": 102,
+   "y": 108,
+   "w": 250,
+   "h": 51,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  },
+  {
+   "layer": "edition",
+   "x": 757,
+   "y": 98,
+   "w": 229,
+   "h": 70,
+   "font": "Unbounded 500 30px",
+   "color": "rgb(10, 6, 18)",
+   "text": "Founder"
+  },
+  {
+   "layer": "name",
+   "x": 102,
+   "y": 485,
+   "w": 760,
+   "h": 66,
+   "font": "\"Hanken Grotesk\" 600 60px",
+   "color": "rgb(246, 240, 255)",
+   "text": "Your name or business name"
+  },
+  {
+   "layer": "number",
+   "x": 102,
+   "y": 577,
+   "w": 166,
+   "h": 30,
+   "font": "Unbounded 400 30px",
+   "color": "rgb(255, 196, 107)",
+   "text": "No. 0007"
+  },
+  {
+   "layer": "subline",
+   "x": 308,
+   "y": 577,
+   "w": 427,
+   "h": 30,
+   "font": "Unbounded 400 30px",
+   "color": "rgb(255, 196, 107)",
+   "text": "Founding member 2027"
+  },
+  {
+   "layer": "tap",
+   "x": 906,
+   "y": 531,
+   "w": 80,
+   "h": 80,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  }
+ ],
+ "Template front": [],
+ "Crew back": [
+  {
+   "layer": "qr",
+   "x": 98,
+   "y": 133,
+   "w": 287,
+   "h": 287,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  }
+ ],
+ "Business back": [
+  {
+   "layer": "qr",
+   "x": 100,
+   "y": 135,
+   "w": 283,
+   "h": 283,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  },
+  {
+   "layer": "business_name",
+   "x": 440,
+   "y": 184,
+   "w": 517,
+   "h": 120,
+   "font": "\"Hanken Grotesk\" 600 50px",
+   "color": "rgb(52, 49, 46)",
+   "text": "your business name"
+  }
+ ],
+ "Founder back": [
+  {
+   "layer": "qr",
+   "x": 110,
+   "y": 140,
+   "w": 287,
+   "h": 287,
+   "font": "\"Hanken Grotesk\" 400 16px",
+   "color": "rgb(52, 49, 46)",
+   "text": ""
+  }
+ ],
+ "Template back": []
+}
