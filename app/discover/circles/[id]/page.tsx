@@ -77,7 +77,7 @@ export default async function CirclePage({
   const { id } = await params
   const result = await readCircle(id)
   if (!result) {
-    // A retired Space Circle (archived by the cutover, ADR-1938) forwards to its Space's wall.
+    // A retired Space Circle (archived by the cutover, ADR-1938) forwards to its Space's page.
     const home = await retiredSpaceCircleHome(id)
     if (home) permanentRedirect(home)
     notFound()
