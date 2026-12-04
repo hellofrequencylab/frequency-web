@@ -2454,6 +2454,15 @@ export async function confirmGuestBooking(rawToken: unknown, expectedSpaceId?: s
 
   // The booking stands from here. Its mail and reminder are best-effort, like every booking's.
   try {
+    // BOOK-026: the host the hold was given to hears about it too (their email and bell), not only the
+    // owner. A database without the host column reads as no host, exactly as before.
+    let hostProfileId: string | null = null
+    try {
+      const h = await bookingsTable().select('host_profile_id').eq('id', row.id).maybeSingle()
+      hostProfileId = !h.error && typeof h.data?.host_profile_id === 'string' ? h.data.host_profile_id : null
+    } catch {
+      hostProfileId = null
+    }
     await afterBookingPlaced(space, {
       ok: true,
       bookingId: row.id,
@@ -2461,6 +2470,7 @@ export async function confirmGuestBooking(rawToken: unknown, expectedSpaceId?: s
       startsAt: row.starts_at,
       endsAt: row.ends_at,
       serviceName,
+      hostProfileId,
     })
   } catch {
     /* fail-soft */
