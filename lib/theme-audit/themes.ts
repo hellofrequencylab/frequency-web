@@ -1,0 +1,34 @@
+// The themes the block audit renders (LIVE-3098). Read from the registries, never a hand list: every site theme the renderer
+// knows (SITE_THEME_DEFS), its editor id (EDITOR_THEME_OF) and the skin sheet the live site sends for it (SITE_SKIN_NAMES, the
+// same table components/sites/site-skin-css.ts and the editor canvas read). Before this the audit hard-coded nine skins and
+// never saw New World, Services, CyberWitch, Mindless, Honey or Aiden Tyack. PURE.
+import { SITE_THEME_DEFS, isPrivateTheme, type SiteThemeId } from '@/lib/theme/site-style'
+import { EDITOR_THEME_OF } from '@/lib/sites/site-render-style'
+import type { WebsiteTheme } from '@/lib/sites/editor/state'
+
+export interface AuditTheme {
+  /** The site theme id (the one saved on a Space). */
+  id: SiteThemeId
+  /** The editor's id: `data-website-theme` and the websiteThemeVars key. */
+  ed: WebsiteTheme
+  /** The skin the site root wears (`data-house-theme`), null for Frequency, which keeps the house sheets. */
+  skin: string | null
+  /** The register a two-register theme opens on (`data-th`), as SiteChrome writes it. */
+  register: 'night' | 'day' | null
+  /** Whether owners can pick it (false for the private themes drawn for one site). */
+  offered: boolean
+}
+
+/** The skin name site-page.tsx gives each theme: Bold wears the Menswork skin, Frequency none, every other theme its own id. */
+export const skinOf = (id: SiteThemeId): string | null => (id === 'frequency' ? null : id === 'bold' ? 'menswork' : id)
+
+const registerOf = (id: SiteThemeId): AuditTheme['register'] =>
+  id === 'new-world' || id === 'services' || id === 'mindless' ? 'night' : id === 'aiden-tyack' ? 'day' : null
+
+export const AUDIT_THEMES: readonly AuditTheme[] = SITE_THEME_DEFS.map((t) => ({
+  id: t.id,
+  ed: EDITOR_THEME_OF[t.id],
+  skin: skinOf(t.id),
+  register: registerOf(t.id),
+  offered: !isPrivateTheme(t.id),
+}))
