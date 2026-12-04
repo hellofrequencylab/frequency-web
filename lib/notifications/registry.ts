@@ -26,6 +26,7 @@ import type { PushPayload } from '@/lib/push'
 export type NotificationEvent =
   | 'event.dispatch'
   | 'booking.reminder'
+  | 'booking.owner'
   | 'guestbook.sign'
   | 'post.mention'
   | 'post.reply'
@@ -60,6 +61,17 @@ export interface NotificationContexts {
   /** The 24h-before booking reminder (ADR-605). The caller renders the full email from the
    *  existing transactional template and hands it in, so the router only transports it. */
   'booking.reminder': { email: EmailPayload }
+  /** A booking reached its owner or host (BOOK-026): a website guest asked for a time and is confirming
+   *  their email ('requested'), or a booking is set ('confirmed'). A member booker is the actor; a guest
+   *  has no profile, so `who` names them in the sentence. `when` is already formatted in the Space's zone. */
+  'booking.owner': {
+    kind: 'requested' | 'confirmed'
+    actorId: string | null
+    who: string | null
+    serviceName: string | null
+    when: string
+    spaceSlug: string
+  }
   /** Someone signed the recipient's Spotlight Guestbook (ADR-1279). The caller
    *  (lib/spotlight/guestbook.ts notifyGuestbookSigned) authors the copy in-voice and the URL of
    *  the owner's own guestbook. */
@@ -213,6 +225,29 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     channels: ['email'],
     transactional: true,
     render: (ctx) => ({ email: ctx.email }),
+  },
+  // A booking, told to the owner and host on the bell (BOOK-026). Under "Updates and messages" like a
+  // new follower, so inapp_lifecycle decides. The confirmation email still goes on its own path.
+  'booking.owner': {
+    event: 'booking.owner',
+    category: 'lifecycle',
+    channels: ['inapp'],
+    render: (ctx) => {
+      const what = ctx.serviceName ?? 'a session'
+      const lead = ctx.who ? `${ctx.who} ` : ''
+      return {
+        inapp: {
+          type: ctx.kind === 'requested' ? 'booking_requested' : 'booking_confirmed',
+          body:
+            ctx.kind === 'requested'
+              ? `${lead}asked to book ${what} for ${ctx.when}. Waiting on them to confirm their email.`
+              : `${lead}booked ${what} for ${ctx.when}.`,
+          actorId: ctx.actorId,
+          referenceType: 'booking',
+          referenceId: ctx.spaceSlug,
+        },
+      }
+    },
   },
   // A Guestbook note (ADR-1279). A note is the closest thing to a reply someone leaves on your
   // own page, so it rides the `comments` category: the owner's push_comments switch decides

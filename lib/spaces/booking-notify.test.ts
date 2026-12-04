@@ -58,6 +58,7 @@ import {
   buildBookingIcs,
   notifyBookingCancelled,
   notifyBookingConfirmed,
+  notifyHostsBookingRequested,
   runBookingReminder,
   scheduleBookingReminder,
 } from './booking-notify'
@@ -145,6 +146,73 @@ describe('notifyBookingConfirmed', () => {
     expect(ics).toContain('UID:b1@frequency')
     expect(ics).toContain('SEQUENCE:2')
     expect(ics).toContain('METHOD:REQUEST')
+  })
+})
+
+describe('the owner and host hear about every booking (BOOK-026)', () => {
+  beforeEach(() => {
+    tables.profiles = [
+      { id: 'owner-1', display_name: 'Dana', auth_user_id: 'auth-o' },
+      { id: 'host-1', display_name: 'Sam', auth_user_id: 'auth-h' },
+      { id: 'member-1', display_name: 'Ana', auth_user_id: 'auth-1' },
+    ]
+  })
+
+  it("emails and rings the owner and host the moment a guest holds a time, with the guest's address", async () => {
+    await notifyHostsBookingRequested({
+      spaceId: 'space-1',
+      spaceSlug: 'river',
+      spaceName: 'River Yoga',
+      ownerProfileId: 'owner-1',
+      hostProfileId: 'host-1',
+      guest: { name: 'Ocho', email: 'ocho@example.test' },
+      startsAt: '2030-01-01T10:00:00.000Z',
+      endsAt: '2030-01-01T10:15:00.000Z',
+      serviceName: 'Walkthrough',
+      holdMinutes: 30,
+    })
+    const mails = emails()
+    expect(mails).toHaveLength(2)
+    expect(mails[0].subject).toBe('Booking request: Walkthrough with Ocho')
+    expect(mails[0].html).toContain('ocho@example.test')
+    expect(mails[0].html).toContain('/spaces/river/settings/offerings?tab=bookings')
+    expect(mails[0].attachments).toBeUndefined()
+    expect(routed).toHaveLength(2)
+    expect(routed[0]).toMatchObject({ kind: 'requested', who: 'Ocho', actorId: null, spaceSlug: 'river' })
+  })
+
+  it('rings the owner once when the owner is also the host', async () => {
+    await notifyHostsBookingRequested({
+      spaceId: 'space-1',
+      spaceSlug: 'river',
+      spaceName: 'River Yoga',
+      ownerProfileId: 'owner-1',
+      hostProfileId: 'owner-1',
+      guest: { name: 'Ocho', email: 'ocho@example.test' },
+      startsAt: '2030-01-01T10:00:00.000Z',
+      endsAt: '2030-01-01T10:15:00.000Z',
+      serviceName: null,
+      holdMinutes: 30,
+    })
+    expect(emails()).toHaveLength(1)
+    expect(routed).toHaveLength(1)
+  })
+
+  it('puts a confirmed booking on the owner bell beside the email', async () => {
+    await notifyBookingConfirmed({
+      bookingId: 'b1',
+      spaceId: 'space-1',
+      spaceSlug: 'river',
+      spaceName: 'River Yoga',
+      ownerProfileId: 'owner-1',
+      memberProfileId: 'member-1',
+      memberName: null,
+      startsAt: '2030-01-01T10:00:00.000Z',
+      endsAt: '2030-01-01T11:00:00.000Z',
+      serviceName: 'Deep tissue',
+    })
+    expect(emails().map((m) => m.subject)).toContain('New booking: Deep tissue with Ana')
+    expect(routed).toEqual([expect.objectContaining({ kind: 'confirmed', actorId: 'member-1', who: null, spaceSlug: 'river' })])
   })
 })
 

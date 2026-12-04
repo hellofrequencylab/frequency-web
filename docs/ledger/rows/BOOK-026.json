@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-026",
+  "title": "Every booking reaches the owner and host by email and on the bell, including a guest's hold before they confirm",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking-notify.ts",
+    "ref": "Owner 2026-12-04 16:34Z: \"I just had a guy try to book an appointment through the 15-minute system. I haven't seen it show up in my calendar yet. Can you check everything and make sure that the appropriate email notifications go out? I also want to have an email notification sent to me, as well as put a notification in my notifications on the site itself.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A walkthrough guest held Mon Dec 7 10:00 AM Pacific at 16:30Z on 12-04; the guest's confirm email hard-bounced (email_events), so the booking stayed pending and the owner and host were never told: a website guest's hold mailed only the guest, the owner email waited for the confirm click, and no booking path wrote a bell row. BUILT: createGuestBooking now calls notifyHostsBookingRequested, which emails the owner and the host (deduped) a 'Booking request' with the time, the guest's name and the address they typed (so a typo can be chased), and rings the bell. notifyBookingConfirmed rings the bell for the owner and host beside its existing email. The bell rides a new registry row booking.owner (lifecycle, in-app, like a new follower) and opens the Space's bookings list (reference_type booking, the Space slug). Calendar sync and the confirm flow are unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-026.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (7 checks). Passes after. vitest lib/spaces/booking-notify, lib/spaces/booking and lib/notifications passed (249)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

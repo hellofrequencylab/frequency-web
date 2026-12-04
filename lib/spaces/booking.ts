@@ -2326,6 +2326,25 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
   } catch {
     /* fail-soft */
   }
+  // BOOK-026: the owner and host hear about the hold now (email + bell), with the address the guest typed,
+  // so a guest whose confirm email never lands is not lost. Best-effort; never blocks the hold.
+  try {
+    const { notifyHostsBookingRequested } = await import('@/lib/spaces/booking-notify')
+    await notifyHostsBookingRequested({
+      spaceId: space.id,
+      spaceSlug: space.slug,
+      spaceName: space.brandName?.trim() || space.name,
+      ownerProfileId: space.ownerProfileId,
+      hostProfileId: placed.hostProfileId ?? null,
+      guest: { name: guest.guestName, email: guest.guestEmail },
+      startsAt: placed.startsAt,
+      endsAt: placed.endsAt,
+      serviceName: placed.serviceName,
+      holdMinutes: GUEST_HOLD_MINUTES,
+    })
+  } catch {
+    /* fail-soft */
+  }
   // LIVE-2844: a walkthrough hold opens the person's Deal now, with where they came from, so a guest who
   // never clicks the confirm link is not lost. Best-effort; never blocks the hold.
   try {

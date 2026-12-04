@@ -19,6 +19,7 @@ import { routeNotification } from '@/lib/notifications/router'
 import {
   sendBookingConfirmationEmail,
   sendGuestBookingConfirmEmail,
+  sendBookingRequestOwnerEmail,
   buildBookingReminderEmail,
   buildBookingFollowUpEmail,
   sendBookingCancelledEmail,
@@ -488,9 +489,89 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
           icsBase64,
         })
       }
+      // BOOK-026: the same news on the bell, so a booking never lives only in an inbox.
+      await ringBookingBell(teamId, {
+        kind: 'confirmed',
+        actorId: ctx.memberProfileId,
+        who: ctx.guest ? ctx.guest.name : null,
+        serviceName: ctx.serviceName,
+        when: whenAbsolute,
+        spaceSlug: ctx.spaceSlug,
+      })
     }
   } catch (err) {
     console.error('[booking-notify] confirm failed', err)
+  }
+}
+
+/** BOOK-026: one bell row for a booking, to one teammate. A guest has no profile, so the sentence names
+ *  them; a member is the row's actor, whose name the bell prints first. Best-effort; never throws. */
+async function ringBookingBell(
+  profileId: string,
+  b: {
+    kind: 'requested' | 'confirmed'
+    actorId: string | null
+    who: string | null
+    serviceName: string | null
+    when: string
+    spaceSlug: string
+  },
+): Promise<void> {
+  try {
+    await routeNotification('booking.owner', { profileId }, b)
+  } catch (err) {
+    console.error('[booking-notify] booking bell failed', err)
+  }
+}
+
+/** BOOK-026: a website guest is holding a time until they click their confirm link. Tell the owner and
+ *  the host now, by email and on the bell, with the address the guest typed. Before this they heard
+ *  nothing until the click, so a guest whose confirm email bounced (a typo) was lost without a trace.
+ *  Best-effort; never throws. */
+export async function notifyHostsBookingRequested(ctx: {
+  spaceId: string
+  spaceSlug: string
+  spaceName: string
+  ownerProfileId: string | null
+  hostProfileId: string | null
+  guest: { name: string; email: string }
+  startsAt: string
+  endsAt: string
+  serviceName: string | null
+  holdMinutes: number
+}): Promise<void> {
+  try {
+    const admin = createAdminClient()
+    const tz = await bookingTimezone(admin, ctx.spaceId)
+    const whenAbsolute = formatWhen(ctx.startsAt, tz)
+    const team = [...new Set([ctx.ownerProfileId, ctx.hostProfileId])].filter((id): id is string => !!id)
+    for (const teamId of team) {
+      const owner = await resolveRecipient(admin, teamId)
+      if (owner) {
+        await sendBookingRequestOwnerEmail({
+          to: owner.email,
+          recipientName: owner.name,
+          spaceName: ctx.spaceName,
+          serviceName: ctx.serviceName,
+          whenAbsolute,
+          durationMinutes: durationMinutes(ctx.startsAt, ctx.endsAt),
+          guestName: ctx.guest.name,
+          guestEmail: ctx.guest.email,
+          holdMinutes: ctx.holdMinutes,
+          bookingsUrl: `${APP_URL}/spaces/${ctx.spaceSlug}/settings/offerings?tab=bookings`,
+        })
+      }
+      await ringBookingBell(teamId, {
+        kind: 'requested',
+        actorId: null,
+        who: ctx.guest.name,
+        serviceName: ctx.serviceName,
+        when: whenAbsolute,
+        spaceSlug: ctx.spaceSlug,
+      })
+    }
+  } catch (err) {
+    console.error('[booking-notify] booking request notice failed', err)
   }
 }
 

@@ -1442,6 +1442,82 @@ The hold lasts ${p.holdMinutes} minutes. After that the time opens up again and 
 If that was not you, ignore this email and nothing happens.`
 }
 
+// ── Booking request, to the owner and host (BOOK-026) ─────────────────────────────────────────
+// A website guest picked a time and is holding it until they click their confirm link. Before this, the
+// owner heard nothing until that click, so a guest who mistyped their address (the confirm email bounces)
+// vanished without a trace. This tells the owner and the host at once, with the address the guest typed,
+// so they can write back. No .ics: nothing is booked yet; the confirmed booking sends its own.
+
+export async function sendBookingRequestOwnerEmail(params: {
+  to: string
+  recipientName: string
+  spaceName: string
+  serviceName: string | null
+  whenAbsolute: string
+  durationMinutes: number
+  guestName: string
+  guestEmail: string
+  holdMinutes: number
+  bookingsUrl: string
+}) {
+  await enqueueEmail({
+    to: params.to,
+    subject: `Booking request: ${params.serviceName ?? 'a session'} with ${params.guestName}`,
+    html: bookingRequestOwnerHtml(params),
+    text: bookingRequestOwnerText(params),
+  })
+}
+
+function bookingRequestOwnerHtml(p: {
+  recipientName: string
+  spaceName: string
+  serviceName: string | null
+  whenAbsolute: string
+  durationMinutes: number
+  guestName: string
+  guestEmail: string
+  holdMinutes: number
+  bookingsUrl: string
+}): string {
+  const title = p.serviceName ?? `Session with ${p.spaceName}`
+  return emailShell(`
+    ${emailKicker(`Booking request`)}
+    <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(title)}</h1>
+    <p data-fq="fq-p" style="${pStyle}">Hi ${escapeHtml(p.recipientName)}, ${escapeHtml(p.guestName)} just picked a time.</p>
+    <p data-fq="fq-p" style="${pStyle}">
+      <strong>${escapeHtml(p.whenAbsolute)}</strong><br>
+      <span data-fq="fq-muted" style="color:${palette.textMuted};">${p.durationMinutes} minute session</span>
+    </p>
+    <p data-fq="fq-p" style="${pStyle}"><strong>Email they gave:</strong> <a href="mailto:${escapeHtml(p.guestEmail)}">${escapeHtml(p.guestEmail)}</a></p>
+    <p data-fq="fq-p" style="${pStyle}">We sent them a link to confirm. The time is held for ${p.holdMinutes} minutes, and once they click it you get the booking with a calendar invite. If you never get that, the address may have a typo, so reach out to them directly.</p>
+    ${emailButton(`See your bookings`, `${p.bookingsUrl}`)}
+  `)
+}
+
+function bookingRequestOwnerText(p: {
+  recipientName: string
+  spaceName: string
+  serviceName: string | null
+  whenAbsolute: string
+  durationMinutes: number
+  guestName: string
+  guestEmail: string
+  holdMinutes: number
+  bookingsUrl: string
+}): string {
+  return `Booking request: ${p.serviceName ?? p.spaceName}
+
+Hi ${p.recipientName}, ${p.guestName} just picked a time.
+
+When: ${p.whenAbsolute}
+Length: ${p.durationMinutes} minute session
+Email they gave: ${p.guestEmail}
+
+We sent them a link to confirm. The time is held for ${p.holdMinutes} minutes, and once they click it you get the booking with a calendar invite. If you never get that, the address may have a typo, so reach out to them directly.
+
+See your bookings: ${p.bookingsUrl}`
+}
+
 function bookingConfirmationHtml(p: {
   recipientName: string
   audience: 'member' | 'owner'
