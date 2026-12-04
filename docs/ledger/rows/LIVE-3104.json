@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3104",
+  "title": "The launch Spotlight asks one question at a time with a page that fills in as you type",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/launch/launch-flow.tsx",
+    "ref": "Owner 2026-12-04 01:52Z on /launch/step/spotlight?go=1 (screenshot): \"This is the one funnel that sucks. Let's break this up better, stylize it and make it best practices.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): every Free Spotlight button lands on /launch/step/spotlight, which opened on one long plain form (name, line, link) beside an empty dashed frame that said the Spotlight shows up when published, with the Space, Website and Email stages dimmed underneath. BUILT: components/launch/spotlight-builder.tsx, a client island in the builder family's look (cs- and fb- classes, the same phone as /free-spotlight via the shared spotlight-preview.tsx): one question per card (name, one line with tap-to-fill starters and a counter, optional link with Skip), a review card with Change on each answer and Publish, a four-step progress bar, Enter to advance, answers kept in this browser until Publish. The phone fills in as they type and shows the address the handle will take. It is one real form posting the same publishSpotlightFormAction, so the owner 2026-11-13 rule holds (no account until Publish) and refusals reopen on the question they name. The stage bar, the real preview frame and the later stages show once the Spotlight is live, unchanged. Ink buttons on the light launch canvas (the builder's pastel fill with canvas ink was too faint). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3104.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (exit 1: the launch page does not open on the stepped builder before publish), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

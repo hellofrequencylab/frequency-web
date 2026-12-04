@@ -1,0 +1,32 @@
+/* The launch Spotlight builder (LIVE-3104, components/launch/spotlight-builder.tsx). Tokens only. Every class starts
+   lb-; the step card, fields, buttons and the phone are the builder family's cs- and fb- classes, so the launch reads
+   like /free-spotlight and its siblings. */
+.lb-wrap{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);column-gap:clamp(24px,4vw,64px);row-gap:28px;align-items:start;padding:clamp(18px,2.4vw,32px);border-radius:var(--fq-radius-l);background:color-mix(in oklab,var(--fq-accent-2) 5%,var(--fq-bg-canvas));box-shadow:inset 0 0 0 1px var(--fq-border-hair)}
+.lb-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.lb-slot{min-height:260px}
+.lb-slot .cs-card{box-shadow:0 30px 80px -40px color-mix(in oklab,var(--fq-accent-2) 32%,transparent),inset 0 0 0 1px var(--fq-border-hair)}
+.lb-row{display:flex;flex-direction:column-reverse;gap:8px}
+.lb-count{align-self:flex-end;margin-top:-4px;font-variant-numeric:tabular-nums}
+.lb-review{margin:0;display:flex;flex-direction:column;border-radius:16px;box-shadow:inset 0 0 0 1px var(--fq-border-hair);overflow:hidden}
+.lb-review-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:12px 16px}
+.lb-review-row+.lb-review-row{border-top:1px solid var(--fq-border-hair)}
+.lb-review-row dt{font:600 12px/1.4 var(--fq-font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--fq-text-muted)}
+.lb-review-row dd{margin:0;font:500 15px/1.45 var(--fq-font-sans);color:var(--fq-text-strong);overflow-wrap:anywhere}
+.lb-review-row dd.lb-empty{color:var(--fq-text-muted);font-weight:400}
+.lb-review-row .cs-later{font-size:13px;padding:2px 0}
+.lb-preview{top:16px}
+/* The launch sits on the light members canvas, where the builder's pastel fill with canvas-coloured ink is too faint:
+   the main button goes solid ink, and ink-on-pastel everywhere else. */
+.lb-wrap .cs-next{background:var(--fq-text-strong);color:var(--fq-bg-canvas);box-shadow:0 12px 28px -12px color-mix(in oklab,var(--fq-accent-2) 60%,transparent)}
+.lb-wrap .cs-next:disabled{opacity:.35;cursor:not-allowed}
+.lb-wrap .fb-avatar,.lb-wrap .fb-plink-p,.lb-wrap .fb-step[data-state="done"] .fb-step-dot{color:var(--fq-text-strong)}
+.lb-wrap button:focus-visible,.lb-wrap a:focus-visible{outline:2px solid var(--fq-accent-2);outline-offset:3px}
+@media (max-width:900px){
+  .lb-wrap{grid-template-columns:minmax(0,1fr);padding:14px}
+  .lb-preview{position:relative;top:auto}
+  .lb-preview .fb-phone{width:min(240px,62vw)}
+}
+@media (max-width:480px){
+  .lb-review-row{grid-template-columns:minmax(0,1fr) auto}
+  .lb-review-row dt{grid-column:1/-1}
+}
