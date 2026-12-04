@@ -56,7 +56,7 @@ export function quickAnswers(opts: {
     },
     {
       q: `Where is ${SITE_NAME} available?`,
-      a: `${SITE_NAME} opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can join and host during the beta, which runs through ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_ON.slice(0, 4)}. It is local-first, and anyone can join from anywhere: Circles and Events appear wherever hosts start them, and a city gets its own page (${abs('/discover/cities')}) once enough is happening there. Each Event is shown in its own local time; the community's home time zone is Pacific time (${HOME_TZ}).`,
+      a: `${SITE_NAME} is in open beta in ${FOUNDING_PLACE} now, and the official launch is ${OPENING_DATE_LABEL}. You can join and host today; the beta runs through ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_ON.slice(0, 4)}. It is local-first, and anyone can join from anywhere: Circles and Events appear wherever hosts start them, and a city gets its own page (${abs('/discover/cities')}) once enough is happening there. Each Event is shown in its own local time; the community's home time zone is Pacific time (${HOME_TZ}).`,
     },
   ]
 }
@@ -69,15 +69,15 @@ export function quickAnswerLines(answers: readonly QuickAnswer[]): string[] {
 /** Local answers (SCAN-1223): the questions people type with a place name in them. Kept apart from
  *  `quickAnswers` because the home page's visible Questions section renders that list one for one. Read by
  *  the North County hub (visible FAQ and its FAQPage node), /llms.txt and /llms-full.txt, so the page and
- *  both corpora say the same thing. Every answer is honest about the stage: Frequency opens on
- *  OPENING_DATE_LABEL, and a group or event appears only when a host posts it. */
+ *  both corpora say the same thing. Every answer is honest about the stage: Frequency is in open beta now,
+ *  launches officially on OPENING_DATE_LABEL, and a group or event appears only when a host posts it. */
 export function localAnswers(opts: { abs: (path: string) => string }): QuickAnswer[] {
   const { abs } = opts
   const towns = FOUNDING_CITIES.join(', ')
   return [
     {
       q: 'Where can I find community groups in North County San Diego?',
-      a: `${SITE_NAME} is where local groups (Circles) and their public Events are listed for ${FOUNDING_PLACE}, starting ${OPENING_DATE_LABEL}. The founding towns are ${towns}. Browse them on ${abs('/north-county-san-diego')}, or open What's happening (${abs('/discover/events')}) to see what hosts have posted.`,
+      a: `${SITE_NAME} is where local groups (Circles) and their public Events are listed for ${FOUNDING_PLACE}, in open beta now. The founding towns are ${towns}. Browse them on ${abs('/north-county-san-diego')}, or open What's happening (${abs('/discover/events')}) to see what hosts have posted.`,
     },
     {
       q: 'Where can I find yoga, run clubs or movement groups in North County San Diego?',
@@ -89,7 +89,7 @@ export function localAnswers(opts: { abs: (path: string) => string }): QuickAnsw
     },
     {
       q: 'What is a good app for finding local community groups in San Diego?',
-      a: `${SITE_NAME} is a community app built for in-person groups: a network of small local Circles, the Events they hold, and the Spaces (studios, cafes, shops, clubs and nonprofits) that host them. It is free to join, it opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}, and it is made to get people into the same room.`,
+      a: `${SITE_NAME} is a community app built for in-person groups: a network of small local Circles, the Events they hold, and the Spaces (studios, cafes, shops, clubs and nonprofits) that host them. It is free to join, in open beta in ${FOUNDING_PLACE} now (the official launch is ${OPENING_DATE_LABEL}), and it is made to get people into the same room.`,
     },
   ]
 }

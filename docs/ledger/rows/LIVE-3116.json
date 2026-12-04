@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3116",
+  "title": "Public pages say Frequency is in open beta now, not opening January 1",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/niche/niche-door.tsx",
+    "ref": "Owner 2026-12-04 (project thread on FlowWeb outreach flows): \"consider we are in open Beta now, not the 8th\"; checked signed out on /for/venues, /for/event-hosts, /for/coaches-and-healers, /for/local-businesses and the home page"
+  },
+  "detail": "The /for/<type> pages FlowWeb notes link to showed \"Opening January 1, 2027\" in the hero pill, and every \"Where is Frequency available?\" answer (those pages, the home page Questions, the North County hub, llms.txt and llms-full.txt) said Frequency opens on January 1 and you can open a Space \"before then\". A person we had just invited to the open beta read that it was not open. The pill now reads \"Open beta now\" (OPEN_BETA_LABEL in lib/site.ts) and the answers say Frequency is in open beta now, with January 1, 2027 as the official launch. Structured data that reads OPENING_DATE_ISO is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3116.mjs"
+  },
+  "closed": "2026-12-04",
+  "wave": "W7"
+}

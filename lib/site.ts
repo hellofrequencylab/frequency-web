@@ -320,6 +320,9 @@ export const FOUNDING_PLACE = "North County San Diego";
 // The public opening day. One constant: copy and structured data read it, nothing types the date.
 export const OPENING_DATE_ISO = "2027-01-01";
 export const OPENING_DATE_LABEL = "January 1, 2027";
+// The stage today (owner 2026-12-04: "we are in open Beta now"): the beta is open to anyone, so public copy says
+// "open beta now" and gives January 1 only as the official launch, never as the day Frequency opens.
+export const OPEN_BETA_LABEL = "Open beta now";
 // Towns of the founding region, emitted as areaServed on the Organization node, listed in llms.txt, and the
 // source of the /north-county-san-diego hub's town sections (SCAN-1209, SCAN-1212, SCAN-1226). Cardiff and
 // Leucadia are neighbourhoods of Encinitas that people search by name; each carries a centroid in lib/maps/city-centroids.ts.

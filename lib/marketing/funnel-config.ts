@@ -298,7 +298,7 @@ const COACHES_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own bookings') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can I take my contacts with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will my clients need to download anything?', a: 'No. They book and pay from a link.' },
     { q: 'What if I also run classes or events?', a: "It grows with you. The same Space handles memberships, tickets, and check-in when you're ready." },
@@ -382,7 +382,7 @@ const STUDIOS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the memberships you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can I take my members with me?', a: 'Yes, any time. Export your whole member list whenever you want.' },
     { q: 'Will my members need to download anything?', a: 'No. They book and pay from a link, and check in with a QR code.' },
     { q: 'What if I also run workshops or events?', a: 'It grows with you. The same Space handles tickets, one-off workshops, and check-in when you’re ready.' },
@@ -466,7 +466,7 @@ const EVENTS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the tickets you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can I take my guest list with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
     { q: 'Will my guests need to download anything?', a: 'No. They buy and check in from a link and a QR code.' },
     { q: 'What if I also run memberships or classes?', a: 'It grows with you. The same Space handles memberships and recurring classes when you’re ready.' },
@@ -550,7 +550,7 @@ const VENUES_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('the tickets and passes you sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do the groups that use my room need accounts?', a: 'Hosts do, and it is free. Their guests only need a link.' },
     { q: 'Can I take my list with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
     { q: 'Is my guest information private?', a: 'Yes. Your contacts are yours, held securely, never sold.' },
@@ -634,7 +634,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Donations and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of donations?', a: 'No. We never take a share of a donation. Card processing is the only fee on a gift, and it goes to the card processor, not to us.' },
     { q: 'Can I take my supporters with me?', a: 'Yes, any time. Export your whole supporter list whenever you want.' },
     { q: 'How do we get Non Profit pricing?', a: 'Verify your 501(c)(3) status in your Space settings. Non Profit pricing then applies when you choose Business.' },
@@ -719,7 +719,7 @@ const NETWORKS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need all my chapters to start?', a: 'You can plan your chapter list before setting up the Network. Check the Network plan on the pricing page for included chapters and minimums.' },
     { q: 'What does it cost?', a: costAnswer('what your chapters sell') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can a chapter leave with its people?', a: 'Yes. Contacts export any time, so nothing is locked in.' },
     { q: 'Is member information private?', a: 'Yes. Contacts are held securely and never sold.' },
   ],
@@ -804,7 +804,7 @@ const GENERAL_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and your hours. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own bookings and sales') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can I take my contacts with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will my customers need to download anything?', a: 'No. They book and pay from a link.' },
     { q: 'What if I also sell things or run events?', a: "It grows with you. The same Space handles a shop, tickets and check-in when you're ready." },
@@ -888,7 +888,7 @@ const CLUBS_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a meetup. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: costAnswer('your own dues and tickets') },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Can I take my member list with me?', a: 'Yes, any time. Download a VCard or export your whole list.' },
     { q: 'Will members need to download anything?', a: 'No. They RSVP and pay from a link.' },
     { q: 'Do we have to charge anything?', a: 'No. Crew runs your page, meetups and member list, at a price you pick. Business is there when dues or tickets come up.' },
@@ -971,7 +971,7 @@ const FAITH_FUNNEL: FunnelConfig = {
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
     { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Giving and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
-    { q: 'Where is Frequency available?', a: `Frequency opens in ${FOUNDING_PLACE} on ${OPENING_DATE_LABEL}. You can open your Space before then, and it is ready when the town opens.` },
+    { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of giving?', a: 'No. We never take a share of a gift. Card processing is the only fee, and it goes to the card processor, not to us.' },
     { q: 'Can I take my directory with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
     { q: 'How do we get Non Profit pricing?', a: 'Verify your 501(c)(3) status in your Space settings. Non Profit pricing then applies when you choose Business.' },
