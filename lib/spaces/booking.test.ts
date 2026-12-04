@@ -70,6 +70,7 @@ type BookRow = {
   note: string | null
   answers?: unknown
   service_type_id?: string | null
+  host_profile_id?: string | null
   // SCAN-834: the website guest hold columns.
   guest_confirm_token?: string | null
   guest_confirm_expires_at?: string | null

@@ -2458,7 +2458,7 @@ export async function confirmGuestBooking(rawToken: unknown, expectedSpaceId?: s
     // owner. A database without the host column reads as no host, exactly as before.
     let hostProfileId: string | null = null
     try {
-      const h = await bookingsTable().select('host_profile_id').eq('id', row.id).maybeSingle()
+      const h = await bookingsTable().select(BOOKING_COLS_HOST).eq('id', row.id).maybeSingle()
       hostProfileId = !h.error && typeof h.data?.host_profile_id === 'string' ? h.data.host_profile_id : null
     } catch {
       hostProfileId = null
