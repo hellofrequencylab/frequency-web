@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// pnpm audit:themes (LIVE-1850, docs/THEME-COHESION.md): render every block on every theme with real content,
-// score coverage, hold the hole baseline, and optionally shoot contact sheets.
+// pnpm audit:themes (LIVE-1850, rebuilt LIVE-3098, docs/THEME-COHESION.md): render every block on every registered theme with
+// real content and the live sheets, then open each render in Chromium and measure what was actually drawn.
 //
-//   pnpm audit:themes                    render + coverage + baseline check (no browser)
+//   pnpm audit:themes                    render matrix + rendered checks at 1280 and 390 (Chromium)
+//   pnpm audit:themes --no-browser       render matrix and advisory coverage only
+//   pnpm audit:themes --strict           also fail on any rendered finding on a theme owners can pick
 //   pnpm audit:themes --sheets           also shoot each block and write one contact sheet per palette category
-//   pnpm audit:themes --update-baseline  drop fixed holes from the baseline; refuses to add one
 //   --width=390                          shot width for --sheets (default 1280)
+//   --theme=bold,wildheart               measure only these themes
 //
-// Output goes to .theme-audit/ (coverage.json, <theme>/<category>.html, shots-<width>/, sheet-<category>.png).
+// Output goes to .theme-audit/ (coverage.json, rendered.json, REPORT.md, <theme>/<category>.html, shots-<width>/,
+// sheet-<category>.png). The themes come from the registry (lib/theme-audit/themes.ts); the old nine-theme selector baseline
+// (docs/theme-cohesion-baseline.json) is reported against and never rewritten: a class count is not a rendered failure.
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
@@ -19,9 +23,23 @@ const OUT = path.join(root, '.theme-audit')
 const args = process.argv.slice(2)
 const flag = (n) => args.includes(`--${n}`)
 const width = Number((args.find((a) => a.startsWith('--width=')) ?? '--width=1280').split('=')[1])
+const only = (args.find((a) => a.startsWith('--theme=')) ?? '').slice('--theme='.length).split(',').filter(Boolean)
 const require = createRequire(path.join(root, 'package.json'))
 
 fs.mkdirSync(OUT, { recursive: true })
+
+// 0. The next/font face variables. next/font needs Next's compiler, so the render has none of the `--font-*` variables a site
+//    root's font class sets; without them a theme's faces fall back and the default-font check would blame the theme. Each
+//    one is declared here with its family name (the font is not downloaded: the check reads the computed family, not glyphs).
+{
+  const files = spawnSync('git', ['grep', '-l', "from 'next/font/google'", '--', 'app', 'components', 'lib'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
+  const decl = new Map()
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(root, f), 'utf8')
+    for (const m of src.matchAll(/\b([A-Z][A-Za-z0-9_]+)\(\{[^}]*?variable:\s*'(--[\w-]+)'/g)) decl.set(m[2], `'${m[1].replace(/_/g, ' ')}'`)
+  }
+  fs.writeFileSync(path.join(OUT, 'font-vars.css'), `:root{${[...decl].map(([k, v]) => `${k}:${v}`).join(';')}}`)
+}
 
 // 1. The global Tailwind output, so shots look like the site. Skipped quietly if the toolchain is not resolvable.
 try {
@@ -36,23 +54,87 @@ try {
   console.warn(`audit:themes: no global Tailwind CSS (${e.message}); shots will lack utility classes`)
 }
 
-// 2. Render matrix, coverage and the baseline check.
+// 2. Render matrix and advisory coverage. The one gate: no block throws on any theme.
 const run = spawnSync('npx', ['vitest', 'run', '--config', 'scripts/theme-audit/vitest.config.ts'], {
   cwd: root,
   stdio: 'inherit',
-  env: { ...process.env, THEME_AUDIT_OUT: OUT, THEME_AUDIT_UPDATE: flag('update-baseline') ? '1' : '' },
+  env: { ...process.env, THEME_AUDIT_OUT: OUT },
 })
 const cov = fs.existsSync(path.join(OUT, 'coverage.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'coverage.json'), 'utf8')) : null
 if (cov) {
-  console.log(`audit:themes: ${Object.keys(cov.blocks).length} blocks x ${cov.themes.length} themes, ${cov.holes.length} holes (below ${cov.holeBelow}), ${cov.fixed.length} fixed since the baseline, ${cov.added.length} new`)
-  if (cov.fixed.length && !flag('update-baseline')) console.log('audit:themes: holes fixed; run pnpm audit:themes --update-baseline to bank them')
+  const lb = cov.legacyBaseline
+  console.log(`audit:themes: ${Object.keys(cov.blocks).length} blocks x ${cov.themes.length} themes (${cov.themes.map((t) => t.id).join(', ')})`)
+  console.log(`audit:themes: advisory class+attribute coverage: ${cov.holes.length} below ${cov.holeBelow}; against the old nine-theme baseline ${lb.fixed.length} gone, ${lb.added.length} new`)
 }
 if (run.status !== 0) process.exit(run.status ?? 1)
+
+// 2b. What the browser drew. Every theme, every category, at a desktop and a phone width.
+let rendered = null
+if (!flag('no-browser')) {
+  const { chromium } = require('playwright')
+  const { measureRows, findingIds, summarize, fixtureEmpty } = await import(pathToFileURL(path.join(root, 'scripts/theme-audit/measure.mjs')).href)
+  const themes = cov.themes.filter((t) => !only.length || only.includes(t.id))
+  const browser = await chromium.launch()
+  rendered = {}
+  for (const w of [1280, 390]) {
+    rendered[w] = {}
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 } })
+    const page = await ctx.newPage()
+    for (const t of themes) {
+      const dir = path.join(OUT, t.id)
+      const res = (rendered[w][t.id] = {})
+      for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.html'))) {
+        await page.goto(`file://${path.join(dir, f)}`, { waitUntil: 'load' })
+        await page.addStyleTag({ content: '.audit-tag{position:static!important} *{animation:none!important;transition:none!important} .site-doc-section{opacity:1!important;transform:none!important}' })
+        Object.assign(res, await page.evaluate(measureRows))
+      }
+    }
+    await ctx.close()
+  }
+  await browser.close()
+  const noData = themes.length > 1 ? fixtureEmpty(rendered) : []
+  const ids = findingIds(rendered)
+  const summary = summarize(rendered)
+  fs.writeFileSync(path.join(OUT, 'rendered.json'), JSON.stringify({ themes: themes.map((t) => ({ id: t.id, offered: t.offered })), summary, fixtureEmpty: noData, findings: ids, rendered }, null, 1))
+  const kinds = ['throws', 'empty', 'unstyled', 'overflow', 'default-font', 'low-contrast', 'default-control']
+  const lines = [
+    '# Block x theme rendered audit',
+    '',
+    `${Object.keys(cov.blocks).length} blocks on ${themes.length} themes at 1280 and 390. Each cell counts findings (a block can have several). Generated by \`pnpm audit:themes\` (LIVE-3098).`,
+    '',
+    `| Theme | Offered | Blocks with a finding | ${kinds.join(' | ')} |`,
+    `|---|---|---|${kinds.map(() => '---').join('|')}|`,
+    ...themes.map((t) => {
+      const s0 = summary[t.id] ?? { blocks: 0 }
+      return `| ${t.id} | ${t.offered ? 'yes' : 'private'} | ${s0.blocks} | ${kinds.map((k) => s0[k] ?? 0).join(' | ')} |`
+    }),
+    '',
+    `Blocks that drew nothing on every theme (fixture or live-data limits, not a theme finding): ${noData.map((b) => `\`${b}\``).join(', ') || 'none'}.`,
+    '',
+    '## Findings',
+    '',
+    ...Object.entries(rendered).flatMap(([w, byTheme]) => Object.entries(byTheme).flatMap(([th, blocks]) => Object.entries(blocks).flatMap(([b, r]) => r.issues.map((i) => `- \`${b}\` on ${th} at ${w}: ${i.kind}, ${i.detail}`)))),
+  ]
+  fs.writeFileSync(path.join(OUT, 'REPORT.md'), lines.join('\n') + '\n')
+  console.log(`audit:themes: rendered findings: ${ids.length} (see ${path.relative(root, OUT)}/REPORT.md)`)
+  for (const t of themes) {
+    const s0 = summary[t.id]
+    console.log(`  ${t.id.padEnd(12)} ${t.offered ? '       ' : 'private'} ${s0 ? `${String(s0.blocks).padStart(3)} blocks: ${kinds.filter((k) => s0[k]).map((k) => `${k} ${s0[k]}`).join(', ')}` : 'clean'}`)
+  }
+  if (flag('strict')) {
+    const offered = new Set(themes.filter((t) => t.offered).map((t) => t.id))
+    const bad = ids.filter((id) => offered.has(id.split(' ')[0].split('@')[1]))
+    if (bad.length) {
+      console.error(`audit:themes --strict: ${bad.length} rendered findings on offered themes`)
+      process.exit(1)
+    }
+  }
+}
 
 // 3. Contact sheets.
 if (flag('sheets')) {
   const { chromium } = require('playwright')
-  const THEMES = cov.themes
+  const THEMES = cov.themes.map((t) => t.id)
   const cats = [...new Set(Object.values(cov.blocks).map((b) => b.cat))]
   const browser = await chromium.launch()
   const shots = path.join(OUT, `shots-${width}`)

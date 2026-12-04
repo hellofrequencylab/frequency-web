@@ -379,6 +379,32 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   'temple-kit': { next: { kicker: 'Next gathering', title: 'New moon sound bath', date: 'Thu 20 Nov', img: TEMPLE_KIT_PHOTO('05') }, links: ['Programs','Gatherings','Membership','About'], eyebrow: 'Your town', headline: 'A house', em: 'for gathering.', lead: 'Small numbers, slow hours, nothing rushed. Rooms for ceremony, practice and long tables.', cta: "See what's open", cta2: 'Visit the space' },
   bold: { links: ['Offerings','Events','About','Contact'], eyebrow: 'Coaching and care', headline: 'Stuck on the same thing for', em: 'too long?', lead: 'Sessions and small groups for people who are ready for the next step. Say hello and we will find a time.', cta: 'Book a visit', cta2: 'Learn more' },
   wildheart: { links: ['Offerings','Events','About','Contact'], eyebrow: 'Coaching and healing', headline: 'You do not have to carry it', em: 'alone.', lead: 'Sessions and small groups for people who are ready for the next step. Say hello and we will find a time.', cta: 'Book a visit', cta2: 'Come along' },
+  // LIVE-3097: Honey and Mindless had none. Their approved hero words (FREE_HUMAN_HERO in lib/sites/free-human-home.ts and
+  // MINDLESS_HERO in lib/sites/mindless-home.ts, the owner's coaching copy of 2026-11-18), copied rather than imported so the
+  // preview never loads a photo table; preview-site.test.ts holds them equal.
+  'free-human': { links: ['Program','Calendar','About','Contact'], eyebrow: 'Name what is opening next', headline: 'Say what you help people', em: 'feel or do.', lead: 'Name who this is for and the thing they are missing, then what changes when they join you. Two sentences is plenty.', cta: 'Name the first step', cta2: 'See what is on' },
+  mindless: { links: ['Circles','Ways in','About','Contact'], eyebrow: 'What you run · Where you meet', headline: 'Say what you', em: 'help people do.', lead: 'Say who this is for and what changes for them. Two plain sentences. Then one easy way to start.', cta: 'Find a circle', cta2: 'See the ways in' },
+}
+
+/** The public kits that show their business name, not a theme sample, as the ghost headline, by design (CyberWitch: its
+ *  preview is the benchmark). Every other public kit must have a KIT_SAMPLE (LIVE-3097). */
+export const KIT_SAMPLE_EXEMPT: ReadonlySet<MegaThemeId> = new Set(['cyberwitch'])
+
+/** What a kit's builder preview lacks, as words; empty when it has every treatment (LIVE-3097). Read by the tests for every
+ *  public kit, so a theme cannot go public without its tokens, pictures, accents, name, pitch and sample hero. */
+export function previewCoverageGaps(kit: MegaThemeId): string[] {
+  const gaps: string[] = []
+  const k = PREVIEW_KITS.find((p) => p.id === kit)
+  if (!k) gaps.push('not offered')
+  else {
+    if (!k.label || k.label === kit) gaps.push('name')
+    if (!k.hint) gaps.push('pitch')
+  }
+  const img = KIT_IMAGERY[kit]
+  if (!img?.hero || !img.portrait || !img.strip?.length || !img.covers?.length) gaps.push('pictures')
+  if (!kitAccents(kit)?.length) gaps.push('accents')
+  if (!KIT_SAMPLE[kit] && !KIT_SAMPLE_EXEMPT.has(kit)) gaps.push('sample hero')
+  return gaps
 }
 
 export interface PreviewSite {

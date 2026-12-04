@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3097",
+  "title": "The builder preview reads its kits from the public theme registry, and every public kit has its preview treatment",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/preview-tokens.ts",
+    "ref": "Owner 2026-12-04 01:21Z theme audit: \"Make preview coverage data-driven from the public kit registry. Add missing theme treatments where the approved style guide supports them, then make the probe fail if any public kit lacks preview coverage. Preserve existing token contracts.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): PREVIEW_KIT_ORDER was a hand list filtered by SITE_THEMES, so a newly public theme missing from it never reached the builder, and no check walked public kits for their preview pieces. Honey and Mindless had no ghost-state sample hero (KIT_SAMPLE), and Honey had an empty pitch (fixed in LIVE-3096; this row's walk caught it on main). BUILT: PREVIEW_KIT_ORDER is SITE_THEMES ordered by the old preference (it only orders now); previewCoverageGaps(kit) names a missing name, pitch, pictures, accents or sample hero, and preview-site.test.ts runs it for every public kit. Honey and Mindless samples are their approved template heroes (FREE_HUMAN_HERO, MINDLESS_HERO, owner coaching copy 2026-11-18), held equal by a test. CyberWitch stays exempt by design (KIT_SAMPLE_EXEMPT: its preview is the benchmark). The --pv-* token contract and preview-tokens.test.ts are unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3097.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main c04b7104 (exit 1: PREVIEW_KIT_ORDER is a hand list), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

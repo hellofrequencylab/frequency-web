@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3098",
+  "title": "audit:themes renders every registered theme with the live sheets and measures what the browser drew",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "scripts/theme-audit/render.audit.tsx",
+    "ref": "Owner 2026-12-04 01:21Z theme audit: \"Repair the all-block audit harness before acting on its 1,434 reported selector holes. It currently hard-codes nine skins and misses runtime role/contract CSS and attribute-based style rules. Do not suppress the findings by updating the baseline alone. Build a trustworthy block x theme coverage check and inspect actual rendered failures.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on main c04b7104: pnpm audit:themes reported 1,434 holes from a class-selector count over nine hard-coded skins, with none of the inline role sheet, the contract skin, the Network island or any [data-*] rule counted, and no live data, so it could not tell a styled block from a bare one. BUILT: themes from SITE_THEME_DEFS (lib/theme-audit/themes.ts, 15 themes with the skin site-page sends); each render gets the live sheets (siteSkinCss, WEBSITE_TOKEN_CSS or FREQUENCY_PAGE_CSS, NETWORK_BLOCK_CSS and contractSkinCss per block, its own inline styles) inside SiteChrome's root attributes, the next/font variables and live events, circles and journeys; Chromium then measures each block at 1280 and 390 (empty, unstyled, words cut off, default font, contrast under 3:1 with translucent layers composited, default controls) and writes REPORT.md. Class-share coverage counts data-attribute hooks and is advisory; docs/theme-cohesion-baseline.json is reported against and no longer rewritten from the harness. The only gate left in the matrix is that no block throws (none does). First run: no block is bare on its own theme; New World, Mindless and Honey family blocks and the Temple Kit / Network Kit inner blocks draw bare on every other theme (no contract skin reaches them); the Network island draws white headings on New World's light band; New World's white-on-Tide button is 2.86:1 (also measured on production /sites/danieltyack). Fixes are follow-up rows. Exact-head SCAN-502 run initially counted 153 dead exports versus 150 on base; selectorAttrs, AuditTheme, and skinOf were made module-private, without touching the probe or baseline. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3098.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main c04b7104 (exit 1: the render matrix hard-codes its themes), passes after. Exact-head SCAN-502 comparison: base 150, PR 153 before the fix; after making selectorAttrs, AuditTheme and skinOf module-private, the count returns to 150. LIVE-3097, LIVE-3098 and create-space-picker probes pass at the fixed source state."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

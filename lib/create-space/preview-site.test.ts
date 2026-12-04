@@ -5,7 +5,11 @@ import { TEMPLE_KIT_PROFILES } from '@/lib/theme/temple-kit'
 import { FREE_HUMAN_PROFILES } from '@/lib/theme/free-human'
 import { SERVICES_ACCENTS } from '@/lib/theme/services'
 import { NEW_WORLD_ACCENTS } from '@/lib/theme/new-world'
-import { INTENT_LOOK, PREVIEW_CLIP, PREVIEW_KITS, asSentence, clipPreview, deriveSite, kitAccentFill, kitAccentIndex, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
+import { SITE_THEMES } from '@/lib/theme/site-style'
+import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
+import { FREE_HUMAN_HERO } from '@/lib/sites/free-human-home'
+import { MINDLESS_HERO } from '@/lib/sites/mindless-home'
+import { previewCoverageGaps, INTENT_LOOK, PREVIEW_CLIP, PREVIEW_KITS, asSentence, clipPreview, deriveSite, kitAccentFill, kitAccentIndex, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
 
 const base = { name: '', handle: '', hostName: '', intents: [] as string[], kit: 'designer' as const }
 
@@ -140,3 +144,27 @@ describe('the /themes page accents reach the builder', () => {
   })
 })
 const KIT_OF_ALL: Record<string, true> = { 'new-world': true, 'network-kit': true, services: true, designer: true, bold: true, 'temple-kit': true, cyberwitch: true, wildheart: true, midnight: true }
+
+// LIVE-3097: preview coverage is read from the public theme registry, not a hand list.
+describe('builder preview coverage', () => {
+  it('offers every public theme, none dropped', () => {
+    expect([...PREVIEW_KIT_ORDER].sort()).toEqual(SITE_THEMES.map((t) => t.id).sort())
+  })
+  it.each([...PREVIEW_KIT_ORDER])('%s has every preview treatment', (kit) => {
+    expect(previewCoverageGaps(kit)).toEqual([])
+  })
+  it('names what a kit lacks, so a new public theme fails until it is dressed', () => {
+    expect(previewCoverageGaps('network')).toContain('sample hero')
+    expect(previewCoverageGaps('network')).toContain('not offered')
+  })
+  it("Honey and Mindless show their approved hero words while the preview is a ghost", () => {
+    const words = (t: string) => t.replace(/\*/g, '').replace(/\s+/g, ' ').trim()
+    const fh = deriveSite({ name: '', handle: '', hostName: '', intents: [], kit: 'free-human', ghost: true }).sample!
+    expect(`${fh.headline} ${fh.em}`).toBe(words(FREE_HUMAN_HERO.title))
+    expect([fh.lead, fh.cta, fh.cta2]).toEqual([FREE_HUMAN_HERO.lead, FREE_HUMAN_HERO.primaryLabel, FREE_HUMAN_HERO.secondaryLabel])
+    const md = deriveSite({ name: '', handle: '', hostName: '', intents: [], kit: 'mindless', ghost: true }).sample!
+    expect(`${md.headline} ${md.em}`).toBe(words(MINDLESS_HERO.title))
+    expect([md.eyebrow, md.lead, md.cta, md.cta2]).toEqual([MINDLESS_HERO.eyebrow, MINDLESS_HERO.lead, MINDLESS_HERO.primaryLabel, MINDLESS_HERO.secondaryLabel])
+    expect(fh.eyebrow).toBe(FREE_HUMAN_HERO.badge)
+  })
+})

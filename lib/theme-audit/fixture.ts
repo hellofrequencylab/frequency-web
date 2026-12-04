@@ -79,3 +79,28 @@ function fillAll(fields: Record<string, Field>, base: Record<string, unknown>, n
 export function realContentProps(component: Component, id: string): Record<string, unknown> {
   return { ...fillAll(component.fields ?? {}, { ...(component.defaultProps ?? {}) }, 0), id }
 }
+
+/** Live rows for the blocks that draw the Space's own events, circles and journeys (LIVE-3098). With none, those blocks draw
+ *  an empty state or nothing, and the audit could not tell a theme that hides them from one that never styled them. Dated a
+ *  year ahead so every "upcoming" filter keeps them. */
+export function auditLive(now = new Date()) {
+  const y = now.getUTCFullYear() + 1
+  const at = (m: number, d: number, h: number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00Z`
+  const events = [
+    ['Morning breath circle', 'Twenty minutes of slow breathing, then tea.', 2, 3, 8],
+    ['New moon gathering', 'Set one intention with a small group.', 2, 9, 19],
+    ['Open studio night', 'Bring a friend and try anything once.', 2, 14, 18],
+    ['Walk and talk', 'An easy hour along the water.', 2, 21, 9],
+    ['Full moon sound bath', 'Lie down, listen, rest.', 3, 3, 19],
+    ['Spring kickoff', 'Meet everyone and see what is coming.', 3, 20, 17],
+  ].map(([title, description, m, d, h], i) => ({ id: `e${i}`, slug: `event-${i}`, title: String(title), description: String(description), startsAt: at(Number(m), Number(d), Number(h)), endsAt: at(Number(m), Number(d), Number(h) + 1), location: 'The Studio, Main Street', recurring: i === 0 }))
+  const circles = ['Tuesday breathers', 'Sunrise walkers', 'Makers circle', 'New parents'].map((name, i) => ({
+    id: `c${i}`, slug: `circle-${i}`, name, about: 'A small group that meets every week. Come once and see.', memberCount: 6 + i, memberCap: 12, status: 'open',
+    imageUrl: IMAGE, neighborhood: 'Downtown', meets: 'Tuesdays, 6:00 PM', host: 'Maya', hostAvatar: null,
+  }))
+  const journeys = ['Thirty days of rest', 'Find your rhythm'].map((title, i) => ({
+    id: `j${i}`, slug: `journey-${i}`, title, summary: 'A gentle path in a few short steps a day.', coverImage: IMAGE,
+    phases: [{ title: 'Begin', steps: ['Arrive', 'Notice'], body: 'Start small.' }, { title: 'Settle', steps: ['Practice', 'Rest'] }],
+  }))
+  return { events, circles, journeys }
+}

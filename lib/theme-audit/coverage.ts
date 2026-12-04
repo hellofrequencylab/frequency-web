@@ -19,6 +19,37 @@ export function selectorClasses(css: string): Set<string> {
   return out
 }
 
+/** Every attribute hook a stylesheet selects on, as `name` (presence) and `name=value` (LIVE-3098): the role and contract
+ *  sheets style many blocks by `[data-role="..."]` and similar, which a class-only count read as unstyled. */
+function selectorAttrs(css: string): Set<string> {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}')
+  const out = new Set<string>()
+  for (const m of clean.matchAll(/\[\s*([a-zA-Z][\w-]*)\s*(?:([~|^$*]?=)\s*["']?([^"'\]]*)["']?)?\s*\]/g)) {
+    out.add(m[2] === '=' ? `${m[1]}=${m[3]}` : m[1])
+  }
+  return out
+}
+
+/** The hooks a stylesheet can match: its classes, plus its attribute selectors prefixed `@`. */
+export function selectorHooks(css: string): Set<string> {
+  return new Set([...selectorClasses(css), ...[...selectorAttrs(css)].map((a) => `@${a}`)])
+}
+
+/** The hooks an element tree offers: its classes, plus `@name` and `@name=value` for each data- attribute. */
+export function hooksOf(html: string): string[] {
+  const set = new Set(classesOf(html))
+  for (const m of html.matchAll(/\s(data-[\w-]+)="([^"]*)"/g)) {
+    set.add(`@${m[1]}`)
+    set.add(`@${m[1]}=${m[2]}`)
+  }
+  return [...set]
+}
+
+/** The CSS a rendered tree carries inline (`<style>` tags: the role sheet, a section's custom rules, a contract skin). */
+export function inlineCss(html: string): string {
+  return [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+}
+
 export function classesOf(html: string): string[] {
   const set = new Set<string>()
   for (const m of html.matchAll(/class="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (c) set.add(c)
