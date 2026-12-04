@@ -18,6 +18,7 @@ import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
+import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
 
 // Honey's library path (lib/sites/free-human-photos.ts freeHumanPhotoSrc), kept here so the preview never loads the photo table JSON.
 const freeHumanPhotoSrc = (name: string): string => (name.startsWith('fq-') ? `/brand/frequency/photos/${name.slice(3)}.jpg` : `/sites/free-human/photos/${name}.webp`)
@@ -315,7 +316,9 @@ const KIT_ACCENT_LISTS = Object.fromEntries(
 /** The kits the page offers, in the page's order, with the wizard's labels and pitches. */
 export const PREVIEW_KITS = PREVIEW_KIT_ORDER.map((id) => {
   const t = WIZARD_THEMES.find((w) => w.id === id)
-  return { id, label: t?.label ?? id, hint: t?.hint ?? '' }
+  // LIVE-3081: Free Human is left out of WIZARD_THEMES (private in the pickers) but offered here, so its label comes from
+  // the site theme defs ("Honey"), never the raw id.
+  return { id, label: t?.label ?? SITE_THEME_DEFS.find((d) => d.id === id)?.label ?? id, hint: t?.hint ?? '' }
 })
 
 export function isPreviewKit(v: unknown): v is MegaThemeId {
