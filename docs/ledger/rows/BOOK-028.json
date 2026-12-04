@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-028",
+  "title": "Every Space's Book page has the walkthrough shape: a clear head, a full-width picker, and one service opens straight on its times",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/booking-focus.tsx",
+    "ref": "Owner 2026-12-04 17:27Z: \"I really like the booking page (schedule 15 min walkthrough). Do we have the same vibes / interface for spaces booking? I want this for Daniel Tyack\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Signed out at 390 and 1280, /spaces/danieltyack/book showed the same picker engine as /walkthrough but none of its shape: a small rail-style 'Book a session' tile under the cover, a service list first (a click that asks nothing when a Space has one service), and no heading, promise or facts. BUILT: the Book page's booking branch (EntityCta) renders BookingFocus, the /walkthrough layout in the Space's own theme: a label, a large heading in the Space heading face (font-section), one line of promise, the facts as chips when the Space books one service, the booking card full width so the picker gets its details | month | times columns, and 'Run by <Space>' with the Space logo under the card. BookingServiceMember opens a single service straight on its times with no list and no way back (this also reaches website booking blocks). Several services keep the list, restyled as larger cards in the Space heading face. Tokens only; the engine, confirm links (BOOK-027) and notices (BOOK-026) are unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-028.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (3 checks). Passes after. vitest components/spaces/booking-service-member.lock.test.tsx passed (3)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

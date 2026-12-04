@@ -73,7 +73,10 @@ export function BookingServiceMember({
   // Undefined until the visitor picks or goes back, so a link's service (which can arrive after
   // hydration on the website) still applies; null is the list.
   const [chosenId, setChosenId] = useState<string | null | undefined>(undefined)
-  const selectedId = chosenId === undefined ? initialServiceId : chosenId
+  // ONE SERVICE OPENS STRAIGHT ON ITS TIMES (owner 2026-12-04, the walkthrough shape): a list of one is a click
+  // that asks nothing, so a Space with a single service lands on the picker, and there is no list to go back to.
+  const onlyOne = services.length === 1
+  const selectedId = chosenId === undefined ? (initialServiceId ?? (onlyOne ? services[0].id : null)) : chosenId
   const selected = services.find((s) => s.id === selectedId) ?? null
   const [hostId, setHostId] = useState<string | null>(() => {
     if (!initialHostName) return null
@@ -142,7 +145,7 @@ export function BookingServiceMember({
   if (selected) {
     return (
       <div className="space-y-5">
-        {lockService ? null : <button
+        {lockService || onlyOne ? null : <button
           type="button"
           onClick={back}
           className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-primary-strong transition-colors hover:text-primary"
@@ -212,15 +215,15 @@ export function BookingServiceMember({
   return (
     <div className="space-y-4">
       <p className="text-body-sm text-muted">Pick a service to see open times.</p>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {services.map((service) => (
           <button
             key={service.id}
             type="button"
             onClick={() => pick(service)}
-            className="flex flex-col items-start gap-1 rounded-card border border-border bg-surface p-4 text-left lift-1 transition-colors hover:border-border-strong hover:bg-surface-elevated"
+            className="flex flex-col items-start gap-1.5 rounded-card border border-border bg-surface p-5 text-left lift-1 transition-colors hover:border-primary/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span className="text-body-sm font-bold text-text">{service.name}</span>
+            <span className="font-section text-card-title font-bold tracking-tight text-text">{service.name}</span>
             {typeof service.priceCents === 'number' && service.priceCents > 0 && (
               <span className="text-meta font-semibold text-text">{formatPriceCents(service.priceCents)}</span>
             )}

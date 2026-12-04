@@ -16,7 +16,7 @@ import { ModuleCard } from '@/components/modules/module-card'
 import { EntityCard } from '@/components/cards/entity-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { AdminSetupPrompt } from '@/components/spaces/admin-setup-prompt'
-import { BookingMember } from '@/modules/booking'
+import { BookingFocus, BookingMember } from '@/modules/booking'
 import { MembershipJoin } from '@/components/spaces/membership-join'
 import { DonateMember } from '@/components/spaces/donations/donate-member'
 import { EnrollMember } from '@/components/spaces/enroll/enroll-member'
@@ -97,7 +97,12 @@ export async function EntityCta({ serviceId = null, startsAt = null }: { service
   // The appointments Focus leads with real 1:1 booking (the "Book" CTA).
   if (ctaKind === 'booking') {
     return (
-      <ModuleCard title="Book a session" tile>
+      // THE WALKTHROUGH SHAPE (owner 2026-12-04): head, full-width booking card, who runs it. See booking-focus.tsx.
+      <BookingFocus
+        spaceId={space.id}
+        brandName={space.brandName?.trim() || space.name}
+        logoUrl={space.brandLogoUrl}
+      >
         <Suspense fallback={<BookingSkeleton />}>
           <BookingMember
             spaceId={space.id}
@@ -107,7 +112,7 @@ export async function EntityCta({ serviceId = null, startsAt = null }: { service
             startsAt={startsAt}
           />
         </Suspense>
-      </ModuleCard>
+      </BookingFocus>
     )
   }
 

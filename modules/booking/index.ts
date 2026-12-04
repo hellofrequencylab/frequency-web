@@ -12,3 +12,4 @@ export { BookingServiceHostsForm } from '@/components/spaces/booking-service-hos
 export { BookingOwnerList } from '@/components/spaces/booking-owner-list'
 export { BookingMember } from '@/components/spaces/booking-member'
 export { BookingZoomConnect } from '@/components/spaces/booking-zoom-connect'
+export { BookingFocus } from '@/components/spaces/booking-focus'
