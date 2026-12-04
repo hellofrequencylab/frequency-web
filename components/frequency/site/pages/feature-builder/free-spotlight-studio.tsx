@@ -4,9 +4,8 @@
 // about what you do, and the link you want them to tap. It saves onto the person's own profile (the owner's call,
 // 2026-11-19: Free Spotlight is personal; a Space is offered next, never required). The clock is three minutes.
 import type { ReactNode } from 'react'
-import { FqIcon } from '@/components/frequency/icon'
-import type { FeatureDraft } from '@/lib/feature-builder/draft'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
+import { SpotlightPreview } from './spotlight-preview'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). The H1 draws it as the
  *  lead plus the builder's own "in 3 minutes." clause. */
@@ -44,36 +43,6 @@ const STEPS: readonly StudioStep[] = [
   },
 ]
 
-function hostOf(link: string): string {
-  try {
-    return new URL(link).hostname.replace(/^www\./, '')
-  } catch {
-    return link.replace(/^https?:\/\//, '').split('/')[0] ?? ''
-  }
-}
-
-function SpotlightPreview({ draft }: { draft: FeatureDraft }) {
-  const name = draft.name?.trim() ?? ''
-  const line = draft.line?.trim() ?? ''
-  const link = draft.link?.trim() ?? ''
-  const initial = (name.match(/\p{L}|\p{N}/u)?.[0] ?? 'Y').toUpperCase()
-  return (
-    <div className="fb-phone" aria-hidden="true">
-      <div className="fb-screen">
-        <span className="fb-island" />
-        <span className="fb-avatar">{initial}</span>
-        <p className={name ? 'fb-pname' : 'fb-pname fb-ghost'}>{name || 'Your name'}</p>
-        <p className={line ? 'fb-pline' : 'fb-pline fb-ghost'}>{line || 'One line about what you do.'}</p>
-        <div className="fb-links">
-          <span className={link ? 'fb-plink fb-plink-p' : 'fb-plink fb-plink-p fb-ghost'}><FqIcon name="link" size={14} />{link ? hostOf(link) : 'Your main link'}</span>
-          <span className="fb-plink"><FqIcon name="message" size={14} />Say hello</span>
-        </div>
-        <span className="fb-paddr">frequencylocal.com/spotlight/you</span>
-      </div>
-    </div>
-  )
-}
-
 export function FreeSpotlightStudio({ signedIn, done, error, next, seedName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; seedName?: string }) {
   return (
     <FeatureStudio
@@ -88,7 +57,7 @@ export function FreeSpotlightStudio({ signedIn, done, error, next, seedName }: {
       signedIn={signedIn}
       done={done}
       error={error}
-      preview={(d) => <SpotlightPreview draft={d} />}
+      preview={(d) => <SpotlightPreview name={d.name} line={d.line} link={d.link} />}
       next={next}
       seed={seedName ? { name: seedName } : undefined}
     />

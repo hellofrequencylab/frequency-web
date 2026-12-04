@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { PublishedScreen } from '@/components/launch/published-screen'
 import { SpaceNeedsCrewNote } from '@/components/launch/space-needs-crew-note'
+import { SpotlightBuilder } from '@/components/launch/spotlight-builder'
 import { REVIEW_HREF } from '@/lib/launch/review'
 import { chooseSpaceFormAction, keepSpaceFormAction, publishSpotlightFormAction } from '@/lib/launch/actions'
 import type { FlowView } from '@/lib/launch/flow'
@@ -11,7 +12,9 @@ import type { SpotlightAnswers } from '@/lib/launch/spotlight-step'
 // THE LAUNCH PAGE (the body; each route wraps it in the Dashboard template): one page that carries the whole launch. The Spotlight form is first; once it is published the same
 // page shows a live preview of the real Spotlight beside the form (change it and save, the preview follows), and the
 // stages still to come wait underneath. No page changes between them. Server-friendly, no hooks: the preview is the
-// real public page in a frame, so what the person sees is exactly what a visitor gets.
+// real public page in a frame, so what the person sees is exactly what a visitor gets. Before the first publish the
+// form is the stepped builder (LIVE-3104, spotlight-builder.tsx): one question per card and a phone that fills in as
+// they type; the stages to come wait until there is something live to build on.
 
 const PHONE_W = 390
 const PHONE_H = 844
@@ -60,6 +63,11 @@ export function LaunchFlow({ view, answers, errorCode, signedIn, choices }: { vi
   const error = errorCode ? ERRORS[errorCode] : undefined
   const done = view.stages.filter((s) => s.state === 'live').length
   const previewSrc = view.spotlightHref ? `${view.spotlightHref}?preview=1` : null
+
+  // First visit: only the builder. The four stages, the preview frame and the later steps appear once it is live.
+  if (!live && !choices) {
+    return <SpotlightBuilder answers={answers} errorCode={errorCode} signedIn={signedIn} notice={errorCode === 'crew' ? <SpaceNeedsCrewNote /> : null} />
+  }
 
   return (
     <>

@@ -47,5 +47,5 @@ export function flowView(launch: LaunchSnapshot | null): FlowView {
 export function flowHeading(view: FlowView): { eyebrow: string; title: string; description: string } {
   return view.slug
     ? { eyebrow: 'Your launch', title: 'Your Spotlight is live', description: 'Look it over. Change anything and save, or keep going.' }
-    : { eyebrow: 'Your launch', title: 'Start with your Spotlight', description: 'One page that is all yours, in your own words. Say who you are and where to find you.' }
+    : { eyebrow: 'Your launch', title: 'Start with your Spotlight', description: 'Three quick answers and your page is ready. Free, in your own words, and yours to change any time.' }
 }
