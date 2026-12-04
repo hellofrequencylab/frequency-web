@@ -7,7 +7,7 @@ const card = (o: Partial<{ reg: string; modes: number; status: Record<string, nu
 
 describe('kitFacts', () => {
   it('reads readiness from a manifest with a library entry and both registers from a supported register dial', () => {
-    expect(kitFacts(card(), 'bold').ready).toEqual({ website: true, spotlight: false, email: false, space: true })
+    expect(kitFacts(card({ status: { website: 1, spotlight: 0, email: 0, space: 1 } }), 'bold').ready).toEqual({ website: true, spotlight: true, email: true, space: true })
     expect(kitFacts(card({ modes: 1 }), 'new-world').registers).toBe('both')
   })
   it('falls back to the card where the manifest says nothing', () => {

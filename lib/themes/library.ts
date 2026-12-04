@@ -78,14 +78,17 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     tagline: 'Dark, graphic and direct. Say it loud.',
     madeFor: 'training, men’s work, fitness and anyone who runs a tough room',
     signature: 'Charcoal ground, one bright accent, angled cuts and heavy uppercase headlines.',
-    surfaces: surfaces('soon', 'soon'),
+    // Spotlight and email shipped 2026-11-18 (LIVE-2357 whole-page layouts, LIVE-2359 kit email set); the four-part guard
+    // (lib/themes/four-parts.test.ts) holds both, so the catalog says ready (LIVE-3095 re-test).
+    surfaces: surfaces('ready', 'ready'),
   },
   {
     id: 'wildheart',
     tagline: 'Parchment, violet and a sky that turns with the year.',
     madeFor: 'astrology, ritual, retreats and slow, seasonal work',
     signature: 'Light parchment, violet, petal corners, and a live sky map and year journey.',
-    surfaces: surfaces('soon', 'soon'),
+    // Same as Bold: LIVE-2357 and LIVE-2359 shipped both surfaces, held by the four-part guard (LIVE-3095 re-test).
+    surfaces: surfaces('ready', 'ready'),
   },
   {
     id: 'network-kit',
@@ -271,4 +274,11 @@ export function themeCatalogFacts(id: string): ThemeCatalogFacts | null {
   const reg = m.editor?.dials?.register
   const registers: ThemeRegisters | null = reg && typeof reg === 'object' && reg.supported ? 'both' : null
   return { ready, registers }
+}
+
+export type ThemeSurfaceKey = SurfaceId
+/** One surface's status as the theme's MANIFEST says it (LIVE-3095): every theme page's badge and surface CTA reads this, so a
+ *  page can never say Ready where the /themes catalog counts 'soon'. An id with no manifest or no library entry is 'soon'. */
+export function themeSurfaceStatus(id: string, surface: SurfaceId): SurfaceStatus {
+  return themeCatalogFacts(id)?.ready?.[surface] ? 'ready' : 'soon'
 }

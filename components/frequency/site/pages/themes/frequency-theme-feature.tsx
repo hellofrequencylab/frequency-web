@@ -14,7 +14,7 @@ import '@/app/themes/active/site-pages-b'
 import { createSpaceHref } from '@/lib/create-space/href'
 import { KIT_INDEX, PROFILE_KIT_INDEX, SERVICES_KIT_INDEX, CYBERWITCH_KIT_INDEX, MINDLESS_KIT_INDEX } from '@/lib/sites/kits/registry'
 import { MEGA_THEMES } from '@/lib/theme/mega-theme'
-import { THEME_LOOK_CONTROLS, THEME_TOOLS } from '@/lib/themes/library'
+import { THEME_LOOK_CONTROLS, THEME_TOOLS, themeSurfaceStatus, type ThemeSurfaceKey } from '@/lib/themes/library'
 import { THEME_FEATURES, themeFeatureShot, type ThemeFeatureId, type ThemeFeatureSurface } from '@/lib/themes/theme-feature-data'
 import { NewWorldBrowser, NewWorldPhone } from './new-world-preview'
 import { ThemeFeatureMail, ThemeFeatureStage } from './theme-feature-preview'
@@ -68,9 +68,12 @@ function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
 }
 
-function Status() {
-  return <small className="nwf-st ready">Ready</small>
+// LIVE-3095: the badge reads the theme's manifest (themeSurfaceStatus), the same fact the /themes catalog counts, so this page
+// can never say Ready where the gallery says a surface is on the way.
+function Status({ s }: { s: 'ready' | 'soon' }) {
+  return <small className={`nwf-st ${s}`}>{s === 'ready' ? 'Ready' : 'On the way'}</small>
 }
+const MANIFEST_SURFACE: Record<ThemeFeatureSurface, ThemeSurfaceKey> = { spotlight: 'spotlight', space: 'space', site: 'website', email: 'email' }
 
 export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
   // CyberWitch wears its own theme page (the owner's call, 2026-11-05); every other theme keeps Nocturne's layout.
@@ -120,6 +123,8 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
       changes: 'Your list hears from you, and it looks like you.',
     },
   ]
+  const statusOf = (s: ThemeFeatureSurface) => themeSurfaceStatus(theme, MANIFEST_SURFACE[s])
+  const allReady = places.every((p) => statusOf(p.surface) === 'ready')
   const shotFor = (s: ThemeFeatureSurface) => themeFeatureShot(theme, s === 'spotlight' ? 'spot' : s === 'space' ? 'spacedesk' : s === 'email' ? 'email' : 'site')
 
   return (
@@ -157,9 +162,9 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
                   Use {name}
                 </a>
                 <a className="btn btn-ghost fq-iri-rim" href="#preview">
-                  See it on every surface
+                  {allReady ? 'See it on every surface' : 'See the ready surfaces'}
                 </a>
-                <FreeSpotlightButton surface="theme" detail={theme} />
+                {statusOf('spotlight') === 'ready' ? <FreeSpotlightButton surface="theme" detail={theme} /> : null}
               </div>
             </div>
             <div className="nwf-hero-shot">
@@ -198,7 +203,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
                   <h3>
                     {p.name}
                     {p.qual ? <small className="nwf-q">{p.qual}</small> : null}
-                    <Status />
+                    <Status s={statusOf(p.surface)} />
                   </h3>
                   <p>{p.body}</p>
                   <ul>

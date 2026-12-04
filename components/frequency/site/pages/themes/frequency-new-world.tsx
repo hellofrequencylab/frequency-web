@@ -14,7 +14,7 @@ import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
 import { createSpaceHref } from '@/lib/create-space/href'
 import { NEW_WORLD_KIT_LAYOUTS } from '@/components/spotlight/new-world-kit-layouts'
-import { THEME_LOOK_CONTROLS, THEME_TOOLS } from '@/lib/themes/library'
+import { THEME_LOOK_CONTROLS, THEME_TOOLS, themeSurfaceStatus } from '@/lib/themes/library'
 import {
   NEW_WORLD_DEFAULT_KIT,
   NEW_WORLD_KITS,
@@ -129,7 +129,8 @@ function Status({ s }: { s: NewWorldSurfaceStatus }) {
 const SIGNATURE = 'Night ink and Day paper, one Tide accent, pill buttons, with Unbounded, Hanken Grotesk and Instrument Serif.'
 
 export function FrequencyNewWorld() {
-  const status: Record<NewWorldSurface, NewWorldSurfaceStatus> = { site: 'ready', spotlight: 'ready', space: 'ready', email: 'ready' }
+  // LIVE-3095: every badge reads the manifest, as the /themes catalog does.
+  const status: Record<NewWorldSurface, NewWorldSurfaceStatus> = { site: themeSurfaceStatus('new-world', 'website'), spotlight: themeSurfaceStatus('new-world', 'spotlight'), space: themeSurfaceStatus('new-world', 'space'), email: themeSurfaceStatus('new-world', 'email') }
   const kit = NEW_WORLD_DEFAULT_KIT
   const places: { n: string; name: string; qual?: string; surface: NewWorldSurface; body: string; lives: string; wears: string; changes: string }[] = [
     {

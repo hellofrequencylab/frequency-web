@@ -19,7 +19,7 @@
       {
         "id": "spotlight",
         "name": "Spotlight",
-        "status": "soon",
+        "status": "ready",
         "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
       },
       {
@@ -31,7 +31,7 @@
       {
         "id": "email",
         "name": "Email",
-        "status": "soon",
+        "status": "ready",
         "carries": "Receipts, reminders and newsletters in the same ground, type and button."
       },
       {
