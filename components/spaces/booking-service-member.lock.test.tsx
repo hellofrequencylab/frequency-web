@@ -24,7 +24,9 @@ const walkthrough = {
   ],
 } as unknown as ServiceType
 
-function render(props: { lockService?: boolean; initialHostName?: string | null }) {
+const second = { ...walkthrough, id: 'svc-setup', name: 'Setup session', reps: [] } as unknown as ServiceType
+
+function render(props: { lockService?: boolean; initialHostName?: string | null; services?: ServiceType[]; initialServiceId?: string | null }) {
   return renderToStaticMarkup(
     <BookingServiceMember spaceId="space-1" services={[walkthrough]} timezone="America/Los_Angeles" initialServiceId="svc-walk" {...props} />,
   )
@@ -32,8 +34,17 @@ function render(props: { lockService?: boolean; initialHostName?: string | null 
 
 describe('BookingServiceMember single-service lock (LIVE-3027)', () => {
   it('hides the way back to the service list when locked', () => {
-    expect(render({})).toContain('All services')
-    expect(render({ lockService: true })).not.toContain('All services')
+    expect(render({ services: [walkthrough, second] })).toContain('All services')
+    expect(render({ services: [walkthrough, second], lockService: true })).not.toContain('All services')
+  })
+
+  // BOOK-028 (owner 2026-12-04, the walkthrough shape on every Space): one service opens straight on its times.
+  it('opens a single service without a list or a way back', () => {
+    const html = render({ initialServiceId: null })
+    expect(html).not.toContain('Pick a service to see open times.')
+    expect(html).not.toContain('All services')
+    expect(html).toContain('Frequency walkthrough')
+    expect(render({ services: [walkthrough, second], initialServiceId: null })).toContain('Pick a service to see open times.')
   })
 
   it('picks the named person first under With', () => {
