@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3115",
+  "title": "Founder outreach says the beta is open now, never that it is launching",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/founder-outreach-copy.ts",
+    "ref": "Owner 2026-12-04 (project thread on FlowWeb outreach flows): \"consider we are in open Beta now, not the 8th\""
+  },
+  "detail": "The come host, good to meet you and venue first notes, and the Deal drawer's come host and met notes, said \"We're beta launching Frequency\", which reads as a beta still to come. Each now says the beta is open now, in the voice spec's approved middle line (lib/crm/outreach-voice.ts). The four founder sequences' steps in production are edited to match by hand (they were loaded on 12-03 and carry hand-added /q links the code copy does not), so a reload from code and the live steps say the same thing. A test holds the wording: no founder note says beta launching, coming soon, a waitlist or a start date.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3115.mjs"
+  },
+  "closed": "2026-12-04",
+  "wave": "W7"
+}
