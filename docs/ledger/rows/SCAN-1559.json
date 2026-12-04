@@ -4,7 +4,7 @@
   "lane": "live",
   "priority": "P2",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "next.config.ts",
     "ref": "Google Search Console 404 sample from 2026-11-29; direct production request on 2026-12-04 UTC returned 404 for /opengraph-image while /opengraph-image.jpg returned 200 image/jpeg."
@@ -14,5 +14,6 @@
     "kind": "cmd",
     "cmd": "node scripts/probes/SCAN-1559.mjs",
     "evidence": "The redirect rule is permanent and the target is a real, non-empty JPEG."
-  }
+  },
+  "closed": "2026-12-03"
 }
