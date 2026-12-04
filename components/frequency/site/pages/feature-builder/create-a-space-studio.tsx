@@ -81,7 +81,7 @@ function SpacePagePreview({ draft }: { draft: FeatureDraft }) {
   )
 }
 
-export function CreateASpaceStudio({ signedIn, done, error, next }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode }) {
+export function CreateASpaceStudio({ signedIn, done, error, next, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; seed?: Partial<FeatureDraft> }) {
   return (
     <FeatureStudio
       feature="space"
@@ -97,7 +97,7 @@ export function CreateASpaceStudio({ signedIn, done, error, next }: { signedIn: 
       error={error}
       preview={(d) => <SpacePagePreview draft={d} />}
       next={next}
-      seed={{ type: 'business' }}
+      seed={{ type: 'business', ...seed }}
     />
   )
 }

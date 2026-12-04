@@ -68,6 +68,10 @@ async function newSpace(profileId: string, input: { name: string; handle?: strin
 async function applySpace(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
   const space = await newSpace(profileId, { name: draft.name ?? '', handle: draft.handle, type: draft.type })
   if ('error' in space) return { ok: false, error: space.error }
+  // LIVE-3122: a Space made after a Spotlight opens with the person's Spotlight words as its About, so the Space page
+  // is not blank where the Spotlight already says who they are. Never blocks the build.
+  const about = (await loadStoredProfile(profileId))?.bio?.trim() ?? ''
+  if (about) await patchSpaceWords(space.id, { about }).catch(() => false)
   if (draft.tagline && !(await patchSpaceWords(space.id, { tagline: draft.tagline }))) {
     return { ok: false, error: 'Your Space is made, but we could not save its line. Add it from your Space settings.' }
   }

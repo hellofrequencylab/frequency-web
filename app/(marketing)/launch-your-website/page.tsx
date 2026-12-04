@@ -5,6 +5,8 @@ import type { Metadata } from 'next'
 import { JsonLd } from '@/components/json-ld'
 import { LaunchYourWebsitePage } from '@/components/frequency/site/pages/feature-builder/launch-your-website'
 import { getMyProfileId } from '@/lib/auth'
+import { loadKnownFacts } from '@/lib/feature-builder/known-io'
+import { seedFor } from '@/lib/feature-builder/carry'
 import { listOwnedSpaces } from '@/lib/launch/spaces-io'
 import { siteSubdomainHost } from '@/lib/sites/host'
 import { FREQUENCY_PAGE_SEO, frequencyPageJsonLd, frequencyPageMetadata } from '@/lib/seo/frequency-pages'
@@ -20,11 +22,12 @@ export default async function LaunchYourWebsiteRoute({ searchParams }: { searchP
   const newest = profileId ? (await listOwnedSpaces(profileId)).at(-1) : undefined
   const host = newest ? siteSubdomainHost(newest.slug) : null
   const done = newest && params.done === '1' ? { liveHref: host ? `https://${host}` : `/sites/${newest.slug}` } : null
+  const seed = profileId && !done ? seedFor('website', await loadKnownFacts(profileId)) : undefined
   const error = params.e === 'save' || params.e === 'draft' ? params.e : null
   return (
     <>
       <JsonLd data={frequencyPageJsonLd(FREQUENCY_PAGE_SEO.launchWebsite)} />
-      <LaunchYourWebsitePage signedIn={!!profileId} done={done} error={error} spaceName={newest?.name} />
+      <LaunchYourWebsitePage signedIn={!!profileId} done={done} error={error} spaceName={newest?.name} seed={seed} />
     </>
   )
 }

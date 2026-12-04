@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
 import { SpotlightPreview } from './spotlight-preview'
+import type { FeatureDraft } from '@/lib/feature-builder/draft'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). The H1 draws it as the
  *  lead plus the builder's own "in 3 minutes." clause. */
@@ -43,7 +44,7 @@ const STEPS: readonly StudioStep[] = [
   },
 ]
 
-export function FreeSpotlightStudio({ signedIn, done, error, next, seedName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; seedName?: string }) {
+export function FreeSpotlightStudio({ signedIn, done, error, next, seedName, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; seedName?: string; seed?: Partial<FeatureDraft> }) {
   return (
     <FeatureStudio
       feature="spotlight"
@@ -59,7 +60,7 @@ export function FreeSpotlightStudio({ signedIn, done, error, next, seedName }: {
       error={error}
       preview={(d) => <SpotlightPreview name={d.name} line={d.line} link={d.link} />}
       next={next}
-      seed={seedName ? { name: seedName } : undefined}
+      seed={{ ...(seedName ? { name: seedName } : {}), ...seed }}
     />
   )
 }

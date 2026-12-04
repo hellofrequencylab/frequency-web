@@ -12,6 +12,7 @@ import { PaidStep } from './paid-step'
 import { Questions, type FaqItem } from './sections'
 import { openSpaceLine } from '@/lib/core/launch-dates'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
+import type { FeatureDraft } from '@/lib/feature-builder/draft'
 
 // The emails a month a Space sends on Crew, from the one Space meter. Read here rather than imported from the
 // studio, because a constant exported from a 'use client' module reaches a server component as a reference.
@@ -26,10 +27,10 @@ const faq = (): readonly FaqItem[] => [
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 
-export function EmailMarketingPage({ signedIn, done, error, spaceName }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; spaceName?: string }) {
+export function EmailMarketingPage({ signedIn, done, error, spaceName, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; spaceName?: string; seed?: Partial<FeatureDraft> }) {
   return (
     <>
-      <EmailMarketingStudio signedIn={signedIn} done={done} error={error} spaceName={spaceName} next={<NextSteps done="email" outHref="/" />} />
+      <EmailMarketingStudio signedIn={signedIn} done={done} error={error} spaceName={spaceName} seed={seed} next={<NextSteps done="email" outHref="/" />} />
       <Questions id="fb-mail-faq" items={faq()} />
       <PaidStep id="fb-mail-paid" title={<>Bring them back. <em className="fq-iri-text">Get paid when they come.</em></>} freeHref="#get-started" freeLabel="Or write your first email free, above" />
     </>
