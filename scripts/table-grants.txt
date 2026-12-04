@@ -471,3 +471,4 @@ space_service_type_hosts              internal
 
 # BOOK-024: each person's sealed Zoom connection. Service role only; the migration revokes anon and authenticated.
 profile_zoom_connections              internal
+profile_sender_aliases  internal

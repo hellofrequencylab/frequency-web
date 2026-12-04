@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3061",
+  "title": "Let staff replies from their own other mailbox reach the contact",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/inbound.ts",
+    "ref": "Prod 2026-12-03 21:47Z: a reply to a forwarded thread, sent from the owner's work-domain mailbox, was refused ('conversation route: transient error, requesting redelivery') and never reached the contact"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The email bridge only relays a house reply whose From equals the agent's login email, checked in routeHouseReplyOutbound and again in enqueue_conversation_email_intent. The owner's login is a Gmail but he writes from his work domain, so his reply was refused with a 503 and the provider kept retrying. BUILT: profile_sender_aliases (service role only) lists a profile's own other sender addresses; the TS check and the RPC accept a listed alias. The house token in the recipient address still authorizes the reply. Migration 20270348400000_profile_sender_aliases.sql (additive, idempotent). Alias rows are data, added in production, not in the migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3061.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (login-email-only check). Passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

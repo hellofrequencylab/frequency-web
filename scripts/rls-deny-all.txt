@@ -264,3 +264,6 @@ space_service_type_hosts
 
 # BOOK-024: public.profile_zoom_connections, each person's sealed Zoom tokens; service role only (lib/integrations/zoom/store.ts), no policies.
 profile_zoom_connections
+
+# LIVE-3061: public.profile_sender_aliases, a staff member's own other sender addresses for the email bridge; service role only (lib/comms/inbound.ts, enqueue_conversation_email_intent), no policies.
+profile_sender_aliases

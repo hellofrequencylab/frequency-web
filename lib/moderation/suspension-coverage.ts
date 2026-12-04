@@ -158,6 +158,8 @@ export const SUSPENSION_EXEMPT: Record<string, string> = {
   post_mentions: 'derivative: written only after the covered posts insert succeeds',
   room_members: 'roster row; joining a room is not a contribution',
   memberships: 'roster row written by hosts and admins as often as by the member',
+  // LIVE-3061: written only by the service role (staff sender aliases); no member writes it.
+  profile_sender_aliases: 'service-role-only staff config; no member write path',
 }
 
 /** Column names that mark a row as authored by a member. Kept here, next to the ledger, so the
