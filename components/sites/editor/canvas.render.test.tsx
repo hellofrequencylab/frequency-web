@@ -91,7 +91,8 @@ describe('website canvas iframe hydration', () => {
      expect(props.cta).toEqual(websiteChrome.cta)
      expect(props.tagline).toBe('Real website tagline')
      expect(props.showBrandFooter).toBe(true)
-     expect(props.admin).toEqual(websiteChrome.admin)
+     // LIVE-3071: the canvas is the visitor's view, so the owner's admin links stay out of it.
+     expect(props.admin).toBeNull()
      expect(props.links).toEqual([{ label: 'Home', href: '/' }, { label: 'Unpublished page', href: '/new-page' }, { label: 'Contact', href: '/contact' }])
      expect(props.seasonNow).toEqual(theme === 'Menswork' ? websiteChrome.seasonNow : null)
    }
