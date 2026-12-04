@@ -3,7 +3,8 @@
 // spine (lib/comms/workspace.ts), gates like its CRM siblings, and composes the AdminTemplate shell with a
 // StatCard row + the workspace body. Selection + the tile filter are URL-state (?view, ?id).
 
-import { Inbox, MailQuestion, MessagesSquare, Send } from 'lucide-react'
+import Link from 'next/link'
+import { Archive, Inbox, MailQuestion, MessagesSquare, Send } from 'lucide-react'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
@@ -23,7 +24,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-type Tab = 'waiting' | 'all' | 'sent'
+type Tab = 'waiting' | 'all' | 'sent' | 'archived'
 const BASE = '/admin/crm/conversations'
 
 // ONE CONTROL (owner 2026-12-03: "This is a mess, I don't really understand what everything does, and I have no way
@@ -41,7 +42,7 @@ export default async function CrmConversationsPage({
 }) {
   const { profileId, webRole } = await requireAdmin('janitor', { staff: 'marketing' })
   const sp = await searchParams
-  const tab: Tab = sp.view === 'sent' ? 'sent' : sp.view === 'waiting' ? 'waiting' : 'all'
+  const tab: Tab = sp.view === 'sent' ? 'sent' : sp.view === 'waiting' ? 'waiting' : sp.view === 'archived' ? 'archived' : 'all'
   // THE INBOX IS REAL CONVERSATIONS (owner 2026-12-03: "I only want actual convos with customers here"). Inbox =
   // threads the other person has written in; Sent, no reply = everything that went out and is still one-way.
   const view: 'inbox' | 'sent' = tab === 'sent' ? 'sent' : 'inbox'
@@ -53,21 +54,25 @@ export default async function CrmConversationsPage({
 
   const base = { scope: 'all' as const, viewerProfileId: profileId, limit: 300, platformLaneOnly }
   // The list for this view, plus (on the Sent view) the replied threads, which the two other tiles count.
-  const [listRows, repliedRows, sentCounts, agents, thread] = await Promise.all([
+  // ARCHIVED (owner 2026-12-03: "Make it possible to archive messages"): archive is the closed status. Archived
+  // threads leave every list but this one, and a new message from the person reopens them by itself.
+  const [listRows, repliedRows, archivedRows, sentCounts, agents, thread] = await Promise.all([
     listWorkspaceConversations({ ...base, replied: view === 'inbox' }),
     view === 'sent' ? listWorkspaceConversations({ ...base, replied: true }) : Promise.resolve(null),
+    listWorkspaceConversations({ ...base, status: 'closed' }),
     conversationStatusCounts({ ...base, replied: false }),
     listAssignableAgents(),
     sp.id ? getWorkspaceThread(sp.id, { platformLaneOnly }) : Promise.resolve(null),
   ])
 
   // Our own inboxes (Daniel writing to himself, comms tests) are not customers: they never show here.
-  const people = (repliedRows ?? listRows).filter((r) => !isInternalAddress(r.counterpartEmail))
-  const done = (s: string) => s === 'resolved' || s === 'closed'
-  // Waiting on you: they wrote last and the thread is not closed out.
-  const waiting = people.filter((r) => r.awaitingReply && !done(r.status))
-  const sentTotal = Object.values(sentCounts).reduce((n, c) => n + c, 0)
-  const rows = tab === 'waiting' ? waiting : tab === 'sent' ? listRows.filter((r) => !isInternalAddress(r.counterpartEmail)) : people
+  const shown = (r: { counterpartEmail: string | null; status: string }) => !isInternalAddress(r.counterpartEmail) && r.status !== 'closed'
+  const people = (repliedRows ?? listRows).filter(shown)
+  // Waiting on you: they wrote last and the thread is not done.
+  const waiting = people.filter((r) => r.awaitingReply && r.status !== 'resolved')
+  const archived = archivedRows.filter((r) => !isInternalAddress(r.counterpartEmail))
+  const sentTotal = Object.entries(sentCounts).reduce((n, [s, c]) => (s === 'closed' ? n : n + c), 0)
+  const rows = tab === 'waiting' ? waiting : tab === 'sent' ? listRows.filter(shown) : tab === 'archived' ? archived : people
 
   const tiles: { tab: Tab; label: string; value: number; icon: typeof Inbox; detail: string }[] = [
     { tab: 'waiting', label: 'Waiting on you', value: waiting.length, icon: MailQuestion, detail: 'They wrote last. Your turn.' },
@@ -106,6 +111,19 @@ export default async function CrmConversationsPage({
         ))}
       </nav>
 
+      <p className="-mt-2 text-meta text-muted">
+        {tab === 'archived' ? (
+          <Link href={BASE} className="font-semibold text-text hover:underline">
+            Back to conversations
+          </Link>
+        ) : (
+          <Link href={tabHref('archived')} className="inline-flex items-center gap-1 hover:text-text hover:underline">
+            <Archive className="size-3.5" aria-hidden />
+            Archived ({archived.length})
+          </Link>
+        )}
+      </p>
+
       <AdminSection>
         <ConversationWorkspace
           rows={rows}
@@ -116,6 +134,7 @@ export default async function CrmConversationsPage({
           showScopes={false}
           showStatusFilters={false}
           turnLabels
+          archivable
           actions={{
             draftAction: draftConversationReply,
             summarizeAction: summarizeConversation,
