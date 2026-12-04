@@ -45,7 +45,7 @@ export function firstLine(text: string | null | undefined, max: number): string 
 export function seedFor(feature: FeatureId, known: KnownFacts): Partial<FeatureDraft> {
   const name = clean(known.name)
   const spaceName = clean(known.spaceName) || name
-  const raw: Record<string, string> = (() => {
+  const raw = ((): Record<string, string> => {
     switch (feature) {
       case 'spotlight':
         return { name, line: firstLine(known.line, 300), link: clean(known.link) }
