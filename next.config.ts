@@ -479,6 +479,8 @@ const nextConfig: NextConfig = {
   // (permanent: false) so the mapping can still evolve without a cached 308 locking it.
   async redirects() {
     return [
+      // Root Open Graph metadata uses the static `.jpg` file; keep the old extensionless URL alive for crawlers.
+      { source: '/opengraph-image', destination: '/opengraph-image.jpg', permanent: true },
       { source: '/crm', destination: '/admin/growth?tab=crm', permanent: false },
       { source: '/crm/:path*', destination: '/admin/crm/:path*', permanent: false },
       { source: '/marketing', destination: '/admin/growth?tab=marketing', permanent: false },

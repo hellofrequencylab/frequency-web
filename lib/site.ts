@@ -17,20 +17,18 @@ export const SITE_URL =
 
 // The site OG card, as an absolute URL, and the ONE definition of it.
 //
-// 🔴 THE PATH CARRIES ITS EXTENSION AND MUST. `app/opengraph-image.jpg` is a STATIC metadata file,
-// so Next serves it at `/opengraph-image.jpg`; the extensionless `/opengraph-image` is not a route
-// at all and falls through to the home page, which answers **200 with text/html**. Structured data
-// naming it therefore did not 404 - it advertised an HTML document as an image, which no validator
-// reports and no gate could see. Measured on production 2026-09-07: `/opengraph-image` returns
-// text/html with `x-matched-path: /`, while `/opengraph-image.jpg` returns image/jpeg, 84,049
-// bytes, matching this file on disk byte for byte (LIVE-205, ADR-1220).
+// `app/opengraph-image.jpg` is the static metadata file. The canonical URL below must keep its
+// extension. A legacy bare `/opengraph-image` URL was still reported as a 404 in Search Console
+// on 2026-11-29; `next.config.ts` permanently redirects that old address to this image.
+// Per-entity metadata routes under route groups are hash-suffixed, so only this root static asset
+// has a stable URL that can be named in structured data. `lib/jsonld.test.ts` checks that
+// every same-origin image URL resolves to a real file on disk (LIVE-205, ADR-1220, SCAN-1559).
 //
 // ⚠️ A METADATA ROUTE CANNOT BE NAMED THIS WAY AT ALL. A per-entity card
 // (`app/(public)/events/[slug]/opengraph-image.tsx`) sits under a route group, so Next appends a
 // six-character hash derived from the parent path and the bare path is dead. Only a STATIC file at
 // a non-grouped root has a URL stable enough to hardcode, which is why this constant names one and
-// `lib/jsonld.seo-images.test.ts` fails any self-origin image URL that does not resolve to a real
-// file on disk.
+// `lib/jsonld.test.ts` checks that same-origin image URLs resolve to real files on disk.
 export const SITE_OG_IMAGE = `${SITE_URL}/opengraph-image.jpg`;
 
 export const SITE_NAME = "Frequency";
