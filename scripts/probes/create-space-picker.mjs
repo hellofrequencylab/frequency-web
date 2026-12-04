@@ -8,7 +8,7 @@ const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 const tokens = read('lib/theme/preview-tokens.ts')
 if (!/PREVIEW_KIT_PREFERENCE: readonly MegaThemeId\[\] = \[\s*'new-world', 'services',/.test(tokens)) bad.push('the picker does not lead with New World then Services')
-if (!/PREVIEW_KIT_ORDER: readonly MegaThemeId\[\] = PREVIEW_KIT_PREFERENCE\.filter\(\(id\) => SITE_THEMES\.some/.test(tokens)) bad.push('the picker is not gated on SITE_THEMES (the one hidden flag)')
+if (!/PREVIEW_KIT_ORDER: readonly MegaThemeId\[\] = SITE_THEMES\.map\(/.test(tokens)) bad.push('the picker is not gated on SITE_THEMES (the one hidden flag)')
 for (const id of ['new-world', 'services']) {
   if (!new RegExp(`^\\s*'?${id}'?: \\{\\s*display: "'Bricolage Grotesque'`, 'm').test(tokens)) bad.push(`${id} has no preview shape of its own`)
 }

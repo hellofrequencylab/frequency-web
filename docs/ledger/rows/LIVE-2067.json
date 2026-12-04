@@ -1,6 +1,6 @@
 {
   "id": "LIVE-2067",
   "append": {
-    "detail": "\n\nUPDATE 2026-12-04 (LIVE-3096): WIZARD_THEMES is now gated on SITE_THEMES alone, without the by-hand free-human exclusion, so Honey reaches the look step like every other public kit. The probe's gate check reads the new line."
+    "detail": "\n\nUPDATE 2026-12-04 (LIVE-3096): WIZARD_THEMES is now gated on SITE_THEMES alone, without the by-hand free-human exclusion, so Honey reaches the look step like every other public kit. The probe's gate check reads the new line. UPDATE 2026-12-04 (LIVE-3097): PREVIEW_KIT_ORDER is now built from SITE_THEMES itself and the preference list only orders it, so a public kit can never be dropped from the builder preview; the probe's picker-gate check reads that line."
   }
 }

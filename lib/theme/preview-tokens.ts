@@ -24,14 +24,21 @@ export const PREVIEW_TOKEN_KEYS = [
 type PreviewTokenKey = (typeof PREVIEW_TOKEN_KEYS)[number]
 type PreviewTokens = Record<PreviewTokenKey, string>
 
-/** The kit order on the page. Designer first, and the default. */
-/** The page's order once every kit is offered. A kit still hidden from the pickers (RETIRED_FROM_PICKERS in
- *  lib/theme/site-style.ts, the one hidden flag) is left out here too, so New World and Services reach the builder the
- *  moment that flag lets them go and never before. */
+/** The page's preferred order. It only ORDERS: the kits themselves are the public theme registry (LIVE-3097). */
 const PREVIEW_KIT_PREFERENCE: readonly MegaThemeId[] = [
   'new-world', 'services', 'free-human', 'cyberwitch', 'mindless', 'designer', 'midnight', 'network-kit', 'temple-kit', 'bold', 'wildheart', 'frequency',
 ]
-export const PREVIEW_KIT_ORDER: readonly MegaThemeId[] = PREVIEW_KIT_PREFERENCE.filter((id) => SITE_THEMES.some((t) => t.id === id))
+const previewRank = (id: string) => {
+  const i = (PREVIEW_KIT_PREFERENCE as readonly string[]).indexOf(id)
+  return i < 0 ? PREVIEW_KIT_PREFERENCE.length : i
+}
+/** The kits the builder preview offers: every public theme (SITE_THEMES, which drops the private ones in RETIRED_FROM_PICKERS),
+ *  in the preferred order, and a public theme the preference does not name yet after them in picker order, never dropped. So a
+ *  theme reaches the builder the moment it is public, and preview-site.test.ts fails until it has every preview treatment. */
+export const PREVIEW_KIT_ORDER: readonly MegaThemeId[] = SITE_THEMES.map((t) => t.id as MegaThemeId)
+  .map((id, i) => ({ id, i }))
+  .sort((a, b) => previewRank(a.id) - previewRank(b.id) || a.i - b.i)
+  .map((x) => x.id)
 
 /** The faces the seven kits wear in the preview. The page asks Google Fonts for them only when it renders (the CSP
  *  allows it), the way the Space page does for a themed Space (lib/theme/site-faces.ts), so they register on no
