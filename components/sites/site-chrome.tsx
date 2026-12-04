@@ -144,6 +144,7 @@ export function SiteChrome({
   themeFonts,
   skin = null,
   themeStylesheet,
+  skinCss,
   logoUrl = null,
   logoMode,
   fadeOnPause = true,
@@ -173,6 +174,9 @@ export function SiteChrome({
   skin?: SiteSkin | null
   /** Preview-only hashed stylesheet (LIVE-1862). Absent in production, which keeps the inline sheet. */
   themeStylesheet?: string
+  /** The skin sheet handed in by a browser-only caller (the website editor's canvas, which renders in an iframe
+   *  the server never wrote, so SiteSkinStyle has no sheet to reuse there). Absent on every server-rendered page. */
+  skinCss?: string
   /** The Space's logo. The house look sets it as a round photo beside the name (or alone, logoMode
    *  'logo'); a skinned site draws it as a one-colour mark beside the name. */
   logoUrl?: string | null
@@ -319,7 +323,7 @@ export function SiteChrome({
       data-site-header={look.header}
       className="hs-root"
     >
-      {themeStylesheet ? <link rel="stylesheet" href={themeStylesheet} /> : <SiteSkinStyle theme={skin?.theme} corners={look.corners} spacing={look.spacing} header={look.header} />}
+      {themeStylesheet ? <link rel="stylesheet" href={themeStylesheet} /> : skinCss !== undefined ? <style data-site-skin="">{skinCss}</style> : <SiteSkinStyle theme={skin?.theme} corners={look.corners} spacing={look.spacing} header={look.header} />}
       {designer && <DesignerHeaderState />}
       {nk && <NetworkKitHeaderState />}
       {tk && <TempleKitHeaderState />}

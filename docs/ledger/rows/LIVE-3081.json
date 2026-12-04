@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3081",
+  "title": "The builders' theme chips say Honey, not free-human",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/create-space/preview-site.ts",
+    "ref": "Owner 2026-12-03 23:32Z: \"Please audit all register for beta pages, instances and flows. I want to be sure they are all good\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on production 2026-12-03 at 390 wide: /launch-your-business lists theme chips New World, Services, free-human, CyberWitch... PREVIEW_KITS labels came from WIZARD_THEMES, which drops Free Human on purpose (private in the pickers, LIVE-1910), so the label fell back to the code id. BUILT: the fallback reads the site theme defs label (Honey, owner 2026-11-18) before the id. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3081.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (exit 1), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

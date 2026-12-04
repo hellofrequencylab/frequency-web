@@ -31,6 +31,18 @@ describe('website canvas skins', () => {
     act(() => root.unmount())
     container.remove()
   })
+  // LIVE-3070: the frame is drawn in the browser only, so no server-written sheet exists to reuse. Without its
+  // own copy every theme section (header, hero, story, footer) rendered as bare text in the editor.
+  it('loads the theme skin sheet itself and hands it to the chrome', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    chromeRender.mockClear()
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="NewWorld" />))
+    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).toContain('.sv-hero'))
+    act(() => root.unmount())
+    container.remove()
+  })
 })
 
 // SSR can load srcDoc before hydration attaches React's onLoad callback.
@@ -79,7 +91,8 @@ describe('website canvas iframe hydration', () => {
      expect(props.cta).toEqual(websiteChrome.cta)
      expect(props.tagline).toBe('Real website tagline')
      expect(props.showBrandFooter).toBe(true)
-     expect(props.admin).toEqual(websiteChrome.admin)
+     // LIVE-3071: the canvas is the visitor's view, so the owner's admin links stay out of it.
+     expect(props.admin).toBeNull()
      expect(props.links).toEqual([{ label: 'Home', href: '/' }, { label: 'Unpublished page', href: '/new-page' }, { label: 'Contact', href: '/contact' }])
      expect(props.seasonNow).toEqual(theme === 'Menswork' ? websiteChrome.seasonNow : null)
    }

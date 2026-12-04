@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3066",
+  "title": "Conversations: the three tiles are the filter, Waiting on you opens in one tap, rows say whose turn it is, and our own test inboxes stay out",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/conversations/page.tsx",
+    "ref": "Owner 2026-12-03 22:3xZ: \"This is a mess, I don't really understand what everything does, and I have no way to access whats' waiting on me. What even is that?\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true in prod 12-03. The page stacked a tab strip (Inbox | Support tickets), three stat tiles that did nothing, a Conversations / Sent, no reply switch, Mine / Unassigned / All chips and Any status / Open / Waiting / Resolved chips; the Waiting on you count had no door; and four of the six replied threads were Daniel's own inboxes (danieltyack@gmail.com, daniel@danieltyack.com, hellofrequencylab@gmail.com, danieltyack+commstest@gmail.com). BUILT: the tiles are links (?view=waiting | default all | ?view=sent) with the active one ringed and a one-line meaning under each; Waiting on you = they wrote last and the thread is not resolved or closed; rows show Your turn / Their turn / Done instead of ticket statuses; lib/comms/internal-addresses.ts keeps our own inboxes and domains (plus-addressing and Gmail dots folded) out of the list and counts; the switch and chip rows are gone from this page (workspace props showStatusFilters / turnLabels, defaults unchanged so the Space and leader inboxes are untouched). The Inbox | Support tickets family strip stays (SCAN-1466 pins it; it is the only door to Support tickets). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3066.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. Prod read 12-03: 6 replied platform threads, 4 of them our own inboxes; 2 real (Happy Blue Marble, one suppressed address)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

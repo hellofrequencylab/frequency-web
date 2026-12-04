@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3072",
+  "title": "Conversations can be archived: one tap in the reader hides a thread, an Archived view restores it, and a new message brings it back",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/conversations/page.tsx",
+    "ref": "Owner 2026-12-03 23:57Z: \"Make it possible to archive messages like [this one]\" (an abusive reply marked Done that still sat in the list)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true in prod 12-03. The platform inbox had no way to hide a finished thread; the one closed thread (an abusive opt-out reply, address already on email_suppressions both platform-wide and on the root Space) still listed under All conversations as Done. BUILT: archive = the existing closed status (no migration): components/admin/crm/archive-button.tsx calls the staff-gated setConversationTriage with closed / open; the reader shows Archive or Restore when the workspace is archivable (platform inbox only; Space and leader inboxes unchanged); the page leaves closed threads out of Waiting on you, All conversations and Sent, no reply and lists them under ?view=archived behind an Archived (N) link; rows say Archived. A new inbound message reopens the thread through the existing reopenConversationIfClosed, and a new outbound send starts a fresh thread because thread reuse skips closed ones.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3072.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1), passes after. Prod 12-03: 1 closed replied thread, now shown only under Archived."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}

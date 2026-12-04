@@ -384,11 +384,15 @@ export function FrequencyJoin({
     const pos = await getBrowserPosition()
     if (!pos) {
       setLocating(false)
-      setLocNote('Location is off for this site. Type your town instead.')
+      setLocNote('We couldn’t get your location. Type your town or ZIP instead, or skip this step.')
       document.getElementById('jb-city')?.focus()
       return
     }
-    const found = await reversePlace(pos.lat, pos.lng)
+    // The town lookup is a third-party call; give it six seconds, then fall back to typing.
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 6000)
+    const found = await reversePlace(pos.lat, pos.lng, ctrl.signal)
+    clearTimeout(t)
     setLocating(false)
     if (!found) {
       setLocNote('We found you but not your town’s name. Type it instead.')
@@ -415,13 +419,17 @@ export function FrequencyJoin({
   }
 
   // Town -> check your email: the town is re-parked and added to the lead.
+  // LIVE-3080: a town typed but not picked from the list (the suggestions are a third-party lookup that can be slow or
+  // blocked) is kept as typed, with no coordinates, instead of being dropped by a button that read Skip.
+  const typedTown = query.trim()
+  const chosenPlace: Place | null = place ?? (typedTown.length >= 2 ? { label: typedTown, lat: null, lng: null } : null)
   function onPlace() {
     setError('')
     startTransition(async () => {
       try {
-        if (place) {
-          await park({ displayName: name.trim(), handle, place, beat: 2 })
-          void updateLead({ step: 2, payload: { location: place.label } }).catch(() => {})
+        if (chosenPlace) {
+          await park({ displayName: name.trim(), handle, place: chosenPlace, beat: 2 })
+          void updateLead({ step: 2, payload: { location: chosenPlace.label } }).catch(() => {})
         }
         go(LAST)
       } catch {
@@ -656,7 +664,7 @@ export function FrequencyJoin({
                   </p>
                 )}
                 <div className="jb-field">
-                  <label htmlFor="jb-city">Or type your town</label>
+                  <label htmlFor="jb-city">Or type your town or ZIP</label>
                   <span className="jb-city">
                     <Input
                       id="jb-city"
@@ -705,7 +713,7 @@ export function FrequencyJoin({
                 <div className="jb-act">
                   {back}
                   <button className="btn fq-iri-btn" type="submit" disabled={pending}>
-                    {pending ? 'One sec…' : place ? 'Continue' : 'Skip'}
+                    {pending ? 'One sec…' : chosenPlace ? 'Continue' : 'Skip'}
                   </button>
                 </div>
               </form>

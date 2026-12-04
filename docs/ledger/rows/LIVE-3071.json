@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3071",
+  "title": "The website editor's canvas shows the site menu a visitor sees, without the owner's admin links",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/canvas.tsx",
+    "ref": "Owner 2026-12-04 00:18Z \"tidyit up\", on the editor header menu running into Admin: Website builder... under the Edit header tag (seen verifying LIVE-3070)"
+  },
+  "detail": "Premise checked 12-04 in the owner's editor at desktop width: the canvas header menu read HOME, CONTACT, then Admin: Website builder, Executive Overview, Yearly Calendar, overflowing under the Edit header tag, while the public site shows HOME and CONTACT. Cause: editor-page.tsx built siteAdminLinks for websiteChrome and the canvas passed them to SiteChrome, which appends them to the menu and adds a blue admin section above the footer. FIX: the canvas passes admin={null} (it is the visitor's view; the editor's own top bar already reaches the admin pages), and the editor page no longer builds the links. canvas.render.test.tsx pin updated to expect null. Public pages and /admin hosted views unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3071.mjs",
+    "checked": "2026-12-04",
+    "evidence": "Fails on main (exit 1, two findings), passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-04"
+}

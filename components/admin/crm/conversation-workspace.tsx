@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import type { ActionResult } from '@/lib/action-result'
 import { ConversationComposer } from './conversation-composer'
 import { FollowUpButton } from './follow-up-button'
+import { ArchiveButton } from './archive-button'
 import { ConversationTriage, type TriageAgent } from './conversation-triage'
 import { LiveChatBridge } from './live-chat-bridge'
 import { ResizableReader, ThreadResizeHandle } from './thread-resize'
@@ -79,6 +80,15 @@ function StatusPill({ status }: { status: string }) {
   )
 }
 
+// WHOSE TURN (owner 2026-12-03: "I don't really understand what everything does"). The ticket statuses (Open,
+// Waiting, Resolved) are an operator's words; this says who has to act. Your turn = they wrote last.
+function TurnPill({ row }: { row: ConversationListRow }) {
+  const done = row.status === 'resolved' || row.status === 'closed'
+  const label = row.status === 'closed' ? 'Archived' : done ? 'Done' : row.awaitingReply ? 'Your turn' : 'Their turn'
+  const tone = done ? 'bg-surface-elevated text-muted' : row.awaitingReply ? 'bg-primary text-on-primary' : 'bg-surface-elevated text-text'
+  return <span className={`inline-flex items-center rounded-pill px-1.5 py-0.5 text-3xs font-semibold ${tone}`}>{label}</span>
+}
+
 export function ConversationWorkspace({
   rows,
   thread,
@@ -90,6 +100,9 @@ export function ConversationWorkspace({
   showScopes = true,
   readOnly = false,
   view,
+  showStatusFilters = true,
+  turnLabels = false,
+  archivable = false,
 }: {
   rows: ConversationListRow[]
   thread: ConversationThread | null
@@ -106,13 +119,20 @@ export function ConversationWorkspace({
   readOnly?: boolean
   /** The platform inbox's list view (`sent` = sends nobody answered), carried on every in-workspace link. */
   view?: string
+  /** Hide the status chips (the platform inbox filters with its own tiles instead). */
+  showStatusFilters?: boolean
+  /** Label each row by whose turn it is (Your turn / Their turn / Done) instead of the ticket status. */
+  turnLabels?: boolean
+  /** Show Archive / Restore in the reader (archive = the closed status; a new message reopens it). */
+  archivable?: boolean
 }) {
   const baseParams = { view, scope, status, id: thread?.id }
 
   return (
     <div className="space-y-3">
       {/* Segments rail: scope + status, URL-as-state. */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {(showScopes || showStatusFilters) && (
+        <div className="flex flex-wrap items-center gap-1.5">
         {showScopes &&
           SCOPES.map((s) => (
             <Link
@@ -125,7 +145,8 @@ export function ConversationWorkspace({
               {s.label}
             </Link>
           ))}
-        {showScopes && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
+        {showScopes && showStatusFilters && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
+        {showStatusFilters && (
         <Link
           href={hrefWith(basePath, { view, scope }, { status: undefined })}
           className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
@@ -134,7 +155,8 @@ export function ConversationWorkspace({
         >
           Any status
         </Link>
-        {(['open', 'waiting', 'resolved'] as const).map((st) => (
+        )}
+        {showStatusFilters && (['open', 'waiting', 'resolved'] as const).map((st) => (
           <Link
             key={st}
             href={hrefWith(basePath, { view, scope }, { status: st })}
@@ -145,13 +167,22 @@ export function ConversationWorkspace({
             {STATUS_LABELS[st]}
           </Link>
         ))}
-      </div>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title={view === 'sent' ? 'Every send has an answer' : 'No conversations here'}
-          description={view === 'sent' ? 'Emails nobody has replied to yet wait here.' : 'When someone writes in or replies to an email, the thread shows up here.'}
+          title={view === 'sent' ? 'Every send has an answer' : view === 'waiting' ? 'You are all caught up' : view === 'archived' ? 'Nothing archived' : 'No conversations here'}
+          description={
+            view === 'sent'
+              ? 'Emails nobody has replied to yet wait here.'
+              : view === 'waiting'
+                ? 'Nobody is waiting on a reply from you. When someone writes, they show up here.'
+                : view === 'archived'
+                  ? 'Archive a conversation to tuck it away here. It comes back if they write again.'
+                : 'When someone writes in or replies to an email, the thread shows up here.'
+          }
         />
       ) : (
         // The reader bounds its own height (default: the viewport; the pull handle can stretch it), so the
@@ -182,7 +213,7 @@ export function ConversationWorkspace({
                       <span className="truncate text-meta text-muted">{r.snippet || r.subject}</span>
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
-                      <StatusPill status={r.status} />
+                      {turnLabels ? <TurnPill row={r} /> : <StatusPill status={r.status} />}
                       {r.spaceName && (
                         <span className="truncate rounded-pill bg-surface-elevated px-1.5 py-0.5 text-3xs font-medium text-muted">
                           {r.spaceName}
@@ -203,6 +234,7 @@ export function ConversationWorkspace({
               agents={agents}
               actions={actions}
               readOnly={readOnly}
+              archiveAfterHref={archivable ? hrefWith(basePath, { view }, {}) : null}
               // A live in-app chat gets the capability token so the reader can join the visitor's Broadcast channel.
               chatToken={thread.channel === 'in_app' ? makeChatToken(thread.ref) : null}
             />
@@ -228,11 +260,14 @@ function ThreadReader({
   actions,
   readOnly,
   chatToken,
+  archiveAfterHref = null,
 }: {
   thread: ConversationThread
   agents: TriageAgent[]
   actions: WorkspaceActions
   readOnly?: boolean
+  /** When set, the reader shows Archive / Restore and lands here afterwards. */
+  archiveAfterHref?: string | null
   /** For a live in-app chat: the capability token to join the visitor's Broadcast channel. */
   chatToken?: string | null
 }) {
@@ -254,6 +289,14 @@ function ThreadReader({
               contact behind this thread. Only when a CRM contact is attached and the viewer can act. */}
           {thread.contactId && !readOnly && (
             <FollowUpButton contactId={thread.contactId} contactName={thread.counterpartName} />
+          )}
+          {archiveAfterHref !== null && !readOnly && (
+            <ArchiveButton
+              conversationId={thread.id}
+              archived={thread.status === 'closed'}
+              afterHref={archiveAfterHref}
+              triageAction={actions.triageAction}
+            />
           )}
           <StatusPill status={thread.status} />
         </div>

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3070",
+  "title": "The website editor draws every theme section styled again: the canvas loads its own skin sheet",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/canvas.tsx",
+    "ref": "Owner 2026-12-03 23:36Z, screenshot of danieltyack.com/admin/editor: header, hero, story, How it works, stats and footer render as bare text"
+  },
+  "detail": "Premise re-tested (ADR-1082) 12-03: the public site danieltyack.com renders styled (29 .sv-hero rules on the page); only the editor is bare. CAUSE: LIVE-2694 (12-02) moved the skin sheet into components/sites/site-skin-style.tsx, which writes the CSS during server rendering only and in the browser reuses a style[data-site-skin] already on the page. The editor canvas renders SiteChrome into an iframe the browser builds, so there is no server-written sheet: the skin rendered empty (and the effect reloaded the admin page once per tab). Only FREQUENCY_PAGE_CSS, which the canvas adds itself, survived, which is why Sessions, FAQ and contact looked right and every Services/New World section did not. FIX: SiteChrome takes an optional skinCss and draws it instead of SiteSkinStyle; the canvas loads components/sites/site-skin-css.ts with import() (a lazy editor chunk, so no public page carries it) and hands siteSkinCss(theme, look) in. The repeating 100% pill and Vera button in the owner's capture are the editor's fixed zoom control and Vera tab, repeated by the full-page screenshot tool, not a canvas fault. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3070.mjs",
+    "checked": "2026-12-03",
+    "evidence": "Fails on main (exit 1, three findings), passes after. canvas.render.test.tsx pins that the chrome receives a sheet holding .sv-hero for New World."
+  },
+  "wave": "W7",
+  "closed": "2026-12-03"
+}
