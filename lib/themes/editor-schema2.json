@@ -468,4 +468,19 @@
       "team": []
     }
   }
+,
+  "daniel-tyack":   {
+    "dials": {
+      "register": "fixed",
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
+  }
 }

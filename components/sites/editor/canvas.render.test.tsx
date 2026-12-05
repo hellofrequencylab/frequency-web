@@ -43,6 +43,19 @@ describe('website canvas skins', () => {
     act(() => root.unmount())
     container.remove()
   })
+  it('loads the Daniel Tyack skin only for the explicitly private owner preview', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    chromeRender.mockClear()
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview />))
+    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).toContain('[data-website-theme="DanielTyack"]{'))
+    expect(chromeRender.mock.calls.at(-1)?.[0].skin).toBeNull()
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview={false} />))
+    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).not.toContain('[data-website-theme="DanielTyack"]{'))
+    act(() => root.unmount())
+    container.remove()
+  })
 })
 
 // SSR can load srcDoc before hydration attaches React's onLoad callback.

@@ -14,6 +14,7 @@ import temple from './temple'
 import templeKit from './temple-kit'
 import wildheart from './wildheart'
 import aidenTyack from './aiden-tyack'
+import danielTyack from './daniel-tyack'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
 // it supplies the layout each role takes by default, so the same Hero block is full-bleed on Nocturne and split on
@@ -28,6 +29,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   // Mindless draws each role's own default layout until its blocks carry their own looks.
   Mindless: {},
   AidenTyack: aidenTyack,
+  DanielTyack: danielTyack,
 }
 
 /** The layout this theme draws a role in when the owner has not picked one, or undefined for the role's own default. */
