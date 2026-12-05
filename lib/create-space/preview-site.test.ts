@@ -9,7 +9,7 @@ import { SITE_THEMES } from '@/lib/theme/site-style'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { FREE_HUMAN_HERO } from '@/lib/sites/free-human-home'
 import { MINDLESS_HERO } from '@/lib/sites/mindless-home'
-import { previewCoverageGaps, INTENT_LOOK, PREVIEW_CLIP, PREVIEW_KITS, asSentence, clipPreview, deriveSite, isPreviewKit, kitAccentFill, kitAccentIndex, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
+import { previewCoverageGaps, INTENT_LOOK, PREVIEW_CLIP, PREVIEW_KITS, asSentence, clipPreview, deriveSite, kitAccentFill, kitAccentIndex, kitAccents, kitImagery } from '@/lib/create-space/preview-site'
 
 const base = { name: '', handle: '', hostName: '', intents: [] as string[], kit: 'designer' as const }
 
@@ -26,14 +26,6 @@ describe('preview site', () => {
     }
     expect(kitImagery('designer').covers).toHaveLength(5)
     for (const k of PREVIEW_KITS) expect(kitAccents(k.id).length, k.id).toBeGreaterThan(0)
-  })
-
-  it('offers Daniel Tyack imagery and brand inks only to its private owner preview', () => {
-    expect(kitImagery('daniel-tyack').hero).toBe('/brand/frequency/photos/daniel-tyack.jpg')
-    expect(kitImagery('daniel-tyack').portraits).toEqual(['/brand/frequency/photos/guide-daniel-tyack.jpg'])
-    expect(kitAccents('daniel-tyack')[0]).toMatchObject({ name: 'Hibiscus', fill: '#E8305A' })
-    expect(kitAccents('daniel-tyack').map((accent) => accent.name)).toEqual(['Hibiscus', 'Lagoon slip', 'Plumeria slip'])
-    expect(isPreviewKit('daniel-tyack')).toBe(false)
   })
 
   it('every kit wears its own accents, never another kit\'s (Daniel, 2026-11-03)', () => {

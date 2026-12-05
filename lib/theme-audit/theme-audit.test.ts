@@ -71,7 +71,6 @@ describe('audit themes come from the registry', () => {
     for (const t of AUDIT_THEMES) if (t.skin) expect(SITE_SKIN_NAMES, t.id).toContain(t.skin)
     expect(AUDIT_THEMES.find((t) => t.id === 'bold')?.skin).toBe('menswork')
     expect(AUDIT_THEMES.find((t) => t.id === 'frequency')?.skin).toBeNull()
-    expect(AUDIT_THEMES.find((t) => t.id === 'daniel-tyack')).toMatchObject({ skin: null, offered: false })
     expect(readFileSync('scripts/theme-audit/render.audit.tsx', 'utf8')).not.toMatch(/const THEMES = \[/)
   })
 })

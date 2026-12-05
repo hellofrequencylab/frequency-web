@@ -6,6 +6,7 @@ import { THEME_SHARE_CARDS } from '@/lib/themes/share-cards'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { WIZARD_THEMES } from '@/lib/spaces/create-wizard'
 import { WEBSITE_THEMES_LIVE } from '@/lib/sites/editor/state'
+import { AUDIT_THEMES } from '@/lib/theme-audit/themes'
 
 // PRIVATE THEMES (owner ask 2026-11-22: "themes for different sites, that won't go in the public system"). A private theme is
 // offered only to the Spaces it is assigned to (PRIVATE_THEME_SITES) and never reaches a public surface. This walks every
@@ -66,6 +67,7 @@ describe('private themes', () => {
     expect(themesForSpace('danieltyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'daniel-tyack'])
     expect(themesForSpace('someone-else').some((t) => t.id === 'daniel-tyack')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('DanielTyack')).toBe(false)
+    expect(AUDIT_THEMES.find((t) => t.id === 'daniel-tyack')).toMatchObject({ skin: null, offered: false })
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 })
