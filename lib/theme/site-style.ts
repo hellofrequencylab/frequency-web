@@ -326,6 +326,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   cyberwitch: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   mindless: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   'aiden-tyack': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
+  'daniel-tyack': { corners: 'square', spacing: 'balanced', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {

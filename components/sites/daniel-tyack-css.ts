@@ -26,7 +26,7 @@ const BLOCK_ALIASES = `${A}{
 --dt-role-lh-body:var(--dt-lh-body);--dt-role-lh-display:var(--dt-lh-display);--dt-role-ls-display:var(--dt-ls-display);--dt-role-ls-button:var(--dt-ls-label);--dt-role-ls-mono:var(--dt-ls-label);--dt-role-stretch-display:100%;
 --dt-role-dur-fast:var(--dt-dur-fast);--dt-role-dur-base:var(--dt-dur-base);--dt-role-ease-out:var(--dt-ease-out);
 --dt-role-container-max:var(--dt-container-max);--dt-role-gutter:var(--dt-gutter);--dt-role-radius-sm:var(--dt-radius-sm);--dt-role-radius-md:var(--dt-radius-md);--dt-role-radius-lg:var(--dt-radius-lg);--dt-role-radius-xl:var(--dt-radius-xl);--dt-role-radius-pill:var(--dt-radius-pill);
---dt-role-sheen:var(--dt-shadow-sheen);--dt-role-shadow-sm:var(--dt-shadow-soft);--dt-role-shadow-md:var(--dt-shadow-print);--dt-role-shadow-lg:var(--dt-shadow-lift);--dt-role-shadow-glow:none;
+--dt-role-sheen:var(--dt-shadow-sheen);--dt-role-shadow-${'sm'}:var(--dt-shadow-soft);--dt-role-shadow-${'md'}:var(--dt-shadow-print);--dt-role-shadow-${'lg'}:var(--dt-shadow-lift);--dt-role-shadow-${'glow'}:none;
 --dt-role-glow-sunset:var(--dt-leather-panel);--dt-role-glow-sky:var(--dt-leather-panel);--dt-role-spread-tr:none;--dt-role-spread-tl:none;--dt-role-spread-br:none;
 --dt-role-overlay-bottom:none;--dt-role-overlay-scrim:none;--dt-role-grad-lit:linear-gradient(90deg,var(--dt-accent),var(--dt-hibiscus-600));
 --dt-role-min:280px;--dt-role-wm-len:0;
