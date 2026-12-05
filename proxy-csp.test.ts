@@ -56,7 +56,7 @@ function nonceIn(policy: string | null): string | null {
 }
 
 describe('both switches blank (the default): the proxy sends what it sent before', () => {
-  it.each(['/feed', '/spaces/acme/manage', '/events/sound-bath', '/pricing', '/'])('%s carries no policy header and no nonce', async (path) => {
+  it.each(['/settings', '/spaces/acme/manage', '/events/sound-bath', '/pricing', '/'])('%s carries no policy header and no nonce', async (path) => {
     const seen = await visit(path)
     expect(seen.enforced).toBeNull()
     expect(seen.reportOnly).toBeNull()
@@ -66,7 +66,7 @@ describe('both switches blank (the default): the proxy sends what it sent before
   })
 
   it('a nonce a caller sends is not passed to the render', async () => {
-    const seen = await visit('/feed', { headers: { 'x-nonce': 'attacker' } })
+    const seen = await visit('/settings', { headers: { 'x-nonce': 'attacker' } })
     expect(seen.forwardedNonce).toBeNull()
   })
 })
@@ -78,7 +78,7 @@ describe('the test run: CSP_NONCE_REPORT_ONLY=1', () => {
   // The promise now is that the enforced header names the nonce and still allows what today's does.
   it('a member page gets the strict policy as report-only, and an enforced header that names the same nonce without tightening anything', async () => {
     vi.stubEnv('CSP_NONCE_REPORT_ONLY', '1')
-    const seen = await visit('/feed')
+    const seen = await visit('/settings')
     expect(seen.reportOnly).toContain("'strict-dynamic'")
     expect(seen.reportOnly).not.toMatch(/script-src[^;]*'unsafe-inline'/)
     const nonce = nonceIn(seen.reportOnly)
@@ -123,14 +123,14 @@ describe('the test run: CSP_NONCE_REPORT_ONLY=1', () => {
 
   it('a client navigation (RSC) gets nothing: it is not a document', async () => {
     vi.stubEnv('CSP_NONCE_REPORT_ONLY', '1')
-    const seen = await visit('/feed', { headers: { rsc: '1' } })
+    const seen = await visit('/settings', { headers: { rsc: '1' } })
     expect(seen.reportOnly).toBeNull()
     expect(seen.forwardedNonce).toBeNull()
   })
 
   it('a redirect carries no policy', async () => {
     vi.stubEnv('CSP_NONCE_REPORT_ONLY', '1')
-    const seen = await visit('/circles/abc/manage', { signedIn: false })
+    const seen = await visit('/events/abc/manage', { signedIn: false })
     expect(seen.status).toBe(307)
     expect(seen.reportOnly).toBeNull()
   })
@@ -139,7 +139,7 @@ describe('the test run: CSP_NONCE_REPORT_ONLY=1', () => {
 describe('enforcing: CSP_NONCE_ENFORCE=1', () => {
   it('the same policy goes out as Content-Security-Policy on member pages only', async () => {
     vi.stubEnv('CSP_NONCE_ENFORCE', '1')
-    const member = await visit('/feed')
+    const member = await visit('/drafts')
     expect(member.reportOnly).toBeNull()
     expect(nonceIn(member.enforced)).toBeTruthy()
     expect(member.forwardedNonce).toBe(nonceIn(member.enforced))

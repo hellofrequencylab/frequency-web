@@ -1,3 +1,4 @@
+import { FOCUS_HOME, isCutPath } from '@/lib/focus'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import {
@@ -144,6 +145,15 @@ export async function proxy(request: NextRequest) {
   // (an APP_HOSTS host it cannot name). It is Frequency's own robots.txt / sitemap.xml: pass it
   // through untouched, with no session read and no attribution cookie (HYG-048).
   if (SITE_CRAWLER_FILES.has(pathname)) return NextResponse.next()
+
+  // Focus mode (lib/focus.ts): a cut area's page sends the member to Events. 307, not 308, so
+  // browsers do not cache it and turning focus mode off brings every page straight back.
+  if (isCutPath(pathname)) {
+    const focusUrl = request.nextUrl.clone()
+    focusUrl.pathname = FOCUS_HOME
+    focusUrl.search = ''
+    return NextResponse.redirect(focusUrl, 307)
+  }
 
   // Expose the current route to server components — next/headers can't see the URL
   // otherwise. The right rail reads `x-pathname` to choose its page-specific panels

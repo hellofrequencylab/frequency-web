@@ -47,7 +47,7 @@ async function cookiesWritten(kind: Kind, opts: { cookie?: string; country?: str
     headers.set('next-router-prefetch', '1')
   }
   if (kind === 'navigation') headers.set('rsc', '1')
-  const request = new NextRequest(`https://frequencylocal.com${opts.path ?? '/feed'}`, {
+  const request = new NextRequest(`https://frequencylocal.com${opts.path ?? '/settings'}`, {
     method: kind === 'action' ? 'POST' : 'GET',
     headers,
   })

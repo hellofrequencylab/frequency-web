@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
+import { FOCUS_MODE } from '@/lib/focus'
 
 // ── 🔴 THE OTHER HALF OF THE ORDERING ARM (OWN-061, ADR-1370) ───────────────────────────────────
 //
@@ -135,8 +136,9 @@ describe('🔴 NO REGRESSION: nothing changed for a visitor the law does not cov
     expect(cookies.get('fq_ref')).toBe('0f1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d')
   })
 })
+// Focus mode (lib/focus.ts) cuts the Market, so these run again when it is turned off.
 
-describe('LIVE-220 · the proxy stamps a Market view and not a storefront', () => {
+describe.skipIf(FOCUS_MODE)('LIVE-220 · the proxy stamps a Market view and not a storefront', () => {
   const prev = process.env.CRON_SECRET
   const productId = '11111111-2222-3333-4444-555555555555'
 

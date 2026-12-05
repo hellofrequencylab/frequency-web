@@ -43,7 +43,7 @@ import { BellButton, BellSheet } from './bell'
 import { calmSpine, type NavViewer } from '@/lib/nav/registry'
 import { getInitials } from '@/lib/utils'
 import { isFullTakeover, isFullViewportEditor, isFullWidthEditor } from '@/lib/layout/page-chrome'
-import { FEED_HREF, FQ_ABOUT_LINKS, FQ_NAV, MESSAGES_HREF, SEARCH_HREF, FQ_SHORTCUTS, FQ_SITE_LINKS, areaFor, canShow, homeFeedItem, photoUrl, resolveHref, type FqMenuGroup, type FqNavSection } from './nav'
+import { FEED_HREF, FQ_ABOUT_LINKS, FQ_NAV, MESSAGES_HREF, SHOW_MESSAGES, SEARCH_HREF, FQ_SHORTCUTS, FQ_SITE_LINKS, areaFor, canShow, homeFeedItem, photoUrl, resolveHref, type FqMenuGroup, type FqNavSection } from './nav'
 import { avatarBg } from './avatar'
 import { CircleMark } from './circle-mark'
 import { setThemeSkin } from '@/app/(main)/settings/appearance/actions'
@@ -302,7 +302,7 @@ export function FqHeader({
             <span>Search</span>
             <kbd>⌘K</kbd>
           </Link>
-          <Link
+          {SHOW_MESSAGES && <Link
             href={MESSAGES_HREF}
             className="ap-ic"
             title="Messages"
@@ -310,7 +310,7 @@ export function FqHeader({
           >
             <FqIcon name="message" />
             {messagesUnread > 0 && <i />}
-          </Link>
+          </Link>}
           <BellButton unreadCount={unreadCount} open={open === 'bell'} onToggle={() => toggle('bell')} />
           <button type="button" className="btn pa ap-zap" aria-haspopup="dialog" onClick={() => toggle('zap')} aria-label="Zap">
             <FqIcon name="zap" />

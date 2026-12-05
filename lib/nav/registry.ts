@@ -682,6 +682,8 @@ type SpineTab = {
  *  (`/marketplace`); the tab label follows the node. Circles and The Quest are
  *  drawer/rail destinations, not spine roots (HYG-033). */
 const CALM_SPINE_ROOTS: readonly { id: string; label: string }[] = [
+  // Focus mode (lib/focus.ts) cuts Feed and Marketplace from NAV_AREAS, so calmSpine() skips them
+  // below and the bar is Events alone.
   { id: 'feed', label: 'Feed' },
   { id: 'events', label: 'Events' },
   { id: 'market', label: 'Marketplace' },

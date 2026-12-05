@@ -1,6 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+
+// These suites pin the FULL navigation. Focus mode (lib/focus.ts) hides most of it; they run with it
+// off so the full app stays correct for the day it is turned back on. focus.test.ts covers focus mode.
+vi.mock('@/lib/focus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/focus')>()),
+  FOCUS_MODE: false,
+  isCutPath: () => false,
+}))
 import * as fqNav from './nav'
 import { ACCESS_LEVELS, NAV_AREAS, type NavAccess } from '@/lib/nav-areas'
 import { calmSpine, footerColumns, nodesForSurface, profileSections } from '@/lib/nav/registry'

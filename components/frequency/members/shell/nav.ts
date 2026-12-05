@@ -28,6 +28,7 @@
 
 import type { FqIconName } from '@/components/frequency/icon'
 import { ROUTES } from '@/lib/frequency/site-nav'
+import { FOCUS_HOME, FOCUS_MODE, isCutPath } from '@/lib/focus'
 
 type MemberArea = 'community' | 'quest' | 'you' | ''
 
@@ -64,7 +65,7 @@ export interface FqNavSection {
 /** The header sections after the Feed / Home link, in the design's order. `{profile}` is replaced with
  *  the viewer's profile href. Six rows a section: the most-used real destinations; the rest live on
  *  each row's hub page (HUB_LINKS). */
-export const FQ_NAV: readonly FqNavSection[] = [
+const FQ_NAV_FULL: readonly FqNavSection[] = [
   {
     key: 'community',
     label: 'Community',
@@ -167,16 +168,40 @@ export const FQ_NAV: readonly FqNavSection[] = [
   },
 ]
 
+/** Focus mode (lib/focus.ts): drop every row and card into a cut area, then any column or section
+ *  left empty. A section whose own landing is cut lands on its first surviving row instead. */
+function focusNav(sections: readonly FqNavSection[]): readonly FqNavSection[] {
+  return sections
+    .map((s) => {
+      const cols = s.cols
+        .map((c) => ({ ...c, items: c.items.filter((i) => !isCutPath(i.href)) }))
+        .filter((c) => c.items.length > 0)
+      const first = cols[0]?.items[0]
+      return {
+        ...s,
+        cols,
+        cards: s.cards.filter((c) => !isCutPath(c.href)),
+        href: isCutPath(s.href) && first ? first.href : s.href,
+        footHref: isCutPath(s.footHref) && first ? first.href : s.footHref,
+      }
+    })
+    .filter((s) => s.cols.length > 0)
+}
+
+export const FQ_NAV: readonly FqNavSection[] = focusNav(FQ_NAV_FULL)
+
 /** Home for a signed-in member. Bare `/` sends a member to the Feed (lib/nav/front-door.ts, owner directive
  *  2026-09-01: opening the site lands on the Feed); `?home` is the door a member takes on purpose. */
 export const MEMBER_HOME_HREF = ROUTES.memberHome
 
 /** The member Feed. */
-export const FEED_HREF = '/feed'
+export const FEED_HREF = FOCUS_MODE ? FOCUS_HOME : '/feed'
 
 /** The header's own Search and Messages doors (icons, not menu rows). */
 export const SEARCH_HREF = '/search'
 export const MESSAGES_HREF = '/messages'
+/** Focus mode drops messaging: the header's Messages door is hidden while it is on. */
+export const SHOW_MESSAGES = !FOCUS_MODE
 
 /** Is this route the Feed? */
 function isFeed(pathname: string): boolean {
@@ -186,7 +211,9 @@ function isFeed(pathname: string): boolean {
 /** The header's first item (owner, 2026-10-13): on the Feed it reads "Home" and opens the public home
  *  page (MEMBER_HOME_HREF, past the front door's Feed redirect); everywhere else it reads "Feed". It
  *  never points at the page you are on, so it is never `aria-current`. */
-export function homeFeedItem(pathname: string): { label: 'Home' | 'Feed'; href: string; icon: FqIconName } {
+export function homeFeedItem(pathname: string): { label: 'Home' | 'Feed' | 'Events'; href: string; icon: FqIconName } {
+  // Focus mode: there is no Feed, so the first item is always Events.
+  if (FOCUS_MODE) return { label: 'Events', href: FOCUS_HOME, icon: 'event' }
   return isFeed(pathname)
     ? { label: 'Home', href: MEMBER_HOME_HREF, icon: 'home' }
     : { label: 'Feed', href: FEED_HREF, icon: 'page' }
@@ -445,7 +472,9 @@ export function resolveHref(href: string, profileHref: string): string {
 }
 
 /** Is this row visible to the viewer? A row gated on a NAV_AREAS key hides when that area is 'none'. */
-export function canShow(item: { navKey?: string }, navAccess: Record<string, string> | undefined): boolean {
+export function canShow(item: { navKey?: string; href?: string }, navAccess: Record<string, string> | undefined): boolean {
+  // Focus mode (lib/focus.ts): a row into a cut area never shows, whatever its gate says.
+  if (isCutPath(item.href)) return false
   if (!item.navKey || !navAccess) return true
   return navAccess[item.navKey] !== 'none'
 }

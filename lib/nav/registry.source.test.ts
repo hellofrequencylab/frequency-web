@@ -6,7 +6,15 @@
 // reintroduces a second source (a hardcoded array, a divergent seed), one of these fails.
 
 import { readFileSync } from 'node:fs'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// These suites pin the FULL navigation. Focus mode (lib/focus.ts) hides most of it; they run with it
+// off so the full app stays correct for the day it is turned back on. focus.test.ts covers focus mode.
+vi.mock('@/lib/focus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/focus')>()),
+  FOCUS_MODE: false,
+  isCutPath: () => false,
+}))
 import {
   NAV_REGISTRY,
   headerTriggers,

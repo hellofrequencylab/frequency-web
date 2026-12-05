@@ -13,6 +13,7 @@ import { ROLE_HIERARCHY, type CommunityRole } from '@/lib/core/roles'
 import { staffCan, type StaffRole, type StaffDomain } from '@/lib/core/staff-roles'
 // The vertical registry contributes nav areas (e.g. Marketplace). Type-only on the way
 // back (verticals imports NavArea as a type), so this is a one-way runtime dependency.
+import { isCutPath } from '@/lib/focus'
 import { verticalNavPlacements, type NavPlacement } from '@/lib/verticals'
 
 // Access levels, lowest → highest. 'visitor' = everyone (even logged-out); the
@@ -220,7 +221,7 @@ function composeNavAreas(): NavArea[] {
  *  underlying source of truth; lib/nav/registry.ts::NAV_REGISTRY is BUILT FROM it, projecting
  *  each area into a `mode:'calm'` NavNode. New surfaces read the registry; this export (and
  *  meetsAccess/meetsStaff below) stays intact so every current importer compiles unchanged. */
-export const NAV_AREAS: readonly NavArea[] = composeNavAreas()
+export const NAV_AREAS: readonly NavArea[] = composeNavAreas().filter((a) => !isCutPath(a.href))
 
 /** Quick lookup of an area's baseline access by key. */
 export const NAV_AREA_DEFAULTS: Record<string, NavAccess> = Object.fromEntries(

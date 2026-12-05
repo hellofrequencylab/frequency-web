@@ -1,3 +1,4 @@
+import { FOCUS_HOME, FOCUS_MODE } from '@/lib/focus'
 // ── THE FRONT DOOR RULE ───────────────────────────────────────────────────────────────────────
 //
 // `/` is TWO doors on one path: the marketing splash for a visitor, and the feed for a member
@@ -39,5 +40,5 @@ export function frontDoorRedirect({
   // uses for "View home", and `?home` is the member menu's Home link (owner, 2026-10-13: a signed-in
   // member can always get back to Home). Opening the site bare still lands on the Feed.
   if (preview) return null
-  return '/feed'
+  return FOCUS_MODE ? FOCUS_HOME : '/feed'
 }
