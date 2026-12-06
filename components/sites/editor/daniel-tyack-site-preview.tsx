@@ -1,7 +1,9 @@
+/Users/danieltyack/.zprofile:9: no such file or directory: /opt/homebrew/bin/brew
 'use client'
 
 import Image from 'next/image'
 import { useState } from 'react'
+import { Field, Input, Textarea } from '@/components/ui/field'
 import styles from './daniel-tyack-site-preview.module.css'
 
 type PageId = 'home' | 'frequency' | 'healer' | 'maker' | 'press' | 'about' | 'contact'
@@ -172,7 +174,11 @@ function AboutPage({ go }: { go: (page: PageId) => void }) {
 function ContactPage() {
   return <>
     <PageHero eyebrow="Contact" title={<>Say <em>hello.</em></>} line="Tell me what's moving and I'll write back like a person." sigil="expression" tone="lagoon" />
-    <section className={styles.contactLayout}><div><span className={styles.eyebrow}>This is about</span><h2>What would you like to talk about?</h2><p>Frequency · A session · A project · Speaking or press</p><p><DraftTag>Verified public contact route needed</DraftTag></p></div><form className={styles.contactForm} onSubmit={(event) => event.preventDefault()}><label>Your name<input autoComplete="name" disabled placeholder="Name" /></label><label>Email<input autoComplete="email" disabled placeholder="Email" type="email" /></label><label>Your note<textarea disabled placeholder="What would you like Daniel to know?" rows={5} /></label><button type="button" disabled className={styles.action}>Draft preview · sending is disabled</button><p className={styles.formNote}>This preview never sends or stores a message.</p></form></section>
+    <section className={styles.contactLayout}><div><span className={styles.eyebrow}>This is about</span><h2>What would you like to talk about?</h2><p>Frequency · A session · A project · Speaking or press</p><p><DraftTag>Verified public contact route needed</DraftTag></p></div><form className={styles.contactForm} onSubmit={(event) => event.preventDefault()}>
+      <Field label="Your name"><Input autoComplete="name" disabled placeholder="Name" /></Field>
+      <Field label="Email"><Input autoComplete="email" disabled placeholder="Email" type="email" /></Field>
+      <Field label="Your note"><Textarea disabled placeholder="What would you like Daniel to know?" rows={5} /></Field>
+      <button type="button" disabled className={styles.action}>Draft preview · sending is disabled</button><p className={styles.formNote}>This preview never sends or stores a message.</p></form></section>
   </>
 }
 
