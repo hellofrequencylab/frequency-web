@@ -4,7 +4,7 @@
   "lane": "live",
   "priority": "P1",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/sites/editor/daniel-tyack-site-preview.tsx",
     "ref": "Owner 2026-12-05: write the complete Daniel Tyack Design System Website into a private draft; best-effort takeover authorized while Claude is out of credit"
