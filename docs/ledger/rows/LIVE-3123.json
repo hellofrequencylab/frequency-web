@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3123",
+  "title": "Build Daniel Tyack's complete private site-kit preview",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "components/sites/editor/daniel-tyack-site-preview.tsx",
+    "ref": "Owner 2026-12-05: write the complete Daniel Tyack Design System Website into a private draft; best-effort takeover authorized while Claude is out of credit"
+  },
+  "detail": "Ports the supplied seven-page site kit (Home, Frequency, Healer, Maker, Media, About, Contact) and supplied logos, photographs, sigils and icon sprite into an editor-only preview. The editor gate requires both the danieltyack Space and DanielTyack theme. Only explicit missing-fact content is labeled as a draft placeholder; events, biographies, media facts, portfolio details, testimonials, contact route, newsletter connection and Frequency Sites destination remain visibly unverified or inactive. Existing published pages and persisted draft content are unchanged. No public renderer/allowlist, database, production assignment, publishing or live-site changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3123.mjs"
+  },
+  "wave": "W7"
+}

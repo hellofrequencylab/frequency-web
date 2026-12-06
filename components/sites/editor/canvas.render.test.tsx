@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Data } from '@/lib/page-editor/types'
 import { WebsiteCanvas } from './canvas'
+import { privateEditorSkinCss } from '../site-skin-css'
 
 const chromeRender = vi.hoisted(() => vi.fn())
 vi.mock('../site-chrome', async (importOriginal) => ({ ...await importOriginal<typeof import('../site-chrome')>(), SiteChrome: ({ children, ...props }: { children: ReactNode }) => { chromeRender(props); return <main>{children}</main> } }))
@@ -43,16 +44,58 @@ describe('website canvas skins', () => {
     act(() => root.unmount())
     container.remove()
   })
-  it('loads the Daniel Tyack skin only for the explicitly private owner preview', async () => {
+  it('uses the private Daniel skin only for the explicit owner preview', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
     chromeRender.mockClear()
     act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview />))
-    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).toContain('[data-website-theme="DanielTyack"]{'))
-    expect(chromeRender.mock.calls.at(-1)?.[0].skin).toBeNull()
+    const iframe = container.querySelector('iframe')!
+    const frameDocument = iframe.contentDocument!
+    expect(privateEditorSkinCss('daniel-tyack')).toContain('[data-website-theme="DanielTyack"]')
+    expect(privateEditorSkinCss('services')).toBeNull()
+    expect(frameDocument.querySelector('[data-house-theme="daniel-tyack"]')).not.toBeNull()
     act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview={false} />))
-    await vi.waitFor(() => expect(String(chromeRender.mock.calls.at(-1)?.[0].skinCss ?? '')).not.toContain('[data-website-theme="DanielTyack"]{'))
+    await act(async () => {
+      await vi.waitFor(() => expect(frameDocument.querySelector('.site-doc-section')).not.toBeNull())
+    })
+    expect(frameDocument.querySelector('[role="note"]')).toBeNull()
+    act(() => root.unmount())
+    container.remove()
+  })
+  it('renders the seven-page Daniel site instead of legacy page data only in the private preview', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview />))
+    const frame = container.querySelector('iframe')!
+    const frameDocument = frame.contentDocument!
+    await act(async () => {
+      await vi.waitFor(() => expect(frameDocument.querySelector('[data-website-theme="DanielTyack"][data-house-theme="daniel-tyack"]')).not.toBeNull())
+    })
+    expect(frameDocument.querySelector('[data-website-theme="DanielTyack"] [role="note"]')?.textContent).toContain('Private Daniel Tyack draft preview')
+    expect(frameDocument.querySelector('.site-doc-section')).toBeNull()
+    const pages: [string, string][] = [['Frequency', 'Frequency'], ['Healer', 'Come as'], ['Maker', 'Made by'], ['Media', 'Say it']]
+    for (const [label, heading] of pages) {
+      const button = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Daniel Tyack site"] button')).find((item) => item.textContent?.trim() === label)
+      expect(button, label).toBeDefined()
+      act(() => button!.click())
+      expect(frameDocument.querySelector('main h1')?.textContent).toContain(heading)
+    }
+    for (const [label, heading] of [['About', 'The long'], ['Say hello', 'Say hello']]) {
+      const button = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('footer button')).find((item) => item.textContent?.trim() === label)
+      expect(button, label).toBeDefined()
+      act(() => button!.click())
+      expect(frameDocument.querySelector('main h1')?.textContent).toContain(heading)
+    }
+    const home = frameDocument.querySelector<HTMLButtonElement>('[aria-label="Daniel Tyack home"]')!
+    act(() => home.click())
+    expect(frameDocument.querySelector('main h1')?.textContent).toContain('Founder.Healer.Maker.')
+    act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview={false} />))
+    await act(async () => {
+      await vi.waitFor(() => expect(frameDocument.querySelector('.site-doc-section')).not.toBeNull())
+    })
+    expect(frameDocument.body.textContent).toContain('Loaded website content')
     act(() => root.unmount())
     container.remove()
   })
