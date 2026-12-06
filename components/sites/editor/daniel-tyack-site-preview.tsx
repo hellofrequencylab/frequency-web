@@ -1,4 +1,3 @@
-/Users/danieltyack/.zprofile:9: no such file or directory: /opt/homebrew/bin/brew
 'use client'
 
 import Image from 'next/image'
