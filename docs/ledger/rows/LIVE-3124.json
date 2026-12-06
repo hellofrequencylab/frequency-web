@@ -4,7 +4,7 @@
   "lane": "live",
   "priority": "P1",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/sites/editor/daniel-tyack-site-preview.tsx",
     "ref": "Daniel's 2026-12-06 direction to complete every line and pixel against the supplied Daniel Tyack Design System Website demo"

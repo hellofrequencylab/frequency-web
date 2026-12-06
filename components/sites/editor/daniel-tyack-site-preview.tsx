@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Input } from '@/components/ui/field'
 import styles from './daniel-tyack-site-preview.module.css'
 
 type PageId = 'home' | 'frequency' | 'healer' | 'maker' | 'press' | 'about' | 'contact'
@@ -139,7 +140,7 @@ function PrintRule({ children = 'The story keeps going' }: { children?: ReactNod
 }
 
 function Signup() {
-  return <form className={styles.signup} onSubmit={(event) => event.preventDefault()}><label htmlFor="dt-signup-email">Email address</label><input id="dt-signup-email" type="email" placeholder="you@somewhere.com" disabled /><button type="submit" disabled>Count me in <Icon name="arrow-right" /></button><DraftTag>Signup connection needed · no data is sent</DraftTag></form>
+  return <form className={styles.signup} onSubmit={(event) => event.preventDefault()}><label htmlFor="dt-signup-email">Email address</label><Input id="dt-signup-email" type="email" placeholder="you@somewhere.com" disabled /><button type="submit" disabled>Count me in <Icon name="arrow-right" /></button><DraftTag>Signup connection needed · no data is sent</DraftTag></form>
 }
 
 function FrequencyPage({ go }: { go: (page: PageId) => void }) {
@@ -228,10 +229,10 @@ function ContactPage() {
   return <>
     <PageHero eyebrow="Contact" title={<>Say <em>hello.</em></>} line="I read every message myself. Tell me what&apos;s moving and I&apos;ll write back like a person." sigil="expression" tone="lagoon" />
     <section className={styles.contactLayout}><form className={styles.contactForm} data-demo-contact onSubmit={submit}>
-      <fieldset><legend>This is about</legend>{['Frequency', 'A session', 'A project', 'Speaking or press'].map((topic) => <label key={topic}><input type="radio" name="kind" value={topic} checked={kind === topic} onChange={() => setKind(topic)} />{topic}</label>)}</fieldset>
-      <label>Your name<input disabled placeholder="Name" name="name" autoComplete="name" /></label><label>Email<input disabled placeholder="Email" name="email" type="email" autoComplete="email" /></label>
-      {extra && <label>{extra}<input disabled name="context" /></label>}<label>What&apos;s moving?<textarea disabled name="message" rows={5} placeholder="No need to polish it." /></label>
-      <label className={styles.optIn}><input disabled type="checkbox" name="newsletter" />Send me the Frequency letter</label><button className={styles.action} type="submit">Preview message <Icon name="arrow-up-right" /></button><p className={styles.formNote}>Private preview only. This form never sends or stores a message. Contact connection needed.</p>
+      <fieldset><legend>This is about</legend>{['Frequency', 'A session', 'A project', 'Speaking or press'].map((topic) => <label key={topic}><Input type="radio" name="kind" value={topic} checked={kind === topic} onChange={() => setKind(topic)} />{topic}</label>)}</fieldset>
+      <label>Your name<Input disabled placeholder="Name" name="name" autoComplete="name" /></label><label>Email<Input disabled placeholder="Email" name="email" type="email" autoComplete="email" /></label>
+      {extra && <label>{extra}<Input disabled name="context" /></label>}<label>What&apos;s moving?<div className={styles.contactMessage} role="textbox" aria-disabled="true" aria-multiline="true">No need to polish it.</div></label>
+      <label className={styles.optIn}><Input disabled type="checkbox" name="newsletter" />Send me the Frequency letter</label><button className={styles.action} type="submit">Preview message <Icon name="arrow-up-right" /></button><p className={styles.formNote}>Private preview only. This form never sends or stores a message. Contact connection needed.</p>
     </form><aside className={styles.contactPhoto}><Photo name="chickens.jpg" alt="Daniel sitting with two chickens" position="50% 35%" /><Label>Southern California · In person and online · Chickens not included</Label></aside></section>
     {open && <div className={styles.dialogBackdrop} role="presentation" onClick={() => setOpen(false)}><section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="contact-dialog-title" onClick={(event) => event.stopPropagation()}><h2 id="contact-dialog-title">Preview only</h2><p>Your draft is not sent. A verified contact route must be connected before this form can deliver messages.</p><button type="button" onClick={() => setOpen(false)}>Back to the form</button></section></div>}
   </>

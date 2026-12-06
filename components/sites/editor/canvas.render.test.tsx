@@ -107,8 +107,8 @@ describe('website canvas skins', () => {
     const contactButton = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Daniel Tyack site"] button')).find((item) => item.textContent?.trim().startsWith('Say hello'))!
     act(() => contactButton.click())
     const contactForm = frameDocument.querySelector<HTMLFormElement>('[data-demo-contact]')!
-    expect(contactForm.querySelector('input[name="name"]')?.disabled).toBe(true)
-    expect(contactForm.querySelector('input[name="email"]')?.disabled).toBe(true)
+    expect(contactForm.querySelector<HTMLInputElement>('input[name="name"]')?.disabled).toBe(true)
+    expect(contactForm.querySelector<HTMLInputElement>('input[name="email"]')?.disabled).toBe(true)
     expect(contactForm.textContent).toContain('This form never sends or stores a message')
     act(() => contactForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
     expect(frameDocument.querySelector('[role="dialog"]')?.textContent).toContain('Your draft is not sent')
