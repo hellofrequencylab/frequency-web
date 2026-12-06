@@ -75,6 +75,15 @@ describe('website canvas skins', () => {
     })
     expect(frameDocument.querySelector('[data-website-theme="DanielTyack"] [role="note"]')?.textContent).toContain('Private Daniel Tyack draft preview')
     expect(frameDocument.querySelector('.site-doc-section')).toBeNull()
+    const site = frameDocument.querySelector('[data-website-theme="DanielTyack"]')!
+    const homeSections = Array.from(site.querySelectorAll<HTMLElement>('[data-demo-section]')).map((element) => element.dataset.demoSection)
+    expect(homeSections).toEqual(['home-hero', 'marquee', 'story', 'parts', 'snapshots', 'frequency-band', 'gatherings', 'healer-feature', 'maker-feature', 'media-feature', 'voices', 'closer'])
+    expect(site.querySelectorAll('[data-home-snapshot]')).toHaveLength(5)
+    expect(site.querySelectorAll('button[data-work-door]')).toHaveLength(4)
+    expect(site.querySelectorAll('button[data-work-door] img[src*="/photos/"]')).toHaveLength(4)
+    expect(site.textContent).toContain('No event names, dates, places or availability are published until Daniel supplies the live calendar.')
+    expect(site.textContent).not.toMatch(/\b(?:Mar|Apr)\s+\d{1,2}\b|few spots|sample dates/i)
+    expect(site.textContent).toContain('Signup connection needed')
     const pages: [string, string][] = [['Frequency', 'Frequency'], ['Healer', 'Come as'], ['Maker', 'Made by'], ['Media', 'Say it']]
     for (const [label, heading] of pages) {
       const button = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Daniel Tyack site"] button')).find((item) => item.textContent?.trim() === label)
@@ -88,9 +97,21 @@ describe('website canvas skins', () => {
       act(() => button!.click())
       expect(frameDocument.querySelector('main h1')?.textContent).toContain(heading)
     }
-    const home = frameDocument.querySelector<HTMLButtonElement>('[aria-label="Daniel Tyack home"]')!
-    act(() => home.click())
+    const homeLink = frameDocument.querySelector<HTMLButtonElement>('[aria-label="Daniel Tyack home"]')!
+    act(() => homeLink.click())
     expect(frameDocument.querySelector('main h1')?.textContent).toContain('Founder.Healer.Maker.')
+    const voiceButtons = frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Sample testimonial placeholders"] button')
+    expect(voiceButtons).toHaveLength(3)
+    act(() => voiceButtons[1].click())
+    expect(frameDocument.querySelector('[aria-label="Sample testimonial placeholders"] [aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Show Event host quote placeholder')
+    const contactButton = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Daniel Tyack site"] button')).find((item) => item.textContent?.trim().startsWith('Say hello'))!
+    act(() => contactButton.click())
+    const contactForm = frameDocument.querySelector<HTMLFormElement>('[data-demo-contact]')!
+    expect(contactForm.querySelector('input[name="name"]')?.disabled).toBe(true)
+    expect(contactForm.querySelector('input[name="email"]')?.disabled).toBe(true)
+    expect(contactForm.textContent).toContain('This form never sends or stores a message')
+    act(() => contactForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    expect(frameDocument.querySelector('[role="dialog"]')?.textContent).toContain('Your draft is not sent')
     act(() => root.render(<WebsiteCanvas {...defaults} theme="DanielTyack" danielTyackPreview={false} />))
     await act(async () => {
       await vi.waitFor(() => expect(frameDocument.querySelector('.site-doc-section')).not.toBeNull())
