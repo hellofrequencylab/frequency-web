@@ -38,6 +38,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   CyberWitch: ['cw-gothic', 'cw-spectral', 'cw-spectral'],
   Mindless: ['ml-paint', 'ml-archivo', 'ml-archivo'],
   AidenTyack: ['at-display', 'at-body', 'at-body'],
+  DanielTyack: ['dt-display', 'dt-body', 'dt-body'],
 }
 
 export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | null, date = new Date()): CSSProperties {
@@ -51,7 +52,7 @@ export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | nul
   }
   const hexAccent = typeof brandAccent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(brandAccent)
   // Each skinned theme measures the owner's accent with its own rules; the house themes only take a hex.
-  const accent = theme === 'Wildheart' ? wildheartAccentVars(brandAccent) : theme === 'Network' ? networkAccentVars(brandAccent) : theme === 'NetworkKit' ? networkKitAccentVars(brandAccent) : theme === 'Temple' ? templeAccentVars(brandAccent) : theme === 'TempleKit' ? templeKitAccentVars(brandAccent) : theme === 'Midnight' ? midnightAccentVars(brandAccent) : theme === 'Designer' ? designerAccentVars(brandAccent) : theme === 'FreeHuman' ? freeHumanAccentVars(brandAccent) : theme === 'CyberWitch' ? cyberwitchAccentVars(brandAccent) : theme === 'Mindless' ? mindlessAccentVars(brandAccent) : theme === 'AidenTyack' ? aidenTyackAccentVars(brandAccent) : theme === 'NewWorld' ? newWorldAccentVars(brandAccent) : theme === 'Services' ? servicesAccentVars(brandAccent) : theme === 'Menswork' || hexAccent ? mensworkAccentVars(brandAccent) : null
+  const accent = theme === 'Wildheart' ? wildheartAccentVars(brandAccent) : theme === 'Network' ? networkAccentVars(brandAccent) : theme === 'NetworkKit' ? networkKitAccentVars(brandAccent) : theme === 'Temple' ? templeAccentVars(brandAccent) : theme === 'TempleKit' ? templeKitAccentVars(brandAccent) : theme === 'Midnight' ? midnightAccentVars(brandAccent) : theme === 'Designer' ? designerAccentVars(brandAccent) : theme === 'FreeHuman' ? freeHumanAccentVars(brandAccent) : theme === 'CyberWitch' ? cyberwitchAccentVars(brandAccent) : theme === 'Mindless' ? mindlessAccentVars(brandAccent) : theme === 'AidenTyack' ? aidenTyackAccentVars(brandAccent) : theme === 'DanielTyack' ? null : theme === 'NewWorld' ? newWorldAccentVars(brandAccent) : theme === 'Services' ? servicesAccentVars(brandAccent) : theme === 'Menswork' || hexAccent ? mensworkAccentVars(brandAccent) : null
   if (accent) {
     tokens['--th-accent'] = accent['--color-primary']!
     tokens['--th-accent-text'] = accent['--color-primary-strong']!

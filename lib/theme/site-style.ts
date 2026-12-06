@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -202,6 +202,15 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     description: 'Workshop leather under redwood shade, stitched by hand. Day first with a Night register, five accents.',
     defaultFonts: 'classic',
   },
+  {
+    // THE DANIEL TYACK THEME: PRIVATE to Daniel's own Space/site. Built from the supplied "Daniel Tyack Design System" archive.
+    // Leather and bone stocks, hibiscus lead ink, lagoon and plumeria slip inks, Anton/Hanken/Cormorant, and print registration marks.
+    // Deliberately not published until the full page kit, assets and native block coverage have landed and been reviewed.
+    id: 'daniel-tyack',
+    label: 'Daniel Tyack',
+    description: 'Hand-printed SoCal spiritual punk: leather and bone stocks, hibiscus ink, and subtle misregistration.',
+    defaultFonts: 'classic',
+  },
 ]
 
 /** PRIVATE THEMES (owner ask 2026-11-22: "a private / custom theme feature... themes for different sites, that won't go in the
@@ -219,9 +228,10 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `network`, the Network theme The Group's site and its chapters wear (the Network Theme Kit took the name 2026-10-28).
  *   · `temple`, the Temple theme Royal Temple wears (the Temple Theme Kit took the name 2026-10-28).
  *   · `aiden-tyack`, drawn for aidentyack.com (owner 2026-11-22: "@aidentyack will own Vanta and Aidentyack.com").
+ *   · `daniel-tyack`, drawn for the Space `danieltyack` and its website, from the owner's private design-system archive.
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -229,6 +239,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   network: ['the-group', 'the-group-encinitas', 'the-group-la-jolla', 'the-group-north-county', 'the-group-north-park', 'the-group-oceanside', 'the-group-veterans'],
   temple: ['royaltemple'],
   'aiden-tyack': ['aidentyack'],
+  'daniel-tyack': ['danieltyack'],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -315,6 +326,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   cyberwitch: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   mindless: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   'aiden-tyack': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
+  'daniel-tyack': { corners: 'square', spacing: 'balanced', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -355,7 +367,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {

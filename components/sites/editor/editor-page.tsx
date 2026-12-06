@@ -29,6 +29,7 @@ import { MIDNIGHT_FONT_CLASS } from '../midnight-fonts'
 import { DESIGNER_FONT_CLASS } from '../designer-fonts'
 import { NETWORK_KIT_FONT_CLASS } from '../network-kit-fonts'
 import { WILDHEART_FONT_CLASS } from '../wildheart-fonts'
+import { DANIEL_TYACK_FONT_CLASS } from '../daniel-tyack-fonts'
 
 export async function WebsiteEditorPage({ host, space: cached, token, builder }: { host: string; space: Space; token: string; builder?: 'v3' }) {
   const pass = readSiteAdminPass(token)
@@ -62,5 +63,6 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
     cta: chrome.cta, tagline: chrome.tagline,
     seasonNow: { ...mensworkNowLine((space.preferences as Record<string, unknown> | null)?.pageDocs, new Date()), next: live.events.find((event) => /circle night/i.test(event.title))?.startsAt ?? null },
   }
-  return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} spaceSlug={space.slug} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: content, websiteFeatures, websiteChrome, niche: readMegaTheme(space.preferences).niche }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={`${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}`} />
+  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}`
+  return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} spaceSlug={space.slug} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: content, websiteFeatures, websiteChrome, niche: readMegaTheme(space.preferences).niche }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={previewFontClass} />
 }

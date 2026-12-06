@@ -92,6 +92,15 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     btn: '2px', card: '2px', inner: '2px', photo: '2px', mat: '0', shadow: hairline, rule: '0', ring: '0',
     emFont: "'Cormorant Garamond', Garamond, serif",
   },
+  // Daniel Tyack: Anton over Hanken Grotesk, Cormorant lede, printed rectangles, hibiscus primary ink.
+  'daniel-tyack': {
+    display: "'Anton', Impact, sans-serif", body: "'Hanken Grotesk', system-ui, sans-serif",
+    weight: '400', textCase: 'uppercase', track: '.005em', label: '.18em',
+    btn: '6px', card: '16px', inner: '8px', photo: '6px', mat: '0',
+    shadow: (line) => `0 1px 2px rgba(0,0,0,.5),0 14px 26px -18px rgba(11,9,8,.5),inset 0 0 0 1px ${line}`,
+    rule: '0', ring: '0', emFont: "'Cormorant Garamond', Georgia, serif",
+    button: { bg: '#E8305A', ink: '#0B0908' },
+  },
   services: {
     display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Bricolage Grotesque', system-ui, sans-serif",
     weight: '700', textCase: 'none', track: '-0.03em', label: '.08em',

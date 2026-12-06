@@ -1,0 +1,46 @@
+{
+  "schema": 2,
+  "id": "daniel-tyack",
+  "legacyIds": {
+    "editor": "DanielTyack",
+    "site": "daniel-tyack"
+  },
+  "offered": false,
+  "site": {
+    "label": "Daniel Tyack",
+    "description": "Hand-printed SoCal spiritual punk: leather and bone stocks, hibiscus ink, and subtle misregistration.",
+    "defaultFonts": "classic"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "DanielTyack"
+      ]
+    },
+    "dials": {
+      "register": "fixed",
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "daniel-tyack",
+        "names"
+      ]
+    }
+  }
+}

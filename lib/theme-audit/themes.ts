@@ -11,7 +11,7 @@ interface AuditTheme {
   id: SiteThemeId
   /** The editor's id: `data-website-theme` and the websiteThemeVars key. */
   ed: WebsiteTheme
-  /** The skin the site root wears (`data-house-theme`), null for Frequency, which keeps the house sheets. */
+  /** The public skin the site root wears (`data-house-theme`), null for Frequency and private editor-only themes. */
   skin: string | null
   /** The register a two-register theme opens on (`data-th`), as SiteChrome writes it. */
   register: 'night' | 'day' | null
@@ -19,8 +19,9 @@ interface AuditTheme {
   offered: boolean
 }
 
-/** The skin name site-page.tsx gives each theme: Bold wears the Menswork skin, Frequency none, every other theme its own id. */
-const skinOf = (id: SiteThemeId): string | null => (id === 'frequency' ? null : id === 'bold' ? 'menswork' : id)
+/** The public skin name site-page.tsx gives each theme. Private preview themes never use a public skin sheet. */
+const skinOf = (id: SiteThemeId): string | null =>
+  id === 'frequency' || isPrivateTheme(id) ? null : id === 'bold' ? 'menswork' : id
 
 const registerOf = (id: SiteThemeId): AuditTheme['register'] =>
   id === 'new-world' || id === 'services' || id === 'mindless' ? 'night' : id === 'aiden-tyack' ? 'day' : null

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3112",
+  "title": "Build the private Daniel Tyack theme foundation",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/daniel-tyack.ts",
+    "ref": "Owner 2026-12-04: build every part of the supplied Daniel Tyack Design System as a private theme, for later use on danieltyack.com"
+  },
+  "detail": "Adds the private theme registry, namespaced token sheet, an isolated bridge for the archive's original custom-property names, its print/material/motion utility classes, editor and block-contract mapping, theme surface and preview shape, local font binding, shared native-block adapters, and stylesheet foundation. The original token names are preserved and represented through theme-scoped aliases plus a separate native-role adapter namespace. All 107 unique archive tokens are accounted for and the 45 core block tokens are mapped. The manifest remains unoffered and private access is assigned only to Space slug danieltyack for editor preview. WEBSITE_THEMES_LIVE excludes the theme, and the preview skin remains out of the shared server-renderer registry, so no public or published site changes. The shared site-page and site-chrome integration paths are reserved by LIVE-3111; complete renderer integration through that owner after path release. Archive React components, graphics, and full seven-page site kit remain unbuilt and require separately claimed rows before the theme is production-ready or applied to danieltyack.com.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3112.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-05"
+}

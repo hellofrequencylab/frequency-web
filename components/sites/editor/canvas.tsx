@@ -91,9 +91,11 @@ function inlineMarkdown(node: Node): string {
   return text
 }
 
-export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements }: {
+export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements, danielTyackPreview = false }: {
   /** The stage zoom, 50 to 100 percent (Site Editor handoff). */
   zoom?: number
+  /** Allows the unfinished private theme in this editor canvas for its owner's Space only. */
+  danielTyackPreview?: boolean
   doc: Data; theme: WebsiteTheme; device: Device; config: Config; metadata?: Metadata; live: MwLive; links: SiteLinkMap; origin: string
   title: string; brandName: string; logo?: string | null; brandAccent?: string | null
   /** The page's resolved website tokens (lib/sites/site-render-style.ts siteCanvasVars), the faces and accent the
@@ -353,9 +355,13 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   const skinName = skin?.theme
   useEffect(() => {
     let current = true
-    void import('../site-skin-css').then(({ siteSkinCss }) => { if (current) setSkinSheet(siteSkinCss(skinName, { corners: look.corners, spacing: look.spacing, header: look.header })) })
+    if (danielTyackPreview && theme === 'DanielTyack') {
+      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('daniel-tyack') ?? '') })
+    } else {
+      void import('../site-skin-css').then(({ siteSkinCss }) => { if (current) setSkinSheet(siteSkinCss(skinName, { corners: look.corners, spacing: look.spacing, header: look.header })) })
+    }
     return () => { current = false }
-  }, [skinName, look.corners, look.spacing, look.header])
+  }, [skinName, theme, danielTyackPreview, look.corners, look.spacing, look.header])
   // A real iframe viewport, not a div at a pretend width. One React tree through
   // a portal; events remain local and no document is passed through postMessage.
   const attach = useCallback(() => {

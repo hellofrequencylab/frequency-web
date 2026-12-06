@@ -17,6 +17,7 @@ import { CYBERWITCH_ACCENTS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
+import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
 import { THEME_LIBRARY } from '@/lib/themes/library'
@@ -182,6 +183,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     portraits: [WILDHEART_PHOTO('huddle'), WILDHEART_PHOTO('forest-witch')],
   },
   frequency: FREQUENCY_IMAGERY,
+  // Private owner preview uses Frequency's approved Daniel portrait until the design archive's photo library is integrated.
+  'daniel-tyack': {
+    hero: '/brand/frequency/photos/daniel-tyack.jpg', heroPos: 'center 30%', portrait: '/brand/frequency/photos/guide-daniel-tyack.jpg', portraitPos: 'center 25%',
+    strip: ['/brand/frequency/photos/daniel-tyack.jpg', '/brand/frequency/photos/guide-daniel-tyack.jpg', '/brand/frequency/photos/daniel-tyack.jpg'], nav1: 'Work', cta2: 'Explore',
+    covers: ['/brand/frequency/photos/daniel-tyack.jpg', '/brand/frequency/photos/guide-daniel-tyack.jpg'], portraits: ['/brand/frequency/photos/guide-daniel-tyack.jpg'],
+  },
 }
 
 /** Every kit's pictures: a kit with its own library never borrows another's. */
@@ -251,6 +258,11 @@ const distinctProfiles = <K extends string>(profiles: Record<K, { label: string;
 }
 
 const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
+  'daniel-tyack': [
+    { name: DANIEL_TYACK_INKS.hibiscus.label, fill: DANIEL_TYACK_INKS.hibiscus.accent, text: null },
+    { name: DANIEL_TYACK_INKS.lagoon.label, fill: DANIEL_TYACK_INKS.lagoon.accent, text: DANIEL_TYACK_INKS.lagoon.text },
+    { name: DANIEL_TYACK_INKS.plumeria.label, fill: DANIEL_TYACK_INKS.plumeria.accent, text: DANIEL_TYACK_INKS.plumeria.text },
+  ],
   designer: [
     { name: 'Ochre', fill: '#D3A03F', text: '#9A6C1C' }, { name: 'Terracotta', fill: '#A65A3A', text: '#874429' },
     { name: 'Sage', fill: '#4E6E71', text: '#4E6E71' }, { name: 'Walnut', fill: '#5A4533', text: '#5A4533' },
