@@ -410,3 +410,6 @@ remove_item_comment authenticated
 comp_ticket_atomic                   internal
 release_comp_ticket                  internal
 transfer_ticket_atomic               internal
+
+# LIVE-3145: atomic Space handle change; service role only (lib/spaces/slug-history.ts), the migration revokes anon and authenticated.
+rename_space_slug  internal
