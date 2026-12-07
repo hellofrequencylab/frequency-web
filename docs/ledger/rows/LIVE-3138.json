@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3138",
+  "title": "Marketplace redesign, pass 8: the operator Marketplace page",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/marketplace/page.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §8 Operator admin)"
+  },
+  "detail": "The /admin/marketplace head reads 'Operator · Marketplace' with 'Keep the market honest.' leading the description; the family title stays 'Market' and the five family tabs stay the tab strip (SCAN-1447), so the design's stat-cards-as-tabs are not duplicated. A hidden area says '<Area> is hidden from members. Only operators can see it.' A finder's fee strip shows the live rate and cap from resolvedNetworkRate (never typed) with 'Edit in Pricing' to /admin/pricing. The Reports and Disputes queues read 'Nothing waiting here.' when empty. Queue cards, actions, the dispute resolution note and the Store product form are unchanged (already on the admin kit).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3138.mjs"
+  },
+  "wave": "W7"
+}
