@@ -5,8 +5,8 @@
 // Space already has (the save is written against revision 0). The kit's blocks stay flagged `sample`, so the
 // editor still shows what needs the owner's words.
 
-import { isMegaThemeId, type MegaThemeId } from '@/lib/theme/mega-theme'
-import { nextWebsiteState } from '@/lib/sites/editor/state'
+import { isMegaThemeId, NEW_SPACE_THEME, type MegaThemeId } from '@/lib/theme/mega-theme'
+import { nextWebsiteState, publishedWebsiteSnapshot, readWebsiteEditor } from '@/lib/sites/editor/state'
 
 /** The kit id for a theme's niche-free General kit (`default-general`, `bold-general`, ...). PURE. */
 export function generalKitId(theme: MegaThemeId): string {
@@ -61,6 +61,50 @@ export async function publishStarterSite(spaceId: string, theme: string | null |
     return landed
   } catch (err) {
     console.error('[starter-site] could not publish the starter website', err)
+    return false
+  }
+}
+
+/** PURE: whether a Space's stored preferences serve a FULL website: a published site in the look the Space wears, with
+ *  at least one page and blocks on every page. The test the launch guard below holds every new Space to. */
+export function hasFullBlocks(preferences: unknown): boolean {
+  const site = publishedWebsiteSnapshot(preferences)
+  return !!site && site.pages.length > 0 && site.pages.every((p) => Array.isArray(p.doc?.content) && p.doc.content.length > 0)
+}
+
+/** THE LAUNCH GUARD (LIVE-3126, owner 2026-12-07: "Don't ever launch a space without full blocks"). Every road that
+ *  makes a Space ends here, picked look or not: the Space wears `theme` (the house default when none was picked) and
+ *  its General kit is published with every page's blocks. A Space that already serves a full website is left alone,
+ *  and an owner's own website is never replaced (publishStarterSite writes against revision 0). When the picked look
+ *  has no starter kit this road may publish (a private theme) and nothing is saved yet, the Space opens in the house
+ *  default instead of empty. Never throws; a Space that still ends without full blocks is logged as an error, so a
+ *  miss is never silent. Returns whether the Space now serves its full blocks. */
+export async function ensureFullBlocks(spaceId: string, theme: string | null | undefined): Promise<boolean> {
+  if (!spaceId) return false
+  const wanted: MegaThemeId = isMegaThemeId(theme) ? theme : NEW_SPACE_THEME
+  const [{ getSpaceById }, { log }] = await Promise.all([import('@/lib/spaces/store'), import('@/lib/log')])
+  const preferences = async () => (await getSpaceById(spaceId))?.preferences
+  const full = async () => hasFullBlocks(await preferences())
+  try {
+    if (await full()) return true
+    await publishStarterSite(spaceId, wanted)
+    if (await full()) return true
+    // The site landed but the look did not (a theme write that failed earlier): dress the Space once more.
+    const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
+    if (readWebsiteEditor(await preferences())) {
+      await applyMegaTheme(spaceId, wanted).catch(() => null)
+      if (await full()) return true
+    } else if (wanted !== NEW_SPACE_THEME) {
+      const dressed = await applyMegaTheme(spaceId, NEW_SPACE_THEME).catch(() => null)
+      if (dressed?.ok && (await publishStarterSite(spaceId, NEW_SPACE_THEME)) && (await full())) {
+        log.warn('space_blocks_fell_back_to_default', { spaceId, theme: wanted })
+        return true
+      }
+    }
+    log.error('space_launched_without_full_blocks', { spaceId, theme: wanted })
+    return false
+  } catch (err) {
+    log.error('space_launched_without_full_blocks', { spaceId, theme: wanted, error: err instanceof Error ? err.message : 'unknown' })
     return false
   }
 }

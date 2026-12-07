@@ -358,8 +358,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // The theme the owner chose on /themes dresses the new Space (LIVE-SYS-7). Best-effort and logged: a failed
   // theme write never blocks the Space, and the owner can pick the theme again from the editor.
   // No pick ("Pick later", a door with no theme) starts the Space in New World (LIVE-2058): website, email, Spotlight
-  // and the Tide accent. Only an explicit pick also publishes a starter website and adds the welcome sequence; the
-  // default dresses the Space and leaves publishing to the owner. Existing Spaces are never touched.
+  // and the Tide accent. Only an explicit pick also adds the welcome sequence. Existing Spaces are never touched.
   if (!isMegaThemeId(input.theme)) {
     const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
     const applied = await applyMegaTheme(spaceId, NEW_SPACE_THEME).catch(() => null)
@@ -373,17 +372,21 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
     const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
     const applied = await applyMegaTheme(spaceId, input.theme).catch(() => null)
     if (!applied?.ok) console.error('[createSpace] could not apply the chosen theme to the new space')
-    // The same theme's General kit is the new Space's first published website (LIVE-1533).
     if (applied?.ok) {
-      const { publishStarterSite } = await import('@/lib/spaces/starter-site')
-      if (!(await publishStarterSite(spaceId, input.theme))) console.error('[createSpace] could not publish the starter website')
-      // And the Theme Kit welcome: a sequence that links the Space page and the member's Spotlight. Created OFF
+      // The Theme Kit welcome: a sequence that links the Space page and the member's Spotlight. Created OFF
       // (the owner turns it on), best-effort like the rest of birth. Space email already wears the theme.
       const { instantiateAutomationTemplate } = await import('@/lib/spaces/automation')
       const welcome = await instantiateAutomationTemplate(spaceId, 'kit-welcome').catch(() => null)
       if (!welcome || 'error' in welcome) console.error('[createSpace] could not add the Theme Kit welcome')
     }
   }
+  // EVERY new Space launches with its full blocks (LIVE-3126, owner 2026-12-07: "Don't ever launch a space without full
+  // blocks"). The look's General kit is its first published website, every page with its blocks, picked look or not
+  // (LIVE-1533 published one only for a pick, so "Pick later" and every door without a theme opened with no site). The
+  // guard re-reads the stored site, falls back to the house default when a picked look has no starter kit, and logs
+  // an error when a Space still ends without them.
+  const { ensureFullBlocks } = await import('@/lib/spaces/starter-site')
+  await ensureFullBlocks(spaceId, isMegaThemeId(input.theme) ? input.theme : NEW_SPACE_THEME)
 
   // Success: hand the owner to SETUP, then to HOSTING (ADR-1733 amending LIVE-261). This landed
   // on `/manage` until 2026-09-09, the console's command center (revenue, pipeline, contacts), and

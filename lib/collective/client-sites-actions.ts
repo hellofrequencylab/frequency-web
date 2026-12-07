@@ -13,6 +13,8 @@ import { clientSiteEntitlements } from './client-sites'
 import { mintSpaceClaimToken } from '@/lib/spaces/claim'
 import { BADGE_REMOVAL_ENTITLEMENT } from '@/lib/sites/site-badge'
 import { refreshSite } from '@/lib/sites/site-cache'
+import { ensureFullBlocks } from '@/lib/spaces/starter-site'
+import { NEW_SPACE_THEME } from '@/lib/theme/mega-theme'
 import { canManageClientSites, syncClientSiteBilling, setClientSiteBadgeRemoval } from './client-site-billing'
 
 // CREATE A CLIENT WEBSITE (ADR-1816). The Network's owner stands up a Business-level Space for one of their
@@ -63,6 +65,11 @@ export async function createClientSite(networkId: string, input: { name: string;
     if (removed.error) await db.from('spaces').update({ status: 'archived' } as never).eq('id', siteId)
     return billed
   }
+  // A client site launches like any new Space (LIVE-3126): dressed in the house default look, with that look's General
+  // kit published as its website, every page with its blocks. Best-effort and logged by the guard; never unbills.
+  const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
+  if (!(await applyMegaTheme(siteId, NEW_SPACE_THEME).catch(() => null))?.ok) console.error('[client-sites] could not dress the new site in the default theme')
+  await ensureFullBlocks(siteId, NEW_SPACE_THEME)
   const parent = await db.from('spaces').select('slug').eq('id', networkId).maybeSingle()
   if (parent.data?.slug) revalidatePath(`/spaces/${parent.data.slug}/settings/websites`)
   return ok({ slug })

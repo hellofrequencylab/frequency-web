@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3126",
+  "title": "Every new Space launches with its full blocks: the look's General kit is published as its website, every page with its blocks, on every road that makes a Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/starter-site.ts",
+    "ref": "Owner ask 2026-12-07: \"Make sure that the space launch wizard populates a full space with all the blocks. Don't ever launch a space without full blocks.\""
+  },
+  "detail": "FOUND 2026-12-07 (audit of every road that makes a Space): createSpace published the theme's General kit as the first website only when the owner explicitly picked a look (LIVE-1533). Every road without a pick opened a Space with NO website: Create a Space and Launch Your Business through the feature builder (applySpace passes no theme), /launch's Spotlight step when nothing carried a Theme Kit, /spaces/new on Pick later, and the Space the email and event builders make quietly. A picked look whose kit could not publish (a private theme) also ended empty, a theme write that failed skipped the site, and every miss was a console line nobody watched. A Network client site (createClientSite) was born with no look and no website at all.\n\nFIX. One launch guard, lib/spaces/starter-site.ts ensureFullBlocks(spaceId, theme): publishes the look's General kit (house default New World when none was picked), re-reads the stored site and holds it to hasFullBlocks (published in the look the Space wears, at least one page, blocks on every page). It re-dresses the Space when the site landed but the look did not, falls back to the house default when a picked look has no starter kit and nothing is saved, never replaces an owner's website (revision 0 write), and logs space_launched_without_full_blocks as an error when a Space still ends without them. createSpace runs it for every Space after the theme branches (so /launch, Create a Space, Launch Your Business, /spaces/new and the quiet Spaces of the email/event builders all pass through it); createClientSite dresses the site in the house default and runs it; the website builder runs it on an existing Space. The welcome sequence stays pick-only. EXEMPT by design: the Business Seeder importer (lib/importer/materialize.ts), whose operator demo Spaces keep an unpublished draft Site until an operator flips it live. Existing Spaces are not backfilled by this row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3126.mjs",
+    "note": "Fails on main: there is no launch guard, createSpace publishes the starter site only for a picked look, client sites launch empty, and two files insert a Space without the guard. Passes once every road runs it; also fails when a new road inserts a Space row without it."
+  },
+  "closed": "2026-12-07",
+  "wave": "W7"
+}
