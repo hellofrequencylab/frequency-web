@@ -17,9 +17,6 @@ export const LAUNCH_SCHOOL_COURSES = [
   { slug: 'launch-102', level: '102', name: 'Get going', line: 'Your first month: a first gathering, a reason to come back, getting paid.' },
 ] as const
 
-/** The course whose finish counts toward "businesses launched". */
-export const LAUNCH_COUNT_COURSE = 'launch-101'
-
 /** Below this the count stays hidden everywhere. */
 export const LAUNCH_COUNT_FLOOR = 10
 
