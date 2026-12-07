@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Store } from 'lucide-react'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -10,19 +9,15 @@ import { spaceFunctionDef, spaceFunctionEnabled } from '@/lib/spaces/functions'
 import { listPublicSpaceCatalog } from '@/lib/commerce/products'
 import { withJourneySalesHref } from '@/lib/journeys/listing-href'
 import { productRatingsFor } from '@/lib/commerce/reviews'
-import { marketGroupForKind, MARKET_GROUPS, type MarketGroup } from '@/lib/commerce/types'
-import Image from 'next/image'
-import { ProductCard } from '@/components/marketplace/product-card'
-import { EmptyState } from '@/components/ui/empty-state'
+import { marketCardFacts } from '@/lib/commerce/market-cards'
+import { FqSpaceShopBody } from '@/components/frequency/members/marketplace/space-shop'
 import { spaceProfileMetadata } from '@/lib/spaces/profile-metadata'
 
 // THE PUBLIC SPACE SHOP TAB (ADR-596). The member-facing storefront: this Space's active catalog grouped
-// by type (Products / Services / Tickets). Identity Hero + tab chrome come from the (profile) layout; this
+// by type (Products / Services / Tickets) in the Marketplace's cards (FqSpaceShopBody). Identity Hero + tab chrome come from the (profile) layout; this
 // is the body. DOUBLE-GATED: the nav (profile-nav.ts) only HIDES the tab when unpublished, but the /shop
 // URL is still directly reachable, so this route also refuses it when the storefront is not published.
 // Reads the PUBLIC catalog (status='active' only), never the console reader (which leaks drafts).
-
-const GROUP_LABEL: Record<MarketGroup, string> = { products: 'Products', services: 'Services', tickets: 'Tickets' }
 
 // Its OWN canonical + title. Without this the tab inherits the Space ROOT's metadata and declares
 // itself a duplicate of a page it is not (FINALIZE-PLAN §9.5).
@@ -56,66 +51,16 @@ export default async function SpaceShopTabPage({ params }: { params: Promise<{ s
   const items = await withJourneySalesHref(await listPublicSpaceCatalog(space.id))
   // Trust & Safety (Phase 8): aggregate ratings per item (batch); every item shares this Space's
   // verification, so the badge is derived once from the Space type (a Business/nonprofit page = verified).
-  const ratings = await productRatingsFor(items.map((p) => p.id))
-  const spaceVerified = isConsoleSpaceType(space.type)
-  const sections = MARKET_GROUPS.map((g) => ({
-    group: g,
-    items: items.filter((p) => marketGroupForKind(p.productKind) === g),
-  })).filter((s) => s.items.length > 0)
-
-  // The one place this tab spells the Space identity-media radius; see BrandAnchor for the rule.
-  const COVER_RADIUS = 'rounded-[var(--radius-cover,1.5rem)]'
-
-  // Optional storefront banner across the top of the tab, at its saved focal crop.
-  // SHAPE: the cover token, not the `rounded-2xl` literal that stood here. This is a full-width
-  // Space COVER — the same role as the profile hero it sits directly beneath — so it takes the same
-  // always-round treatment (owner, 2026-09-01). The literal made it a static 24px, which on an
-  // `editorial` Space put a 24px banner immediately under what was then a 2px hero.
-  const banner = storefront.bannerUrl ? (
-    <div className={`relative mb-8 aspect-[16/6] w-full overflow-hidden ${COVER_RADIUS} bg-surface-elevated`}>
-      <Image
-        fill
-        src={storefront.bannerUrl}
-        alt=""
-        className="object-cover"
-        style={{ objectPosition: storefront.bannerFocus }}
-        sizes="(min-width:768px) 56rem, 100vw"
-        preload
-      />
-    </div>
-  ) : null
-
-  if (sections.length === 0) {
-    return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-6">
-        {banner}
-        <EmptyState
-          icon={Store}
-          title="Nothing here yet."
-          description="This shop has no items listed right now. Check back soon."
-        />
-      </div>
-    )
-  }
+  // The card facts (Buy or Message to buy) are the Market's own verdict, so the two never disagree.
+  const [ratings, facts] = await Promise.all([productRatingsFor(items.map((p) => p.id)), marketCardFacts(items)])
 
   return (
-    <div className="@container mx-auto w-full max-w-4xl space-y-10 px-4 py-6">
-      {banner}
-      {sections.map((s) => (
-        <section key={s.group}>
-          <h2 className="mb-4 text-body-lg font-bold text-text">{GROUP_LABEL[s.group]}</h2>
-          <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2 @2xl:grid-cols-3">
-            {s.items.map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                rating={ratings.get(p.id) ?? null}
-                verified={spaceVerified}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <FqSpaceShopBody
+      items={items}
+      facts={facts}
+      ratings={ratings}
+      verified={isConsoleSpaceType(space.type)}
+      banner={storefront.bannerUrl ? { url: storefront.bannerUrl, focus: storefront.bannerFocus } : null}
+    />
   )
 }
