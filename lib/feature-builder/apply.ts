@@ -17,7 +17,7 @@ import { makeSpace } from '@/lib/launch/spotlight-io'
 import { starterRows } from '@/lib/entity-blocks/layout'
 import { siteSubdomainHost } from '@/lib/sites/host'
 import { createSpaceEmailDraft, saveSpaceEmailDraft } from '@/lib/spaces/email-drafts'
-import { publishStarterSite } from '@/lib/spaces/starter-site'
+import { ensureFullBlocks, publishStarterSite } from '@/lib/spaces/starter-site'
 import { getSpaceById, patchSpaceWords } from '@/lib/spaces/store'
 import { HOME_TZ } from '@/lib/time/zone'
 import type { Space } from '@/lib/spaces/types'
@@ -102,6 +102,8 @@ async function applyWebsite(profileId: string, draft: FeatureDraft): Promise<App
     const themed = await applyMegaTheme(space.id, kit)
     if (!themed.ok) return { ok: false, error: themed.error }
     await publishStarterSite(space.id, kit)
+    // The launch guard (LIVE-3126): an existing Space that still serves no full website is held to the same bar.
+    await ensureFullBlocks(space.id, kit)
     space = (await getSpaceById(space.id)) ?? space
   }
   const words = await publishWebsiteWords(space, { headline: draft.headline ?? '', intro: draft.about ?? '' })
