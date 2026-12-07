@@ -124,7 +124,7 @@ export default async function ShopProductPage({ params }: { params: Promise<{ id
       delivery={delivery ? DELIVERY_PROMISE[delivery.mode] : null}
       stockLine={stockLine}
       // 🔴 NEVER STAMPED: /store/<id> is the seller's own storefront, so a Store sale stays `self`.
-      buy={soldOut ? null : <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" />}
+      buy={soldOut ? null : <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" layer />}
       reviews={
         reviews.count > 0 ? (
           <FqListingSection title="Reviews">

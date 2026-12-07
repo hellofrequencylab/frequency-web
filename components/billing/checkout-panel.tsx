@@ -60,6 +60,7 @@ export default function CheckoutPanel({
   doneTitle = 'You are in.',
   doneBody = 'Your ticket is confirmed. A receipt is on its way to your email.',
   doneExtra,
+  layer = false,
 }: {
   /**
    * Three shapes, and the difference is WHEN Stripe may start:
@@ -105,6 +106,12 @@ export default function CheckoutPanel({
   doneBody?: string
   /** Shown under the confirmation's words: what was handed over (a code, a download, a link). */
   doneExtra?: ReactNode
+  /**
+   * The Marketplace's checkout layer (design_handoff_marketplace_redesign, CheckoutLayer): the same
+   * form inside a glass panel headed "Pay on this page", with the stay-on-page line under it and the
+   * "Paid. Thank you." confirmation. Visual only: the session, the form and the settle are unchanged.
+   */
+  layer?: boolean
 }) {
   const [done, setDone] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -129,9 +136,9 @@ export default function CheckoutPanel({
   // that goes quiet right after a card is submitted is the moment a buyer presses again.
   if (settling) {
     return (
-      <div className="flex items-center gap-2 pt-3 text-body-sm text-muted" role="status">
+      <div className={layer ? 'fq-colayer fq-colayer-wait' : 'flex items-center gap-2 pt-3 text-body-sm text-muted'} role="status">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        Confirming your payment…
+        {layer && priceLabel ? `Confirming payment of ${priceLabel}` : 'Confirming your payment…'}
       </div>
     )
   }
@@ -141,6 +148,26 @@ export default function CheckoutPanel({
   // confirmation rather than a page reload. It replaces the form instead of sitting under it:
   // leaving a live card field on screen after the money moved invites a second submission
   // against a session that is already paid.
+  if (done && layer) {
+    return (
+      <div className="fq-colayer fq-colayer-done" role="status">
+        <span className="fq-colayer-orb" aria-hidden>
+          <Check className="h-5 w-5" />
+        </span>
+        <p className="fq-colayer-t">
+          Paid. <span className="serif">Thank you.</span>
+        </p>
+        <p className="fq-colayer-b">{doneBody}</p>
+        {doneExtra}
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close" className="fq-colayer-x">
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   if (done) {
     return (
       <div
@@ -179,8 +206,25 @@ export default function CheckoutPanel({
   // faster; the buyer just stopped waiting at a page that looked broken.
   if (!clientSecret) {
     return (
-      <div className="motion-safe:animate-[slideUp_0.3s_ease-out] pt-3">
+      <div className={layer ? 'fq-colayer' : 'motion-safe:animate-[slideUp_0.3s_ease-out] pt-3'}>
+        {layer && <p className="fq-colayer-h">Pay on this page</p>}
         <CardSkeleton />
+      </div>
+    )
+  }
+
+  if (layer) {
+    return (
+      <div className="fq-colayer">
+        <p className="fq-colayer-h">Pay on this page</p>
+        <CheckoutForm
+          clientSecret={clientSecret}
+          priceLabel={priceLabel}
+          collectShipping={collectShipping}
+          onFellBack={onFellBack}
+          onDone={paid}
+        />
+        <p className="fq-colayer-note">You stay on this page. Card details go straight to Stripe.</p>
       </div>
     )
   }

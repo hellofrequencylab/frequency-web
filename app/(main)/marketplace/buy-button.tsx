@@ -27,6 +27,7 @@ export function BuyButton({
   doneBody = 'A receipt is on its way to your email. You can follow the order from Orders.',
   doneHref,
   triggerClassName,
+  layer = false,
 }: {
   productId: string
   /** Optional selected variant (Etsy-Grade Phase 2). Passed through to checkout. */
@@ -49,6 +50,9 @@ export function BuyButton({
   doneHref?: string
   /** The Marketplace listing panel draws the kit's full-width pill (design_handoff_marketplace_redesign §4). */
   triggerClassName?: string
+  /** Open the card form as the Marketplace's checkout layer; the trigger goes quiet ("Paying below")
+   *  while it is open (design_handoff_marketplace_redesign §4, states 4 and 5). */
+  layer?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -126,15 +130,15 @@ export function BuyButton({
     <div>
       <button
         type="button"
-        disabled={pending || disabled}
-        className={triggerClassName ?? buttonClasses('primary', 'md')}
+        disabled={pending || disabled || (layer && !!clientSecret)}
+        className={layer && clientSecret ? `${triggerClassName ?? ''} fq-co-quiet` : (triggerClassName ?? buttonClasses('primary', 'md'))}
         onClick={() => start(buy)}
         onPointerEnter={warmStripeBrowser}
         onFocus={warmStripeBrowser}
         onTouchStart={warmStripeBrowser}
       >
         <ShoppingBag className="h-4 w-4" aria-hidden />
-        {pending ? 'Starting…' : label}
+        {pending ? 'Starting…' : layer && clientSecret ? 'Paying below' : label}
       </button>
       {guest && !clientSecret && (
         <form onSubmit={(e) => start(() => buyAsGuest(e))} className="mt-3 space-y-2">
@@ -175,6 +179,7 @@ export function BuyButton({
       {clientSecret && (
         <div className="mt-3">
           <CheckoutPanel
+            layer={layer}
             clientSecret={clientSecret}
             priceLabel={priceLabel}
             collectShipping={collectShipping}

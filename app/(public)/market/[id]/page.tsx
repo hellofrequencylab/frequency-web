@@ -341,7 +341,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
     // startCheckoutAction reads that cookie. Do not pass an entryPoint prop: a client argument is what
     // that row retired. `/store/[id]` is never stamped.
     <div className="mk-control">
-      <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" />
+      <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" layer />
       {cartEnabled() ? <AddToCartButton productId={product.id} className="btn wide" /> : null}
     </div>
   )
@@ -409,7 +409,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
                     productId={product.id}
                     label="Get access"
                     priceLabel={priceLabel}
-                    triggerClassName="btn pa lg wide"
+                    triggerClassName="btn pa lg wide" layer
                     doneTitle="You are in."
                     doneBody={`You are enrolled in ${journeyPlan.plan.title}. A receipt is on its way to your email.`}
                     doneHref={`/journeys/${journeyPlan.plan.slug}/learn`}

@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3131",
+  "title": "Marketplace redesign, pass 4: the checkout layer on Market and Store listings",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/billing/checkout-panel.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign, CheckoutLayer.dc.html and §4 buy button states)"
+  },
+  "detail": "CheckoutPanel takes an optional `layer` (visual only): the same on-page Stripe form inside a glass panel headed 'Pay on this page', the 'You stay on this page. Card details go straight to Stripe.' line, 'Confirming payment of $X' while it settles, and a 'Paid. Thank you.' confirmation with the pa orb and a close button. BuyButton passes it when asked and its trigger goes quiet ('Paying below', outline, 55%) and disabled while the layer is open. The Market and Store listing pages use it. Session, Express Checkout row, summary lines, shipping address, Pay button and settle path are unchanged; every other checkout keeps its current look. Class hooks (fq-co-*) added to the form for the layer's styling. Renders checked at 390 and 1440.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3131.mjs"
+  },
+  "wave": "W7"
+}
