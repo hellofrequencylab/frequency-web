@@ -370,7 +370,7 @@ type ConsoleCardOutcome =
  *  someone not on Crew, or a Space card for someone not on that Space's team. Every override is written
  *  to admin_audit_log as `member_card.staff_override`. The staff gate, the card cap and the numbering
  *  are never waived. */
-export type ConsoleCardWaivable = 'not_crew' | 'not_space_staff'
+type ConsoleCardWaivable = 'not_crew' | 'not_space_staff'
 
 /** Whether the profile is on the Space's team: its owner, or an active member above viewer. */
 async function onSpaceTeam(spaceId: string, profileId: string): Promise<boolean> {
