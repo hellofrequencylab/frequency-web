@@ -50,7 +50,7 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
   if (!initial) {
     const pages = await Promise.all(readProfilePages(space.preferences).filter((p) => !RESERVED_WEBSITE_SLUGS.has(p.slug)).map(async (p) => {
       const doc = await loadSpacePageDoc(space.preferences, brandName, p.slug)
-      return { slug: p.slug, label: p.label, doc: p.slug === 'home' ? seedWebsiteHome(space, doc) : withWebsiteIds(doc), seo: { title: '', description: '' }, comments: [] }
+      return { slug: p.slug, label: p.label, doc: p.slug === 'home' ? seedWebsiteHome(space, doc, { cta: chrome.cta }) : withWebsiteIds(doc), seo: { title: '', description: '' }, comments: [] }
     }))
     initial = { v: 1, revision: 0, draft: { theme: initialWebsiteTheme(space.preferences), pages }, published: null, versions: [] } satisfies WebsiteEditorState
   }

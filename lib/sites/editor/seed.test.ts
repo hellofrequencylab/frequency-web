@@ -26,6 +26,17 @@ describe('website initialization from original site content', () => {
     expect(doc.content[1].props.body).toBe('Real copy')
     expect(doc.content[2].props.image).toBe(original)
   })
+  it('keeps the live hero on the first draft: pill, header button and steps link (LIVE-3134)', () => {
+    const space = { name: 'Copper', coverImageUrl: original, preferences: { profileLayout: { rows: [
+      { id: 'r0', columns: 1, cells: [['cardGrid']] }, { id: 'r1', columns: 1, cells: [['memberships']] },
+    ], content: { cardGrid: { eyebrow: 'How it works', title: 'Three *simple* steps' }, memberships: { ctaLabel: 'Join' } } } } } as unknown as Space
+    const doc = seedWebsiteHome(space, { root: {}, content: [] }, { cta: { label: 'Become a member', href: '/#community' } })
+    expect(doc.content[0].props).toMatchObject({
+      eyebrow: 'Join', actionPrimaryLabel: 'Become a member', actionPrimaryHref: '/#community',
+      actionSecondaryLabel: 'How it works', actionSecondaryHref: '#approach',
+    })
+    expect(doc.root.props?.websiteLayout?.['website-cardGrid']?.desktop?.anchor).toBe('approach')
+  })
   it('reads website skin independently while supporting the existing Menswork site theme', () => {
     expect(initialWebsiteTheme({ websiteTheme: 'Midnight', theme: 'bold' })).toBe('Midnight')
     expect(initialWebsiteTheme({ theme: 'menswork' })).toBe('Menswork')

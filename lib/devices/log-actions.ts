@@ -7,14 +7,14 @@
 // check-in links are cut again here.
 
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { consoleStaffGate } from './store'
+import { consoleStaffGate, consoleStaffRefusal } from './store'
 
 const LINES_MAX = 150
 const LINE_MAX = 400
 
 export async function reportConsoleLog(rawReason: unknown, rawLines: unknown): Promise<ActionResult> {
   const gate = await consoleStaffGate()
-  if (!gate) return fail('Only Frequency staff can send a device log.')
+  if (!gate) return fail(await consoleStaffRefusal('send a device log'))
   if (!Array.isArray(rawLines)) return fail('No log to send.')
   const reason = (typeof rawReason === 'string' ? rawReason : '').slice(0, 200).replace(/[\u0000-\u001f\u007f]/g, ' ')
   const lines = rawLines
