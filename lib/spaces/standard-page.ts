@@ -1,4 +1,4 @@
-// THE STANDARD SPACE PAGE (LIVE-3131, owner 2026-12-07: "make it the same blocks as the Daniel Tyack space"). A new
+// THE STANDARD SPACE PAGE (LIVE-3133, owner 2026-12-07: "make it the same blocks as the Daniel Tyack space"). A new
 // Space's page is born in the same shape as the danieltyack Space page: who it is for, how it works, sessions and
 // booking, the story beside a photo, highlights, membership, questions, a contact form, a closing call to book, then
 // contact details beside the business presence. The authored blocks carry sample words written for any Space, each

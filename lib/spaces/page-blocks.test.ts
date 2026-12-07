@@ -49,7 +49,7 @@ describe('a new Space page, born with its blocks (LIVE-3126)', () => {
     expect(space.prefs.profileLayout).toEqual({ order: ['about'] })
   })
 
-  it('is born as the standard page (the danieltyack Space page shape) when the Space page renders from nodes (LIVE-3131)', async () => {
+  it('is born as the standard page (the danieltyack Space page shape) when the Space page renders from nodes (LIVE-3133)', async () => {
     flags.nodes = true
     expect(await ensureSpacePageBlocks('space-1')).toBe(true)
     const rows = resolveNodeRows(space.prefs.profileLayout as never, 'space')
@@ -58,7 +58,7 @@ describe('a new Space page, born with its blocks (LIVE-3126)', () => {
     expect(JSON.stringify(space.prefs.profileLayout)).toContain('/spaces/s/book')
   })
 
-  it('upgrades a page still holding only the bare birth seed, and nothing an owner touched (LIVE-3131)', async () => {
+  it('upgrades a page still holding only the bare birth seed, and nothing an owner touched (LIVE-3133)', async () => {
     const bare = { rows: birthPageRows('business', new Set()) }
     expect(isBareBirthSeed(bare)).toBe(true)
     expect(isBareBirthSeed({ rows: [{ id: 'r0', columns: 1, cells: [['about', 'text']] }] })).toBe(false)

@@ -1,4 +1,4 @@
-// LIVE-3131 probe (owner 2026-12-07, "We just started Conscious Copper Armory and nothing populated for blocks. Please make
+// LIVE-3133 probe (owner 2026-12-07, "We just started Conscious Copper Armory and nothing populated for blocks. Please make
 // it the same blocks as the Daniel Tyack space"): a new Space page is born as the standard page, the same blocks as the
 // danieltyack Space page with sample words, not a list of data sections that draw nothing until the Space has records.
 import fs from 'node:fs'
@@ -16,5 +16,5 @@ if (!/export function standardPageDocument\(name: string, slug: string\)/.test(s
 const guard = read('lib/spaces/page-blocks.ts')
 if (!/sanitizeNodeLayout\(standardPageDocument\(space\.brandName \|\| space\.name, space\.slug\), 'space'\)/.test(guard)) bad.push('a new Space page is not born as the standard page')
 if (!/export function isBareBirthSeed\(/.test(guard) || !/const bare = isBareBirthSeed\(prefs\.profileLayout\) && !prefs\.profileLayoutDraft/.test(guard)) bad.push('a page left with only the bare birth seed is never upgraded')
-if (bad.length) { console.error('LIVE-3131:\n  ' + bad.join('\n  ')); process.exit(1) }
-console.log('LIVE-3131: a new Space page is born with the same blocks as the danieltyack Space page')
+if (bad.length) { console.error('LIVE-3133:\n  ' + bad.join('\n  ')); process.exit(1) }
+console.log('LIVE-3133: a new Space page is born with the same blocks as the danieltyack Space page')
