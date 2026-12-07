@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import styles from './daniel-tyack-site-preview.module.css'
 
@@ -184,7 +185,7 @@ function MakerPage({ go }: { go: (page: PageId) => void }) {
   const work = [['Furniture', 'plumeria', '4/5'], ['Brand', 'hibiscus', '1/1'], ['Space', 'lagoon', '4/5'], ['Object', 'leather', '1/1']]
   return <>
     <PageHero eyebrow="03 · Maker" title={<>Made by <em>hand.</em></>} line="Design and craft are the same practice with different tools. I make brands, spaces and objects that have a pulse." sigil="maker" tone="plumeria" />
-    <section className={styles.makerServices}><article><Patch tone="hibiscus">Design</Patch><h2>Brand &amp; space</h2><p>Identity, interiors and environments for healers, studios and people doing real work. It should feel like you, not like a template.</p><Action onClick={() => go('contact')}>Start a project</Action></article><article><Patch tone="bone">Craft</Patch><h2>Custom builds</h2><p>Tables, altars, benches. Wood, time and attention. Built slowly, made to be used hard and handed down.</p><Action onClick={() => go('contact')}>Commission a piece</Action></article></section>
+    <section className={styles.makerServices}><article><Patch tone="hibiscus">Design</Patch><h2>Brand &amp; space</h2><p>Identity, interiors and environments for healers, studios and people doing real work. It should feel like you, not like a template.</p><Action onClick={() => go('contact')}>Start a project</Action></article><article><Patch tone="bone">Craft</Patch><h2>Custom builds</h2><p>Tables, altars, benches. Wood, time and attention. Built slowly, made to be used hard and handed down.</p><Action onClick={() => go('contact')}>Request a custom piece</Action></article></section>
       <section className={styles.workSection}><div className={styles.snapshotHeading}><Patch rotate={-4}>Off the bench</Patch><Label>Selected work</Label></div><div className={styles.workGrid}>{work.map(([kind, tone, ratio], index) => <article key={kind} style={{ marginTop: `${index % 2 ? 40 : 0}px` }}><div className={`${styles.workArt} ${styles[`work${tone[0]?.toUpperCase()}${tone.slice(1)}`]}`} style={{ aspectRatio: ratio }}><Mark name="maker" /><DraftTag>portfolio photo needed</DraftTag></div><Label>Year · materials or scope unverified</Label><h3><DraftTag>Piece name · {kind}</DraftTag></h3></article>)}</div><DraftTag>sample work categories · replace with verified projects and portfolio facts</DraftTag></section>
     <StepCards label="How a build goes" tone="plumeria" steps={[
       ['Listen', 'What is it for, who touches it, what should it feel like in ten years.'],
@@ -231,8 +232,8 @@ function ContactPage() {
     <section className={styles.contactLayout}><form className={styles.contactForm} data-demo-contact onSubmit={submit}>
       <fieldset><legend>This is about</legend>{['Frequency', 'A session', 'A project', 'Speaking or press'].map((topic) => <label key={topic}><Input variant="seamless" type="radio" name="kind" value={topic} checked={kind === topic} onChange={() => setKind(topic)} />{topic}</label>)}</fieldset>
       <label>Your name<Input disabled placeholder="Name" name="name" autoComplete="name" /></label><label>Email<Input disabled placeholder="Email" name="email" type="email" autoComplete="email" /></label>
-      {extra && <label>{extra}<Input disabled name="context" /></label>}<label>What&apos;s moving?<div className={styles.contactMessage} role="textbox" aria-disabled="true" aria-multiline="true">No need to polish it.</div></label>
-      <label className={styles.optIn}><Input variant="seamless" disabled type="checkbox" name="newsletter" />Send me the Frequency letter</label><button className={styles.action} type="submit">Preview message <Icon name="arrow-up-right" /></button><p className={styles.formNote}>Private preview only. This form never sends or stores a message. Contact connection needed.</p>
+      {extra && <label>{extra}<Input disabled name="context" /></label>}<div className={styles.contactMockField}><span className={styles.contactFormLabel}>What&apos;s moving?</span><div className={styles.contactMessage} role="textbox" aria-label="What&apos;s moving?" aria-disabled="true" aria-multiline="true">No need to polish it.</div></div>
+      <Checkbox label="Send me the Frequency letter" className={styles.contactConsentInput} wrapperClassName={styles.optIn} disabled name="newsletter" /><button className={styles.action} type="submit">Preview message <Icon name="arrow-up-right" /></button><p className={styles.formNote}>Private preview only. This form never sends or stores a message. Contact connection needed.</p>
     </form><aside className={styles.contactPhoto}><Photo name="chickens.jpg" alt="Daniel sitting with two chickens" position="50% 35%" /><Label>Southern California · In person and online · Chickens not included</Label></aside></section>
     {open && <div className={styles.dialogBackdrop} role="presentation" onClick={() => setOpen(false)}><section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="contact-dialog-title" onClick={(event) => event.stopPropagation()}><h2 id="contact-dialog-title">Preview only</h2><p>Your draft is not sent. A verified contact route must be connected before this form can deliver messages.</p><button type="button" onClick={() => setOpen(false)}>Back to the form</button></section></div>}
   </>
