@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3137",
+  "title": "Marketplace redesign, pass 7: the Shop console upgrade moment, where each item shows, and order sources",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/page.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §7 Shop console, requirements 5 and 12)"
+  },
+  "detail": "Below Business (spaceCanTakePayments false) the console shows ShopUpgradeMoment in place of the payout prompt on Catalog and Orders: 'Take payment on your listings', the inquiries sentence, four checks, the same equal trial and Keep it free choices and in-place checkout as every UpgradeMoment (Keep it free folds it to one line). The shared UpgradeMoment price line now strikes the catalog's regular Business price beside the Founder price and spells out the saving whenever the list anchor is above it (UpgradeOffer.monthlyListCents from business_base). Catalog items carry a 'where it shows' line with a dot (Draft, Active but not public, Shop tab only, Market only, both) and 'Shows as Message to buy' when public below Business; the footnote names the four independent switches. Single-seller console orders show their source pill ('Your audience · 0% fee' or 'Introduced by Frequency · finder's fee $X' from the order's booked fee) and 'You keep $X' after the fee and any passed-through card fee. The staff preview keeps the payout prompt. Not redrawn: the console's chrome, tabs, item form and storefront tab (already on the console kit).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3137.mjs"
+  },
+  "wave": "W7"
+}

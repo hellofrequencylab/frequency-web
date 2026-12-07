@@ -9,6 +9,22 @@ import { OrderShareNote } from '@/components/marketplace/order-share-note'
 import { setOrderFulfillmentAction } from './shop-actions'
 import { RefundSaleButton } from './refund-sale-button'
 import { GiftCardDesk } from './gift-card-desk'
+import { sellerFeesAt } from '@/lib/billing/card-fee'
+
+/** Where a single-seller sale came from and what the seller keeps (design_handoff_marketplace_redesign
+ *  §7). The order's own booked fee says it: a finder's fee only when Frequency introduced the buyer.
+ *  A split order's share has its own note (OrderShareNote), so it is not drawn here. PURE. */
+function orderSource(order: CommerceOrder): { pill: string; introduced: boolean; keepCents: number } | null {
+  if (order.share || order.fundsFlow === 'separate') return null
+  if (order.status !== 'paid' && order.status !== 'fulfilled') return null
+  const fees = sellerFeesAt(order.amountCents, order.platformFeeCents, order.paidAt ?? order.createdAt)
+  const introduced = order.platformFeeCents > 0
+  return {
+    pill: introduced ? `Introduced by Frequency · finder’s fee ${usd(order.platformFeeCents)}` : 'Your audience · 0% fee',
+    introduced,
+    keepCents: Math.max(0, order.amountCents - fees.applicationFeeCents),
+  }
+}
 
 // The Orders tab of the Shop console (ADR-596). A Space's sales + earnings, scoped by owner_space_id
 // (listOrdersForSeller filters owner_profile_id, which is null for a Space, so a Space's orders are
@@ -142,6 +158,17 @@ export async function OrdersTab({
                 </div>
                 <p className="shrink-0 text-body-sm font-semibold text-text">{usd(r.order.amountCents)}</p>
               </div>
+              {(() => {
+                const src = orderSource(r.order)
+                return src ? (
+                  <p data-order-source={src.introduced ? 'introduced' : 'own'} className="mt-2 flex flex-wrap items-center gap-2 text-meta text-muted">
+                    <span className={`rounded-pill px-2 py-0.5 text-2xs font-semibold ${src.introduced ? 'bg-primary-bg text-primary-strong' : 'bg-success-bg text-success'}`}>
+                      {src.pill}
+                    </span>
+                    <span>You keep {usd(src.keepCents)}</span>
+                  </p>
+                ) : null
+              })()}
               <OrderShareNote order={r.order} />
               {canRefund && !r.order.share && r.order.fundsFlow !== 'separate' && (r.order.status === 'paid' || r.order.status === 'fulfilled') ? (
                 <RefundSaleButton slug={slug} kind="order" id={r.order.id} amountLabel={usd(r.order.amountCents)} />
@@ -155,6 +182,9 @@ export async function OrdersTab({
           ),
         )}
       </ul>
+      <p className="text-meta text-muted">
+        Sales to your own people carry no Frequency fee. A buyer Frequency introduced carries a one-time finder’s fee on their first order only.
+      </p>
     </div>
   )
 }

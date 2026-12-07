@@ -28,6 +28,7 @@ const {
   getSpaceCapabilities,
   spaceFunctionAccess,
   resolveSpacePayoutPrompt,
+  spaceCanTakePayments,
   notFound,
 } = vi.hoisted(() => ({
   getCallerProfile: vi.fn(),
@@ -36,6 +37,7 @@ const {
   getSpaceCapabilities: vi.fn(),
   spaceFunctionAccess: vi.fn(),
   resolveSpacePayoutPrompt: vi.fn(),
+  spaceCanTakePayments: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND')
   }),
@@ -51,6 +53,10 @@ vi.mock('@/lib/billing/payout-prompt-resolve', () => ({
   resolveProfilePayoutPrompt: vi.fn(),
   resolveSpacePayoutPromptById: vi.fn(),
 }))
+// A Space below Business sees the upgrade moment in the prompt's place (design_handoff_marketplace_redesign §7);
+// the placement below is for a Space whose plan takes payment.
+vi.mock('@/lib/pricing/payments-gate', () => ({ spaceCanTakePayments }))
+vi.mock('@/lib/pricing/business-offer', () => ({ loadUpgradeOffer: vi.fn(async () => ({ sellable: true, trialDays: 14, monthlyCents: 4900 })) }))
 // The tabs and the stats band do their own reads and are not this file's subject; the page's choice
 // of WHAT to mount around them is. Each stub is a distinct component so the tree can be read by type.
 vi.mock('./catalog-tab', () => ({ CatalogTab: () => null }))
@@ -72,6 +78,7 @@ import NewSpaceServicePage from '../services/new/page'
 import { ServiceSpark } from '../services/new/service-spark'
 import { SpacePayoutSetupPrompt } from '@/components/billing/payout-setup-prompt'
 import { PayoutPromptCard } from '@/components/billing/payout-prompt-card'
+import { ShopUpgradeMoment } from '@/components/spaces/shop/shop-upgrade-moment'
 import type { PayoutPrompt } from '@/lib/billing/payout-prompt'
 
 const OWNER = 'owner-1'
@@ -114,6 +121,7 @@ beforeEach(() => {
   getSpaceCapabilities.mockResolvedValue({ role: 'owner' })
   spaceFunctionAccess.mockReturnValue(true)
   resolveSpacePayoutPrompt.mockResolvedValue(null)
+  spaceCanTakePayments.mockResolvedValue(true)
 })
 
 describe('the Shop console mounts the one Connect prompt above the tab body (LIVE-538)', () => {
@@ -147,6 +155,16 @@ describe('the Shop console mounts the one Connect prompt above the tab body (LIV
     const els = [...walk(tree)]
     expect(els.some((el) => el.type === SpacePayoutSetupPrompt)).toBe(false)
     expect(els.some((el) => el.type === TAB_BODY.storefront)).toBe(true)
+  })
+
+  it('a Space below Business reads the upgrade moment instead, before the tab, and no payout prompt', async () => {
+    spaceCanTakePayments.mockResolvedValue(false)
+    const els = [...walk(await consoleTree())]
+    const upgradeAt = els.findIndex((el) => el.type === ShopUpgradeMoment)
+    expect(upgradeAt).toBeGreaterThan(-1)
+    expect((els[upgradeAt].props as { setup: { target: { canUpgrade: boolean } } }).setup.target.canUpgrade).toBe(true)
+    expect(els.some((el) => el.type === SpacePayoutSetupPrompt)).toBe(false)
+    expect(upgradeAt).toBeLessThan(els.findIndex((el) => el.type === CatalogTab))
   })
 
   it('a staff previewer reads the prompt too: it is a setup step for the owner, never a gate', async () => {
