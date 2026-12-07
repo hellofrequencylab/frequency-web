@@ -9093,6 +9093,154 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6003,
+      "expiresAt": "2026-12-14T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270348700000_launch_school_count.sql",
+          "sha256": "d1151be0f49375236bd106597e0df408a3ff9f33560087d886ab08ad78877315"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(marketing)/launch-school/page.tsx",
+          "status": "added",
+          "sha256": "ad2fcea954798834ae104de8d68bbcfcd2d5ec657a1c720b203c9fe6cc638232",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/sitemap.ts",
+          "status": "modified",
+          "sha256": "2f0c73a2afd7a89c8e614f86230cd75a5b165fa3a535b17073f23b4242053bc6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/courses/courses.tsx",
+          "status": "modified",
+          "sha256": "1c5b75fc518cdc967792e43149cfc8a1c9e48c3bc3560a90f75b2bb5719243c8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/courses/launch-school.tsx",
+          "status": "added",
+          "sha256": "87de924dad0e24f5f1386e48564ff485e91fcfebf4fb184847f3dd872122c001",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/home/frequency-home-faq.test.tsx",
+          "status": "modified",
+          "sha256": "de29bcff97368add0750f1008997a8327b1162e21c6cff59dab2d8a9dd358c22",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/home/frequency-home.tsx",
+          "status": "modified",
+          "sha256": "bc7ebd54b55171124f253ba4ee9c04b0421166c5c328e8e3442a1f3c6e04a0d0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/shared/data.ts",
+          "status": "modified",
+          "sha256": "85d191624d1d1c3bf469a6161a7ac874f67133942ec490ecd3ea4f4f82471271",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3160.json",
+          "status": "added",
+          "sha256": "2dba5808c3deae1cafaeeb3dfd1cc7597856471646c716d285e0e2755880eefc",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/launch-school.test.ts",
+          "status": "added",
+          "sha256": "94e5108b34d4c59881f6cccdefa93a78ec931546c76c75ef75507a38bb9fab6c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/launch-school.ts",
+          "status": "added",
+          "sha256": "3c98fa2b6fc5840cfed7ed99a3fe1981f852c152e93f926951d93a96e954a735",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/tracks.ts",
+          "status": "modified",
+          "sha256": "f2027361de525b574f34542ca1370d9cad2c20864bd01e941d5f4a91a17b2e59",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "d635bafb41ef916abab999cda5172c29d75d9880f02a1ffa855bab6e09a3b4d2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/pages/index-catalog.ts",
+          "status": "modified",
+          "sha256": "a5291fc6102d620f49727361ba2f73054b232e20da62d54d7ab740d6f5c18a81",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3160.mjs",
+          "status": "added",
+          "sha256": "96aabe255bdb4da4c0c5767f0ffaf7153f507a174358c89fd01955dec98e8921",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-frequency-hosts.mts",
+          "status": "modified",
+          "sha256": "48f5e683c0346aab16c5f8807e7974d98cf29b915e30bda6cbdd409bb887d41f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-frequency-hq-launch.mts",
+          "status": "added",
+          "sha256": "dd58de5b8d74b8c9f37651c62a4e4bb6ef4e9ae9ab98eea486daa834259e7c13",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-launch-school.sql",
+          "status": "added",
+          "sha256": "f5bdad8bbf17510665eeecc5c04bc37739c1fb03a1885c004e59df2e98486219",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270348700000_launch_school_count.sql",
+          "status": "added",
+          "sha256": "d1151be0f49375236bd106597e0df408a3ff9f33560087d886ab08ad78877315",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
