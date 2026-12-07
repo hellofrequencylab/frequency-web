@@ -297,7 +297,10 @@ describe('createSpace — the theme a new Space starts in (LIVE-2058)', () => {
   })
   it('keeps the theme the owner picked', async () => {
     await run({ ...VALID, slug: 'river-yoga-2', theme: 'midnight' })
-    expect(applyMegaTheme.mock.calls.map((c) => c[1])).toEqual(['midnight'])
+    // The launch guard (LIVE-3126) may dress the Space again in the same look; it never swaps a pick for the default.
+    const themes = applyMegaTheme.mock.calls.map((c) => c[1])
+    expect(themes[0]).toBe('midnight')
+    expect(new Set(themes)).toEqual(new Set(['midnight']))
   })
 })
 

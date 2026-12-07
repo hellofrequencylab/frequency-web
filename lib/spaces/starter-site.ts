@@ -94,7 +94,8 @@ export async function ensureFullBlocks(spaceId: string, theme: string | null | u
     if (readWebsiteEditor(await preferences())) {
       await applyMegaTheme(spaceId, wanted).catch(() => null)
       if (await full()) return true
-    } else if (wanted !== NEW_SPACE_THEME) {
+    } else if (wanted !== NEW_SPACE_THEME && !(await import('@/lib/sites/kits/registry').then((m) => m.loadKit(generalKitId(wanted))).catch(() => null))) {
+      // Only a look with no General kit falls back; a picked look that has one is never swapped for the default.
       const dressed = await applyMegaTheme(spaceId, NEW_SPACE_THEME).catch(() => null)
       if (dressed?.ok && (await publishStarterSite(spaceId, NEW_SPACE_THEME)) && (await full())) {
         log.warn('space_blocks_fell_back_to_default', { spaceId, theme: wanted })
