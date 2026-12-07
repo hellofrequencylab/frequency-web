@@ -189,7 +189,7 @@ function PayForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="fq-co-form space-y-3">
       {/* ── LINK AND THE DEVICE WALLETS, AS THEIR OWN BUTTONS ──────────────────────────────────
           The owner asked for "Pay $44" and "Link" split apart. This is the only supported way to
           do it: the express element renders Link (and whatever wallet the device actually has) as
@@ -227,7 +227,7 @@ function PayForm({
             // the card form below is still standing and still theirs to use.
             onCancel={() => setBusy(false)}
           />
-          <div className="flex items-center gap-3">
+          <div className="fq-co-or flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
             <span className="text-2xs text-muted">or pay by card</span>
             <span className="h-px flex-1 bg-border" />
@@ -248,7 +248,7 @@ function PayForm({
           Wallets stay `auto`, never `never`. Apple Pay and Google Pay are the fastest paths a
           phone has, and whether they appear is the DEVICE's answer, not ours. */}
       {showLines && (
-        <dl className="space-y-1 text-body-sm">
+        <dl className="fq-co-sum space-y-1 text-body-sm">
           {lines.map((l) => (
             <div key={l.id} className="flex items-baseline justify-between gap-3">
               <dt className="min-w-0 truncate text-muted">
@@ -258,7 +258,7 @@ function PayForm({
               <dd className="shrink-0 tabular-nums text-text">{l.total.amount}</dd>
             </div>
           ))}
-          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1 font-semibold">
+          <div className="fq-co-total flex items-baseline justify-between gap-3 border-t border-border pt-1 font-semibold">
             <dt className="text-text">Total</dt>
             <dd className="tabular-nums text-text">{checkout.total.total.amount}</dd>
           </div>
@@ -316,7 +316,7 @@ function PayForm({
       {/* The Pay button arrives WITH the fields, never before them. Rendering it over an empty
           area is what made the live page look like two stacked buttons and nothing else. */}
       {ready && (
-        <Button type="submit" disabled={busy} className="w-full">
+        <Button type="submit" disabled={busy} className="fq-co-pay w-full">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {payLabel ? `Pay ${payLabel}` : 'Pay'}
         </Button>
