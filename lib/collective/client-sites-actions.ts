@@ -14,6 +14,7 @@ import { mintSpaceClaimToken } from '@/lib/spaces/claim'
 import { BADGE_REMOVAL_ENTITLEMENT } from '@/lib/sites/site-badge'
 import { refreshSite } from '@/lib/sites/site-cache'
 import { ensureFullBlocks } from '@/lib/spaces/starter-site'
+import { ensureSpacePageBlocks } from '@/lib/spaces/page-blocks'
 import { NEW_SPACE_THEME } from '@/lib/theme/mega-theme'
 import { canManageClientSites, syncClientSiteBilling, setClientSiteBadgeRemoval } from './client-site-billing'
 
@@ -65,11 +66,13 @@ export async function createClientSite(networkId: string, input: { name: string;
     if (removed.error) await db.from('spaces').update({ status: 'archived' } as never).eq('id', siteId)
     return billed
   }
-  // A client site launches like any new Space (LIVE-3126): dressed in the house default look, with that look's General
-  // kit published as its website, every page with its blocks. Best-effort and logged by the guard; never unbills.
+  // A client site IS a website launch (ADR-1816), so it goes live with standard blocks (LIVE-3126): dressed in the house
+  // default look, with that look's General kit published, every page with its blocks. Logged by the guard; never unbills.
   const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
   if (!(await applyMegaTheme(siteId, NEW_SPACE_THEME).catch(() => null))?.ok) console.error('[client-sites] could not dress the new site in the default theme')
   await ensureFullBlocks(siteId, NEW_SPACE_THEME)
+  // And its own Space page, born with the blocks that fit it (LIVE-3126).
+  await ensureSpacePageBlocks(siteId)
   const parent = await db.from('spaces').select('slug').eq('id', networkId).maybeSingle()
   if (parent.data?.slug) revalidatePath(`/spaces/${parent.data.slug}/settings/websites`)
   return ok({ slug })

@@ -94,18 +94,18 @@ async function applyWebsite(profileId: string, draft: FeatureDraft): Promise<App
   const found = await spaceFor(profileId, draft.name ?? '', kit)
   if ('error' in found) return { ok: false, error: found.error }
   let space = found.space
-  // A new Space was born in the picked look with its starter website (createSpace). An existing one takes the look
-  // through the one theme apply, and gets the starter website only when it has none (publishStarterSite never
-  // replaces a website: it writes against revision 0).
+  // A website launch goes live with standard blocks and content (LIVE-3126, owner 2026-12-07): the picked look's General
+  // kit, every page with its blocks, then the person's own words below. A new Space was born in the picked look; an
+  // existing one takes it through the one theme apply. publishStarterSite never replaces a website the Space already
+  // has (it writes against revision 0), and the guard re-checks the stored site and logs a miss.
   if (!found.made) {
     const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
     const themed = await applyMegaTheme(space.id, kit)
     if (!themed.ok) return { ok: false, error: themed.error }
-    await publishStarterSite(space.id, kit)
-    // The launch guard (LIVE-3126): an existing Space that still serves no full website is held to the same bar.
-    await ensureFullBlocks(space.id, kit)
-    space = (await getSpaceById(space.id)) ?? space
   }
+  await publishStarterSite(space.id, kit)
+  await ensureFullBlocks(space.id, kit)
+  space = (await getSpaceById(space.id)) ?? space
   const words = await publishWebsiteWords(space, { headline: draft.headline ?? '', intro: draft.about ?? '' })
   if ('error' in words) return { ok: false, error: words.error }
   revalidatePath(`/spaces/${space.slug}`)

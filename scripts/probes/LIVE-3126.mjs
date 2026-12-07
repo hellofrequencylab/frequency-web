@@ -1,32 +1,38 @@
-// LIVE-3126 probe (owner 2026-12-07: "Don't ever launch a space without full blocks"). Every road that makes a Space
-// ends in the launch guard, which publishes the look's General kit with blocks on every page and logs an error when a
-// Space still ends without them. Also fails when a NEW road inserts a Space row without the guard.
+// LIVE-3126 probe (owner 2026-12-07): "I just want the space populating the right blocks for this task", and no website
+// launches unless one is launched on purpose; "when someone launches a website, it should also have standard blocks and
+// content". Every road that makes a Space seeds its own page with the blocks that fit it; Space creation never runs the
+// website guard; every website launch does. Also fails when a NEW road inserts a Space row without the page guard.
 import fs from 'node:fs'
 import path from 'node:path'
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '')
 const bad = []
 
-const starter = read('lib/spaces/starter-site.ts')
-if (!/export function hasFullBlocks\(/.test(starter) || !/pages\.every\(\(p\) => Array\.isArray\(p\.doc\?\.content\) && p\.doc\.content\.length > 0\)/.test(starter)) bad.push('there is no test that every page of a new Space\'s website carries blocks')
-if (!/export async function ensureFullBlocks\(/.test(starter)) bad.push('there is no launch guard (ensureFullBlocks)')
-if (!/log\.error\('space_launched_without_full_blocks'/.test(starter)) bad.push('a Space that ends without full blocks is not logged as an error')
-if (!/applyMegaTheme\(spaceId, NEW_SPACE_THEME\)[\s\S]*?publishStarterSite\(spaceId, NEW_SPACE_THEME\)/.test(starter)) bad.push('a picked look with no starter kit leaves the Space empty instead of the house default')
+// The Space page guard.
+const page = read('lib/spaces/page-blocks.ts')
+if (!/export function birthPageRows\(type: SpaceType, enabled: ReadonlySet<SpaceFunctionKey>\)/.test(page)) bad.push('there is no per-Space map from what it is for (type and tools) to its page blocks')
+if (!/\{ id: 'booking', fn: 'availability' \}/.test(page) || !/\{ id: 'donate', types: \['nonprofit'\] \}/.test(page)) bad.push('a Space page is not born with the blocks its tools and type call for (Booking, Donate)')
+if (!/export async function ensureSpacePageBlocks\(/.test(page) || !/patchSpacePreferences\(spaceId, \{ profileLayout: layout \}\)/.test(page)) bad.push('nothing seeds a new Space page layout')
+if (!/if \(prefs\.profileLayout \|\| prefs\.profileLayoutDraft\) return true/.test(page)) bad.push('the page guard could write over a layout the owner already has')
+if (!/log\.error\('space_launched_without_page_blocks'/.test(page)) bad.push('a Space left without its page blocks is not logged as an error')
 
-// createSpace: the guard runs for every Space, after (outside) the picked / not-picked branches.
+// createSpace: page blocks for every Space, and no website from Space creation through the guard.
 const provision = read('lib/spaces/provision.ts')
-const call = provision.indexOf('await ensureFullBlocks(spaceId, isMegaThemeId(input.theme) ? input.theme : NEW_SPACE_THEME)')
-const welcome = provision.indexOf("could not add the Theme Kit welcome')")
+const call = provision.indexOf('await ensureSpacePageBlocks(spaceId)')
 const landing = provision.indexOf('redirect(postCreateLanding(type, slug))')
-if (call < 0) bad.push('createSpace does not hold every new Space (picked look or not) to the launch guard')
-else if (!(welcome > 0 && call > welcome && call < landing)) bad.push('createSpace runs the launch guard inside a theme branch, so some Spaces skip it')
-const branch = provision.slice(provision.indexOf('if (!isMegaThemeId(input.theme)) {'), welcome)
-if (/publishStarterSite\(/.test(branch)) bad.push('createSpace still publishes the starter site only for a picked look')
+const settled = provision.indexOf('await syncCrewSpaceEntitlements(profileId)')
+if (call < 0 || !(call > settled && call < landing)) bad.push('createSpace does not seed every new Space page once its tools are settled')
+if (/ensureFullBlocks\(/.test(provision)) bad.push('creating a Space launches a website through the website guard')
 
-if (!/await ensureFullBlocks\(siteId, NEW_SPACE_THEME\)/.test(read('lib/collective/client-sites-actions.ts'))) bad.push('a Network client site launches without its full blocks')
-if (!/applyWebsite[\s\S]*?await ensureFullBlocks\(space\.id, kit\)/.test(read('lib/feature-builder/apply.ts'))) bad.push('the website builder on an existing Space is not held to the launch guard')
+// Website launches go live with standard blocks.
+const starter = read('lib/spaces/starter-site.ts')
+if (!/pages\.every\(\(p\) => Array\.isArray\(p\.doc\?\.content\) && p\.doc\.content\.length > 0\)/.test(starter) || !/export async function ensureFullBlocks\(/.test(starter)) bad.push('there is no website guard that every page carries blocks')
+if (!/applyWebsite[\s\S]*?await ensureFullBlocks\(space\.id, kit\)/.test(read('lib/feature-builder/apply.ts'))) bad.push('Launch Your Website does not go live with standard blocks')
+if (!/publishWebsiteWords[\s\S]*?await ensureFullBlocks\(space\.id, readMegaTheme\(space\.preferences\)\.theme\)[\s\S]*?setWebsitePublished/.test(read('lib/launch/handoff-io.ts'))) bad.push('the launch website step goes live without standard blocks')
+const client = read('lib/collective/client-sites-actions.ts')
+if (!/await ensureFullBlocks\(siteId, NEW_SPACE_THEME\)/.test(client) || !/await ensureSpacePageBlocks\(siteId\)/.test(client)) bad.push('a Network client site launches without its website blocks or its page blocks')
 
-// No other road may insert a Space row without the guard. The importer seeds operator demo Spaces whose Site stays an
-// unpublished draft by design (lib/importer/materialize.ts, §9b), so it is the one named exception.
+// No other road may insert a Space row without the page guard. The importer writes its own profileLayout from the
+// imported business (lib/importer/materialize.ts), so it is the one named exception.
 const EXEMPT = new Set(['lib/importer/materialize.ts'])
 const insert = /(?:from\(['"]spaces['"]\)|spacesTable\(\)|adminFrom\(['"]spaces['"]\))\s*\.insert\(/
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -38,8 +44,8 @@ for (const file of ['lib', 'app'].flatMap(walk)) {
   const rel = file.split(path.sep).join('/')
   if (EXEMPT.has(rel)) continue
   const src = read(file)
-  if (insert.test(src) && !/ensureFullBlocks\(/.test(src)) bad.push(`${rel} inserts a Space without the launch guard`)
+  if (insert.test(src) && !/ensureSpacePageBlocks\(/.test(src)) bad.push(`${rel} inserts a Space without seeding its page blocks`)
 }
 
 if (bad.length) { console.error('LIVE-3126:\n  ' + bad.join('\n  ')); process.exit(1) }
-console.log('LIVE-3126: every road that makes a Space launches it with the full block set')
+console.log('LIVE-3126: every new Space page is born with its blocks; websites go live with standard blocks only when launched')
