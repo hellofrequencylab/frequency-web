@@ -2,10 +2,11 @@ import { formatDateMedium } from '@/lib/format-date'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import Link from 'next/link'
-import { Receipt, ShoppingBag, Truck } from 'lucide-react'
-import { IndexTemplate } from '@/components/templates'
+import { Receipt, Truck } from 'lucide-react'
+import { MembersBody } from '@/components/frequency/members/shared/members-body'
+import { MemberHead } from '@/components/frequency/members/shared/member-head'
 import { EmptyState } from '@/components/ui/empty-state'
-import { buttonClasses } from '@/components/ui/button'
+import '@/app/themes/active/members-market'
 import { getMyProfileId } from '@/lib/auth'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
@@ -35,12 +36,23 @@ function usd(cents: number, currency = 'usd') {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100)
 }
 
-const STATUS_TONE: Record<string, string> = {
-  paid: 'bg-primary-bg text-primary-strong',
-  fulfilled: 'bg-primary-bg text-primary-strong',
-  refunded: 'bg-surface-elevated text-muted',
-  cancelled: 'bg-surface-elevated text-muted',
-  failed: 'bg-surface-elevated text-warning',
+/** The order's status pill (design_handoff_marketplace_redesign §6): a word and its tone. PURE. */
+function orderPill(order: CommerceOrder, dispute: CommerceDispute | null): { label: string; tone: string } {
+  if (dispute && (dispute.status === 'open' || dispute.status === 'reviewing')) return { label: 'Dispute open', tone: 'live' }
+  if (order.status === 'refunded') return { label: 'Refunded', tone: 'muted' }
+  if (order.status === 'cancelled') return { label: 'Cancelled', tone: 'muted' }
+  if (order.status === 'failed') return { label: 'Not paid', tone: 'muted' }
+  if (order.ships && (order.fulfillmentStatus === 'delivered' || order.fulfillmentStatus === 'completed')) return { label: 'Delivered', tone: 'sand' }
+  if (order.ships && order.fulfillmentStatus === 'shipped') return { label: 'Shipped', tone: '' }
+  if (order.status === 'fulfilled') return { label: 'Complete', tone: 'sand' }
+  return { label: 'Paid', tone: 'reward' }
+}
+
+/** Paid, Shipped, Delivered: how far a shipped good has come, 1 to 3. PURE. */
+function shipStep(status: FulfillmentStatus): number {
+  if (status === 'delivered' || status === 'completed') return 3
+  if (status === 'shipped') return 2
+  return 1
 }
 
 type Line = CommerceOrder['items'][number]
@@ -62,13 +74,13 @@ function lineGroups(order: CommerceOrder, names: Map<string, string>): { key: st
 /** Where a shipment stands, with its carrier and tracking link. */
 function ShippingLine({ status, f }: { status: FulfillmentStatus; f: OrderFulfilment }) {
   return (
-    <p data-order-fulfilment={status} className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-muted">
+    <p data-order-fulfilment={status} className="mk-order-info">
       <Truck className="h-4 w-4 shrink-0" aria-hidden />
-      <span className="font-medium text-text">{FULFILLMENT_LABEL[status]}</span>
+      <strong>{FULFILLMENT_LABEL[status]}</strong>
       {f.carrier && <span>via {f.carrier}</span>}
       {f.tracking &&
         (f.trackingUrl ? (
-          <a href={f.trackingUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
+          <a href={f.trackingUrl} target="_blank" rel="noreferrer">
             Track {f.tracking}
           </a>
         ) : (
@@ -108,25 +120,41 @@ function OrderCard({
     const seller = g.items.find((it) => it.seller)?.seller
     return seller ? sellerNameKey(seller) : null
   }
+  const pill = orderPill(order, dispute)
+  const first = order.items[0]
+  const title = first ? (order.items.length > 1 ? `${first.title} and ${order.items.length - 1} more` : first.title) : 'Order'
+  const step = shipStep(order.fulfillmentStatus)
   return (
-    <div className="rounded-card border border-border bg-surface p-4 lift-1">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-meta text-subtle">{when}</span>
-        <span className={`rounded-pill px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide ${STATUS_TONE[order.status] ?? 'bg-surface-elevated text-muted'}`}>
-          {order.status}
-        </span>
+    <article className="mk-order">
+      <div className="mk-order-h">
+        <div className="mk-order-hd">
+          <h2 className="mk-order-t">{title}</h2>
+          <p className="mk-order-m">
+            {when} · {usd(order.amountCents, order.currency)} · Order {order.id.slice(0, 8).toUpperCase()}
+          </p>
+        </div>
+        <span className={pill.tone ? `mk-pill ${pill.tone}` : 'mk-pill'}>{pill.label}</span>
       </div>
+      {shippingState && order.ships && !byShare ? (
+        <ol className="mk-order-steps" aria-label="Where it stands">
+          {['Paid', 'Shipped', 'Delivered'].map((label, i) => (
+            <li key={label} className={i < step ? 'on' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {lineGroups(order, names).map((g) => (
-        <div key={g.key} data-order-seller={g.label ? g.key : undefined} className="mt-3">
-          {g.label && <p className="text-meta font-medium text-subtle">From {g.label}</p>}
-          <ul className="mt-1 space-y-1">
+        <div key={g.key} data-order-seller={g.label ? g.key : undefined} className="mk-order-group">
+          {g.label && <p className="mk-order-from">From {g.label}</p>}
+          <ul className="mk-order-lines">
             {g.items.map((it) => (
-              <li key={it.id} className="flex items-center justify-between gap-3 text-body-sm text-text">
+              <li key={it.id}>
                 <span>
                   {it.title}
-                  {it.qty > 1 && <span className="text-subtle"> × {it.qty}</span>}
+                  {it.qty > 1 && <span className="mk-order-qty"> × {it.qty}</span>}
                 </span>
-                <span className="text-muted">{usd(it.subtotalCents, order.currency)}</span>
+                <span>{usd(it.subtotalCents, order.currency)}</span>
               </li>
             ))}
           </ul>
@@ -137,19 +165,19 @@ function OrderCard({
         </div>
       ))}
       {shippingState && !byShare && <ShippingLine status={order.fulfillmentStatus} f={order.fulfilment} />}
-      <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-        <span className="text-body-sm font-semibold text-text">Total</span>
-        <span className="text-body-sm font-semibold text-text">{usd(order.amountCents, order.currency)}</span>
+      <div className="mk-order-total">
+        <span>Total</span>
+        <span>{usd(order.amountCents, order.currency)}</span>
       </div>
       {(disputable || dispute) && (
-        <div className="mt-3 border-t border-border pt-3">
+        <div className="mk-order-actions">
           <DisputeButton
             orderId={order.id}
             existing={dispute ? { id: dispute.id, status: dispute.status } : null}
           />
         </div>
       )}
-    </div>
+    </article>
   )
 }
 
@@ -191,26 +219,28 @@ export default async function OrdersPage({
     listMyEventTickets(profileId),
   ])
 
-  // Under Frequency a list of your orders needs no photo band (owner, 2026-10-14): the plain title and meta.
-  const hero = {}
+  const count = orders.length + tickets.length
 
+  // The redesign's orders (design_handoff_marketplace_redesign §6): one card per order on the member kit.
   return (
-    <IndexTemplate
-      {...hero}
-      title="My orders"
-      description="Everything you've bought: event tickets, the Market and the Frequency Store."
-    >
+    <MembersBody className="fqm-market">
+      <MemberHead
+        kicker="Orders"
+        title={<>What you&apos;ve <span className="serif">picked up.</span></>}
+        meta={
+          count > 0
+            ? `${count} ${count === 1 ? 'order' : 'orders'}. Receipts are in your email too.`
+            : "Everything you've bought: event tickets, the Market and the Frequency Store."
+        }
+      />
       {(justPaid || justBooked) && (
-        <div
-          role="status"
-          className="mb-4 rounded-card border border-success bg-success-bg px-4 py-3 text-body-sm text-success"
-        >
+        <div role="status" className="mk-cnote ok">
           {justBooked ? 'You’re booked. Your booking is below.' : 'Payment received. Your order is below.'}
         </div>
       )}
       {tickets.length > 0 && (
-        <section className="mb-6 space-y-3" aria-labelledby="orders-tickets">
-          <h2 id="orders-tickets" className="text-body-lg font-semibold text-text">
+        <section className="mk-orders" aria-labelledby="orders-tickets">
+          <h2 id="orders-tickets" className="mk-orders-h">
             Event tickets
           </h2>
           {tickets.map((t) => (
@@ -225,20 +255,20 @@ export default async function OrdersPage({
           title="No orders yet."
           description="When you buy from the Market or the Frequency Store, your orders show up here."
           action={
-            <Link href="/market" className={buttonClasses('primary', 'md')}>
-              <ShoppingBag className="h-4 w-4" aria-hidden />
+            <Link href="/market" className="btn pa">
               Browse the Market
             </Link>
           }
         />
       ) : (
-        <div className="space-y-4">
+        <section className="mk-orders" aria-label="Orders">
+          {tickets.length > 0 ? <h2 className="mk-orders-h">Orders</h2> : null}
           {orders.map((o) => (
             <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} />
           ))}
-        </div>
+        </section>
       )}
-    </IndexTemplate>
+    </MembersBody>
   )
 }
 
@@ -246,23 +276,24 @@ export default async function OrdersPage({
 function TicketCard({ ticket }: { ticket: MyTicket }) {
   const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: ticket.currency }).format(ticket.amountCents / 100)
   return (
-    <div className="rounded-card border border-border bg-surface px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        {ticket.event ? (
-          <Link href={`/events/${ticket.event.slug}`} className="text-body font-semibold text-text hover:underline">
-            {ticket.event.title}
-          </Link>
-        ) : (
-          <span className="text-body font-semibold text-text">Event ticket</span>
-        )}
-        <span className="text-body-sm font-semibold text-text">{amount}</span>
+    <article className="mk-order">
+      <div className="mk-order-h">
+        <div className="mk-order-hd">
+          {ticket.event ? (
+            <Link href={`/events/${ticket.event.slug}`} className="mk-order-t">
+              {ticket.event.title}
+            </Link>
+          ) : (
+            <span className="mk-order-t">Event ticket</span>
+          )}
+          <p className="mk-order-m">
+            {ticket.event ? formatEventDate(ticket.event.startsAt) : null}
+            {ticket.event ? ' · ' : null}
+            {ticket.qty} {ticket.qty === 1 ? 'ticket' : 'tickets'} · {amount}
+          </p>
+        </div>
+        <span className={ticket.refunded ? 'mk-pill muted' : 'mk-pill accent'}>{ticket.refunded ? 'Refunded' : 'Booked'}</span>
       </div>
-      <p className="mt-1 text-body-sm text-muted">
-        {ticket.event ? formatEventDate(ticket.event.startsAt) : null}
-        {ticket.event ? ' · ' : null}
-        {ticket.qty} {ticket.qty === 1 ? 'ticket' : 'tickets'}
-        {ticket.refunded ? ' · Refunded' : null}
-      </p>
-    </div>
+    </article>
   )
 }

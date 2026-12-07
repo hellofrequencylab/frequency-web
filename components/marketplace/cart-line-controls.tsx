@@ -23,24 +23,24 @@ export function CartLineControls({ lineKey, qty, max, title }: { lineKey: string
     })
   }
 
-  const step = 'inline-flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text hover:bg-surface-elevated disabled:opacity-50'
+  const step = 'mk-step-b'
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-2">
+    <div className="mk-cline-ctl">
+      <div className="mk-step">
         <button type="button" className={step} disabled={pending || qty <= 1} aria-label={`One fewer ${title}`} onClick={() => run(() => setCartQtyAction(lineKey, qty - 1))}>
           <Minus className="h-4 w-4" aria-hidden />
         </button>
-        <span className="min-w-6 text-center text-body-sm font-semibold text-text" aria-live="polite">{qty}</span>
+        <span className="mk-step-n" aria-live="polite">{qty}</span>
         <button type="button" className={step} disabled={pending || qty >= ceiling} aria-label={`One more ${title}`} onClick={() => run(() => setCartQtyAction(lineKey, qty + 1))}>
           <Plus className="h-4 w-4" aria-hidden />
         </button>
-        <button type="button" className="ml-2 inline-flex items-center gap-1 text-body-sm text-subtle hover:text-text disabled:opacity-50" disabled={pending} onClick={() => run(() => removeFromCartAction(lineKey))}>
-          <Trash2 className="h-4 w-4" aria-hidden />
-          Remove
-        </button>
       </div>
-      {note ? <p role="status" className="text-body-sm text-subtle">{note}</p> : null}
+      <button type="button" className="mk-cline-x" disabled={pending} onClick={() => run(() => removeFromCartAction(lineKey))}>
+        <Trash2 className="h-4 w-4" aria-hidden />
+        Remove
+      </button>
+      {note ? <p role="status" className="mk-cline-err">{note}</p> : null}
     </div>
   )
 }
