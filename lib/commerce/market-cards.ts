@@ -10,7 +10,7 @@
 //
 // Server-only.
 
-import { createAdminClient } from '@/lib/supabase/admin'
+import { sellerFaces, sellerNameKey } from './orders'
 import { canTakePayments } from './selling'
 import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
 import type { MarketItem } from './types'
@@ -43,7 +43,6 @@ export async function marketCardFacts(items: readonly Ref[]): Promise<MarketCard
   if (items.length === 0) return { sellers, checkout }
 
   const spaceIds = [...new Set(items.filter((p) => p.ownerKind === 'space' && p.ownerSpaceId).map((p) => p.ownerSpaceId as string))]
-  const profileIds = [...new Set(items.filter((p) => p.ownerKind === 'profile' && p.ownerProfileId).map((p) => p.ownerProfileId as string))]
 
   const verdicts = await Promise.all(
     spaceIds.map(async (id) => [id, (await spacePaymentsVerdict(id, { also: 'space_storefront' })).ok] as const),
@@ -51,38 +50,15 @@ export async function marketCardFacts(items: readonly Ref[]): Promise<MarketCard
   const paying = new Set(verdicts.filter(([, ok]) => ok).map(([id]) => id))
   for (const p of items) checkout.set(p.id, itemChecksOut(p, paying))
 
-  try {
-    const db = createAdminClient()
-    const [spaces, profiles] = await Promise.all([
-      spaceIds.length
-        ? db.from('spaces').select('id, name, brand_name, brand_logo_url').in('id', spaceIds)
-        : Promise.resolve({ data: [] as unknown[] }),
-      profileIds.length
-        ? db.from('profiles').select('id, display_name, avatar_url').in('id', profileIds)
-        : Promise.resolve({ data: [] as unknown[] }),
-    ])
-    const spaceBy = new Map<string, MarketSeller>()
-    for (const s of (spaces.data ?? []) as { id: string; name: string | null; brand_name: string | null; brand_logo_url: string | null }[]) {
-      const name = s.brand_name?.trim() || s.name?.trim()
-      if (name) spaceBy.set(s.id, { name, avatar: s.brand_logo_url || null })
-    }
-    const profileBy = new Map<string, MarketSeller>()
-    for (const r of (profiles.data ?? []) as { id: string; display_name: string | null; avatar_url: string | null }[]) {
-      if (r.display_name?.trim()) profileBy.set(r.id, { name: r.display_name.trim(), avatar: r.avatar_url || null })
-    }
-    for (const p of items) {
-      const s =
-        p.ownerKind === 'platform'
-          ? { name: 'Frequency', avatar: '/brand/frequency/frequency-icon-round.png' }
-          : p.ownerKind === 'space' && p.ownerSpaceId
-            ? spaceBy.get(p.ownerSpaceId)
-            : p.ownerProfileId
-              ? profileBy.get(p.ownerProfileId)
-              : undefined
-      if (s) sellers.set(p.id, s)
-    }
-  } catch {
-    // Names and faces are decoration; the card still draws without them.
+  const faces = await sellerFaces(
+    items.map((p) => ({ kind: p.ownerKind, profileId: p.ownerProfileId, spaceId: p.ownerSpaceId })),
+  )
+  for (const p of items) {
+    const s =
+      p.ownerKind === 'platform'
+        ? { name: 'Frequency', avatar: '/brand/frequency/frequency-icon-round.png' }
+        : faces.get(sellerNameKey({ kind: p.ownerKind, profileId: p.ownerProfileId, spaceId: p.ownerSpaceId }))
+    if (s) sellers.set(p.id, s)
   }
   return { sellers, checkout }
 }
