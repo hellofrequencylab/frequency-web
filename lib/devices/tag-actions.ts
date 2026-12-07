@@ -13,7 +13,7 @@ import { generateSlug } from '@/lib/qr/codes'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { applySearchTerms } from '@/lib/search/query'
 import { normalizeUid } from './credentials'
-import { consoleStaffGate } from './store'
+import { consoleStaffGate, consoleStaffRefusal } from './store'
 import { latestCheckinSince, listSpaceTags, recordSpaceTag, removeSpaceTag, type SpaceTagRow } from './space-tags'
 import { searchTagTargets, tagPathFromLink } from './tag-targets'
 import type { TagTarget } from './tag-target-kinds'
@@ -79,7 +79,7 @@ const UNIQUE_VIOLATION = '23505'
 
 /** Pages a tag can open, for the console's search box. */
 export async function findTagTargets(query: unknown): Promise<ActionResult<TagTarget[]>> {
-  if (!(await consoleStaffGate())) return fail('Only Frequency staff can program tags.')
+  if (!(await consoleStaffGate())) return fail(await consoleStaffRefusal('program tags'))
   if (typeof query !== 'string') return ok([])
   return ok(await searchTagTargets(query.slice(0, 120)))
 }
@@ -87,7 +87,7 @@ export async function findTagTargets(query: unknown): Promise<ActionResult<TagTa
 /** The link to write for a page tag: the page's tag code, made the first time a page gets a tag. */
 export async function startPageTag(rawPath: unknown, rawTitle: unknown): Promise<ActionResult<{ codeId: string; path: string; url: string }>> {
   const gate = await consoleStaffGate()
-  if (!gate) return fail('Only Frequency staff can program tags.')
+  if (!gate) return fail(await consoleStaffRefusal('program tags'))
   const path = typeof rawPath === 'string' ? tagPathFromLink(rawPath) : null
   if (!path) return fail('That is not a Frequency page a tag can open. Paste a link from frequencylocal.com or search for the page.')
   const title = `NFC tag: ${(typeof rawTitle === 'string' && rawTitle.trim() ? rawTitle.trim() : path).slice(0, LABEL_MAX)}`
@@ -144,7 +144,7 @@ export async function checkTagScan(codeId: unknown, sinceIso: unknown): Promise<
 /** Members by name or handle, for the console's badge box. Staff only: a badge is written for a
  *  member who asked at a Space, so this finds any active member, the way the admin member list does. */
 export async function findConsoleMembers(query: unknown): Promise<ActionResult<{ name: string; handle: string }[]>> {
-  if (!(await consoleStaffGate())) return fail('Only Frequency staff can program badges.')
+  if (!(await consoleStaffGate())) return fail(await consoleStaffRefusal('program badges'))
   const q = typeof query === 'string' ? query.replace(/^@/, '').trim().slice(0, 60) : ''
   if (q.length < 2) return ok([])
   try {

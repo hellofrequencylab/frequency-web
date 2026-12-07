@@ -5,15 +5,15 @@
 // The browser side of the relay is lib/device/relay-transport.ts.
 
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { consoleStaffGate } from './store'
+import { consoleStaffGate, consoleStaffRefusal } from './store'
 import { deviceRelayEnabled, listRelayDevicesForStaff, setRelayEnabledForStaff, type ConsoleRelayDevice } from './relay-store'
 
 /** Every active CyberUnicorn the console can try to drive over the internet, newest contact first. */
 export async function listRelayDevicesForConsole(): Promise<ActionResult<ConsoleRelayDevice[]>> {
-  if (!(await consoleStaffGate())) return fail('Only Frequency staff can drive a CyberUnicorn over the internet.')
+  if (!(await consoleStaffGate())) return fail(await consoleStaffRefusal('drive a CyberUnicorn over the internet'))
   if (!deviceRelayEnabled()) return fail('The internet relay is not switched on for this site yet.')
   const devices = await listRelayDevicesForStaff()
-  if (devices === null) return fail('Only Frequency staff can drive a CyberUnicorn over the internet.')
+  if (devices === null) return fail(await consoleStaffRefusal('drive a CyberUnicorn over the internet'))
   return ok(devices)
 }
 
