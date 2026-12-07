@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { markAnonymousRender } from '@/lib/core/anonymous-render'
 import { notFound } from 'next/navigation'
 import { SitePage, siteMetadata } from '@/components/sites/site-page'
-import { redirectChapterToSpacePage, redirectSubdomainToLiveDomain, resolveHostedSpace } from '@/lib/sites/hosted'
+import { redirectChapterToSpacePage, redirectMovedSubdomain, redirectSubdomainToLiveDomain, resolveHostedSpace } from '@/lib/sites/hosted'
 import { SPOTLIGHT_PAGE } from '@/lib/sites/host'
 import { HostedSpotlightPage, hostedSpotlightMetadata } from '@/components/spotlight/hosted-spotlight'
 
@@ -40,7 +40,11 @@ export default async function HostedSitePage({
   markAnonymousRender()
   const { host, page } = await params
   const space = await resolveHostedSpace(host)
-  if (!space) notFound()
+  if (!space) {
+    // A Space that changed its handle (LIVE-3145): its old subdomain goes to the new one.
+    await redirectMovedSubdomain(host, `/${page}`)
+    notFound()
+  }
   // SCAN-896: a subdomain whose site lives on its own domain sends the visitor to the same page there.
   await redirectSubdomainToLiveDomain(host, space, `/${page}`)
   // A chapter's address is its Space page until it publishes a website of its own.

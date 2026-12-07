@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { rateLimitOk, clientIp, tooMany } from '@/lib/rate-limit'
 import { isHandleShape, verdictFor } from '@/lib/create-space/handle'
 import { isSpaceSlugTaken } from '@/lib/spaces/store'
+import { spaceHoldingOldSlug } from '@/lib/spaces/slug-history'
 
 // Space handle availability for the signed-out builder on /create-a-space. Anyone may ask, so the answer is ONE word:
 // `free`, `taken` or `invalid`, and never whose Space holds a taken handle, whether it is active, or anything else
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
   // The shape is judged before the table is touched, so a malformed handle costs no query.
   if (!isHandleShape(handle)) return NextResponse.json({ status: 'invalid' }, { headers: NO_STORE })
 
-  const verdict = verdictFor(handle, await isSpaceSlugTaken(handle).catch(() => null))
+  // A handle another Space used to have is taken too (LIVE-3145): its old links point at that Space.
+  const [live, oldHolder] = await Promise.all([isSpaceSlugTaken(handle).catch(() => null), spaceHoldingOldSlug(handle)])
+  const verdict = verdictFor(handle, live === null ? null : live || oldHolder !== null)
   if (!verdict) return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: NO_STORE })
   return NextResponse.json({ status: verdict }, { headers: NO_STORE })
 }

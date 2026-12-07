@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { currentSlugForOldSlug, movedSpacePath } from '@/lib/spaces/slug-history'
 import { markAnonymousRender } from '@/lib/core/anonymous-render'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -53,7 +54,12 @@ export default async function SpaceSpotlightRoute({ params }: { params: Promise<
   markAnonymousRender()
   const { slug } = await params
   const space = await publishedSpace(slug)
-  if (!space) notFound()
+  if (!space) {
+    // An old handle (LIVE-3145) goes to the Spotlight under the Space's new one.
+    const moved = await currentSlugForOldSlug(slug)
+    if (moved) permanentRedirect(movedSpacePath(moved, '/spotlight'))
+    notFound()
+  }
   setActiveSpace(space)
   return <SpaceSpotlight space={space} tagline={await readTagline(space.id)} />
 }
