@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3124",
+  "title": "Match Daniel Tyack private preview to the supplied site demo",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/daniel-tyack-site-preview.tsx",
+    "ref": "Daniel's 2026-12-06 direction to complete every line and pixel against the supplied Daniel Tyack Design System Website demo"
+  },
+  "detail": "Correct the private editor preview's seven page compositions, home section order, source image mapping, typography/layout details, and interactions to follow the supplied demo. Keep missing events, dates, availability, portfolio facts, testimonials, and message routes visibly draft-only. Contact and newsletter controls remain inactive and never submit data. Preserve the Daniel-only editor gate, public theme and publish allowlists, persisted site draft, production data, and all existing probes. No live site assignment, publishing, database work, or external submission.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3124.mjs"
+  },
+  "wave": "W7"
+}
