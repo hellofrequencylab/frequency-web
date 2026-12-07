@@ -30,7 +30,7 @@ export interface MarketCardFacts {
 type Ref = Pick<MarketItem, 'id' | 'ownerKind' | 'ownerProfileId' | 'ownerSpaceId' | 'projected' | 'category'>
 
 /** PURE: the checkout verdict for one item, given the Spaces that may take payment. */
-export function itemChecksOut(p: Ref, payingSpaces: ReadonlySet<string>): boolean {
+function itemChecksOut(p: Ref, payingSpaces: ReadonlySet<string>): boolean {
   if (p.projected) return true
   if (!canTakePayments(p.ownerKind)) return false
   if (p.ownerKind === 'platform') return true
