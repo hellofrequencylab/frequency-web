@@ -8,6 +8,7 @@ import { asMarketGroup, marketGroupForKind, type MarketGroup, type MarketItem } 
 import { listTicketedEventProjections } from '@/lib/commerce/ticket-projection'
 import { FqMarketBody } from '@/components/frequency/members/marketplace/marketplace-body'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
+import { marketCardFacts } from '@/lib/commerce/market-cards'
 import { itemMatchesMarketFacets, parseMarketFacets } from '@/lib/commerce/market-facets'
 
 // Market — the community commerce umbrella (ADR-596). Hero-led (the site PhotoHero grammar), a stats
@@ -50,10 +51,12 @@ export default async function MarketPage({
   )
   // Trust & Safety (Phase 8): aggregate ratings + seller verification for every commerce card, in batch
   // reads. Plus the Founding charter mark (ADR-599). Projections carry none of these (they are events).
-  const [ratings, verified, founding] = await Promise.all([
+  const [ratings, verified, founding, facts] = await Promise.all([
     productRatingsFor(all.map((p) => p.id)),
     sellerVerifiedFor(all),
     foundingSellersFor(all),
+    // Seller faces and the per-listing checkout verdict (Buy or Message to buy), batched.
+    marketCardFacts(all),
   ])
   // Commerce listings + ticketed-event projections, unified as MarketItem[] for grouping + display.
   const items: MarketItem[] = [...all, ...ticketProjections]
@@ -74,6 +77,7 @@ export default async function MarketPage({
       ratings={ratings}
       verified={verified}
       founding={founding}
+      facts={facts}
       facets={facets}
     />
   )

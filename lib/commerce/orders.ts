@@ -928,6 +928,33 @@ export async function sellerNames(sellers: Array<{ kind: string; profileId: stri
   return out
 }
 
+/** Names and pictures for the sellers a Marketplace card draws (the seller face), keyed like
+ *  sellerNames(). A Space shows its brand name and logo; a member their display name and avatar.
+ *  FAIL-SAFE to an empty map: faces are decoration (lib/commerce/market-cards.ts). */
+export async function sellerFaces(
+  sellers: Array<{ kind: string; profileId: string | null; spaceId: string | null }>,
+): Promise<Map<string, { name: string; avatar: string | null }>> {
+  const out = new Map<string, { name: string; avatar: string | null }>()
+  const profileIds = [...new Set(sellers.filter((s) => s.kind === 'profile' && s.profileId).map((s) => s.profileId as string))]
+  const spaceIds = [...new Set(sellers.filter((s) => s.kind === 'space' && s.spaceId).map((s) => s.spaceId as string))]
+  try {
+    const [profiles, spaces] = await Promise.all([
+      profileIds.length ? db().from('profiles').select('id, display_name, avatar_url').in('id', profileIds) : Promise.resolve({ data: [] }),
+      spaceIds.length ? db().from('spaces').select('id, name, brand_name, brand_logo_url').in('id', spaceIds) : Promise.resolve({ data: [] }),
+    ])
+    for (const p of (profiles.data ?? []) as { id: string; display_name?: string | null; avatar_url?: string | null }[]) {
+      if (p.display_name?.trim()) out.set(`profile:${p.id}`, { name: p.display_name.trim(), avatar: p.avatar_url || null })
+    }
+    for (const sp of (spaces.data ?? []) as { id: string; name?: string | null; brand_name?: string | null; brand_logo_url?: string | null }[]) {
+      const name = sp.brand_name?.trim() || sp.name?.trim()
+      if (name) out.set(`space:${sp.id}`, { name, avatar: sp.brand_logo_url || null })
+    }
+  } catch {
+    // Faces are decoration; the card still draws without them.
+  }
+  return out
+}
+
 /** The key sellerNames() files a seller's name under. PURE. */
 export function sellerNameKey(s: { kind: string; profileId: string | null; spaceId: string | null }): string {
   return s.kind === 'space' ? `space:${s.spaceId}` : `profile:${s.profileId}`

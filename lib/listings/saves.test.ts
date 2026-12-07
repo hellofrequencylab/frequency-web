@@ -216,7 +216,7 @@ describe('housing surfaces wiring', () => {
     const body = readFileSync('components/frequency/members/marketplace/marketplace-body.tsx', 'utf8')
     expect(body).toContain('SaveListingButton')
     expect(body).toContain('Nothing saved yet')
-    expect(body).toContain('Tap the heart on a home to keep it here.')
+    expect(body).toContain('Tap the plus on a home to keep it here.')
   })
 })
 

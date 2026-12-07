@@ -1,0 +1,12 @@
+{
+  "id": "LIVE-1037",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const t=fs.readFileSync('components/frequency/members/marketplace/area-nav.tsx','utf8');const l=fs.readFileSync('app/(main)/(marketplace)/layout.tsx','utf8');const bad=[];if(!t.includes('FqMarketHeader')||!t.includes('FqAreaTip')||!t.includes('mk-tip'))bad.push('no unified header with tips');if(!l.includes('MarketSlide'))bad.push('group layout does not slide content');if(bad.length){console.error('LIVE-1037: '+bad.join('; '));process.exit(1)}\""
+    }
+  },
+  "append": {
+    "detail": "2026-12-07: the Marketplace redesign (LIVE-3127) replaced the .fqm-tip notice with the closable FqAreaTip (.mk-tip) under each area head; the header and slide stay. Probe pin moved to the new names; same consequence."
+  }
+}
