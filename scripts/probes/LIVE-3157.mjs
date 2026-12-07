@@ -1,4 +1,4 @@
-// LIVE-3145: the CyberUnicorn console says WHY its staff gate refused. 2026-12-07 Daniel (janitor) was
+// LIVE-3157: the CyberUnicorn console says WHY its staff gate refused. 2026-12-07 Daniel (janitor) was
 // told "Only Frequency staff can program tags." with the console open: the gate also fails when the
 // sign-in behind the open page ran out or a "view as" preview strips the staff axis. Every console
 // action that used to hard-code the staff-only line now asks consoleStaffRefusal for the real reason.
@@ -15,7 +15,7 @@ for (const f of ['lib/devices/tag-actions.ts', 'lib/devices/actions.ts', 'lib/de
   if (!/consoleStaffRefusal\(/.test(src)) failures.push(`${f} does not use consoleStaffRefusal`)
 }
 if (failures.length) {
-  console.error('LIVE-3145: ' + failures.join('; '))
+  console.error('LIVE-3157: ' + failures.join('; '))
   process.exit(1)
 }
 console.log('ok: CyberUnicorn console refusals name the real reason')
