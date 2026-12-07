@@ -251,5 +251,6 @@
 [data-design="frequency"] [data-kit="members"] .ap-main>.fqm-market{animation-fill-mode:backwards}
 /* Share (and a status pill) sit beside the title, top right of the panel head. */
 [data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph{position:relative}
-[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph .mk-k,[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph .mk-ltitle{padding-right:88px}
+[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph:has(.mk-headrow) .mk-k,[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph:has(.mk-headrow) .mk-ltitle{padding-right:88px}
+[data-design="frequency"] [data-kit="members"] .mk-money+.mk-sellerrow{border-top:0;padding-top:0}
 [data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-headrow{position:absolute;top:-8px;right:0}
