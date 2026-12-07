@@ -66,7 +66,7 @@ export default async function MarketplaceReportsPage() {
           <EmptyState
             variant="cleared"
             icon={Flag}
-            title="The queue is clear"
+            title="Nothing waiting here."
             description="No open marketplace reports. New ones show up here for review."
           />
         ) : (

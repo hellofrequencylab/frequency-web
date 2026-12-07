@@ -3,6 +3,7 @@ import { Store, ShoppingCart, Receipt, Flag, ShieldAlert, Plus, Eye, EyeOff, Sta
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate, AdminSection } from '@/components/templates'
+import { resolvedNetworkRate } from '@/lib/billing/fees'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
@@ -76,6 +77,8 @@ export default async function MarketplaceAdminPage() {
     reviewStatusCounts(),
     marketplaceVisibility(),
   ])
+  // The finder's fee strip reads the live rate (ADR-1978), never a typed figure. Null on a failed read.
+  const rate = await resolvedNetworkRate().catch(() => null)
   const liveCount = catalog.filter((p) => p.status === 'active').length
   const ordersDone = (orderCounts.paid ?? 0) + (orderCounts.fulfilled ?? 0)
   const openReports = (reportCounts.open ?? 0) + (reportCounts.reviewing ?? 0)
@@ -85,8 +88,8 @@ export default async function MarketplaceAdminPage() {
     <AdminTemplate
       title="Market"
       icon={Store}
-      eyebrow="Platform"
-      description="Stock the Frequency Store, oversee Space storefronts, and keep an eye on orders and reports."
+      eyebrow="Operator · Marketplace"
+      description="Keep the market honest. Stock the Frequency Store, oversee Space storefronts, and keep an eye on orders and reports."
       width="wide"
     >
       <AdminFamilyTabs page="/admin/marketplace" />
@@ -121,6 +124,11 @@ export default async function MarketplaceAdminPage() {
                     {published ? 'Published' : 'Hidden'}
                   </span>
                 </div>
+                {!published ? (
+                  <p className="basis-full text-meta text-muted order-last">
+                    {AREA_LABEL[area]} is hidden from members. Only operators can see it.
+                  </p>
+                ) : null}
                 <form action={setAreaVisibilityAction.bind(null, area, !published)}>
                   <button type="submit" className={buttonClasses(published ? 'ghost' : 'primary', 'sm')}>
                     {published ? 'Hide' : 'Publish'}
@@ -131,6 +139,18 @@ export default async function MarketplaceAdminPage() {
           })}
         </div>
       </AdminSection>
+
+      {rate ? (
+        <div data-finder-fee className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-card bg-primary-bg/40 px-4 py-3">
+          <p className="text-body-sm text-text">
+            <span className="font-semibold">Finder’s fee:</span> {rate.paid / 100}% on a buyer Frequency introduced, capped at{' '}
+            {(rate.capCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 })}, once. Own audience: 0%.
+          </p>
+          <Link href="/admin/pricing" className={buttonClasses('secondary', 'sm')}>
+            Edit in Pricing
+          </Link>
+        </div>
+      ) : null}
 
       <AdminSection title="Add a Frequency Store product" description="First-party merch, passes, or retreats. Saved as a draft; publish to go live.">
         <form action={createShopProductAction} className="space-y-3">

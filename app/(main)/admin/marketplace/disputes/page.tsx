@@ -98,7 +98,7 @@ export default async function MarketplaceDisputesPage() {
           <EmptyState
             variant="cleared"
             icon={ShieldAlert}
-            title="No open disputes"
+            title="Nothing waiting here."
             description="When a buyer opens a dispute on an order, it shows up here to resolve."
           />
         ) : (
