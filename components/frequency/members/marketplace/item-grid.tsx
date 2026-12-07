@@ -1,32 +1,54 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
 import { distanceKm } from '@/lib/distance'
 import { getBrowserPosition } from '@/lib/geo-browser'
 import { Input } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
 
-// THE MARKETPLACE GRID, IN THE KIT (templates/members/Marketplace.html: four-up portrait cards, the
-// title and price on one line, "who · how far" under it, one button). The DAWN pages' instant search
-// and Near me are kept and drawn in the kit's row: the find pill filters every card on each
-// keystroke (a local plain contains-match, with no round trip), and Near me asks the
-// browser for a position and sorts by distance, printing the miles the reference shows. Listings
-// without a point sink to the end. A Market page passes its groups as sections, each with See all.
+// THE MARKETPLACE GRID (design_handoff_marketplace_redesign §3). Every area draws its cards with the
+// design system's `.fe` presentations: the standard card, the event poster and the spotlight. The
+// tools row keeps the instant find (a local contains-match on each keystroke, no round trip), Near me
+// (the browser's position, cards sorted by distance with the miles printed) and the Sort select.
+// A spotlight leads a section only on the default view: no search, default sort, Near me off.
+//
+// The action pill never carries a number (requirement 8): Buy, Book, Message to buy, Sold out, View.
 
 export interface FqGridItem {
   id: string
   href: string
   title: string
+  /** "$34", "From $28", "On request". */
   price: string
-  /** "Priya Shah" / "Ceramics" / "Sold out": the line under the title, before any distance. */
+  /** The meta line under the title ("★ 4.8 (26)", "Used", "1 room · shared bath"). Distance joins it. */
   sub: string | null
   image: string | null
   /** Searched by the find pill. */
   text: string
+  /** The action pill's label. */
   cta: string
-  /** A corner tag on the photo ("Unclaimed", "Verified"). */
+  /** `pa` for a checkout action (Buy, Book, Get tickets); outline otherwise. */
+  tone?: 'pa' | 'out'
+  /** A corner tag on the photo ("Sold out", "Unclaimed", "Only 3 left", "Founding"). */
   tag?: string | null
+  /** Draw the tag's live dot (low stock). */
+  live?: boolean
+  /** "Product · Home", "0.6 mi away". */
+  kicker?: string | null
+  /** The one-line serif reason. Omitted when nothing backs it. */
+  why?: string | null
+  /** The serif note after the price ("a session", "a month", "all in"). */
+  priceNote?: string | null
+  seller?: { name: string; avatar?: string | null } | null
+  /** Square media for products and Store goods; 4:3 otherwise. */
+  square?: boolean
+  soldOut?: boolean
+  /** The About paragraph a spotlight shows. */
+  about?: string | null
+  /** An event poster's date block and venue line. */
+  date?: { day: string; month: string } | null
   /** The seller's category, offered as a filter chip when two or more exist. */
   category?: string | null
   /** Price in cents for the price sorts; null/absent sinks to the end. */
@@ -35,22 +57,32 @@ export interface FqGridItem {
   at?: string | null
   lat?: number | null
   lng?: number | null
-  /** A control floated over the photo's corner (the Housing heart). Rendered beside the photo link, not inside it. */
-  corner?: React.ReactNode
+  /** A control floated over the photo's corner (the Housing save button). */
+  corner?: ReactNode
 }
 
-interface FqGridSection {
+export interface FqGridSection {
   title?: string
+  /** The serif note beside a section title. */
+  note?: string
   seeAll?: string
   items: FqGridItem[]
+  /** Lead with a spotlight (the first item) on the default view. */
+  spotlight?: boolean
+  /** Event posters instead of cards. */
+  posters?: boolean
+  /** The 300px column grid Classifieds uses. */
+  wide?: boolean
+  /** The spotlight's soft variant (the Store). */
+  soft?: boolean
 }
 
 type Sort = 'top' | 'new' | 'low' | 'high'
 const SORTS: { key: Sort; label: string }[] = [
   { key: 'top', label: 'Top picks' },
   { key: 'new', label: 'Newest' },
-  { key: 'low', label: 'Price low' },
-  { key: 'high', label: 'Price high' },
+  { key: 'low', label: 'Price low to high' },
+  { key: 'high', label: 'Price high to low' },
 ]
 
 function miles(km: number): string {
@@ -58,18 +90,133 @@ function miles(km: number): string {
   return mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi)} mi`
 }
 
+const initialOf = (s: string) => s.trim().charAt(0).toUpperCase()
+
+function Media({ i, className }: { i: FqGridItem; className: string }) {
+  return (
+    <div className={className}>
+      {i.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a stored upload at its own size, never the paid optimizer (PERF-012)
+        <img src={i.image} alt="" loading="lazy" decoding="async" />
+      ) : (
+        <span className="mk-initial" aria-hidden>
+          {initialOf(i.title)}
+        </span>
+      )}
+      {i.tag && <span className={i.live ? 'fe-tag live' : 'fe-tag'}>{i.tag}</span>}
+      {i.date && (
+        <span className="fe-date" aria-hidden>
+          <b>{i.date.day}</b>
+          <small>{i.date.month}</small>
+        </span>
+      )}
+    </div>
+  )
+}
+
+function Seller({ s }: { s: NonNullable<FqGridItem['seller']> }) {
+  return (
+    <span className="mk-seller">
+      <span className="mk-av" style={s.avatar ? { backgroundImage: `url('${s.avatar}')` } : undefined} aria-hidden>
+        {s.avatar ? null : initialOf(s.name)}
+      </span>
+      <span>{s.name}</span>
+    </span>
+  )
+}
+
+function Price({ i, big }: { i: FqGridItem; big?: boolean }) {
+  return (
+    <span className={!big && i.price.length > 7 ? 'fe-price long' : 'fe-price'}>
+      {i.price}
+      {i.priceNote && <small>{i.priceNote}</small>}
+    </span>
+  )
+}
+
+function Card({ i, meta }: { i: FqGridItem; meta: string | null }) {
+  return (
+    <article className="fe fe-card">
+      <Link className="fe-link" href={i.href} aria-label={i.title} />
+      <Media i={i} className={['fe-media', i.square ? 'sq' : '', i.soldOut ? 'out' : ''].filter(Boolean).join(' ')} />
+      {i.corner}
+      <div className="fe-body">
+        {i.kicker && <span className="fe-k">{i.kicker}</span>}
+        <h3 className="fe-t">{i.title}</h3>
+        {meta && <span className="fe-m">{meta}</span>}
+        {i.why && <span className="fe-why">{i.why}</span>}
+        {i.seller && <Seller s={i.seller} />}
+        <div className="fe-foot">
+          <Price i={i} />
+          <Link className={i.tone === 'pa' ? 'fe-act' : 'fe-act out'} href={i.href} tabIndex={-1}>
+            {i.cta}
+          </Link>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function Poster({ i, meta }: { i: FqGridItem; meta: string | null }) {
+  return (
+    <article className="fe fe-poster">
+      <Link className="fe-link" href={i.href} aria-label={i.title} />
+      <Media i={{ ...i, tag: i.seller?.name ?? i.tag }} className="fe-media" />
+      <div className="fe-body">
+        {i.kicker && <span className="fe-k">{i.kicker}</span>}
+        <h3 className="fe-t">{i.title}</h3>
+        {meta && <span className="fe-m">{meta}</span>}
+        <div className="fe-foot">
+          <Price i={i} />
+          <Link className="fe-act" href={i.href} tabIndex={-1}>
+            {i.cta}
+          </Link>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function Spotlight({ i, meta, soft }: { i: FqGridItem; meta: string | null; soft?: boolean }) {
+  // The spotlight's pill leads with the price: it opens the listing, where the checkout sits.
+  const priced = i.tone === 'pa' && /\$/.test(i.price) && !/^From /.test(i.price)
+  return (
+    <article className={soft ? 'fe fe-spot soft' : 'fe fe-spot'}>
+      <Link className="fe-link" href={i.href} aria-label={i.title} />
+      <Media i={i} className={i.soldOut ? 'fe-media out' : 'fe-media'} />
+      <div className="fe-body">
+        {i.kicker && <span className="fe-k">{i.kicker}</span>}
+        <h3 className="fe-t">{i.title}</h3>
+        {meta && <span className="fe-m">{meta}</span>}
+        {i.why && <span className="fe-why">{i.why}</span>}
+        {i.about && <p className="fe-p">{i.about}</p>}
+        {i.seller && <Seller s={i.seller} />}
+        <div className="fe-foot">
+          <Price i={i} big />
+          <Link className={i.tone === 'pa' ? 'fe-act' : 'fe-act out'} href={i.href} tabIndex={-1}>
+            {priced ? `${i.cta} · ${i.price}` : i.cta}
+          </Link>
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function FqItemGrid({
   sections,
   placeholder,
   nearMe = false,
   before,
+  categories: showCategories = true,
 }: {
   sections: FqGridSection[]
   placeholder: string
   /** Offer Near me (only where cards carry a point). */
   nearMe?: boolean
-  /** Server-rendered controls that sit in the same row (kind chips). */
-  before?: React.ReactNode
+  /** Server-rendered filter chips that lead the tools row (group, kind, type). */
+  before?: ReactNode
+  /** Offer the category chip row when two or more categories exist. */
+  categories?: boolean
 }) {
   const [query, setQuery] = useState('')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -83,6 +230,7 @@ export function FqItemGrid({
     return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c)
   }, [sections])
   const sortable = sections.some((s) => s.items.some((i) => i.cents != null || i.at))
+  const defaultView = !q && !coords && !category && sort === 'top'
 
   const shown = useMemo(
     () =>
@@ -112,100 +260,96 @@ export function FqItemGrid({
     setLocating(false)
     if (pos) setCoords(pos)
   }
+  const clear = () => {
+    setQuery('')
+    setCategory(null)
+    setCoords(null)
+    setSort('top')
+  }
+  const metaOf = (i: FqGridItem, km: number | null) => [i.sub, km != null ? miles(km) : null].filter(Boolean).join(' · ') || null
 
   return (
     <>
-      <div className="fqm-tools">
-        <label className="fqm-find">
-          <FqIcon name="search" />
-          <Input variant="seamless" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} autoComplete="off" />
-        </label>
-        {nearMe && (
-          <button type="button" className={coords ? 'chip on' : 'chip'} onClick={locate} disabled={locating} aria-pressed={!!coords}>
-            <FqIcon name="pin" />
-            {locating ? 'Locating' : coords ? 'Sorted by distance' : 'Near me'}
-          </button>
-        )}
-        {before}
-      </div>
-
-      {(categories.length > 1 || sortable) && (
-        <div className="fqm-tools">
-          {categories.length > 1 && (
-            <div className="chips" role="group" aria-label="Category">
-              <button type="button" className={category ? 'chip' : 'chip on'} aria-pressed={!category} onClick={() => setCategory(null)}>
-                All categories
-              </button>
-              {categories.map((c) => (
-                <button key={c} type="button" className={category === c ? 'chip on' : 'chip'} aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)}>
-                  {c}
-                </button>
-              ))}
-            </div>
+      <div className="mk-tools">
+        {before ?? <span />}
+        <div className="mk-chips">
+          <label className="mk-find">
+            <FqIcon name="search" />
+            <Input variant="seamless" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={placeholder} autoComplete="off" />
+          </label>
+          {nearMe && (
+            <button type="button" className={coords ? 'chip on' : 'chip'} onClick={locate} disabled={locating} aria-pressed={!!coords}>
+              <FqIcon name="pin" />
+              {locating ? 'Locating' : coords ? 'Sorted by distance' : 'Near me'}
+            </button>
           )}
           {sortable && (
-            <div className="chips fqm-end" role="group" aria-label="Sort">
-              {SORTS.map((o) => (
-                <button key={o.key} type="button" className={sort === o.key && !coords ? 'chip on' : 'chip'} aria-pressed={sort === o.key && !coords} onClick={() => { setSort(o.key); setCoords(null) }}>
-                  {o.label}
-                </button>
-              ))}
-            </div>
+            <Select
+              className="mk-sort"
+              wrapperClassName="mk-sort-wrap"
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as Sort)
+                setCoords(null)
+              }}
+              options={SORTS.map((o) => ({ value: o.key, label: o.label }))}
+            />
           )}
+        </div>
+      </div>
+
+      {showCategories && categories.length > 1 && (
+        <div className="mk-chips mk-cats" role="group" aria-label="Category">
+          {categories.map((c) => (
+            <button key={c} type="button" className={category === c ? 'chip out on' : 'chip out'} aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)}>
+              {c}
+            </button>
+          ))}
         </div>
       )}
 
-      {(q || category) && total === 0 && (
-        <p className="why">
-          {q ? `No matches for “${query}”.` : 'Nothing in this category yet.'}{' '}
-          <button type="button" className="chip" onClick={() => { setQuery(''); setCategory(null) }}>
+      {total === 0 && !defaultView && (
+        <div className="mk-empty">
+          <p>{q ? `No matches for “${query}”.` : 'Nothing matches these filters.'}</p>
+          <button type="button" className="chip" onClick={clear}>
             Clear filters
           </button>
-        </p>
+        </div>
       )}
 
-      {shown.map((s, si) =>
-        s.rows.length === 0 ? null : (
-          <section key={s.title ?? si} className={s.title && si > 0 ? 'sec' : undefined}>
-            {s.title && (
-              <div className="sec-h">
-                <h2 className="h2">{s.title}</h2>
-                {s.seeAll && (
-                  <Link className="meta" href={s.seeAll}>
-                    See all
-                  </Link>
-                )}
-              </div>
-            )}
-            <div className="g4">
-              {s.rows.map(({ i, km }) => (
-                <div key={i.id} className="stack fqm-item">
-                  <Link className={i.image ? 'ph fqm-item-ph' : 'ph fqm-item-ph fqm-item-art'} href={i.href} aria-label={i.title} style={i.image ? { backgroundImage: `url('${i.image}')` } : undefined}>
-                    {!i.image && (
-                      <span className="serif fqm-item-initial" aria-hidden>
-                        {i.title.trim().charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                    {i.tag && <span className="tag glass fqm-corner">{i.tag}</span>}
-                  </Link>
-                  {i.corner && <span className="fqm-item-save">{i.corner}</span>}
-                  <span className="row fqm-item-head">
-                    <Link className="t1 grow" href={i.href}>
-                      {i.title}
+      <div className="mk-sections">
+        {shown.map((s, si) => {
+          if (s.rows.length === 0) return null
+          const spot = s.spotlight && defaultView ? s.rows[0] : null
+          const rest = spot ? s.rows.slice(1) : s.rows
+          const gridClass = s.posters ? 'mk-grid posters' : spot && !s.posters ? 'mk-grid under' : s.wide ? 'mk-grid wide' : 'mk-grid'
+          return (
+            <section key={s.title ?? si} className="mk-sec" aria-label={s.title}>
+              {s.title && (
+                <div className="mk-sec-h">
+                  <h2 className="mk-h2">{s.title}</h2>
+                  {s.note && <span className="mk-note">{s.note}</span>}
+                  {s.seeAll && (
+                    <Link className="mk-seeall" href={s.seeAll}>
+                      See all
+                      <FqIcon name="arrow" />
                     </Link>
-                    <span className="t1 fqm-item-price">{i.price}</span>
-                  </span>
-                  {(i.sub || km != null) && <span className="t2">{[i.sub, km != null ? miles(km) : null].filter(Boolean).join(' · ')}</span>}
-                  <Link className="btn sm" href={i.href}>
-                    {i.cta.startsWith('Message') && <FqIcon name="message" />}
-                    {i.cta}
-                  </Link>
+                  )}
                 </div>
-              ))}
-            </div>
-          </section>
-        ),
-      )}
+              )}
+              {spot && <Spotlight i={spot.i} meta={metaOf(spot.i, spot.km)} soft={s.soft} />}
+              {rest.length > 0 && (
+                <div className={gridClass}>
+                  {rest.map(({ i, km }) =>
+                    s.posters ? <Poster key={i.id} i={i} meta={metaOf(i, km)} /> : <Card key={i.id} i={i} meta={metaOf(i, km)} />,
+                  )}
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
     </>
   )
 }

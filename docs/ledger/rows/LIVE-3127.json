@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3127",
+  "title": "Marketplace redesign, pass 1: area bar, tips and the new cards on Market, Classifieds, Housing and Store",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/marketplace/item-grid.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign) and ask to code every line"
+  },
+  "detail": "Index pages per design sections 1 to 3: a .fqm-market scope with the warm day inks and sand canvas (Marketplace pages only), the glass area bar with icons (Market, Events, Classifieds, Housing, Frequency Store) replacing the title and door row, the closable area tip under each page head with the design copy, the operator's reward-tone hidden-area bar, a tools row (filter chips; find, Near me, Sort select), and the design system .fe card, poster and spotlight in place of the portrait grid. Cards carry a kicker, the seller face, a derived reason (delivery promise or cancellation window only) and one action pill that never carries a number: Buy, Book, Get tickets, or an outlined Message to buy for member listings and Spaces that cannot take payment (lib/commerce/market-cards.ts mirrors the listing page payments verdict). Market: Featured makers spotlight plus cards, then Products, Services and Tickets (posters). Housing: rent slider and amenity chips panel, round save button. Store: soft spotlight. Renders checked at 390, 1280, 1440, 1920 and 2000.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3127.mjs"
+  },
+  "wave": "W7"
+}
