@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3129",
+  "title": "Marketplace redesign, pass 3: the listing page for Market, Classifieds and Housing",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/marketplace/listing-detail.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §4)"
+  },
+  "detail": "The one listing template (FqListingDetail behind ListingDetailTemplate) now draws the design's page: Back to <Area>, a 5:4 gallery with thumbnails, a sticky buy panel (kicker '<Area> · <Category>', title, rating, price with its note, trust lines, owner controls, the purchase control, Where your money goes, the seller row with Visit shop / Visit Store / View profile, share beside the title), then About, Details, the page's own sections, the pickup map, Questions, More from <Seller>, Report. Market listings: 'Buy · $34' full-width pill plus outline Add to cart, variants and booking unchanged, a neutral inquiry note and 'Message <First name>' for listings that cannot check out, 'Only N left' / 'In stock', and the phone's sticky buy bar. Where your money goes appears only when the listing checks out and reads the seller's rate from the operator's pricing_settings.take_rate (spaceNetworkBps, resolvedNetworkRate), never typed into copy; the audience check stays at checkout. Classifieds and Housing carry the design's notes; Housing has no offer row. Same islands, same checkout path, JSON-LD kept, Journey products still redirect to their one sales page. Renders checked at 390, 1280, 1440, 1920 and 2000.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3129.mjs"
+  },
+  "wave": "W7"
+}

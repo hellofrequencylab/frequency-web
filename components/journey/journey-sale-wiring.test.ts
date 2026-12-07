@@ -133,7 +133,8 @@ describe('the trust line survives a listing with no contact module', () => {
     // A Space-owned listing has a null sellerProfileId, so showContact is false and the section
     // carrying "Checkout is secure on Stripe" plus the Report control never rendered at all.
     const tpl = read('components', 'frequency', 'members', 'marketplace', 'listing-detail.tsx')
-    expect(tpl).toContain('{contactNote && <div className="t2">{contactNote}</div>}')
+    // Marketplace redesign (LIVE-3129): the note sits in the buy panel as a sand note.
+    expect(tpl).toContain('<FqPanelNote>{contactNote}</FqPanelNote>')
   })
 })
 
@@ -293,7 +294,7 @@ describe('there is exactly one enrol control per page', () => {
     const src = code('app', '(public)', 'market', '[id]', 'page.tsx')
     expect(src).toContain('asideExtras=')
     // The body panel renders nothing for a Journey; the rail owns it.
-    expect(src).toMatch(/journeyPlan \? null : \(/)
+    expect(src).toMatch(/const control = journeyPlan \? null :/)
   })
 })
 

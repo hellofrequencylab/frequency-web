@@ -26,6 +26,7 @@ export function BuyButton({
   doneTitle = 'Order placed.',
   doneBody = 'A receipt is on its way to your email. You can follow the order from Orders.',
   doneHref,
+  triggerClassName,
 }: {
   productId: string
   /** Optional selected variant (Etsy-Grade Phase 2). Passed through to checkout. */
@@ -46,6 +47,8 @@ export function BuyButton({
    *  showing what was just bought; a Journey passes `/journeys/<slug>/learn` so the buyer lands in
    *  the thing they paid for rather than back on the sales page. */
   doneHref?: string
+  /** The Marketplace listing panel draws the kit's full-width pill (design_handoff_marketplace_redesign §4). */
+  triggerClassName?: string
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -124,7 +127,7 @@ export function BuyButton({
       <button
         type="button"
         disabled={pending || disabled}
-        className={buttonClasses('primary', 'md')}
+        className={triggerClassName ?? buttonClasses('primary', 'md')}
         onClick={() => start(buy)}
         onPointerEnter={warmStripeBrowser}
         onFocus={warmStripeBrowser}

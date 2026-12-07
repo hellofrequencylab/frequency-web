@@ -22,6 +22,7 @@ export function ListingDetailTemplate({
   asideExtras,
   heroBuy,
   heroMeta,
+  ...redesign
 }: {
   view: ListingDetailView
   comments: ListingComment[]
@@ -66,11 +67,14 @@ export function ListingDetailTemplate({
    * sticky buy box belongs there, not a hole.
    */
   asideExtras?: React.ReactNode
-  /** Frequency design only: the buy control drawn in the hero beside the price. */
+  /** The purchase control in the buy panel (design_handoff_marketplace_redesign §4). */
   heroBuy?: React.ReactNode
-  /** Frequency design only: the trust line under the seller (verified badge, service terms). */
+  /** The trust lines under the price (verified seller, delivery promise, service terms). */
   heroMeta?: React.ReactNode
-}) {
+} & Pick<
+  React.ComponentProps<typeof FqListingDetail>,
+  'rating' | 'soldOut' | 'money' | 'seller' | 'more' | 'report' | 'bar'
+>) {
   // Every listing (Classifieds, the Market, Housing) is the member kit's listing page, on the same view
   // and islands.
   return (
@@ -88,6 +92,7 @@ export function ListingDetailTemplate({
       asideExtras={asideExtras}
       heroBuy={heroBuy}
       heroMeta={heroMeta}
+      {...redesign}
     >
       {children}
     </FqListingDetail>

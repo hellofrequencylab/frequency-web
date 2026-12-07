@@ -171,5 +171,99 @@ export function FqDetails({ rows }: { rows: { label: string; value: string }[] }
 
 /** A quiet sand note in the panel ("No checkout on this listing...", "This one is sold out."). */
 export function FqPanelNote({ children }: { children: ReactNode }) {
-  return <p className="mk-pnote">{children}</p>
+  return <div className="mk-pnote">{children}</div>
+}
+
+/** "Where your money goes" (design §4): a disclosure between two hairlines, collapsed by default.
+ *  Display only: the real classification stays at checkout (order-source.ts), so the copy here is
+ *  the generic case unless the seller is Frequency. The rate and cap arrive from the operator's
+ *  pricing_settings.take_rate (lib/billing/fees.ts), never typed into copy. */
+export function FqMoneyNote({
+  price,
+  seller,
+  store,
+  feeBps,
+  capCents,
+}: {
+  price: string
+  seller: string
+  /** Frequency is the seller (the Store): no marketplace fee at all. */
+  store?: boolean
+  /** The finder's fee this seller pays on a sale Frequency introduced, in basis points. */
+  feeBps: number
+  capCents: number
+}) {
+  const pct = `${Math.round(feeBps) / 100}%`
+  const cap = capCents > 0 ? `, capped at $${Number.isInteger(capCents / 100) ? capCents / 100 : (capCents / 100).toFixed(2)}` : ''
+  const summary = store
+    ? 'Sold by Frequency. No marketplace fee.'
+    : feeBps > 0
+      ? 'Straight to the seller. Your price never changes.'
+      : 'Straight to the seller. Frequency takes 0%.'
+  const rows: [string, string][] = store
+    ? [
+        ['You pay', price],
+        ['Marketplace fee', 'None'],
+      ]
+    : [
+        ['You pay', price],
+        ['Paid to', seller],
+        ['Frequency fee on this sale', feeBps > 0 ? 'Seller pays, once' : '0%'],
+      ]
+  const sentence = store
+    ? 'Frequency is the seller here, so there is no marketplace fee.'
+    : feeBps > 0
+      ? `If Frequency introduced you to this seller, they pay a one-time finder's fee of ${pct}${cap}. From your second order on, it is 0%. Your price is the same either way.`
+      : `${seller} pays Frequency nothing on this sale. Your price is the same either way.`
+  return (
+    <details className="mk-money">
+      <summary>
+        <span>
+          <strong>Where your money goes</strong>
+          <small>{summary}</small>
+        </span>
+        <FqIcon name="chevron" />
+      </summary>
+      <dl className="mk-details">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>{sentence}</p>
+    </details>
+  )
+}
+
+/** "More from <Seller>" (design §4): up to three .fe rows. */
+export function FqMoreRows({
+  items,
+}: {
+  items: { href: string; title: string; kicker: string; price: string; image: string | null }[]
+}) {
+  return (
+    <div className="mk-more">
+      {items.slice(0, 3).map((i) => (
+        <Link key={i.href} className="fe fe-row" href={i.href}>
+          <div className="fe-media">
+            {i.image ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a stored upload at its own size (PERF-012)
+              <img src={i.image} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span className="mk-initial" aria-hidden>
+                {i.title.trim().charAt(0).toUpperCase()}
+              </span>
+            )}
+          </div>
+          <div className="fe-body">
+            <span className="fe-k">{i.kicker}</span>
+            <h3 className="fe-t">{i.title}</h3>
+            <span className="fe-price">{i.price}</span>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
 }
