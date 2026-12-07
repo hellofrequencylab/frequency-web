@@ -19,6 +19,7 @@ import {
   type ConsoleCardKind,
   SCANNER_LIMITS,
   bindConsoleCard,
+  consoleStaffRefusal,
   describeScannerForConsole,
   discardConsoleCard,
   issueCardFromConsole,
@@ -94,7 +95,7 @@ export async function startConsoleCard(
           : `@${handle} already has ${SCANNER_LIMITS.cardsPerMember} member cards. Pause or revoke one first.`,
       )
     }
-    if (out.reason === 'forbidden') return fail('Only Frequency staff can write cards.')
+    if (out.reason === 'forbidden') return fail(await consoleStaffRefusal('write cards'))
     return fail('Could not make that card. Try again.')
   }
   return ok({
@@ -137,7 +138,7 @@ export async function provisionConsoleScanner(
   if (!scannerDevicesEnabled()) return fail('Counter scanners are not open yet.')
   const label = (typeof rawLabel === 'string' ? rawLabel.trim() : '').slice(0, SCANNER_LIMITS.labelMax) || 'CyberUnicorn'
   const out = await registerScannerFromConsole(spaceId, label)
-  if (out === 'forbidden') return fail('Only Frequency staff can set up a scanner here.')
+  if (out === 'forbidden') return fail(await consoleStaffRefusal('set up a scanner here'))
   if (out === 'limit') return fail(`That Space already runs ${SCANNER_LIMITS.devicesPerSpace} scanners. Revoke one first.`)
   if (!out) return fail('Could not set up that scanner. Try again.')
   await refresh(spaceId)
