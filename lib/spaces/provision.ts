@@ -380,7 +380,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
       if (!welcome || 'error' in welcome) console.error('[createSpace] could not add the Theme Kit welcome')
     }
   }
-  // EVERY new Space launches with its full blocks (LIVE-3126, owner 2026-12-07: "Don't ever launch a space without full
+  // EVERY new Space launches with its full blocks through publishStarterSite inside the guard (LIVE-3126, owner 2026-12-07: "Don't ever launch a space without full
   // blocks"). The look's General kit is its first published website, every page with its blocks, picked look or not
   // (LIVE-1533 published one only for a pick, so "Pick later" and every door without a theme opened with no site). The
   // guard re-reads the stored site, falls back to the house default when a picked look has no starter kit, and logs
