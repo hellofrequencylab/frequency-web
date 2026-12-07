@@ -9161,6 +9161,13 @@
           "headMode": "100644"
         },
         {
+          "file": "docs/security/definer-rpc-review.md",
+          "status": "modified",
+          "sha256": "16df84cee6ee5d16739a84f187276f7cd565a38d42d5f7da2a89136527b4e7c7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/courses/launch-school.test.ts",
           "status": "added",
           "sha256": "94e5108b34d4c59881f6cccdefa93a78ec931546c76c75ef75507a38bb9fab6c",
@@ -9170,7 +9177,7 @@
         {
           "file": "lib/courses/launch-school.ts",
           "status": "added",
-          "sha256": "3c98fa2b6fc5840cfed7ed99a3fe1981f852c152e93f926951d93a96e954a735",
+          "sha256": "8cf7fbea369bc5c2ff44a46a012ed19719b7bd61f7a3f7dce13ab9532b945fe4",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -9192,6 +9199,13 @@
           "file": "lib/pages/index-catalog.ts",
           "status": "modified",
           "sha256": "a5291fc6102d620f49727361ba2f73054b232e20da62d54d7ab740d6f5c18a81",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "3616f06d74ebb2738fbb207d9461e69211c8b06abd4295e115f68709627a0ee4",
           "baseMode": "100644",
           "headMode": "100644"
         },
