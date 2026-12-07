@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3140",
+  "title": "The website editor's first draft keeps the live site's hero, so the first Publish never drops the pill or the hero buttons",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/seed.ts",
+    "ref": "Owner report 2026-12-07 19:19Z: Conscious Copper Armory's site \"started like this. Then it changed. I want this.\""
+  },
+  "detail": "FOUND 2026-12-07: before any editor publish a Space website renders the house home (components/sites/house-home.tsx), whose hero shows the community pill (Join), the Space header button (Become a member) and a steps link (How it works -> #approach). The website editor's first draft (seedWebsiteHome) seeded the hero's eyebrow and buttons only from a stored siteHero, which a new Space never has, so the owner's first Publish replaced the live hero with a bare one. It happened to Conscious Copper Armory at 11:16 AM Pacific.\n\nFIX. seedWebsiteHome(space, fallback, { cta }) seeds the eyebrow from the community pill label, the primary button from the live header button (chrome.cta, passed by the editor page), and the secondary from the steps section's label with the steps section anchored at 'approach' (root.props.websiteLayout), each only when the owner set no website hero of their own.\n\nDATA 2026-12-07: the Copper editor publish was removed in production so its site renders the house home again; its handle became consciouscopperarmory (owner ask). Only hq and consciouscopperarmory are published websites with no editor state, so only they were exposed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3140.mjs",
+    "note": "Fails on main: the first draft takes no live header button and seeds no steps link. Passes once the live hero is carried."
+  },
+  "closed": "2026-12-07",
+  "wave": "W7"
+}

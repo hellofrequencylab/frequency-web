@@ -20,20 +20,39 @@ const TYPES: Record<string, string> = {
 }
 
 /** Import original content and original asset URLs once; never the screenshot crops. */
-export function seedWebsiteHome(space: Space, fallback: Data): Data {
+/** What the live site's hero shows before any editor publish (components/sites/house-home.tsx): the Space's
+ *  header button. Passed in so the first draft keeps it (LIVE-3134). */
+export interface LiveHeroButtons { cta?: { label: string; href: string } | null }
+
+/** The anchor the live house home gives its steps section (lib/sites/house-theme.ts HOUSE_NAV.steps). */
+const STEPS_ANCHOR = 'approach'
+
+const plain = (v: unknown): string => (typeof v === 'string' ? v.replace(/\*/g, '').trim() : '')
+
+export function seedWebsiteHome(space: Space, fallback: Data, live: LiveHeroButtons = {}): Data {
   const prefs = (space.preferences ?? {}) as Record<string, unknown>
   const grid = readTypeKeyedGrid(prefs.profileLayout)
   if (!grid) return withWebsiteIds(fallback)
   const name = space.brandName?.trim() || space.name
   const hero = readSiteHero(prefs)
   const profileHero = readHeroConfig(prefs)
+  // KEEP THE LIVE HERO (LIVE-3134). Before the first publish the website is the house home, whose hero
+  // carries the community pill, the header button and a steps link. A first draft that dropped them lost
+  // them from the live site on Publish (Conscious Copper Armory, 2026-12-07), so each one is seeded here,
+  // with the same fallbacks the house home uses.
+  const blocksOn = new Set(resolveRows(grid, 'site').flatMap((row) => row.cells.flat()))
+  const bag = (id: string): Record<string, unknown> => (grid.content?.[id] ?? {}) as Record<string, unknown>
+  const pill = blocksOn.has('memberships') || blocksOn.has('circles') ? plain({ ...bag('circles'), ...bag('memberships') }.ctaLabel) : ''
+  const stepsLabel = blocksOn.has('cardGrid') ? plain(bag('cardGrid').eyebrow) || plain(bag('cardGrid').title) : ''
+  const primary = hero.action ?? (live.cta?.label && live.cta.href ? live.cta : undefined)
+  const secondary = hero.secondary ?? (stepsLabel ? { label: stepsLabel, href: `#${STEPS_ANCHOR}` } : undefined)
   const content: ContentItem[] = [{ type: 'PhotoHero', props: {
     id: 'website-hero', content: 'below', variant: 'image', title: hero.heading ?? profileHero.heading ?? name,
-    eyebrow: hero.eyebrow ?? profileHero.eyebrow ?? '',
+    eyebrow: hero.eyebrow ?? profileHero.eyebrow ?? pill,
     subtitle: hero.tagline ?? profileHero.tagline ?? space.tagline ?? '',
     image: space.coverImageUrl ?? '', alt: name,
-    actionPrimaryLabel: hero.action?.label ?? '', actionPrimaryHref: hero.action?.href ?? '',
-    actionSecondaryLabel: hero.secondary?.label ?? '', actionSecondaryHref: hero.secondary?.href ?? '',
+    actionPrimaryLabel: primary?.label ?? '', actionPrimaryHref: primary?.href ?? '',
+    actionSecondaryLabel: secondary?.label ?? '', actionSecondaryHref: secondary?.href ?? '',
   } }]
   // One website block per block TYPE. The legacy Space document keys its authored bags by type, so a
   // type placed twice (legal since E0 task 10) still has exactly one bag to import; emitting it twice
@@ -49,7 +68,11 @@ export function seedWebsiteHome(space: Space, fallback: Data): Data {
       content.push(...originals.map((block, index) => ({ ...block, props: { ...block.props, id: `website-${id}-${index}` } })))
     } else content.push({ type, props: { ...entityWebsiteProps(id, authored ?? {}), id: `website-${id}` } })
   }
-  return { root: {}, content }
+  // The steps section keeps the anchor the hero's steps link points at.
+  const root = secondary?.href === `#${STEPS_ANCHOR}` && content.some((b) => b.props.id === 'website-cardGrid')
+    ? { props: { websiteLayout: { 'website-cardGrid': { desktop: { anchor: STEPS_ANCHOR } } } } }
+    : {}
+  return { root, content } as Data
 }
 
 export function withWebsiteIds(doc: Data): Data {
