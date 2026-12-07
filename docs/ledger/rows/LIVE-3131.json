@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3131",
+  "title": "A new Space page is born with the same blocks as the danieltyack Space page, with sample words, so it is never blank",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/standard-page.ts",
+    "ref": "Owner report 2026-12-07 18:24Z: \"We just started Conscious Copper Armory and nothing populated for blocks. Please make it the same blocks as the Daniel Tyack space\""
+  },
+  "detail": "FOUND 2026-12-07: LIVE-3126 seeded a new Space page with one data section per row (about, offerings, events, contact...). Each of those draws nothing until the Space has that record, so Conscious Copper Armory (slug emmanuel, made 18:22Z, after the deploy) looked empty although its layout was stored.\n\nFIX. lib/spaces/standard-page.ts standardPageDocument(name, slug): the danieltyack Space page's shape as a node document (editorial who-this-is-for, a three-step card grid, offerings + booking, a story zigzag, highlights, memberships, FAQ, a contact form, a closing call to book at /spaces/<slug>/book, then contact beside business presence), with sample words that tell the owner what to write and claim nothing about them. ensureSpacePageBlocks writes it (sanitizeNodeLayout) while render_path_space_profile is on, keeps the bare sections when it is off, and upgrades a page still holding only the untouched bare birth seed (isBareBirthSeed); anything an owner arranged or drafted is never written over. No website is touched (ADR-2008).\n\nDATA 2026-12-07: Conscious Copper Armory's page was set to the standard page in production (one guarded update, only while it still held the bare seed); it renders live. No other Space made after the LIVE-3126 deploy held the bare seed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3131.mjs",
+    "note": "Fails on main: there is no standard Space page and the guard writes bare data sections. Passes once a new Space page is born in the danieltyack page shape."
+  },
+  "closed": "2026-12-07",
+  "wave": "W7"
+}
