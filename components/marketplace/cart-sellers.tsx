@@ -36,24 +36,24 @@ function cartSellerName(
 
 function Line({ l }: { l: CartViewLine }) {
   return (
-    <li data-cart-line={l.key} className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-border bg-surface p-4 lift-1">
-      <div className="flex min-w-0 items-start gap-3">
-        {l.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- storage URL already resolved by the catalog
-          <img src={l.image} alt="" className="h-16 w-16 shrink-0 rounded-card object-cover" />
-        ) : null}
-        <div className="min-w-0">
-          <Link href={`/market/${l.productId}`} className="text-body font-semibold text-text hover:underline">
-            {l.title}
-          </Link>
-          {l.variantName ? <p className="text-body-sm text-muted">{l.variantName}</p> : null}
-          <p className="text-body-sm text-subtle">{money(l.unitCents, l.currency)} each</p>
-        </div>
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <span className="text-body font-semibold text-text">{money(l.lineCents, l.currency)}</span>
+    <li data-cart-line={l.key} className="mk-cline">
+      {l.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- storage URL already resolved by the catalog
+        <img src={l.image} alt="" className="mk-cline-thumb" />
+      ) : (
+        <span className="mk-cline-thumb" aria-hidden />
+      )}
+      <div className="mk-cline-body">
+        <Link href={`/market/${l.productId}`} className="mk-cline-t">
+          {l.title}
+        </Link>
+        <p className="mk-cline-m">
+          {l.variantName ? `${l.variantName} · ` : ''}
+          {money(l.unitCents, l.currency)} each
+        </p>
         <CartLineControls lineKey={l.key} qty={l.qty} max={l.max} title={l.title} />
       </div>
+      <span className="mk-cline-total">{money(l.lineCents, l.currency)}</span>
     </li>
   )
 }
@@ -63,37 +63,39 @@ export function CartSellers({ view, names }: { view: CartView; names: ReadonlyMa
   const { sellers, blocked, needsShipping } = view.checkout
   const many = sellers.length > 1
   return (
-    <div className="space-y-4">
+    <div className="mk-cgroups">
       {blocked ? (
-        <p role="status" data-cart-blocked={blocked} className="rounded-card border border-border bg-surface-elevated px-4 py-3 text-body-sm text-warning">
+        <p role="status" data-cart-blocked={blocked} className="mk-cnote warn">
           {CART_BLOCK_COPY[blocked]}
         </p>
       ) : many ? (
-        <p role="status" data-cart-sellers={sellers.length} className="rounded-card border border-border bg-surface-elevated px-4 py-3 text-body-sm text-muted">
+        <p role="status" data-cart-sellers={sellers.length} className="mk-cnote">
           {sellers.length} sellers are in this cart. You pay once, and each seller sends their own items.
         </p>
       ) : null}
-      {sellers.map((s) => (
-        <section key={s.key} data-cart-seller={s.key} className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-body-sm font-semibold text-text">Sold by {cartSellerName(s, names)}</h2>
-            {many ? (
-              <span className="text-body-sm text-muted">{s.totals.map((t) => money(t.cents, t.currency)).join(' + ')}</span>
-            ) : null}
-          </div>
-          {s.contactOnly ? (
-            <p className="text-body-sm text-subtle">Contact only. Message this seller to arrange payment and pickup.</p>
-          ) : null}
-          <ul className="space-y-3">
-            {s.lineKeys.map((k) => {
-              const l = byKey.get(k)
-              return l ? <Line key={k} l={l} /> : null
-            })}
-          </ul>
-        </section>
-      ))}
+      {sellers.map((s) => {
+        const name = cartSellerName(s, names)
+        return (
+          <section key={s.key} data-cart-seller={s.key} className="mk-cgroup">
+            <div className="mk-cgroup-h">
+              <span className="mk-av" aria-hidden>
+                {name.charAt(0).toUpperCase()}
+              </span>
+              <h2 className="mk-cgroup-t">Sold by {name}</h2>
+              {many ? <span className="mk-cgroup-sum">{s.totals.map((t) => money(t.cents, t.currency)).join(' + ')}</span> : null}
+            </div>
+            {s.contactOnly ? <p className="mk-cgroup-note">Contact only. Message this seller to arrange payment and pickup.</p> : null}
+            <ul className="mk-clines">
+              {s.lineKeys.map((k) => {
+                const l = byKey.get(k)
+                return l ? <Line key={k} l={l} /> : null
+              })}
+            </ul>
+          </section>
+        )
+      })}
       {needsShipping && !blocked ? (
-        <p data-cart-shipping className="text-body-sm text-subtle">
+        <p data-cart-shipping className="mk-cgroup-note">
           Something here ships. You enter your address on the secure payment page.
         </p>
       ) : null}

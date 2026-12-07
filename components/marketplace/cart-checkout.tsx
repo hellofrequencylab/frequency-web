@@ -2,8 +2,6 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ShoppingBag } from 'lucide-react'
-import { buttonClasses } from '@/components/ui/button'
 import CheckoutPanel from '@/components/billing/checkout-panel'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { trackClient } from '@/components/analytics/track-provider'
@@ -54,20 +52,20 @@ export function CartCheckout({ priceLabel }: { priceLabel?: string }) {
     <div>
       <button
         type="button"
-        disabled={pending}
-        className={buttonClasses('primary', 'md')}
+        disabled={pending || !!clientSecret}
+        className={clientSecret ? 'btn pa lg wide fq-co-quiet' : 'btn pa lg wide'}
         onClick={() => start(pay)}
         onPointerEnter={warmStripeBrowser}
         onFocus={warmStripeBrowser}
         onTouchStart={warmStripeBrowser}
       >
-        <ShoppingBag className="h-4 w-4" aria-hidden />
-        {pending ? 'Starting…' : 'Check out'}
+        {pending ? 'Starting…' : clientSecret ? 'Paying below' : priceLabel ? `Pay ${priceLabel}` : 'Check out'}
       </button>
-      {error ? <p className="mt-2 text-body-sm text-warning">{error}</p> : null}
+      {error ? <p className="mk-cline-err">{error}</p> : null}
       {clientSecret ? (
-        <div className="mt-3">
+        <div className="mk-csum-layer">
           <CheckoutPanel
+            layer
             clientSecret={clientSecret}
             priceLabel={priceLabel}
             collectShipping={collectShipping}

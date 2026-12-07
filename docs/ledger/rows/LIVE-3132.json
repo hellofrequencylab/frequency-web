@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3132",
+  "title": "Marketplace redesign, pass 5: the cart and My orders",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/cart/page.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §5 Cart, §6 Orders)"
+  },
+  "detail": "/cart moves from IndexTemplate to the member kit under .fqm-market: 'Ready when you are.', seller groups as 28px-radius cards (36px initial, 64px thumbs, pill quantity stepper, Remove), and a sticky 'Before you pay' glass summary (Items, Shipping labelled ', N sellers' when split, Total) holding the Pay button, which reads 'Pay $X' only when the figure is final and opens the LIVE-3131 checkout layer inside the summary. /orders moves to the same kit: 'What you've picked up.', one card per order with title, date, total and order number, a status pill (Paid, Shipped, Delivered, Complete, Refunded, Cancelled, Dispute open) and the Paid/Shipped/Delivered steps for a shipped good; event tickets as cards with a Booked pill. Every data seam, flag, data-cart-* hook, pinned sentence, the hosted settle (SCAN-711) and the ticket read (SCAN-884) are unchanged. Not built: splitting the Store into its own checkout (the cart still refuses the mix with its sentence) and the order review and cancel forms (no buyer-side actions exist for them yet). Renders checked at 390 and 1440.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3132.mjs"
+  },
+  "wave": "W7"
+}
