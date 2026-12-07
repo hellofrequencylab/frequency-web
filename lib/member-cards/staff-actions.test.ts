@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const gate = vi.fn()
 const upsert = vi.fn()
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/devices/store', () => ({ consoleStaffGate: () => gate() }))
+vi.mock('@/lib/devices/store', () => ({ consoleStaffGate: () => gate(), consoleStaffRefusal: async (w: string) => `Only Frequency staff can ${w}.` }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (t: string) =>

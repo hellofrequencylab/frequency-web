@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3145",
+  "title": "CyberUnicorn console tells staff why it refused, instead of \"Only Frequency staff\"",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/devices/store.ts",
+    "ref": "Daniel 2026-12-07 11:36 AM screenshot: janitor account on /admin/cyberunicorn told 'Only Frequency staff can program tags.'"
+  },
+  "detail": "consoleStaffGate reads the effective web role, so it refuses a real staffer when the sign-in behind an open console page ran out (the action arrives with no viewer) or when a 'view as' preview (one cookie, set from any tab) strips the staff axis. Both used to show 'Only Frequency staff can ...', which reads as a role problem and sent the owner looking at roles and the Space rename. consoleStaffRefusal (lib/devices/store.ts) now names the cause: sign-in ran out (reload and sign in), view-as on (exit the preview and reload), or the plain staff-only line for a real member. Used by every console action that returned the staff-only line: tags, badges, cards, scanner setup, card links, device log, relay. The gate itself is unchanged (view-as still strips staff tools on purpose). The rename of emmanuel to consciouscopperarmory does not touch this gate: it reads only the caller. Not covered here: the Crew and Space-team checks on member and Space cards (staff override thread).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3145.mjs"
+  },
+  "wave": "W7"
+}

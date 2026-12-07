@@ -9,7 +9,7 @@
 // types and the gate); the owner actions live in ./actions.ts.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getCallerProfile } from '@/lib/auth'
+import { getCallerProfile, getRealCallerWebRole } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceMembership } from '@/lib/spaces/membership'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
@@ -45,6 +45,24 @@ export interface ScannerDevice {
 export async function consoleStaffGate(): Promise<{ callerId: string } | null> {
   const caller = await getCallerProfile()
   return caller && isStaff(caller.webRole) ? { callerId: caller.id } : null
+}
+
+/**
+ * Why consoleStaffGate just said no, in words a staffer can act on (2026-12-07: Daniel, a janitor, was
+ * told "Only Frequency staff can program tags." with the console open in front of them). The gate fails
+ * for three different reasons and only one of them is "you are not staff":
+ *   • the sign-in behind the open page ran out, so the action arrives with no viewer;
+ *   • a "view as" preview (set in ANY tab, it is one cookie) strips the staff axis on every page;
+ *   • the account really is not platform staff.
+ * Call it only after the gate has refused. `what` finishes "Only Frequency staff can …".
+ */
+export async function consoleStaffRefusal(what: string): Promise<string> {
+  const caller = await getCallerProfile()
+  if (!caller) return 'Your sign-in ran out while this page was open. Reload the page, sign in again if asked, then try once more.'
+  if (isStaff(await getRealCallerWebRole())) {
+    return 'You are previewing Frequency as someone else ("view as" is on, maybe from another tab), so staff tools are off. Exit the preview, reload this page, then try again.'
+  }
+  return `Only Frequency staff can ${what}.`
 }
 
 // ── The device side ──────────────────────────────────────────────────────────────────────────────
