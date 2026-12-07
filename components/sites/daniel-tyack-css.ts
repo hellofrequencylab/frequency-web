@@ -74,7 +74,13 @@ ${A} ::selection{background:var(--dt-accent);color:var(--dt-fg-on-accent)}
 @media(prefers-reduced-motion:reduce){${A} *,${A} *::before,${A} *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 `
 
-/** The editor-only canvas uses its own theme marker; this never enters the public skin registry. */
+/** The editor-only canvas uses its own theme marker; this never enters the public skin registry. The private preview
+ *  is a self-styled React kit (daniel-tyack-site-preview.module.css), so it takes the tokens, the archive bridge and
+ *  the print utilities only. The native-block adapters and element rules (h1, h2, h3, button, a) stay out: at equal
+ *  specificity they beat the kit's own rules and painted bone headings on bone and plumeria bands. */
 export function danielTyackEditorPreviewCss(): string {
-  return DANIEL_TYACK_CSS.replaceAll(A, '[data-website-theme="DanielTyack"]')
+  const root = `${A}{color-scheme:dark;background:var(--dt-bg-page);color:var(--dt-fg-1);font-family:var(--dt-font-sans);font-synthesis:none;text-wrap:pretty}
+${A} :focus-visible{outline:2px solid var(--dt-focus-ring);outline-offset:3px}
+${A} ::selection{background:var(--dt-accent);color:var(--dt-fg-on-accent)}`
+  return `${FONT_BOUND_TOKENS}${DANIEL_TYACK_ARCHIVE_TOKEN_BRIDGE}${DANIEL_TYACK_BASE_CSS}${root}`.replaceAll(A, '[data-website-theme="DanielTyack"]')
 }

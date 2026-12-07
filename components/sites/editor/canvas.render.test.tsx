@@ -84,7 +84,7 @@ describe('website canvas skins', () => {
     expect(site.textContent).toContain('No event names, dates, places or availability are published until Daniel supplies the live calendar.')
     expect(site.textContent).not.toMatch(/\b(?:Mar|Apr)\s+\d{1,2}\b|few spots|sample dates/i)
     expect(site.textContent).toContain('Signup connection needed')
-    const pages: [string, string][] = [['Frequency', 'Frequency'], ['Healer', 'Come as'], ['Maker', 'Made by'], ['Media', 'Say it']]
+    const pages: [string, string][] = [['Frequency', 'Frequency'], ['Healer', 'Come as'], ['Maker', 'Made by'], ['Media', 'Media kit']]
     for (const [label, heading] of pages) {
       const button = Array.from(frameDocument.querySelectorAll<HTMLButtonElement>('[aria-label="Daniel Tyack site"] button')).find((item) => item.textContent?.trim() === label)
       expect(button, label).toBeDefined()

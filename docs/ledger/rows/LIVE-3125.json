@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3125",
+  "title": "Review the Daniel Tyack private preview: legible bands, inked sigils, keyboard fixes and targeted copy",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/daniel-tyack-site-preview.tsx",
+    "ref": "Daniel's 2026-12-07 ask to confirm every line of the ChatGPT-built Daniel Tyack theme and make the section copy better targeted and less cheesy"
+  },
+  "detail": "Rendered all seven preview pages at 390, 1280, 1440, 1920 and 2000. Fixed: the editor preview sheet carried the native-block element rules (h1, h2, h3, button), which beat the kit's own rules and painted bone headings on the bone Media band and the plumeria Maker band and hid the footer card heading; sigils rendered as <img> so their currentColor ink was always black; both signup forms shared one input id; page changes scrolled the editor window instead of the frame; the contact dialog had no focus or Escape; the work-door buttons held a <div>; the Frequency band grain overlay clashed with its ring; phone badge, page sigil and radio sizing overlapped text. Copy rewritten to the site content strategy and voice guide: North County San Diego, Frequency described as it is (open beta), Healer limits stated, no outcome promises, cheesy lines retired. Private preview only; no publish, no live assignment.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3125.mjs"
+  },
+  "wave": "W7"
+}
