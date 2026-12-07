@@ -19,7 +19,7 @@ vi.mock('@/lib/theme/apply-mega-theme', async (orig) => {
     ...real,
     applyMegaTheme: async (_id: string, theme: string) => {
       if (theme === 'daniel-tyack') return { ok: false, error: 'Choose one of the themes.' }
-      space.prefs = { ...space.prefs, ...real.planMegaTheme(space.prefs, theme) }
+      space.prefs = { ...space.prefs, ...real.planMegaTheme(space.prefs, theme as Parameters<typeof real.planMegaTheme>[1]) }
       return { ok: true }
     },
   }
