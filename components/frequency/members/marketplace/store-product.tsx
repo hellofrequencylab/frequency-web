@@ -1,14 +1,22 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
-import '@/app/themes/active/members-b'
-import { EventGallery } from '@/components/events/event-gallery'
 import { MembersBody } from '@/components/frequency/members/shared/members-body'
+import {
+  FqDetails,
+  FqListingPage,
+  FqListingSection,
+  FqMoneyNote,
+  FqPanelHead,
+  FqPanelNote,
+  FqSellerRow,
+  FqTrustLines,
+} from './listing-layout'
+import { FqBuyBar } from './listing-gallery'
 
-// A FREQUENCY STORE PRODUCT, IN THE KIT (the public /store/<id> page). Same anatomy as the kit's
-// listing page (FqListingDetail): the split hero card with the one primary action, then About and the
-// photos down the main column and the facts down the side. The page keeps its reads, its Product
-// JSON-LD and its Buy button; the button arrives as `buy`, so the checkout path is the page's own and
-// this file never touches it.
+// A FREQUENCY STORE PRODUCT (the public /store/<id> page) on the Marketplace listing page
+// (design_handoff_marketplace_redesign §4): gallery, a sticky buy panel with "Buy · $X" and the
+// Store's "Where your money goes" (no marketplace fee), then About, Details and Reviews. The page
+// keeps its reads, its Product JSON-LD and its Buy button; the button arrives as `buy`, so the
+// checkout path is the page's own and this file never touches it.
 
 export function FqStoreProduct({
   structuredData,
@@ -20,6 +28,10 @@ export function FqStoreProduct({
   coverUrl,
   soldOut,
   buy,
+  rating,
+  delivery,
+  stockLine,
+  reviews,
 }: {
   structuredData: ReactNode
   title: string
@@ -27,72 +39,70 @@ export function FqStoreProduct({
   category: string | null
   description: string | null
   images: string[]
-  /** The hero photo: the product's first image, else the operator's /store cover, else none. */
+  /** The hero photo when the product has none: the operator's /store cover, else none. */
   coverUrl: string | null
   soldOut: boolean
-  /** The page's own purchase control (the Buy button, or the sold out line). */
+  /** The page's own purchase control (the Buy button), null when sold out. */
   buy: ReactNode
+  rating?: { average: number; count: number } | null
+  /** The delivery promise, verbatim from lib/commerce/delivery.ts. */
+  delivery?: string | null
+  /** "Only N left" or "In stock", when stock is tracked. */
+  stockLine?: string | null
+  reviews?: ReactNode
 }) {
+  const gallery = images.length > 0 ? images : coverUrl ? [coverUrl] : []
   return (
-    <MembersBody>
+    <MembersBody className="fqm-lst">
       {structuredData}
-      {/* The /store index is members-only and 307s a signed-out visitor, so the way back is the
-          public Discover hub (SCAN-786), as on the DAWN page. */}
-      <Link className="meta fqm-back" href="/discover">
-        ← Back to Discover
-      </Link>
-
-      <section className="card fqm-ev">
-        <div className="ph fqm-ev-ph" style={coverUrl ? { backgroundImage: `url('${coverUrl}')` } : undefined}>
-          {category && <span className="tag glass">{category}</span>}
-        </div>
-        <div className="fqm-ev-in">
-          <span className="k">Frequency Store</span>
-          <h1 className="h1">{title}</h1>
-          <span className="h3">{priceLabel}</span>
-          {soldOut && <span className="tag fqm-tag-start">Sold out</span>}
-          <div className="fqm-ev-act">{buy}</div>
-        </div>
-      </section>
-
-      <div className="ap-cols sec">
-        <div className="stack fqm-secs">
-          {description && (
-            <div className="stack">
-              <h2 className="h2">About</h2>
-              <p className="body fqm-pre">{description}</p>
-            </div>
-          )}
-          {images.length > 1 && (
-            <div className="stack">
-              <h2 className="h2">Photos</h2>
-              <EventGallery images={images} />
-            </div>
-          )}
-        </div>
-
-        <aside className="side">
-          <div className="panel stack">
-            <span className="k">Item details</span>
-            <div className="list">
-              <div>
-                <span className="t2 grow">Price</span>
-                <span className="t1">{priceLabel}</span>
-              </div>
-              {category && (
-                <div>
-                  <span className="t2 grow">Category</span>
-                  <span className="t1">{category}</span>
-                </div>
-              )}
-              <div>
-                <span className="t2 grow">Availability</span>
-                <span className="t1">{soldOut ? 'Sold out' : 'In stock'}</span>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
+      <FqListingPage
+        // The /store index is members-only and 307s a signed-out visitor, so the way back is the
+        // public Discover hub (SCAN-786).
+        back={{ href: '/discover', label: 'Discover' }}
+        images={gallery}
+        soldOut={soldOut}
+        title={title}
+        bar={soldOut ? undefined : <FqBuyBar price={priceLabel} title={title} label={`Buy · ${priceLabel}`} />}
+        panel={
+          <>
+            <FqPanelHead
+              kicker={['Frequency Store', category].filter(Boolean).join(' · ')}
+              title={title}
+              rating={rating}
+              price={priceLabel}
+            />
+            <FqTrustLines
+              lines={[
+                ...(delivery ? [{ icon: 'check' as const, text: delivery }] : []),
+                ...(stockLine ? [{ icon: 'tag' as const, text: stockLine }] : []),
+              ]}
+            />
+            {soldOut ? <FqPanelNote>This one is sold out.</FqPanelNote> : <div className="mk-control">{buy}</div>}
+            {!soldOut && <FqMoneyNote price={priceLabel} seller="Frequency" store feeBps={0} capCents={0} />}
+            <FqSellerRow
+              name="Frequency"
+              avatar="/brand/frequency/frequency-icon-round.png"
+              meta="Made and sold by Frequency"
+            />
+          </>
+        }
+      >
+        {description && (
+          <FqListingSection title="About">
+            <p className="mk-about">{description}</p>
+          </FqListingSection>
+        )}
+        <FqListingSection title="Details">
+          <FqDetails
+            rows={[
+              { label: 'Price', value: priceLabel },
+              ...(category ? [{ label: 'Category', value: category }] : []),
+              { label: 'Availability', value: soldOut ? 'Sold out' : 'In stock' },
+            ]}
+          />
+        </FqListingSection>
+        {reviews}
+      </FqListingPage>
     </MembersBody>
   )
 }

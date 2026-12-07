@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3130",
+  "title": "Marketplace redesign, pass 3b: the Frequency Store product page on the listing template",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/marketplace/store-product.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §4, Frequency Store case)"
+  },
+  "detail": "/store/<id> now uses the Marketplace listing page: gallery, a sticky buy panel (kicker 'Frequency Store · <Category>', title, rating, price, the delivery promise and stock line, 'Buy · $X' full-width pill, the Store's 'Where your money goes' with no marketplace fee, the Frequency seller row), then About, Details and Reviews, plus the phone buy bar. The Product JSON-LD, the never-stamped Buy button and the Back to Discover link (SCAN-786) stay. Renders checked at 390, 1280, 1440, 1920 and 2000.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3130.mjs"
+  },
+  "wave": "W7"
+}

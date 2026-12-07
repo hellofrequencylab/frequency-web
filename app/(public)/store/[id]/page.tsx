@@ -8,6 +8,9 @@ import { productSchema } from '@/lib/jsonld'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { BuyButton } from '@/app/(main)/marketplace/buy-button'
 import { FqStoreProduct } from '@/components/frequency/members/marketplace/store-product'
+import { FqListingSection } from '@/components/frequency/members/marketplace/listing-layout'
+import { ProductReviews } from '@/components/marketplace/product-reviews'
+import { DELIVERY_PROMISE, readDelivery } from '@/lib/commerce/delivery'
 
 // Public Product JSON-LD page, advertised in app/sitemap.ts. force-dynamic here would keep the
 // crawler on a full render after the (main) public chrome stops reading auth (SCAN-641). Viewer
@@ -103,18 +106,40 @@ export default async function ShopProductPage({ params }: { params: Promise<{ id
       })}
     />
   )
+  const priceLabel = usd(product.priceCents, product.currency).replace(/\.00\b/, '')
+  const delivery = readDelivery(product.productKind, product.metadata)
+  const stockLine =
+    !soldOut && typeof product.stock === 'number' && product.stock > 0 ? (product.stock <= 10 ? `Only ${product.stock} left` : 'In stock') : null
   return (
     <FqStoreProduct
       structuredData={structuredData}
       title={product.title}
-      priceLabel={usd(product.priceCents, product.currency)}
+      priceLabel={priceLabel}
       category={product.category ?? null}
       description={product.description ?? null}
       images={product.images}
-      coverUrl={product.images[0] ?? (typeof hero.coverImage === 'string' ? hero.coverImage : null)}
+      coverUrl={typeof hero.coverImage === 'string' ? hero.coverImage : null}
       soldOut={soldOut}
-      // 🔴 NEVER STAMPED, exactly as the DAWN panel below: /store/<id> is the seller's own storefront.
-      buy={soldOut ? null : <BuyButton productId={product.id} />}
+      rating={reviews.average != null && reviews.count > 0 ? { average: reviews.average, count: reviews.count } : null}
+      delivery={delivery ? DELIVERY_PROMISE[delivery.mode] : null}
+      stockLine={stockLine}
+      // 🔴 NEVER STAMPED: /store/<id> is the seller's own storefront, so a Store sale stays `self`.
+      buy={soldOut ? null : <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" />}
+      reviews={
+        reviews.count > 0 ? (
+          <FqListingSection title="Reviews">
+            <ProductReviews
+              productId={product.id}
+              productTitle={product.title}
+              reviews={reviews}
+              myReview={null}
+              signedIn={false}
+              canReview={false}
+              canModerate={false}
+            />
+          </FqListingSection>
+        ) : null
+      }
     />
   )
 }
