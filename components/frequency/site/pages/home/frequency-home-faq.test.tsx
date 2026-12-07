@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-vi.mock('../shared/data', () => ({ getWhatsOn: async () => ({events:[],thisWeek:0}), getRankedSpaces: async () => [], getActiveCircleCount: async () => 0 }))
+vi.mock('../shared/data', () => ({ getWhatsOn: async () => ({events:[],thisWeek:0}), getRankedSpaces: async () => [], getActiveCircleCount: async () => 0, getLaunchSchoolCount: async () => null }))
 vi.mock('./home-motion', () => ({ HomeMotion: () => null }))
 import { FrequencyHome } from './frequency-home'
 import { homeFaq } from '@/lib/marketing/quick-answers'

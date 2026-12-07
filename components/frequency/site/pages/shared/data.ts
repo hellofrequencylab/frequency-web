@@ -156,6 +156,17 @@ export async function getActiveCircleCount(): Promise<number | null> {
   }
 }
 
+/** Businesses launched through Launch School (lib/courses/launch-school.ts), or null when the read did not deliver. */
+export async function getLaunchSchoolCount(): Promise<number | null> {
+  try {
+    const { data, error } = await createPublicClient().rpc('public_launch_school_count')
+    if (error || typeof data !== 'number') return null
+    return data
+  } catch {
+    return null
+  }
+}
+
 export interface RankedSpaces {
   ok: boolean
   spaces: SiteSpace[]

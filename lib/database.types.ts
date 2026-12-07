@@ -24983,6 +24983,7 @@ export type Database = {
           media_urls: string[]
         }[]
       }
+      public_launch_school_count: { Args: never; Returns: number }
       public_member_count: { Args: never; Returns: number }
       public_organizer_events: {
         Args: { _handle: string }

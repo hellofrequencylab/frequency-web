@@ -12,7 +12,7 @@ export const HOUSE_SPACE_SLUG = 'hq'
 /** The category that marks a Creator Lab course wherever it is hosted. */
 const CREATOR_LAB_CATEGORY = 'Creator Lab'
 
-type CourseTrackKey = 'business' | 'hosting' | 'other'
+type CourseTrackKey = 'launch' | 'business' | 'hosting' | 'other'
 
 export interface CourseTrack {
   key: CourseTrackKey
@@ -22,6 +22,11 @@ export interface CourseTrack {
 
 /** The shelves, in page order. `other` is the fallback and only renders when something lands in it. */
 const COURSE_TRACKS: readonly CourseTrack[] = [
+  {
+    key: 'launch',
+    label: 'Launch School',
+    lede: 'Free, self-paced, a few short steps each. Every step opens the real thing on Frequency, so you finish with your business open.',
+  },
   {
     key: 'business',
     label: 'Business and leadership',
@@ -41,6 +46,8 @@ const COURSE_TRACKS: readonly CourseTrack[] = [
 
 /** A specific Journey on a specific shelf. Wins over the category rule. */
 const TRACK_BY_SLUG: Readonly<Record<string, CourseTrackKey>> = {
+  'launch-101': 'launch',
+  'launch-102': 'launch',
   'host-foundations': 'hosting',
   'safe-and-well-held': 'hosting',
   'circle-formats': 'hosting',
