@@ -13,6 +13,7 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { getSpaceById } from '@/lib/spaces/store'
 import { SITE_URL } from '@/lib/site'
 import { closeBadgeRequestForCard } from './badges'
+import { CARD_OVERRIDE_PREFIX } from './card-override'
 import { cardEdition, formatCardNumber } from '@/lib/member-cards/face'
 import { hashUid, normalizeHandle, normalizeUid } from './credentials'
 import {
@@ -74,18 +75,19 @@ export async function startConsoleCard(
   rawKind: unknown,
   spaceId: string | null,
   rawHandle: unknown,
-): Promise<ActionResult<{ cardId: string; spaceId: string | null; url: string; memberName: string; cardNumber: number; printed: string }>> {
+  rawOverride: unknown = false,
+): Promise<ActionResult<{ cardId: string; spaceId: string | null; url: string; memberName: string; cardNumber: number; printed: string; overridden: string[] }>> {
   if (!scannerDevicesEnabled()) return fail('Counter scanners are not open yet.')
   const kind: ConsoleCardKind = rawKind === 'space' ? 'space' : 'member'
   const handle = normalizeHandle(rawHandle)
   if (!handle) return fail('Type the member’s handle, like @maya.')
   const scope = kind === 'space' && typeof spaceId === 'string' ? spaceId : null
   if (kind === 'space' && !scope) return fail('Choose the Space this card opens first.')
-  const out = await issueCardFromConsole(kind, scope, handle)
+  const out = await issueCardFromConsole(kind, scope, handle, rawOverride === true)
   if (!out.ok) {
     if (out.reason === 'unknown_member') return fail(`No member has the handle @${handle}.`)
-    if (out.reason === 'not_crew') return fail('Member cards come with Crew. Ask them to join Crew first.')
-    if (out.reason === 'not_space_staff') return fail(`@${handle} is not on this Space’s team. A Space card goes to someone who works there.`)
+    if (out.reason === 'not_crew') return fail(`${CARD_OVERRIDE_PREFIX}@${handle} is not on Crew yet. Member cards come with Crew.`)
+    if (out.reason === 'not_space_staff') return fail(`${CARD_OVERRIDE_PREFIX}@${handle} is not on this Space’s team. A Space card goes to someone who works there.`)
     if (out.reason === 'no_space') return fail('Choose the Space this card opens first.')
     if (out.reason === 'too_many_cards') {
       return fail(
@@ -104,6 +106,7 @@ export async function startConsoleCard(
     memberName: out.displayName,
     cardNumber: out.cardNumber,
     printed: printedCardLine(out.cardNumber),
+    overridden: out.overridden,
   })
 }
 

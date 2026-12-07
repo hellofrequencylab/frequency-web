@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3141",
+  "title": "Staff can write a card past the Crew and Space team checks on the CyberUnicorn console, and every override is logged",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/devices/store.ts",
+    "ref": "Daniel 2026-12-07 (project thread Let staff write cards for any member): \"I need to be able to override membership settings\" while writing a card for Conscious Copper Armory"
+  },
+  "detail": "FOUND 2026-12-07. After the staff check, the console's Cards tab refused a member card with \"Member cards come with Crew\" and a Space card with \"not on this Space's team\", so staff could not write a card for a brand new member without first changing that member's plan or team role.\n\nFIX. issueCardFromConsole takes an override flag: with it, the Crew check (member card) and the Space team check (Space card) are waived, never the staff gate, the per-member cap or the numbering. Every waived mint writes member_card.staff_override to admin_audit_log with who, which checks, the card and the number. The console shows the refusal with \"Write it anyway\" (marked by CARD_OVERRIDE_PREFIX, lib/devices/card-override.ts), and the done screen says the override was logged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3141-staff-card-override.mjs"
+  },
+  "closed": "2026-12-07",
+  "wave": "W7"
+}
