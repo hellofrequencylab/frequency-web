@@ -128,6 +128,9 @@ export async function findReceivedEmailIdByMessageId(messageId: string): Promise
 
 // ── The spine: queue all email, never send inline (ADR-026) ────────────────────
 
+/** One email attachment: base64 `content`, or a `path` the provider downloads. */
+export type EmailAttachment = { filename: string; content: string } | { filename: string; path: string }
+
 export interface EmailPayload {
   /** Internal versioned provenance; never sent to Resend and never grants sender permission. */
   deliveryContext?: EmailDeliveryContextV1
@@ -147,8 +150,10 @@ export interface EmailPayload {
    *  analytics). Names/values may only contain ASCII letters, numbers, underscores, or dashes. */
   tags?: { name: string; value: string }[]
   /** File attachments (e.g. a booking .ics). `content` is base64. Survives the JSON outbox, so an
-   *  attachment can be enqueued like any other email field. No external hosting / auth needed. */
-  attachments?: { filename: string; content: string }[]
+   *  attachment can be enqueued like any other email field. No external hosting / auth needed. A large
+   *  file passes `path` (an https link the provider fetches) instead of `content`, so megabytes of
+   *  base64 never sit in the outbox (LIVE-3146: forwarded customer attachments). */
+  attachments?: EmailAttachment[]
 }
 
 // Low-level send, called by the queue's `email` handler. Throws on provider error

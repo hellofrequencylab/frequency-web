@@ -72,6 +72,17 @@ export function DealConversation({ slug, planId }: { slug: string; planId: strin
                   {m.authorName} · {when(m.occurredAt)}
                 </p>
                 <p className="whitespace-pre-wrap break-words text-body-sm text-text">{m.body}</p>
+                {m.attachments?.length ? (
+                  <ul className="mt-2 space-y-1 border-t border-border pt-2" aria-label="Attachments">
+                    {m.attachments.map((a) => (
+                      <li key={a.url}>
+                        <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-meta font-semibold text-primary-strong hover:underline">
+                          {a.filename}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             </li>
           ))}

@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { Inbox, Lock, UserCheck } from 'lucide-react'
+import { Inbox, Lock, Paperclip, UserCheck } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { ActionResult } from '@/lib/action-result'
 import { ConversationComposer } from './conversation-composer'
@@ -458,6 +458,35 @@ function ThreadStatic({
   )
 }
 
+/** Human file size (KB / MB). */
+function fileSize(bytes: number | null): string | null {
+  if (!bytes || bytes <= 0) return null
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** The files the sender attached, each a download link (LIVE-3146). Renders nothing when there are none. */
+function AttachmentList({ attachments }: { attachments?: ConversationThreadMessage['attachments'] }) {
+  if (!attachments?.length) return null
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2" aria-label="Attachments">
+      {attachments.map((a) => (
+        <li key={a.url}>
+          <a
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-medium text-text hover:border-primary/40"
+          >
+            <Paperclip className="h-3 w-3 shrink-0 text-muted" aria-hidden />
+            <span className="truncate">{a.filename}</span>
+            {fileSize(a.size) && <span className="shrink-0 text-muted">{fileSize(a.size)}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * ONE bubble, per-channel variants (no forks): in_app = clean chat bubble, sms = compact text-message
  * style, email = an email card whose NEW content is the readable body and whose quoted trail (if any)
@@ -488,6 +517,7 @@ function MessageBubble({ message: m }: { message: ConversationThreadMessage }) {
             <p className="mt-1.5 whitespace-pre-wrap text-meta text-subtle">{m.quotedTrail}</p>
           </details>
         )}
+        <AttachmentList attachments={m.attachments} />
       </div>
     )
   } else if (m.channel === 'sms') {

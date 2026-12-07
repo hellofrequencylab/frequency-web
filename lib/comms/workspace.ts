@@ -11,6 +11,13 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanConversationBody } from '@/lib/comms/message-body'
 import { splitQuotedReply } from '@/lib/comms/quoted-reply'
 import { healMissingBodies } from '@/lib/comms/inbound'
+import {
+  healMissingAttachments,
+  readStoredAttachments,
+  signAttachmentLinks,
+  type AttachmentLink,
+} from '@/lib/comms/inbound-attachments'
+import { findReceivedEmailIdByMessageId } from '@/lib/email'
 import { CONVERSATION_STATUSES } from '@/lib/comms/labels'
 import {
   mapAssignmentHistory,
@@ -90,6 +97,8 @@ export interface ConversationThreadMessage {
   channel: string
   deliveryStatus: string
   occurredAt: string
+  /** Files the sender attached (inbound email), with short-lived download links (LIVE-3146). */
+  attachments: AttachmentLink[]
 }
 
 /** A thing the conversation is attached to (event, circle, campaign...), for the reader's context band.
@@ -475,6 +484,28 @@ export async function getWorkspaceThread(
       }
     }
 
+    // HEAL-ON-LOAD for attachments (LIVE-3146): an inbound email recorded before attachment capture
+    // existed (or whose capture missed) is copied off the provider once, then marked checked.
+    const healedFiles = await healMissingAttachments(
+      msgs.map((m) => ({
+        id: String(m.id),
+        conversationId: id,
+        direction: m.direction,
+        channel: m.channel,
+        createdAt: m.created_at,
+        externalMessageId: m.external_message_id,
+        metadata: m.metadata,
+      })),
+      findReceivedEmailIdByMessageId,
+    )
+    const attachmentLinks = new Map<string, AttachmentLink[]>()
+    await Promise.all(
+      msgs.map(async (m) => {
+        const stored = healedFiles.get(String(m.id)) ?? readStoredAttachments(m.metadata)
+        if (stored.length) attachmentLinks.set(String(m.id), await signAttachmentLinks(stored))
+      }),
+    )
+
     // Resolve every author + the counterpart + the assignee in two batch loads.
     const profileIds = [
       row.member_profile_id,
@@ -510,6 +541,7 @@ export async function getWorkspaceThread(
         channel: m.channel,
         deliveryStatus: m.delivery_status,
         occurredAt: m.occurred_at ?? m.created_at,
+        attachments: attachmentLinks.get(String(m.id)) ?? [],
       }
     })
 

@@ -3,7 +3,7 @@
 
 import type { JobHandler } from '@/lib/queue/outbox'
 import { sendPushToProfile, type PushPayload } from '@/lib/push'
-import { sendRawEmail } from '@/lib/email'
+import { sendRawEmail, type EmailAttachment } from '@/lib/email'
 import { readEmailDeliveryContext } from '@/lib/comms/email-delivery-contract'
 import { sendRawSms } from '@/lib/comms/sms-send'
 import { recordContactInteraction } from '@/lib/crm/interactions'
@@ -78,7 +78,7 @@ export const queueHandlers: Record<string, JobHandler> = {
       tags: Array.isArray(p.tags) ? (p.tags as { name: string; value: string }[]) : undefined,
       // Attachments (e.g. a booking .ics; base64 content) survive the JSON outbox too.
       attachments: Array.isArray(p.attachments)
-        ? (p.attachments as { filename: string; content: string }[])
+        ? (p.attachments as EmailAttachment[])
         : undefined,
     }, context)
   },
