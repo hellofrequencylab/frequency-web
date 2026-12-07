@@ -208,6 +208,7 @@ export function FqItemGrid({
   nearMe = false,
   before,
   categories: showCategories = true,
+  tools = true,
 }: {
   sections: FqGridSection[]
   placeholder: string
@@ -217,6 +218,8 @@ export function FqItemGrid({
   before?: ReactNode
   /** Offer the category chip row when two or more categories exist. */
   categories?: boolean
+  /** Draw the find, Near me and Sort row. Off on a Space Shop tab, which lists one seller's few items. */
+  tools?: boolean
 }) {
   const [query, setQuery] = useState('')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -270,6 +273,7 @@ export function FqItemGrid({
 
   return (
     <>
+      {tools && (
       <div className="mk-tools">
         {before ?? <span />}
         <div className="mk-chips">
@@ -298,8 +302,9 @@ export function FqItemGrid({
           )}
         </div>
       </div>
+      )}
 
-      {showCategories && categories.length > 1 && (
+      {tools && showCategories && categories.length > 1 && (
         <div className="mk-chips mk-cats" role="group" aria-label="Category">
           {categories.map((c) => (
             <button key={c} type="button" className={category === c ? 'chip out on' : 'chip out'} aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)}>

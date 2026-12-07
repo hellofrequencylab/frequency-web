@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3136",
+  "title": "Marketplace redesign, pass 6: the Space Shop tab in the Marketplace cards",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/(profile)/shop/page.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §3.7 Space Shop tab)"
+  },
+  "detail": "The Shop tab body is now FqSpaceShopBody: the storefront banner (220px, 140px on phone, radius 28, saved focal crop) and then Products, Services and Tickets in the Marketplace's .fe cards via marketCard, with the Market's own Buy or Message to buy verdict (marketCardFacts) so the tab and the Market never disagree. One seller, so no seller face, no tools row (FqItemGrid gains tools={false}), no area bar and no spotlight. The Space keeps its own canvas (the sand backdrop is off on .mk-shop). The identity header and tab row stay in the (profile) layout, shared with every Space tab. The publish, Space type and shop feature gates and the public-only catalog read are unchanged. Renders checked at 390 and 1440.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3136.mjs"
+  },
+  "wave": "W7"
+}
