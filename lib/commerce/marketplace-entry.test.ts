@@ -181,3 +181,12 @@ describe('LIVE-220 · the wiring is server-side', () => {
     expect(sig).not.toMatch(/entryPoint/)
   })
 })
+
+describe('Marketplace event pages never stamp discovery (Daniel, 2026-12-07)', () => {
+  it('neither the Events area nor an event listing is a discovery surface', async () => {
+    const { viewFromPathname } = await import('./marketplace-entry')
+    expect(viewFromPathname('/market/events')).toBeNull()
+    expect(viewFromPathname('/market/events/full-moon')).toBeNull()
+    expect(viewFromPathname('/market/abc')).toEqual({ productId: 'abc' })
+  })
+})

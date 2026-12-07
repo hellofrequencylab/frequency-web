@@ -179,7 +179,7 @@ function Poster({ i, meta }: { i: FqGridItem; meta: string | null }) {
 
 function Spotlight({ i, meta, soft }: { i: FqGridItem; meta: string | null; soft?: boolean }) {
   // The spotlight's pill leads with the price: it opens the listing, where the checkout sits.
-  const priced = i.tone === 'pa' && /\$/.test(i.price) && !/^From /.test(i.price)
+  const priced = i.tone === 'pa' && /\$/.test(i.price)
   return (
     <article className={soft ? 'fe fe-spot soft' : 'fe fe-spot'}>
       <Link className="fe-link" href={i.href} aria-label={i.title} />
@@ -194,7 +194,7 @@ function Spotlight({ i, meta, soft }: { i: FqGridItem; meta: string | null; soft
         <div className="fe-foot">
           <Price i={i} big />
           <Link className={i.tone === 'pa' ? 'fe-act' : 'fe-act out'} href={i.href} tabIndex={-1}>
-            {priced ? `${i.cta} · ${i.price}` : i.cta}
+            {priced ? `${i.cta} · ${i.price.replace(/^From /, 'from ')}` : i.cta}
           </Link>
         </div>
       </div>

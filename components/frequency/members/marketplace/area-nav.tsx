@@ -84,7 +84,8 @@ export function FqAreaTip({ area }: { area: string }) {
 
 export function FqMarketHeader({ doors }: { doors: FqAreaDoor[] }) {
   const path = usePathname() ?? ''
-  const active = doors.find((d) => isActive(path, d.href))
+  // The longest matching door wins, so /market/events lights Events, not Market.
+  const active = [...doors].sort((a, b) => b.href.length - a.href.length).find((d) => isActive(path, d.href))
   return (
     <>
       <nav className="mk-areas" aria-label="Marketplace areas">

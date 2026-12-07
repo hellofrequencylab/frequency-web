@@ -123,6 +123,7 @@
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot{background:var(--fq-surface-raised);box-shadow:var(--mk-card-shadow)}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot.soft{background:var(--fq-pa-soft);padding:0;border-radius:32px}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-media{min-height:440px}
+[data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-media img{position:absolute;inset:0}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-why{font-size:19px}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-p{font-size:16px;max-width:52ch;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-price{font-size:30px}
@@ -172,6 +173,8 @@
 [data-design="frequency"] [data-kit="members"] .mk-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 [data-design="frequency"] [data-kit="members"] .mk-thumb.on{box-shadow:0 0 0 2px var(--fq-sand-50),0 0 0 4px var(--fq-ink-2)}
 [data-design="frequency"] [data-kit="members"] .mk-ph{display:flex;flex-direction:column;gap:12px}
+/* token-ok: 12px is the design's label minimum (kickers and tags only) */
+[data-design="frequency"] [data-kit="members"] .mk-ph .mk-k{font:500 12px/1.2 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .mk-ltitle{margin:0;font:500 clamp(27px,3.3vw,38px)/1.08 var(--fq-font-display);letter-spacing:-.045em;color:var(--fq-text-strong);text-wrap:balance;overflow-wrap:anywhere}
 [data-design="frequency"] [data-kit="members"] .mk-rating{font:400 15px/1.3 var(--fq-font-sans);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .mk-lprice{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -224,3 +227,4 @@
 [data-design="frequency"] [data-kit="members"] .mk-bar .btn{height:48px;flex:none}
 [data-design="frequency"] [data-kit="members"] .mk-listing{padding-bottom:88px}
 }
+@media (max-width:760px){[data-design="frequency"] [data-kit="members"] .mk-gal-main{aspect-ratio:1/1;border-radius:24px}}

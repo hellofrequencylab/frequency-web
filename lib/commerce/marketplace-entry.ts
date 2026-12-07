@@ -27,7 +27,9 @@ const MAX_PRODUCTS = 20
 const MAX_SLUGS = 10
 const CLOCK_SKEW_MS = 60 * 1000
 
-const RESERVED_MARKET = new Set(['sell', 'manage', 'new'])
+// 'events' is the Events area index; its listings (/market/events/<slug>) are two segments and never
+// stamp (Daniel, 2026-12-07: a Marketplace event view is not an introduction).
+const RESERVED_MARKET = new Set(['sell', 'manage', 'new', 'events'])
 const RESERVED_JOURNEY = new Set(['new'])
 
 interface MarketplaceStamp {

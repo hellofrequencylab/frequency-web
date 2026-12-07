@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3128",
+  "title": "Marketplace redesign, pass 2: an Events area and an event listing page that sells tickets right in the Marketplace",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/(marketplace)/market/events/[slug]/page.tsx",
+    "ref": "Daniel's 2026-12-07 Claude Design export (design_handoff_marketplace_redesign §3.3 and §4) and his rulings that day: buy tickets in the Marketplace, keep ticket fees as today"
+  },
+  "detail": "The Events door now opens /market/events, the Marketplace's own Events area: head 'Premium events from Spaces near you.', All / This week / Later this month chips, the next event as a spotlight and the rest as posters, over the same ticketed projections as the Market's Tickets rail. Event cards everywhere in the Marketplace open /market/events/<slug>, a listing page on the new shared template (back link, gallery, sticky buy panel, About, Details, Tickets and refunds, phone buy bar). The buy panel mounts the existing TicketButton with the same props as the event page, so tiers, the membership lock, sales windows and the on-page checkout are unchanged. Per Daniel's ruling, 'events' is reserved from the /market/<id> discovery stamp, so these views never add a finder's fee. The event page stays canonical for SEO. Renders checked at 390, 1280, 1440, 1920 and 2000.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3128.mjs"
+  },
+  "wave": "W7"
+}

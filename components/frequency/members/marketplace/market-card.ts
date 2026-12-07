@@ -42,6 +42,14 @@ export function ticketDate(iso: string): { day: string; month: string } | null {
   return { day: String(d.getUTCDate()), month: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) }
 }
 
+/** Where a card opens. A projected ticket opens its Marketplace event page, where tickets are bought
+ *  (Daniel's ruling 2026-12-07); a listing opens /market/<id> (or the Store's own path). */
+export function marketHrefFor(p: Pick<MarketItem, 'id' | 'href' | 'projected'>, base = '/market'): string {
+  const event = p.projected && p.href ? /^\/events\/([^/?#]+)/.exec(p.href) : null
+  if (event) return `/market/events/${event[1]}`
+  return p.href ?? `${base}/${p.id}`
+}
+
 export function marketCard(p: MarketItem, ctx: MarketCardContext): FqGridItem {
   const group = marketGroupForKind(p.productKind)
   const svc = ((p.metadata as Record<string, unknown>)?.service ?? {}) as ServiceConfig
@@ -98,7 +106,7 @@ export function marketCard(p: MarketItem, ctx: MarketCardContext): FqGridItem {
 
   return {
     id: p.id,
-    href: p.href ?? `${ctx.hrefBase ?? '/market'}/${p.id}`,
+    href: marketHrefFor(p, ctx.hrefBase),
     title: p.title,
     price,
     priceNote:

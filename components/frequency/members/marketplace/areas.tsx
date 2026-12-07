@@ -18,8 +18,8 @@ import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 const ICON: Record<string, FqIconName> = { makers: 'space', events: 'ticket', market: 'tag', housing: 'home', shop: 'gem' }
 const ORDER = ['makers', 'events', 'market', 'housing', 'shop']
 
-/** The Events door. Tickets are bought on the event page (Daniel's call pending, design §10.1). */
-export const EVENTS_DOOR_HREF = '/events?price=paid'
+/** The Events area. Tickets are bought on the Marketplace event page (Daniel, 2026-12-07). */
+export const EVENTS_DOOR_HREF = '/market/events'
 
 export async function FqMarketAreas() {
   const areas = await browsableAreas()

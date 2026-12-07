@@ -33,7 +33,7 @@ describe('actual Frequency browse replacements retain usable journeys', () => {
     const html = async () => new DOMParser().parseFromString(renderToStaticMarkup(await FqMarketAreas()), 'text/html')
     visibility.operator = false
     expect((await html()).querySelector('a[href="/store"]')).toBeNull()
-    expect((await html()).querySelector('a[href="/events?price=paid"]')).not.toBeNull()
+    expect((await html()).querySelector('a[href="/market/events"]')).not.toBeNull()
     visibility.operator = true
     expect((await html()).querySelector('a[href="/store"]')).not.toBeNull()
     visibility.operator = false

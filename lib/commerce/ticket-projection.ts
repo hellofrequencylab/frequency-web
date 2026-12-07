@@ -19,7 +19,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { posterSignedUrlMap } from '@/lib/events/poster-media'
 import { readEventCoverFocus } from '@/lib/events/cover-focus'
 import { listableOnly } from '@/lib/events/market-listing'
-import { HOME_TZ, dayInZone } from '@/lib/time/zone'
+import { HOME_TZ, dayInZone, eventInstant, resolveZone } from '@/lib/time/zone'
+import { formatSalesDate, ticketOnSale } from '@/lib/events/sales-window'
+import { getConnectStatus, payoutsLive } from '@/lib/billing/connect'
+import { hasTicket } from '@/lib/billing/tickets'
+import type { TicketTierView } from '@/app/(main)/events/[slug]/ticket-button'
 import type { MarketItem } from './types'
 
 /** One read-only ticketed-event projection. A MarketItem with a guaranteed `href` (the event ticket
@@ -240,5 +244,243 @@ export async function listTicketedEventProjections(
     })
   } catch {
     return []
+  }
+}
+
+// THE MARKETPLACE EVENT LISTING'S DATA (design_handoff_marketplace_redesign §3.3, Daniel's ruling
+// 2026-12-07: tickets are bought on the Marketplace event page, with the EXISTING ticket checkout).
+//
+// One read path for /market/events/<slug>: the event (only one the Tickets rail would list, so the
+// listing rule is the projection's: public, published, not cancelled or removed, upcoming or
+// ongoing, not opted out of the Market by its host, ADR-844), its active ticket tiers shaped for the
+// TicketButton the event page mounts, the membership lock the tiers need (ADR-823), and whether the
+// payee can take money (ADR-819: a Space-hosted event pays the Space owner, else the host).
+//
+// Nothing here decides a sale. startTicket re-checks every gate; this is the honest preview, built
+// the same way app/(main)/events/[slug]/event-member-page.tsx builds it.
+//
+// Daniel's ruling 2026-12-07: a view of this page does NOT stamp discovery. The proxy stamps only
+// /market/<id> (one segment), and 'events' is reserved there (lib/commerce/marketplace-entry.ts).
+interface EventListing {
+  id: string
+  slug: string
+  title: string
+  description: string | null
+  startsAt: string
+  endsAt: string | null
+  timeZone: string
+  venue: string | null
+  city: string | null
+  images: string[]
+  host: { name: string; avatar: string | null; href: string | null; spaceSlug: string | null } | null
+  tiers: TicketTierView[]
+  /** Spots left across tiers with inventory, null when unlimited. */
+  spotsLeft: number | null
+  capacity: number | null
+  flatPriceCents: number
+  priceLabel: string
+  fromCents: number | null
+  soldOut: boolean
+  hostPayoutReady: boolean
+  ownsTicket: boolean
+  viewerIsSpaceMember: boolean
+  viewerSpaceTierId: string | null
+  membershipSpace: { name: string; slug: string } | null
+}
+
+type ListingEventRow = {
+  id: string
+  slug: string
+  title: string
+  description: string | null
+  starts_at: string
+  ends_at: string | null
+  price_cents: number | null
+  capacity: number | null
+  cover_image_path: string | null
+  gallery_image_paths: string[] | null
+  space_id: string | null
+  host_space_id: string | null
+  host_id: string | null
+  organizer_name: string | null
+  venue_name: string | null
+  city: string | null
+  time_zone: string | null
+  theme: unknown
+  removed_at: string | null
+}
+
+type ListingTierRow = {
+  id: string
+  name: string
+  description: string | null
+  pricing_mode: TicketTierView['pricingMode']
+  price_cents: number | null
+  min_cents: number | null
+  suggested_cents: number | null
+  quantity: number | null
+  sold: number
+  member_only: boolean
+  space_members_only: boolean
+  space_tier_id: string | null
+  sales_start_at: string | null
+  sales_starts_days_before: number | null
+  sales_end_at: string | null
+}
+
+const usd = (cents: number) => (Number.isInteger(cents / 100) ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`)
+
+/** PURE: the cheapest price a buyer can pay, for "From $X" (fixed tiers and buyer-chosen floors). */
+function tierFromCents(tiers: Pick<TicketTierView, 'pricingMode' | 'priceCents' | 'minCents'>[], flat: number): number | null {
+  const paid = tiers
+    .map((t) => (t.pricingMode === 'fixed' ? t.priceCents : t.pricingMode === 'free' ? 0 : (t.minCents ?? 0)))
+    .filter((c): c is number => c != null)
+  if (paid.length) return Math.min(...paid)
+  return flat > 0 ? flat : null
+}
+
+export async function loadEventListing(slug: string, viewerProfileId: string | null): Promise<EventListing | null> {
+  const admin = createAdminClient()
+  const now = new Date()
+  const listableFrom = `${dayInZone(now, HOME_TZ)}T00:00:00.000Z`
+  const { data } = await admin
+    .from('events')
+    .select(
+      'id, slug, title, description, starts_at, ends_at, price_cents, capacity, cover_image_path, gallery_image_paths, space_id, host_space_id, host_id, organizer_name, venue_name, city, time_zone, theme, removed_at',
+    )
+    .eq('slug', slug)
+    .eq('visibility', 'public')
+    .eq('status', 'published')
+    .eq('is_cancelled', false)
+    .or(`starts_at.gte.${listableFrom},ends_at.gte.${now.toISOString()}`)
+    .maybeSingle()
+  const row = data as unknown as ListingEventRow | null
+  if (!row || row.removed_at || listableOnly([row]).length === 0) return null
+
+  const [{ data: rawTiers }, spaceRes, hostRes] = await Promise.all([
+    admin
+      .from('event_ticket_types')
+      .select(
+        'id, name, description, pricing_mode, price_cents, min_cents, suggested_cents, quantity, sold, member_only, space_members_only, space_tier_id, sales_start_at, sales_starts_days_before, sales_end_at, sort_order, created_at',
+      )
+      .eq('event_id', row.id)
+      .eq('active', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true }),
+    row.space_id
+      ? admin.from('spaces').select('id, slug, name, brand_name, brand_logo_url, status, owner_profile_id').eq('id', row.space_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    row.host_id ? admin.from('profiles').select('id, handle, display_name, avatar_url').eq('id', row.host_id).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  const tierRows = (rawTiers ?? []) as unknown as ListingTierRow[]
+  // A Market event listing exists only for a ticketed event (the projection's own rule).
+  if (tierRows.length === 0 && !(row.price_cents && row.price_cents > 0)) return null
+
+  const tz = resolveZone(row.time_zone)
+  const start = eventInstant(row.starts_at, tz)
+  const tiers: TicketTierView[] = tierRows.map((t) => {
+    const spotsLeft = t.quantity == null ? null : Math.max(0, t.quantity - (t.sold ?? 0))
+    const sale = ticketOnSale(t, start, now)
+    return {
+      id: t.id,
+      name: t.name,
+      description: t.description,
+      pricingMode: t.pricing_mode,
+      priceCents: t.price_cents,
+      minCents: t.min_cents,
+      suggestedCents: t.suggested_cents,
+      spotsLeft,
+      soldOut: spotsLeft != null && spotsLeft <= 0,
+      memberOnly: t.member_only,
+      spaceMembersOnly: t.space_members_only || t.space_tier_id != null,
+      spaceTierId: t.space_tier_id,
+      membershipPriceLabel: null,
+      notYetOnSale: sale.reason === 'not_yet',
+      salesClosed: sale.reason === 'closed',
+      opensOnLabel: sale.opensAt ? formatSalesDate(sale.opensAt, tz) : null,
+    }
+  })
+
+  const space = spaceRes.data as
+    | { id: string; slug: string; name: string | null; brand_name: string | null; brand_logo_url: string | null; status: string | null; owner_profile_id: string | null }
+    | null
+  const activeSpace = space && space.status === 'active' ? space : null
+  const hostProfile = hostRes.data as { id: string; handle: string | null; display_name: string | null; avatar_url: string | null } | null
+  const hostSpaceOwnerId = activeSpace && row.host_space_id === activeSpace.id ? activeSpace.owner_profile_id : null
+
+  // Membership lock (ADR-823): the price a non-member sees and the viewer's own membership.
+  let viewerIsSpaceMember = false
+  let viewerSpaceTierId: string | null = null
+  if (tiers.some((t) => t.spaceMembersOnly) && activeSpace) {
+    const { listMembershipTiers } = await import('@/lib/spaces/memberships')
+    const membershipTiers = await listMembershipTiers(activeSpace.id)
+    for (const t of tiers) {
+      if (!t.spaceMembersOnly) continue
+      const tier = (t.spaceTierId ? membershipTiers.find((m) => m.id === t.spaceTierId) : null) ?? [...membershipTiers].sort((a, b) => a.priceCents - b.priceCents)[0]
+      if (tier) {
+        const amount = tier.priceCents <= 0 ? 'Free membership' : usd(tier.priceCents)
+        t.membershipPriceLabel = tier.priceCents <= 0 ? amount : tier.interval === 'month' ? `${amount}/mo` : tier.interval === 'year' ? `${amount}/yr` : amount
+      }
+    }
+    if (viewerProfileId) {
+      const { data: mine } = await (admin as unknown as {
+        from: (t: string) => { select: (c: string) => { eq: (a: string, b: string) => { eq: (a: string, b: string) => { eq: (a: string, b: string) => { maybeSingle: () => Promise<{ data: { tier_id: string } | null }> } } } } }
+      })
+        .from('space_memberships')
+        .select('tier_id')
+        .eq('space_id', activeSpace.id)
+        .eq('member_profile_id', viewerProfileId)
+        .eq('status', 'active')
+        .maybeSingle()
+      viewerIsSpaceMember = !!mine
+      viewerSpaceTierId = mine?.tier_id ?? null
+    }
+  }
+
+  const flat = row.price_cents ?? 0
+  const payee = hostSpaceOwnerId ?? row.host_id
+  const [hostPayoutReady, ownsTicket] = await Promise.all([
+    (async () => (payee && (await payoutsLive()) ? (await getConnectStatus(payee)).ready : false))(),
+    viewerProfileId ? hasTicket(row.id, viewerProfileId) : Promise.resolve(false),
+  ])
+
+  const coverUrl = row.cover_image_path ? admin.storage.from('event-media').getPublicUrl(row.cover_image_path).data?.publicUrl ?? null : null
+  const gallery = (row.gallery_image_paths ?? [])
+    .map((p) => admin.storage.from('event-media').getPublicUrl(p).data?.publicUrl ?? null)
+    .filter((u): u is string => !!u)
+  const limited = tierRows.filter((t) => t.quantity != null)
+  const spotsLeft = limited.length ? limited.reduce((n, t) => n + Math.max(0, (t.quantity ?? 0) - (t.sold ?? 0)), 0) : null
+  const fromCents = tierFromCents(tiers, flat)
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    timeZone: tz,
+    venue: row.venue_name,
+    city: row.city,
+    images: [coverUrl, ...gallery].filter((u): u is string => !!u).slice(0, 5),
+    host: activeSpace
+      ? { name: activeSpace.brand_name ?? activeSpace.name ?? 'Space', avatar: activeSpace.brand_logo_url, href: `/spaces/${activeSpace.slug}`, spaceSlug: activeSpace.slug }
+      : hostProfile?.display_name
+        ? { name: hostProfile.display_name, avatar: hostProfile.avatar_url, href: hostProfile.handle ? `/people/${hostProfile.handle}` : null, spaceSlug: null }
+        : row.organizer_name
+          ? { name: row.organizer_name, avatar: null, href: null, spaceSlug: null }
+          : null,
+    tiers,
+    spotsLeft,
+    capacity: limited.length ? limited.reduce((n, t) => n + (t.quantity ?? 0), 0) : row.capacity,
+    flatPriceCents: flat,
+    priceLabel: `$${(flat / 100).toFixed(2)}`,
+    fromCents,
+    soldOut: tierRows.length > 0 ? ticketsSoldOut(tierRows) : false,
+    hostPayoutReady,
+    ownsTicket,
+    viewerIsSpaceMember,
+    viewerSpaceTierId,
+    membershipSpace: activeSpace ? { name: activeSpace.brand_name ?? activeSpace.name ?? 'Space', slug: activeSpace.slug } : null,
   }
 }
