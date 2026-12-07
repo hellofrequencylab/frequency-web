@@ -28,7 +28,7 @@ describe('marketCard (design §3.1)', () => {
   })
   it('a projected ticket is Get tickets with an all-in note and a date block', () => {
     const c = marketCard({ ...item({ productKind: 'ticket', priceCents: 1800 }), projected: true, href: '/events/x' }, ctx(false))
-    expect([c.cta, c.tone, c.priceNote, c.href]).toEqual(['Get tickets', 'pa', 'all in', '/events/x'])
+    expect([c.cta, c.tone, c.priceNote, c.href]).toEqual(['Get tickets', 'pa', 'all in', '/market/events/x'])
     expect(ticketDate('2026-12-12T19:00:00Z')).toEqual({ day: '12', month: 'Dec' })
   })
 })
