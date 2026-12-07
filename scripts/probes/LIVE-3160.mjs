@@ -16,6 +16,9 @@ if (!/function public\.public_launch_school_count/.test(sql) || !/slug = 'launch
 if (!/<FrequencyLaunchSchool/.test(read('app/(marketing)/launch-school/page.tsx'))) failures.push('no /launch-school page')
 const home = read('components/frequency/site/pages/home/frequency-home.tsx')
 if (!/getLaunchSchoolCount\(\)/.test(home) || !/shownLaunchCount\(/.test(home)) failures.push('the home page does not show the count')
+const page = read('app/(main)/launch/page.tsx')
+if (!/launchedByInventory\(inventory\.sections\)/.test(page) || !/export function launchedByInventory/.test(read('lib/launch/overview.ts'))) failures.push('a launch still needs every item to finish')
+if (/website: \{[^}]*required: true/.test(read('lib/launch/steps.ts'))) failures.push('Website is still a required launch step')
 if (failures.length) {
   console.error('LIVE-3160: ' + failures.join('; '))
   process.exit(1)

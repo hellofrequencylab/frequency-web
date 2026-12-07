@@ -3,8 +3,8 @@
 // small readers, no imports from the app, so a probe can run it under node.
 //
 // Shape: Stage 1 "Be found" (Spotlight, Your Space, First offer, Website), stage 2 "Gather people" (Event,
-// Circle, Journey), stage 3 "Keep them" (Your people, Get paid). Spotlight, Space, Website and Your people are
-// required to count as launched; the rest can be skipped. A niche and the owner's starting intents reorder the
+// Circle, Journey), stage 3 "Keep them" (Your people, Get paid). Spotlight, Space and Your people are required
+// to count as launched (owner 2026-12-07: no website unless the owner launches one, so Website is optional); the rest can be skipped. A niche and the owner's starting intents reorder the
 // stage 2 steps and may hide Journey, never a required step.
 
 export const LAUNCH_STEP_IDS = ['spotlight', 'space', 'offer', 'website', 'event', 'circle', 'journey', 'people', 'paid'] as const
@@ -32,7 +32,7 @@ const STEP_DEFS: Readonly<Record<LaunchStepId, LaunchStepDef>> = {
   spotlight: { id: 'spotlight', stage: 'found', label: 'Spotlight', required: true },
   space: { id: 'space', stage: 'found', label: 'Your Space', required: true },
   offer: { id: 'offer', stage: 'found', label: 'First offer', required: false },
-  website: { id: 'website', stage: 'found', label: 'Website', required: true },
+  website: { id: 'website', stage: 'found', label: 'Website', required: false },
   event: { id: 'event', stage: 'gather', label: 'Event', required: false },
   circle: { id: 'circle', stage: 'gather', label: 'Circle', required: false },
   journey: { id: 'journey', stage: 'gather', label: 'Journey', required: false },

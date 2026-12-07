@@ -22,7 +22,7 @@ import { showIntent } from '@/lib/launch/intent'
 import { PublishedNote } from '@/components/launch/published-note'
 import { wentLive } from '@/lib/launch/review'
 import { loadInventory } from '@/lib/launch/inventory-io'
-import { overviewProgress } from '@/lib/launch/overview'
+import { launchedByInventory, overviewProgress } from '@/lib/launch/overview'
 import { loadKnownProfile } from '@/lib/launch/known-io'
 import { withOwnedSpace } from '@/lib/launch/adopt-io'
 import { getSpaceById } from '@/lib/spaces/store'
@@ -80,7 +80,7 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
 
   if (view.kind === 'complete') {
     return (
-      <FocusTemplate title="You're live" description="Your Spotlight, Space, site and list are up." width="narrow">
+      <FocusTemplate title="You're live" description="Your Spotlight, Space and list are up." width="narrow">
         <EmptyState variant="cleared" title="Your launch is done" description="Anything optional you skipped stays in your profile menu." />
         {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}
       </FocusTemplate>
@@ -92,8 +92,9 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
   if (inventory) {
     const known = await loadKnownProfile(profileId)
     const progress = overviewProgress(inventory.sections)
-    // Every item ticked is the finish line: mark it once, so the box, the clock and the emails stand down for good.
-    if (!launch.completedAt && progress.total > 0 && progress.done === progress.total && (await completeLaunch(launch))) {
+    // The required items ticked (launchedByInventory: Spotlight, Space, your people; never a website or a photo) is the
+    // finish line: mark it once, so the box, the clock and the emails stand down for good.
+    if (!launch.completedAt && launchedByInventory(inventory.sections) && (await completeLaunch(launch))) {
       // The one welcome note, with where people find them (LIVE-2064). Claimed per launch, so a second tab cannot send twice.
       await sendLaunchedWelcome(launch, { slug: inventory.space.slug, name: inventory.space.name })
     }
