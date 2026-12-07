@@ -92,7 +92,8 @@ const SHARED_SEGMENT_RULES: Record<string, RegExp> = {
   spaces: /^\/spaces\/(?:(?:directory|new|operating)|invite\/[^/]+|(?!claim\/|invite\/|directory\/|new\/|operating\/)[^/]+\/(?!calendar\.ics$|spotlight(?:\/|$)|podcasts\/[^/]+$)[^/]+(?:\/.*)?)$/,
   classifieds: /^\/classifieds(?:\/new|\/[^/]+\/edit)?$/,
   housing: /^\/housing(?:\/new|\/roommates|\/[^/]+\/edit)?$/,
-  market: /^\/market(?:\/manage|\/sell)?$/,
+  // /market/events and an event listing are member pages (LIVE-3128); /market/<id> is the ISR share page.
+  market: /^\/market(?:\/manage|\/sell|\/events(?:\/[^/]+)?)?$/,
   store: /^\/store$/,
 }
 
