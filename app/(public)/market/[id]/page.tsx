@@ -1,8 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { MessageCircle } from 'lucide-react'
-import { getProduct, getSellerContact } from '@/lib/commerce/products'
+import { getProduct, getSellerContact, listPublicSpaceCatalog } from '@/lib/commerce/products'
+import { sellerFaces } from '@/lib/commerce/orders'
+import { resolvedNetworkRate, spaceNetworkBps } from '@/lib/billing/fees'
+import { FqIcon } from '@/components/frequency/icon'
+import {
+  FqListingSection,
+  FqMoneyNote,
+  FqMoreRows,
+  FqPanelNote,
+  FqTrustLines,
+} from '@/components/frequency/members/marketplace/listing-layout'
+import { FqBuyBar } from '@/components/frequency/members/marketplace/listing-gallery'
 import { canTakePayments } from '@/lib/commerce/selling'
 import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
 import { getSpaceById, getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -11,7 +21,6 @@ import { listPublicOpenSlots, getPublicSpaceBookingTimezone } from '@/lib/spaces
 import { getProductReviews } from '@/lib/commerce/reviews'
 import { ViewerProvider } from '@/components/layout/viewer-chrome'
 import { sellerVerifiedForProduct } from '@/lib/commerce/seller-verification'
-import { VerifiedBadge } from '@/components/ui/verified-badge'
 import { ReportButton } from '@/components/marketplace/report-button'
 import { ProductReviews } from '@/components/marketplace/product-reviews'
 import { Suspense } from 'react'
@@ -129,12 +138,12 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
   // "live in the Space's own Shop console"): market_published (opt-in to the global Market) and the
   // storefront.published flag (the public Shop tab). The public page is the anonymous gate only.
   // Managers preview drafts from the Shop console, not here. Maker listings keep active===public.
+  const space = product.ownerKind === 'space' && product.ownerSpaceId ? await getSpaceById(product.ownerSpaceId) : null
+  const storefrontPublished = space ? readStorefrontConfig(space.preferences).published : false
   if (product.ownerKind === 'space') {
-    const space = product.ownerSpaceId ? await getSpaceById(product.ownerSpaceId) : null
     if (!space) notFound()
-    const storefront = readStorefrontConfig(space.preferences)
     const visible = await getVisibleSpaceBySlug(space.slug, null)
-    if (!visible || !(product.marketPublished || storefront.published)) notFound()
+    if (!visible || !(product.marketPublished || storefrontPublished)) notFound()
   }
 
   // ── ONE SALES PAGE (ADR-1404) ────────────────────────────────────────────────────────────────
@@ -233,162 +242,209 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
     })),
   })
 
-  // Under Frequency a plain product's Buy control sits in the hero beside the price; variants,
-  // bookings, sold-out and connect-only states keep the purchase panel below.
-  const buyInHero = !isService && !soldOut && !connectOnly && !hasVariants && !journeyPlan
+  // ── THE BUY PANEL (design_handoff_marketplace_redesign §4) ────────────────────────────────────
+  // Same islands, same checkout path: BuyButton, VariantPicker and ServiceBookingPicker are the
+  // controls they were; only where they sit and how they read changed.
+  const canCheckout = !connectOnly && !soldOut && !journeyPlan
+  const plainBuy = canCheckout && !isService && !hasVariants
+  const [moreItems, faces, networkRate] = await Promise.all([
+    space
+      ? listPublicSpaceCatalog(space.id).then((all) =>
+          all.filter((p) => p.id !== product.id && !p.journeyPlanId && (p.marketPublished || storefrontPublished)).slice(0, 3),
+        )
+      : Promise.resolve([]),
+    product.ownerKind === 'profile'
+      ? sellerFaces([{ kind: 'profile', profileId: product.ownerProfileId, spaceId: null }])
+      : Promise.resolve(new Map<string, { name: string; avatar: string | null }>()),
+    canCheckout ? resolvedNetworkRate() : Promise.resolve(null),
+  ])
+  const feeBps = canCheckout && space ? await spaceNetworkBps(space.plan, space.id, networkRate ?? undefined) : 0
 
-  // What the buyer gets and when (SCAN-1460): a download, a gift card code, a link, or a shipped good.
+  const sellerName =
+    product.ownerKind === 'platform'
+      ? 'Frequency'
+      : space
+        ? space.brandName?.trim() || space.name
+        : faces.get(`profile:${product.ownerProfileId}`)?.name ?? sellerContact?.displayName ?? 'the seller'
+  const sellerFirst = sellerName.split(/\s+/)[0]
+  const sellerRow =
+    product.ownerKind === 'platform'
+      ? { name: 'Frequency', avatar: '/brand/frequency/frequency-icon-round.png', meta: 'Made and sold by Frequency', action: { href: '/store', label: 'Visit Store' } }
+      : space
+        ? {
+            name: sellerName,
+            avatar: space.brandLogoUrl,
+            tag: sellerVerified ? 'Verified' : null,
+            meta: space.tagline ?? null,
+            action: { href: `/spaces/${space.slug}/shop`, label: 'Visit shop' },
+          }
+        : {
+            name: sellerName,
+            avatar: faces.get(`profile:${product.ownerProfileId}`)?.avatar ?? null,
+            meta: 'Member',
+            action: sellerContact ? { href: `/people/${sellerContact.handle}`, label: 'View profile' } : null,
+          }
+
+  const stockLine =
+    !isService && !hasVariants && !soldOut && typeof product.stock === 'number' && product.stock > 0
+      ? product.stock <= 10
+        ? `Only ${product.stock} left`
+        : 'In stock'
+      : null
   const delivery = journeyPlan ? null : readDelivery(product.productKind, product.metadata)
-  const trust =
-    sellerVerified || delivery || (isService && (svc.durationMin || svc.cancellationWindowHours)) ? (
-      <div className={'row wrap t2'}>
-        {sellerVerified && <VerifiedBadge verified withLabel />}
-        {delivery && <span>{DELIVERY_PROMISE[delivery.mode]}</span>}
-        {isService && (svc.durationMin || svc.cancellationWindowHours) && (
-          <span>
-            {svc.durationMin ? `${svc.durationMin} minutes` : null}
-            {svc.durationMin && svc.cancellationWindowHours ? ' · ' : null}
-            {svc.cancellationWindowHours ? `Free cancellation up to ${svc.cancellationWindowHours}h before` : null}
-          </span>
-        )}
-      </div>
-    ) : null
+  const trust = (
+    <FqTrustLines
+      lines={[
+        ...(sellerVerified ? [{ icon: 'shield' as const, text: 'Verified seller' }] : []),
+        ...(delivery ? [{ icon: 'check' as const, text: DELIVERY_PROMISE[delivery.mode] }] : []),
+        ...(isService && svc.durationMin ? [{ icon: 'clock' as const, text: `${svc.durationMin} minutes` }] : []),
+        ...(isService && svc.cancellationWindowHours
+          ? [{ icon: 'check' as const, text: `Free cancellation up to ${svc.cancellationWindowHours} hours before` }]
+          : []),
+        ...(stockLine ? [{ icon: 'tag' as const, text: stockLine }] : []),
+      ]}
+    />
+  )
+
+  const control = journeyPlan ? null : isService ? (
+    <div className="mk-control">
+      {/* Pricing Options P2: a Choose-your-price service shows the buyer control (suggested anchor +
+          optional floor). DISPLAY only, no charge (booking stays on its existing gated path). */}
+      {svc.priceModel === 'choose' && (
+        <div>
+          <p className="mk-label">Name your price</p>
+          <PriceInput price={serviceToPrice(product.priceCents, svc)} idPrefix={`svc-${product.id}`} />
+        </div>
+      )}
+      {connectOnly ? (
+        <FqPanelNote>No checkout on this listing. Message the seller to arrange payment and a time.</FqPanelNote>
+      ) : (
+        <ServiceBookingPicker productId={product.id} slots={slots} timezone={tz} contactOnly={svc.priceModel === 'contact'} />
+      )}
+    </div>
+  ) : soldOut ? (
+    <FqPanelNote>This one is sold out.</FqPanelNote>
+  ) : connectOnly ? (
+    <div className="mk-control">
+      <FqPanelNote>No checkout on this listing. Message the seller to arrange payment and pickup.</FqPanelNote>
+      {sellerContact ? (
+        <Link href={`/people/${sellerContact.handle}`} className="btn pa lg wide">
+          <FqIcon name="message" />
+          Message {sellerFirst}
+        </Link>
+      ) : null}
+    </div>
+  ) : hasVariants ? (
+    <VariantPicker productId={product.id} priceCents={product.priceCents} currency={product.currency} variants={variants} cart={cartEnabled()} />
+  ) : (
+    // LIVE-220: the Market page is a discovery surface. proxy.ts stamps the product id on this path;
+    // startCheckoutAction reads that cookie. Do not pass an entryPoint prop: a client argument is what
+    // that row retired. `/store/[id]` is never stamped.
+    <div className="mk-control">
+      <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" />
+      {cartEnabled() ? <AddToCartButton productId={product.id} className="btn wide" /> : null}
+    </div>
+  )
+
+  const money = canCheckout ? (
+    <FqMoneyNote
+      price={priceLabel}
+      seller={sellerName}
+      store={product.ownerKind === 'platform'}
+      feeBps={feeBps}
+      capCents={networkRate?.capCents ?? 0}
+    />
+  ) : null
+
+  const barLabel = plainBuy ? `Buy · ${priceLabel}` : hasVariants ? 'Choose options' : isService ? 'Pick a time' : null
 
   return (
     <ViewerProvider>
-    <ListingDetailTemplate
-      view={view}
-      // A Journey product's image set is generated, not curated: it is always exactly the cover,
-      // so the solo gallery row under the hero would be the hero again. See the prop's note.
-      soloGalleryRow={!journeyPlan}
-      asideExtras={
-        journeyPlan && !isService ? (
-          <AtAGlanceCard
-            plan={journeyPlan.plan}
-            slug={journeyPlan.plan.slug}
-            facts={journeyFacts(journeyPlan.items)}
-            enrolled={false}
-            canStart
-            isAuthor={false}
-            progress={null}
-            cta={
-              soldOut ? (
-                <p className="text-body-sm font-medium text-subtle">Every seat is taken.</p>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-page-title font-bold text-text">{priceLabel}</p>
+      <ListingDetailTemplate
+        view={view}
+        // A Journey product's image set is generated, not curated: it is always exactly the cover,
+        // so the solo gallery row would be the hero again.
+        soloGalleryRow={!journeyPlan}
+        rating={reviews.average != null && reviews.count > 0 ? { average: reviews.average, count: reviews.count } : null}
+        soldOut={soldOut}
+        heroMeta={trust}
+        heroBuy={control ?? undefined}
+        money={money}
+        seller={sellerRow}
+        bar={barLabel ? <FqBuyBar price={priceLabel} title={product.title} label={barLabel} /> : undefined}
+        report={<ReportButton targetKind="product" targetId={product.id} />}
+        more={
+          moreItems.length > 0
+            ? {
+                title: `More from ${sellerName}`,
+                body: (
+                  <FqMoreRows
+                    items={moreItems.map((p) => ({
+                      href: `/market/${p.id}`,
+                      title: p.title,
+                      kicker: p.category ?? (isBookableServiceKind(p.productKind) ? 'Service' : 'Product'),
+                      price: p.priceCents > 0 ? usd(p.priceCents, p.currency).replace(/\.00\b/, '') : 'Free',
+                      image: p.images[0] ?? null,
+                    }))}
+                  />
+                ),
+              }
+            : null
+        }
+        asideExtras={
+          journeyPlan && !isService ? (
+            <AtAGlanceCard
+              plan={journeyPlan.plan}
+              slug={journeyPlan.plan.slug}
+              facts={journeyFacts(journeyPlan.items)}
+              enrolled={false}
+              canStart
+              isAuthor={false}
+              progress={null}
+              cta={
+                soldOut ? (
+                  <p className="mk-smeta">Every seat is taken.</p>
+                ) : (
                   <BuyButton
                     productId={product.id}
                     label="Get access"
                     priceLabel={priceLabel}
+                    triggerClassName="btn pa lg wide"
                     doneTitle="You are in."
                     doneBody={`You are enrolled in ${journeyPlan.plan.title}. A receipt is on its way to your email.`}
                     doneHref={`/journeys/${journeyPlan.plan.slug}/learn`}
                   />
-                </div>
-              )
-            }
-          />
-        ) : undefined
-      }
-      heroBuy={
-        buyInHero ? (
-          <div className="flex flex-wrap items-start gap-2">
-            <BuyButton productId={product.id} priceLabel={priceLabel} />
-            {cartEnabled() ? <AddToCartButton productId={product.id} /> : null}
-          </div>
-        ) : undefined
-      }
-      heroMeta={trust}
-      comments={comments}
-      canComment={false}
-      canModerate={false}
-      myProfileId={null}
-      contactNote={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-meta text-subtle">
-              {isService
-                ? 'Booking holds your slot; payment is secure on Stripe. The space gets paid directly, the fee stays low.'
-                : soldOut
-                  ? 'This one is sold out.'
-                  : connectOnly
-                    ? 'No checkout on this listing. Message the seller to arrange payment and pickup.'
-                    : 'Checkout is secure on Stripe. The seller gets paid directly; the platform fee stays low.'}
-            </p>
-            <ReportButton targetKind="product" targetId={product.id} />
-          </div>
-      }
-      footer={
-        <>
-          {!buyInHero && (
-          <div className={'panel stack'}>
-            {isService ? (
-                <div className="space-y-4">
-                  {/* Pricing Options P2: a Choose-your-price service shows the buyer control (suggested
-                      anchor + optional floor). DISPLAY only, no charge (booking stays on its existing
-                      gated path). */}
-                  {svc.priceModel === 'choose' && (
-                    <div>
-                      <p className="mb-2 text-meta font-semibold text-subtle">Name your price</p>
-                      <PriceInput
-                        price={serviceToPrice(product.priceCents, svc)}
-                        idPrefix={`svc-${product.id}`}
-                      />
-                    </div>
-                  )}
-                  <ServiceBookingPicker
+                )
+              }
+            />
+          ) : undefined
+        }
+        comments={comments}
+        canComment={false}
+        canModerate={false}
+        myProfileId={null}
+        footer={
+          <>
+            {/* THE SALES PAGE, for a Journey product (ADR-1398): derived live from the Journey this
+                product sells. Renders nothing for every other product kind. Reviews sit inside it as
+                proof; every other product shows them on their own below. */}
+            {product.journeyPlanId ? (
+              <JourneySalesBody
+                planId={product.journeyPlanId}
+                proof={
+                  <ProductReviews
                     productId={product.id}
-                    slots={slots}
-                    timezone={tz}
-                    contactOnly={svc.priceModel === 'contact'}
+                    productTitle={product.title}
+                    reviews={reviews}
+                    myReview={null}
+                    signedIn={false}
+                    canReview={false}
+                    canModerate={false}
                   />
-                </div>
-            ) : soldOut ? (
-              <p className={'t2'}>Sold out.</p>
-            ) : connectOnly ? (
-              sellerContact ? (
-                <Link href={`/people/${sellerContact.handle}`} className={'btn pa fqm-tag-start'}>
-                  <MessageCircle className="h-4 w-4" aria-hidden />
-                  Contact seller
-                </Link>
-              ) : (
-                <p className={'t2'}>Message the seller to arrange this.</p>
-              )
-            ) : hasVariants ? (
-              <VariantPicker
-                productId={product.id}
-                priceCents={product.priceCents}
-                currency={product.currency}
-                variants={variants}
-                cart={cartEnabled()}
+                }
               />
             ) : (
-              // LIVE-220: the Market page is a discovery surface. proxy.ts stamps the product id
-              // on this path; startCheckoutAction reads that cookie. Do not pass an entryPoint
-              // prop — a client argument is what this row retired. `/store/[id]` is never stamped.
-              // A Journey's buy control lives in the RAIL (see `asideExtras`), so this panel
-              // renders nothing for one: two mounted checkout islands on one page is the defect
-              // ADR-1401 removed from the Journey page, not a pattern to copy here.
-              journeyPlan ? null : (
-                <BuyButton productId={product.id} priceLabel={priceLabel} />
-              )
-            )}
-          </div>
-          )}
-
-          {/* ── THE SALES PAGE, for a Journey product (ADR-1398) ──────────────────────────────
-              Derived live from the Journey this product sells: the story, what you'll learn, the
-              phase-by-phase path, how it meets, the guide, the questions. Renders nothing for every
-              other product kind, and nothing at all if the Journey cannot be loaded. It sits BELOW
-              the purchase panel because the buy box belongs high and the persuading belongs under
-              it, and ABOVE reviews because proof reads better after the thing being proved. */}
-          {product.journeyPlanId && (
-            <JourneySalesBody
-              planId={product.journeyPlanId}
-              // Proof after the thing being proved and before the objections it answers. Passed in
-              // rather than read: reviews are keyed to the product row, which the sales body
-              // deliberately knows nothing about.
-              proof={
+              <FqListingSection title="Reviews">
                 <ProductReviews
                   productId={product.id}
                   productTitle={product.title}
@@ -398,30 +454,16 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
                   canReview={false}
                   canModerate={false}
                 />
-              }
-            />
-          )}
-
-          {!product.journeyPlanId && (
-            <ProductReviews
-              productId={product.id}
-              productTitle={product.title}
-              reviews={reviews}
-              myReview={null}
-              signedIn={false}
-              canReview={false}
-              canModerate={false}
-            />
-          )}
-          {/* Airwaves (ADR-608, P1): any Recordings attached to this product, gated per viewer. Renders
-              nothing when none are attached. Behind Suspense so it never blocks the detail. */}
-          <Suspense fallback={null}>
-            <AttachedRecordingsSection hostKind="product" hostId={product.id} compact />
-          </Suspense>
-        </>
-      }
-    >
-    </ListingDetailTemplate>
+              </FqListingSection>
+            )}
+            {/* Airwaves (ADR-608, P1): any Recordings attached to this product, gated per viewer.
+                Renders nothing when none are attached. Behind Suspense so it never blocks the detail. */}
+            <Suspense fallback={null}>
+              <AttachedRecordingsSection hostKind="product" hostId={product.id} compact />
+            </Suspense>
+          </>
+        }
+      />
     </ViewerProvider>
   )
 }

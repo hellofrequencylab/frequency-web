@@ -15,7 +15,16 @@ const COPY: Record<string, string> = {
 
 // Add a product to the buyer's saved cart (DEF-ETSY P5). Rendered only while COMMERCE_CART_ENABLED is on;
 // it saves lines, never a price, so checkout still reads the live price.
-export function AddToCartButton({ productId, variantId = null }: { productId: string; variantId?: string | null }) {
+export function AddToCartButton({
+  productId,
+  variantId = null,
+  className,
+}: {
+  productId: string
+  variantId?: string | null
+  /** The Marketplace listing panel's outline pill (design_handoff_marketplace_redesign §4). */
+  className?: string
+}) {
   const [pending, start] = useTransition()
   const [note, setNote] = useState<string | null>(null)
   const [added, setAdded] = useState(false)
@@ -31,7 +40,7 @@ export function AddToCartButton({ productId, variantId = null }: { productId: st
 
   return (
     <div className="space-y-1">
-      <button type="button" onClick={add} disabled={pending} className={buttonClasses('secondary')}>
+      <button type="button" onClick={add} disabled={pending} className={className ?? buttonClasses('secondary')}>
         <ShoppingCart className="h-4 w-4" aria-hidden />
         {added ? 'In your cart' : 'Add to cart'}
       </button>

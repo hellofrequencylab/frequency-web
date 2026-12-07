@@ -119,7 +119,6 @@ export default async function HousingDetailPage({
     ...listingDetailFromHousing(listing, detail, { isOwner: false }),
     housingFacts,
   }
-  const firstName = listing.owner?.displayName.split(' ')[0] ?? 'the host'
 
   // The address, resolved through the member's chosen precision (ADR-867). This render is
   // ISR, so it cannot know the viewer and resolves public-safe: the street address NEVER
@@ -176,21 +175,12 @@ export default async function HousingDetailPage({
       canComment={false}
       canModerate={false}
       myProfileId={null}
-      contactNote={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-meta text-subtle">
-              No payment happens in the app. Message {firstName} to arrange a viewing and the rest offline.
-            </p>
-            <div className="flex items-center gap-3">
-              <SaveListingButton
-                listingId={listing.id}
-                initialSaved={false}
-                signedIn={false}
-                signInNext={`/housing/${listing.id}`}
-              />
-              <ReportButton targetKind="listing" targetId={listing.id} />
-            </div>
-          </div>
+      contactNote="Housing is arranged directly with the lister. Nothing is paid through Frequency."
+      report={
+        <div className="mk-foot-row">
+          <SaveListingButton listingId={listing.id} initialSaved={false} signedIn={false} signInNext={`/housing/${listing.id}`} />
+          <ReportButton targetKind="listing" targetId={listing.id} />
+        </div>
       }
     >
         <>

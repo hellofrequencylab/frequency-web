@@ -66,11 +66,7 @@ export default async function ListingPage({
         canComment={false}
         canModerate={false}
         myProfileId={null}
-        contactNote={
-          <p className="text-meta text-subtle">
-            No payment happens in the app. Message {firstName} to arrange it offline.
-          </p>
-        }
+        contactNote={`Meet up to swap. No in-app payment. Message ${firstName} to arrange it.`}
       />
     </ViewerProvider>
   )
