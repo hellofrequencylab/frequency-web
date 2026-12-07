@@ -22,6 +22,11 @@ export async function publishWebsiteWords(space: Space, website: BuildoutDraft['
   const headline = website.headline.trim()
   const intro = website.intro.trim()
   if (!headline && !intro) return { live: false }
+  // The website is being launched on purpose, so it goes live with standard blocks and content (LIVE-3126): the
+  // Space's look's General kit, every page with its blocks, unless it already serves a full site. Logged on a miss.
+  const { ensureFullBlocks } = await import('@/lib/spaces/starter-site')
+  const { readMegaTheme } = await import('@/lib/theme/mega-theme')
+  await ensureFullBlocks(space.id, readMegaTheme(space.preferences).theme)
   const was = readWebsitePublished(space.preferences)
   // Switch on first: it rewrites the blob from its own read, so the key-scoped words are written after it.
   if (!was) {

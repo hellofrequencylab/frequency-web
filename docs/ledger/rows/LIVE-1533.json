@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-1533",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "checked": "2026-12-07",
+      "evidence": "Owner ruling 2026-12-07 (ADR-2008): a Space is born with no website; the picked look's General kit is published when a website is launched (applyWebsite, publishWebsiteWords).",
+      "cmd": "node -e 'const fs=require(\"fs\");const p=fs.readFileSync(\"lib/spaces/provision.ts\",\"utf8\");const a=fs.readFileSync(\"lib/feature-builder/apply.ts\",\"utf8\");process.exit(!/publishStarterSite\\(/.test(p)&&/publishStarterSite\\(space\\.id, kit\\)/.test(a)?0:1)'"
+    }
+  },
+  "append": {
+    "detail": "\n\nAMENDED 2026-12-07 by owner ruling (ADR-2008, decision card \"Should picking a theme while making a Space still publish a website?\", answered \"No, only website launches\"): creating a Space no longer publishes a website, even on a picked look. The picked look's General kit is now published when a website is launched on purpose (Launch Your Website, the launch website step), with standard blocks and content (LIVE-3126). The verify now measures that."
+  }
+}
