@@ -17,6 +17,9 @@ export interface UpgradeOffer {
   trialDays: number
   /** The Business monthly price in cents, from the catalog, or null when it could not be read. */
   monthlyCents: number | null
+  /** The regular monthly price (the catalog's list anchor) in cents, drawn struck beside the Founder
+   *  price with the saving spelled out. Absent or null when it is not above the Founder price. */
+  monthlyListCents?: number | null
 }
 
 /** Who the panel speaks to on one price surface. `spaceSlug` null is a personal host (Member or
@@ -33,10 +36,14 @@ export async function loadUpgradeOffer(): Promise<UpgradeOffer> {
     getPricingValues().catch(() => null),
     loadCatalogConfig().catch(() => null),
   ])
-  const monthly = catalog ? catalogConfigByKey(catalog).business_base?.monthlyFoundingCents : undefined
+  const business = catalog ? catalogConfigByKey(catalog).business_base : undefined
+  const monthly = business?.monthlyFoundingCents
+  const list = business?.monthlyListCents
+  const monthlyCents = typeof monthly === 'number' && monthly > 0 ? monthly : null
   return {
     sellable,
     trialDays: values?.trial?.days ?? 0,
-    monthlyCents: typeof monthly === 'number' && monthly > 0 ? monthly : null,
+    monthlyCents,
+    monthlyListCents: monthlyCents != null && typeof list === 'number' && list > monthlyCents ? list : null,
   }
 }

@@ -9,12 +9,16 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { isConsoleSpaceType } from '@/lib/spaces/types'
+import { readStorefrontConfig } from '@/lib/spaces/storefront'
 import { readCompleteSpaceEarnings } from '@/lib/commerce/orders'
 import { ShopTabs, toShopTab, type ShopTab } from '@/components/spaces/shop/shop-tabs'
 import { CatalogTab } from './catalog-tab'
 import { OrdersTab } from './orders-tab'
 import { StorefrontTab } from './storefront-tab'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
+import { loadUpgradeOffer } from '@/lib/pricing/business-offer'
+import { ShopUpgradeMoment } from '@/components/spaces/shop/shop-upgrade-moment'
 
 // THE BUSINESS-SPACE SHOP CONSOLE (ADR-596). One DashboardTemplate page, three tabs (Catalog / Orders /
 // Storefront), that REPLACES /settings/services. Mirrors the CRM board triad: this page owns the route +
@@ -67,6 +71,16 @@ export default async function SpaceShopConsolePage({
   const brandName = space.brandName ?? space.name
   const consoleHref = `/spaces/${slug}/settings/shop`
   const readOnly = !canManage && staffViewing
+  // A Space below Business lists as inquiries (Message to buy). The console offers checkout here, in
+  // place of the payout prompt, which only matters once the plan takes payment (design §7).
+  const canTakePayment = await spaceCanTakePayments(space.id, { plan: space.plan ?? null })
+  const upgrade =
+    !canTakePayment && !readOnly
+      ? {
+          target: { spaceSlug: slug, canUpgrade: !!viewerProfileId && space.ownerProfileId === viewerProfileId },
+          offer: await loadUpgradeOffer(),
+        }
+      : null
 
   return (
     <ConsoleDashboardTemplate
@@ -88,7 +102,8 @@ export default async function SpaceShopConsolePage({
       )}
       <ShopTabs consoleHref={consoleHref} active={activeTab} />
 
-      {activeTab !== 'storefront' && (
+      {upgrade && activeTab !== 'storefront' ? <ShopUpgradeMoment setup={upgrade} /> : null}
+      {!upgrade && activeTab !== 'storefront' && (
         <Suspense fallback={null}>
           <SpacePayoutSetupPrompt
             space={space}
@@ -100,7 +115,15 @@ export default async function SpaceShopConsolePage({
       )}
 
       <Suspense fallback={<TabSkeleton />}>
-        {activeTab === 'catalog' && <CatalogTab slug={slug} spaceId={space.id} readOnly={readOnly} />}
+        {activeTab === 'catalog' && (
+          <CatalogTab
+            slug={slug}
+            spaceId={space.id}
+            readOnly={readOnly}
+            shopTabPublished={readStorefrontConfig(space.preferences).published}
+            canTakePayment={canTakePayment}
+          />
+        )}
         {activeTab === 'orders' && <OrdersTab spaceId={space.id} slug={slug} readOnly={readOnly} canRefund={canManage && caps.role === 'admin'} />}
         {activeTab === 'storefront' && (
           <StorefrontTab slug={slug} spaceId={space.id} preferences={space.preferences} readOnly={readOnly} />

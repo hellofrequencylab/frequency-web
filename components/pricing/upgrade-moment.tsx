@@ -65,6 +65,8 @@ export function UpgradeMoment({
   offer,
   onKeepFree,
   onUpgraded,
+  copy,
+  className,
 }: {
   surface: UpgradeSurface
   target: UpgradeTarget
@@ -73,6 +75,10 @@ export function UpgradeMoment({
   onKeepFree: () => void
   /** The trial started. The host's form may save again; nothing was cleared. */
   onUpgraded?: () => void
+  /** A surface's own words for the panel (the Shop console's "Take payment on your listings"). The
+   *  choices, the price line and the checkout are the same everywhere. */
+  copy?: { title: string; body?: string; adds: readonly string[] }
+  className?: string
 }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -124,16 +130,27 @@ export function UpgradeMoment({
   }
 
   const trialLabel = offer.trialDays > 0 ? `Start the ${offer.trialDays}-day Business trial` : 'Go Business'
+  // The regular price is drawn struck beside the Founder price, with the saving spelled out (owner rule:
+  // never hide the anchor). Both figures come from the catalog, never typed.
+  const list = offer.monthlyListCents ?? null
   const priceLine =
-    offer.monthlyCents != null
-      ? `${offer.trialDays > 0 ? 'After the trial, ' : ''}Business is ${usd(offer.monthlyCents)} a month. Cancel anytime.`
-      : null
+    offer.monthlyCents != null ? (
+      list != null && list > offer.monthlyCents ? (
+        <>
+          {offer.trialDays > 0 ? 'After the trial, ' : ''}Business is <s>{usd(list)}</s> {usd(offer.monthlyCents)} a month at the Founder price.
+          You save {usd(list - offer.monthlyCents)} a month. Cancel anytime.
+        </>
+      ) : (
+        `${offer.trialDays > 0 ? 'After the trial, ' : ''}Business is ${usd(offer.monthlyCents)} a month. Cancel anytime.`
+      )
+    ) : null
 
   return (
-    <div className="rounded-card border border-border bg-surface p-4" role="region" aria-label="Taking payments">
-      <p className="text-body-sm font-semibold text-text">Taking payments comes with Business</p>
+    <div className={className ?? 'rounded-card border border-border bg-surface p-4'} role="region" aria-label="Taking payments">
+      <p className="text-body-sm font-semibold text-text">{copy?.title ?? 'Taking payments comes with Business'}</p>
+      {copy?.body ? <p className="mt-1 text-body-sm text-muted">{copy.body}</p> : null}
       <ul className="mt-2 space-y-1">
-        {BUSINESS_ADDS.map((line) => (
+        {(copy?.adds ?? BUSINESS_ADDS).map((line) => (
           <li key={line} className="flex items-start gap-2 text-2xs leading-relaxed text-muted">
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
             {line}

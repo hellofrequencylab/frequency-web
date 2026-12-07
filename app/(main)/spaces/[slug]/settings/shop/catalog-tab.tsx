@@ -74,7 +74,32 @@ const STATUS_TONE: Record<CommerceProduct['status'], string> = {
   archived: 'bg-surface text-subtle',
 }
 
-export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; spaceId: string; readOnly: boolean }) {
+/** Where an item shows (design_handoff_marketplace_redesign §7, requirement 5): its own status, the
+ *  Space's Shop tab and its own In the Market switch, each on its own. PURE. */
+function whereItShows(p: CommerceProduct, shopTabPublished: boolean): { line: string; isPublic: boolean } {
+  if (p.status === 'draft') return { line: 'Draft. Only you can see it.', isPublic: false }
+  if (p.status === 'archived') return { line: 'Archived. Only you can see it.', isPublic: false }
+  if (shopTabPublished && p.marketPublished) return { line: 'On your Shop tab and in the Market', isPublic: true }
+  if (shopTabPublished) return { line: 'On your Shop tab only', isPublic: true }
+  if (p.marketPublished) return { line: 'In the Market only. Your Shop tab is unpublished.', isPublic: true }
+  return { line: 'Active, but not public anywhere yet', isPublic: false }
+}
+
+export async function CatalogTab({
+  slug,
+  spaceId,
+  readOnly,
+  shopTabPublished = false,
+  canTakePayment = true,
+}: {
+  slug: string
+  spaceId: string
+  readOnly: boolean
+  /** The Space's Shop tab is published (Storefront tab). */
+  shopTabPublished?: boolean
+  /** The Space's plan takes payment; below Business a public item reads as Message to buy. */
+  canTakePayment?: boolean
+}) {
   const items = await listSpaceCatalog(spaceId)
   // Seed each edit form's variants editor in one query (no N+1); products with none are simply absent.
   const variantsByProduct = await listVariantsForProducts(items.map((p) => p.id))
@@ -108,8 +133,9 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
 
       {items.length > 0 && !readOnly && (
         <p className="text-meta text-muted">
-          Publish shows an item on your Shop tab. Add to Market also lists it in the community Market,
-          where anyone can find it.
+          Four switches, each on its own: Publish or Hide per item, the Shop tab for the whole Space
+          (Storefront tab), and Add to Market per item, which lists it in the community Market where
+          anyone can find it.
         </p>
       )}
 
@@ -129,6 +155,7 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
             // How it reaches the buyer (SCAN-1460), and what is missing before it can (a download with no link).
             const delivery = readDelivery(p.productKind, p.metadata)
             const gap = delivery ? deliveryGap(delivery) : null
+            const where = whereItShows(p, shopTabPublished)
             return (
               <div
                 key={p.id}
@@ -158,6 +185,13 @@ export async function CatalogTab({ slug, spaceId, readOnly }: { slug: string; sp
                   </div>
                   <p className="mt-1.5 line-clamp-2 font-semibold text-text">{p.title}</p>
                   {policy && <p className="mt-0.5 line-clamp-1 text-meta text-muted">{policy}</p>}
+                  <p data-where-it-shows className="mt-1.5 flex items-center gap-1.5 text-meta text-muted">
+                    <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${where.isPublic ? 'bg-primary' : 'bg-border'}`} />
+                    <span>
+                      {where.line}
+                      {where.isPublic && !canTakePayment ? '. Shows as Message to buy' : ''}
+                    </span>
+                  </p>
                   {gap && !readOnly && <p className="mt-0.5 text-meta text-warning">{gap}</p>}
 
                   {!readOnly && (
