@@ -7,15 +7,18 @@ vi.mock('./store', () => ({
   getSpaceById: async () => ({ id: 'space-1', slug: 's', type: space.type, entitlements: space.entitlements, preferences: space.prefs }),
   patchSpacePreferences: async (_id: string, patch: Record<string, unknown>) => { space.prefs = { ...space.prefs, ...patch }; return true },
 }))
+const flags = vi.hoisted(() => ({ nodes: false }))
+vi.mock('@/lib/platform-flags', () => ({ renderPathEnabled: async () => flags.nodes }))
 vi.mock('@/lib/log', () => ({ log: { info: () => undefined, warn: () => undefined, error: (e: string) => { errors.push(e) } } }))
 
-import { birthPageRows, ensureSpacePageBlocks, hasPageBlocks } from './page-blocks'
+import { birthPageRows, ensureSpacePageBlocks, hasPageBlocks, isBareBirthSeed } from './page-blocks'
+import { resolveNodeRows } from '@/lib/entity-blocks/node-ops'
 import { resolveRows, parseEntityLayout } from '@/lib/entity-blocks/layout'
 
 const ids = (rows: { cells: string[][] }[]) => rows.flatMap((r) => r.cells.flat())
 
 describe('a new Space page, born with its blocks (LIVE-3126)', () => {
-  beforeEach(() => { space.type = 'business'; space.entitlements = {}; space.prefs = {}; errors.length = 0 })
+  beforeEach(() => { space.type = 'business'; space.entitlements = {}; space.prefs = {}; errors.length = 0; flags.nodes = false })
 
   it('gives every Space the universal sections, and the tool and type sections only when they fit', () => {
     const plain = ids(birthPageRows('business', new Set()))
@@ -44,5 +47,25 @@ describe('a new Space page, born with its blocks (LIVE-3126)', () => {
     space.prefs = { profileLayout: { order: ['about'] } }
     expect(await ensureSpacePageBlocks('space-1')).toBe(true)
     expect(space.prefs.profileLayout).toEqual({ order: ['about'] })
+  })
+
+  it('is born as the standard page (the danieltyack Space page shape) when the Space page renders from nodes (LIVE-3133)', async () => {
+    flags.nodes = true
+    expect(await ensureSpacePageBlocks('space-1')).toBe(true)
+    const rows = resolveNodeRows(space.prefs.profileLayout as never, 'space')
+    const types = rows.flatMap((r) => r.cells.flat().map((n) => n.type))
+    expect(types).toEqual(['editorial', 'cardGrid', 'offerings', 'booking', 'zigzag', 'features', 'memberships', 'faq', 'contactForm', 'accentBeat', 'contact', 'business'])
+    expect(JSON.stringify(space.prefs.profileLayout)).toContain('/spaces/s/book')
+  })
+
+  it('upgrades a page still holding only the bare birth seed, and nothing an owner touched (LIVE-3133)', async () => {
+    const bare = { rows: birthPageRows('business', new Set()) }
+    expect(isBareBirthSeed(bare)).toBe(true)
+    expect(isBareBirthSeed({ rows: [{ id: 'r0', columns: 1, cells: [['about', 'text']] }] })).toBe(false)
+    flags.nodes = true
+    space.prefs = { profileLayout: bare }
+    expect(await ensureSpacePageBlocks('space-1')).toBe(true)
+    expect(isBareBirthSeed(space.prefs.profileLayout)).toBe(false)
+    expect(JSON.stringify(space.prefs.profileLayout)).toContain('editorial')
   })
 })

@@ -50,26 +50,50 @@ export function hasPageBlocks(preferences: unknown): boolean {
   return placed(prefs.profileLayout) || placed(prefs.profileLayoutDraft)
 }
 
-/** THE SPACE PAGE GUARD. Seed a new Space's page with its blocks (above) unless it already has a layout. Never
- *  throws. Returns whether the Space page now carries its blocks. */
+/** PURE: whether a stored layout is still exactly the bare birth seed (one data section per row, untouched), so the
+ *  standard page may replace it. Anything the owner arranged or wrote is never this. */
+export function isBareBirthSeed(node: unknown): boolean {
+  const rows = node && typeof node === 'object' && !Array.isArray(node) ? (node as { rows?: unknown; bench?: unknown }).rows : null
+  if (!Array.isArray(rows) || !rows.length || (node as { bench?: unknown }).bench) return false
+  const known = new Set(BIRTH_SECTIONS.map((s) => s.id))
+  return rows.every((row) => {
+    const cells = (row as { cells?: unknown })?.cells
+    return Array.isArray(cells) && cells.length === 1 && Array.isArray(cells[0]) && cells[0].length === 1 && typeof cells[0][0] === 'string' && known.has(cells[0][0])
+  })
+}
+
+/** THE SPACE PAGE GUARD. A new Space's page is born as the standard page (lib/spaces/standard-page.ts: the same
+ *  blocks as the danieltyack Space page, with sample words) while the Space page renders from nodes; otherwise, the
+ *  bare sections above. Never writes over a layout or draft the owner has; a page still holding only the bare birth
+ *  seed is upgraded. Never throws. Returns whether the Space page now carries its blocks. */
 export async function ensureSpacePageBlocks(spaceId: string): Promise<boolean> {
   if (!spaceId) return false
-  const [{ getSpaceById, patchSpacePreferences }, { enabledFunctionKeys }, { sanitizeEntityLayout }, { isSpaceType }, { log }] = await Promise.all([
+  const [{ getSpaceById, patchSpacePreferences }, { enabledFunctionKeys }, { sanitizeEntityLayout }, { sanitizeNodeLayout }, { isSpaceType }, { renderPathEnabled }, { standardPageDocument }, { log }] = await Promise.all([
     import('./store'),
     import('./profile-modules'),
     import('@/lib/entity-blocks/layout'),
+    import('@/lib/entity-blocks/node-ops'),
     import('./functions'),
+    import('@/lib/platform-flags'),
+    import('./standard-page'),
     import('@/lib/log'),
   ])
   try {
     const space = await getSpaceById(spaceId)
     if (!space) return false
     const prefs = space.preferences && typeof space.preferences === 'object' ? (space.preferences as Record<string, unknown>) : {}
-    if (hasPageBlocks(prefs)) return true
-    // A layout the owner already has (flat order, a native document) is theirs: never written over.
-    if (prefs.profileLayout || prefs.profileLayoutDraft) return true
+    const bare = isBareBirthSeed(prefs.profileLayout) && !prefs.profileLayoutDraft
+    if (!bare) {
+      if (hasPageBlocks(prefs)) return true
+      // A layout the owner already has (flat order, a native document, a draft) is theirs: never written over.
+      if (prefs.profileLayout || prefs.profileLayoutDraft) return true
+    }
+    const nodes = await renderPathEnabled('space_profile')
+    if (bare && !nodes) return true
     const type = isSpaceType(space.type) ? space.type : 'business'
-    const layout = sanitizeEntityLayout({ rows: birthPageRows(type, enabledFunctionKeys({ type, entitlements: space.entitlements })) }, 'space')
+    const layout = nodes
+      ? sanitizeNodeLayout(standardPageDocument(space.brandName || space.name, space.slug), 'space')
+      : sanitizeEntityLayout({ rows: birthPageRows(type, enabledFunctionKeys({ type, entitlements: space.entitlements })) }, 'space')
     if (layout && (await patchSpacePreferences(spaceId, { profileLayout: layout }))) {
       const after = await getSpaceById(spaceId)
       if (hasPageBlocks(after?.preferences)) return true
