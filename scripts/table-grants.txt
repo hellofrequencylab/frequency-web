@@ -472,3 +472,6 @@ space_service_type_hosts              internal
 # BOOK-024: each person's sealed Zoom connection. Service role only; the migration revokes anon and authenticated.
 profile_zoom_connections              internal
 profile_sender_aliases  internal
+
+# LIVE-3145: old Space handles (rename_space_slug); service role only, the migration revokes anon and authenticated.
+space_slug_history  internal

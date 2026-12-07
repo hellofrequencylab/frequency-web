@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { headers } from 'next/headers'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { currentSlugForOldSlug, movedSpacePath, restAfterSpaceSlug } from '@/lib/spaces/slug-history'
 import { memberSpaceFonts } from '@/lib/theme/site-style'
 import { getVisibleSpaceForRequest } from '@/lib/spaces/visible-space-for-request'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -63,7 +65,12 @@ export default async function SpaceRootLayout({
   // getMyProfileId during render (SCAN-644 probe). Sitemap share URLs no longer
   // render this layout; they live under (public) with a null viewer.
   const space = await getVisibleSpaceForRequest(slug)
-  if (!space) notFound()
+  if (!space) {
+    // A handle the Space used to have (LIVE-3145) goes to the same page under its new handle. Asked only on a miss.
+    const moved = await currentSlugForOldSlug(slug)
+    if (moved) permanentRedirect(movedSpacePath(moved, restAfterSpaceSlug((await headers()).get('x-pathname') ?? '', slug)))
+    notFound()
+  }
 
   // Stamp the active Space so every entity module (a parameterless RSC) — and the (profile) chrome
   // layout — reads this tenant's rows without prop-drilling.

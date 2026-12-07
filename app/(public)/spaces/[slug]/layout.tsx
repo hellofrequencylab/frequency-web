@@ -1,4 +1,5 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { currentSlugForOldSlug, movedSpacePath } from '@/lib/spaces/slug-history'
 import { AccentScope } from '@/components/spaces/accent-scope'
 import { memberSpaceFonts } from '@/lib/theme/site-style'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -41,7 +42,13 @@ export default async function PublicSpaceLayout({
   markAnonymousRender()
   const { slug } = await params
   const space = await getVisibleSpaceBySlug(slug, null)
-  if (!space) notFound()
+  if (!space) {
+    // An old handle (LIVE-3145) goes to the Space under its new one. This cached layout cannot read the path, so
+    // a deeper page lands on the Space page.
+    const moved = await currentSlugForOldSlug(slug)
+    if (moved) permanentRedirect(movedSpacePath(moved))
+    notFound()
+  }
 
   const accentVars = resolveAccentVars(space.brandAccent, defaultAccentForType(space.type))
   // The Frequency look plus the Space's own accent and fonts; the website theme stays on the stand-alone site

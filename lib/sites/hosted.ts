@@ -1,11 +1,12 @@
 import { permanentRedirect, redirect } from 'next/navigation'
 import { getSpaceByDomain } from '@/lib/spaces/store'
-import { appOrigin, chapterHostParts, normalizeHost, siteSlugFromSubdomain, spotlightHostDomain, subdomainSiteRedirect } from '@/lib/sites/host'
+import { appOrigin, chapterHostParts, normalizeHost, siteSlugFromSubdomain, siteSubdomainHost, spotlightHostDomain, subdomainSiteRedirect } from '@/lib/sites/host'
 import { isNetworkPlan } from '@/lib/collective/member-spaces'
 import { getSiteSpace } from '@/lib/sites/site-cache'
 import { liveSiteDomain } from '@/lib/sites/site-domain'
 import { readWebsitePublished } from '@/lib/spaces/website'
 import type { Space } from '@/lib/spaces/types'
+import { currentSlugForOldSlug } from '@/lib/spaces/slug-history'
 
 // THE HOSTED SITE RESOLVE (PROG-E10 phase 2). proxy.ts rewrites a site host to /hosted/<host>[/<page>]
 // (lib/sites/host.ts). A custom domain resolves by DOMAIN, through getSpaceByDomain, so the
@@ -72,4 +73,16 @@ export async function redirectChapterToSpacePage(hostParam: string, space: Space
   if (readWebsitePublished(space.preferences)) return
   const rest = pathname === '/' ? '' : pathname
   redirect(`${appOrigin()}/spaces/${space.slug}${rest}`)
+}
+
+/** AN OLD HANDLE'S SUBDOMAIN (LIVE-3145). `<old>.frequencylocal.com` of a Space that changed its handle sends the
+ *  visitor to the same page on `<new>.frequencylocal.com`. Called by the site's page routes only when the host
+ *  resolved no Space, so a live site never pays for the read. Does nothing for any other host. */
+export async function redirectMovedSubdomain(hostParam: string, pathname: string): Promise<void> {
+  const host = normalizeHost(decodeURIComponent(hostParam))
+  const oldSlug = siteSlugFromSubdomain(host)
+  if (!oldSlug) return
+  const moved = await currentSlugForOldSlug(oldSlug)
+  const nextHost = moved ? siteSubdomainHost(moved) : null
+  if (nextHost) permanentRedirect(`https://${nextHost}${pathname === '/' ? '' : pathname}`)
 }
