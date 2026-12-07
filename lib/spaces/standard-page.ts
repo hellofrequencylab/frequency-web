@@ -42,6 +42,3 @@ export function standardPageDocument(name: string, slug: string): { rows: Row[] 
     ],
   }
 }
-
-/** The block types the standard page places, in order (for probes and tests). */
-export const STANDARD_PAGE_ROWS = standardPageDocument('', 'space').rows.map((r) => r.cells.flat().map((c) => c.type))
