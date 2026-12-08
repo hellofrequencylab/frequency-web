@@ -411,7 +411,8 @@ and the thing to repair is whatever stops them coming back.
   timeout was free or delete unresolved accounting to reopen the cap. Migration
   `20270346007200_ai_budget_reservations.sql` must be applied for admission. **agent** for read-only
   diagnosis; **owner** for provider usage evidence and authorized reconciliation.
-- **A cap tripped.** Expected. Read what spent it. A legitimate day raises the cap in a PR to
+- **A cap tripped.** Expected. It logs `ai.accounting.reserve_refused` (a warning, SCAN-1570), not
+  `reserve_failed`, which is kept for a reservation the database could not make. Read what spent it. A legitimate day raises the cap in a PR to
   `lib/ai/budget.ts`; a runaway is exactly what the cap is for and stays paused.
 - **Vera autonomous sends stopped.** The circuit breaker (`lib/ai/vera/circuit-breaker.ts`)
   disarms on a bounce or complaint anomaly and stays disarmed until a human re-arms it on the

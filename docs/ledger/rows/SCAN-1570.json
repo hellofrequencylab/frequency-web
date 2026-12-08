@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1570",
+  "title": "A full daily AI cap logged as a production error, so Vera's morning deal drafts raised ai.accounting.reserve_failed about ten times a day",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/accounting.ts",
+    "ref": "Vercel production runtime errors, Dec 3 to 8 2026: ai.accounting.reserve_failed with feature deal-email, about ten a day at 13:00 UTC from /api/cron/vera-owner-brief and twice from /spaces/[slug]/settings/plans."
+  },
+  "detail": "Premise re-tested (ADR-1082) on 604243d8 against production, read only. ai_reserve_attempt raises only on bad arguments or a duplicate id, and the deal-email caps it is sent (feature 1, Space 0.5, global 25) pass its checks; ai_budget_reservations has no feature constraint. Every deal-email reservation sits in one Space (Frequency's root Space), and the morning run settles 0.48 to 0.49 USD there each day between 13:00 and 13:02 UTC, right at the 0.5 per-Space cap. After that the RPC returns false (cap full, as designed) and reserveAiAttempt logged that refusal with the same error event as a broken database call. featureOverBudget's pre-check lets the next deal through because it admits at spent < cap while the RPC refuses at spent + estimate > cap, so each later deal in the run made one refused attempt.\n\nFix: a refusal (RPC returns false, no error) now logs ai.accounting.reserve_refused at warn and still fails closed with stage budget_or_switch. reserve_failed (error) is kept for an RPC error, a thrown call, or an answer that is neither true nor false. No migration, no cap change; the RUNBOOKS 'A cap tripped' line names the new event.\n\nLeft for the owner: the root Space spends its whole 0.5 deal-email Space cap each morning, so deals past the cap wait a day. Raising it is a budget decision in lib/ai/budget.ts, not part of this fix.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1570.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
