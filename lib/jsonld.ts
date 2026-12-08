@@ -6,6 +6,7 @@
 
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SITE_OG_IMAGE, FOUNDING_CITIES, ORG_LEGAL_NAME, CONTACT_EMAIL } from '@/lib/site'
 import { eventIsoWithOffset } from '@/lib/time/zone'
+import { parseVenueLine } from '@/lib/events/venue-line'
 import type { PublicCircle, PublicEvent, TopicalChannel } from '@/lib/discover'
 import type { JourneyPlan, JourneyPlanItem } from '@/lib/journey-plans'
 
@@ -198,6 +199,15 @@ type EventSchemaEnrichment = {
   /** The networked Space hosting the event (SCAN-1272). Becomes the `organizer` when the event has
    *  no Circle. The caller resolves it inside the public discovery boundary; absent means none. */
   host_space?: { slug: string; name: string } | null
+  /** The PERSON hosting the event (`events.host_id`), resolved by lib/events/host-person.ts
+   *  (SCAN-1563). Becomes the `performer` always, and the `organizer` when no Circle or Space is
+   *  named. `handle` is set ONLY when that person's organizer page
+   *  (/discover/events/organizer/<handle>) is a listed page; otherwise the node is a name alone.
+   *  Absent or null means no person host is known, and nothing is emitted for one. */
+  host_person?: { name: string; handle?: string | null } | null
+  /** The organizer an unclaimed listing names (`events.organizer_name`, SCAN-1566), shown on the
+   *  page already. The organizer of last resort: a name alone, after Circle, Space and person. */
+  organizer_name?: string | null
   is_cancelled?: boolean | null
   category?: string | null
   region?: string | null
@@ -296,6 +306,43 @@ const ATTENDANCE_MODE_URL: Record<'in_person' | 'online' | 'hybrid', string> = {
   hybrid: 'https://schema.org/MixedEventAttendanceMode',
 }
 
+/**
+ * SCAN-1563: 13 of 15 live events published a town with no region or country. The region and
+ * country are filled ONLY for a founding town the app knows is in California (FOUNDING_CITIES),
+ * and the country only for a California region that a known town or the venue line itself stated;
+ * an unknown place gets nothing invented. `region`/`country` are what the event or its line said.
+ */
+function regionAndCountry(
+  locality: string | null,
+  region: string | null,
+  country: string | null,
+  lineStatedRegion: boolean,
+): { region: string | null; country: string | null } {
+  const knownCaTown =
+    !!locality && FOUNDING_CITIES.some((c) => c.toLowerCase() === locality.trim().toLowerCase())
+  const r = region ?? (knownCaTown ? 'CA' : null)
+  const isCa = !!r && ['ca', 'california'].includes(r.trim().toLowerCase())
+  return { region: r, country: country ?? (isCa && (knownCaTown || lineStatedRegion) ? 'US' : null) }
+}
+
+/**
+ * The host Person node (SCAN-1563), shared by organizer and performer. An event hosted by a person
+ * alone emitted NO organizer (4 of 15 live events), and no event named a performer: this Person is
+ * the organizer when neither a Circle nor a Space is named, and the performer whenever one is known.
+ * The url is the organizer page only when the caller confirmed that page is listed; a name alone
+ * otherwise.
+ */
+function hostPersonNode(host: { name: string; handle?: string | null } | null | undefined) {
+  const name = clean(host?.name)
+  const handle = clean(host?.handle)
+  if (!name) return null
+  return {
+    '@type': 'Person',
+    name,
+    ...(handle ? { url: abs(`/discover/events/organizer/${encodeURIComponent(handle)}`) } : {}),
+  }
+}
+
 export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   const mode: 'in_person' | 'online' | 'hybrid' = event.attendance_mode ?? 'in_person'
   // Resolved ONCE and reused by startDate and endDate, so the two can never disagree about when
@@ -326,15 +373,23 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   // address visible, and published a nameless Place. Under the same visible-only rule as the parts,
   // that line stands in for the street (and the name) when the parts are empty.
   const freeLine = event.hide_address === false ? clean(event.venue?.location) : null
-  const street = venue?.street ?? freeLine
+  // SCAN-1563: that line used to go into streetAddress WHOLE, so a venue name ("Encinitas Viewpoint
+  // Park") or a full "Venue, 123 Street, Town, CA 92000" line was published as a street. It is now
+  // split (lib/events/venue-line.ts): no street number means a name and no street at all.
+  const line = venue?.street ? null : parseVenueLine(freeLine)
+  const street = venue?.street ?? line?.street ?? null
+  const locality = event.city ?? line?.locality ?? null
+  const { region, country } = regionAndCountry(locality, event.region ?? line?.region ?? null, event.country ?? line?.country ?? null, !!line?.region)
+  const postal = venue?.postal ?? line?.postalCode ?? null
   const addr = {
     ...(street ? { streetAddress: street } : {}),
-    ...(event.city ? { addressLocality: event.city } : {}),
-    ...(event.region ? { addressRegion: event.region } : {}),
-    ...(venue?.postal ? { postalCode: venue.postal } : {}),
-    ...(event.country ? { addressCountry: event.country } : {}),
+    ...(locality ? { addressLocality: locality } : {}),
+    ...(region ? { addressRegion: region } : {}),
+    ...(postal ? { postalCode: postal } : {}),
+    ...(country ? { addressCountry: country } : {}),
   }
-  const placeName = venue?.name ?? (venue?.street ? null : freeLine) ?? event.city ?? event.region ?? event.country ?? null
+  const placeName =
+    venue?.name ?? (venue?.street ? null : line?.name ?? line?.street) ?? locality ?? region ?? country ?? null
   const hasAddress = Object.keys(addr).length > 0
   const geo = venue?.geo
     ? { geo: { '@type': 'GeoCoordinates', latitude: venue.geo.lat, longitude: venue.geo.lng } }
@@ -366,6 +421,8 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   // An explicit `false` from a caller that CHECKED. `undefined` (the caller could not determine it)
   // leaves the Offer exactly as it was, so no existing caller changes behaviour by omission.
   const unsellable = event.payouts_ready === false
+
+  const hostPerson = hostPersonNode(event.host_person)
 
   return {
     '@context': 'https://schema.org',
@@ -415,12 +472,13 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
     url,
     // The hosting Circle, with the url the page itself links (the circle route is keyed by id, not
     // slug), so an answer engine can join the event to the host's indexed profile instead of a bare
-    // name (SCAN-791). An event hosted by a person or a Space still emits no organizer: nothing here
-    // can name their profile path yet.
+    // name (SCAN-791).
     //
     // SCAN-1272: an event with no Circle but a networked hosting Space names that Space, with its
     // indexed profile as the url. The Circle still wins when both exist, because it is the group
-    // that actually meets. An event hosted by a person alone still emits no organizer.
+    // that actually meets.
+    //
+    // SCAN-1563: else the host Person (hostPersonNode); that Person is always the performer.
     ...(event.circle_name
       ? {
           organizer: {
@@ -437,7 +495,12 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
               url: abs(`/spaces/${event.host_space.slug}`),
             },
           }
-        : {}),
+        : hostPerson
+          ? { organizer: hostPerson }
+          : event.organizer_name?.trim()
+            ? { organizer: { '@type': 'Organization', name: event.organizer_name.trim() } }
+            : {}),
+    ...(hostPerson ? { performer: hostPerson } : {}),
     // Pricing. A TICKETED event carries its price on its active tiers, not on events.price_cents
     // (which stays null for them), so reading price_cents alone published "this event is free"
     // for every tier-priced event — wrong in the rich result, and a Google structured-data

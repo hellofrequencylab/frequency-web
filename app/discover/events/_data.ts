@@ -46,8 +46,15 @@ import { eventPayoutReadyOrUnknown } from '@/lib/events/payout-readiness'
 import { TICKETING_ENABLED } from '@/lib/events/ticketing'
 import { readEventCoverAspect } from '@/lib/events/cover-aspect'
 import { getEventHostSpace } from '@/lib/spaces/discovery'
+import { getEventHostPerson, type EventHostPerson } from '@/lib/events/host-person'
 
 export type EventEnrichment = {
+  /** The person hosting the event (SCAN-1563), absent when none is known. See lib/events/host-person.ts. */
+  host_person?: EventHostPerson
+  /** `events.organizer_name`: the organizer a listing names before anyone claims it (SCAN-1566). The
+   *  member page already prints it ("By <name> · Organizer not on Frequency yet"); the JSON-LD names
+   *  it as the organizer only when no Circle, Space or person host is known. */
+  organizer_name?: string
   /** The event's own IANA zone (`events.time_zone`, NOT NULL, default 'America/Los_Angeles').
    *
    *  🔴 THIS IS WHAT MAKES THE PUBLISHED `startDate` CARRY THE RIGHT OFFSET (LIVE-199).
@@ -185,7 +192,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
   const supabase = createPublicClient()
   const { data } = await supabase
     .from('events')
-    .select('id, time_zone, attendance_mode, is_cancelled, category, region, country, currency, cover_image_path, theme, host_id, host_space_id, join_mode, price_cents')
+    .select('id, time_zone, attendance_mode, is_cancelled, category, region, country, currency, cover_image_path, theme, host_id, host_space_id, join_mode, price_cents, organizer_name')
     .eq('slug', slug)
     .limit(1)
     .maybeSingle()
@@ -203,6 +210,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
     host_space_id: string | null
     join_mode: string | null
     price_cents: number | null
+    organizer_name: string | null
   }
 
   // The cover, as a public URL. `getPublicUrl` is pure string construction — no request, no
@@ -244,10 +252,14 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
   // THE HOSTING SPACE (SCAN-1272). The explicit host wins, else the placement Space, the same order
   // the member page attributes in (ADR-800/819). Only a networked Space is named.
   // Read by event id on the service side, so this module's anon select stays exactly as it was.
-  const hostSpace = await getEventHostSpace(r.id)
+  // THE HOSTING PERSON (SCAN-1563): the organizer when no Circle or Space is named, and always the
+  // performer. Read in parallel with the Space; both are fail-soft.
+  const [hostSpace, hostPerson] = await Promise.all([getEventHostSpace(r.id), getEventHostPerson(r.host_id)])
 
   return {
     ...(hostSpace ? { host_space: hostSpace } : {}),
+    ...(hostPerson ? { host_person: hostPerson } : {}),
+    ...(r.organizer_name?.trim() ? { organizer_name: r.organizer_name.trim() } : {}),
     time_zone: r.time_zone,
     attendance_mode: normalizeMode(r.attendance_mode),
     is_cancelled: r.is_cancelled ?? false,

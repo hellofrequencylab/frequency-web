@@ -45,7 +45,8 @@ describe('Event venue (ADR-1743)', () => {
   it('a hidden-address event emits no venue name, street, postal code or geo', () => {
     const p = place(eventSchema({ ...base, region: 'CA', hide_address: true, venue: VENUE }))
     expect(p.name).toBe('Vista')
-    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Vista', addressRegion: 'CA' })
+    // Vista is a founding California town, so the country is filled (SCAN-1563).
+    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Vista', addressRegion: 'CA', addressCountry: 'US' })
     expect(p).not.toHaveProperty('geo')
     expect(JSON.stringify(p)).not.toMatch(/Royal|3598|92084|33\.2/)
   })
@@ -64,7 +65,8 @@ describe('Event venue (ADR-1743)', () => {
       eventSchema({ ...base, hide_address: false, venue: { name: '  ', street: '', postal_code: null, lat: 33.2, lng: null } }),
     )
     expect(p.name).toBe('Vista')
-    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Vista' })
+    // Vista is a founding California town, so region and country are filled (SCAN-1563).
+    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Vista', addressRegion: 'CA', addressCountry: 'US' })
     expect(p).not.toHaveProperty('geo')
     expect(JSON.stringify(p)).not.toContain('""')
   })

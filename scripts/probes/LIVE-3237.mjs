@@ -14,6 +14,8 @@ if (!/const claimGo = sp\.claim_go === '1'/.test(page)) bad.push('the event page
 const buttons = page.match(/<ClaimButton [^>]*\/>/g) ?? []
 if (buttons.length < 2 || buttons.some((b) => !b.includes('auto={claimGo}'))) bad.push('a claim banner does not finish the claim on return')
 if (!/auto = false/.test(button) || !/useEffect\(\(\) => \{\s*if \(!auto \|\| autoClaimStarted\) return/.test(button)) bad.push('the claim button has no once-only automatic mode that is off by default')
+const card = readFileSync('components/frequency/site/pages/join/frequency-join.tsx', 'utf8')
+if (/to tap Claim/.test(card)) bad.push('the join card still promises a second Claim tap')
 if (/claim_go/.test(landing)) bad.push('the outreach claim link itself would claim on arrival')
 if (bad.length) { console.error(`LIVE-3237 FAIL:\n - ${bad.join('\n - ')}`); process.exit(1) }
 console.log('LIVE-3237 ok: a claim started before sign-up finishes on return, and a plain claim link still claims nothing.')

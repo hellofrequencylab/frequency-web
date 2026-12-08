@@ -9,7 +9,7 @@ import {
 
 // The operator knobs (ADR-897 §7.2). Two jobs here, because the knob has two ways to be useless:
 //
-//   1. THE COERCION TABLE. Zero configuration must be EXACTLY the shipped numbers (3 / 5 / 2), and
+//   1. THE COERCION TABLE. Zero configuration must be EXACTLY the shipped numbers (3 / 5 / 8), and
 //      no stored value may ever produce zero events. A broken read shows fewer duplicates, never an
 //      empty listing.
 //   2. THE CONSUMER WIRING. The draft of this feature shipped a console that wrote a row NOBODY
@@ -69,7 +69,7 @@ describe('the shipped defaults', () => {
     // the ADR and the fold's own tests assert.
     expect(DEFAULT_SERIES_DISPLAY.cardsPerSeries).toBe(3)
     expect(DEFAULT_SERIES_DISPLAY.railDates).toBe(5)
-    expect(DEFAULT_SERIES_DISPLAY.indexedOccurrences).toBe(2)
+    expect(DEFAULT_SERIES_DISPLAY.indexedOccurrences).toBe(8)
   })
 })
 
@@ -184,7 +184,7 @@ describe('saveSeriesDisplayConfig', () => {
     const [key, value, changedBy] = store.written[0]
     expect(key).toBe(SERIES_DISPLAY_KEY)
     expect(key).toBe('events_series_display')
-    expect(JSON.parse(value)).toEqual({ cardsPerSeries: 60, railDates: 5, indexedOccurrences: 2 })
+    expect(JSON.parse(value)).toEqual({ cardsPerSeries: 60, railDates: 5, indexedOccurrences: 8 })
     expect(changedBy).toBe('profile-1')
   })
 

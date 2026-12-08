@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1573",
+  "title": "Crawlers were counted as funnel arrivals and builder visits, so the first funnel step was mostly machines",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/feature-builder/signal/route.ts",
+    "ref": "engagement_events, production, 2026-11-29 to 2026-12-08: 24,507 funnel.landing rows (about 1,000 an hour, flat around the clock) against 8 account.created; create-space bursts of 60 to 140 views a day with identical step counts. Neither anonymous sink checked the user agent; app/q/[slug] already does (SEC-051)."
+  },
+  "detail": "Both anonymous funnel doors (app/api/feature-builder/signal for funnel.landing, funnel.cookie_choice and the quick builders; app/api/create-space/signal for the nine builder signals) now answer an automated request (bot or scripted user agent, empty user agent, HEAD, prefetch) with the same 204 and record nothing, using the shared lib/http/bot-ua.ts check. A crawler that spoofs a normal browser still counts; this removes the self-declared ones. Expect funnel.landing to drop sharply from the deploy day; that drop is the fix, not an outage.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1573.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

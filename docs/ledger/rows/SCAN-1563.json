@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1563",
+  "title": "Event structured data names the person host, fills California regions and stops publishing venue names as street addresses",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/jsonld.ts",
+    "ref": "Live audit of frequencylocal.com event pages 2026-12-08: 4 of 15 events had no organizer though a person hosts them, none had a performer, 13 of 15 Place addresses had a town with no addressRegion or addressCountry, and the SCAN-867 free-text fallback put a venue name or a whole address line in streetAddress."
+  },
+  "detail": "eventSchema now takes host_person (lib/events/host-person.ts: the host profile's display name, never the house account or a demo profile) and publishes it as performer, and as organizer when no Circle or Space is named. The Person url is /discover/events/organizer/<handle> only when public_organizer_events lists an upcoming public event for that handle (the sitemap's rule); otherwise a name alone. The public page reads it in getEventEnrichment, the member page from its own host join. A town in FOUNDING_CITIES with no region or country gets addressRegion CA and addressCountry US; an unknown town gets nothing. The free-text venue line is split by lib/events/venue-line.ts: no street number means it is the Place name with no streetAddress; a full line becomes name, street, town, region, ZIP (and US only for California with a ZIP or a stated country). Unchanged: Spaces with no address stay LocalBusiness (SCAN-1275), offers.validFrom stays unpublished (SCAN-789), robots and sitemap untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1563.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

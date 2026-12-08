@@ -9,7 +9,7 @@ assert.ok(['freshness', 'schema', 'images'].includes(mode), 'Specify freshness, 
 const noop = () => null
 const JsonLd = () => null
 const site = { SITE_NAME: 'Frequency', SITE_URL: 'https://frequencylocal.com', SITE_OG_IMAGE: 'https://frequencylocal.com/opengraph-image.jpg', SITE_TAGLINE: 'Community Collective', SITE_DESCRIPTION: 'Local groups and events.', FOUNDING_CITIES: [], OG_SITE: { siteName: 'Frequency', locale: 'en_US' }, ROOT_OG_IMAGES: [{ url: 'https://frequencylocal.com/opengraph-image.jpg' }] }
-const schemas = loadProbeModule('lib/jsonld.ts', { '@/lib/site': site, '@/lib/time/zone': { eventIsoWithOffset: () => { throw Error('Editorial metadata must not resolve event dates') } } })
+const schemas = loadProbeModule('lib/jsonld.ts', { '@/lib/site': site, '@/lib/events/venue-line': loadProbeModule('lib/events/venue-line.ts'), '@/lib/time/zone': { eventIsoWithOffset: () => { throw Error('Editorial metadata must not resolve event dates') } } })
 const richtext = loadProbeModule('lib/page-editor/richtext.tsx', { 'react/jsx-runtime': jsx, 'next/link': { default: noop } })
 const { BlockDocJsonLd } = loadProbeModule('lib/page-editor/block-seo.tsx', {
   'react/jsx-runtime': jsx, '@/components/json-ld': { JsonLd }, '@/lib/jsonld': schemas,

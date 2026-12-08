@@ -364,7 +364,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   'daniel-tyack': { corners: 'square', spacing: 'balanced', header: 'bar', footer: 'full' },
   'copper-armory': { corners: 'subtle', spacing: 'balanced', header: 'bar', footer: 'full' },
   'jack-up-the-vibe': { corners: 'soft', spacing: 'balanced', header: 'bar', footer: 'full' },
-  travel: { corners: 'soft', spacing: 'roomy', header: 'bar', footer: 'full' },
+  travel: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {

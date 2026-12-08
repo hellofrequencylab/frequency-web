@@ -230,9 +230,9 @@ export function formatWhen(iso: string, now: Date) {
 // Coded defaults for the operator-editable content (ADR-180) — shared by the
 // page header and the SEO metadata below.
 export const CONTENT_FALLBACK = {
-  title: 'Events near you',
+  title: 'Events in North County San Diego',
   description:
-    'Find events near you, paid and free, hosted by local circles and community hosts. Browse by category, then RSVP or grab a ticket to what is coming up.',
+    'Find events in North County San Diego, paid and free, hosted by local Circles and community hosts. Browse by category, then RSVP or grab a ticket.',
 }
 
 /** Whether the viewer has ADDED any event — hosts/owns a published one OR has a poster draft.

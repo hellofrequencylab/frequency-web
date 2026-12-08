@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics/track'
 import { parseSignalBody, signalKey } from '@/lib/create-space/signal'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
+import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,9 @@ const MAX_BODY = 2_000
 const ok = () => new NextResponse(null, { status: 204 })
 
 export async function POST(req: NextRequest) {
+  // A crawler or a scripted browser runs the builder's script too, and every one of its taps was a "visit"
+  // (SCAN-1573). It still gets its 204; it just never counts.
+  if (isAutomatedRequest(req)) return ok()
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (!(await rateLimitOk('create-space-signal', ip, 240, '10m', { whenUnconfigured: 'allow' }))) return ok()
   const text = await req.text().catch(() => '')
