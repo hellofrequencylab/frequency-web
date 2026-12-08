@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3172",
+  "title": "Give the Conscious Copper Armory theme its 11 emails and six Spotlight layouts from the design kit",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/copper-armory-kit-email.ts",
+    "ref": "Daniel 2026-12-08: \"Build this into the system as a theme for Conscious Copper Armory\" and \"Make sure you program every line of code for each\""
+  },
+  "detail": "lib/theme/copper-armory-kit-email.ts writes the export's theme-kit/email templates (booking confirmation, reminder, welcome, review request, receipt, post, event, order, member, newsletter, inquiry) in Night and Day with inline colors only; the 22 renders match the export byte for byte with the sample facts and sit in the email samples catalog. components/spotlight/copper-armory-kit-layouts.tsx draws the Spotlight kit's six looks (Stack, Card wall, Story, Calendar first, Shop front, Profile) as private layouts (copper-armory-kit:*) that only the consciouscopperarmory Space reaches through ThemedSpaceSpotlight. lib/spotlight/copper-armory-space-page.ts builds them from the owner's links, button, logo and cover; with no links the doors open the website and contact page. The design's sample dates, prices and placeholder QR are never drawn.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3172.mjs"
+  },
+  "wave": "W7"
+}

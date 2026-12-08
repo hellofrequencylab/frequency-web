@@ -16,10 +16,12 @@ export type NewWorldKitLayoutId = `new-world-kit:${LayoutName}`
 export type ServicesKitLayoutId = `services-kit:${LayoutName}`
 export type CyberWitchKitLayoutId = `cyberwitch-kit:${LayoutName}`
 export type MindlessKitLayoutId = `mindless-kit:${LayoutName}`
+/** The private Conscious Copper Armory theme's own six (LIVE-3172, components/spotlight/copper-armory-kit-layouts.tsx). */
+export type CopperArmoryKitLayoutId = `copper-armory-kit:${LayoutName}`
 /** Bold, Wildheart and Nocturne share one layout set (LIVE-2357, components/spotlight/house-kit-layouts.tsx), each in its own tokens.
  *  The private Aiden Tyack theme wears it too (LIVE-2515): it has no Spotlight preset, so only its own Space's Spotlight reaches it. */
 type HouseKitLayoutId = `bold-kit:${LayoutName}` | `wildheart-kit:${LayoutName}` | `nocturne-kit:${LayoutName}` | `aiden-tyack-kit:${LayoutName}`
-export type SpotlightLayoutId = NetworkKitLayoutId | DesignerKitLayoutId | TempleKitLayoutId | FreeHumanLayoutId | NewWorldKitLayoutId | ServicesKitLayoutId | CyberWitchKitLayoutId | MindlessKitLayoutId | HouseKitLayoutId
+export type SpotlightLayoutId = NetworkKitLayoutId | DesignerKitLayoutId | TempleKitLayoutId | FreeHumanLayoutId | NewWorldKitLayoutId | ServicesKitLayoutId | CyberWitchKitLayoutId | MindlessKitLayoutId | HouseKitLayoutId | CopperArmoryKitLayoutId
 
 interface SpotlightLayoutInfo {
   id: SpotlightLayoutId
@@ -57,13 +59,16 @@ const SPOTLIGHT_LAYOUTS_BY_THEME: Record<string, readonly SpotlightLayoutInfo[]>
   wildheart: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `wildheart-kit:${n}` as HouseKitLayoutId, label, blurb })),
   midnight: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `nocturne-kit:${n}` as HouseKitLayoutId, label, blurb })),
   'aiden-tyack': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `aiden-tyack-kit:${n}` as HouseKitLayoutId, label, blurb })),
+  'copper-armory': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `copper-armory-kit:${n}` as CopperArmoryKitLayoutId, label, blurb })),
 }
 
 /** Layouts of a PRIVATE theme (lib/theme/site-style.ts RETIRED_FROM_PICKERS): drawn only for the Space that wears the theme, through
  *  spaceLayoutId, so a stored member Spotlight can never name one (validateSpotlightTheme reads this set). */
 const PRIVATE_LAYOUT_PREFIXES = ['aiden-tyack-kit:'] as const
+/** The private Conscious Copper Armory theme's layouts (LIVE-3172), kept out of member Spotlights the same way. */
+const MORE_PRIVATE_LAYOUT_PREFIXES = ['copper-armory-kit:'] as const
 const ALL_IDS: ReadonlySet<string> = new Set(
-  Object.values(SPOTLIGHT_LAYOUTS_BY_THEME).flatMap((l) => l.map((i) => i.id)).filter((id) => !PRIVATE_LAYOUT_PREFIXES.some((p) => id.startsWith(p))),
+  Object.values(SPOTLIGHT_LAYOUTS_BY_THEME).flatMap((l) => l.map((i) => i.id)).filter((id) => ![...PRIVATE_LAYOUT_PREFIXES, ...MORE_PRIVATE_LAYOUT_PREFIXES].some((p) => id.startsWith(p))),
 )
 
 /** The layouts a theme offers (empty for a theme with none). */
@@ -132,7 +137,7 @@ export function asSpotlightLook(v: unknown): SpotlightLook | null {
 const SPACE_THEME_LAYOUT_KEY: Record<string, string> = {
   'new-world': 'new-world', services: 'services', cyberwitch: 'cyberwitch', mindless: 'mindless', designer: 'designer-kit',
   'temple-kit': 'temple-kit', 'free-human': 'free-human', 'network-kit': 'network-kit', bold: 'bold', wildheart: 'wildheart', midnight: 'midnight',
-  'aiden-tyack': 'aiden-tyack',
+  'aiden-tyack': 'aiden-tyack', 'copper-armory': 'copper-armory',
 }
 /** The themes whose Space Spotlight wears a layout only once the owner has stored a look. */
 export const HOUSE_KIT_OPT_IN: ReadonlySet<string> = new Set(['bold', 'wildheart', 'midnight'])

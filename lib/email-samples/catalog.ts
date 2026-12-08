@@ -82,6 +82,7 @@ import { CYBERWITCH_SURFACE } from '@/lib/theme/cyberwitch'
 import { CYBERWITCH_EMAIL_TYPES, cyberwitchKitEmail, type CyberWitchKitEmailBrand } from '@/lib/theme/cyberwitch-kit-email'
 import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { MINDLESS_EMAIL_TYPES, mindlessKitEmail, type MindlessKitEmailBrand } from '@/lib/theme/mindless-kit-email'
+import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmailBrand } from '@/lib/theme/copper-armory-kit-email'
 import { NEW_WORLD_EMAIL_TIDE, NEW_WORLD_EMAIL_TYPES, newWorldKitEmail, newWorldKitEmailFrom } from '@/lib/theme/new-world-kit-email'
 import { newWorldKitSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
 import { houseKitDatesEmail, houseKitNoteEmail, houseKitReceiptEmail, houseKitWelcomeEmail, type HouseKitEmailBrand, type HouseKitEmailTheme } from '@/lib/theme/house-kit-email'
@@ -332,6 +333,10 @@ const MINDLESS_BRAND: MindlessKitEmailBrand = {
   accent: { fill: MINDLESS_SURFACE.accent.accent, text: MINDLESS_SURFACE.accent.text }, postalLine: PLATFORM_POSTAL_LINE,
   siteUrl: 'https://yourspace.example', siteLabel: 'yourspace.example', unsubscribeUrl: `${SITE}/unsubscribe/s`,
 }
+// The private Conscious Copper Armory theme's eleven letters in Night and Day (LIVE-3172), for the consciouscopperarmory Space's own mail.
+const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
+  name: 'Conscious Copper Armory', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://consciouscopperarmory.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s`,
+}
 const FREE_HUMAN_COVER = `${SITE}/brand/frequency/photos/boc-beach-sound-bath.jpg`
 const FREE_HUMAN_DATES = [
   { lead: '20', title: 'New moon circle', sub: '7:00 PM · The long room' },
@@ -463,4 +468,5 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...CYBERWITCH_EMAIL_TYPES.map((type) => ({ id: `cyberwitch-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...cyberwitchKitEmail(type, CYBERWITCH_BRAND) }) })),
   ...MINDLESS_EMAIL_TYPES.map((type) => ({ id: `mindless-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...mindlessKitEmail(type, MINDLESS_BRAND) }) })),
   ...SERVICES_EMAIL_TYPES.map((type) => ({ id: `services-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...servicesKitEmail(type, SERVICES_BRAND) }) })),
+  ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
 ]
