@@ -7,8 +7,13 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
 const CLOSE_STILL = '/brand/frequency/photos/night-yoga-rave-web.jpg'
+
+/** The person-to-person door under it (LIVE-3215, funnel repair 2026-12-08): a host who would rather not build
+ *  alone books the free walkthrough instead of leaving. */
+const PAID_STEP_WALKTHROUGH = 'Rather build it together? Book a free 15-minute walkthrough'
 
 /** The one paid button every host page ends on. */
 export const PAID_STEP_CTA = 'See Founding Year pricing'
@@ -44,6 +49,9 @@ export function PaidStep({
         </Link>
         <p className="cs-close-fine">
           <Link href={freeHref}>{freeLabel}</Link>
+        </p>
+        <p className="cs-close-fine">
+          <Link href={CREATOR_CALL_PATH}>{PAID_STEP_WALKTHROUGH}</Link>
         </p>
       </div>
     </section>
