@@ -47,8 +47,14 @@ export const TEASER_CARDS_PER_SERIES = 1
 export const DEFAULT_RAIL_DATES = 5
 /** Hard cap on the `dates` array a group carries, so a daily series cannot hand a card 61 entries. */
 export const DEFAULT_MAX_DATES = 12
-/** Occurrences of a series that get their own indexed URL (the rest stay live but noindex). */
-export const DEFAULT_INDEXED_OCCURRENCES = 2
+/** Occurrences of a series that get their own indexed URL (the rest stay live but noindex).
+ *
+ *  8, not 2 (SCAN-1562). With 2, a weekly series let Google index only the next two weeks. Google crawled
+ *  the later dates while they still said noindex (Search Console, 2026-12-08: 45 event dates "Excluded by
+ *  noindex", crawled Nov 20 to 26) and did not come back when the window rolled onto them, so the dates
+ *  people search for this week were the ones missing. 8 keeps about two months of a weekly series
+ *  indexable, inside the 60-day materialisation horizon, and a daily series to a week and a bit. */
+export const DEFAULT_INDEXED_OCCURRENCES = 8
 
 /** The cadences that make a row a series anchor (ADR-007, widened by ADR-1299). ONE predicate for
  *  the whole repo. `recurrence_type` is `text NOT NULL DEFAULT 'none'`, so a one-off's value is the
