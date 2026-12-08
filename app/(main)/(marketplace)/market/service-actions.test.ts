@@ -27,7 +27,10 @@ vi.mock('@/lib/commerce/checkout', () => ({ createCommerceCheckout: vi.fn() }))
 vi.mock('@/lib/spaces/booking', () => ({
   createBooking: vi.fn(), holdSlotForBooking: vi.fn(), linkBookingToOrder: vi.fn(), releasePendingHold: vi.fn(),
   BOOKING_CHECKOUT_SECONDS: 1800,
+  depositHandOff: (c: { url?: string; clientSecret?: string; sessionId?: string }) =>
+    c.clientSecret ? { clientSecret: c.clientSecret, sessionId: c.sessionId } : c.url ? { url: c.url } : { error: 'Could not start checkout.' },
 }))
+vi.mock('@/lib/billing/stripe-browser', () => ({ onPageCheckoutAvailable: () => true }))
 vi.mock('@/lib/billing/connect', () => ({ payoutsLive: vi.fn() }))
 
 import { sendServiceEnquiry } from './service-actions'
@@ -125,5 +128,55 @@ describe('bookServiceAction — a failed checkout frees the hold', () => {
     expect(booking.holdSlotForBooking).toHaveBeenCalledWith('space-1', 'buyer-1', '2099-01-01T10:00:00.000Z', 'prod-1', { note: 'Hi' })
     expect(booking.releasePendingHold).toHaveBeenCalledWith('hold-1')
     expect(booking.linkBookingToOrder).not.toHaveBeenCalled()
+  })
+})
+
+// BOOK-032: a paid Market booking takes its payment ON THE PAGE. An on-page session has no url, and that must not
+// read as a failure (docs/CHECKOUT.md §3, TRAP 1): the hold stays, is linked to the order, and the browser gets the
+// secret and the session id to settle with.
+describe('bookServiceAction — the deposit is paid on the page', () => {
+  it('asks for the on-page form, keeps the hold, and hands back the secret', async () => {
+    const booking = await import('@/lib/spaces/booking')
+    const checkout = await import('@/lib/commerce/checkout')
+    const connect = await import('@/lib/billing/connect')
+    const { bookServiceAction } = await import('./service-actions')
+    vi.clearAllMocks()
+    getMyProfileId.mockResolvedValue('buyer-1')
+    rateLimitOk.mockResolvedValue(true)
+    getProduct.mockResolvedValue({
+      id: 'prod-1',
+      productKind: 'service',
+      status: 'active',
+      priceCents: 5000,
+      bookingSpaceId: 'space-1',
+      metadata: { service: { priceModel: 'fixed' } },
+    })
+    vi.mocked(connect.payoutsLive).mockResolvedValue(true)
+    vi.mocked(booking.holdSlotForBooking).mockResolvedValue({ bookingId: 'hold-1', endsAt: '2099-01-01T11:00:00.000Z' })
+    vi.mocked(checkout.createCommerceCheckout).mockResolvedValue({ clientSecret: 'cs_secret', sessionId: 'cs_1', orderId: 'ord-1' } as never)
+
+    const res = await bookServiceAction('prod-1', '2099-01-01T10:00:00.000Z')
+    expect(vi.mocked(checkout.createCommerceCheckout).mock.calls[0]![0]).toMatchObject({ ui: 'elements' })
+    expect(res).toEqual({ clientSecret: 'cs_secret', sessionId: 'cs_1' })
+    expect(booking.releasePendingHold).not.toHaveBeenCalled()
+    expect(booking.linkBookingToOrder).toHaveBeenCalledWith('hold-1', 'ord-1')
+  })
+
+  it('asks for Stripe’s page when the on-page form already failed', async () => {
+    const booking = await import('@/lib/spaces/booking')
+    const checkout = await import('@/lib/commerce/checkout')
+    const connect = await import('@/lib/billing/connect')
+    const { bookServiceAction } = await import('./service-actions')
+    vi.clearAllMocks()
+    getMyProfileId.mockResolvedValue('buyer-1')
+    rateLimitOk.mockResolvedValue(true)
+    getProduct.mockResolvedValue({ id: 'prod-1', productKind: 'service', status: 'active', priceCents: 5000, bookingSpaceId: 'space-1', metadata: { service: { priceModel: 'fixed' } } })
+    vi.mocked(connect.payoutsLive).mockResolvedValue(true)
+    vi.mocked(booking.holdSlotForBooking).mockResolvedValue({ bookingId: 'hold-2', endsAt: '2099-01-01T11:00:00.000Z' })
+    vi.mocked(checkout.createCommerceCheckout).mockResolvedValue({ url: 'https://checkout.stripe.test/x', orderId: 'ord-2' } as never)
+
+    const res = await bookServiceAction('prod-1', '2099-01-01T10:00:00.000Z', undefined, { forceHosted: true })
+    expect(vi.mocked(checkout.createCommerceCheckout).mock.calls[0]![0]).toMatchObject({ ui: 'hosted' })
+    expect(res).toEqual({ url: 'https://checkout.stripe.test/x' })
   })
 })

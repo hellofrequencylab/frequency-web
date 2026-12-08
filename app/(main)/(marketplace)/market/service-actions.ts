@@ -5,7 +5,8 @@ import { getProduct } from '@/lib/commerce/products'
 import { getSpaceById } from '@/lib/spaces/store'
 import { createCommerceCheckout } from '@/lib/commerce/checkout'
 import { BOOKING_CHECKOUT_SECONDS } from '@/lib/spaces/booking'
-import { createBooking, holdSlotForBooking, linkBookingToOrder, releasePendingHold } from '@/lib/spaces/booking'
+import { createBooking, depositHandOff, holdSlotForBooking, linkBookingToOrder, releasePendingHold } from '@/lib/spaces/booking'
+import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { payoutsLive } from '@/lib/billing/connect'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isBlockedBetween } from '@/lib/blocking'
@@ -27,6 +28,9 @@ import { notifyDirectMessage } from '@/lib/messages/dm-notify'
 
 export interface BookServiceResult {
   url?: string
+  /** BOOK-032: set INSTEAD of `url` when the card form opens on the page; `sessionId` lets the page settle. */
+  clientSecret?: string
+  sessionId?: string
   error?: string
   /** True for a contact-only service: the caller should reach out, not check out. */
   enquiry?: boolean
@@ -36,6 +40,8 @@ export async function bookServiceAction(
   productId: string,
   startsAtISO: string,
   note?: string,
+  /** BOOK-032: the on-page form's fallback after a failed mount demands a hosted URL. */
+  opts?: { forceHosted?: boolean },
 ): Promise<BookServiceResult> {
   const buyerProfileId = await getMyProfileId()
   if (!buyerProfileId) return { error: 'Sign in to book.' }
@@ -81,13 +87,16 @@ export async function bookServiceAction(
       buyerProfileId,
       items: [{ productId: product.id, qty: 1 }],
       expiresInSeconds: BOOKING_CHECKOUT_SECONDS,
+      // BOOK-032: the card form opens on this page whenever the browser can mount it.
+      ui: opts?.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
     })
-    if (checkout.error || !checkout.url || !checkout.orderId) {
+    // 🔴 NOT `!checkout.url`: an on-page session has no url (docs/CHECKOUT.md §3, TRAP 1).
+    if (checkout.error || (!checkout.url && !checkout.clientSecret) || !checkout.orderId) {
       await releasePendingHold(hold.bookingId)
       return { error: checkout.error ?? 'Could not start checkout.' }
     }
     await linkBookingToOrder(hold.bookingId, checkout.orderId)
-    return { url: checkout.url }
+    return depositHandOff(checkout)
   } catch {
     await releasePendingHold(hold.bookingId)
     return { error: 'Could not start checkout.' }

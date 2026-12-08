@@ -39,6 +39,7 @@ import {
   cancelBooking as cancelBookingImpl,
   markBookingNoShow as markBookingNoShowImpl,
   startServiceDeposit as startServiceDepositImpl,
+  type DepositCheckoutStart,
   listPublicOpenSlots,
   createGuestBooking as createGuestBookingImpl,
   confirmGuestBooking as confirmGuestBookingImpl,
@@ -145,8 +146,9 @@ export async function startServiceDeposit(
   serviceTypeId: string,
   startsAtISO: string,
   details?: { note?: string | null; answers?: Record<string, string> | null },
-): Promise<{ url?: string; error?: string }> {
-  return startServiceDepositImpl(spaceId, serviceTypeId, startsAtISO, details)
+  opts?: { forceHosted?: boolean },
+): Promise<DepositCheckoutStart> {
+  return startServiceDepositImpl(spaceId, serviceTypeId, startsAtISO, details, opts)
 }
 
 // ── LIVE-835: the guest door, for a Space website's Book page ────────────────────────────────────
