@@ -12,6 +12,9 @@ import { toProfileContext } from '@/lib/spaces/profile-modules'
 import { readSpaceSpotlight, spaceSpotlightGrid, spotlightSiteGrid } from '@/lib/spaces/spotlight'
 import { markSpotlightRender } from '@/lib/spaces/spotlight-site'
 import { spotlightWearsTheme, ThemedSpaceSpotlight } from '@/components/spotlight/themed-space-spotlight'
+import { travelSpaceLive } from '@/components/spotlight/travel-kit-layouts'
+import { getSpaceContentData } from '@/lib/spaces/content-data'
+import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 
 // THE SPACE SPOTLIGHT PAGE: a Space's one-column link page (lib/spaces/spotlight.ts). The identity header
@@ -77,10 +80,13 @@ export async function SpaceSpotlight({
   // A Space on a theme with whole-page layouts wears its owner's pick (default: the theme's Stack). The console preview draws
   // the very same component, so the editor and this page cannot disagree.
   if (spotlightWearsTheme(space)) {
+    // Travel draws the Space's own trips, team and doors (LIVE-3233), so it alone reads the Space's live rows here: the same
+    // request-cached read the Space page makes.
+    const travelLive = readSiteStyle(space.preferences).theme === 'travel' ? travelSpaceLive(await getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), appOrigin ?? '', new Date()) : null
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">
-          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} />
+          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} />
         </div>
       </SpotlightAccent>
     )

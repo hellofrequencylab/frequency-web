@@ -48,10 +48,13 @@ import { siteSubdomainHost } from '@/lib/sites/host'
 import { CopperArmoryKitSpotlightLayout } from '@/components/spotlight/copper-armory-kit-layouts'
 import { COPPER_ARMORY_FONT_CLASS } from '@/components/sites/copper-armory-fonts'
 import { copperArmorySpacePage } from '@/lib/spotlight/copper-armory-space-page'
-import type { CopperArmoryKitLayoutId } from '@/lib/spotlight/layouts'
+import type { CopperArmoryKitLayoutId, TravelKitLayoutId } from '@/lib/spotlight/layouts'
+import { TravelKitSpotlightLayout } from '@/components/spotlight/travel-kit-layouts'
+import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
+import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 
 // THE THEMED SPACE SPOTLIGHT. One component draws a Space's Spotlight on any theme that has whole-page layouts (New World,
-// Services, Network, Designer, Temple, Free Human, CyberWitch, Mindless, and the private Copper Armory), in the look the owner picked in the console (default: the
+// Services, Network, Designer, Temple, Free Human, CyberWitch, Mindless, the private Copper Armory and Travel), in the look the owner picked in the console (default: the
 // theme's Stack). The public page (components/spotlight/space-spotlight.tsx) and the console preview
 // (app/(main)/spaces/[slug]/manage/spotlight/page.tsx) both draw THIS, so what the editor shows is what the link shows.
 // The owner's Links become the doors and the Button the main call; every other Spotlight block (About, Contact form, ...)
@@ -83,7 +86,7 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
@@ -116,6 +119,13 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin }: { spa
     if (!c) return null
     if (facts.button) drop = new Set(['links', 'button'])
     body = wrap(COPPER_ARMORY_FONT_CLASS, <CopperArmoryKitSpotlightLayout layout={layout as CopperArmoryKitLayoutId} content={c} />, false)
+  } else if (theme === 'travel') {
+    // Travel (LIVE-3233): the doors are the feature map's, one per function the Space has on, so the owner's Links and Button
+    // keep their own blocks below. Null while the theme is held back from the Space.
+    const c = travelSpacePage(space, facts, travelLive ?? null)
+    if (!c) return null
+    drop = new Set()
+    body = wrap(TRAVEL_FONT_CLASS, <TravelKitSpotlightLayout layout={layout as TravelKitLayoutId} content={c} />, false)
   } else if (theme === 'mindless') {
     const c = mindlessSpacePage(space, tagline, saved.content, appOrigin)
     if (!c) return null
