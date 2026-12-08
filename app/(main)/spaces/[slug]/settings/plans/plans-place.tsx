@@ -40,6 +40,9 @@ import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
+import { DealsList, type DealsListRow } from './deals-list'
+import type { DealFacts } from '@/lib/crm/deal-facts-core'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { deleteSpacePlan, saveSpacePlan } from '../calendar/plan-actions'
 import { askDeleteProject } from '../calendar/project-delete-confirm'
@@ -244,7 +247,15 @@ export function PlansPlace({
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
    *  project yet sits first on the board, in Not started, and opening it starts its project. Null without CRM. */
-  deals?: { list: ProjectDeal[]; stages: { id: string; name: string }[]; readOnly: boolean; dealByPlan: Record<string, string> } | null
+  deals?: {
+    list: ProjectDeal[]
+    stages: { id: string; name: string }[]
+    readOnly: boolean
+    dealByPlan: Record<string, string>
+    /** Each deal's source, email, what they do, stage and dates, and the list's order (LIVE-3195). */
+    facts?: { byDeal: Record<string, DealFacts>; order: string[] }
+    timeZone?: string
+  } | null
   /** Each Pencil's candidate dates, for the drawer's Keep this date (SCAN-1404). */
   heldByPlan?: Record<string, PlanHeldDate[]>
   /** The one board model's columns (lib/calendar/planner/board.ts), built on the server. */
@@ -414,6 +425,23 @@ export function PlansPlace({
             const dated = filterColumns(datedShown, filterKinds, cat.key)
             const loose = cat.key === 'clients' && showLoose
             if (![...undated, ...dated].some((c) => c.cards.length > 0) && !loose) return null
+            if (cat.key === 'clients' && deals?.facts) {
+              const facts = deals.facts
+              const rank = new Map(facts.order.map((id, i) => [id, i] as const))
+              const rows: (DealsListRow & { rank: number })[] = [
+                ...[...undated, ...dated].flatMap((c) => c.cards).map((card) => {
+                  const dealOf = dealByPlan[card.id]
+                  return { key: card.id, title: card.title, facts: dealOf ? (facts.byDeal[dealOf] ?? null) : null, onOpen: () => onOpen(card.id), rank: dealOf ? (rank.get(dealOf) ?? 1e6) : 1e6 }
+                }),
+                ...(loose ? looseDeals : []).map((d) => ({ key: `deal-${d.id}`, title: d.title, facts: facts.byDeal[d.id] ?? null, onOpen: () => onOpenDeal(d.id), pending: starting, rank: rank.get(d.id) ?? 1e6 })),
+              ].sort((a, b) => a.rank - b.rank)
+              if (rows.length === 0) return null
+              return (
+                <section key={cat.key} aria-label={cat.label} data-project-category={cat.key}>
+                  <DealsList heading={cat.label} rows={rows} timeZone={deals.timeZone ?? HOME_TZ} />
+                </section>
+              )
+            }
             return (
               <section key={cat.key} aria-label={cat.label} data-project-category={cat.key}>
                 <PlansList

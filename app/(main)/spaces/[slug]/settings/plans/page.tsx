@@ -18,6 +18,8 @@ import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { statusBoard } from '@/lib/calendar/project-status-board'
 import { loadDealsPace } from '@/lib/crm/deals-pace'
+import { loadDealFacts } from '@/lib/crm/pipeline'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { dealsPaceLine } from '@/lib/crm/deals-pace-core'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
@@ -97,11 +99,15 @@ export default async function SpacePlansPage({
     const rootId = space.type === 'root' ? space.id : null
     if (stages.length > 0) {
       const list = projectDeals(crmDeals, tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now))
+      // Each deal's source, email, what they do and its dates, sorted by stage then next date (LIVE-3195).
+      const facts = await loadDealFacts(space.id, crmDeals, stages, now)
       deals = {
         list,
         stages: [...stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
         readOnly: !caps.canEditProfile,
         dealByPlan,
+        facts,
+        timeZone: space.timeZone ?? HOME_TZ,
       }
     }
   }
