@@ -4,7 +4,8 @@
 // Fails on the tree before: a website guest's hold mailed only the guest, so the owner heard nothing until the
 // guest clicked, and no booking ever rang the bell. Checks the consequence: the hold calls the owner/host notice,
 // that notice emails with the guest's address and rings the bell, a confirmed booking rings the bell too, and the
-// bell row opens the Space's bookings list.
+// bell row opens the Space's bookings list. BOOK-029 (2026-12-08): the row now stores the Space uuid (reference_id is a
+// uuid column), so a uuid lands on /spaces/operating and a legacy slug row still opens the bookings list.
 import { readFileSync } from 'node:fs'
 
 const r = (f) => readFileSync(f, 'utf8')
@@ -24,7 +25,7 @@ if (!/ringBookingBell\(teamId, \{\s*kind: 'requested'/.test(req)) bad.push('the 
 const conf = notify.slice(notify.indexOf('export async function notifyBookingConfirmed'), notify.indexOf('async function ringBookingBell'))
 if (!/ringBookingBell\(teamId, \{\s*kind: 'confirmed'/.test(conf)) bad.push('a confirmed booking does not ring the owner bell')
 if (!/'booking\.owner': \{\s*event: 'booking\.owner',\s*category: 'lifecycle',\s*channels: \['inapp'\]/.test(registry)) bad.push('no in-app registry row for booking notices')
-if (!/case 'booking':\s*return id \? `\/spaces\/\$\{id\}\/settings\/offerings\?tab=bookings`/.test(href)) bad.push('the bell row does not open the bookings list')
+if (!/case 'booking':\s*return id(?: && !UUID_RE\.test\(id\))? \? `\/spaces\/\$\{id\}\/settings\/offerings\?tab=bookings`/.test(href)) bad.push('the bell row does not open the bookings list')
 if (!/export async function sendBookingRequestOwnerEmail/.test(email)) bad.push('no owner booking-request email')
 if (bad.length) {
   console.error(bad.map((x) => `✗ ${x}`).join('\n'))
