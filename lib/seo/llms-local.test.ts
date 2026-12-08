@@ -78,6 +78,12 @@ describe('localListingLines', () => {
     expect(localListingLines({ events: [], circles: [], spaces: [], now: NOW }, opts)).toEqual([])
   })
 
+  it('names the day the host typed for an early-morning start (starts_at is wall clock as UTC parts)', () => {
+    // SCAN-1565: a midnight Pacific start is stored as 00:00Z; read as an instant it printed the day before.
+    expect(eventDayLabel('2026-12-08T00:00:00+00:00', 'America/Los_Angeles')).toBe('Tuesday, December 8, 2026')
+    expect(eventDayLabel('2026-12-08T07:30:00+00:00', null)).toBe('Tuesday, December 8, 2026')
+  })
+
   it('falls back to the home zone on a bad zone', () => {
     expect(eventDayLabel(day(1), 'Not/AZone')).toBe('Tuesday, January 5, 2027')
   })

@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1565",
+  "title": "The llms.txt event list printed early-morning events on the day before",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/seo/llms-local.ts",
+    "ref": "https://frequencylocal.com/llms.txt on 2026-12-08 after SCAN-1564 landed: '[Enrollment opens](/events/wildheart-enrollment-opens-2026-12-08): Monday, December 7, 2026' while the page's Event JSON-LD says startDate 2026-12-08T00:00:00-08:00."
+  },
+  "detail": "eventDayLabel formatted starts_at as an instant in Pacific, but starts_at holds the wall clock as UTC parts (lib/time/zone.ts), so any start before 8 AM Pacific was named a day early and the upcoming filter and order were 7-8 hours off. It now resolves the true instant with eventInstant first, the same as the Event JSON-LD. Test pins a midnight and a 7:30 AM start.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1565.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
