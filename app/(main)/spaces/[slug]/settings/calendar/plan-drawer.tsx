@@ -57,6 +57,8 @@ import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
+import { DealFactsPanel } from '../plans/deal-facts-panel'
+import type { DealFacts } from '@/lib/crm/deal-facts-core'
 import { PlanCategoryField } from './plan-category-field'
 import { ProjectLinkChips } from './project-link-chips'
 import { ProjectDealSection } from './project-deal-section'
@@ -88,6 +90,7 @@ export function PlanDrawer({
   heldDates = [],
   hasDeal = false,
   inline = false,
+  dealFacts = null,
 }: {
   slug: string
   plan: SpacePlan | null
@@ -111,6 +114,8 @@ export function PlanDrawer({
   /** THE MESSAGES VIEW (owner 2026-12-02: "Click the user on the left with the full card on the right"):
    *  the same card drawn in place on the page, not as a side drawer. Close then clears the pick. */
   inline?: boolean
+  /** A Deal's facts (LIVE-3195): where it came from, the email, what they do and its dates. */
+  dealFacts?: DealFacts | null
 }) {
   const [pending, start] = useTransition()
   // The manifest fields' values, keyed by manifest path, and the one repeat's rows. Both are built
@@ -588,6 +593,7 @@ export function PlanDrawer({
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>}
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>}
           </dl>
+          {shape === 'deal' && dealFacts && <DealFactsPanel facts={dealFacts} />}
           {/* The project's days and the owner's status, with the automatic Overdue flag (SCAN-1417). */}
           {!isDeal && scheduleEl}
           {shape === 'event' && readinessFailed && (
