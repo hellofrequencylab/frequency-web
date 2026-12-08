@@ -3,7 +3,8 @@ import { loadMensworkLive } from '@/lib/sites/menswork-data'
 import { appOrigin } from '@/lib/sites/host'
 import { DANIEL_TYACK_FONT_CLASS } from './daniel-tyack-fonts'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
-import { DANIEL_TYACK_PAGES, DanielTyackSite, type DanielTyackEvent, type DanielTyackPage } from './daniel-tyack-site'
+import { DanielTyackSite, type DanielTyackEvent } from './daniel-tyack-site'
+import { DANIEL_TYACK_PAGES, type DanielTyackPage } from './daniel-tyack-pages'
 
 // THE PUBLIC DANIEL TYACK SITE, SERVER HALF (LIVE-3162). SitePage hands a page here when the Space wears the private
 // `daniel-tyack` theme and may (mayWearTheme), and the page is one of the kit's seven. Any other page address falls
