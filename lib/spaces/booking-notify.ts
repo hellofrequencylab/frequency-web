@@ -497,6 +497,7 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
         serviceName: ctx.serviceName,
         when: whenAbsolute,
         spaceSlug: ctx.spaceSlug,
+        spaceId: ctx.spaceId,
       })
     }
   } catch (err) {
@@ -515,6 +516,7 @@ async function ringBookingBell(
     serviceName: string | null
     when: string
     spaceSlug: string
+    spaceId: string
   },
 ): Promise<void> {
   try {
@@ -568,6 +570,7 @@ export async function notifyHostsBookingRequested(ctx: {
         serviceName: ctx.serviceName,
         when: whenAbsolute,
         spaceSlug: ctx.spaceSlug,
+        spaceId: ctx.spaceId,
       })
     }
   } catch (err) {
