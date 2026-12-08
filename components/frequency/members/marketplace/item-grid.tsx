@@ -75,6 +75,8 @@ export interface FqGridSection {
   wide?: boolean
   /** The spotlight's soft variant (the Store). */
   soft?: boolean
+  /** A word the spotlight's kicker leads with ("Featured · Product · Home"). */
+  spotLead?: string
 }
 
 type Sort = 'top' | 'new' | 'low' | 'high'
@@ -177,7 +179,7 @@ function Poster({ i, meta }: { i: FqGridItem; meta: string | null }) {
   )
 }
 
-function Spotlight({ i, meta, soft }: { i: FqGridItem; meta: string | null; soft?: boolean }) {
+function Spotlight({ i, meta, soft, lead }: { i: FqGridItem; meta: string | null; soft?: boolean; lead?: string }) {
   // The spotlight's pill leads with the price: it opens the listing, where the checkout sits.
   const priced = i.tone === 'pa' && /\$/.test(i.price)
   return (
@@ -185,7 +187,7 @@ function Spotlight({ i, meta, soft }: { i: FqGridItem; meta: string | null; soft
       <Link className="fe-link" href={i.href} aria-label={i.title} />
       <Media i={i} className={i.soldOut ? 'fe-media out' : 'fe-media'} />
       <div className="fe-body">
-        {i.kicker && <span className="fe-k">{i.kicker}</span>}
+        {(lead || i.kicker) && <span className="fe-k">{[lead, i.kicker].filter(Boolean).join(' · ')}</span>}
         <h3 className="fe-t">{i.title}</h3>
         {meta && <span className="fe-m">{meta}</span>}
         {i.why && <span className="fe-why">{i.why}</span>}
@@ -343,7 +345,7 @@ export function FqItemGrid({
                   )}
                 </div>
               )}
-              {spot && <Spotlight i={spot.i} meta={metaOf(spot.i, spot.km)} soft={s.soft} />}
+              {spot && <Spotlight i={spot.i} meta={metaOf(spot.i, spot.km)} soft={s.soft} lead={s.spotLead} />}
               {rest.length > 0 && (
                 <div className={gridClass}>
                   {rest.map(({ i, km }) =>

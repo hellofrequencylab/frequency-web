@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3161",
+  "title": "Marketplace: bring back the left menu rail and the shell's wash",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/members-market.css",
+    "ref": "Daniel, live /market 2026-12-07 4:49 PM PT: 'the menu rail is gone and this isn't what we designed'"
+  },
+  "detail": "Pass 1 (LIVE-3127) painted the sand canvas as a position:fixed, inset:0 ::before inside .fqm-market. The page column (.ap-main) is z-index 1 and the left rail has no z-index, so that layer covered the whole left menu rail and the shell's wash on every Marketplace, cart and orders page. The canvas now sits on the kit root through :has(.fqm-market:not(.mk-shop)), under the wash, header and both rails; the Space Shop tab keeps its Space's canvas. Also matched to the design: the Market spotlight kicker reads 'Featured · Product · <category>' and the spotlight's price and pill sit together (gap 18px) instead of at opposite ends.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3161.mjs"
+  },
+  "wave": "W7"
+}

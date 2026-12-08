@@ -226,7 +226,7 @@ export function FqMarketBody({
     ? [{ items: items.filter((p) => groupOf(p) === group).map(toItem), posters: group === 'tickets' }]
     : [
         ...(featured.length > 0
-          ? [{ title: 'Featured makers', note: 'Founding, Verified or rated 4.5 and up', items: featured.map(toItem), spotlight: true }]
+          ? [{ title: 'Featured makers', note: 'Founding, Verified or rated 4.5 and up', items: featured.map(toItem), spotlight: true, spotLead: 'Featured' }]
           : []),
         ...(Object.keys(GROUP_LABEL) as Group[])
           .map((g) => ({
