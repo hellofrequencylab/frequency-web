@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-118",
+  "title": "Personal drip follow-ups thread under the subject the person actually received, never the internal 'FlowWeb lead:' label",
+  "lane": "email",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Funnel double-check 2026-12-08 (owner: 'Double check every single funnel flow ... Make sure all wording is brilliant'). FlowWeb import (lib/flowweb/crm-io.ts) opens each lead's conversation with subject 'FlowWeb lead: <org>'."
+  },
+  "detail": "Premise re-tested (ADR-1082) on prod 2026-12-08: 31 personal-drip enrollments (25 come-host, 6 listed-event) sit on conversations titled 'FlowWeb lead: <org>'. Step 2 threads as 'Re: <conversation subject>', so it would go out as 'Re: FlowWeb lead: <org>'; the send check's internal-name rule already held 3 and would hold every other step 2 when the paused sequences resume. No prospect has received the label.\n\nBuilt: the drip stamps the subject it actually sent on the enrollment (context.thread_subject) and threads later steps under that; a conversation subject that is the internal label is never used as a thread base; and after the first real send the conversation subject is rewritten to the sent subject, so a manual console reply reads 'Re: <real subject>' too. Prod data: the 31 existing conversation subjects reset to each lead's step 1 subject the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-118.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 16f336c6 (5 checks). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

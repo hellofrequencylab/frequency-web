@@ -782,7 +782,12 @@ async function sendPersonalStep(
     if (conv && conv.spaceId === spaceId) {
       const inReplyTo = typeof ctx.thread_message_id === 'string' ? ctx.thread_message_id : null
       thread = { conversationId: conv.id, ref: conv.ref, inReplyTo }
-      const base = (conv.subject ?? '').trim() || subject
+      // EMAIL-118: the thread's subject is the one this person actually received (stamped on the first send), never
+      // the conversation's own label. A FlowWeb lead's conversation was opened as "FlowWeb lead: <org>" before any
+      // email went, so step 2 read "Re: FlowWeb lead: ..." and the email check held it (31 of 57 people on 12-08).
+      const sent = typeof ctx.thread_subject === 'string' ? ctx.thread_subject.trim() : ''
+      const label = (conv.subject ?? '').trim()
+      const base = sent || (label && !isInternalThreadLabel(label) ? label : '') || subject
       subject = base.toLowerCase().startsWith('re:') ? base : `Re: ${base}`
     }
   }
@@ -877,6 +882,8 @@ async function sendPersonalStep(
           ...withoutCheckHold(ctx),
           thread_message_id:
             (typeof ctx.thread_message_id === 'string' && ctx.thread_message_id) || started.messageId || null,
+          // EMAIL-118: the subject the first note went out with, so every later step threads under the words they saw.
+          thread_subject: (typeof ctx.thread_subject === 'string' && ctx.thread_subject) || subject.replace(/^re:\s*/i, '').slice(0, 200),
           last_step_sent: step.step_order,
           last_step_sent_at: sentAt,
           // EMAIL-107: the inbox and Gmail thread, so the next step goes from the same inbox in the same thread.
@@ -895,6 +902,22 @@ async function sendPersonalStep(
       .eq('status', 'sending')
   } catch {
     // best-effort: the email went; the advance still moves the enrollment on.
+  }
+  // EMAIL-118: a reply Daniel writes from the inbox takes "Re: <conversation subject>". When the conversation still
+  // carries an internal label ("FlowWeb lead: <org>"), it now carries the subject the person saw instead.
+  if (started.conversationId) {
+    try {
+      const convQ = db.from('comms_conversations') as unknown as {
+        select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { subject: string | null } | null }> } }
+        update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      }
+      const { data: convRow } = await convQ.select('subject').eq('id', started.conversationId).maybeSingle()
+      if (convRow && isInternalThreadLabel((convRow.subject ?? '').trim())) {
+        await convQ.update({ subject: subject.replace(/^re:\s*/i, '').slice(0, 200) }).eq('id', started.conversationId)
+      }
+    } catch {
+      // best-effort: the thread still works; the inbox shows the old label until the next step.
+    }
   }
   // LIVE-3053: a founder note that went is the first touch, so the person's open Deal moves forward to Contacted
   // (never back) and its "Reach out" to-do closes, the same as a note sent from the Deal drawer or by Vera.
@@ -1043,4 +1066,9 @@ async function markStatus(
     // 2026-09-05 (scan2 L6-10): the sentence above is retired. The row stays 'sending' under its lease,
     // and the due query re-scans it once the lease expires, so a lost stamp is retried, not stranded.
   }
+}
+
+/** EMAIL-118: a conversation subject that is our own bookkeeping, never words a person was sent. PURE. */
+function isInternalThreadLabel(subject: string): boolean {
+  return /^flowweb lead:/i.test(subject)
 }
