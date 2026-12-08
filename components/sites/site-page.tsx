@@ -49,6 +49,8 @@ import { JUV_CSS } from '@/components/sites/jack-up-the-vibe-css'
 import { JUV_FONT_CLASS } from '@/components/sites/jack-up-the-vibe-fonts'
 import { juvScheme } from '@/lib/theme/jack-up-the-vibe'
 import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
+import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/copper-armory-public'
+import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { NETWORK_BLOCK_CSS, NETWORK_CSS, docHasNetworkBlocks } from '@/components/sites/network-css'
@@ -153,9 +155,12 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   }
   const websitePage = publishedWebsitePage(space.preferences, pageSlug)
   // The private Daniel Tyack kit draws its own seven pages (LIVE-3162), saved in the website or not.
-  const kitPage = danielTyackPageOf(readSitePageStyle(space.preferences, pageSlug).theme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : null
-  const page = (kitPage ? { slug: pageSlug, label: kitMeta!.title } : null) ??
+  const kitTheme = readSitePageStyle(space.preferences, pageSlug).theme
+  const kitPage = danielTyackPageOf(kitTheme, space.slug, pageSlug)
+  // The private Conscious Copper Armory kit names its own pages too (LIVE-3171).
+  const copperPage = copperArmoryPageOf(kitTheme, space.slug, pageSlug)
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : null
+  const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
     (pageSlug === SITE_CONTACT_SLUG && siteServesContactPage(space.preferences) ? { slug: SITE_CONTACT_SLUG, label: 'Contact' } : null) ??
@@ -323,6 +328,15 @@ export async function SitePage({
   // forms; any other address falls through to the normal render below.
   const danielPage = danielTyackPageOf(siteStyle.theme, space.slug, pageSlug)
   if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} />
+
+  // The private Conscious Copper Armory kit (LIVE-3171): its pages draw from the live shop, events and contact door. A
+  // feature page whose feature is off answers null, and the normal render below takes the address.
+  const copperPage = copperArmoryPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (copperPage) {
+    const copperCta = (await siteChromeBasics(space, siteBase)).cta
+    const copper = await CopperArmoryPublicPage({ space, page: copperPage, siteBase, siteStyle, cta: copperCta })
+    if (copper) return copper
+  }
 
   const { origin, hasContact, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })

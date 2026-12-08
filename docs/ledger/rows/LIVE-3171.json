@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3171",
+  "title": "Build the Conscious Copper Armory public website from the design kit, on live shop, events and contact data",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/sites/copper-armory-site.tsx",
+    "ref": "Daniel 2026-12-08: \"Build this into the system as a theme for Conscious Copper Armory\" and \"Make sure you program every line of code for each\""
+  },
+  "detail": "Ports all 38 components of the Claude Design export (core, forms, layout, commerce, booking, blocks, spotlight) into components/sites/copper-armory-kit.tsx, typed from the export's .d.ts files and reading only --ca-* tokens. Production changes: real anchors for buttons, nav and footer; forms take an async handler and show success only on a real answer; the newsletter and contact forms carry the honeypot; selects, checkboxes and the honeypot sit on the shared field primitives; the header collapses by media query so a phone's first paint is right. copper-armory-site.tsx draws the website template's pages (Shop home, About, Product, Checkout, Contact, What's On, Join the list, and Book, Membership, Groups and Library while the Space has them) and copper-armory-public.tsx feeds them the live catalog, events, plans, circles, journeys, booking services and the Space's CTA. The cart is a local claim list; each piece pays on its real Frequency product page, so the site never asks for a card. The design's sample products, reviews, stats, team and plans are never drawn. SitePage routes the pages when siteStyle.theme is copper-armory for the consciouscopperarmory Space; other addresses fall through.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3171.mjs"
+  },
+  "wave": "W7"
+}
