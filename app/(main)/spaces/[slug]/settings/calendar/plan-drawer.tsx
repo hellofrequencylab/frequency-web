@@ -57,7 +57,7 @@ import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
-import { DealFactsCard } from '../plans/deal-facts-card'
+import { DealFactsPanel } from '../plans/deal-facts-panel'
 import type { DealFacts } from '@/lib/crm/deal-facts-core'
 import { PlanCategoryField } from './plan-category-field'
 import { ProjectLinkChips } from './project-link-chips'
@@ -593,7 +593,7 @@ export function PlanDrawer({
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>}
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Next action</dt><dd className="font-semibold text-text">{readOnly ? 'Talk to the host' : href ? 'Open the production Studio' : gaps?.[0] ?? 'Keep the Plan current'}</dd></div>}
           </dl>
-          {shape === 'deal' && dealFacts && <DealFactsCard facts={dealFacts} />}
+          {shape === 'deal' && dealFacts && <DealFactsPanel facts={dealFacts} />}
           {/* The project's days and the owner's status, with the automatic Overdue flag (SCAN-1417). */}
           {!isDeal && scheduleEl}
           {shape === 'event' && readinessFailed && (

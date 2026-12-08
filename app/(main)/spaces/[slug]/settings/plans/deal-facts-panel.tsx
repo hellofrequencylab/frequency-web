@@ -12,7 +12,7 @@ function day(iso: string | null | undefined, timeZone = HOME_TZ): string | null 
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: iso.length === 10 ? 'UTC' : timeZone }).format(d)
 }
 
-export function DealFactsCard({ facts }: { facts: DealFacts }) {
+export function DealFactsPanel({ facts }: { facts: DealFacts }) {
   const next = day(facts.nextAt)
   const rows: [string, string][] = [
     ['Source', facts.source],

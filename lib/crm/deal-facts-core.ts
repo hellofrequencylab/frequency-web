@@ -55,7 +55,7 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 const MANUAL_SOURCES = new Set(['owner_added', 'business_card', 'creator_call', 'referral', 'manual'])
 
 /** True for a Deal someone added by hand rather than a scrape. */
-export function isManualSource(source: string | null): boolean {
+function isManualSource(source: string | null): boolean {
   return source === null || MANUAL_SOURCES.has(source)
 }
 

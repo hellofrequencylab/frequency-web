@@ -22,9 +22,9 @@ if (!/space_bookings/.test(loader)) failures.push('bookings are not read for the
 if (!/export function compareDealFacts/.test(core) || !/hold/.test(core)) failures.push('the list has no stage-then-next-date order with On hold last')
 if (!/export function dealTier/.test(core) || !/if \(a\.tier !== b\.tier\) return a\.tier - b\.tier/.test(core)) failures.push('priority Deals (replied or added by hand) do not sort above scraped ones')
 if (!/comms_conversations/.test(loader) || !/last_inbound_at/.test(loader)) failures.push('a reply is not read from the inbound threads')
-const card = read(`${dir}/deal-facts-card.tsx`)
+const card = read(`${dir}/deal-facts-panel.tsx`)
 const drawer = read('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
-if (!card || !/<DealFactsCard facts=\{dealFacts\}/.test(drawer)) failures.push('the Deal drawer does not show the Deal facts')
+if (!card || !/<DealFactsPanel facts=\{dealFacts\}/.test(drawer)) failures.push('the Deal drawer does not show the Deal facts')
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'))
   process.exit(1)
