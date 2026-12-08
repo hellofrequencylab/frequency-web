@@ -1163,7 +1163,7 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 ## Partner split
 
-**OFF since 2026-12-08 (LIVE-3158, owner: "Turn off the split and don't have Feargal in there").** No Stripe event tags a new payment any more, and Feargal is not a payee anywhere in `lib/billing/partner-split.ts`. Space plan and Business of Community income stays on the Frequency platform account.
+**OFF since 2026-12-08 (LIVE-3159, owner: "Turn off the split and don't have Feargal in there").** No Stripe event tags a new payment any more, and Feargal is not a payee anywhere in `lib/billing/partner-split.ts`. Space plan and Business of Community income stays on the Frequency platform account.
 
 **What is left.** A payment tagged while the LIVE-2667 split ran (PaymentIntent metadata `partner_split=1`, transfers in `transfer_group psplit_<payment intent>`) now pays its WHOLE net (after Stripe's fee, less refunds, plus dispute nets) to Daniel's payout account (`profiles.stripe_account_id` of @danieltyack). The half-hourly reconcile-transfers cron tops it up to that target, and a refund or chargeback still reverses it, until 2027-05-15. On 2026-12-08 the only tagged payment was Jack up The Vibe's Founding Year (`pi_3UkB2CPhyalyRPP11gnQ9VRm`): Daniel held $213.95 and the cron adds the $213.96 that had been Feargal's half.
 

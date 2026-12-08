@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// LIVE-3158 (owner 2026-12-08): the LIVE-2667 split is off and Feargal is out. Nothing new is tagged; a
+// LIVE-3159 (owner 2026-12-08): the LIVE-2667 split is off and Feargal is out. Nothing new is tagged; a
 // payment tagged while it ran pays its full net to Daniel's account, topping up what he already holds, and
 // a refund or chargeback still moves it back. No transfer ever goes to Feargal.
 const m = vi.hoisted(() => ({

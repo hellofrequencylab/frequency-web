@@ -6,7 +6,7 @@
 export const BOC_PRICE = '$398'
 
 /** The live Stripe Payment Link for the course ($398, product "The Business of Community 101"). Its metadata carries
- *  partner_split=1 from the retired interim split (LIVE-2667); since LIVE-3158 (2026-12-08) nothing reads it on a sale. */
+ *  partner_split=1 from the retired interim split (LIVE-2667); since LIVE-3159 (2026-12-08) nothing reads it on a sale. */
 export const BOC_PAYMENT_LINK = 'https://buy.stripe.com/5kQeVfe9s3Vm3o7gD98so00'
 
 /** The Journey behind the course. Its Week 1 page and its preview email sell by call, not by a free seat. */

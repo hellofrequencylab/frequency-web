@@ -36,7 +36,7 @@
 //  - charge.dispute.created (LIVE-2552) — a bank opened a chargeback on any sale (ticket, donation,
 //    order). Staff get a bell that opens the payment in the staff finder; the seller gets a bell
 //    and an email. Nothing is written to the sale. Platform account; subscribe to it there.
-//  - LIVE-3158: the LIVE-2667 partner split is OFF (owner 2026-12-08). Nothing new is tagged; a refund or
+//  - LIVE-3159: the LIVE-2667 partner split is OFF (owner 2026-12-08). Nothing new is tagged; a refund or
 //    dispute on a payment tagged while it ran still moves its payout back (lib/billing/partner-split.ts).
 // Unhandled events are acked 200 so Stripe stops retrying.
 //
@@ -492,7 +492,7 @@ export async function POST(req: Request) {
         await recordTipRefundFromCharge(charge)
         await recordSpaceDonationRefundFromCharge(charge)
         await huntsAfterDonationRefund(charge)
-        // LIVE-3158: a refunded payment tagged while the split ran takes its payout back. Never throws.
+        // LIVE-3159: a refunded payment tagged while the split ran takes its payout back. Never throws.
         await partnerSplitAfterChargeChange(charge.payment_intent)
         // LIVE-2740: a FULL refund of the purchase that earned Founder status takes the badge and the
         // paid terms away (sticky). A partial refund, a renewal or any other sale changes nothing. Never throws.
@@ -504,7 +504,7 @@ export async function POST(req: Request) {
         // A bank opened a chargeback (LIVE-2552). Staff and the seller are told now, while there is
         // still time to answer; the money outcome is recorded when the dispute closes (below).
         await notifyChargeDisputeOpened(event.data.object as Stripe.Dispute)
-        // LIVE-3158: the bank took the money now, so a tagged payment's payout comes back now.
+        // LIVE-3159: the bank took the money now, so a tagged payment's payout comes back now.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         break
 
@@ -515,7 +515,7 @@ export async function POST(req: Request) {
         await recordCommerceDisputeClosed(event.data.object as Stripe.Dispute)
         await huntsAfterDisputeClosed(event.data.object as Stripe.Dispute)
         await huntsAfterOrderDispute(event.data.object as Stripe.Dispute)
-        // LIVE-3158: a WON dispute reinstates the money, and a tagged payment's payout goes back out.
+        // LIVE-3159: a WON dispute reinstates the money, and a tagged payment's payout goes back out.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         // LIVE-2740: a LOST chargeback on the purchase that earned Founder status revokes it. Never throws.
         await revokeFoundingOnChargeback(event.data.object as Stripe.Dispute)

@@ -1,4 +1,4 @@
-// THE PARTNER SPLIT, RETIRED (LIVE-3158, owner 2026-12-08). MONEY CODE. Server-only.
+// THE PARTNER SPLIT, RETIRED (LIVE-3159, owner 2026-12-08). MONEY CODE. Server-only.
 //
 // History: from 2026-12-02 (LIVE-2667) Space plan and Business of Community income split 50/50 between
 // Daniel Tyack and Feargal Walsh. Owner, 2026-12-08: "Turn off the split and don't have Feargal in there",
