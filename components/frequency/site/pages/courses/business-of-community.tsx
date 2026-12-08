@@ -2,13 +2,14 @@
 // 101, Frequency's free four-week live workshop. Built from the approved design (owner 2026-11-18, the
 // "The Business of Community 101 · Sales page" canvas, Public view), in the site kit's markup: kit buttons,
 // .crumbs, .qa, the --fq- tokens. Layout styles: .pa-boc in site-pages-showcase.css. Server component,
-// no request data, no client JS.
+// no request data; the buy button is the one client island.
 //
 // Photos are Frequency's own gatherings (owner upload 2026-11-18), served through next/image (photoImg).
 // The week titles are the workshop's own names (owner 2026-11-18): The Engine, The Container, The
-// Gathering, The Exchange, each with its meeting under it. Every "Join for $398" opens the course's Stripe Payment Link
-// (BOC_PAYMENT_LINK, owner 2026-12-02), with a quiet "or book a 15-minute call first" beside it for people who want to
-// talk before they pay (owner 2026-12-01). It used to open the call only, and before that the free Week 1 event.
+// Gathering, The Exchange, each with its meeting under it. Every "Join for $398" opens the on-page checkout for the
+// course's Journey product, sold on Daniel's Space (owner card 2026-12-08, BOC-ONPAGE), and a signed-out visitor pays
+// with an email (BOC_PRODUCT_ID). With that constant cleared, it falls back to the Stripe Payment Link (BOC_PAYMENT_LINK).
+// A quiet "or book a 15-minute call first" sits beside it for people who want to talk before they pay (owner 2026-12-01).
 //
 // The questions are BOC_FAQ (lib/page-editor/templates/business-of-community.ts), the same list the
 // editor template carries, and they emit FAQPage JSON-LD here. Course and Breadcrumb come from the route.
@@ -22,9 +23,10 @@ import { CourseLeadForm } from './course-lead-form'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
-import { BOC_PAYMENT_LINK, BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
+import { BOC_JOURNEY_SLUG, BOC_PAYMENT_LINK, BOC_PRICE, BOC_PRODUCT_ID, bocPriceLine } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
+import { BuyButton } from '@/app/(main)/marketplace/buy-button'
 import type { RunCopy } from '@/lib/courses/run-copy'
 
 const BUSINESS_HOURS = '/circles/business-hours'
@@ -208,6 +210,19 @@ function Head({ label, title, children }: { label: string; title: ReactNode; chi
 }
 
 function SaveSeat() {
+  if (BOC_PRODUCT_ID) {
+    return (
+      <BuyButton
+        productId={BOC_PRODUCT_ID}
+        label={`Join for ${BOC_PRICE}`}
+        priceLabel={BOC_PRICE}
+        triggerClassName="btn fq-iri-btn"
+        doneTitle="You are in."
+        doneBody="You are enrolled in The Business of Community 101. A receipt and your Zoom details are on their way to your email."
+        doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
+      />
+    )
+  }
   return (
     <a className="btn fq-iri-btn" href={BOC_PAYMENT_LINK}>
       Join for {BOC_PRICE}
