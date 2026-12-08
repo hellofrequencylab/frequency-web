@@ -83,6 +83,8 @@ import { CYBERWITCH_EMAIL_TYPES, cyberwitchKitEmail, type CyberWitchKitEmailBran
 import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { MINDLESS_EMAIL_TYPES, mindlessKitEmail, type MindlessKitEmailBrand } from '@/lib/theme/mindless-kit-email'
 import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmailBrand } from '@/lib/theme/copper-armory-kit-email'
+import QRCode from 'qrcode'
+import { TRAVEL_EMAIL_TYPES, travelKitEmail, type TravelEmailBrand } from '@/lib/theme/travel-kit-email'
 import { NEW_WORLD_EMAIL_TIDE, NEW_WORLD_EMAIL_TYPES, newWorldKitEmail, newWorldKitEmailFrom } from '@/lib/theme/new-world-kit-email'
 import { newWorldKitSpotlightContent } from '@/lib/spotlight/new-world-kit-content'
 import { houseKitDatesEmail, houseKitNoteEmail, houseKitReceiptEmail, houseKitWelcomeEmail, type HouseKitEmailBrand, type HouseKitEmailTheme } from '@/lib/theme/house-kit-email'
@@ -338,6 +340,28 @@ const MINDLESS_BRAND: MindlessKitEmailBrand = {
 const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
   name: 'Conscious Copper Armory', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://consciouscopperarmory.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s`,
 }
+// The Travel theme's eleven letters in Day and Night (LIVE-3232). The facts are the design export's own sample record
+// (ui_kits/site/data.js), handed in the way a send hands them in: the kit itself types no name, date, price or code.
+const TRAVEL_BRAND: TravelEmailBrand = { name: 'Travel', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://travel.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+const TRAVEL_PHOTO = (name: string, alt: string) => ({ url: `${SITE}/sites/travel/photos/${name}.webp`, alt })
+/** A real QR for the sample link, as the grid of modules the reminder draws. */
+function travelSampleQr(link: string): boolean[][] {
+  const { size, data } = QRCode.create(link, { errorCorrectionLevel: 'M' }).modules
+  return Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => Boolean(data[y * size + x])))
+}
+const TRAVEL_FACTS: Record<(typeof TRAVEL_EMAIL_TYPES)[number], Parameters<typeof travelKitEmail>[3]> = {
+  confirm: { firstName: 'Jo', stamp: { top: 'Mar', main: '14' }, trip: { title: 'Seven slow days on the coast', dates: 'Mar 14 to 21, 2027', room: 'Shared room', meet: 'The station, 3:00 pm' }, ctaUrl: 'https://travel.example/before-you-come', calendarUrl: 'https://travel.example/trips/coast/calendar' },
+  reminder: { firstName: 'Jo', daysToGo: 7, photo: TRAVEL_PHOTO('arrival', 'Your guide greeting a traveler at the station'), arrival: { meetingPoint: 'The station, front entrance', arrivalTime: '3:00 pm, Mar 14', whoMeets: 'Tomás, with your name on a sign', pack: 'Swim things, a warm layer, walking shoes' }, qr: travelSampleQr('https://travel.example/welcome'), ctaUrl: 'https://travel.example/welcome' },
+  welcome: { firstName: 'Jo', host: 'Marisol', groupName: 'Coast week, March 2027', groupCount: 8, items: [{ title: 'Meet the group', line: 'First names only. Say where you are coming from and someone will offer a ride.', meta: 'In the group' }, { title: 'Day 1 of the prep program', line: 'A 5 minute morning practice. One a day for 21 days, if you want it.', meta: 'Get ready' }], ctaUrl: 'https://travel.example/group' },
+  review: { firstName: 'Jo', hosts: 'Marisol, Dev and Tomás', stamp: { top: 'Mar', main: '21' }, ctaUrl: 'https://travel.example/notes/new' },
+  receipt: { receipt: { kind: 'deposit', item: 'Seven slow days on the coast', tier: 'Shared room', paid: '$500', balanceLeft: '$1,900', balanceDue: 'Feb 1, 2027', nudgeDays: 14 }, ctaUrl: 'https://travel.example/booking' },
+  post: { items: [{ title: 'What we learned from 6 coast weeks', line: 'Fewer plans, longer dinners, and why the do nothing day is staying.', meta: 'Field note. 6 min read' }, { title: 'The short packing list', line: 'Eleven things. Promise you will not need the rest.', meta: 'Packing. 3 min read' }], ctaUrl: 'https://travel.example/field-notes' },
+  event: { photo: TRAVEL_PHOTO('cove', 'A small group walking down to a cove at golden hour'), trips: [{ title: 'Seven slow days on the coast', dates: 'Mar 14 to 21, 2027', place: 'Pacific coast', left: 4, group: 12 }, { title: 'Clay, fire and the long table', dates: 'May 2 to 7, 2027', place: 'High desert', left: 2, group: 10 }, { title: 'Sound and salt week', dates: 'Sep 18 to 25, 2027', place: 'Island shore', left: 0, group: 12, waitlist: true }], ctaUrl: 'https://travel.example/trips' },
+  order: { gift: { code: 'TRAVEL-2027-COVE', value: '$250' }, ctaUrl: 'https://travel.example/gift' },
+  member: { rows: [{ label: 'Plan', value: 'Alumni, $12 a month' }, { label: 'Early access', value: 'New dates 7 days before everyone else' }, { label: 'Alumni group', value: 'Open all year' }], note: 'The winter weekend opens to alumni first. You will get that email a week ahead.', ctaUrl: 'https://travel.example/alumni' },
+  letter: { photo: TRAVEL_PHOTO('room', 'A simple bedroom with an open window onto the sea'), letter: { issue: 'December', title: 'The house is closed for winter.', paragraphs: ['Dev is repainting the long table. I am reading the notes you left in the guest book, and Tomás says the cove is too cold for anyone but him.', 'Spring dates are up. The coast week has 4 seats left, and the desert week has 2.', 'That is all the news. Write back if you like, I read everything.'], signoff: 'Marisol', ctaLabel: 'See the spring dates' }, ctaUrl: 'https://travel.example/trips' },
+  inquiry: { host: 'Dev', replyTime: 'one working day', callMinutes: 15, message: 'Hi, I would be coming alone and I am not a strong swimmer. Is the coast week still a good fit?', ctaUrl: 'https://travel.example/book-a-call' },
+}
 const FREE_HUMAN_COVER = `${SITE}/brand/frequency/photos/boc-beach-sound-bath.jpg`
 const FREE_HUMAN_DATES = [
   { lead: '20', title: 'New moon circle', sub: '7:00 PM · The long room' },
@@ -472,4 +496,5 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...MINDLESS_EMAIL_TYPES.map((type) => ({ id: `mindless-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...mindlessKitEmail(type, MINDLESS_BRAND) }) })),
   ...SERVICES_EMAIL_TYPES.map((type) => ({ id: `services-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...servicesKitEmail(type, SERVICES_BRAND) }) })),
   ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
+  ...TRAVEL_EMAIL_TYPES.flatMap((type) => (['day', 'night'] as const).map((mode) => ({ id: `travel-${type}${mode === 'night' ? '-night' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...travelKitEmail(type, mode, TRAVEL_BRAND, TRAVEL_FACTS[type]) }) }))),
 ]
