@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
-import { localSearchTitle, searchDescription } from '@/lib/discover-search-copy'
+import { localSearchTitle, searchDescription, eventSearchDescription } from '@/lib/discover-search-copy'
 import { loadSeriesDates } from '@/lib/events/series-dates'
 import { getPublicEventBySlug, getPublicEvents, getPublicCircleById, formatEventDateTime, hasEventEnded } from '@/lib/discover'
 import { getEventEnrichment, EVENT_CATEGORIES } from '@/app/discover/events/_data'
@@ -51,11 +51,18 @@ export async function generateMetadata({
     readPublicVenue(event.slug),
   ])
   const localizedTitle = localSearchTitle(event.title, venue.area?.city ?? event.city)
-  const description = searchDescription(
-    event.description,
-    `Find the date, location and RSVP details for ${localizedTitle} on Frequency.`,
-  )
   const ended = hasEventEnded({ ...event, time_zone: seo.timeZone })
+  // SCAN-1567: the snippet says when and where, so each date of a series reads as its own page.
+  const fallback = `Find the date, location and RSVP details for ${localizedTitle} on Frequency.`
+  const description = searchDescription(
+    eventSearchDescription({
+      description: event.description,
+      fallback,
+      day: seo.facts.isAnchor ? null : formatEventDate(event.starts_at),
+      city: venue.area?.city ?? event.city,
+    }),
+    fallback,
+  )
   // A recurring event's occurrences share one name, so each indexed date carries its day in the title
   // (24 pages read "Circle Night · Frequency" on the live sitemap). The series anchor keeps the bare
   // name: its stored start is the first meeting, not the next one.

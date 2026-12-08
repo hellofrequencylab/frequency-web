@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1567",
+  "title": "Event search snippets repeated across every date of a series and never said when or where",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(public)/events/[slug]/page.tsx",
+    "ref": "Second SEO pass 2026-12-08, full sitemap crawl (707 URLs): 241 pages share a meta description with another page (39 copies of one Sunday sit line), 44 event pages have a description under 70 characters ('Yoga with kittens.')."
+  },
+  "detail": "The event page's description was the host's text alone. It now opens with the day (the same formatEventDate the title uses) and the town, unless the text already names the town; a series anchor gets the town alone, since its stored start is the first meeting. Still clipped to 155 characters by searchDescription.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1567.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
