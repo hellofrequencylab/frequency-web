@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3181",
+  "title": "Put Claim first on the event claim page and carry utm tags through every claim hop",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/events/claim/[token]/page.tsx",
+    "ref": "Funnel review 2026-12-08: on phones the Claim action sat below RSVP, and 0 of 219 claims carried a utm tag"
+  },
+  "detail": "The claim landing (/events/claim/<token>) redirected to /events/<slug>?claim=<token> and dropped every utm_* query param, so the outreach campaign that earned a claim was lost (0 of 219 claims attributed). On the DAWN theme the token claim banner rendered in bodyLead, under the cover, the facts and the RSVP action row, so on a phone Claim sat below RSVP and below the fold.\n\nFIX. New pure helper lib/attribution/utm-carry.ts (utmFrom, withUtm; utm_source, utm_medium, utm_campaign, utm_content, utm_term). The claim landing carries the tags on both redirects; the event page reads them and passes them to ClaimButton (into claimEventAction, which re-sanitises them and carries them onto the ?claimed=1 redirect) and onto the signed-out /join link, both on /join itself and on its return path. The DAWN token banner moved to the top of notices, above the cover and the RSVP row; bodyLead renders no other claim or host door while it shows. The Frequency theme already drew bodyLead above the hero card. Button copy is sentence case (Claim this event).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3181-claim-first-utm.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

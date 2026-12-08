@@ -1,4 +1,4 @@
-import { getCallerProfile } from '@/lib/auth'
+import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import {
   resolveSpaceManageAccess,
@@ -6,7 +6,7 @@ import {
 } from '@/lib/spaces/entitlements'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listSpaceSequences } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSpaceSequences, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -15,6 +15,7 @@ import { SequencesPanel } from '@/components/spaces/automation/sequences-panel'
 import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
 import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
 import { HeldDripEmails } from '@/components/spaces/automation/held-drip-emails'
+import { PlatformFlows } from '@/components/spaces/automation/platform-flows'
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 
@@ -74,11 +75,31 @@ export async function AutomationBody({ slug }: { slug: string }) {
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
 
+  // FREQUENCY'S FLOWS (LIVE-3182): every email flow the platform runs, read-only, for staff on the root Space
+  // only. Same Space check as Enroll from Deals below, plus the root type and a staff caller.
+  const showPlatformFlows =
+    space.slug === CREATOR_CALL_SPACE_SLUG && space.type === 'root' && (await isPlatformStaff())
+  const platformFlows: PlatformFlow[] = showPlatformFlows
+    ? await listPlatformFlows({ spaceId: space.id, slug: space.slug, sequences, held, segments: segmentOptions })
+    : []
+
   return (
     <>
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
 
       <div className="space-y-8">
+        {showPlatformFlows && (
+          <section>
+            <SectionHeader title="Frequency's flows" />
+            <p className="mb-3 text-body-sm text-muted">
+              Every email Frequency sends, in one place. On means it sent in the last 30 days or has a send
+              booked. Weak means it is on but nothing went out in 30 days. Off means it is switched off or a
+              draft. Broken means a send failed or is stuck. Staff only, read only.
+            </p>
+            <PlatformFlows flows={platformFlows} />
+          </section>
+        )}
+
         {/* TEMPLATES (ADR-796, Decision 3): the blank-canvas "Rules" builder was removed (open-canvas
             automation is the named adoption killer). These ready-made sequences are the on-ramp: add one,
             review its steps, turn it on. A triggered template also wires the rule that auto-enrolls the
@@ -97,7 +118,7 @@ export async function AutomationBody({ slug }: { slug: string }) {
           />
         </section>
 
-        <section>
+        <section id="drip-sequences">
           <SectionHeader title="Drip sequences" />
           <p className="mb-3 text-body-sm text-muted">
             A named series of timed emails to a chosen audience. Add steps in order and set how long

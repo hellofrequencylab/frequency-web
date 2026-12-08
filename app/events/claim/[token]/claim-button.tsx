@@ -4,8 +4,9 @@ import { useState, useTransition } from 'react'
 import { Loader2, Zap } from 'lucide-react'
 import { claimEventAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
+import type { UtmCarry } from '@/lib/attribution/utm-carry'
 
-export function ClaimButton({ token, size = 'md' }: { token: string; size?: 'md' | 'lg' }) {
+export function ClaimButton({ token, size = 'md', utm }: { token: string; size?: 'md' | 'lg'; utm?: UtmCarry }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -14,7 +15,7 @@ export function ClaimButton({ token, size = 'md' }: { token: string; size?: 'md'
     setError(null)
     startTransition(async () => {
       // On success the action redirects to the event page; only errors return.
-      const res = await claimEventAction(token)
+      const res = await claimEventAction(token, utm)
       if (res?.error) setError(res.error)
     })
   }

@@ -1,0 +1,19 @@
+{
+  "id": "SEC-051",
+  "title": "QR and NFC scans skip logging for bots, link checkers, previews, HEAD probes and empty user agents, and still redirect",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/q/[slug]/route.ts",
+    "ref": "Funnel review 2026-12-08: a link checker created 1,482 fake QR scans in one day"
+  },
+  "detail": "GET /q/<slug> called record_qr_scan (a qr_scans row plus a scan_count bump), tracked qr.scanned and drove QR challenge progress for every request, with no bot filter. A link checker made 1,482 fake scans in one day, so scan counts, the locator map and campaign reads were inflated.\n\nFIX. New pure helper lib/http/bot-ua.ts: isBotUserAgent (empty, bot, crawler, spider, preview, facebookexternalhit, Slackbot, headless, curl, wget, python-requests and other scripted clients, link checkers, uptime monitors) and isAutomatedRequest (adds HEAD, which Next answers through GET, and browser prefetch). The /q route computes it once and skips the scan RPC, the qr.scanned event and the challenge engagement event for a machine; every redirect, splash and cookie path is unchanged, so a machine still lands where a person would. lib/hunts/placement.ts keeps its own isCrawler for hunt landings (it treats chat app names as previewers, which a person's in-app browser can carry, and lacks the scripted clients).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sec-051-qr-scan-bot-filter.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

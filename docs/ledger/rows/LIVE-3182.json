@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3182",
+  "title": "Show every Frequency email flow, with live status, on the root Space's Automation page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/automation/automation-body.tsx",
+    "ref": "Owner 2026-12-08: see every email flow in one place on /spaces/frequency/settings/automation (step 1 of the flows panel, inventory every-flow-list.md in the project files)."
+  },
+  "detail": "Step 1, read only. The root Space's Automation page now opens with a staff-only section, Frequency's flows, shown only when the Space is the root Space (slug frequency, type root) and the caller is platform staff. It lists, grouped: platform campaigns on the root Space (open ones plus any sent or cancelled in 30 days; sends counted from email_events by campaign_id, event_type sent, never from status; quiet campaigns read Off while QUIET_REENGAGE_ENABLED is off, a send stuck past its lease reads Broken), the root drip sequences (enrollments' last_sent_at, held emails count as broken), the lifecycle emails from lib/lifecycle/registry.ts plus the personal welcome (lifecycle_send_log by kind, only written while LIFECYCLE_CAP_ENABLED is on except the personal welcome, whose hand-marked rows are not counted; the morning digest reads Off while TODAY_DIGEST_ENABLED is off), the root email rules (automation_rules, no send log) and the subscriber nurture (nurture_enrollments; active enrollments more than 3 days overdue count as broken). Send counts come from grouped, paged reads (one per log, not one per flow). Each row has name, who it is for, when it fires, status (On, Weak, Off, Broken by flowStatus), last sent, sends in 7 days and an Edit link. The loader is listPlatformFlows in lib/spaces/automation.ts (an existing admin-client file); the table is components/spaces/automation/platform-flows.tsx. Not covered yet: emails with no per-flow send log (join welcome, event reminders, booking emails, billing reminders, the booking bell).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3182-root-flows-panel.mjs"
+  },
+  "wave": "W7"
+}
