@@ -18,7 +18,7 @@ vi.mock('@/lib/crm/lead-capture', async original => ({
 // Exercise the REAL enqueueEmail and REAL outbox enqueue. Only its database boundary is simulated,
 // including Postgres's existing unique-violation behavior when Redis is unavailable/fail-open.
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (table: string) => {
-  if (table === 'email_suppressions') return { select: () => ({ eq: async () => ({ data: state.suppressed ? [{ space_id: null }] : [], error: null }) }) }
+  if (table === 'email_suppressions') return { select: () => ({ eq: async () => ({ data: state.suppressed ? [{ space_id: null }] : [], error: null }), in: async () => ({ data: state.suppressed ? [{ space_id: null }] : [], error: null }) }) }
   if (table === 'notification_queue') return { insert: async (row: Record<string, unknown>) => {
     if (state.queueFailure) return { error: { code: '08006', message: 'queue unavailable' } }
     const key = row.dedupe_key as string
