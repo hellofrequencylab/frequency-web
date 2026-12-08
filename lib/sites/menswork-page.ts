@@ -176,7 +176,7 @@ function planOne(type: string, p: Record<string, unknown>, at: number): MwPlan {
   if (type.startsWith('Services')) return { kind: 'own', at, hero: type === 'ServicesHero' }
   if (type.startsWith('Mindless')) return { kind: 'own', at, hero: type === 'MindlessHero' || type === 'MindlessPageHead' }
   if (type.startsWith('NewWorld')) return { kind: 'own', at, hero: type === 'NewWorldHero' || type === 'NewWorldAboutHero' || type === 'NewWorldPageHead' }
-  // Travel (LIVE-3234): every block is its own full-width band, and its hero, page head and wrong-turn page hold the page's h1.
+  // Travel: every block is its own full-width band, and its hero, page head and wrong-turn page hold the page's h1.
   if (type.startsWith('Travel')) return { kind: 'own', at, hero: type === 'TravelHero' || type === 'TravelPageHead' || type === 'Travel404' }
   switch (type) {
     case 'PhotoHero':

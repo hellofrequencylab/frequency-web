@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), verify: vi.fn(() => true), conversation: vi.fn(async () => ({ id: 'conv' })) }))
 vi.mock('@/lib/comms/reply-address', () => ({ verifyConversationToken: mock.verify }))
 vi.mock('@/lib/comms/conversations', () => ({ getConversationByRef: mock.conversation }))
-import { atomicBridgeEnabled, atomicBridgeMessageId, enqueueAtomicConversationEmail } from './atomic-email-intent'
+import { atomicBridgeEnabled, atomicBridgeMessageId, enqueueAtomicConversationEmail, LegacyBridgeReceiptError } from './atomic-email-intent'
 const input = { replyAuthority: { ref: 'REF', token: 'token' }, conversationId: 'conv', actorProfileId: 'actor', externalMessageId: '<received>', observedSender: 'actor@example.test', body: 'reply', payload: { to: 'member@example.test', subject: 'reply', html: '<p>reply</p>' } }
 beforeEach(() => { vi.clearAllMocks(); mock.verify.mockReturnValue(true); mock.conversation.mockResolvedValue({ id: 'conv' }); vi.unstubAllEnvs() })
 describe('atomic bridge RPC adapter', () => {
@@ -42,5 +42,11 @@ describe('atomic bridge RPC adapter', () => {
     mock.rpc.mockResolvedValue({ data: {}, error: null })
     await expect(enqueueAtomicConversationEmail(input, mock)).rejects.toThrow('invalid result')
     await expect(enqueueAtomicConversationEmail({ ...input, externalMessageId: '' }, mock)).rejects.toThrow('Message-ID')
+  })
+  it('names the legacy-receipt refusal so the route can reconcile it (SCAN-1572)', async () => {
+    mock.rpc.mockResolvedValue({ data: null, error: { message: 'Legacy bridge receipt requires reconciliation' } })
+    await expect(enqueueAtomicConversationEmail(input, mock)).rejects.toBeInstanceOf(LegacyBridgeReceiptError)
+    mock.rpc.mockResolvedValue({ data: null, error: { message: 'queue transaction aborted' } })
+    await expect(enqueueAtomicConversationEmail(input, mock)).rejects.not.toBeInstanceOf(LegacyBridgeReceiptError)
   })
 })

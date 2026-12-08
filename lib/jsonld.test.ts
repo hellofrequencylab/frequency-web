@@ -394,6 +394,19 @@ describe('eventSchema', () => {
     expect(r.performer).toEqual({ '@type': 'Person', name: 'Tara G' })
   })
 
+  it('names an unclaimed listing\'s organizer_name when nothing else is known (SCAN-1566)', () => {
+    const r = eventSchema({ ...makeEvent({ circle_name: null }), organizer_name: '  Daybreaker San Diego ' }) as Record<string, unknown>
+    expect(r.organizer).toEqual({ '@type': 'Organization', name: 'Daybreaker San Diego' })
+    expect(r).not.toHaveProperty('performer')
+  })
+
+  it('keeps Circle, Space and person ahead of organizer_name (SCAN-1566)', () => {
+    const base = { ...makeEvent({ circle_name: null }), organizer_name: 'Listed Name' }
+    expect((eventSchema({ ...base, host_person: { name: 'Tara G' } }) as Record<string, unknown>).organizer).toEqual({ '@type': 'Person', name: 'Tara G' })
+    expect((eventSchema({ ...base, host_space: { slug: 's', name: 'Space' } }) as Record<string, unknown>).organizer).toMatchObject({ name: 'Space' })
+    expect((eventSchema({ ...base, organizer_name: '   ' }) as Record<string, unknown>)).not.toHaveProperty('organizer')
+  })
+
   it('emits no performer when no person host is known', () => {
     expect(eventSchema(makeEvent())).not.toHaveProperty('performer')
   })
