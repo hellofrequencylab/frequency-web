@@ -1,4 +1,5 @@
 import { claimGuestSeatsOnSignIn, type SessionClient } from '@/lib/events/guest-seat-claim'
+import { setHomeRegionFromClaimedSeats, type HomeRegionClient } from '@/lib/events/guest-home-region'
 import {
   convertLeadsOnSignIn,
   type SessionClient as LeadSessionClient,
@@ -31,6 +32,7 @@ import {
 //
 // THE ORDER IS THE CALLBACK'S, unchanged:
 //   1. seats (ADR-1033): a guest RSVP becomes theirs; returns a landing when that event is live now.
+//      Then the home region (LIVE-3236): a claimed seat in the launch region sets it when blank.
 //   2. leads: signup_leads held by this proven address join the member (and spend a typed name).
 //   3. tickets: guest event_tickets attach (somebody paid money).
 //   4. orders (LIVE-396): guest Journey purchases attach and enrol; returns that Journey's welcome
@@ -49,6 +51,9 @@ export interface PostSignInResult {
  *  in place (PROG-GD5 pins that shape). Casts per ADR-246: the RPCs postdate the generated types. */
 export async function runGuestClaims(supabase: unknown, profileId: string): Promise<string | null> {
   const seatLanding = await claimGuestSeatsOnSignIn(supabase as SessionClient, profileId)
+  // LIVE-3236: a claimed seat in the launch region gives a member with no home region that one,
+  // so the Thursday "This week" email reaches a guest who joins. Never throws.
+  await setHomeRegionFromClaimedSeats(supabase as HomeRegionClient, profileId)
   await convertLeadsOnSignIn(supabase as LeadSessionClient)
   await claimGuestTicketsOnSignIn(supabase as TicketSessionClient)
   return seatLanding
