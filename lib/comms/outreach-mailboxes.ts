@@ -141,8 +141,8 @@ export async function saveOutreachMailboxCursor(id: string, historyId: string | 
  * The conversation a message in an outreach inbox belongs to: the one whose outbound message this inbox sent
  * on the same Gmail thread (the sender stores gmail_thread_id and outreach_mailbox in comms_messages
  * metadata), else the one holding a Message-ID the message answers (In-Reply-To / References). Only an
- * outbound message counts, and the thread match also requires the same inbox, so mail that is not a reply to
- * our own send never lands in a conversation. Null when nothing matches or on a read fault.
+ * outbound message this same inbox sent counts, on both paths, so mail that is not a reply to this inbox's
+ * own send never lands in a conversation. Null when nothing matches or on a read fault.
  */
 export async function findOutreachConversationId(input: {
   mailbox: string
@@ -163,6 +163,7 @@ export async function findOutreachConversationId(input: {
     const byId = await table('comms_messages')
       .select('conversation_id')
       .eq('direction', 'outbound')
+      .eq('metadata->>outreach_mailbox', input.mailbox.toLowerCase())
       .in('external_message_id', ids)
       .limit(1)
     const row = (byId.data ?? [])[0]

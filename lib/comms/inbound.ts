@@ -371,7 +371,7 @@ type InboundRouteStatus =
   | 'thread_empty'
   | 'thread_refused'
 
-export interface InboundRouteResult {
+interface InboundRouteResult {
   status: InboundRouteStatus
   conversationId?: string
   ref?: string
@@ -554,7 +554,8 @@ export async function recordConversationReply(conv: ConversationRow, parsed: Par
     return { status: 'recorded', conversationId: conv.id, ref: conv.ref, senderMismatch }
   } catch (err) {
     console.error('[comms] recordConversationReply failed:', err)
-    return { status: 'error', conversationId: conv.id, ref: conv.ref }
+    // The same answer routeInboundReply's own catch gave before this step was shared.
+    return { status: 'error' }
   }
 }
 

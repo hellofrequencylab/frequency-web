@@ -238,15 +238,18 @@ export async function searchGmailMessageIds(mailbox: string, q: string, max = 10
   return (res.json?.messages ?? []).map((m) => m.id ?? '').filter(Boolean)
 }
 
-/** One message in full: ids, labels and the MIME payload (lib/comms/outreach-gmail-core.ts reads it). */
+/** One message in full: ids, labels and the MIME payload (lib/comms/outreach-gmail-core.ts reads it). 'gone'
+ *  when the message no longer exists (deleted or purged since the history record: nothing to handle, and the
+ *  sync must not keep retrying it). Null on any other refusal. */
 export async function getGmailMessage(
   mailbox: string,
   id: string,
-): Promise<{ id: string; threadId: string; labelIds: string[]; payload: GmailPayloadPart } | null> {
+): Promise<{ id: string; threadId: string; labelIds: string[]; payload: GmailPayloadPart } | 'gone' | null> {
   const res = await gmailCall<{ id?: string; threadId?: string; labelIds?: string[]; payload?: GmailPayloadPart }>(
     mailbox,
     `/messages/${encodeURIComponent(id)}?format=full`,
   )
+  if (res?.status === 404) return 'gone'
   if (!res || res.status >= 300 || !res.json?.id) return null
   return { id: res.json.id, threadId: res.json.threadId ?? res.json.id, labelIds: res.json.labelIds ?? [], payload: res.json.payload ?? {} }
 }

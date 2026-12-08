@@ -40,9 +40,9 @@ import { getConversationById } from '@/lib/comms/conversations'
 import { isAutomatedMessage, recordConversationReply, synthesizeInboundMessageId, type ParsedInboundMessage } from '@/lib/comms/inbound'
 
 /** The search the sync falls back to when it has no usable cursor. */
-export const OUTREACH_FALLBACK_QUERY = 'in:inbox -from:me newer_than:2d'
+const OUTREACH_FALLBACK_QUERY = 'in:inbox -from:me newer_than:2d'
 
-export interface OutreachSyncCounts {
+interface OutreachSyncCounts {
   mailboxes: number
   read: number
   recorded: number
@@ -54,10 +54,29 @@ export interface OutreachSyncCounts {
 
 type Outcome = 'recorded' | 'duplicate' | 'bounced' | 'skipped' | 'error'
 
+/** True when a bounce notice names `target`: exactly among X-Failed-Recipients when that header is present,
+ *  else as a whole address in the notice text (so `ob@x.com` is not found inside `bob@x.com`). */
+function bounceNames(failedHeader: string | null, text: string, target: string): boolean {
+  if (failedHeader) return failedHeader.split(',').map((a) => headerAddress(a)).includes(target)
+  const esc = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(^|[^a-z0-9._%+-])${esc}($|[^a-z0-9-])`, 'i').test(text)
+}
+
+/** Auto-replies the RFC 3834 headers miss: the X-Autoreply / X-Autorespond headers some servers set, and an
+ *  out-of-office subject. Such mail stays in the inbox for a person and never counts as a reply (a vacation
+ *  note must not stop the drip or move the Deal). */
+function looksLikeAutoReply(payload: Parameters<typeof gmailHeader>[0], subject: string | null): boolean {
+  if (gmailHeader(payload, 'X-Autoreply') || gmailHeader(payload, 'X-Autorespond')) return true
+  return /^\s*(auto(matic)?[\s-]*(reply|response)|autoreply|out of (the )?office|ooo\b|abwesenheit|automatische antwort|r[ée]ponse automatique|respuesta autom[áa]tica)/i.test(
+    subject ?? '',
+  )
+}
+
 /** Handle one Gmail message from `mailbox`. Never throws. */
 async function handleMessage(mailbox: OutreachMailboxRow, id: string): Promise<Outcome> {
   try {
     const msg = await getGmailMessage(mailbox.address, id)
+    if (msg === 'gone') return 'skipped'
     if (!msg) return 'error'
     if (msg.labelIds.includes('SENT') || msg.labelIds.includes('DRAFT')) return 'skipped'
     const from = headerAddress(gmailHeader(msg.payload, 'From'))
@@ -73,10 +92,11 @@ async function handleMessage(mailbox: OutreachMailboxRow, id: string): Promise<O
 
     if (isBounceMessage(msg.payload)) {
       if (!isPermanentBounce(`${subject ?? ''}\n${text}`)) return 'skipped'
-      // Only the address this thread wrote to: a forged notice cannot suppress someone else.
+      // Only the address this thread wrote to, and only when the notice names it: X-Failed-Recipients when
+      // present (exact addresses), else the notice text. A notice about anyone else (a Cc, a forward) or a
+      // forged one cannot suppress the thread's person.
       const target = (conv.externalEmail ?? '').trim().toLowerCase()
-      const failed = (gmailHeader(msg.payload, 'X-Failed-Recipients') ?? '').toLowerCase()
-      if (!target || (failed && !failed.includes(target))) return 'skipped'
+      if (!target || !bounceNames(gmailHeader(msg.payload, 'X-Failed-Recipients'), text, target)) return 'skipped'
       const { suppress } = await import('@/lib/suppression')
       await suppress(target, 'hard_bounce')
       return 'bounced'
@@ -94,7 +114,7 @@ async function handleMessage(mailbox: OutreachMailboxRow, id: string): Promise<O
       autoSubmitted: gmailHeader(msg.payload, 'Auto-Submitted')?.toLowerCase() ?? null,
       precedence: gmailHeader(msg.payload, 'Precedence')?.toLowerCase() ?? null,
     }
-    if (isAutomatedMessage(parsed)) return 'skipped'
+    if (isAutomatedMessage(parsed) || looksLikeAutoReply(msg.payload, subject)) return 'skipped'
 
     const res = await recordConversationReply(conv, parsed)
     if (res.status === 'duplicate') return 'duplicate'
@@ -146,36 +166,41 @@ async function syncMailbox(mailbox: OutreachMailboxRow, maxMessages: number, out
     return out
   }
 
+  // The cursor moves past a record only while every record before it was handled. A record that errors
+  // BLOCKS the cursor there, but the records after it are still handled this run, so one message Gmail or the
+  // database keeps refusing never holds up every reply behind it (the next run re-reads from the block and the
+  // Message-ID dedupe absorbs the repeats).
   let cursor: string | null = null
+  let blocked = false
   let pageToken: string | null = null
   let finished = false
-  for (let page = 0; page < 10; page++) {
+  pages: for (let page = 0; page < 10; page++) {
     const res = await listGmailHistory(mailbox.address, mailbox.last_history_id, pageToken)
     if (res === 'expired') {
       await fallback()
       return out
     }
     if (!res) break
-    let stopped = false
     for (const rec of res.records) {
       let ok = true
       for (const id of rec.messageIds) {
-        if (out.length >= maxMessages || outOfTime()) { stopped = true; break }
+        if (out.length >= maxMessages || outOfTime()) break pages
         if ((await handle(id)) === 'error') ok = false
       }
-      if (stopped || !ok) { stopped = true; break }
+      if (!ok) blocked = true
+      if (blocked) continue
       if (rec.id) cursor = rec.id
     }
-    if (stopped) break
     if (!res.nextPageToken) {
-      cursor = res.historyId ?? cursor
+      if (!blocked) cursor = res.historyId ?? cursor
       finished = true
       break
     }
     pageToken = res.nextPageToken
   }
   await saveOutreachMailboxCursor(mailbox.id, cursor)
-  if (!finished) console.info('[outreach-replies] mailbox has more history; the next run continues', { mailbox: mailbox.address })
+  if (blocked) console.warn('[outreach-replies] a message could not be handled; the cursor waits before it', { mailbox: mailbox.address })
+  else if (!finished) console.info('[outreach-replies] mailbox has more history; the next run continues', { mailbox: mailbox.address })
   return out
 }
 
