@@ -11,12 +11,12 @@ import { JUV_CHROME_COPY } from '@/components/sites/jack-up-the-vibe-chrome'
 // signature, the design's role defaults, and the scope line in every footer. Editor preview only until the owner releases it.
 
 describe('Jack Up the Vibe theme', () => {
-  it('is private, worn only by its own Space, and stays out of live publishing', () => {
+  it('is private, worn only by its own Space, and released for publishing (owner 2026-12-08)', () => {
     expect(isPrivateTheme('jack-up-the-vibe')).toBe(true)
     expect(mayWearTheme('jack-up-the-vibe', 'jack-up-the-vibe', 'new-world')).toBe(true)
     expect(mayWearTheme('jack-up-the-vibe', 'someone-else', 'new-world')).toBe(false)
     expect(themesForSpace('someone-else').some((t) => t.id === 'jack-up-the-vibe')).toBe(false)
-    expect(WEBSITE_THEMES_LIVE.has('JackUpTheVibe')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('JackUpTheVibe')).toBe(true)
   })
 
   it('keeps every family readable: the label on the fill and the accent text on its ground pass AA in both registers', () => {
