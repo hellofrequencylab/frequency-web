@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3220",
+  "title": "FlowWeb's daily site-improvement flow can read where people get stuck: a signed site-health pull with builder steps and user-flow investigations, counts only",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/webhooks/flowweb-site-health/route.ts",
+    "ref": "Owner 2026-12-08: a FlowWeb flow that analyzes site traffic every day, finds the sticking points, designs a solution and modifies the experience"
+  },
+  "detail": "FlowWeb (flow site-improvement, rows FW-C-219..221) needs Frequency's own funnel numbers each day; Vercel Web Analytics and Observability are not enabled on the project, so the first-party growth snapshot is the source. NEW: POST /api/webhooks/flowweb-site-health, signed with FLOWWEB_OUTCOMES_SECRET exactly as flowweb-outcomes (no new secret), body {days} (1..30, default 7). It runs analytics_growth_snapshot for that window and a 28-day baseline and answers lib/flowweb/site-health.ts: growthAiEvidence, RSVP and repeat counts, the six ordered /create-a-space builder steps, the user-flow stages and investigations, recent event counts. Campaign labels (operator-typed) and member data never leave. Fails loud (500) on a read or contract failure, never zeros. FlowWeb ranks the findings, diagnoses the top ones and proposes fixes as draft PRs here, each needing the Owner's approval.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/flowweb-site-health.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

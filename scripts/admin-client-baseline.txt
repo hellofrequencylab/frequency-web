@@ -455,6 +455,7 @@
 # lib/spaces/community-wall.ts (added 2026-11-03, LIVE-2077, ADR-1938): NOT a new read surface. It resolves the VIEWER'S OWN standing on one Space wall (owner, team, member, follower) from space_members, space_memberships and space_follows, so reply and high-five writes, which sit on crew-plus policies, can be gated by the owner's followers_interact setting. Rows RLS cannot serve: a follower or a team seat cannot read other tenants' roster tables. It returns one enum for one (profile, Space) pair, never a row, and fails closed to "no interaction" on any error. Reading the wall itself and posting to it run under the session client and RLS. 2026-11-09 (LIVE-2095): it also owns the wall's service-role writes behind the console's canModerateWall gate (space_wall_bans has no member write policy; reports has no Space-team policy; post_poll_options has no member insert policy), so the three app files that call them stay on the session client.
 # LIVE-2080 (ADR-1938): lib/circles/retired-space-circle.ts reads one ARCHIVED Space Circle's Space slug and type so its old /circles and /discover URLs 308 to the Space Community page; it must find the archived row for a signed-out visitor whatever the circle's access setting, and the read returns only a path to a public page. Writes nothing.
 # LIVE-2255: app/api/webhooks/flowweb-outcomes/route.ts is an HMAC-signed (FLOWWEB_OUTCOMES_SECRET, 5 minute window, 401 without the secret) read-only pull of counts per utm_campaign and utm_content; no name, email or profile id leaves.
+# LIVE-3220: app/api/webhooks/flowweb-site-health/route.ts is the same HMAC-signed pull (FLOWWEB_OUTCOMES_SECRET) calling the service-role-only analytics_growth_snapshot RPC; it answers counts and code-authored sentences, never campaign labels or member data.
 # LIVE-2255: lib/onboarding/region-metrics-load.ts reads published events and last-seen profiles across every region (profiles RLS is in-region only) for the staff CSV and the signed outcomes pull, and returns totals only.
 # LIVE-2256: lib/flowweb/crm-io.ts writes FlowWeb's leads into the root Space CRM (one contact, one conversation, one message per draft step) only after /api/webhooks/flowweb-crm has verified FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) and the FLOWWEB_CRM_ENABLED switch; no member session exists on that path.
 # LIVE-2257: app/api/webhooks/flowweb-link/route.ts inserts one managed url code in qr_codes (RLS denies clients, as the /q resolver and the Link Generator) only after FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) verifies, and only for an https page on this site carrying utm_source=flowweb; no member session exists on that path.
@@ -709,6 +710,7 @@ app/api/vitals/route.ts
 app/api/wallet/google/route.ts
 app/api/webhooks/flowweb-link/route.ts
 app/api/webhooks/flowweb-outcomes/route.ts
+app/api/webhooks/flowweb-site-health/route.ts
 app/api/webhooks/resend/route.ts
 app/api/webhooks/stripe/route.ts
 app/api/zap-prompt/route.ts
