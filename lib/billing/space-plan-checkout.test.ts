@@ -139,7 +139,7 @@ vi.mock('@/lib/spaces/nonprofit-verification', () => ({
 const seats = vi.hoisted(() => ({ taken: 0 as number | null }))
 vi.mock('./founder-seats', () => ({ founderSeatsTaken: () => Promise.resolve(seats.taken) }))
 
-import { createSpaceLoadoutCheckout } from './space-plan-checkout'
+import { createSpaceLoadoutCheckout, subscriptionStillBills } from './space-plan-checkout'
 
 // The RECURRING catalog lines only: a Founding Year session adds a one-time `price_data` line (LIVE-2541).
 const prices = () => created.at(-1)!.line_items.filter((l) => l.price).map((l) => l.price)
@@ -438,5 +438,15 @@ describe('the Founding Year checkout', () => {
     expect(last().metadata.founding_year).toBeUndefined()
     expect(last().subscription_data.trial_period_days).toBe(14)
     vi.useRealTimers()
+  })
+})
+
+// LIVE-3250: a Space whose subscription still bills changes plan on it; a second checkout would be a second bill.
+describe('subscriptionStillBills', () => {
+  it('treats every status that can still charge as live', () => {
+    for (const s of ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused']) expect(subscriptionStillBills(s)).toBe(true)
+  })
+  it('lets a canceled or expired subscription buy again', () => {
+    for (const s of ['canceled', 'incomplete_expired', null, undefined]) expect(subscriptionStillBills(s)).toBe(false)
   })
 })

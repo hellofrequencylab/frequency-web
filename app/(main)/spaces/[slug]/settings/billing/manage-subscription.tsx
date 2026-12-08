@@ -6,8 +6,8 @@ import { isError } from '@/lib/action-result'
 import { openSpaceBillingPortal } from './actions'
 
 // MANAGE SUBSCRIPTION (client). The self-serve subscription control for a paying Space: opens the
-// Stripe-hosted billing portal where the owner updates the payment method, changes or cancels the plan,
-// and adjusts seats where the portal allows. No custom mutation here (Stripe owns the portal); the action
+// Stripe-hosted billing portal where the owner updates the card, reads invoices and cancels at period end
+// (lib/billing/portal-config.ts, LIVE-3250). Plan changes stay on Frequency's own pages. No custom mutation here (Stripe owns the portal); the action
 // is owner-gated and returns a clean error rather than a broken URL when there is nothing to manage.
 // No em dashes (CONTENT-VOICE §10).
 export function ManageSubscriptionButton({ slug }: { slug: string }) {
@@ -29,7 +29,7 @@ export function ManageSubscriptionButton({ slug }: { slug: string }) {
         <div className="min-w-0">
           <h2 className="text-body font-bold text-text">Manage subscription</h2>
           <p className="mt-1 text-body-sm text-muted">
-            Update your payment method, change or cancel your plan, and adjust seats in the secure Stripe
+            Update your card, see your invoices, or cancel at the end of what you paid for, in the secure Stripe
             portal.
           </p>
         </div>
