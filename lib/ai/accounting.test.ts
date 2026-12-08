@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-const m = vi.hoisted(() => ({ rpc: vi.fn(), error: vi.fn() }))
+const m = vi.hoisted(() => ({ rpc: vi.fn(), error: vi.fn(), warn: vi.fn() }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc: m.rpc }) }))
-vi.mock('@/lib/log', () => ({ log: { error: m.error } }))
+vi.mock('@/lib/log', () => ({ log: { error: m.error, warn: m.warn } }))
 import { reserveAiAttempt, settleAiAttempt, holdAiAttempt } from './accounting'
 beforeEach(() => { vi.resetAllMocks(); m.rpc.mockResolvedValue({ data: true, error: null }) })
 it('passes all three ceilings and attribution to the atomic RPC', async () => {
@@ -17,7 +17,23 @@ it('fails closed on rejected reservations and returned DB errors', async () => {
   m.rpc.mockResolvedValueOnce({ data: false, error: null }).mockResolvedValueOnce({ data: true, error: { message: 'down' } })
   await expect(reserveAiAttempt({ feature: 'vera-chat' }, 'haiku', 0.1)).rejects.toThrow('budget_or_switch')
   await expect(reserveAiAttempt({ feature: 'vera-chat' }, 'haiku', 0.1)).rejects.toThrow('reserve_failed')
+  // SCAN-1570: only the database error is a production error; the refusal is a cap doing its job.
+  expect(m.error).toHaveBeenCalledTimes(1)
+  expect(m.warn).toHaveBeenCalledTimes(1)
+})
+it('a full daily cap is logged as a refusal, never as reserve_failed (SCAN-1570)', async () => {
+  m.rpc.mockResolvedValueOnce({ data: false, error: null })
+  await expect(reserveAiAttempt({ feature: 'deal-email', spaceId: 'space' }, 'sonnet', 0.03)).rejects.toThrow('budget_or_switch')
+  expect(m.warn).toHaveBeenCalledWith('ai.accounting.reserve_refused', expect.objectContaining({ feature: 'deal-email' }))
+  expect(m.error).not.toHaveBeenCalledWith('ai.accounting.reserve_failed', expect.anything())
+})
+it('a thrown or null reservation is still reserve_failed', async () => {
+  m.rpc.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ data: null, error: null })
+  await expect(reserveAiAttempt({ feature: 'deal-email' }, 'sonnet', 0.03)).rejects.toThrow('reserve_failed')
+  await expect(reserveAiAttempt({ feature: 'deal-email' }, 'sonnet', 0.03)).rejects.toThrow('reserve_failed')
   expect(m.error).toHaveBeenCalledTimes(2)
+  expect(m.error).toHaveBeenCalledWith('ai.accounting.reserve_failed', expect.objectContaining({ feature: 'deal-email' }))
+  expect(m.warn).not.toHaveBeenCalled()
 })
 it('failed settlement retains and reports the reservation ID', async () => {
   m.rpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } })
