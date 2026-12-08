@@ -8,17 +8,19 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
-export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack'
+export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'jack-up-the-vibe'
 export type HouseKitLayoutKey = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'
 export const HOUSE_KIT_LAYOUT_KEYS: readonly HouseKitLayoutKey[] = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile']
 
 /** The stored id prefix of each theme's layouts (`bold-kit:stack`). Nocturne is the Midnight theme's name (code id midnight). */
-export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit'> = {
+export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit' | 'jack-up-the-vibe-kit'> = {
   bold: 'bold-kit',
   wildheart: 'wildheart-kit',
   midnight: 'nocturne-kit',
   // PRIVATE (LIVE-2515): the Aiden Tyack theme is worn by the aidentyack Space alone, so its layouts reach no other Spotlight.
   'aiden-tyack': 'aiden-tyack-kit',
+  // PRIVATE (LIVE-3165): the Jack Up the Vibe theme is worn by the jack-up-the-vibe Space alone.
+  'jack-up-the-vibe': 'jack-up-the-vibe-kit',
 }
 
 type IconName = 'calendar' | 'star' | 'users' | 'mail' | 'pin' | 'message' | 'heart' | 'tag' | 'sparkle'
@@ -109,6 +111,17 @@ const WORDS: Record<HouseKitTheme, Words> = {
     sessions: ['Your next open day', 'Your next market', 'Your next workshop'],
     photo: '/sites/aiden-tyack/photos/riders-on-coast-road.webp', portrait: '/sites/aiden-tyack/photos/rider-portrait.webp',
   },
+  // Jack Up the Vibe (the handoff's ui_kits/spotlight): a quiet one-to-one practice. The reader first, no claims, consent named.
+  'jack-up-the-vibe': {
+    ...COMMON, descriptor: 'What you offer, in a few plain words',
+    offers: [['Your first session', 'Your price', 'How long'], ['Your main session', 'Your price', 'How long'], ['A remote session', 'Your price', 'How long']],
+    pain: 'Name how someone feels before they find you, in their words. Then say what a session gives them room to do.',
+    story: 'Who you are, how you came to this work and what a first session is like. Say what it is not, too. Plain words, no promises.',
+    hero: { eyebrow: 'One-to-one · Your town', title: 'When something', em: "isn't quite right." },
+    cta: 'Book a session',
+    sessions: ['Your next open time', 'Your next session day', 'Your next remote time'],
+    photo: '/sites/jack-up-the-vibe/photos/jack-at-his-table-with-forks.webp', portrait: '/sites/jack-up-the-vibe/photos/jack-portrait-round.webp',
+  },
 }
 
 const SAMPLE_OPENINGS = [{ mon: 'Nov', day: '06', time: '7:00 PM', left: 4 }, { mon: 'Nov', day: '13', time: '7:00 PM', left: 0 }, { mon: 'Nov', day: '20', time: '6:30 PM', left: 2 }]
@@ -116,7 +129,7 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 
 /** True for a theme that wears the house kit. */
 export function isHouseKitTheme(v: unknown): v is HouseKitTheme {
-  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack'
+  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack' || v === 'jack-up-the-vibe'
 }
 
 /** Everything a house kit layout shows. `sample` fills the prices, open times, quote and the theme's sample photos; a live

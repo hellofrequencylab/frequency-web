@@ -8,12 +8,13 @@ import { asSpotlightLayoutId, isHouseKitLayout, spaceLayoutId, spaceLooksFor, sp
 import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
 import { THEME_PRESETS, validateSpotlightTheme } from '@/lib/spotlight/theme'
 
-const THEMES: HouseKitTheme[] = ['bold', 'wildheart', 'midnight', 'aiden-tyack']
+const THEMES: HouseKitTheme[] = ['bold', 'wildheart', 'midnight', 'aiden-tyack', 'jack-up-the-vibe']
+const PRIVATE: HouseKitTheme[] = ['aiden-tyack', 'jack-up-the-vibe']
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
 // The root's style attribute carries the theme's own token set; everything else must be free of literal colour.
 const body = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/ style="[^"]*"/, '')
 
-describe('House kit Spotlight layouts (Bold, Wildheart, Nocturne, Aiden Tyack)', () => {
+describe('House kit Spotlight layouts (Bold, Wildheart, Nocturne, Aiden Tyack, Jack Up the Vibe)', () => {
   it('registers the six layouts for each theme under its own prefix', () => {
     expect(HOUSE_KIT_LAYOUT_LABELS.map((l) => l.key)).toEqual([...HOUSE_KIT_LAYOUT_KEYS])
     for (const t of THEMES) {
@@ -22,7 +23,7 @@ describe('House kit Spotlight layouts (Bold, Wildheart, Nocturne, Aiden Tyack)',
       for (const id of ids) {
         expect(isHouseKitLayout(id)).toBe(true)
         // A private theme's layout is never a value a member Spotlight may store; a public one round-trips.
-        expect(asSpotlightLayoutId(id)).toBe(t === 'aiden-tyack' ? null : id)
+        expect(asSpotlightLayoutId(id)).toBe(PRIVATE.includes(t) ? null : id)
       }
       expect(spaceLooksFor(t)).toHaveLength(6)
       expect(spaceLayoutId(t, 'story')).toBe(`${HOUSE_KIT_PREFIX[t]}:story`)
@@ -43,10 +44,12 @@ describe('House kit Spotlight layouts (Bold, Wildheart, Nocturne, Aiden Tyack)',
     }
   })
 
-  it('keeps the private Aiden Tyack layouts off every public Spotlight list', () => {
-    expect(THEME_PRESETS.some((p) => p.id === 'aiden-tyack' || p.theme.layout?.startsWith('aiden-tyack-kit:'))).toBe(false)
-    expect(spaceLooksFor('aiden-tyack').map((l) => l.look)).toEqual([...HOUSE_KIT_LAYOUT_KEYS])
-    expect(validateSpotlightTheme({ layout: 'aiden-tyack-kit:stack' }).layout).toBeUndefined()
+  it('keeps the private Aiden Tyack and Jack Up the Vibe layouts off every public Spotlight list', () => {
+    for (const t of PRIVATE) {
+      expect(THEME_PRESETS.some((p) => p.id === t || p.theme.layout?.startsWith(`${HOUSE_KIT_PREFIX[t]}:`))).toBe(false)
+      expect(spaceLooksFor(t).map((l) => l.look)).toEqual([...HOUSE_KIT_LAYOUT_KEYS])
+      expect(validateSpotlightTheme({ layout: `${HOUSE_KIT_PREFIX[t]}:stack` }).layout).toBeUndefined()
+    }
   })
 
   it('draws nothing for another theme\'s layout id', () => {

@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3165",
+  "title": "Give the private Jack Up the Vibe theme its six Spotlight layouts and four kit emails",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/house-kit-content.ts",
+    "ref": "Daniel's 2026-12-08 ask: program the Jack Up the Vibe Design System into themes, every line of it (PR 3: the handoff's ui_kits/spotlight and ui_kits/email)"
+  },
+  "detail": "PR 3 of the Jack Up the Vibe build. The theme wears the shared house kit: six Spotlight layouts (jack-up-the-vibe-kit:stack, card-wall, story, calendar-first, shop-front, profile) in its own surface tokens with the name in Orbitron small caps, Young Serif headings with the italic Source Serif turn, Questrial body, round portrait and 20px paper cards; and the four letters (note, welcome, dates, receipt) in Young Serif, Questrial and Orbitron with pill buttons. Coaching sample words in Jack's register (reader first, no promises). Private like Aiden Tyack's: the layouts are in PRIVATE_LAYOUT_PREFIXES so no member Spotlight can store one, no public preset lists them, and only a Space wearing the theme reaches them. Jack's Space still wears New World, so nothing live changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3165.mjs"
+  },
+  "wave": "W7"
+}

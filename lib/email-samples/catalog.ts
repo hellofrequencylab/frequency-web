@@ -299,6 +299,7 @@ const HOUSE_KIT_COVER: Record<HouseKitEmailTheme, string> = {
   bold: `${SITE}/brand/frequency/photos/boc-fire-night.jpg`,
   wildheart: `${SITE}/brand/wildheart/photos/cacao-circle.jpg`,
   'aiden-tyack': `${SITE}/sites/aiden-tyack/photos/riders-on-coast-road.webp`,
+  'jack-up-the-vibe': `${SITE}/sites/jack-up-the-vibe/photos/jack-at-his-table-with-forks.webp`,
 }
 const HOUSE_KIT_DATES = [
   { lead: '14', title: 'Name the gathering', sub: 'Time · Where it happens · How many spots are left' },
@@ -459,6 +460,8 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...houseKitSamples('wildheart'),
   // The private Aiden Tyack theme's four letters (LIVE-2515), for the aidentyack Space's own mail.
   ...houseKitSamples('aiden-tyack'),
+  // The private Jack Up the Vibe theme's four letters (LIVE-3165), for the jack-up-the-vibe Space's own mail.
+  ...houseKitSamples('jack-up-the-vibe'),
   ...NEW_WORLD_EMAIL_TYPES.map((type) => ({ id: `new-world-${type}`, group: 'Spaces and campaigns' as const, run: () => { const k = newWorldKitEmailFrom(newWorldKitSpotlightContent('general')); return { to: TO, ...newWorldKitEmail(type, { ...SERVICES_BRAND, ...k.brand, accent: NEW_WORLD_EMAIL_TIDE }, k.facts) } } })),
   ...CYBERWITCH_EMAIL_TYPES.map((type) => ({ id: `cyberwitch-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...cyberwitchKitEmail(type, CYBERWITCH_BRAND) }) })),
   ...MINDLESS_EMAIL_TYPES.map((type) => ({ id: `mindless-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...mindlessKitEmail(type, MINDLESS_BRAND) }) })),
