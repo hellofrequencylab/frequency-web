@@ -6,7 +6,7 @@ import {
 } from '@/lib/spaces/entitlements'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listPlatformFlows, listSpaceSequences, type PlatformFlow } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -16,6 +16,7 @@ import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
 import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
 import { HeldDripEmails } from '@/components/spaces/automation/held-drip-emails'
 import { PlatformFlows } from '@/components/spaces/automation/platform-flows'
+import { FunnelScorecard } from '@/components/spaces/automation/funnel-scorecard'
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 
@@ -83,11 +84,25 @@ export async function AutomationBody({ slug }: { slug: string }) {
     ? await listPlatformFlows({ spaceId: space.id, slug: space.slug, sequences, held, segments: segmentOptions })
     : []
 
+  const funnelScorecard = showPlatformFlows ? await loadFunnelScorecard().catch(() => null) : null
+
   return (
     <>
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
 
       <div className="space-y-8">
+        {/* THE WEEKLY SCORECARD (LIVE-3238): same staff-on-root gate as the flows list under it. */}
+        {funnelScorecard && (
+          <section>
+            <SectionHeader title="Funnel scorecard" />
+            <p className="mb-3 text-body-sm text-muted">
+              Each step from a first visit to a walkthrough or a claimed Event: the last 7 days beside the 7
+              days before. Counts only, no names. Staff only, read only.
+            </p>
+            <FunnelScorecard card={funnelScorecard} />
+          </section>
+        )}
+
         {showPlatformFlows && (
           <section>
             <SectionHeader title="Frequency's flows" />

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3226",
+  "title": "The beta join gives a new member a home region, so the Thursday 'This week' email reaches them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/actions.ts",
+    "ref": "Deep funnel audit 2026-12-08 (owner: 'Do a deep audit of everything and figure out how to fix it all systematically')."
+  },
+  "detail": "Premise re-tested (ADR-1082) on prod 2026-12-08: 1 of 91 profiles has nexus_region_id. The only writer is the retired /onboarding Step 3; the beta join at /join stores the town in meta.beta.location and writes no region. 'This week in <region>' (lib/this-week.ts) matches members to Events by that id, so its only recipient for weeks W47 to W49 was Daniel, while 44 public Events were coming up. 17 members joined in 30 days: 0 RSVPs, 13 never signed in after the first day.\n\nBuilt: lib/onboarding/home-region.ts, a pure rule (tested): no town, or a town or zip in San Diego County, gets the launch region (the seeded row North County Events are scoped to); anywhere else gets none. writeInduction fills a blank nexus_region_id from it, best-effort, never overwriting one. No migration. Existing members are a separate owner call (a data backfill starts a weekly email to them).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3226.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 16d68960 (the join never writes nexus_region_id). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

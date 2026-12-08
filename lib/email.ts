@@ -1132,7 +1132,7 @@ export async function sendMadeItEmail(params: {
   const nextLine = next ? `It meets next on ${next.whenAbsolute}: ${next.title}.` : null
   const friendLine = next ? 'Know someone who would like it? Send them this link and come together.' : null
   const offer = joinUrl
-    ? 'Keep your event plans in one account. Use the link below to sign in or create an account.'
+    ? 'Want more like this? Join free with this same address. Your RSVPs move into one account, and you can see what is on near you each week.'
     : null
   const footer = joinUrl
     ? `You are receiving this follow-up because this address was used for ${eventTitle}.`
@@ -3199,8 +3199,8 @@ function guestRsvpConfirmationHtml({
     ${seatBlock}
     <hr data-fq="fq-rule" style="${dividerStyle}">
     <p data-fq="fq-p" style="${pStyle}">
-      <strong>Want this in one place?</strong> Sign up with this same address and this
-      RSVP becomes part of your account, along with anything else you have said yes to.
+      <strong>Want more like this?</strong> Join free with this same address. This RSVP
+      moves into your account, and you can see what is on near you each week.
     </p>
     <p style="margin:0 0 8px;">
       <a href="${signUpUrl}" style="color:${palette.emailPrimaryStrong};font-weight:600;">Set up your account</a>
@@ -3269,8 +3269,8 @@ function guestRsvpConfirmationText({
 
   lines.push(
     '',
-    'Want this in one place? Sign up with this same address and this RSVP becomes',
-    'part of your account, along with anything else you have said yes to.',
+    'Want more like this? Join free with this same address. This RSVP moves into',
+    'your account, and you can see what is on near you each week.',
     `Set up your account: ${signUpUrl}`,
     '',
     `You are getting this because this address was used to RSVP to ${eventTitle}.`,

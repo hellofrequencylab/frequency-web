@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3238",
+  "title": "Staff see a weekly funnel scorecard on the Automation page: every step, this week against last, and where people came from",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/funnels/scorecard.ts",
+    "ref": "Deep funnel audit 2026-12-08, fix 5 (owner: 'Do a deep audit of everything and figure out how to fix it all systematically')."
+  },
+  "detail": "Premise re-tested (ADR-1082) on prod 2026-12-08: nothing in the product showed whether a funnel moved week to week. The audit's numbers each took a hand-written query, and two leaks had sat unseen for weeks: paid search brought its last sign-up on Nov 23, and 'This week' reached one Member.\n\nBuilt: lib/funnels/scorecard.ts, a pure builder (tested) that sorts timestamps into the last 7 days and the 7 before for eight steps (started joining, joined, RSVPs from Members, RSVPs from guests, 'This week' emails sent, walkthrough times picked, walkthroughs confirmed, Events claimed) and groups new people by acquisition channel. loadFunnelScorecard in lib/spaces/automation.ts reads times and channels only (no address), fail-safe per read. The Automation page renders it above 'Frequency's flows' behind the same staff-on-root gate. Read-only, no migration. Prod reading the same day: started 5 (3 before), joined 4 (3), Member RSVPs 1 (1), guest RSVPs 1 (4), This week sent 1 (0), walkthrough times picked 3 (0), Events claimed 0 (0).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3238.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on a547b28a (no builder, loader or panel). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
