@@ -338,7 +338,7 @@ export async function SitePage({
     if (copper) return copper
   }
 
-  const { origin, hasContact, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
+  const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
@@ -385,7 +385,7 @@ export async function SitePage({
   // look's Home section anchors stay on Home.
   // A Business Space's SAVED menu (shared with its Space page) wins; otherwise the site's own menu.
   const menu =
-    siteMenuLinks(space, { homeHref, pages, hasContact, booking, origin }, siteBase, model?.nav ?? []) ??
+    siteMenuLinks(space, { homeHref, pages, hasContact: contactInMenu, booking, origin }, siteBase, model?.nav ?? []) ??
     (skin && pageLinks.length > 0 ? mensworkSiteMenu(homeHref, pages, pageLinks) : [...(model?.nav ?? []), ...pageLinks])
   // The Temple Kit header marks the page being read (its clay underline); other skins draw their menu as it was.
   const here = siteHref(siteBase, pageSlug)
@@ -678,10 +678,14 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   const pageLinks = pages
     .filter((p) => p.slug !== HOME_SLUG && !hiddenFromMenu(space, p))
     .map((p) => ({ href: siteHref(siteBase, p.slug), label: p.label }))
-  if (hasContact) pageLinks.push({ href: siteHref(siteBase, SITE_CONTACT_SLUG), label: 'Contact' })
+  // LIVE-3176: a site page already named Contact (a kit's own contact page) is the menu's Contact; the automatic
+  // /contact link would put a second Contact beside it. /contact is still served for the links that open it.
+  const contactInMenu = hasContact && !pages.some((p) => p.slug !== HOME_SLUG && p.label.trim().toLowerCase() === 'contact')
+  if (contactInMenu) pageLinks.push({ href: siteHref(siteBase, SITE_CONTACT_SLUG), label: 'Contact' })
   return {
     origin,
     hasContact,
+    contactInMenu,
     booking,
     pages,
     homeHref: siteHref(siteBase, HOME_SLUG),

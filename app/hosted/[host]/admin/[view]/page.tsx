@@ -71,7 +71,7 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
       <SiteChrome
         brandName={brandName}
         homeHref={chrome.homeHref}
-        links={siteMenuLinks(space, chrome, '') ?? (chrome.pageLinks.length > 0 ? mensworkSiteMenu(chrome.homeHref, chrome.pages, chrome.pageLinks) : [])}
+        links={siteMenuLinks(space, { ...chrome, hasContact: chrome.contactInMenu }, '') ?? (chrome.pageLinks.length > 0 ? mensworkSiteMenu(chrome.homeHref, chrome.pages, chrome.pageLinks) : [])}
         cta={chrome.cta}
         // The Menswork theme is a chosen page theme, so its faces lead.
         themeFonts
