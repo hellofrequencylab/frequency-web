@@ -109,6 +109,9 @@ type Props = {
   /** NICHE funnel: where completion sends the member. A safe in-app `direct` url overrides the
    *  default post-induction landing; waitlist / absent keeps today's behaviour (the General funnel). */
   destination?: FunnelDestination
+  /** LIVE-3217: the title of the found event a claim link sent this visitor to join for. The Frequency
+   *  join card names it, so the organizer who tapped "Claim this event" is not dropped into a generic beta signup. */
+  claimFor?: string
 }
 
 /** Split a parked display name back into the two fields Beat 2 shows. One space is the only
@@ -1436,6 +1439,7 @@ export default function FunnelInduction(props: Props) {
         sequence={props.sequence}
         persona={props.persona}
         destinationUrl={to}
+        claimFor={props.claimFor}
       />
     )
   }

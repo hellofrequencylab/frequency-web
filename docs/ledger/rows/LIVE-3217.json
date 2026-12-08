@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3217",
+  "title": "An organizer who taps Claim this event joins on a card that names their event, not a generic beta signup",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/page.tsx",
+    "ref": "Funnel repair audit 2026-12-08: 4 of 15 organizers clicked their claim link after outreach step 1, and 0 events were claimed in 30 days. The claim banner says 'It takes one tap'; tapping it signed out opened /join reading 'Join the beta, Your name, 1/3'."
+  },
+  "detail": "Premise re-tested (ADR-1082) at 61f4f204: true. Signed out at 390 on /events/<found event>?claim=<token>: the banner 'Is this your event? ... It takes one tap' and Claim this event, which links /join?seq=event-experience-hosts-copy&next=/events/<slug>?claim=<token>. That page renders the stock beta card (Join the beta, Your name, 1 of 3) with no mention of the event, then Where are you, then Check your email.\n\nBuilt: /join reads the title of the event the ?next claim link names, only when the token still matches that slug and the event is published, unclaimed and not removed (anything else gets the plain card, so a guessed token learns nothing). FunnelInduction passes it to FrequencyJoin, whose step 1 heading becomes 'Claim your event' with '<title> is yours once you join. Add your name and email. The link we send brings you back to tap Claim.'. No new auth path, no new data, kit classes only (jb-sub).\n\nExpected lift: the organizers most likely to convert (they already clicked) keep the reason they came through the signup. Still open: claiming still needs the email link plus one more tap on the event page; auto-claiming on completion is a follow-up if this does not move claims.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3217.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 61f4f204 (no claim context on /join). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
