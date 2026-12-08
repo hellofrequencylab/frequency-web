@@ -51,6 +51,10 @@ import { getEventHostPerson, type EventHostPerson } from '@/lib/events/host-pers
 export type EventEnrichment = {
   /** The person hosting the event (SCAN-1563), absent when none is known. See lib/events/host-person.ts. */
   host_person?: EventHostPerson
+  /** `events.organizer_name`: the organizer a listing names before anyone claims it (SCAN-1566). The
+   *  member page already prints it ("By <name> · Organizer not on Frequency yet"); the JSON-LD names
+   *  it as the organizer only when no Circle, Space or person host is known. */
+  organizer_name?: string
   /** The event's own IANA zone (`events.time_zone`, NOT NULL, default 'America/Los_Angeles').
    *
    *  🔴 THIS IS WHAT MAKES THE PUBLISHED `startDate` CARRY THE RIGHT OFFSET (LIVE-199).
@@ -188,7 +192,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
   const supabase = createPublicClient()
   const { data } = await supabase
     .from('events')
-    .select('id, time_zone, attendance_mode, is_cancelled, category, region, country, currency, cover_image_path, theme, host_id, host_space_id, join_mode, price_cents')
+    .select('id, time_zone, attendance_mode, is_cancelled, category, region, country, currency, cover_image_path, theme, host_id, host_space_id, join_mode, price_cents, organizer_name')
     .eq('slug', slug)
     .limit(1)
     .maybeSingle()
@@ -206,6 +210,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
     host_space_id: string | null
     join_mode: string | null
     price_cents: number | null
+    organizer_name: string | null
   }
 
   // The cover, as a public URL. `getPublicUrl` is pure string construction — no request, no
@@ -254,6 +259,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
   return {
     ...(hostSpace ? { host_space: hostSpace } : {}),
     ...(hostPerson ? { host_person: hostPerson } : {}),
+    ...(r.organizer_name?.trim() ? { organizer_name: r.organizer_name.trim() } : {}),
     time_zone: r.time_zone,
     attendance_mode: normalizeMode(r.attendance_mode),
     is_cancelled: r.is_cancelled ?? false,

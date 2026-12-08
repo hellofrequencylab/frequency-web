@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1566",
+  "title": "Unclaimed event listings named their organizer on the page but not to Google",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/jsonld.ts",
+    "ref": "Second SEO pass 2026-12-08: full sitemap crawl (707 URLs, Googlebot UA) found 83 event pages with no Event organizer; 26 of the upcoming ones carry events.organizer_name (e.g. Daybreaker San Diego, Flow Tide Sessions, Covet Art Gallery) that the page already prints."
+  },
+  "detail": "eventSchema's organizer chain was Circle, then Space, then person host, then nothing. An unclaimed listing has none of those but does have events.organizer_name, which the member page shows as 'By <name>'. getEventEnrichment now reads it (anon can select the column) and eventSchema names it as an Organization, last in the chain, name only. The 43 root-Space listings with no organizer_name still emit none; that is listing data, not code.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1566.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
