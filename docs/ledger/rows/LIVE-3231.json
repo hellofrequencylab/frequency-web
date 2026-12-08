@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3231",
+  "title": "Build the Travel website block family from the design export: 37 blocks, the kit sheet, the marks and the function list",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/travel.tsx",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.' Step 2 of the export's install order, after LIVE-3230."
+  },
+  "detail": "Premise: the Travel theme (LIVE-3230) had tokens and a restyle of the native role blocks, but none of the export's own website blocks, so neither the editor canvas nor a published site could draw the kit.\n\nBuilt: components/sites/travel-kit-css.ts embeds the export's ui_kits/site/travel.css then modern.css, ported by script under [data-house-theme=\"travel\"], and TRAVEL_CSS loads it last (tokens, native role blocks, kit), so the editor canvas gets it through travelEditorCss. components/sites/travel-marks.tsx holds the 22 marks and the 15 sprite icons, path data byte for byte. components/page-editor/blocks/travel.tsx, travel-more.tsx and travel-parts.tsx hold the 37 blocks of frequency/travel-presentation.json with their layouts as a field, in the export's markup class for class. Live rows come off metadata.space (events as trips, team as hosts, reviews as traveler notes, FAQ, booking, circles, programs) and the travel bag (lib/sites/travel-live.ts: rooms from ticket tiers, deposit tier, gift amounts, plans, shop, field notes). A switched function draws nothing when it is off or has no rows; TravelTrips with none says 'Next dates coming soon' and offers the letter; no price is typed and no sample label ships; ticket numbers come from list position; a traveler form answer is never read. lib/sites/travel-functions.ts is the export's travel-functions.json row for row. Registered in the editor config, the palette scope (Travel theme only), the Add-tab groups and check:element-names.\n\nNot in this row: the twelve pages and kit variants, the emails, the Spotlight, and the public render wiring (site-page.tsx and site-chrome.tsx attach the travel bag and mount the chrome blocks). Travel stays held back from every Space until the release row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3231.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no kit sheet, no Travel blocks). Passes after: the kit sheet loads after the tokens, 37 blocks registered for the Travel theme, each rendering in every layout with one layout root and every element named, no typed price, no sample label."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

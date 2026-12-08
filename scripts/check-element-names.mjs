@@ -17,6 +17,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 const NAMED = {
   services: 'servicesBlocks',
   'new-world': 'newWorldBlocks',
+  travel: 'travelBlocks',
   'temple-kit': 'templeKitComponents',
   'temple-kit-inner': 'templeKitInnerComponents',
   'temple-kit-inner-b': 'templeKitInnerBComponents',

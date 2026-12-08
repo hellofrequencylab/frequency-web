@@ -1,12 +1,14 @@
 import { SERVICES_CSS } from '@/components/sites/services-css'
+import { TRAVEL_KIT_CSS } from '@/components/sites/travel-kit-css'
 import { TRAVEL_TOKENS_CSS } from '@/lib/theme/travel'
 
 const A = '[data-house-theme="travel"]'
 
 // THE TRAVEL SKIN (LIVE-3230). The token sheet (lib/theme/travel.ts, the export's tokens line for line) plus Frequency's native
 // role blocks restyled through the theme: the Services role sheet re-pointed at Travel's tokens, so every block keeps its editor
-// behaviour and wears paper, ink, lagoon and coral. The Travel block family and its kit sheet (the export's ui_kits/site/travel.css
-// and modern.css) layer on top of this in the website kit.
+// behaviour and wears paper, ink, lagoon and coral. The Travel block family's kit sheet (the export's ui_kits/site/travel.css and
+// modern.css, components/sites/travel-kit-css.ts, LIVE-3231) loads last: tokens, then the native role blocks, then the kit, so a
+// `.tv-*` rule is never beaten by a native element rule of the same weight.
 
 const BLOCK_ALIASES = `${A},${A} [data-time],${A} [data-ground]{
 --tv-role-ink-950:var(--tv-sea-950);--tv-role-ink-900:var(--tv-bg-canvas);--tv-role-ink-850:var(--tv-surface-card);--tv-role-ink-800:var(--tv-surface-raised);--tv-role-ink-700:var(--tv-bg-sunken);
@@ -66,7 +68,7 @@ ${A} ::placeholder{color:var(--tv-text-faint);opacity:1}
 ${A} ::selection{background:var(--tv-accent-soft);color:var(--tv-text-strong)}
 `
 
-export const TRAVEL_CSS = `${TRAVEL_TOKENS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}`
+export const TRAVEL_CSS = `${TRAVEL_TOKENS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${TRAVEL_KIT_CSS}`
 
 /** The editor canvas wears the theme under its own marker, like every editor-only skin. */
 export function travelEditorCss(): string {

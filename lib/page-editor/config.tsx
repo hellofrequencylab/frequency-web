@@ -44,6 +44,7 @@ import { freeHumanBlocks } from '@/components/page-editor/blocks/free-human'
 import { servicesBlocks } from '@/components/page-editor/blocks/services'
 import { mindlessBlocks } from '@/components/page-editor/blocks/mindless'
 import { newWorldBlocks } from '@/components/page-editor/blocks/new-world'
+import { travelBlocks } from '@/components/page-editor/blocks/travel'
 import { freeHumanCalendarBlocks } from '@/components/page-editor/blocks/free-human-calendar'
 import { freeHumanWheelBlocks } from '@/components/page-editor/blocks/free-human-wheel'
 import { rolesComponents, ROLE_CATEGORY_COMPONENTS } from '@/components/page-editor/blocks/roles'
@@ -86,6 +87,7 @@ export const config: Config = {
     ...servicesBlocks,
     ...mindlessBlocks,
     ...newWorldBlocks,
+    ...travelBlocks,
     ...freeHumanCalendarBlocks,
     ...freeHumanWheelBlocks,
     ...rolesComponents,
@@ -235,6 +237,11 @@ export const config: Config = {
     newWorld: {
       title: 'New World sections',
       components: Object.keys(newWorldBlocks),
+    },
+    // The Travel theme's own section family (the Travel design export's website kit, LIVE-3231): website pages only.
+    travel: {
+      title: 'Travel sections',
+      components: Object.keys(travelBlocks),
     },
     // The role blocks (docs/THEME-COHESION.md, ADR-1923): Hero, Steps, Offerings, Gatherings, Membership, Proof, FAQ and CTA,
     // three layouts each, built on the core token contract so they wear every theme. Website pages only; opt-in.
