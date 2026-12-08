@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input, Textarea } from '@/components/ui/field'
 import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actions'
 import styles from './editor/daniel-tyack-site-preview.module.css'
+import type { DanielTyackPage } from './daniel-tyack-pages'
 import { Icon, Label, Mark, Marquee, NAV_ITEMS, PARTS, Patch, Photo, PrintRule, SNAPSHOTS, SectionTitle, StepCards, base } from './editor/daniel-tyack-site-preview'
 
 // THE PUBLIC DANIEL TYACK SITE (LIVE-3162). The same seven-page kit as the editor preview, drawn for strangers on
@@ -14,8 +15,6 @@ import { Icon, Label, Mark, Marquee, NAV_ITEMS, PARTS, Patch, Photo, PrintRule, 
 // placeholders. Sections with no verified content yet (testimonials, talk titles, portfolio, chapters) stay out
 // until Daniel supplies them; the editor preview keeps showing them as drafts.
 
-export type DanielTyackPage = 'home' | 'frequency' | 'healer' | 'maker' | 'media' | 'about' | 'contact'
-export const DANIEL_TYACK_PAGES: readonly DanielTyackPage[] = ['home', 'frequency', 'healer', 'maker', 'media', 'about', 'contact']
 
 export type DanielTyackEvent = { id: string; title: string; when: string; place: string | null; href: string }
 
