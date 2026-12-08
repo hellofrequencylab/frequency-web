@@ -1,0 +1,19 @@
+{
+  "id": "SEC-052",
+  "title": "Privacy policy names every Google scope the app requests, so calendar app verification can pass",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/privacy/page.tsx",
+    "ref": "Google OAuth verification prep 2026-12-08: Cloud console project frequency-web lists calendar.events and contacts.readonly as sensitive scopes"
+  },
+  "detail": "Section 5 (Google user data) said Frequency uses only contacts.readonly and 'We do not access your email, calendar, or any other Google data', while the same Google OAuth client requests calendar.events for calendar sync (LIVE-1179) and webmasters.readonly for Search Console. Google's sensitive-scope review checks the policy against the requested scopes, so the calendar app verification would be refused and the unverified-app warning would stay.\n\nFIX. Section 5 now lists each use: contacts import (contacts.readonly, one-time, no tokens), calendar sync (calendar.events: reads start and end times for busy blocks, writes only events Frequency created, tokens encrypted, disconnect any time) and Search Console (webmasters.readonly). Updated date moved to December 8, 2026. The Limited Use statement is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/sec-052-privacy-google-scopes.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
