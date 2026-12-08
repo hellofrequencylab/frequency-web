@@ -1,7 +1,7 @@
 {
   "id": "SCAN-1560",
   "title": "The Space drip stall alarm counts a step held by a switched-off sequence as handled, so paused outreach stops paging",
-  "lane": "scan",
+  "lane": "live",
   "priority": "P2",
   "size": "S",
   "status": "done",
