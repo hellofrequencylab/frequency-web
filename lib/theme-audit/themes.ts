@@ -24,7 +24,7 @@ const skinOf = (id: SiteThemeId): string | null =>
   id === 'frequency' || isPrivateTheme(id) ? null : id === 'bold' ? 'menswork' : id
 
 const registerOf = (id: SiteThemeId): AuditTheme['register'] =>
-  id === 'new-world' || id === 'services' || id === 'mindless' ? 'night' : id === 'aiden-tyack' || id === 'jack-up-the-vibe' ? 'day' : null
+  id === 'new-world' || id === 'services' || id === 'mindless' ? 'night' : id === 'aiden-tyack' || id === 'jack-up-the-vibe' || id === 'travel' ? 'day' : null
 
 export const AUDIT_THEMES: readonly AuditTheme[] = SITE_THEME_DEFS.map((t) => ({
   id: t.id,

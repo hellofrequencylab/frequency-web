@@ -27,6 +27,7 @@ import { AIDEN_TYACK_SURFACE } from '@/lib/theme/aiden-tyack'
 import { DANIEL_TYACK_SURFACE } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_SURFACE } from '@/lib/theme/copper-armory'
 import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
+import { TRAVEL_SURFACE } from '@/lib/theme/travel'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
 import { palette } from '@/lib/theme/palette'
@@ -91,4 +92,5 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   'daniel-tyack': DANIEL_TYACK_SURFACE,
   'copper-armory': COPPER_ARMORY_SURFACE,
   'jack-up-the-vibe': JUV_SURFACE,
+  travel: TRAVEL_SURFACE,
 }

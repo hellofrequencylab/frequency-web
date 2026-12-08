@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "id": "travel",
+  "legacyIds": {
+    "editor": "Travel",
+    "site": "travel"
+  },
+  "offered": false,
+  "site": {
+    "label": "Travel",
+    "description": "Paper and sea: warm paper, a lagoon accent, the coral button and gold stamps, with a dusk register at night.",
+    "defaultFonts": "modern"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "Travel"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "travel",
+        "names"
+      ]
+    }
+  }
+}

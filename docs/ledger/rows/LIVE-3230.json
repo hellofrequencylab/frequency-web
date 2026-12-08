@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3230",
+  "title": "Register the Travel theme from the owner's design export: tokens line for line, Funnel faces, skin and contract",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/travel.ts",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.'"
+  },
+  "detail": "Premise: no theme id `travel` existed; the Travel setup preset (LIVE-3200) had no theme to start from.\n\nBuilt (registration, step 1 of the export's install order): lib/theme/travel.ts ports tokens/colors.css, typography.css and base.css mechanically (each name prefixed --tv-, :root scoped to [data-house-theme=\"travel\"], Night on data-time, the deep ground flip, element rules), 107 tokens. Funnel Display and Funnel Sans self-hosted (components/sites/travel-fonts.ts). Skin components/sites/travel-css.ts restyles native role blocks through the Services role sheet re-pointed at --tv-role-*. Registered in site-style, mega themes, surfaces, preview tokens, editor state, contract seed (themes.Travel), block contract map (45 names pinned), editor schema, manifest, presentation defaults (from travel-presentation.json) and the builder imagery (the export's seven photos as webp, plus the grain texture).\n\nHeld back: Travel is in RETIRED_FROM_PICKERS with no Space allowed and is not in WEBSITE_THEMES_LIVE, until the website kit (Travel block family, twelve pages, feature map), emails and Spotlight land; the release row then offers it to every Space.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3230.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no lib/theme/travel.ts). Passes after: 107 tokens, Night and deep ground drawn, 45 contract pins, held back."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
