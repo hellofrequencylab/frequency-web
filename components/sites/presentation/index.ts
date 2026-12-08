@@ -16,6 +16,7 @@ import wildheart from './wildheart'
 import aidenTyack from './aiden-tyack'
 import danielTyack from './daniel-tyack'
 import copperArmory from './copper-armory'
+import jackUpTheVibe from './jack-up-the-vibe'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
 // it supplies the layout each role takes by default, so the same Hero block is full-bleed on Nocturne and split on
@@ -32,6 +33,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   AidenTyack: aidenTyack,
   DanielTyack: danielTyack,
   CopperArmory: copperArmory,
+  JackUpTheVibe: jackUpTheVibe,
 }
 
 /** The layout this theme draws a role in when the owner has not picked one, or undefined for the role's own default. */

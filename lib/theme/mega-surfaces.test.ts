@@ -23,7 +23,7 @@ describe('mega theme surfaces', () => {
 
   it('gives each theme a Spotlight preset that survives validation and matches its ground', () => {
     // Private themes have their flat surface for an assigned Space, but no shared Spotlight preset.
-    for (const { id } of MEGA_THEMES.filter((t) => t.id !== 'network' && t.id !== 'temple' && t.id !== 'aiden-tyack' && t.id !== 'daniel-tyack' && t.id !== 'copper-armory')) {
+    for (const { id } of MEGA_THEMES.filter((t) => t.id !== 'network' && t.id !== 'temple' && t.id !== 'aiden-tyack' && t.id !== 'daniel-tyack' && t.id !== 'copper-armory' && t.id !== 'jack-up-the-vibe')) {
       const preset = THEME_PRESETS.find((p) => p.id === id)
       expect(preset, id).toBeDefined()
       if (id !== 'midnight') expect(validateSpotlightTheme(preset!.theme)).toEqual(preset!.theme)

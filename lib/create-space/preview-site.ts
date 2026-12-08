@@ -16,6 +16,7 @@ import { NEW_WORLD_ACCENTS } from '@/lib/theme/new-world'
 import { CYBERWITCH_ACCENTS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
+import { JUV_ACCENTS } from '@/lib/theme/jack-up-the-vibe'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
@@ -78,6 +79,7 @@ const NEW_WORLD_PHOTO = (name: string) => `/sites/new-world/photos/${name}.webp`
 const CYBERWITCH_PHOTO = (name: string) => `/sites/cyberwitch/photos/${name}.jpg`
 const MINDLESS_PHOTO = (name: string) => `/sites/mindless/photos/${name}.jpg`
 const AIDEN_TYACK_PHOTO = (name: string) => `/sites/aiden-tyack/photos/${name}.webp`
+const JUV_PHOTO = (name: string) => `/sites/jack-up-the-vibe/photos/${name}.webp`
 const FREE_HUMAN_PHOTO = (name: string) => freeHumanPhotoSrc(name)
 const WILDHEART_PHOTO = (name: string) => `/brand/wildheart/photos/${name}.jpg`
 
@@ -134,6 +136,13 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: [AIDEN_TYACK_PHOTO('belt-tan-brass-buckle'), AIDEN_TYACK_PHOTO('cuff-tan-brass-stud'), AIDEN_TYACK_PHOTO('bracelet-double-wrap-tan')], nav1: 'Shop', cta2: 'See the work',
     covers: [AIDEN_TYACK_PHOTO('belt-tan-coiled-studs'), AIDEN_TYACK_PHOTO('motorcycles-at-sunset'), AIDEN_TYACK_PHOTO('friends-at-sunset'), AIDEN_TYACK_PHOTO('rider-on-beach')],
     portraits: [AIDEN_TYACK_PHOTO('rider-portrait'), AIDEN_TYACK_PHOTO('rider-on-beach')],
+  },
+  // Jack Up the Vibe's own pictures (the handoff's assets), private to its Space: never on the public builder (PREVIEW_KIT_ORDER).
+  'jack-up-the-vibe': {
+    hero: JUV_PHOTO('jack-at-his-table-with-forks'), heroPos: 'center 40%', portrait: JUV_PHOTO('jack-portrait'), portraitPos: 'center 25%',
+    strip: [JUV_PHOTO('tuning-forks-in-canvas-roll'), JUV_PHOTO('jack-at-his-table-with-forks'), JUV_PHOTO('jack-portrait')], nav1: 'Sessions', cta2: 'How it works',
+    covers: [JUV_PHOTO('tuning-forks-in-canvas-roll'), JUV_PHOTO('jack-at-his-table-with-forks'), JUV_PHOTO('jack-portrait')],
+    portraits: [JUV_PHOTO('jack-portrait')],
   },
   designer: {
     hero: DESIGNER_PHOTO('dz-designer-kitchen-hero'), heroPos: '38% center',
@@ -302,6 +311,8 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   mindless: (Object.keys(MINDLESS_ACCENTS) as (keyof typeof MINDLESS_ACCENTS)[]).map((id) => ({ name: MINDLESS_ACCENTS[id].label, fill: MINDLESS_ACCENTS[id].accent, text: null })),
   // Aiden Tyack's five families (lib/theme/aiden-tyack.ts), Walnut first, on the Day register.
   'aiden-tyack': (Object.keys(AIDEN_TYACK_ACCENTS) as (keyof typeof AIDEN_TYACK_ACCENTS)[]).map((id) => ({ name: AIDEN_TYACK_ACCENTS[id].label, fill: AIDEN_TYACK_ACCENTS[id].day.accent, text: AIDEN_TYACK_ACCENTS[id].day.text === AIDEN_TYACK_ACCENTS[id].day.accent ? null : AIDEN_TYACK_ACCENTS[id].day.text })),
+  // Jack Up the Vibe's five families (lib/theme/jack-up-the-vibe.ts), the fork yellow first, on the Day register.
+  'jack-up-the-vibe': (Object.keys(JUV_ACCENTS) as (keyof typeof JUV_ACCENTS)[]).map((id) => ({ name: JUV_ACCENTS[id].label, fill: JUV_ACCENTS[id].day.accent, text: JUV_ACCENTS[id].day.text === JUV_ACCENTS[id].day.accent ? null : JUV_ACCENTS[id].day.text })),
   bold: [
     { name: 'Volt', fill: '#D4FF3D', text: null }, { name: 'Flare', fill: '#FF5A36', text: null },
     { name: 'Ice', fill: '#3DD9FF', text: null }, { name: 'Gold', fill: '#FFD23D', text: null },

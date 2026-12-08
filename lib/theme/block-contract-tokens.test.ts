@@ -20,6 +20,7 @@ import { DANIEL_TYACK_CSS } from '@/components/sites/daniel-tyack-css'
 import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_CSS } from '@/components/sites/copper-armory-css'
 import { COPPER_ARMORY_TOKEN_NAMES } from '@/lib/theme/copper-armory'
+import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { CONTRACT_THEME_IDS, CORE_TOKEN_NAMES, coreTokenMap, coreTokensCss, TH_TO_CONTRACT, type ContractThemeId, type CoreTokenName } from '@/lib/theme/block-contract-tokens'
 
 // THE PIN (LIVE-1856). The contract adds names; it must move no value. This resolves every contract name against the
@@ -54,12 +55,13 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   'aiden-tyack': { css: AIDEN_TYACK_TOKENS_CSS, selector: '[data-house-theme="aiden-tyack"]' },
   'daniel-tyack': { css: DANIEL_TYACK_CSS, selector: '[data-house-theme="daniel-tyack"]' },
   'copper-armory': { css: COPPER_ARMORY_CSS, selector: '[data-house-theme="copper-armory"]' },
+  'jack-up-the-vibe': { css: JUV_TOKENS_CSS, selector: '[data-house-theme="jack-up-the-vibe"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe',
 }
 
 type Decls = Map<string, string>

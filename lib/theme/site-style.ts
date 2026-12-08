@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -220,6 +220,16 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     description: 'Hand-forged bare copper: charred forge grounds, cream inks and a brushed copper plate. Night first, with a Day register.',
     defaultFonts: 'modern',
   },
+  {
+    // THE JACK UP THE VIBE THEME (id `jack-up-the-vibe`, lib/theme/jack-up-the-vibe.ts): PRIVATE, drawn for the Space
+    // `jack-up-the-vibe` (the Claude Design handoff "Jack Up the Vibe Design System", owner 2026-12-08). A tuner's field notes: warm
+    // paper, a sturdy serif speaking plainly, fine measured lines and the tuning fork emblem. Young Serif headings with one italic
+    // phrase, Questrial for the interface, Source Serif 4 for reading, Orbitron for labels. Day first with a Night register, five accents.
+    id: 'jack-up-the-vibe',
+    label: 'Jack Up the Vibe',
+    description: 'A tuner\'s field notes: warm paper, a plain serif, fine measured lines and the tuning fork. Day first with a Night register.',
+    defaultFonts: 'classic',
+  },
 ]
 
 /** PRIVATE THEMES (owner ask 2026-11-22: "a private / custom theme feature... themes for different sites, that won't go in the
@@ -239,9 +249,10 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `aiden-tyack`, drawn for aidentyack.com (owner 2026-11-22: "@aidentyack will own Vanta and Aidentyack.com").
  *   · `daniel-tyack`, drawn for the Space `danieltyack` and its website, from the owner's private design-system archive.
  *   · `copper-armory`, drawn for the Space `consciouscopperarmory` and its website (owner 2026-12-08: "Build this into the system as a theme for Conscious Copper Armory").
+ *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -251,6 +262,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'aiden-tyack': ['aidentyack'],
   'daniel-tyack': ['danieltyack'],
   'copper-armory': ['consciouscopperarmory'],
+  'jack-up-the-vibe': ['jack-up-the-vibe'],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -339,6 +351,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   'aiden-tyack': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
   'daniel-tyack': { corners: 'square', spacing: 'balanced', header: 'bar', footer: 'full' },
   'copper-armory': { corners: 'subtle', spacing: 'balanced', header: 'bar', footer: 'full' },
+  'jack-up-the-vibe': { corners: 'soft', spacing: 'balanced', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -379,7 +392,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {
