@@ -19,7 +19,8 @@ export function searchDescription(value: string | null, fallback: string): strin
 /** An event's search snippet (SCAN-1567). A host's description is often one short line ("Yoga with
  *  kittens."), and every date of a series shared it word for word, so 241 sitemap pages carried a
  *  duplicate description and none said when or where. A dated page now opens with its day and town;
- *  a series anchor (its stored start is the first meeting, not the next) opens with the town alone. */
+ *  a series anchor (its stored start is the first meeting, not the next) opens with the town alone.
+ *  Unclipped: the page passes it through searchDescription, which keeps it to one 155-char line. */
 export function eventSearchDescription(input: {
   description: string | null
   fallback: string
@@ -31,5 +32,5 @@ export function eventSearchDescription(input: {
   const city = input.city?.trim()
   const where = city && !` ${body.toLocaleLowerCase('en-US')} `.includes(city.toLocaleLowerCase('en-US')) ? city : ''
   const lead = day ? `${day}${where ? ` in ${where}` : ''}. ` : where ? `In ${where}. ` : ''
-  return searchDescription(`${lead}${body}`, input.fallback)
+  return `${lead}${body}`
 }

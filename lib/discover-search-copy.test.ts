@@ -33,8 +33,8 @@ describe('eventSearchDescription (SCAN-1567)', () => {
       .toBe('In Encinitas. Find the details.')
     expect(eventSearchDescription({ description: ' Hi ', fallback: 'x' })).toBe('Hi')
   })
-  it('stays within the 155-character snippet', () => {
-    const out = eventSearchDescription({ description: 'word '.repeat(60), fallback: 'x', day: 'Mon, Jan 4', city: 'Vista' })
+  it('stays within the 155-character snippet once the page clips it', () => {
+    const out = searchDescription(eventSearchDescription({ description: 'word '.repeat(60), fallback: 'x', day: 'Mon, Jan 4', city: 'Vista' }), 'x')
     expect(out.length).toBeLessThanOrEqual(155)
     expect(out.startsWith('Mon, Jan 4 in Vista. ')).toBe(true)
   })
