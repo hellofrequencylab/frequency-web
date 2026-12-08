@@ -6,7 +6,7 @@ import { getSeriesDisplayConfig } from '@/lib/events/series-config'
 import { listNetworkedSpaces, type NetworkedSpace } from '@/lib/spaces/discovery'
 import { resolveProfileSiteCanonical } from '@/lib/sites/profile-canonical'
 import { NORTH_COUNTY_TOWNS } from '@/lib/marketing/north-county'
-import { HOME_TZ } from '@/lib/time/zone'
+import { eventInstant, resolveZone } from '@/lib/time/zone'
 
 // "This week in North County San Diego" for /llms.txt and /llms-full.txt (SCAN-1564). An answer engine
 // asked "what is happening in Encinitas this weekend" can only cite what the corpus names, and the
@@ -44,17 +44,19 @@ export const LOCAL_HEADING = `This week in ${FOUNDING_PLACE}`
 // A link label is one line, and a bracket would close the markdown link early.
 const clean = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')').trim()
 
-/** "Saturday, January 9, 2027", in the event's own zone. */
-export function eventDayLabel(startsAt: string, timeZone?: string): string {
-  const at = new Date(startsAt)
-  const fmt = (tz: string) =>
-    new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: tz }).format(at)
-  try {
-    return fmt(timeZone || HOME_TZ)
-  } catch {
-    return fmt(HOME_TZ)
-  }
+/** "Saturday, January 9, 2027", the day the host typed. `starts_at` holds the event's WALL CLOCK as
+ *  UTC parts (lib/time/zone.ts), so it goes through eventInstant first: formatting the raw value in
+ *  Pacific named a midnight start the day before (SCAN-1565, "Enrollment opens" on Dec 8 printed as
+ *  "Monday, December 7"). */
+export function eventDayLabel(startsAt: string, timeZone?: string | null): string {
+  const tz = resolveZone(timeZone)
+  const at = eventInstant(startsAt, tz) ?? new Date(startsAt)
+  return new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: tz }).format(at)
 }
+
+/** The true start instant, for "still to come" and ordering (same wall-clock convention as above). */
+const startMs = (e: { startsAt: string; timeZone?: string | null }) =>
+  (eventInstant(e.startsAt, resolveZone(e.timeZone)) ?? new Date(e.startsAt)).getTime()
 
 // Founding towns first, in their own order, then any other town by name, then the rows with no city.
 const TOWN_ORDER = new Map(NORTH_COUNTY_TOWNS.map((t, i) => [t.name.toLowerCase(), i]))
@@ -83,9 +85,9 @@ export function localListingLines(input: LocalListingInput, opts: LocalListingOp
   // list is dated, so only a date still to come (or under way today) is named.
   const dayAgo = input.now - 24 * 3600_000
   const events = input.events
-    .filter((e) => e.title && Number.isFinite(Date.parse(e.startsAt)))
-    .filter((e) => Date.parse(e.startsAt) >= (e.isSeriesHome ? input.now : dayAgo))
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .filter((e) => e.title && Number.isFinite(startMs(e)))
+    .filter((e) => startMs(e) >= (e.isSeriesHome ? input.now : dayAgo))
+    .sort((a, b) => startMs(a) - startMs(b))
     .slice(0, Math.max(0, opts.events))
   const circles = input.circles.filter((c) => c.name && (c.slug || c.id)).slice(0, Math.max(0, opts.circles))
   const spaces = input.spaces.filter((s) => s.name && s.slug).slice(0, Math.max(0, opts.spaces))
