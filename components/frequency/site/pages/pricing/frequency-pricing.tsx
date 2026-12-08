@@ -648,7 +648,6 @@ export function FrequencyPricing({
   const colPrice = (id: string) => (id === 'free' ? byId.get('crew')?.monthly : byId.get(id)?.monthly)
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
-  const claimMonth = foundingStartHref('business', 'month')
   const businessMonthly = business?.monthly.replace('/mo', ' a month') ?? null
   const collective = byId.get('collective') ?? null
   const collectiveDeal = collective ? (listDeals(collective)?.month ?? null) : null
@@ -690,18 +689,20 @@ export function FrequencyPricing({
               : `Join free. Run your Space with Crew. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           <div className="ctas">
+            {/* LIVE-3218 (owner card 2026-12-08): the free walkthrough leads for every host; the one December
+                offer (LIVE-3219) is the Founding Year, so the seat button claims a year. */}
+            <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
+              {CREATOR_CALL_LABEL}
+            </a>
             {founding ? (
-              <Link className="btn fq-iri-btn" href={claimMonth}>
-                Claim a Founding Business seat
+              <Link className="btn btn-ghost fq-iri-rim" href={CLAIM_HREF.business}>
+                Claim a Founding Year seat
               </Link>
             ) : (
-              <a className="btn fq-iri-btn" href="#plans">
+              <a className="btn btn-ghost fq-iri-rim" href="#plans">
                 See the plans
               </a>
             )}
-            <a className="btn btn-ghost fq-iri-rim" href={CREATOR_CALL_URL}>
-              {CREATOR_CALL_LABEL}
-            </a>
           </div>
           {founding && businessMonthly && (
             <ul className="pb-hero-facts" id="founding" aria-label="Founder prices">
@@ -930,8 +931,8 @@ export function FrequencyPricing({
           kicker={beta ? `Creator Beta · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founder seats'}
           title="Claim your Founder seat."
           body={`${foundingMonthNote()}${collectiveDeal ? ` Collective is ${collectiveDeal.price.replace('/mo', ' a month')} instead of ${collectiveDeal.regular.replace('/mo', '')}.` : ''} ${seatLine(founding)}, and seats close ${FOUNDING_CLOSES_LABEL}.${bocLine() ? ` ${bocLine()}` : ''}`}
-          primary={{ href: claimMonth, label: 'Claim a Founding Business seat →' }}
-          secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
+          primary={{ href: CREATOR_CALL_URL, label: `${CREATOR_CALL_LABEL} →` }}
+          secondary={{ href: CLAIM_HREF.business, label: 'Claim a Founding Year seat' }}
           quiet={{ href: '#plans', label: 'Or compare every plan' }}
         />
       ) : (

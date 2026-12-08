@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3219",
+  "title": "December funnels pitch one offer: the Founding Year, with The Business of Community included when paid by December 31",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/paid-step.tsx",
+    "ref": "Owner decision card 2026-12-08: 'Narrow December funnels to one offer: the Founding Year?' -> 'Founding Year plus course by Dec 31'. Other plans stay on /pricing."
+  },
+  "detail": "Premise: the builder closer said 'Business is for hosts who sell...' with no course or date, and /pricing's seat buttons claimed the monthly Founding Business seat while the course bonus rode only the yearly Founding Year.\n\nBuilt: the closer's default line is 'In a free 15-minute walkthrough, we'll set it up with you. When you're ready to sell, a Founding Year paid by January 31, 2027 locks the Founding price, and paid by December 31 it includes The Business of Community course', the course clause read through bocBonusLive() at render so it drops off after Dec 31; no price typed. /pricing's hero and closer seat buttons claim a Founding Year (CLAIM_HREF.business). The plan cards, Monthly toggle and Founding Business note stay (LIVE-3047, live-2952).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3219.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no course or Founding Year line in the closer; /pricing claims the monthly seat). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
