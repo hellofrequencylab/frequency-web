@@ -146,7 +146,7 @@ export function profileKit(theme: Theme, niche: KitNiche): SiteKit {
 
 const JOIN_LEAD = 'Leave your email and we will let you know what is coming up.'
 
-/** The email sign-up page every General kit carries (slug `join`). Midnight and Temple use their own sign-up blocks;
+/** The email sign-up page every General kit carries (slug `join`). Midnight, Temple and Travel use their own sign-up blocks;
  *  every other theme uses the neutral Space one. All of them write a lead through the same anonymous door. */
 export function joinListPage(theme: SiteKit['theme']): KitPage {
   const seo = 'Join the list to hear what is coming up.'
@@ -160,6 +160,13 @@ export function joinListPage(theme: SiteKit['theme']): KitPage {
     return page('join', 'Join the list', seo, [
       { type: 'EditorialSection', props: { body: 'lead', eyebrow: 'Stay close', title: 'Join the list', lead: JOIN_LEAD } },
       { type: 'TempleFollow', props: { eyebrow: 'Stay close', title: 'Hear what is coming up, first.', lead: '', placeholder: 'you@email.com', buttonLabel: 'Join the list', successMessage: 'You are on the list. Thank you.' } },
+    ])
+  }
+  // Travel (LIVE-3245) signs people up with its own letter band, under its own plain page head, so the page wears the theme.
+  if (theme === 'Travel') {
+    return page('join', 'Join the list', seo, [
+      { type: 'TravelPageHead', props: { variant: 'plain', label: 'Stay close', title: 'Join the list', text: JOIN_LEAD, image: '', alt: '', crop: '', mark: 'compass' } },
+      { type: 'TravelLetter', props: { variant: 'band' } },
     ])
   }
   return page('join', 'Join the list', seo, [{ type: 'SpaceJoinList', props: { eyebrow: 'Stay close', title: 'Join the list', body: JOIN_LEAD, submitLabel: 'Join the list', successMessage: 'You are on the list. Thank you.' } }])

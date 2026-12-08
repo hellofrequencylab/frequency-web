@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
 import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche, SiteKit } from '@/lib/sites/kits/types'
 import { k } from './skin'
@@ -16,7 +16,7 @@ const MODES: { mode: KitApplyMode; label: string; help: string }[] = [
  *  offered nowhere, so they never list; the Temple Theme Kit lists its thirteen. The kit for the door this Space came in
  *  through (its saved niche) leads the list; the rest keep their order. */
 export function starterKits(theme?: SiteKit['theme'], suggestedNiche?: KitNiche | null) {
-  return (theme === 'Designer' ? [...KIT_INDEX, ...DESIGNER_PROFILE_KIT_INDEX] : theme === 'NetworkKit' ? NETWORK_KIT_PROFILE_KIT_INDEX : theme === 'TempleKit' ? TEMPLE_KIT_PROFILE_KIT_INDEX : KIT_INDEX).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
+  return (theme === 'Designer' ? [...KIT_INDEX, ...DESIGNER_PROFILE_KIT_INDEX] : theme === 'NetworkKit' ? NETWORK_KIT_PROFILE_KIT_INDEX : theme === 'TempleKit' ? TEMPLE_KIT_PROFILE_KIT_INDEX : theme === 'Travel' ? TRAVEL_KIT_INDEX : KIT_INDEX).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
 }
 
 /** The Theme tab's starter kits. A kit is a starting point written into the draft once: it is one undo step,

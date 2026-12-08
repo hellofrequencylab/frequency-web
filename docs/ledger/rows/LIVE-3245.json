@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3245",
+  "title": "Release the Travel theme to every Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/site-style.ts",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.'"
+  },
+  "detail": "Premise: the Travel theme, its 37 blocks, twelve pages, six Spotlight layouts and eleven emails were built (LIVE-3230, 3231, 3232, 3233, 3234) but held back: Travel sat in RETIRED_FROM_PICKERS with no Space allowed and out of WEBSITE_THEMES_LIVE, so nobody could pick it and a published Travel site was not served.\n\nBuilt: Travel leaves the private list and joins WEBSITE_THEMES_LIVE, so every picker, the editor's theme changer and the create-a-Space look step offer it and a published Travel site is served to a Space that wears it. It carries what every public theme carries: a theme library entry (its page is /themes/travel), a share card, a builder preview sample hero, its kit email set named in the four-part guard, and the sign-up page every General kit carries, drawn with Travel's own page head and letter band and kept off the menu. The manifest is regenerated as offered.\n\nPins moved with the change, each to the released state: the held-back lines of the LIVE-3230, LIVE-3233 and LIVE-3234 probes, and the picker lists in the site-style, private-themes, create-wizard, editor shell, travel-chrome and Travel Spotlight tests.\n\nNot in this row: Travel's card on the /themes index showcase (it needs its own device shots per accent), Travel layouts for a member's own Spotlight (they stay a Space's), and a theme default per setup preset (presets pick tools, not looks).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3245.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (Travel on the private list, not in WEBSITE_THEMES_LIVE, no library entry or share card). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

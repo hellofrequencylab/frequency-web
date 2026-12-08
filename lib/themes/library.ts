@@ -23,6 +23,7 @@ import networkManifest from './manifests/network.manifest.json' with { type: 'js
 import newWorldManifest from './manifests/new-world.manifest.json' with { type: 'json' }
 import servicesManifest from './manifests/services.manifest.json' with { type: 'json' }
 import templeKitManifest from './manifests/temple-kit.manifest.json' with { type: 'json' }
+import travelManifest from './manifests/travel.manifest.json' with { type: 'json' }
 import templeManifest from './manifests/temple.manifest.json' with { type: 'json' }
 import wildheartManifest from './manifests/wildheart.manifest.json' with { type: 'json' }
 
@@ -158,6 +159,15 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     signature: 'Night first with a Day register, a drip headline, paint-sticker buttons and one accent from three.',
     surfaces: surfaces('ready', 'ready'),
   },
+  {
+    // Offered 2026-12-08 (LIVE-3245), from the owner's Claude Design export "Travel Design System": the website kit, six Spotlight
+    // layouts and eleven emails all shipped the same day, held by the four-part guard.
+    id: 'travel',
+    tagline: 'Paper and sea by day, dusk at the water by night.',
+    madeFor: 'trip leaders, retreat hosts, small travel agencies and anyone who takes a group somewhere',
+    signature: 'Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.',
+    surfaces: surfaces('ready', 'ready'),
+  },
 ]
 
 /** The path segment a theme's page lives at. Three ids are named differently from their address; each keeps its id,
@@ -252,6 +262,7 @@ const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   services: servicesManifest,
   'temple-kit': templeKitManifest,
   temple: templeManifest,
+  travel: travelManifest,
   wildheart: wildheartManifest,
 }
 

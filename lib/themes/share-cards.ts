@@ -35,6 +35,8 @@ export const THEME_SHARE_CARDS: readonly ThemeShareCard[] = [
   // Honey and Mindless wear Frequency's own photos (owner 2026-11-18 and 2026-11-19).
   card('free-human', 'Honey', 'Limewash, honey light and a gilt arch.', '/brand/frequency/photos/boc-circle-sunset.jpg'),
   card('mindless', 'Mindless', 'Warm ink, bone and one paint. Unwind your mind.', '/sites/mindless/photos/hero-pink.jpg'),
+  // Travel wears the design export's own pictures (LIVE-3245).
+  card('travel', 'Travel', 'Paper and sea by day, dusk at the water by night.', '/sites/travel/photos/cove.webp'),
 ]
 
 /** The share image for a theme's page, or undefined when it has none (the page keeps the root card). */

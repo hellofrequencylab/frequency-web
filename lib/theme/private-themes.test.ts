@@ -81,11 +81,11 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'copper-armory')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('CopperArmory')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'copper-armory')).toMatchObject({ skin: null, offered: false })
-    // Travel (LIVE-3230) is held back from every Space until its website kit lands.
-    expect(themesForSpace('someone-else').some((t) => t.id === 'travel')).toBe(false)
-    expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(false)
-    expect(WEBSITE_THEMES_LIVE.has('Travel')).toBe(false)
-    expect(AUDIT_THEMES.find((t) => t.id === 'travel')).toMatchObject({ skin: null, offered: false })
+    // Travel was held back while its kit was built (LIVE-3230) and is offered to every Space since LIVE-3245.
+    expect(themesForSpace('someone-else').some((t) => t.id === 'travel')).toBe(true)
+    expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(true)
+    expect(WEBSITE_THEMES_LIVE.has('Travel')).toBe(true)
+    expect(AUDIT_THEMES.find((t) => t.id === 'travel')).toMatchObject({ skin: 'travel', offered: true })
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 })

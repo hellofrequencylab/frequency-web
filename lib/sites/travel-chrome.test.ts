@@ -50,11 +50,12 @@ describe('the Travel site chrome', () => {
     expect(css).toContain('.site-doc-section:has(.tv-bookbar){position:sticky')
     expect(css).toContain('--tv-photo-scrim')
   })
-  it('is held back: a published Travel site is not served until the theme is released', () => {
+  it('is released (LIVE-3245): a published Travel site is served to a Space that wears the theme, and only to it', () => {
     const r = applyKit({ theme: 'Travel', pages: [] } as never, travelKit(), 'replace')
     if (!r.ok) throw new Error(r.error)
     expect(validWebsiteSnapshot(r.snapshot)).toBe(true)
     expect(r.snapshot.theme).toBe('Travel')
-    expect(publishedWebsiteSnapshot({ websiteEditor: { draft: r.snapshot, published: r.snapshot }, siteStyle: { theme: 'travel' } })).toBeNull()
+    expect(publishedWebsiteSnapshot({ websiteEditor: { draft: r.snapshot, published: r.snapshot }, siteStyle: { theme: 'travel' } })?.theme).toBe('Travel')
+    expect(publishedWebsiteSnapshot({ websiteEditor: { draft: r.snapshot, published: r.snapshot }, siteStyle: { theme: 'new-world' } })).toBeNull()
   })
 })

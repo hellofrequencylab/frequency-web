@@ -13,7 +13,7 @@ import { themesForSpace } from '@/lib/theme/site-style'
 
 // LIVE-3233: the Travel Spotlight. All six layouts draw with a filled Space and with an empty one, in the export's markup; the
 // doors follow the export's order with three functions on and with seven; nothing prints "Sample", a price it was not handed,
-// a raw colour or a banned word; and the theme stays held back, so no Space is offered a Travel layout.
+// a raw colour or a banned word; and a member Spotlight can never store a Travel layout (they are a Space's).
 
 const KEYS = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'] as const
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
@@ -160,17 +160,17 @@ describe('Travel on a Space', () => {
   const space = (theme: string, slug = 'slowcoast') => ({ slug, name: 'Slow Coast', brandName: null, brandLogoUrl: null, coverImageUrl: null, entitlements: {}, preferences: { siteStyle: { theme } } })
   const live: TravelSpaceLive = { trips: filled.trips, hosts: filled.hosts, about: 'One house.', bookHref: '/spaces/slowcoast/book', circles: true, reviews: true, programs: true }
 
-  it('is registered with six layouts and stays out of every member Spotlight and every Space', () => {
+  it('is registered with six layouts, offered to every Space (LIVE-3245) and kept out of every member Spotlight', () => {
     expect(spotlightLayoutsFor('travel').map((l) => l.id)).toEqual(KEYS.map((k) => `travel-kit:${k}`))
     expect(spaceLooksFor('travel').map((l) => l.look)).toEqual([...KEYS])
     expect(spaceLayoutId('travel', 'story')).toBe('travel-kit:story')
     expect(isTravelKitLayout('travel-kit:stack')).toBe(true)
     expect(themeOfLayout('travel-kit:stack')).toBe('travel')
-    // Held back: a stored member Spotlight can never name a Travel layout, no Space is offered the theme, and a Space that
-    // somehow stored it still draws nothing of Travel's.
+    // A stored member Spotlight can never name a Travel layout (they are drawn for a Space only). Every Space is offered the
+    // theme since LIVE-3245, and a Space that wears it gets its page; a Space in another theme draws nothing of Travel's.
     for (const k of KEYS) expect(asSpotlightLayoutId(`travel-kit:${k}`)).toBeNull()
-    expect(themesForSpace('slowcoast').some((t) => t.id === 'travel')).toBe(false)
-    expect(travelSpacePage(space('travel'), { tagline: null }, live)).toBeNull()
+    expect(themesForSpace('slowcoast').some((t) => t.id === 'travel')).toBe(true)
+    expect(travelSpacePage(space('travel'), { tagline: null }, live)).not.toBeNull()
     expect(travelSpacePage(space('new-world'), { tagline: null }, live)).toBeNull()
   })
 

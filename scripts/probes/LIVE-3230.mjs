@@ -1,6 +1,6 @@
 // LIVE-3230: the Travel theme is registered from the owner's Claude Design export "Travel Design System": every token of
 // tokens/colors.css, typography.css and base.css ported line for line under --tv-, scoped to its own root (Day root, Night on
-// data-time, the deep ground flip), Funnel faces self-hosted, contract mapped and pinned, and held back until its kit lands.
+// data-time, the deep ground flip), Funnel faces self-hosted, contract mapped and pinned. It was held back until its kit landed and is offered to every Space since LIVE-3245.
 import { readFileSync, existsSync } from 'node:fs'
 
 const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '')
@@ -27,15 +27,16 @@ if (!css.includes('[data-house-theme="travel"][data-time="night"]')) fail.push('
 if (!css.includes('[data-house-theme="travel"] [data-ground="deep"]')) fail.push('the deep ground flip is not drawn')
 if (/:root\s*[,{]/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) || /@import/.test(css)) fail.push('the token sheet leaks through :root or still imports Google Fonts')
 if (!/var\(--font-tv-display,'Funnel Display'\)/.test(css) || !/Funnel_Display/.test(fonts) || !/Funnel_Sans/.test(fonts)) fail.push('the Funnel faces are not self-hosted and bound')
-if (!/travel: \[\]/.test(style) || !/RETIRED_FROM_PICKERS[^\n]*'travel'/.test(style)) fail.push('Travel must be held back from every Space until its kit lands')
+// Released by LIVE-3245: Travel is a public theme, so it is on no private list.
+if (/travel: \[/.test(style) || /RETIRED_FROM_PICKERS[^\n]*'travel'/.test(style)) fail.push('Travel is public since LIVE-3245 and must not sit on a private list')
 if (Object.keys(contract.themes?.travel?.names ?? {}).length !== 45 || Object.keys(contract.themes?.travel?.pinned ?? {}).length !== 45) fail.push('the block contract does not map and pin all 45 core tokens')
 if (!editor.themes?.Travel) fail.push('the editor theme contract has no Travel entry')
-if (manifest.id !== 'travel' || manifest.offered !== false) fail.push('the manifest must name travel and stay unoffered for now')
-if (/WEBSITE_THEMES_LIVE[^\n]*'Travel'/.test(state)) fail.push('Travel entered the published theme allowlist before its kit')
+if (manifest.id !== 'travel' || manifest.offered !== true) fail.push('the manifest must name travel and say it is offered')
+if (!/WEBSITE_THEMES_LIVE[^\n]*'Travel'/.test(state)) fail.push('a published Travel site is not served')
 if (!skin.includes('--tv-role-') || !skin.includes('SERVICES_CSS')) fail.push('native role blocks are not restyled through the theme')
 if (!existsSync('public/sites/travel/photos/cove.webp') || !existsSync('public/sites/travel/textures/grain.webp')) fail.push('the export photos and grain are not in public/sites/travel')
 if (fail.length) {
   console.error(fail.map((f) => `✗ ${f}`).join('\n'))
   process.exit(1)
 }
-console.log('✓ LIVE-3230: 107 Travel tokens (Day, Night, deep ground) ported under --tv-, Funnel faces self-hosted, 45 core mappings pinned, held back until the kit')
+console.log('✓ LIVE-3230: 107 Travel tokens (Day, Night, deep ground) ported under --tv-, Funnel faces self-hosted, 45 core mappings pinned, offered to every Space')

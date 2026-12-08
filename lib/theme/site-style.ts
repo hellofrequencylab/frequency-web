@@ -259,10 +259,10 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `daniel-tyack`, drawn for the Space `danieltyack` and its website, from the owner's private design-system archive.
  *   · `copper-armory`, drawn for the Space `consciouscopperarmory` and its website (owner 2026-12-08: "Build this into the system as a theme for Conscious Copper Armory").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
- *   · `travel`, held back while its website kit is built; it then leaves this list and joins every picker.
+ *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe', 'travel'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -273,8 +273,6 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'daniel-tyack': ['danieltyack'],
   'copper-armory': ['consciouscopperarmory'],
   'jack-up-the-vibe': ['jack-up-the-vibe'],
-  // Travel is worn by no Space while its website kit is built; the release takes it off this list and onto every picker (LIVE-3230).
-  travel: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
