@@ -11,7 +11,7 @@ const BOT_UA =
   /(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|facebookcatalog|embedly|skypeuripreview|whatsapp|vkshare|headless|lighthouse|phantomjs|puppeteer|playwright|selenium|curl\/|wget\/|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|okhttp|java\/|libwww-perl|axios\/|node-fetch|undici|scrapy|httpclient|postmanruntime|insomnia|linkcheck|link-check|checklink|validator|uptime|pingdom|statuscake|monitor|googleother|google-inspectiontool|mediapartners-google|feedfetcher-google|iframely/i
 
 /** True for an empty user agent or one that names a bot, crawler, link previewer or scripted client. */
-export function isBotUserAgent(userAgent: string | null | undefined): boolean {
+function isBotUserAgent(userAgent: string | null | undefined): boolean {
   const ua = (userAgent ?? '').trim()
   return !ua || BOT_UA.test(ua)
 }

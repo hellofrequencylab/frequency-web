@@ -6,8 +6,8 @@
 // request and puts them back onto an internal href. Pure and edge-safe: no server-only imports, so a
 // page, a server action and a client component can all use it.
 
-export const UTM_CARRY_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
-export type UtmCarryKey = (typeof UTM_CARRY_KEYS)[number]
+const UTM_CARRY_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
+type UtmCarryKey = (typeof UTM_CARRY_KEYS)[number]
 export type UtmCarry = Partial<Record<UtmCarryKey, string>>
 
 type ParamReader = { get(key: string): string | null | undefined }

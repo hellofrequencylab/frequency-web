@@ -1069,7 +1069,7 @@ function hoursLabel(hours: number): string {
 
 /** A sequence's steps as offsets from the start: [1, 71, 96] hours reads "+1h, +3d, +7d". Delays are
  *  relative to the step before, as space_drip_steps and nurture_steps store them. PURE. */
-export function stepCadence(delayHours: number[]): string {
+function stepCadence(delayHours: number[]): string {
   if (delayHours.length === 0) return 'No steps yet'
   let total = 0
   return delayHours
@@ -1115,10 +1115,10 @@ const IN_CHUNK = 100
 async function allRows(build: () => Query): Promise<Row[] | null> {
   const out: Row[] = []
   for (let page = 0; page < MAX_PAGES; page++) {
-    const rows = await rowsOf(build().order('id', { ascending: true }).range(page * PAGE, page * PAGE + PAGE - 1))
-    if (!rows) return null
-    out.push(...rows)
-    if (rows.length < PAGE) break
+    const found = await rowsOf(build().order('id', { ascending: true }).range(page * PAGE, page * PAGE + PAGE - 1))
+    if (!found) return null
+    out.push(...found)
+    if (found.length < PAGE) break
   }
   return out
 }
@@ -1145,9 +1145,9 @@ async function sendTally(
   for (const k of unique) out.set(k, { sent7d: 0, sent30d: 0, lastSentAt: null })
   for (let i = 0; i < unique.length; i += IN_CHUNK) {
     const chunk = unique.slice(i, i + IN_CHUNK)
-    const rows = await allRows(() => where(table(name).select(`id, ${keyCol}, ${timeCol}`)).in(keyCol, chunk).gte(timeCol, since30))
-    if (!rows) return null
-    for (const r of rows) {
+    const found = await allRows(() => where(table(name).select(`id, ${keyCol}, ${timeCol}`)).in(keyCol, chunk).gte(timeCol, since30))
+    if (!found) return null
+    for (const r of found) {
       const t = out.get(String(r[keyCol]))
       const at = str(r[timeCol])
       if (!t || !at) continue
@@ -1175,7 +1175,7 @@ const CLOSED_CAMPAIGN = new Set(['sent', 'cancelled'])
 /** Platform campaigns on the root Space (space_id root or legacy null, not a beta phase row; the same scope as
  *  listCampaigns in lib/studio/campaigns.ts): every open one, plus any sent or cancelled in the last 30 days. */
 async function campaignFlows(rootSpaceId: string): Promise<PlatformFlow[]> {
-  const rows =
+  const found =
     (await rowsOf(
       table('campaigns')
         .select('id, subject, segment, status, scheduled_for, sent_at, sending_started_at, send_error, approval_status, created_at')
@@ -1185,7 +1185,7 @@ async function campaignFlows(rootSpaceId: string): Promise<PlatformFlow[]> {
         .limit(200),
     )) ?? []
   const now = Date.now()
-  const recent = rows.filter((r) => {
+  const recent = found.filter((r) => {
     if (!CLOSED_CAMPAIGN.has(String(r.status))) return true
     const at = Date.parse(str(r.sent_at) ?? str(r.created_at) ?? '')
     return Number.isFinite(at) && now - at <= 30 * DAY
@@ -1260,13 +1260,13 @@ async function dripFlows(
   segments: { id: string; name: string }[],
 ): Promise<PlatformFlow[]> {
   if (sequences.length === 0) return []
-  const rows =
+  const found =
     (await allRows(() =>
       table('space_drip_enrollments').select('id, sequence_id, status, last_sent_at, next_run_at, sending_started_at').eq('space_id', spaceId),
     ))
   const now = Date.now()
   return sequences.map((seq): PlatformFlow => {
-    const mine = (rows ?? []).filter((r) => String(r.sequence_id) === seq.id)
+    const mine = (found ?? []).filter((r) => String(r.sequence_id) === seq.id)
     const live = mine.filter((r) => r.status === 'enrolled' || r.status === 'sending')
     const sentAts = mine.map((r) => str(r.last_sent_at)).filter((v): v is string => !!v)
     const within = (days: number) => sentAts.filter((at) => now - Date.parse(at) <= days * DAY).length
@@ -1283,7 +1283,7 @@ async function dripFlows(
             ? `Contacts tagged ${seq.audience.tag}`
             : 'Everyone in the contact list'
     const note =
-      rows === null
+      found === null
         ? 'Enrollments could not be read'
         : heldCount > 0
           ? `${heldCount} held by the email check`
@@ -1299,12 +1299,12 @@ async function dripFlows(
       status: flowStatus({
         active: seq.enabled,
         broken: heldCount > 0 || stuck > 0,
-        sent30d: rows === null ? null : within(30),
+        sent30d: found === null ? null : within(30),
         scheduled,
       }),
       note,
       lastSentAt: sentAts.reduce<string | null>((a, b) => latest(a, b), null),
-      sent7d: rows === null ? null : within(7),
+      sent7d: found === null ? null : within(7),
       editHref: `/spaces/${slug}/settings/automation#drip-sequences`,
     }
   })
@@ -1370,14 +1370,14 @@ async function lifecycleFlows(): Promise<PlatformFlow[]> {
 
 /** The root email rules (automation_rules, edited at /admin/marketing/automations). They keep no send log. */
 async function ruleFlows(): Promise<PlatformFlow[]> {
-  const rows =
+  const found =
     (await rowsOf(
       table('automation_rules')
         .select('id, name, trigger_event, action_type, enabled')
         .eq('action_type', 'email_actor')
         .order('created_at', { ascending: false }),
     )) ?? []
-  return rows.map((r): PlatformFlow => ({
+  return found.map((r): PlatformFlow => ({
     key: `rule:${String(r.id)}`,
     group: 'rule',
     name: String(r.name ?? '') || 'Untitled rule',
