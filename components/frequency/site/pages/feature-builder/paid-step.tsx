@@ -20,7 +20,7 @@ export const PAID_STEP_CTA = 'See Founding Year pricing'
 /** The one December offer (LIVE-3219), said at render time so the course line drops off by itself after Dec 31. */
 function foundingOffer(): string {
   const course = bocBonusLive() ? ', and paid by December 31 it includes The Business of Community course' : ''
-  return `Book 15 minutes and we'll set it up with you, free. When you're ready to sell, a Founding Year paid by ${BETA_ENDS_DAY_LABEL}, 2027 locks the Founding price${course}.`
+  return `In a free 15-minute walkthrough, we'll set it up with you. When you're ready to sell, a Founding Year paid by ${BETA_ENDS_DAY_LABEL}, 2027 locks the Founding price${course}.`
 }
 
 export function PaidStep({
