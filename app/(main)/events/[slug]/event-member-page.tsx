@@ -7,6 +7,13 @@ import { Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
+import { ListingAnswerButtons } from '@/app/events/claim/[token]/listing-answer-buttons'
+import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
+import { originalPageUrl } from '@/lib/events/listing-consent'
+
+/** LIVE-3252: what the organizer reads on the link we sent them. Plain about what we did, and every choice is theirs. */
+const LISTED_BANNER_TEXT =
+  'Frequency listed this so people nearby could find it, with a link back to your page. Nothing runs through us. It is your call: keep it up, claim it to run it here, or take it down. Taking it down is one tap and needs no account.'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { buttonClasses } from '@/components/ui/button'
@@ -547,6 +554,22 @@ export default async function EventDetailPage({
   // On that path Claim is the page's first and primary action (LIVE-3181), so it renders ahead of the
   // header and its RSVP row, not under them.
   const claimViaToken = !!claim && isUnclaimedPosted && !!extra?.claim_token && claim === extra.claim_token
+  // LIVE-3252: listed by Frequency for an organizer who has not claimed it. Its join box runs nothing here (no
+  // RSVP, no guest form, no ticket) and sends people to the organizer's own page instead, so nobody thinks a
+  // Frequency RSVP reserved them a spot at someone else's (often paid) event. Their "keep it up" is a yes to
+  // the listing, not to us taking RSVPs, so only a claim brings the normal join box back.
+  const listedForOrganizer = isUnclaimedPosted
+  const listedSourceName =
+    extra?.details && typeof extra.details === 'object' && typeof (extra.details as Record<string, unknown>).source_name === 'string'
+      ? String((extra.details as Record<string, unknown>).source_name)
+      : null
+  const listedJoin = (
+    <ListedForOrganizer
+      organizerName={extra?.organizer_name ?? null}
+      sourceName={listedSourceName}
+      sourceUrl={originalPageUrl(extra?.details)}
+    />
+  )
   // Signed out, the claim goes through the host sign-up, which returns here with claim_go=1 and finishes
   // by itself (LIVE-3237): the tap on Claim before the sign-up was the decision. The utm tags
   // ride both the /join URL (first-touch capture reads it) and the return path.
@@ -2005,7 +2028,7 @@ export default async function EventDetailPage({
     recapPhotos,
     // The Join box, fully built + gated above; null on a cancelled event so the `event-join`
     // module renders nothing there (the old aside guarded it the same way).
-    joinActions: event.is_cancelled ? null : joinActions,
+    joinActions: event.is_cancelled ? null : listedForOrganizer ? listedJoin : joinActions,
     warmProof: {
       going: goingRsvps.length,
       fromYourCircles,
@@ -2194,10 +2217,8 @@ export default async function EventDetailPage({
             <div className="soft row wrap">
               <span className="grow stack">
                 <span className="h3">Is this your event?</span>
-                <span className="t2">
-                  Frequency built this page so people nearby could find it. Claim it to manage RSVPs, edit the
-                  details, and run it from your own account. It takes one tap.
-                </span>
+                <span className="t2">{LISTED_BANNER_TEXT}</span>
+                <ListingAnswerButtons token={extra.claim_token} />
               </span>
               {myProfileId ? (
                 <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} />
@@ -2283,7 +2304,7 @@ export default async function EventDetailPage({
         namesVisible={isCrew}
         fromYourCircles={fromYourCircles}
         checkInZaps={checkInEnabled && !event.is_cancelled ? ZAP_AMOUNTS.event_attend : null}
-        joinBox={event.is_cancelled ? null : joinActions}
+        joinBox={event.is_cancelled ? null : listedForOrganizer ? listedJoin : joinActions}
         checkIn={
           <EventCheckInSurface
             eventId={event.id}
@@ -2461,10 +2482,10 @@ export default async function EventDetailPage({
                 <p className="flex items-center gap-1.5 text-body-lg font-bold text-text">
                   <Zap className="h-5 w-5 shrink-0 text-primary" aria-hidden /> Is this your event?
                 </p>
-                <p className="mt-1 text-body-sm text-muted">
-                  Frequency built this page so people nearby could find it. Claim it to manage RSVPs, edit the
-                  details, and run it from your own account. It takes one tap.
-                </p>
+                <p className="mt-1 text-body-sm text-muted">{LISTED_BANNER_TEXT}</p>
+                <div className="mt-3">
+                  <ListingAnswerButtons token={extra.claim_token} />
+                </div>
               </div>
               <div className="shrink-0 sm:w-64">
                 {myProfileId ? (

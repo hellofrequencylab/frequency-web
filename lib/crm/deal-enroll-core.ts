@@ -11,6 +11,7 @@
 
 import { emailInNotes } from '@/lib/ai/deal-email-core'
 import { founderSequenceForSource } from '@/lib/crm/founder-outreach-copy'
+import { eventHasPassed } from '@/lib/events/listing-consent'
 
 /** Which founder sequence (listed_event, come_host, met), taken from the copy module's own mapping. */
 export type FounderKey = ReturnType<typeof founderSequenceForSource>
@@ -32,7 +33,15 @@ export interface DealEnrollFacts {
   /** The Deal's project notes (space_plans.notes): what we know, their events, claim links. */
   notes: string | null
   /** The found event the notes' claim link points at, when there is one. */
-  event: { title: string; claimToken: string; claimedAt: string | null; organizerContact: string | null } | null
+  event: {
+    title: string
+    claimToken: string
+    claimedAt: string | null
+    organizerContact: string | null
+    /** LIVE-3252: when it starts and whether it was taken down, so a note never names a past or removed event. */
+    startsAt?: string | null
+    removedAt?: string | null
+  } | null
 }
 
 type Stage = { id: string; name: string; kind: string; sort_order: number | null }
@@ -41,7 +50,7 @@ type Stage = { id: string; name: string; kind: string; sort_order: number | null
 export type DealSkipReason = 'not_open' | 'not_lead' | 'other_sequence' | 'no_email' | 'unsubscribed' | 'enrolled' | 'claimed'
 
 /** Why a row is in the queue but held (shown, not enrollable until fixed). */
-export type DealHoldReason = 'no_line' | 'money_words' | 'no_event'
+export type DealHoldReason = 'no_line' | 'money_words' | 'no_event' | 'event_passed' | 'event_removed'
 
 // Owner ruling 2026-12-02: founder outreach carries no money words at all. No free, no prices, no trials,
 // no discounts, no deadlines or end dates, no "founding". A line with one is held until it is rewritten.
@@ -281,11 +290,19 @@ export function holdReason(
   key: FounderKey | null,
   line: string,
   context: { event_name?: string; claim_link?: string },
+  event?: { startsAt?: string | null; removedAt?: string | null } | null,
+  now = Date.now(),
 ): DealHoldReason | null {
   const clean = cleanPersonalLine(line)
   if (!clean) return 'no_line'
   if (hasMoneyWords(clean)) return 'money_words'
   if (key === 'listed_event' && (!context.event_name || !context.claim_link)) return 'no_event'
+  // LIVE-3252: a note about their event only while it is still up and still ahead of us. A taken-down
+  // listing is the organizer's no; a past one is a note about something that already happened.
+  if (key === 'listed_event' && event) {
+    if (event.removedAt) return 'event_removed'
+    if (event.startsAt !== undefined && eventHasPassed(event.startsAt, now)) return 'event_passed'
+  }
   return null
 }
 

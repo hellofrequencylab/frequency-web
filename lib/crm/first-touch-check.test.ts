@@ -40,9 +40,9 @@ const GOLD_LISTED = {
   subject: 'your friday breathwork',
   body: `Hey there, I came across Breath & Sound by the Sea, the Friday beach breathwork at 2300 Ocean St in Carlsbad, and it caught my eye. What a lovely way to start a weekend!
 
-I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your Friday breathwork on it so more neighbors can find it.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I listed your Friday breathwork on it with a link back to your page.
 
-Want to come check out the beta? It's yours whenever you'd like it: ${CLAIM}
+Is that okay? Here's exactly what it shows, and you can take it down in one tap: ${CLAIM}
 
 Daniel Tyack
 Founder`,

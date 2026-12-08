@@ -5,6 +5,9 @@
 //   - from a local, about something we actually saw; one question; the first email has no booking link
 //     (owner ruling 2026-12-02: the walkthrough link comes in a follow-up or after a yes). A listed event's
 //     first email keeps its claim link, because the listing is theirs.
+//   - CONSENT (LIVE-3252, owner 2026-12-08 after an organizer's complaint): a listed event's note says plainly
+//     that we listed it, asks if that is okay, and its link shows exactly what is up with a one-tap Take it down.
+//     Never tell them we put their event up as if it were a favor they had asked for.
 //   - short, plain, no pitch words, no em dashes (CONTENT-VOICE), never "re:" on a first email.
 //   - OPEN BETA (owner 2026-12-04: "we are in open Beta now"): the beta is open today, so no note says it is
 //     coming, launching or opening on a date. "the beta is open now", never "beta launching" or a waitlist.
@@ -83,9 +86,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         body: [
           'Hey {{first_name}}, {{personal_line}}',
           '',
-          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your {{event_name}} on it so more neighbors can find it.",
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I listed your {{event_name}} on it with a link back to your page.",
           '',
-          "Want to come check out the beta? It's yours whenever you'd like it: {{claim_link}}",
+          "Is that okay? Here's exactly what it shows, and you can take it down in one tap: {{claim_link}}",
           '',
           SIGN_OFF,
         ].join('\n'),

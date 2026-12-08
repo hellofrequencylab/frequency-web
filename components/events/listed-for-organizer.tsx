@@ -1,0 +1,42 @@
+import { ExternalLink, Info } from 'lucide-react'
+import { buttonClasses } from '@/components/ui/button'
+
+// LISTED BY FREQUENCY, NOT THE ORGANIZER (LIVE-3252, owner 2026-12-08). An event Frequency put up for
+// someone who has not said yes runs NOTHING here: no RSVP, no guest form, no ticket, no confirmation
+// email that could read as a reserved spot. Before this, an imported paid Eventbrite event showed a free
+// RSVP and never linked to the real ticket page. Now its join box says who listed it and sends people to
+// the organizer's own page. Once the organizer claims it (or says yes), the page's normal join box returns.
+
+export function ListedForOrganizer({
+  organizerName,
+  sourceName,
+  sourceUrl,
+}: {
+  organizerName: string | null
+  sourceName: string | null
+  sourceUrl: string | null
+}) {
+  const who = organizerName?.trim() || 'The organizer'
+  const where = sourceName?.trim() || 'their page'
+  return (
+    <div className="space-y-3 rounded-card border border-border bg-surface p-4">
+      <p className="flex items-center gap-2 text-body-sm font-bold text-text">
+        <Info className="h-4 w-4 text-primary" aria-hidden /> Listed by Frequency, not the organizer
+      </p>
+      <p className="text-body-sm text-muted">
+        {who} doesn&apos;t run this event on Frequency. We listed it so people nearby can find it. Tickets,
+        RSVPs and any changes happen on {where}.
+      </p>
+      {sourceUrl ? (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className={buttonClasses('primary', 'md', 'w-full')}
+        >
+          <ExternalLink className="h-4 w-4" aria-hidden /> {sourceName?.trim() ? `Go to ${sourceName.trim()}` : 'Go to the event page'}
+        </a>
+      ) : null}
+    </div>
+  )
+}

@@ -27,6 +27,18 @@ describe('checkOutgoingEmail', () => {
     expect(rules(outreach(GOOD.replace('Hey Kenna', 'Hey there')))).not.toContain('name')
   })
 
+  it('blocks telling them we put their event up, and a listed note with no way to take it down (LIVE-3252)', () => {
+    const sachi =
+      "Hey Sachi, I came across your Flow Tide Sessions new moon series in Oceanside.\n\nI'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your Flow Tide Sessions on it so more neighbors can find it.\n\nWant to come check out the beta? https://frequencylocal.com/q/jy3kbsv"
+    expect(rules(outreach(sachi))).toContain('consent')
+    expect(rules(outreach(GOOD.replace('they look like a lot of fun.', 'I put it up there so neighbors can find it.')))).toContain('consent')
+    const silent = sachi.replace('I put your Flow Tide Sessions on it so more neighbors can find it', 'I listed your Flow Tide Sessions on it')
+    expect(rules(outreach(silent))).toContain('consent')
+    const honest =
+      "Hey Sachi, I came across your Flow Tide Sessions new moon series in Oceanside.\n\nI'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I listed your Flow Tide Sessions on it with a link back to your page.\n\nIs that okay? Here's exactly what it shows, and you can take it down in one tap: https://frequencylocal.com/q/ab12cd"
+    expect(rules(outreach(honest, { to: 'sachi@example.com' }))).not.toContain('consent')
+  })
+
   it('blocks a name that is not the person the inbox belongs to', () => {
     const matt = outreach(GOOD.replace('Hey Kenna', 'Hey Matt'), { to: 'kenna@duckfootbeer.com', fullName: 'Matt DelVecchio' })
     expect(rules(matt)).toContain('name')

@@ -28,6 +28,8 @@ const BANNED: readonly [RegExp, string][] = [
   [/\bbookings?\b|\brsvps?\b|in one place|dashboard|\bmemberships?\b/i, 'feature talk'],
   [/reach(?:ing)? out|touch base|circle back|synergy|partnership|opportunity|excited to announce|thrilled/i, 'sales phrases'],
   [/\bmidnight\b|full room|packed house|sold out/i, 'words the brand never uses'],
+  // LIVE-3252 (owner 2026-12-08): never tell someone we put their event up as a favor. Say we listed it and ask.
+  [/\bi(?:'ve)? (?:put|posted|added) (?:your|it|them|their)\b[^.\n]{0,80}\b(?:on (?:it|here|there|frequency)|to (?:it|frequency)|up)\b|\bi(?:'ve)? put (?:it|them) up\b/i, 'telling them we put their event up as a favor (say we listed it and ask if that is okay)'],
   // Owner 2026-12-02: "listing is ALWAYS free ... don't mention any money stuff". A first note is "hey neighbor,
   // come check out the beta": no prices, no trials, no free-until dates.
   [/\$\s?\d|(?<!feel )\bfree\b|\bprices?\b|pricing|\bcosts?\b|\btrial\b|discount|\bpa(?:y|id|ying)\b|\bfees?\b|\bno card\b|\b(?:through|until|till) (?:jan|january|feb|february|the end of)/i, 'money talk'],

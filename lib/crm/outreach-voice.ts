@@ -41,7 +41,7 @@ Source of truth is Daniel's real sends (Nov 17 "Yo Sean" note, Nov 18 sound-bath
 Three short paragraphs, then the sign-off. Total 40 to 75 words is the sweet spot; 90 is the ceiling.
 
 1. **Greeting + the true detail + the warm reaction (one paragraph, 1 to 2 sentences).** "Hey {first name}," (owner 2026-12-02: "Hey", for everyone) then what we came across, then why it caught his eye. This is the only place a compliment lives, and it must sit right after the specific detail so it is about them, not generic. It says hi and notices their work before asking for anything: no ask, no link and nothing about us in it. Never how we found them, never "unclaimed", "listing" or "claim it".
-2. **Who Daniel is + the beta (one paragraph, 1 to 2 sentences).** He is a neighbor in North County building Frequency, and the beta is open here. At most one plain sentence on what Frequency is, and it is about neighbors finding each other or finding things to do close to home, never about what it does for their business. For a listed event: "I put your {thing} on it so more neighbors can find it", and the claim link rides the closing line ("Want to come check out the beta? It's yours whenever you'd like it: {claim link}"). For everyone else, the closing ask carries the way in: "Want to get your events up? It takes about 12 minutes to set up your page: {launch link}" (a place: "Want to list what you host?").
+2. **Who Daniel is + the beta (one paragraph, 1 to 2 sentences).** He is a neighbor in North County building Frequency, and the beta is open here. At most one plain sentence on what Frequency is, and it is about neighbors finding each other or finding things to do close to home, never about what it does for their business. For a listed event (LIVE-3252, owner 2026-12-08): say plainly that we listed it, never as a favor ("I listed your {thing} on it with a link back to your page"), then the one question asks if that is okay and the link shows exactly what is up ("Is that okay? Here's exactly what it shows, and you can take it down in one tap: {claim link}"). Never "I put your {thing} on it so more neighbors can find it". For everyone else, the closing ask carries the way in: "Want to get your events up? It takes about 12 minutes to set up your page: {launch link}" (a place: "Want to list what you host?").
 3. **The one question (one line).** Soft, easy to say yes or no to, no pressure.
 4. **Sign-off** (section 9).
 
@@ -84,7 +84,7 @@ creator (for anyone in email 1), Creator Beta, platform, tool / tools, features,
 
 ## 7. Openers by lead type (pick one, fill with the true detail)
 
-**A. An event we listed (unclaimed).** Then the claim-link line: "I added it to Frequency so more neighbors can find it. It's yours if you want it: {claim link}"
+**A. An event we listed (unclaimed).** Then say what we did and ask: "I listed your {thing} on it with a link back to your page." / "Is that okay? Here's exactly what it shows, and you can take it down in one tap: {claim link}"
 1. "Hey {name}, I came across your {event} at {place} and it caught my eye."
 2. "Hey {name}, your {event} caught my eye, and I love what you are up to."
 3. "Hey {name}, I came across your {event} and thought, what a lovely way to spend a {day} together."

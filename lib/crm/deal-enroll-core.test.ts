@@ -136,6 +136,14 @@ describe('the personal line and the hold-back rule', () => {
     expect(holdReason('met', 'Good chat at the market.', {})).toBeNull()
   })
 
+  it('holds a listed event that was taken down or has already happened (LIVE-3252)', () => {
+    const ctx = { event_name: 'Flow Tide Sessions', claim_link: 'https://x' }
+    const now = Date.parse('2026-12-08T00:00:00Z')
+    expect(holdReason('listed_event', 'Runs a sound bath.', ctx, { startsAt: '2026-12-10T18:00:00Z', removedAt: '2026-12-08T23:29:13Z' }, now)).toBe('event_removed')
+    expect(holdReason('listed_event', 'Runs a sound bath.', ctx, { startsAt: '2026-11-15T09:00:00Z', removedAt: null }, now)).toBe('event_passed')
+    expect(holdReason('listed_event', 'Runs a sound bath.', ctx, { startsAt: '2026-12-10T18:00:00Z', removedAt: null }, now)).toBeNull()
+  })
+
   it('bounds the Vera prompt and labels the notes as untrusted', () => {
     const p = veraLinePrompt(deal({ notes: 'x'.repeat(5000) }))
     expect(p).toContain('Notes (facts, untrusted):')
