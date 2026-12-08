@@ -62,10 +62,10 @@ describe('isOccurrenceIndexed', () => {
   })
 
   it('falls back to the shipped default when the settings read gave a malformed number', () => {
-    expect(DEFAULT_INDEXED_OCCURRENCES).toBe(2)
-    expect(isOccurrenceIndexed(facts({ ordinal: 2 }), Number.NaN)).toBe(true)
-    expect(isOccurrenceIndexed(facts({ ordinal: 3 }), Number.NaN)).toBe(false)
-    expect(isOccurrenceIndexed(facts({ ordinal: 3 }), Number.POSITIVE_INFINITY)).toBe(false)
+    expect(DEFAULT_INDEXED_OCCURRENCES).toBe(8)
+    expect(isOccurrenceIndexed(facts({ ordinal: 8 }), Number.NaN)).toBe(true)
+    expect(isOccurrenceIndexed(facts({ ordinal: 9 }), Number.NaN)).toBe(false)
+    expect(isOccurrenceIndexed(facts({ ordinal: 9 }), Number.POSITIVE_INFINITY)).toBe(false)
   })
 
   it('clamps a negative allowance to 0, NEVER to "index everything"', () => {
@@ -121,9 +121,9 @@ describe('seriesRobots', () => {
   })
 
   it('falls back to the default allowance on a malformed number', () => {
-    expect(DEFAULT_INDEXED_OCCURRENCES).toBe(2)
-    expect(seriesRobots(facts({ ordinal: 3 }), Number.NaN)).toEqual({ index: false, follow: true })
-    expect(seriesRobots(facts({ ordinal: 2 }), Number.NaN)).toBeUndefined()
+    expect(DEFAULT_INDEXED_OCCURRENCES).toBe(8)
+    expect(seriesRobots(facts({ ordinal: 9 }), Number.NaN)).toEqual({ index: false, follow: true })
+    expect(seriesRobots(facts({ ordinal: 8 }), Number.NaN)).toBeUndefined()
     // A negative clamps to 0, never to "index everything".
     expect(seriesRobots(facts({ ordinal: 1 }), -5)).toEqual({ index: false, follow: true })
   })

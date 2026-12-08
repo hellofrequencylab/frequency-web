@@ -18,6 +18,7 @@ import { quickAnswers, localAnswers } from '@/lib/marketing/quick-answers'
 import { NORTH_COUNTY_PATH, NORTH_COUNTY_TOWNS } from '@/lib/marketing/north-county'
 import { SELECTABLE_SKINS } from '@/lib/theme/skins'
 import { publicCorpusLinks } from '@/lib/seo/corpus-links'
+import { localListingSection } from '@/lib/seo/llms-local'
 
 // /llms-full.txt — the comprehensive, self-maintaining companion to the curated /llms.txt route
 // (AIO, docs/CONTENT-VOICE §8). Where llms.txt is a hand-written brand summary, this dumps the
@@ -103,7 +104,12 @@ function guidesAndAnswers(): string[] {
 }
 
 export async function GET() {
-  const [cats, input] = await Promise.all([getAllCategories(), loadPricingInput()])
+  // A lighter local list than /llms.txt carries (SCAN-1564): the next events and some Circles, no Spaces.
+  const [cats, input, local] = await Promise.all([
+    getAllCategories(),
+    loadPricingInput(),
+    localListingSection({ events: 15, circles: 20, spaces: 0, level: '###' }),
+  ])
   // LIVE-2904 (owner 2026-12-02): the corpus names three plans, Crew, Business and Collective. Joining free,
   // Non Profit and Network ride one line beside them (besidePlansLine); a free Space is not a plan.
   const offerings = allOfferings(input)
@@ -140,6 +146,7 @@ export async function GET() {
     '',
     ...localAnswers({ abs: (path) => `${SITE_URL}${path}` }).flatMap((x) => [`Q: ${x.q}`, `A: ${x.a}`]),
     '',
+    ...local,
     `### ${WHO_FREQUENCY_IS_FOR_HEADING}`,
     '',
     ...WHO_FREQUENCY_IS_FOR.map((line) => `- ${line}`),

@@ -35,6 +35,7 @@ import { SITE_THEMES } from '@/lib/theme/site-style'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { LEGAL_LINKS } from '@/lib/nav/legal-links'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
+import { localListingSection } from '@/lib/seo/llms-local'
 
 // The themes a Space website can wear, read from the list the pickers offer (lib/theme/site-style.ts)
 // so this line cannot go stale again: it said "Two themes, Default and Bold" long after Default was
@@ -289,7 +290,15 @@ async function citiesSection(): Promise<string[]> {
 }
 
 export async function GET() {
-  const [stats, input, help, cities] = await Promise.all([statsSection(), loadPricingInput(), helpSection(), citiesSection()])
+  // The live local listings (SCAN-1564): the next public events, Circles and Spaces, read through the
+  // sitemap's own public readers. Fail-soft to nothing.
+  const [stats, input, help, cities, local] = await Promise.all([
+    statsSection(),
+    loadPricingInput(),
+    helpSection(),
+    citiesSection(),
+    localListingSection({ events: 30, circles: 60, spaces: 60, level: '##' }),
+  ])
   // LIVE-2904: the corpus names the three public plans; the rest of the offerings ride one line beside them.
   const all = allOfferings(input)
   const plans = publicPlanOfferings(all)
@@ -338,6 +347,7 @@ export async function GET() {
     '',
     ...help,
     ...foundingSection(),
+    ...local,
     ...cities,
     '## Pricing for Spaces (not a tax on your work)',
     `The core promise. ${PLAN_STORY.lines} Your own people are always free, on every tier, forever, and a business never pays for access to people. You keep 100% of the bookings and sales you bring in yourself. Frequency earns a share ONLY of the business the network sends you (a referral or a discovery inside the collective). ${PLAN_STORY.rate} The plans: ${ladderSentence(plans)}. ${besidePlansLine(all)} ${yearlyNote()}`,
