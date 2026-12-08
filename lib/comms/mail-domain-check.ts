@@ -9,7 +9,7 @@
 
 import { resolveMx, resolve4, resolve6 } from 'node:dns/promises'
 
-export type MailDomainVerdict = 'yes' | 'no' | 'unknown'
+type MailDomainVerdict = 'yes' | 'no' | 'unknown'
 
 const TIMEOUT_MS = 3_000
 /** The DNS answers that mean the name or the record does not exist (not a fault). */
