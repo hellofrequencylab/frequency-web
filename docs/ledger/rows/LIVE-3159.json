@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3159",
+  "title": "Turn off the interim partner split and take Feargal out of it; the one split payment's held half goes to Daniel",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/partner-split.ts",
+    "ref": "Daniel 2026-12-08 (project thread Turn off the Feargal payment split): \"Turn off the split and don't have Feargal in there\", and send the rest of the payment to Daniel Tyack"
+  },
+  "detail": "BEFORE. LIVE-2667's 50/50 split was still live after Feargal left (12-04). Jack up The Vibe's $441 Founding Year (pi_3UkB2CPhyalyRPP11gnQ9VRm, net $427.91) sent $213.95 to Daniel's Express account (tr_3UkB2CPhyalyRPP11WMLxwdm); Feargal's $213.96 sat on the platform waiting for his account, and the cron would have paid him once it was ready.\n\nFIX. lib/billing/partner-split.ts: Feargal is no longer a payee; nothing tags a new payment (partnerSplitFromInvoice and partnerSplitFromSession are gone, and the Stripe webhook no longer calls them); a payment tagged while the split ran pays its whole net to Daniel, so the reconcile-transfers cron tops Jack's payment up by $213.96 in the same transfer group. Refund and dispute reversals stay. The payout bell and email say 'A payout just landed'. PARTNER_SPLIT_PAUSED was set in Vercel during the change and is blanked after deploy so the top-up runs. No migration. ADR-2009.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3159.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-08"
+}
