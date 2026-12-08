@@ -33,6 +33,7 @@ import {
   type PendingLeadGrab,
 } from '@/lib/crm/lead-capture'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
+import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,29 +116,35 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // Channel attribution: a programmed NFC tag encodes `?m=nfc`; a printed QR has no
   // marker and falls back to 'qr'. Same code, distinct medium in the scan log.
   const medium = new URL(request.url).searchParams.get('m') === 'nfc' ? 'nfc' : 'qr'
-  await admin
-    .rpc('record_qr_scan', {
-      p_code_id: code.id,
-      p_profile: profileId ?? undefined,
-      p_country: h.get('x-vercel-ip-country') ?? undefined,
-      p_city: city ? decodeURIComponent(city) : undefined,
-      p_lat: Number.isFinite(lat) ? lat : undefined,
-      p_lng: Number.isFinite(lng) ? lng : undefined,
-      p_medium: medium,
-      p_variant: abVariantKey ?? undefined,
-    })
-    .then(() => {}, () => {})
-  // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
-  // Google gets a copy only when this browser (and, signed in, this account) allows analytics
-  // (SEC-042). The first-party scan count lands either way.
-  void requestGoogleAllowed()
-    .catch(() => false)
-    .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa }))
+  // SEC-051: a machine is redirected like anyone else but never counted. A HEAD probe, a browser
+  // prefetch, an empty user agent, or a bot / preview / scripted client (curl, python-requests, a
+  // link checker) used to write a qr_scans row and bump scan_count (1,482 fake scans in one day).
+  const automated = isAutomatedRequest(request)
+  if (!automated) {
+    await admin
+      .rpc('record_qr_scan', {
+        p_code_id: code.id,
+        p_profile: profileId ?? undefined,
+        p_country: h.get('x-vercel-ip-country') ?? undefined,
+        p_city: city ? decodeURIComponent(city) : undefined,
+        p_lat: Number.isFinite(lat) ? lat : undefined,
+        p_lng: Number.isFinite(lng) ? lng : undefined,
+        p_medium: medium,
+        p_variant: abVariantKey ?? undefined,
+      })
+      .then(() => {}, () => {})
+    // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
+    // Google gets a copy only when this browser (and, signed in, this account) allows analytics
+    // (SEC-042). The first-party scan count lands either way.
+    void requestGoogleAllowed()
+      .catch(() => false)
+      .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa }))
+  }
 
   // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),
   // so progress counts distinct codes; the rules engine advances any challenge whose
   // set includes this code. Signed-in scans only.
-  if (profileId) {
+  if (profileId && !automated) {
     void recordEngagementEvent({
       idempotencyKey: `qrscan:${code.id}:${profileId}`,
       source: 'qr',
