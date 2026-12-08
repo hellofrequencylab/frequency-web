@@ -18,6 +18,7 @@ import { MapPin, Check, Ticket, Clock, Zap, Video, Globe, Settings } from 'lucid
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadSeriesDates } from '@/lib/events/series-dates'
 import { isPlatformAccount, showsOrganizerCredit } from '@/lib/events/platform-credit'
+import { hostPersonFromProfile } from '@/lib/events/host-person'
 import { SERIES_COLUMNS } from '@/lib/events/series'
 import { getSeriesDisplayConfig } from '@/lib/events/series-config'
 import { seriesRobots, seriesSeoFacts, suppressPastNoindex } from '@/lib/events/series-seo'
@@ -2054,8 +2055,12 @@ export default async function EventDetailPage({
   // page. The exact venue rides along ONLY when the HOST left the address visible (ADR-1743): the
   // event's own `hide_address` flag decides, never this viewer's registration, so a registered
   // member's copy of the page publishes exactly what an anonymous one does.
+  // The person host (SCAN-1563): organizer when no Circle names one, and the performer. Same resolver
+  // as the public page (lib/events/host-person.ts), so both copies of the schema agree.
+  const hostPerson = await hostPersonFromProfile(event.host)
   const eventJsonLd = eventSchema({
     id: event.id,
+    host_person: hostPerson,
     slug: event.slug,
     title: event.title,
     description: event.description,

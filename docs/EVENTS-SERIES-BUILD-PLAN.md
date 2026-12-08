@@ -28,7 +28,7 @@
 | **The problem** | Recurrence is materialised (ADR-007). Inside the 60-day horizon a daily series is ~61 `events` rows, weekly ~9, monthly ~3. No HTML surface collapses them, so browse blocks, search, discover, the sitemap and `event_embeddings` all carry one row per date. |
 | **The shape of the fix** | One pure fold `collapseSeries(rows, opts)` in `lib/events/series.ts`, keyed on `parent_event_id ?? id`, electing the **earliest row present in the caller's result**. Applied at the read edge of browse only. Rows win over date arithmetic, always. |
 | **Blast radius** | 1 new pure module + 4 new server modules, 23 browse read edges, 1 additive migration (2 `SECURITY DEFINER` RPCs recreated), 1 new layout module, 1 admin console section, ~40 changed files. No schema change to `events`. No data migration. |
-| **Defaults** | `cardsPerSeries: 1` · `railDates: 5` · `indexedOccurrences: 2`. Zero configuration is correct: the settings row is never seeded and every failure path lands on those three numbers. |
+| **Defaults** | `cardsPerSeries: 1` · `railDates: 5` · `indexedOccurrences: 8` (raised from 2 by SCAN-1562). Zero configuration is correct: the settings row is never seeded and every failure path lands on those three numbers. |
 | **Kill switch** | One `UPDATE` on `platform_settings.events_series_display` → `{"cardsPerSeries":60,"railDates":5,"indexedOccurrences":10}`. `MAX_CARDS_PER_SERIES = 60` is set deliberately so this is a **true** off switch (60 is the materialisation horizon's bound). Browse reverts on the next request; crawl within an hour (`revalidate = 3600`). |
 | **ADR** | ADR-897 (verified: `docs/DECISIONS.md` tops out at ADR-892). |
 | **Migration version** | `20270121000000` (verified free: latest applied is `20270120000000_circles_theme.sql`). |
@@ -182,7 +182,7 @@ module cannot build the "today in HOME_TZ" floor itself; the caller passes it in
 export const DEFAULT_CARDS_PER_SERIES = 1
 export const DEFAULT_RAIL_DATES = 5
 export const DEFAULT_MAX_DATES = 12
-export const DEFAULT_INDEXED_OCCURRENCES = 2
+export const DEFAULT_INDEXED_OCCURRENCES = 8 // was 2; SCAN-1562
 
 /** The cadences that make a row a series anchor (ADR-007). EXPORTED so there is exactly one
  *  predicate: lib/events/series-seo.ts and app/events/[slug]/event.ics/route.ts both use it.
