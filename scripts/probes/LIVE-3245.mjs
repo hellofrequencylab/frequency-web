@@ -22,6 +22,7 @@ if (!/id: 'travel',\n\s+tagline: /.test(library) || !/travel: travelManifest/.te
 if (!/card\('travel', 'Travel'/.test(cards) || !existsSync('public/brand/theme-share/travel.jpg')) fail.push('Travel has no share card')
 if (!/\n {2}travel: \{ links: /.test(preview)) fail.push('the builder preview has no Travel sample hero')
 if (!/LOADERS\['travel-general'\][^\n]*withJoinPage/.test(registry) || !/theme === 'Travel'[\s\S]{0,400}TravelLetter/.test(join)) fail.push('the Travel General kit has no sign-up page in its own blocks')
+if (!/TRAVEL_KIT_INDEX/.test(registry) || !/theme === 'Travel' \? TRAVEL_KIT_INDEX/.test(read('components/sites/editor/kit-library.tsx'))) fail.push('the editor kit library does not offer the Travel pages to a Space that switches to the theme')
 if (!/OFF_MENU[^\n]*'join'/.test(chrome)) fail.push('the sign-up page would crowd the Travel menu')
 if (fail.length) {
   console.error(fail.map((f) => `✗ ${f}`).join('\n'))

@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { createSpaceHref } from '@/lib/create-space/href'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
-import { KIT_INDEX, PROFILE_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { KIT_INDEX, PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
 import { MEGA_THEMES } from '@/lib/theme/mega-theme'
 import { SITE_THEMES, SITE_THEME_DEFS } from '@/lib/theme/site-style'
 import { THEME_LOOK_CONTROLS, THEME_TOOLS, themeLibraryEntry } from '@/lib/themes/library'
@@ -49,7 +49,7 @@ export function FrequencyThemeKit({ theme }: { theme: string }) {
   const entry = themeLibraryEntry(theme)
   if (!site || !entry) return null
   const editor = MEGA_THEMES.find((m) => m.id === theme)?.editor
-  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX].filter((k) => k.theme === editor)
+  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...TRAVEL_KIT_INDEX].filter((k) => k.theme === editor)
   const name = site.label
   // Start a Space already wearing this theme: the builder reads ?kit= (a kit it does not offer opens cold).
   const startHref = createSpaceHref(theme)

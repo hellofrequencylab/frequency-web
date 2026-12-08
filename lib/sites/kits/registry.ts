@@ -158,6 +158,12 @@ export const KIT_INDEX: readonly KitSummary[] = [
   { id: 'wildheart-networks', niche: 'networks', theme: 'Wildheart', label: 'Networks', description: 'One home for many places: find a chapter, start one, and see what is on everywhere.' },
 ]
 
+/** Travel's one kit for the editor's kit library and the theme page (LIVE-3245): its twelve pages. Kept apart from KIT_INDEX so
+ *  the six-door index above stays the one each theme's own tests pin. */
+export const TRAVEL_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'travel-general', niche: 'general', theme: 'Travel', label: 'Trips', description: 'Twelve pages for small group trips: the next dates, the rooms, the hosts and a call before anyone decides.' },
+]
+
 /** The same index for the profile niches (general, creators, ...), every theme. Kept apart so the six-door index above stays the one each theme's own tests pin. */
 export const PROFILE_KIT_INDEX: readonly KitSummary[] = PROFILE_THEMES.flatMap((t) =>
   MEGA_PROFILE_NICHES.map((niche) => ({ id: `${t.prefix}-${niche}`, niche, theme: t.theme, label: NICHE_SPECS[niche].label, description: NICHE_SPECS[niche].description })),

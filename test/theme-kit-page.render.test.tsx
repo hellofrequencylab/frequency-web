@@ -6,7 +6,7 @@ import { THEME_TOOLS } from '@/lib/themes/library'
 
 describe('the theme kit page', () => {
   it('covers every offered theme except Midnight, which keeps its own page (Default is retired, LIVE-2121)', () => {
-    expect(THEME_KIT_PAGE_IDS).toEqual(['bold', 'wildheart', 'network-kit', 'temple-kit', 'designer'])
+    expect(THEME_KIT_PAGE_IDS).toEqual(['bold', 'wildheart', 'network-kit', 'temple-kit', 'designer', 'travel'])
   })
 
   it.each(THEME_KIT_PAGE_IDS)('draws %s with every tool, thirteen kits, no em dash and no inline colour', (id) => {
@@ -14,7 +14,8 @@ describe('the theme kit page', () => {
     for (const t of THEME_TOOLS) expect(html).toContain(t.name.replace(/&/g, '&amp;'))
     // The Network and Temple Theme Kits list their thirteen starter kits in the editor's kit library (their own index);
     // this generic page lists none, and each kit has a hand-built page of its own.
-    const kits = id === 'network-kit' || id === 'temple-kit' ? 0 : 13
+    // Travel (LIVE-3245) has one kit, its twelve pages.
+    const kits = id === 'network-kit' || id === 'temple-kit' ? 0 : id === 'travel' ? 1 : 13
     expect(html.match(/Start with this kit/g)?.length ?? 0).toBe(kits)
     // Every way in opens /create-a-space, on this kit when the builder can preview it (?kit=).
     const start = createSpaceHref(id)
