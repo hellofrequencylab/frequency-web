@@ -11,9 +11,9 @@ import { CHANNEL_LABEL, isChannel } from '@/lib/attribution/channels'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Days in one column of the card. */
-export const SCORECARD_DAYS = 7
+const SCORECARD_DAYS = 7
 
-export type ScorecardStepKey =
+type ScorecardStepKey =
   | 'started'
   | 'joined'
   | 'member_rsvps'
