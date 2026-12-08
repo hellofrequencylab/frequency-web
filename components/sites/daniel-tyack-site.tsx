@@ -246,7 +246,7 @@ export function DanielTyackSite(props: Props) {
   const sigil = PARTS.find((part) => DOOR_PAGE[part.id] === page)?.sigil ?? 'founder'
   const content = page === 'home' ? <Home {...props} /> : page === 'frequency' ? <FrequencyPage {...props} /> : page === 'healer' ? <HealerPage {...props} /> : page === 'maker' ? <MakerPage {...props} /> : page === 'media' ? <MediaPage {...props} /> : page === 'about' ? <AboutPage {...props} /> : <ContactPage {...props} />
   return <div className={styles.site} data-website-theme="DanielTyack" data-house-theme="daniel-tyack">
-    <header className={styles.header}><a className={styles.brand} href={hrefOf(siteBase, 'home')} aria-label="Daniel Tyack home"><Image src={`${base}/logos/logo-bone.png`} alt="Daniel Tyack" width={188} height={44} unoptimized priority /></a>
+    <header className={styles.header}><a className={styles.brand} href={hrefOf(siteBase, 'home')} aria-label="Daniel Tyack home"><Image src={`${base}/logos/logo-bone.png`} alt="Daniel Tyack" width={188} height={44} unoptimized preload /></a>
       <button className={styles.menuToggle} type="button" aria-expanded={menuOpen} aria-controls="dt-site-nav" onClick={() => setMenuOpen((open) => !open)}><span>{menuOpen ? 'Close' : 'Menu'}</span><Icon name={menuOpen ? 'close' : 'menu'} /></button>
       <nav id="dt-site-nav" className={`${styles.nav} ${menuOpen ? styles.navOpen : ''}`} aria-label="Daniel Tyack site">{NAV_ITEMS.map((item) => <a key={item.id} href={hrefOf(siteBase, DOOR_PAGE[item.id])} className={current === item.id ? styles.navCurrent : ''} aria-current={current === item.id ? 'page' : undefined}>{item.label}</a>)}<a className={styles.navCta} href={hrefOf(siteBase, 'contact')}>Say hello<Icon name="arrow-up-right" /></a></nav>
     </header>
