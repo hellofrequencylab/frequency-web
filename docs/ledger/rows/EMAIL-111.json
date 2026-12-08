@@ -1,0 +1,20 @@
+{
+  "id": "EMAIL-111",
+  "title": "Personal-list emails go out from the Gmail outreach inboxes, never from frequencylocal.com",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/email-studio/campaign-cap.ts",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 3 of 4 (build). Owner 2026-12-08: 'I want to keep frequencylocal.com as CLEAN as possible'; personal list (imported_contacts, consent unknown, ~467) moves to the outreach inboxes as short plain notes whose one link invites a join or subscribe on frequencylocal.com (the real opt-in). Card 17:38Z: Dec 11 invite 21fdc30a stays on Resend; 2c7c0037 (Dec 22), 3faf0f00 (Dec 30), bc2e65d7 (Jan 7) set back to draft to send from Gmail. Build: an Email Studio campaign on segment imported_contacts can be sent through the Gmail lane as one-to-one notes (inbox ramp and window, per-person inbox, reply sync, the weekly cap still applies), and the Resend send refuses imported_contacts once the lane is live. Each send still needs the owner's OK.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-111.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails 2026-12-08: no Gmail send path for Email Studio campaigns."
+  },
+  "wave": "W7"
+}

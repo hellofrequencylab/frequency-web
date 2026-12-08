@@ -1,0 +1,20 @@
+{
+  "id": "OWN-136",
+  "title": "Tighten DMARC on both outreach domains from p=none to p=quarantine after 30 clean days",
+  "lane": "owner",
+  "priority": "P3",
+  "size": "XS",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 4 of 4 (monitor and grow). About 30 days after OWN-133 (mid January 2027), if DMARC reports to daniel@frequencylocals.com show only Google as a sender and Postmaster shows no authentication failures, change the _dmarc TXT on both domains to 'v=DMARC1; p=quarantine; rua=mailto:daniel@frequencylocals.com'.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "Not due 2026-12-08: DMARC not published yet."
+  },
+  "wave": "W7",
+  "ownerAction": "account"
+}

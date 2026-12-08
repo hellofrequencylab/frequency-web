@@ -1,0 +1,20 @@
+{
+  "id": "OWN-135",
+  "title": "Add frequencylocals.com and gofrequencylocal.com to Google Postmaster Tools",
+  "lane": "owner",
+  "priority": "P2",
+  "size": "XS",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 4 of 4 (monitor and grow). postmaster.google.com: add each domain, verify with the TXT it gives (GoDaddy). Shows Gmail spam rate (keep under 0.1%, never 0.3%), domain reputation and authentication. Check weekly during warm-up; any spam rate above 0.1% means slow the ramp.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "Not started 2026-12-08."
+  },
+  "wave": "W7",
+  "ownerAction": "account"
+}

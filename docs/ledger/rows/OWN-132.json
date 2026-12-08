@@ -1,0 +1,20 @@
+{
+  "id": "OWN-132",
+  "title": "Set up 8 outreach Gmail inboxes: 4 on frequencylocals.com and 4 on gofrequencylocal.com, in one Google Workspace",
+  "lane": "owner",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 1 of 4 (owner setup). frequencylocals.com Workspace bought and verified 2026-12-08 (Business Starter). Still to do: add gofrequencylocal.com as a SECONDARY domain in the same Workspace (Admin, Account, Domains), never a second Workspace, so one service account covers both; then users daniel@, dan@, daniel.tyack@, dtyack@ on each domain, all named Daniel Tyack with a photo. About $7 to $8.40 a seat a month. Guide /mnt/project-files/email/outreach-domains-setup.md step 1.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "2026-12-08 17:34Z owner screenshot: Workspace 'You verified frequencylocals.com', 'Gmail is ready'. 18:00Z screenshot: Discover page, Invite team members not done. Done when the Admin console lists both domains and 8 users."
+  },
+  "wave": "W7",
+  "ownerAction": "account"
+}
