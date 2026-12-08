@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3173",
+  "title": "Point the weekly search guidance watch at Google's moved AI page so the cron stops going stale",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/discovery-guidance-watch.ts",
+    "ref": "queue-watch failed 2026-12-08 10:35Z: cron-freshness 503, discovery-guidance-watch stale (Daniel's 2026-12-08 ask: double check everything is done and live)"
+  },
+  "detail": "Google moved 'AI features and your website' to the AI optimization guide (H1 'Optimizing your website for generative AI features on Google Search') and redirects the old address. The watch fetches with redirects off, so the 2026-12-07 07:00Z run marked google_ai_features unavailable, answered 503, never stamped its success, and queue-watch paged on cron-freshness. The source keeps its id so the stored baseline is compared with the new page: the rewritten text shows as review_required (a log line for a human), the run answers 200 and the cron stamps fresh on its next Monday run.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3173.mjs"
+  },
+  "wave": "W7"
+}

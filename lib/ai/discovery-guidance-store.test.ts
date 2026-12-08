@@ -14,7 +14,7 @@ it('uses the existing private text setting and rejects read failures rather than
 })
 it('requests bounded pinned HTTPS content with redirects disabled',async()=>{
  const deps=guidanceWatchDependencies(()=>false)
- await deps.fetch('https://developers.google.com/search/docs/appearance/ai-features')
+ await deps.fetch('https://developers.google.com/search/docs/fundamentals/ai-optimization-guide')
  expect(m.fetch).toHaveBeenCalledWith(expect.any(String),expect.objectContaining({maxBytes:524288,timeoutMs:8000,maxRedirects:0}))
  const accept=m.fetch.mock.calls[0][1].accept
  expect(accept(200,{'content-type':'text/html'})).toBe(true)
