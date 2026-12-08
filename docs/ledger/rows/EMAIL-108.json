@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-108",
+  "title": "Replies and bounces to founder outreach from the Gmail inboxes come back into the Deal's conversation",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/outreach-reply-sync.ts",
+    "ref": "Owner 2026-12-08: the Gmail outreach sender (EMAIL-107) must be fully automated, so a reply has to reach the Deal history and Conversations and stop the sequence, and a bounce has to stop further sends."
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-08: true. EMAIL-107 sends carry no signed Reply-To, so a reply lands in the Gmail inbox and the Resend inbound webhook (the only reply path) never sees it.\n\nBUILT. Cron app/api/cron/outreach-replies (every 15 minutes, CRON_SECRET, heartbeat, budget of 100 messages a run, declared unmonitored in lib/observability/slos.ts like the other 15-minute jobs on the full 20-check plan; dark unless OUTREACH_GMAIL_ENABLED is on and the service account is set). Per active inbox it reads new INBOX messages from outreach_mailboxes.last_history_id with the Gmail history API (lib/comms/gmail-api.ts); a missing or expired cursor falls back to the search 'in:inbox -from:me newer_than:2d' and restarts the cursor, and the cursor moves only past history records that were fully handled. A message is matched to the conversation whose OUTBOUND message this same inbox sent on the same Gmail thread (comms_messages.metadata gmail_thread_id + outreach_mailbox, with an expression index in the EMAIL-107 migration), else by In-Reply-To / References against our stamped Message-IDs. A reply is recorded through recordConversationReply, the step-6-onward half of routeInboundReply now shared (lib/comms/inbound.ts): deduped on Message-ID, thread reopened, every drip to the person stopped as 'replied', the agent notified, the email bridge run; then creatorDealTouched moves the creator Deal forward to Contacted (never back). A permanent bounce (mailer-daemon or a failure report with a 5.x.x status) suppresses the thread's own address globally as hard_bounce, which stops its drips; a 4.x.x does nothing. Auto-replies are skipped by the same RFC 3834 guard. Mail that answers nothing we sent stays in the inbox. Runbook: docs/RUNBOOKS.md 'Replies and bounces (EMAIL-108)'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-108.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails before the change (19 problems: no cron, no sync, the reply-record step private to the router). Passes after. LIVE-2930, EMAIL-107 and cron-freshness still pass. Not run: tsc, vitest (node_modules not installed), a real Gmail inbox read. scripts/cron-freshness.test.ts pins the cron count at 45 and needs its one-line bump to 46."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

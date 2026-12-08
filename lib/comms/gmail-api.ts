@@ -10,7 +10,7 @@
 import { createSign } from 'node:crypto'
 import { envStringOrNull } from '@/lib/env/string'
 import { displayNameOf } from '@/lib/comms/from-address'
-import { base64Url, buildRawEmail, mailboxMessageId } from '@/lib/comms/outreach-gmail-core'
+import { base64Url, buildRawEmail, mailboxMessageId, type GmailPayloadPart } from '@/lib/comms/outreach-gmail-core'
 
 /** The scopes the Workspace admin grants the service account's client id (domain-wide delegation). */
 export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/gmail.readonly'] as const
@@ -170,4 +170,62 @@ export function gmailDeliver(
       metadata: { transport: 'gmail', outreach_mailbox: mailbox.address, gmail_message_id: sent.id, gmail_thread_id: sent.threadId },
     }
   }
+}
+
+// ── Reading an inbox (EMAIL-108: the reply sync) ───────────────────────────────────────────────────
+
+/** The inbox's current history id: where a fresh sync cursor starts. Null on any refusal. */
+export async function getGmailHistoryId(mailbox: string): Promise<string | null> {
+  const res = await gmailCall<{ historyId?: string }>(mailbox, '/profile')
+  return res && res.status < 300 && res.json?.historyId ? String(res.json.historyId) : null
+}
+
+/** One page of the inbox's history since `startHistoryId`: each record's id and the INBOX messages it
+ *  added. 'expired' when Google no longer holds history that old (a 404: the caller falls back to a
+ *  search and restarts the cursor). Null on any other refusal. */
+export async function listGmailHistory(
+  mailbox: string,
+  startHistoryId: string,
+  pageToken?: string | null,
+): Promise<{ records: { id: string; messageIds: string[] }[]; historyId: string | null; nextPageToken: string | null } | 'expired' | null> {
+  const qs = new URLSearchParams({ startHistoryId, historyTypes: 'messageAdded', labelId: 'INBOX', maxResults: '100' })
+  if (pageToken) qs.set('pageToken', pageToken)
+  const res = await gmailCall<{
+    history?: { id?: string; messagesAdded?: { message?: { id?: string } }[] }[]
+    historyId?: string
+    nextPageToken?: string
+  }>(mailbox, `/history?${qs.toString()}`)
+  if (!res) return null
+  if (res.status === 404) return 'expired'
+  if (res.status >= 300) return null
+  return {
+    records: (res.json?.history ?? []).map((h) => ({
+      id: String(h.id ?? ''),
+      messageIds: (h.messagesAdded ?? []).map((m) => m.message?.id ?? '').filter(Boolean),
+    })),
+    historyId: res.json?.historyId ? String(res.json.historyId) : null,
+    nextPageToken: res.json?.nextPageToken ?? null,
+  }
+}
+
+/** Message ids matching a Gmail search (`in:inbox -from:me newer_than:2d`), newest first, at most `max`.
+ *  The fallback when the history cursor is missing or expired. Null on refusal. */
+export async function searchGmailMessageIds(mailbox: string, q: string, max = 100): Promise<string[] | null> {
+  const qs = new URLSearchParams({ q, maxResults: String(Math.min(Math.max(1, max), 500)) })
+  const res = await gmailCall<{ messages?: { id?: string }[] }>(mailbox, `/messages?${qs.toString()}`)
+  if (!res || res.status >= 300) return null
+  return (res.json?.messages ?? []).map((m) => m.id ?? '').filter(Boolean)
+}
+
+/** One message in full: ids, labels and the MIME payload (lib/comms/outreach-gmail-core.ts reads it). */
+export async function getGmailMessage(
+  mailbox: string,
+  id: string,
+): Promise<{ id: string; threadId: string; labelIds: string[]; payload: GmailPayloadPart } | null> {
+  const res = await gmailCall<{ id?: string; threadId?: string; labelIds?: string[]; payload?: GmailPayloadPart }>(
+    mailbox,
+    `/messages/${encodeURIComponent(id)}?format=full`,
+  )
+  if (!res || res.status >= 300 || !res.json?.id) return null
+  return { id: res.json.id, threadId: res.json.threadId ?? res.json.id, labelIds: res.json.labelIds ?? [], payload: res.json.payload ?? {} }
 }

@@ -121,3 +121,53 @@ export async function releaseOutreachMailbox(id: string, day: string, sentAfterC
     /* best-effort */
   }
 }
+
+// ── The reply sync (EMAIL-108) ─────────────────────────────────────────────────────────────────────
+
+/** Move an inbox's sync cursor (null keeps it) and stamp when it last synced. Best-effort. */
+export async function saveOutreachMailboxCursor(id: string, historyId: string | null): Promise<void> {
+  try {
+    await table('outreach_mailboxes')
+      .update({ ...(historyId ? { last_history_id: historyId } : {}), last_synced_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id')
+      .maybeSingle()
+  } catch {
+    /* best-effort: the next run reads from the old cursor and the message dedupe absorbs the repeat */
+  }
+}
+
+/**
+ * The conversation a message in an outreach inbox belongs to: the one whose outbound message this inbox sent
+ * on the same Gmail thread (the sender stores gmail_thread_id and outreach_mailbox in comms_messages
+ * metadata), else the one holding a Message-ID the message answers (In-Reply-To / References). Only an
+ * outbound message counts, and the thread match also requires the same inbox, so mail that is not a reply to
+ * our own send never lands in a conversation. Null when nothing matches or on a read fault.
+ */
+export async function findOutreachConversationId(input: {
+  mailbox: string
+  threadId: string
+  replyTo: string[]
+}): Promise<string | null> {
+  try {
+    const byThread = await table('comms_messages')
+      .select('conversation_id')
+      .eq('direction', 'outbound')
+      .eq('metadata->>gmail_thread_id', input.threadId)
+      .eq('metadata->>outreach_mailbox', input.mailbox.toLowerCase())
+      .limit(1)
+    const hit = (byThread.data ?? [])[0]
+    if (!byThread.error && hit?.conversation_id) return String(hit.conversation_id)
+    const ids = input.replyTo.filter((x) => /^<[^<>\s]+>$/.test(x)).slice(0, 20)
+    if (ids.length === 0) return null
+    const byId = await table('comms_messages')
+      .select('conversation_id')
+      .eq('direction', 'outbound')
+      .in('external_message_id', ids)
+      .limit(1)
+    const row = (byId.data ?? [])[0]
+    return !byId.error && row?.conversation_id ? String(row.conversation_id) : null
+  } catch {
+    return null
+  }
+}

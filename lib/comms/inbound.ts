@@ -371,7 +371,7 @@ type InboundRouteStatus =
   | 'thread_empty'
   | 'thread_refused'
 
-interface InboundRouteResult {
+export interface InboundRouteResult {
   status: InboundRouteStatus
   conversationId?: string
   ref?: string
@@ -453,7 +453,24 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
     //    whether we forward NEW member replies (below).
     if (token.role === 'house') return await routeHouseReplyOutbound(conv, parsed)
 
-    // 6) MEMBER role = the counterpart replied. Append the inbound message. author = the counterpart.
+    // 6) MEMBER role = the counterpart replied.
+    return await recordConversationReply(conv, parsed)
+  } catch (err) {
+    console.error('[comms] routeInboundReply failed:', err)
+    return { status: 'error' }
+  }
+}
+
+/**
+ * Record a counterpart's reply into its conversation (ADR-812 step 6 onward), once the caller has proved the
+ * message belongs to `conv`: the signed reply address (routeInboundReply above) or the Gmail thread an
+ * outreach inbox sent on (EMAIL-108, lib/comms/outreach-reply-sync.ts). Appends the message (deduped on its
+ * Message-ID), reopens a closed thread, stops any drip writing to this person, notifies the agent, and runs
+ * the email bridge. The caller drops automated mail first. FAIL-SAFE: never throws.
+ */
+export async function recordConversationReply(conv: ConversationRow, parsed: ParsedInboundMessage): Promise<InboundRouteResult> {
+  try {
+    // Append the inbound message. author = the counterpart.
     const senderMismatch = !!conv.externalEmail && conv.externalEmail.toLowerCase() !== parsed.from
     const authorKind = conv.memberProfileId ? 'member' : 'contact'
     const subjectId = conv.memberProfileId ?? conv.contactId
@@ -536,8 +553,8 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
 
     return { status: 'recorded', conversationId: conv.id, ref: conv.ref, senderMismatch }
   } catch (err) {
-    console.error('[comms] routeInboundReply failed:', err)
-    return { status: 'error' }
+    console.error('[comms] recordConversationReply failed:', err)
+    return { status: 'error', conversationId: conv.id, ref: conv.ref }
   }
 }
 
