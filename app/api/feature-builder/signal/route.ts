@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { track } from '@/lib/analytics/track'
 import { featureSignalKey, parseFeatureSignalBody } from '@/lib/feature-builder/signal'
 import { funnelSignalKey, parseFunnelSignalBody } from '@/lib/analytics/funnel-steps'
+import { parseSplashSignalBody, splashSignalKey } from '@/lib/funnels/splash-signal'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
 
@@ -29,6 +30,13 @@ export async function POST(req: NextRequest) {
   const funnel = parseFunnelSignalBody(raw)
   if (funnel) {
     await track(funnel.event, funnel.props, null, { idempotencyKey: funnelSignalKey(funnel), mirrorGa: false })
+    return ok()
+  }
+  // THE SPLASH FUNNEL'S TWO STEPS (SCAN-1574): a signed-out /join?seq= visitor entered or left an address. The
+  // browser already sent Google its copy (trackClient), so this first-party row never mirrors.
+  const splash = parseSplashSignalBody(raw)
+  if (splash) {
+    await track(splash.event, splash.props, null, { idempotencyKey: splashSignalKey(splash), mirrorGa: false })
     return ok()
   }
   const body = parseFeatureSignalBody(raw)
