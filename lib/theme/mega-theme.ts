@@ -69,6 +69,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'copper-armory', editor: 'CopperArmory', site: 'copper-armory' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for Jack Up the Vibe. Editor preview only until the owner publishes it.
   { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },
+  // Travel (LIVE-3230): the trips, retreats and hosted-group theme. Held on the owner's Space until its website kit lands, then offered to every Space.
+  { id: 'travel', editor: 'Travel', site: 'travel' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

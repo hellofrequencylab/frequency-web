@@ -110,6 +110,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     emFont: "'Source Serif 4', Georgia, serif",
     button: { bg: '#E8D52B', ink: '#2E2620' },
   },
+  // Travel (lib/theme/travel.ts): Funnel Display at 600 with tight tracking over Funnel Sans, 14px controls, 24px cards and 20px
+  // photos, the soft paper shadow, and the coral action with white text on every filled button.
+  travel: {
+    display: "'Funnel Display', 'Helvetica Neue', Helvetica, Arial, sans-serif", body: "'Funnel Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+    weight: '600', textCase: 'none', track: '-.035em', label: '.01em',
+    btn: '14px', card: '24px', inner: '14px', photo: '20px', mat: '0',
+    shadow: () => '0 0 0 1px rgba(34,26,22,.05),0 1px 1px rgba(92,64,28,.05),0 4px 8px -2px rgba(92,64,28,.07),0 16px 32px -14px rgba(92,64,28,.16)',
+    rule: '0', ring: '0',
+    button: { bg: '#C8402A', ink: '#FFFFFF' },
+  },
   // Conscious Copper Armory (lib/theme/copper-armory.ts, private): Oswald caps over Roboto Condensed, forged 5px controls and 10px
   // cards, a deep card shadow on charred grounds, and the copper plate with dark ink on every filled button.
   'copper-armory': {

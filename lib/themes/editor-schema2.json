@@ -513,5 +513,22 @@
       "hero": "fixed",
       "accent": "fixed"
     }
+  },
+  "travel": {
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
   }
 }

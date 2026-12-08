@@ -20,6 +20,7 @@ import { JUV_ACCENTS } from '@/lib/theme/jack-up-the-vibe'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
+import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
 import { THEME_LIBRARY } from '@/lib/themes/library'
@@ -80,6 +81,7 @@ const CYBERWITCH_PHOTO = (name: string) => `/sites/cyberwitch/photos/${name}.jpg
 const MINDLESS_PHOTO = (name: string) => `/sites/mindless/photos/${name}.jpg`
 const AIDEN_TYACK_PHOTO = (name: string) => `/sites/aiden-tyack/photos/${name}.webp`
 const JUV_PHOTO = (name: string) => `/sites/jack-up-the-vibe/photos/${name}.webp`
+const TRAVEL_PHOTO = (name: string) => `/sites/travel/photos/${name}.webp`
 const FREE_HUMAN_PHOTO = (name: string) => freeHumanPhotoSrc(name)
 const WILDHEART_PHOTO = (name: string) => `/brand/wildheart/photos/${name}.jpg`
 
@@ -136,6 +138,14 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: [AIDEN_TYACK_PHOTO('belt-tan-brass-buckle'), AIDEN_TYACK_PHOTO('cuff-tan-brass-stud'), AIDEN_TYACK_PHOTO('bracelet-double-wrap-tan')], nav1: 'Shop', cta2: 'See the work',
     covers: [AIDEN_TYACK_PHOTO('belt-tan-coiled-studs'), AIDEN_TYACK_PHOTO('motorcycles-at-sunset'), AIDEN_TYACK_PHOTO('friends-at-sunset'), AIDEN_TYACK_PHOTO('rider-on-beach')],
     portraits: [AIDEN_TYACK_PHOTO('rider-portrait'), AIDEN_TYACK_PHOTO('rider-on-beach')],
+  },
+  // Travel's starter pictures (the design export's assets/photos, the owner's own generated set): a cove, the long table, the fire,
+  // a room and the host.
+  travel: {
+    hero: TRAVEL_PHOTO('cove'), heroPos: 'center', portrait: TRAVEL_PHOTO('host'), portraitPos: 'center 30%',
+    strip: [TRAVEL_PHOTO('table'), TRAVEL_PHOTO('fire'), TRAVEL_PHOTO('room')], nav1: 'Trips', cta2: 'Talk first',
+    covers: [TRAVEL_PHOTO('cove'), TRAVEL_PHOTO('table'), TRAVEL_PHOTO('fire'), TRAVEL_PHOTO('room')],
+    portraits: [TRAVEL_PHOTO('host')],
   },
   // Jack Up the Vibe's own pictures (the handoff's assets), private to its Space: never on the public builder (PREVIEW_KIT_ORDER).
   'jack-up-the-vibe': {
@@ -275,6 +285,7 @@ const distinctProfiles = <K extends string>(profiles: Record<K, { label: string;
 
 const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'daniel-tyack': [
     { name: DANIEL_TYACK_INKS.hibiscus.label, fill: DANIEL_TYACK_INKS.hibiscus.accent, text: null },
     { name: DANIEL_TYACK_INKS.lagoon.label, fill: DANIEL_TYACK_INKS.lagoon.accent, text: DANIEL_TYACK_INKS.lagoon.text },

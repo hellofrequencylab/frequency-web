@@ -42,6 +42,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   DanielTyack: ['dt-display', 'dt-body', 'dt-body'],
   CopperArmory: ['ca-display', 'ca-body', 'ca-body'],
   JackUpTheVibe: ['juv-heading', 'juv-body', 'juv-display'],
+  Travel: ['tv-display', 'tv-body', 'tv-body'],
 }
 
 export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | null, date = new Date()): CSSProperties {
