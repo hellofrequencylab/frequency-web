@@ -706,6 +706,16 @@ async function sendPersonalStep(
   const consent = await canEmailContact(email, 'transactional', spaceId)
   if (!consent.allowed) return { kind: 'stop', reason: 'unsubscribed' }
   if (await isContactTopicMuted({ email, spaceId, topic: 'marketing' })) return { kind: 'stop', reason: 'muted' }
+  // EMAIL-109: before a person's FIRST note from an outreach inbox, check their domain takes mail at all. A
+  // dead domain is a certain bounce counted against the inbox; skipping it costs one DNS read. 'unknown'
+  // (a DNS fault) sends as before.
+  if (gmailLane && typeof row.context?.outreach_mailbox !== 'string') {
+    const [{ mailDomainVerdict }, { emailDomain }] = await Promise.all([
+      import('@/lib/comms/mail-domain-check'),
+      import('@/lib/comms/outreach-gmail-core'),
+    ])
+    if ((await mailDomainVerdict(emailDomain(email))) === 'no') return { kind: 'stop', reason: 'no_mail_domain' }
+  }
   const contact = await readContact(db, spaceId, row.contact_id)
   const profileId = contact.profileId
   if (profileId) {

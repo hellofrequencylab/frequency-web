@@ -3,6 +3,7 @@ import {
   OUTREACH_MAILBOX_CAP_MAX,
   base64Url,
   buildRawEmail,
+  emailDomain,
   formatMailbox,
   gmailPlainText,
   isBounceMessage,
@@ -10,6 +11,7 @@ import {
   mailboxMessageId,
   outreachCapToday,
   outreachCapacityToday,
+  outreachMailboxUnhealthy,
   outreachRampDay,
   pacificDate,
   pickOutreachMailbox,
@@ -159,5 +161,28 @@ describe('reading an inbound message', () => {
     expect(isBounceMessage(bounce)).toBe(true)
     expect(isPermanentBounce("Address not found. The address couldn't be found. 550 5.1.1")).toBe(true)
     expect(isPermanentBounce('Message temporarily deferred 421 4.7.0 try again later')).toBe(false)
+  })
+})
+
+describe('outreachMailboxUnhealthy (EMAIL-109)', () => {
+  it('never pauses on one or two bounces, however few the sends', () => {
+    expect(outreachMailboxUnhealthy({ sent: 5, bounced: 2 })).toBe(false)
+  })
+  it('pauses at three bounces when they are more than 4% of sends', () => {
+    expect(outreachMailboxUnhealthy({ sent: 50, bounced: 3 })).toBe(true)
+    expect(outreachMailboxUnhealthy({ sent: 100, bounced: 4 })).toBe(false)
+    expect(outreachMailboxUnhealthy({ sent: 100, bounced: 5 })).toBe(true)
+  })
+  it('never pauses on a count it cannot trust', () => {
+    expect(outreachMailboxUnhealthy({ sent: Number.NaN, bounced: 9 })).toBe(false)
+    expect(outreachMailboxUnhealthy({ sent: 10, bounced: -1 })).toBe(false)
+  })
+})
+
+describe('emailDomain (EMAIL-109)', () => {
+  it('reads the lowercased domain after the last @', () => {
+    expect(emailDomain('Jo@Studio.Example.COM')).toBe('studio.example.com')
+    expect(emailDomain('a@b@c.org.')).toBe('c.org')
+    expect(emailDomain('nobody')).toBe('')
   })
 })

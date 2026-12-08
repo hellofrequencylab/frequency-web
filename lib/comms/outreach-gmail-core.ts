@@ -23,6 +23,29 @@ export const OUTREACH_RAMP = [5, 10, 20, 30] as const
  *  gets a Workspace domain flagged. The column's check constraint agrees. */
 export const OUTREACH_MAILBOX_CAP_MAX = 50
 
+/** EMAIL-109: an inbox's health over the last OUTREACH_HEALTH_WINDOW_DAYS days. Too many permanent bounces
+ *  is the first thing that gets a Workspace domain flagged, so an inbox past the line stops sending (active
+ *  goes false) until someone looks. The line: at least OUTREACH_BOUNCE_PAUSE_MIN bounces AND more than
+ *  OUTREACH_BOUNCE_PAUSE_RATE of its sends. The minimum keeps one or two bounces in week one (5 sends a day)
+ *  from pausing a healthy inbox; the rate sits above the 2% bounce budget cold senders aim for. */
+export const OUTREACH_HEALTH_WINDOW_DAYS = 14
+export const OUTREACH_BOUNCE_PAUSE_MIN = 3
+export const OUTREACH_BOUNCE_PAUSE_RATE = 0.04
+
+/** True when an inbox's recent bounces cross the pause line. A count that cannot be trusted (negative, not
+ *  finite) never pauses: the read fault is reported elsewhere, and a false pause would silently stop outreach. */
+export function outreachMailboxUnhealthy(input: { sent: number; bounced: number }): boolean {
+  const { sent, bounced } = input
+  if (!Number.isFinite(sent) || !Number.isFinite(bounced) || sent < 0 || bounced < 0) return false
+  return bounced >= OUTREACH_BOUNCE_PAUSE_MIN && bounced > Math.max(sent, bounced) * OUTREACH_BOUNCE_PAUSE_RATE
+}
+
+/** EMAIL-109: the domain part of an address, lowercased, or '' when it has none. */
+export function emailDomain(address: string): string {
+  const at = (address ?? '').lastIndexOf('@')
+  return at < 0 ? '' : address.slice(at + 1).trim().toLowerCase().replace(/\.$/, '')
+}
+
 /** One inbox, as the pick reads it. */
 export interface OutreachMailboxSlot {
   id: string
