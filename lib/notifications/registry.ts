@@ -71,6 +71,7 @@ export interface NotificationContexts {
     serviceName: string | null
     when: string
     spaceSlug: string
+    spaceId: string
   }
   /** Someone signed the recipient's Spotlight Guestbook (ADR-1279). The caller
    *  (lib/spotlight/guestbook.ts notifyGuestbookSigned) authors the copy in-voice and the URL of
@@ -244,7 +245,8 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
               : `${lead}booked ${what} for ${ctx.when}.`,
           actorId: ctx.actorId,
           referenceType: 'booking',
-          referenceId: ctx.spaceSlug,
+          // notifications.reference_id is a uuid column: the Space id, never the slug (a slug failed every insert).
+          referenceId: ctx.spaceId,
         },
       }
     },

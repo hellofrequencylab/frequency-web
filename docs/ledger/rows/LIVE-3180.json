@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3180",
+  "title": "Send the blank platform Space's public page (/spaces/frequency) to Frequency's own Space at /spaces/hq",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/(profile)/layout.tsx",
+    "ref": "Funnel survey 2026-12-08 (project thread Send a Creator Beta invite email); standing rule: /spaces/frequency is the blank platform root Space, never put anything public there"
+  },
+  "detail": "FOUND 2026-12-08. /spaces/frequency returned 200 with robots index, follow and showed an event list to signed-out visitors and search engines, although the root Space (type root) is only the platform's console Space and the real Frequency Space is /spaces/hq.\n\nFIX. The public profile layout permanently redirects any root-type Space to /spaces/hq. Owner surfaces (settings, crm, manage) sit outside the (profile) group and are untouched, so the admin console and Automation keep working.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3180-root-space-not-public.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

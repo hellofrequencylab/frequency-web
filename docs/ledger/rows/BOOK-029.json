@@ -1,0 +1,19 @@
+{
+  "id": "BOOK-029",
+  "title": "Deliver the booking bell to the Space owner and host, which failed on every booking since BOOK-026",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/notifications/registry.ts",
+    "ref": "Email chain audit 2026-12-08 (project thread Send a Creator Beta invite email): Daniel asked to double check every email chain and make sure everything is working"
+  },
+  "detail": "FOUND 2026-12-08. The BOOK-026 bell put the Space slug into notifications.reference_id, a uuid column, so the inapp insert failed (notification_queue: invalid input syntax for type uuid: \"danieltyack\") and 0 booking_requested / booking_confirmed bell rows were ever written. The booking emails were unaffected.\n\nFIX. booking-notify passes the Space id to the bell, the registry stores it as reference_id, and notificationHref sends a booking row with an id (not routable) to /spaces/operating, keeping the bookings-list link for a slug.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/book-029-booking-bell-uuid.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

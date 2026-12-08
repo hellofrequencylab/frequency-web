@@ -215,5 +215,7 @@ describe('notificationHref', () => {
   it('opens the Space bookings list for a booking notice (BOOK-026)', () => {
     expect(notificationHref(notif({ type: 'booking_requested', reference_type: 'booking', reference_id: 'hq' }))).toBe('/spaces/hq/settings/offerings?tab=bookings')
     expect(notificationHref(notif({ type: 'booking_confirmed', reference_type: 'booking', reference_id: null }))).toBe('/spaces/operating')
+    // The bell stores the Space id (reference_id is a uuid column); an id is not routable, so it opens the hub.
+    expect(notificationHref(notif({ type: 'booking_confirmed', reference_type: 'booking', reference_id: '868b093d-ea57-4bca-b2b3-f549248582ca' }))).toBe('/spaces/operating')
   })
 })

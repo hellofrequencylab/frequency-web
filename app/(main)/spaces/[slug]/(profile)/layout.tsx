@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { SlidersHorizontal, ArrowUpRight } from 'lucide-react'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
@@ -85,6 +85,9 @@ export default async function SpaceProfileChromeLayout({
   // re-resolve if the context is somehow empty (defensive; getVisibleSpaceBySlug fails closed).
   const space = getActiveSpace() ?? (await getVisibleSpaceBySlug(slug, viewerProfileId))
   if (!space) notFound()
+  // The root Space (type 'root', slug frequency) is the blank platform Space behind the admin console. It has
+  // no public face: Frequency's own Space is /spaces/hq, so every public profile route of the root lands there.
+  if (space.type === 'root') permanentRedirect('/spaces/hq')
 
   // Profile telemetry (the first signal on /spaces profiles): a profile-VIEW into the engagement
   // ledger, tagged with space_id. Non-blocking side effect — `void`-ed and deduped per request via

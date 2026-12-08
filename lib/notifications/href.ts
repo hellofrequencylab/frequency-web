@@ -147,10 +147,11 @@ export function notificationHref(n: NotificationItem): string {
     case 'membership':
       return '/circles'
 
-    // A booking told to its owner or host (BOOK-026) references the Space SLUG, so it opens that
-    // Space's bookings list; no slug falls back to the Spaces-you-run hub.
+    // A booking told to its owner or host (BOOK-026). reference_id is a uuid column, so the row
+    // carries the Space ID, which is not routable: it lands on the Spaces-you-run hub. A legacy slug
+    // (never stored, the insert failed) still opens that Space's bookings list.
     case 'booking':
-      return id ? `/spaces/${id}/settings/offerings?tab=bookings` : '/spaces/operating'
+      return id && !UUID_RE.test(id) ? `/spaces/${id}/settings/offerings?tab=bookings` : '/spaces/operating'
 
     // A refund or other order notice (lib/commerce/checkout.ts) opens the buyer's order list
     // rather than the feed (LIVE-2361).
