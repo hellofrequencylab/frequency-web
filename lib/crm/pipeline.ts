@@ -31,7 +31,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
-import { compareDealFacts, dealAboutLine, dealSourceLabel, firstEmailIn, pickNext, stageRanks, type DealFacts } from '@/lib/crm/deal-facts-core'
+import { compareDealFacts, dealAboutLine, dealTier, dealSourceLabel, firstEmailIn, pickNext, stageRanks, type DealFacts } from '@/lib/crm/deal-facts-core'
 import type {
   CrmActivity,
   CrmContact,
@@ -797,6 +797,17 @@ export async function loadDealFacts(
   }
   const bookingByEmail = new Map<string, string>()
   for (const b of bookingRows) soonestAt(bookingByEmail, String(b.guest_email).toLowerCase(), b.starts_at)
+  // A reply: an inbound message on any of this Space's threads with them (comms_conversations.last_inbound_at).
+  const replyByEmail = new Map<string, string>()
+  const replyByContact = new Map<string, string>()
+  const convRows = [
+    ...(await Promise.all(factChunks(emails).map((list) => factRows(() => db.from('comms_conversations').select('external_email, contact_id, last_inbound_at').eq('space_id', spaceId).not('last_inbound_at', 'is', null).in('external_email', list))))).flat(),
+    ...(await Promise.all(factChunks(contactIds).map((ids) => factRows(() => db.from('comms_conversations').select('external_email, contact_id, last_inbound_at').eq('space_id', spaceId).not('last_inbound_at', 'is', null).in('contact_id', ids))))).flat(),
+  ]
+  for (const c of convRows) {
+    if (typeof c.external_email === 'string') latestAt(replyByEmail, c.external_email.toLowerCase(), c.last_inbound_at)
+    if (typeof c.contact_id === 'string') latestAt(replyByContact, c.contact_id, c.last_inbound_at)
+  }
   const loggedByDeal = new Map<string, string>()
   for (const a of activityRows) latestAt(loggedByDeal, String(a.deal_id), a.created_at)
 
@@ -821,13 +832,23 @@ export async function loadDealFacts(
       ],
       now,
     )
+    const replyA = email ? replyByEmail.get(email) : undefined
+    const replyB = d.contact_id ? replyByContact.get(d.contact_id) : undefined
+    const lastReplyAt = replyA && replyB ? (replyA > replyB ? replyA : replyB) : (replyA ?? replyB ?? null)
+    const stageName = stage?.name ?? 'No stage'
+    const contacted = stages.find((s) => /^contacted$/i.test(s.name))
+    const pastContacted = Boolean(stage && (stage.kind === 'won' || (stage.kind === 'open' && !/hold/i.test(stage.name) && contacted && stage.sort_order > contacted.sort_order)))
     byDeal[d.id] = {
       dealId: d.id,
       source: dealSourceLabel(d.source, huntByDeal.get(d.id)),
       email,
       about: dealAboutLine(plan?.notes as string | null, huntByDeal.get(d.id)),
-      stage: stage?.name ?? 'No stage',
+      stage: stageName,
       stageRank: stage ? (ranks.get(stage.id) ?? 99) : 99,
+      priority: dealTier({ stage: stageName, source: d.source, replied: Boolean(lastReplyAt), pastContacted }) === 0,
+      replied: Boolean(lastReplyAt),
+      lastReplyAt,
+      tier: dealTier({ stage: stageName, source: d.source, replied: Boolean(lastReplyAt), pastContacted }),
       addedAt: d.created_at,
       lastEmailedAt,
       nextSendAt,

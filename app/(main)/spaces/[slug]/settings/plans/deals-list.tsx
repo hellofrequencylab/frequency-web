@@ -18,6 +18,10 @@ export type DealsListRow = {
   pending?: boolean
 }
 
+// The three groups, top to bottom (owner 2026-12-08: "priority deals at the top... scraped deals with no
+// responses are down at the bottom"). On hold stays under both.
+const TIER_LABEL: Record<number, string> = { 0: 'Priority: replied or added by hand', 1: 'Scraped, no reply yet', 2: 'On hold' }
+
 const GRID = 'md:grid-cols-[minmax(0,2.6fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,1.2fr)]'
 
 function day(iso: string | null | undefined, timeZone: string): string | null {
@@ -48,13 +52,22 @@ export function DealsList({ rows, timeZone, heading = 'Deals' }: { rows: DealsLi
         <span aria-hidden className="hidden self-center md:block">Next date</span>
       </div>
       <ul aria-label={`${heading} projects`} className="divide-y divide-border">
-        {rows.map((r) => {
+        {rows.map((r, i) => {
+          const tier = r.facts?.tier ?? 1
+          const prevTier = i > 0 ? (rows[i - 1]?.facts?.tier ?? 1) : null
+          const groupHead = tier !== prevTier ? (
+            <li key={`group-${tier}`} className="bg-canvas px-3 py-1.5 text-meta font-semibold text-muted" data-deal-group={tier}>
+              {TIER_LABEL[tier] ?? 'Other'} <span className="font-normal text-subtle">{rows.filter((x) => (x.facts?.tier ?? 1) === tier).length}</span>
+            </li>
+          ) : null
           const f = r.facts
           const added = day(f?.addedAt, timeZone)
           const emailed = day(f?.lastEmailedAt, timeZone)
           const next = day(f?.nextAt, timeZone)
           const nextLine = next ? `${f?.nextLabel ?? 'Next'} ${next}` : 'Nothing scheduled'
-          return (
+          const replied = day(f?.lastReplyAt, timeZone)
+          return [
+            groupHead,
             <li key={r.key} data-deal-row>
               <button
                 type="button"
@@ -70,7 +83,10 @@ export function DealsList({ rows, timeZone, heading = 'Deals' }: { rows: DealsLi
                 <span className="justify-self-end md:hidden">
                   <StageTag stage={f?.stage ?? 'No stage'} />
                 </span>
-                <span className="hidden min-w-0 truncate text-meta text-muted md:block">{f?.source ?? 'Unknown'}</span>
+                <span className="hidden min-w-0 text-meta text-muted md:block">
+                  <span className="block truncate">{f?.source ?? 'Unknown'}</span>
+                  {replied ? <span className="block font-semibold text-text">Replied {replied}</span> : null}
+                </span>
                 <span className="hidden md:block">
                   <StageTag stage={f?.stage ?? 'No stage'} />
                 </span>
@@ -80,13 +96,14 @@ export function DealsList({ rows, timeZone, heading = 'Deals' }: { rows: DealsLi
                 {/* On a phone the facts fold into one line under the name. */}
                 <span className="col-span-2 flex flex-wrap gap-x-3 text-meta text-muted md:hidden">
                   <span>{f?.source ?? 'Unknown'}</span>
+                  {replied ? <span className="font-semibold text-text">Replied {replied}</span> : null}
                   {added ? <span>Added {added}</span> : null}
                   <span>{emailed ? `Emailed ${emailed}` : 'Not emailed'}</span>
                   <span>{nextLine}</span>
                 </span>
               </button>
-            </li>
-          )
+            </li>,
+          ]
         })}
       </ul>
     </div>

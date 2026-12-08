@@ -380,6 +380,7 @@ export function PlansPlace({
               entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
               heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
               hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
+              dealFacts={openPlan && dealByPlan[openPlan.id] ? (deals?.facts?.byDeal[dealByPlan[openPlan.id]] ?? null) : null}
               open={openPlan !== null}
               onClose={closeOpen}
               onSaved={() => router.refresh()}
@@ -486,6 +487,7 @@ export function PlansPlace({
         entryId={openPlan ? (pencilByPlan[openPlan.id] ?? null) : null}
         heldDates={openPlan ? (heldByPlan[openPlan.id] ?? []) : []}
         hasDeal={openPlan ? Boolean(dealByPlan[openPlan.id]) : false}
+              dealFacts={openPlan && dealByPlan[openPlan.id] ? (deals?.facts?.byDeal[dealByPlan[openPlan.id]] ?? null) : null}
         open={openPlan !== null && view !== 'messages'}
         onClose={closeOpen}
         onSaved={() => router.refresh()}
