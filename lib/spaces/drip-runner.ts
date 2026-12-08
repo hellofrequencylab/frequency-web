@@ -106,17 +106,6 @@ export interface DripRunResult {
   paused: number
 }
 
-/** PURE. What the follow-up alarm counts as delivered for one pass. Sent, completed and stopped always count.
- *  A step held because its sequence is switched off counts too: the owner paused it on purpose. Outside the
- *  personal send window every hold counts, because holding to the next window is the expected outcome there. */
-export function dripFollowUpDelivered(
-  result: Pick<DripRunResult, 'sent' | 'completed' | 'stopped' | 'held' | 'paused'>,
-  inWindow: boolean,
-): number {
-  const handled = result.sent + result.completed + result.stopped
-  return inWindow ? handled + result.paused : handled + result.held
-}
-
 /** The subset of columns the fire path reads off a due enrollment. */
 interface DueEnrollmentRow {
   id: string

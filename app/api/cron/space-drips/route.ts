@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
-import { dripFollowUpDelivered, runDueSpaceDrips } from '@/lib/spaces/drip-runner'
+import { runDueSpaceDrips } from '@/lib/spaces/drip-runner'
 import { reportFollowUp } from '@/lib/cron/follow-up-stall'
 import { inPersonalSendWindow } from '@/lib/spaces/drip-personal'
 import { log } from '@/lib/log'
@@ -39,8 +39,10 @@ async function handler(req: NextRequest) {
     // that neither sent nor held due work still alarms at any hour.
     // SCAN-1560: a step held because the owner switched its sequence OFF is handled at any hour too;
     // the paused FlowWeb sequences paged a false stall every in-window pass on 2026-12-08.
+    // (Outside the window paused is counted twice, once in held; the alarm only asks whether delivered > 0.)
     const inWindow = inPersonalSendWindow(new Date())
-    reportFollowUp('space-drips', { due: result.due, delivered: dripFollowUpDelivered(result, inWindow) })
+    const handled = result.sent + result.completed + result.stopped + result.paused
+    reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
     return NextResponse.json({ ok: true, ...result, budget: summary })
   } catch {
     return NextResponse.json({ error: 'space drip run failed' }, { status: 500 })
