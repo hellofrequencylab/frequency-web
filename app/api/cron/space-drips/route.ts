@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
-import { runDueSpaceDrips } from '@/lib/spaces/drip-runner'
+import { dripFollowUpDelivered, runDueSpaceDrips } from '@/lib/spaces/drip-runner'
 import { reportFollowUp } from '@/lib/cron/follow-up-stall'
 import { inPersonalSendWindow } from '@/lib/spaces/drip-personal'
 import { log } from '@/lib/log'
@@ -37,9 +37,10 @@ async function handler(req: NextRequest) {
     // "nothing sent" is the normal outcome and paged a false alarm every pass. Outside the window a
     // hold counts as handled; inside it, due work that did not send is a stall, as before. A pass
     // that neither sent nor held due work still alarms at any hour.
+    // SCAN-1560: a step held because the owner switched its sequence OFF is handled at any hour too;
+    // the paused FlowWeb sequences paged a false stall every in-window pass on 2026-12-08.
     const inWindow = inPersonalSendWindow(new Date())
-    const handled = result.sent + result.completed + result.stopped
-    reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
+    reportFollowUp('space-drips', { due: result.due, delivered: dripFollowUpDelivered(result, inWindow) })
     return NextResponse.json({ ok: true, ...result, budget: summary })
   } catch {
     return NextResponse.json({ error: 'space drip run failed' }, { status: 500 })

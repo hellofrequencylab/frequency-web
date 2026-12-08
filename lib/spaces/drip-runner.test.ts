@@ -201,7 +201,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { runDueSpaceDrips, SPACE_HOLD_RECHECK_MS } from './drip-runner'
+import { dripFollowUpDelivered, runDueSpaceDrips, SPACE_HOLD_RECHECK_MS } from './drip-runner'
 import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 
@@ -431,5 +431,23 @@ describe('runDueSpaceDrips', () => {
     expect(res.sent).toBe(1)
     expect(sendCalls).toEqual([{ spaceId: 'space-A', subject: 'Step 2' }])
     expect(enr.status).toBe('done') // step 2 was the last enabled step
+  })
+})
+
+// SCAN-1560: a step held because its owner switched the sequence OFF is the owner's choice, not a stalled
+// follow-up. Inside the send window it counts as handled; any other hold inside the window still alarms.
+describe('dripFollowUpDelivered', () => {
+  const base = { sent: 0, completed: 0, stopped: 0, held: 0, paused: 0 }
+  it('counts paused holds as handled inside the window', () => {
+    expect(dripFollowUpDelivered({ ...base, held: 4, paused: 4 }, true)).toBe(4)
+  })
+  it('still treats a non-paused hold inside the window as undelivered', () => {
+    expect(dripFollowUpDelivered({ ...base, held: 3, paused: 1 }, true)).toBe(1)
+  })
+  it('counts every hold outside the window', () => {
+    expect(dripFollowUpDelivered({ ...base, held: 3, paused: 1 }, false)).toBe(3)
+  })
+  it('counts sent, completed and stopped at any hour', () => {
+    expect(dripFollowUpDelivered({ ...base, sent: 1, completed: 1, stopped: 1 }, true)).toBe(3)
   })
 })
