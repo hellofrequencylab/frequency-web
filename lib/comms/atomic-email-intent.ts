@@ -28,7 +28,7 @@ export class LegacyBridgeReceiptError extends Error {
 }
 
 /** The refusal is matched on its text: errcode 55000 is shared with other "object not in state" errors. */
-export function isLegacyBridgeReceiptRefusal(error: { message?: string } | null): boolean {
+function isLegacyBridgeReceiptRefusal(error: { message?: string } | null): boolean {
   return Boolean(error?.message?.includes('Legacy bridge receipt requires reconciliation'))
 }
 
