@@ -16,6 +16,22 @@ export function atomicBridgeMessageId(conversationId: string, externalMessageId:
   return `<bridge.${createHash('sha256').update(JSON.stringify([conversationId, externalMessageId])).digest('hex')}@${host}>`
 }
 
+/** The RPC refused because a comms_messages row already carries this receipt's Message-ID with no delivery
+ *  intent behind it (an older append-first path, or a reply held by hand). The SQL will not resend it,
+ *  because nothing proves whether the earlier path sent it, so a redelivery can never succeed: the caller
+ *  reconciles instead of asking the provider to retry (SCAN-1572). */
+export class LegacyBridgeReceiptError extends Error {
+  constructor() {
+    super('Atomic conversation enqueue failed: Legacy bridge receipt requires reconciliation')
+    this.name = 'LegacyBridgeReceiptError'
+  }
+}
+
+/** The refusal is matched on its text: errcode 55000 is shared with other "object not in state" errors. */
+function isLegacyBridgeReceiptRefusal(error: { message?: string } | null): boolean {
+  return Boolean(error?.message?.includes('Legacy bridge receipt requires reconciliation'))
+}
+
 interface AtomicIntentResult { intentId: string; messageId: string; jobId: string | null; duplicate: boolean }
 export interface AtomicIntentRpc {
   rpc(name: 'enqueue_conversation_email_intent', args: Record<string, unknown>): Promise<{ data: unknown; error: { message?: string } | null }>
@@ -40,6 +56,7 @@ export async function enqueueAtomicConversationEmail(input: {
     p_external_message_id: input.externalMessageId, p_observed_sender: input.observedSender,
     p_body: input.body, p_payload: input.payload,
   })
+  if (error && isLegacyBridgeReceiptRefusal(error)) throw new LegacyBridgeReceiptError()
   if (error) throw new Error(`Atomic conversation enqueue failed: ${error.message ?? 'database error'}`)
   const result = data as Partial<AtomicIntentResult> | null
   if (!result || typeof result.intentId !== 'string' || typeof result.messageId !== 'string'
