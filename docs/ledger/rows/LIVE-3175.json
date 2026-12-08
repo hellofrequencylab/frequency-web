@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3175",
+  "title": "Release the Jack Up the Vibe theme so Jack's website is served",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/state.ts",
+    "ref": "Daniel 2026-12-08 15:35Z: \"Switch jack over to the new theme and space.\""
+  },
+  "detail": "Adds JackUpTheVibe to WEBSITE_THEMES_LIVE so a website published in the private Jack Up the Vibe theme is served (LIVE-3163 built it held back until the owner released it; its probe now leaves the allowlist to this row). The theme stays private to the jack-up-the-vibe Space (PRIVATE_THEME_SITES). After the deploy, the Space wears the theme (planMegaTheme: siteStyle jack-up-the-vibe synced, megaTheme) and its website is published from the jack-up-the-vibe-site kit (LIVE-3164).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3175.mjs"
+  },
+  "wave": "W7"
+}

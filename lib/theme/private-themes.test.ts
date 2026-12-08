@@ -74,8 +74,8 @@ describe('private themes', () => {
     expect(WEBSITE_THEMES_LIVE.has('DanielTyack')).toBe(false)
     expect(themesForSpace('jack-up-the-vibe').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'jack-up-the-vibe'])
     expect(themesForSpace('someone-else').some((t) => t.id === 'jack-up-the-vibe')).toBe(false)
-    // Editor preview only: a publish keeps the live site's current look until the owner releases it.
-    expect(WEBSITE_THEMES_LIVE.has('JackUpTheVibe')).toBe(false)
+    // Released by the owner 2026-12-08 (LIVE-3175): a published Jack Up the Vibe site is served.
+    expect(WEBSITE_THEMES_LIVE.has('JackUpTheVibe')).toBe(true)
     expect(AUDIT_THEMES.find((t) => t.id === 'daniel-tyack')).toMatchObject({ skin: null, offered: false })
     expect(themesForSpace('consciouscopperarmory').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'copper-armory'])
     expect(themesForSpace('someone-else').some((t) => t.id === 'copper-armory')).toBe(false)
