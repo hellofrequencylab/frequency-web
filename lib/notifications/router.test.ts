@@ -33,9 +33,9 @@ describe('resolveNotificationType — pure registry lookup', () => {
     expect(t.channels).toEqual(['inapp', 'push'])
     expect(t.transactional ?? false).toBe(false)
     expect(
-      t.render({ title: 'T', body: 'B', url: '/people/ada#guestbook', ownerHandle: 'ada', signerProfileId: 'signer-1' }),
+      t.render({ title: 'T', body: 'B', url: '/people/ada#guestbook', ownerProfileId: '00000000-0000-4000-8000-000000000001', signerProfileId: 'signer-1' }),
     ).toEqual({
-      inapp: { type: 'guestbook_signed', body: 'signed your guestbook', actorId: 'signer-1', referenceType: 'guestbook', referenceId: 'ada' },
+      inapp: { type: 'guestbook_signed', body: 'signed your guestbook', actorId: 'signer-1', referenceType: 'guestbook', referenceId: '00000000-0000-4000-8000-000000000001' },
       push: { title: 'T', body: 'B', url: '/people/ada#guestbook' },
     })
   })
@@ -95,7 +95,7 @@ function fakeDeps(decision: SendGateDecision): {
 }
 
 describe('routeNotification — the in-app channel (guestbook.sign)', () => {
-  const ctx = { title: 'T', body: 'B', url: '/people/ada#guestbook', ownerHandle: 'ada', signerProfileId: 'signer-1' }
+  const ctx = { title: 'T', body: 'B', url: '/people/ada#guestbook', ownerProfileId: '00000000-0000-4000-8000-000000000001', signerProfileId: 'signer-1' }
 
   it('enqueues an inapp job next to the push when the gate allows both', async () => {
     const { deps, enqueued, gate } = fakeDeps(allow)
@@ -110,7 +110,7 @@ describe('routeNotification — the in-app channel (guestbook.sign)', () => {
         body: 'signed your guestbook',
         actorId: 'signer-1',
         referenceType: 'guestbook',
-        referenceId: 'ada',
+        referenceId: '00000000-0000-4000-8000-000000000001',
       },
     })
     expect(enqueued[1].kind).toBe('push')
