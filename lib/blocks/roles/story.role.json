@@ -76,6 +76,14 @@
       "note": {
         "label": "Note under the story",
         "hint": "Exploratory marks it as not a claim."
+      },
+      "noteLabel": {
+        "label": "Note heading",
+        "hint": "A word or two over the note, like Worth knowing."
+      },
+      "noteTone": {
+        "label": "Note tone",
+        "hint": "Plain for a side note. Exploratory for something not yet shown to work."
       }
     }
   },
