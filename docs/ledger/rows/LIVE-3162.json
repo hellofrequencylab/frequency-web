@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3162",
+  "title": "Put the Daniel Tyack kit live on danieltyack.com with real links, live events and working forms",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/daniel-tyack-site.tsx",
+    "ref": "Daniel's 2026-12-08 ask to make the Daniel Tyack site live (approved: live, real parts only, replacing the current site)"
+  },
+  "detail": "The private kit only existed as an editor preview (LIVE-3123/3124/3125) with in-panel page buttons, disabled forms and draft placeholders, and the public renderer had no path for it. Adds a public twin: components/sites/daniel-tyack-site.tsx (seven pages, real page addresses, the Space's own upcoming events, a contact form and a letter signup that post through submitContactForm with honeypots, no placeholder sections) and components/sites/daniel-tyack-public.tsx (server half: events from loadMensworkLive, fonts, token sheet, page titles). SitePage hands the seven kit addresses to it only when the Space wears daniel-tyack and mayWearTheme allows it; any other address falls through to the normal render. The theme stays out of every picker, WEBSITE_THEMES_LIVE and SKINS. Rendered at 390, 1280 and 1920: no page overflow, no duplicate ids, no broken images, no console errors.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3162.mjs"
+  },
+  "wave": "W7"
+}
