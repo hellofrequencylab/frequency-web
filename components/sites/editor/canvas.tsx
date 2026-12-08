@@ -32,6 +32,7 @@ import { bindSlots, readSlots } from '@/lib/spaces/content-slots'
 import { NETWORK_BLOCK_CSS, docHasNetworkBlocks } from '../network-css'
 import { SectionIcon } from './section-icon'
 import { DanielTyackSitePreview } from './daniel-tyack-site-preview'
+import { CopperArmorySitePreview } from './copper-armory-site-preview'
 
 const CANVAS_CSS = `
 html,body{margin:0;min-height:100%;}body{background:var(--th-bg)}
@@ -92,11 +93,13 @@ function inlineMarkdown(node: Node): string {
   return text
 }
 
-export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements, danielTyackPreview = false }: {
+export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements, danielTyackPreview = false, copperArmoryPreview = false }: {
   /** The stage zoom, 50 to 100 percent (Site Editor handoff). */
   zoom?: number
   /** Allows the unfinished private theme in this editor canvas for its owner's Space only. */
   danielTyackPreview?: boolean
+  /** The consciouscopperarmory Space on its private theme: the canvas shows the kit's real page (LIVE-3174). */
+  copperArmoryPreview?: boolean
   doc: Data; theme: WebsiteTheme; device: Device; config: Config; metadata?: Metadata; live: MwLive; links: SiteLinkMap; origin: string
   title: string; brandName: string; logo?: string | null; brandAccent?: string | null
   /** The page's resolved website tokens (lib/sites/site-render-style.ts siteCanvasVars), the faces and accent the
@@ -608,7 +611,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   return <iframe ref={frame} className={k('we-frame')} title={`${title}, ${device} website canvas`} srcDoc="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body></body></html>" sandbox="allow-same-origin" onLoad={attach}>
     {mount && createPortal(<div data-website-theme={theme} data-space-theme={spaceTheme} style={themeVars ?? websiteThemeVars(theme, brandAccent)} className="we-canvas-root" data-parts={parts && !preview ? true : undefined} onDragStartCapture={(e) => { if (!preview && !(e.target as HTMLElement).closest?.('.we-section-label,[contenteditable=true]')) e.preventDefault() }} onClickCapture={(e) => { const anchor = (e.target as HTMLElement).closest('a'); if (!preview && onChromeSelect && (e.target as HTMLElement).closest('.hs-header,.hs-footer,.hs-footer-top')) { onChromeSelect((e.target as HTMLElement).closest('.hs-header') ? 'header' : 'footer'); onTextSelect?.(null) } if (!anchor) return; e.preventDefault(); if (preview) { const href = safeUrl(anchor.getAttribute('href')); if (href) window.open(new URL(href, origin).href, '_blank', 'noopener,noreferrer') } }}>
       <style>{WEBSITE_TOKEN_CSS + CANVAS_CSS + (theme === 'Menswork' || theme === 'Wildheart' || theme === 'Network' || theme === 'Temple' ? '' : FREQUENCY_PAGE_CSS) + (theme !== 'Network' && docHasNetworkBlocks(doc) ? NETWORK_BLOCK_CSS : '') + (FQ_EDITOR ? FQ_CANVAS_CSS : '') + (parts ? PARTS_CSS : '') + (tags ? TAG_CSS : '')}</style>
-      {danielTyackPreview && theme === 'DanielTyack' ? <>
+      {copperArmoryPreview && theme === 'CopperArmory' ? <CopperArmorySitePreview siteBase={links.siteBase} pageSlug={pageSlug} /> : danielTyackPreview && theme === 'DanielTyack' ? <>
         <style>{skinSheet}</style>
         <DanielTyackSitePreview pageSlug={pageSlug} />
       </> : <>
