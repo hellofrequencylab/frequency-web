@@ -68,7 +68,25 @@ ${A} ::placeholder{color:var(--tv-text-faint);opacity:1}
 ${A} ::selection{background:var(--tv-accent-soft);color:var(--tv-text-strong)}
 `
 
+/** On the site each block sits in its own section wrapper (components/sites/website-document.tsx), so two blocks are never
+ *  siblings and the kit sheet's neighbour rules (the 12px seam between two sunken panels, the full top padding after a deep band,
+ *  a closing photo or a full-screen hero) cannot match. They are restated here through the wrappers, declarations unchanged
+ *  (LIVE-3234). The page also ends flush on the footer, as the export's does: the house page's bottom padding is off. Body copy
+ *  takes the kit's own text colour (the house site root would hand Night the Day ink), and the phone book bar's wrapper is the
+ *  thing that sticks, since the bar is alone inside it. */
+const NEXT = (a: string, b: string) => `${A} .site-doc-section:has(>[data-mw-own]>div>${a}:last-child)+.site-doc-section>[data-mw-own]>div>${b}:first-child`
+const SITE = `
+${A}[data-house-site] .mw-page{padding-bottom:0}
+${A} .tv-page{color:var(--tv-text-body)}
+${A} .site-doc-section:has(.tv-bookbar){position:sticky;bottom:0;z-index:15}
+${[NEXT('.tv-sec--sunken', '.tv-cta'), NEXT('.tv-sec--sunken', '.tv-sec--sunken')].join(',')}{margin-top:12px}
+${[NEXT('.tv-sec', '.tv-sec--deep'), NEXT('.tv-sec--deep', '.tv-sec'), NEXT('.tv-closer', '.tv-sec'), NEXT('.tv-hero--screen', '.tv-sec'), NEXT('.tv-sec', '.tv-railsec')].join(',')}{padding-top:var(--tv-section)!important}
+`
+
 export const TRAVEL_CSS = `${TRAVEL_TOKENS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${TRAVEL_KIT_CSS}`
+
+/** The sheet a published Travel site sends: the skin, then the kit's neighbour rules restated for the site's section wrappers. */
+export const TRAVEL_SITE_SKIN_CSS = `${TRAVEL_CSS}${SITE}`
 
 /** The editor canvas wears the theme under its own marker, like every editor-only skin. */
 export function travelEditorCss(): string {

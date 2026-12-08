@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3234",
+  "title": "Give Travel its twelve pages and draw a published Travel site from the kit",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/travel-variants.ts",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.'"
+  },
+  "detail": "Premise: the Travel theme (LIVE-3230) and its block family (LIVE-3231) existed, but no kit built pages from them and the public site had no Travel skin, chrome or live data.\n\nBuilt: lib/sites/kits/travel-variants.ts is the export's twelve pages in its block order with its default layouts (Home, Trips, Trip, About, Book a call, Field notes, Post, Gallery, Gift, Alumni, Contact, 404), keeping only sections whose function is on (lib/sites/travel-functions.ts), registered as travel-general. lib/sites/travel-live-load.ts fills metadata.space.travel from real rows only, shaped by the pure lib/sites/travel-live-from.ts: trips from the Space's events, rooms and prices from the next trip's ticket tiers, the deposit from its Deposit and Balance tiers, the traveler form from its questions, plans from membership tiers, gift cards and shop from the catalog, field notes from the team's public wall posts. Every read fails safe to an empty bag. Public render: Travel is a site skin (kit sheet plus the neighbour rules restated through the section wrappers), the site chrome hands a Travel site to the kit header, footer and phone book bar (components/sites/travel-chrome.tsx), Day or Night comes from the register dial, and the editor canvas wears the same skin. scripts/render/travel-site.render.tsx renders every page from a filled fixture Space and scripts/render/travel-site-shots.mjs screenshots them.\n\nHeld back: Travel stays in RETIRED_FROM_PICKERS with no Space allowed and out of WEBSITE_THEMES_LIVE, so a published Travel snapshot is not served until the release row. Follow-ups: a page per trip and per field note, the Trips month and place filters, the article body of the Post page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3234.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no lib/sites/kits/travel-variants.ts, no Travel skin). Passes after: twelve pages in the export order, tier prices only, Travel skin and chrome on the site and the canvas, still held back."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

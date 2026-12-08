@@ -17,7 +17,7 @@ import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
-import { travelEditorCss } from './travel-css'
+import { TRAVEL_SITE_SKIN_CSS, travelEditorCss } from './travel-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { SITE_LOOK_CSS } from './site-look-css'
@@ -39,6 +39,7 @@ const SKINS = {
   'aiden-tyack': FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS,
   'jack-up-the-vibe': FREQUENCY_PAGE_CSS + JUV_CSS,
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
+  travel: FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS,
 }
 
 export type SiteSkinName = keyof typeof SKINS
