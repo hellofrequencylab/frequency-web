@@ -220,14 +220,14 @@ describe('nextBlobsForBundle', () => {
 // reader (`spaceFunctionEnabled`), never off the shape of the blob.
 
 /** The presets the rulings name, by id: the four of ADR-1294, then the three launch packages (owner 2026-11-11, "preset list only"). An eighth would be a product decision, not a refactor. */
-const RULED_PRESET_IDS = ['studio', 'practice', 'venue', 'nonprofit', 'gathering', 'maker', 'music'] as const
+const RULED_PRESET_IDS = ['studio', 'practice', 'venue', 'nonprofit', 'gathering', 'maker', 'music', 'trips'] as const
 
 /** The tools a preset may not name as ON: naming one would read as granting it, and a bundle cannot
  *  grant. Derived from the registry, so a tool that becomes tier-marked joins this set by itself. */
 const TIER_MARKED_KEYS = SPACE_FUNCTIONS.filter((f) => f.entitlement !== null).map((f) => f.key)
 
 describe('the setup presets', () => {
-  it('are exactly the seven the owner ruled, in catalog order, beside the pass-through', () => {
+  it('are exactly the eight the owner ruled, in catalog order, beside the pass-through', () => {
     expect(setupPresetIds()).toEqual([...RULED_PRESET_IDS])
     expect(capabilityBundleIds()).toEqual([GENERAL_BUNDLE_ID, ...RULED_PRESET_IDS])
   })

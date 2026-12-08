@@ -37,7 +37,7 @@ export const NICHE_DEFAULTS: Readonly<Record<MegaNicheId, NicheDefault>> = {
   schools: { label: 'Schools and programs', preset: 'practice' },
   clubs: { label: 'Clubs and groups', preset: 'studio' },
   faith: { label: 'Spiritual Community', preset: 'nonprofit' },
-  wellness: { label: 'Wellness and retreats', preset: 'practice' },
+  wellness: { label: 'Wellness and retreats', preset: 'trips' },
   markets: { label: 'Markets and festivals', preset: 'venue' },
 }
 
