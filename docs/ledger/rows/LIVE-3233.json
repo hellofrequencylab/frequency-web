@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3233",
+  "title": "Draw Travel's six Spotlight layouts and Space page dressing from the design export, with doors from the Travel feature map",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/travel-kit-layouts.tsx",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.' Export frequency/README.md install step 6."
+  },
+  "detail": "Premise: the Travel theme (LIVE-3230) and its block family (LIVE-3231) had no Spotlight layouts and no Space page dressing; lib/spotlight/layouts.ts held no travel entry.\n\nBuilt: components/spotlight/travel-kit-layouts-css.ts is the export's ui_kits/spotlight/spotlight.css ported by script (tokens --tv-*, scoped to the theme root). components/spotlight/travel-kit-layouts.tsx draws Stack, Card wall, Story, Calendar first, Shop front and Profile in the markup of ui_kits/spotlight/spotlight.js, class for class, in Day or Night. lib/spotlight/travel-kit-content.ts builds the doors from lib/sites/travel-functions.ts in the export's door order, one per function that is on (three with nothing switched on, seven with everything). lib/spotlight/travel-space-page.ts makes a Space's Spotlight content from its own events, team and switches, and holds the Space page skin (the export's header band and tab-body rules, ported by script) and the cards each tab draws. Registered as travel-kit:<look> in layouts, the accent map, the Spotlight shell fallback and ThemedSpaceSpotlight; the Space Spotlight page reads the Space's live rows only for Travel.\n\nKept out: the export's sample trips, shop rows, prices and its 'Sample content' footer label are not drawn. A price prints only when a gift card hands one over; no reader on the Spotlight does yet, so the gift card, the shop row, the gift door and the field notes door stay shut on a live Space.\n\nHeld back: travel-kit: sits in MORE_PRIVATE_LAYOUT_PREFIXES and Travel stays in RETIRED_FROM_PICKERS with no Space allowed, so no Space is offered a layout. Not wired: the Space page band (TravelSpaceBand) and skin are built and render-checked but the member Space page does not mount them, because a Space page wears a theme ground only for Nocturne (ADR-1906) and takes no tab names from a theme. Share cards: the export's rules ship in the sheet; no card component is built, because lib/themes/share-cards.ts lists the /themes page cards drawn by lib/og/stage-card.tsx, not a theme's own trip or Spotlight card.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3233.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no components/spotlight/travel-kit-layouts.tsx). Passes after: six looks in the export classes and sheet, doors from the feature map, no sample or typed price, held back, Space page skin fenced to the band and tab body."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
