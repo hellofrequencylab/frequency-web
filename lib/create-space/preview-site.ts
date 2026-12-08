@@ -139,10 +139,10 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
   },
   // Jack Up the Vibe's own pictures (the handoff's assets), private to its Space: never on the public builder (PREVIEW_KIT_ORDER).
   'jack-up-the-vibe': {
-    hero: JUV_PHOTO('jack-at-his-table-with-forks'), heroPos: 'center 40%', portrait: JUV_PHOTO('jack-portrait'), portraitPos: 'center 25%',
-    strip: [JUV_PHOTO('tuning-forks-in-canvas-roll'), JUV_PHOTO('jack-at-his-table-with-forks'), JUV_PHOTO('jack-portrait')], nav1: 'Sessions', cta2: 'How it works',
-    covers: [JUV_PHOTO('tuning-forks-in-canvas-roll'), JUV_PHOTO('jack-at-his-table-with-forks'), JUV_PHOTO('jack-portrait')],
-    portraits: [JUV_PHOTO('jack-portrait')],
+    hero: JUV_PHOTO('jack-at-his-table-with-forks'), heroPos: 'center 30%', portrait: JUV_PHOTO('jack-portrait'), portraitPos: 'center 25%',
+    strip: [JUV_PHOTO('tuning-forks-in-canvas-roll'), JUV_PHOTO('frozen-water-apparatus'), JUV_PHOTO('frozen-water-after-session')], nav1: 'Sessions', cta2: 'How it works',
+    covers: [JUV_PHOTO('tuning-forks-in-canvas-roll-wide'), JUV_PHOTO('jack-at-his-table-with-forks'), JUV_PHOTO('frozen-water-apparatus'), JUV_PHOTO('frozen-water-before-session')],
+    portraits: [JUV_PHOTO('jack-portrait'), JUV_PHOTO('jack-portrait-round')],
   },
   designer: {
     hero: DESIGNER_PHOTO('dz-designer-kitchen-hero'), heroPos: '38% center',

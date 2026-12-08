@@ -29,7 +29,12 @@
       "lead": "text<=280",
       "quote": "text<=160",
       "image": "image",
-      "alt": "text<=120"
+      "alt": "text<=120",
+      "portrait": "image",
+      "caption": "text<=160",
+      "noteLabel": "text<=40",
+      "note": "text<=320",
+      "noteTone": "enum(plain|exploratory)"
     },
     "labels": {
       "items": {
@@ -59,6 +64,26 @@
       "alt": {
         "label": "Photo description",
         "hint": "Say what is in the photo for people who cannot see it."
+      },
+      "portrait": {
+        "label": "Small round portrait",
+        "hint": "Shown beside the words, like a byline."
+      },
+      "caption": {
+        "label": "Caption under the photo",
+        "hint": "What the photo shows."
+      },
+      "note": {
+        "label": "Note under the story",
+        "hint": "Exploratory marks it as not a claim."
+      },
+      "noteLabel": {
+        "label": "Note heading",
+        "hint": "A word or two over the note, like Worth knowing."
+      },
+      "noteTone": {
+        "label": "Note tone",
+        "hint": "Plain for a side note. Exploratory for something not yet shown to work."
       }
     }
   },
@@ -99,6 +124,7 @@
     "c-band",
     "c-canvas",
     "c-focus",
+    "c-info",
     "c-line",
     "c-line-strong",
     "c-on-accent",
@@ -131,11 +157,16 @@
   ],
   "parts": [
     "body",
+    "caption",
     "copy",
     "eyebrow",
+    "figure",
     "heading",
     "inner",
     "lines",
+    "media",
+    "note",
+    "portrait",
     "quote",
     "title"
   ],

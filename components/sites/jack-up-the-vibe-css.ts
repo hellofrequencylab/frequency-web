@@ -46,6 +46,12 @@ const RAILED = ['steps', 'offerings', 'gatherings', 'membership', 'proof', 'faq'
 /** The roles whose content wants the whole container (session cards, photo sets, product grids): the rail runs across the top. */
 const WIDE = ['offerings', 'gallery', 'shop', 'membership', 'chapters', 'library']
 
+/* The section number. Each role block is its own size container, and a size container scopes CSS counters, so the counter alone would
+ * read 01 in every section. On a website page the sections are siblings (.site-doc-section): the n-th one that carries a numbered
+ * eyebrow (the hero and the closing call are not numbered) sets --juv-n, and the counter stays as the fallback elsewhere. */
+const NUMBERED = '.site-doc-section:has([data-role]:not([data-role="hero"]):not([data-role="cta"]) [data-part="eyebrow"])'
+const SECTION_NUMBERS = Array.from({ length: 24 }, (_, i) => `${A} .site-doc-section:nth-child(${i + 1} of ${NUMBERED}){--juv-n:"${String(i + 1).padStart(2, '0')}"}`).join('\n')
+
 export const JUV_CSS = `${JUV_TOKENS_CSS}${JUV_DIALS_CSS}${JUV_ACCENT_CSS}
 ${A}{color-scheme:light;--color-canvas:var(--juv-canvas);--color-surface:var(--juv-surface);--color-surface-post:var(--juv-surface);--color-surface-elevated:var(--juv-raised);--color-surface-hover:var(--juv-sunken);--color-border:var(--juv-line);--color-border-strong:var(--juv-line-strong);--color-text:var(--juv-text);--color-text-muted:var(--juv-text-2);--color-text-subtle:var(--juv-text-muted);--color-focus-ring:var(--juv-focus);--color-success:var(--juv-success);--color-warning:var(--juv-warning);--color-danger:var(--juv-danger);--color-info:var(--juv-info);--color-ink:var(--juv-earth);--color-on-ink:var(--juv-on-dark);--color-on-ink-muted:var(--juv-on-dark-muted);--font-display:var(--juv-font-heading);--font-body:var(--juv-font-body);--font-label:var(--juv-font-display);--radius-control:var(--juv-r-pill);--radius-card:var(--juv-r-lg);--radius-cover:var(--juv-r-md);--radius-media:var(--juv-r-md);--space-section:var(--juv-section-y);--space-gutter:var(--juv-gutter);--motion-fast:var(--juv-dur-fast);--motion-base:var(--juv-dur);--ease-out:var(--juv-ease);--hs-serif:var(--juv-font-heading)}
 ${NIGHT}{color-scheme:dark}
@@ -128,6 +134,11 @@ ${A} [data-role][data-tone="surface"]{${GROUNDED}}
 ${A} [data-role][data-tone="band"]{${NIGHT_BAND};isolation:isolate;overflow:hidden}
 ${A} [data-role][data-tone="band"]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;color:var(--juv-glow-soft);background:${ripple('100% 100%', 18, '')};${rippleMask('100% 100%', 'min(260px,34vw)')}}
 ${A} [data-role][data-tone="band"]::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:radial-gradient(circle min(230px,30vw) at 100% 100%,var(--juv-glow) 0,transparent 100%)}
+/* Two night or two grounded sections back to back (steps then a flush gallery; a gallery then its reading) read as one band: the pair
+ * drops the inset edge between them, and the first night one leaves its ripples and glow to the second. */
+${['band', 'surface'].map((t) => `${A} .site-doc-section:has([data-role][data-tone="${t}"])+.site-doc-section [data-role][data-tone="${t}"]{box-shadow:none;padding-top:0}
+${A} .site-doc-section:has(+.site-doc-section [data-role][data-tone="${t}"]) [data-role][data-tone="${t}"]{box-shadow:none;padding-bottom:clamp(24px,3vw,40px)}`).join('\n')}
+${A} .site-doc-section:has(+.site-doc-section [data-role][data-tone="band"]) [data-role][data-tone="band"]::before,${A} .site-doc-section:has(+.site-doc-section [data-role][data-tone="band"]) [data-role][data-tone="band"]::after{display:none}
 /* The type every block shares. */
 ${A} [data-role] [data-part="heading"]{gap:16px;max-width:none}
 ${A} [data-role] [data-part="eyebrow"]{margin:0;${LABEL};color:var(--juv-text-earth);opacity:1}
@@ -166,7 +177,7 @@ ${A} [data-role][data-role] [data-part="heading"] [data-part="actions"] [data-pa
 /* THE NUMBERED RAIL (components/content/Section). A section with an eyebrow reads as a numbered note: the number (01, 02, ...) and the
  * eyebrow sit in a 200px rail under an ink rule, beside the column (heading, words, list) held to 720px. One column under 760px. */
 ${each(RAILED, ' [data-part="heading"]>[data-part="eyebrow"]')}{counter-increment:juv-section;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--juv-line-strong)}
-${each(RAILED, ' [data-part="heading"]>[data-part="eyebrow"]::before')}{content:counter(juv-section,decimal-leading-zero);${READOUT};color:var(--juv-text-muted)}
+${each(RAILED, ' [data-part="heading"]>[data-part="eyebrow"]::before')}{content:var(--juv-n,counter(juv-section,decimal-leading-zero));${READOUT};color:var(--juv-text-muted)}
 ${each(RAILED, '[data-tone="band"] [data-part="heading"]>[data-part="eyebrow"]::before')}{color:var(--juv-on-dark-muted)}
 @container (min-width:760px){
 ${each(RAILED, ':has([data-part="heading"]>[data-part="eyebrow"]) [data-part="inner"]')}{grid-template-columns:minmax(0,var(--juv-rail)) minmax(0,1fr);gap:24px 56px;align-items:start}
@@ -182,12 +193,13 @@ ${each(RAILED, ':has([data-part="heading"]>[data-part="eyebrow"]) [data-part="in
 ${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="inner"]')}{grid-template-columns:minmax(0,var(--juv-rail)) minmax(0,1fr);gap:24px 56px;align-items:start}
 ${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="copy"]')}{display:contents}
 ${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="copy"]>*')}{grid-column:2;max-width:720px;min-width:0}
-${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="copy"] [data-part="heading"]')}{display:contents}
-${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="copy"] [data-part="heading"]>*')}{grid-column:2;max-width:720px}
-${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="copy"] [data-part="eyebrow"]')}{grid-column:1;grid-row:1/span 6;max-width:none}
+${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="inner"]>[data-part="copy"]>[data-part="heading"]')}{display:contents}
+${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="inner"]>[data-part="copy"]>[data-part="heading"]>*')}{grid-column:2;max-width:720px}
+${each(['story', 'contact', 'statement', 'letter', 'locations'], ':has([data-part="copy"] [data-part="eyebrow"]) [data-part="inner"]>[data-part="copy"]>[data-part="heading"]>[data-part="eyebrow"]')}{grid-column:1;grid-row:1/span 6;max-width:none}
 ${each(['story', 'statement', 'letter', 'locations'], ' [data-part="copy"] [data-part="eyebrow"]')}{counter-increment:juv-section;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--juv-line-strong)}
-${each(['story', 'statement', 'letter', 'locations'], ' [data-part="copy"] [data-part="eyebrow"]::before')}{content:counter(juv-section,decimal-leading-zero);${READOUT};color:var(--juv-text-muted)}
+${each(['story', 'statement', 'letter', 'locations'], ' [data-part="copy"] [data-part="eyebrow"]::before')}{content:var(--juv-n,counter(juv-section,decimal-leading-zero));${READOUT};color:var(--juv-text-muted)}
 }
+${SECTION_NUMBERS}
 /* WIDE SECTIONS (components/content/Section, wide): the rail runs across the top as one ruled row (number, then eyebrow), and the content
  * takes the whole container. */
 @container (min-width:760px){
@@ -394,6 +406,10 @@ ${A} [data-role="story"][data-tone="band"] [data-part="lines"] [data-part="body"
 ${A} [data-role="story"] [data-part="quote"]{margin:0;font-family:var(--juv-font-serif);font-style:italic;font-size:var(--juv-type-lg);line-height:var(--juv-leading-quote);color:var(--juv-text-earth);max-width:34em}
 ${A} [data-role="story"][data-variant="split"] [data-part="media"]{--rb-ratio:3/4;align-self:start;margin:0}
 ${A} [data-role="story"][data-variant="split"] [data-part="media"] img{aspect-ratio:3/4}
+/* Story, centre, reads as a note in the rail like every other section: the design never centres running prose. */
+${A} [data-role="story"][data-variant="center"] [data-part="copy"]{justify-items:start;align-items:stretch;text-align:start;margin-inline:0}
+${A} [data-role="story"][data-variant="center"] [data-part="inner"]{align-items:start}
+${A} [data-role="story"][data-variant="center"] [data-part="heading"]{justify-items:start;text-align:start}
 ${A} [data-role="story"] [data-part="figure"]{display:flex;flex-direction:column;gap:10px;margin:0;min-width:0;align-self:start}
 ${A} [data-role="story"] [data-part="caption"]{margin:0;font-family:var(--juv-font-body);font-size:var(--juv-type-sm);line-height:var(--juv-leading-body);color:var(--juv-text-muted)}
 @container (min-width:1100px){${A} [data-role="story"][data-variant="split"][data-media] [data-part="inner"]{grid-template-columns:minmax(0,var(--juv-rail)) minmax(0,1fr) minmax(0,.62fr)}${A} [data-role="story"][data-variant="split"][data-media] [data-part="copy"]>*{grid-column:2}${A} [data-role="story"][data-variant="split"][data-media] [data-part="inner"]>[data-part="figure"],${A} [data-role="story"][data-variant="split"][data-media] [data-part="inner"]>[data-part="media"]{grid-column:3;grid-row:2/span 4;max-width:none}}
@@ -413,7 +429,7 @@ ${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [dat
 ${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="lines"] [data-part="body"]{display:inline;font-family:var(--juv-font-body);font-size:var(--juv-type-md);line-height:var(--juv-leading-body);color:var(--juv-text-2)}
 ${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="actions"]{display:inline-flex;margin-left:6px}
 ${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="copy"]>[data-part="text"]{display:block}
-@container (max-width:600px){${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="copy"]{border-radius:var(--juv-r-lg);align-items:flex-start}}
+@container (max-width:600px){${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="copy"]{flex-wrap:wrap;border-radius:var(--juv-r-lg);align-items:flex-start}${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="lines"]{flex:1 1 180px}${A} [data-role="story"][data-variant="center"]:has([data-part="portrait"]) [data-part="actions"]{flex-basis:100%;margin-left:0}}
 
 /* PEOPLE (components/space/Person): a round photo (84px) with a fine earth ring, the serif name, the role as a label, one line. The
  * founder version sets the one person in full beside a larger round portrait. */
@@ -437,7 +453,9 @@ ${A} [data-role="gallery"][data-role] [data-part="media"] img{aspect-ratio:4/3;o
 ${A} [data-role="gallery"] [data-part="caption"]{margin:0;font-family:var(--juv-font-body);font-size:var(--juv-type-sm);line-height:var(--juv-leading-body);color:var(--juv-text-muted)}
 ${A} [data-role="gallery"][data-tone="band"] [data-part="caption"]{color:var(--juv-on-dark-muted)}
 ${A} [data-role="gallery"] [data-part="list"]:has([data-part="item"]:only-child){grid-template-columns:minmax(0,1fr)}
-${A} [data-role="gallery"][data-role] [data-part="item"]:only-child [data-part="media"] img{aspect-ratio:16/5}
+${A} [data-role="gallery"][data-role] [data-part="item"]:only-child [data-part="media"]{--rb-ratio:16/9}
+${A} [data-role="gallery"][data-role] [data-part="item"]:only-child [data-part="media"] img{aspect-ratio:16/9}
+@container (min-width:760px){${A} [data-role="gallery"][data-role] [data-part="item"]:only-child [data-part="media"]{--rb-ratio:16/5}${A} [data-role="gallery"][data-role] [data-part="item"]:only-child [data-part="media"] img{aspect-ratio:16/5}}
 ${A} [data-role="gallery"][data-tone="band"][data-role] [data-part="media"]{border-color:color-mix(in srgb,var(--juv-paper-50) 16%,transparent)}
 ${A} [data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense}
 ${A} [data-role="gallery"][data-variant="mosaic"][data-role] [data-part="item"]:first-child{grid-column:span 2;grid-row:span 2}
@@ -518,11 +536,12 @@ ${A} [data-role="shop"][data-role] [data-part="tab"][aria-pressed="true"]{border
  * in the serif, the session name and an arrow; the cards version sets each time on resting paper. The picker itself is the Space's own
  * booking page, which every Book button opens. */
 ${A} [data-role="booking"] [data-part="list"]{list-style:none;margin:0;padding:6px clamp(18px,3vw,32px);display:flex;flex-direction:column;${SHEET}}
-${A} [data-role="booking"][data-role] [data-part="item"]{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) auto;gap:8px 22px;align-items:center;padding:16px 0;border:0;border-top:1px solid var(--juv-line);background:none;box-shadow:none}
+${A} [data-role="booking"][data-role] [data-part="item"]{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:8px 22px;align-items:center;padding:16px 0;border:0;border-top:1px solid var(--juv-line);background:none;box-shadow:none}
 ${A} [data-role="booking"][data-role] [data-part="item"]:first-child{border-top:0}
 ${A} [data-role="booking"] [data-part="when"]{display:flex;flex-direction:column;gap:2px}
 ${A} [data-role="booking"] [data-part="day"]{${LABEL};font-size:var(--juv-type-micro);color:var(--juv-text-earth)}
 ${A} [data-role="booking"] [data-part="time"]{${HEADING};font-size:var(--juv-type-lg);color:var(--juv-text)}
+@container (max-width:560px){${A} [data-role="booking"][data-role] [data-part="item"]{grid-template-columns:minmax(0,1fr) auto}${A} [data-role="booking"] [data-part="when"],${A} [data-role="booking"] [data-part="text"]{grid-column:1}${A} [data-role="booking"] [data-part="go"]{grid-column:2;grid-row:1/span 2}}
 ${A} [data-role="booking"] [data-part="go"]{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--juv-line-strong);border-radius:var(--juv-r-pill);color:var(--juv-text)}
 ${A} [data-role="booking"][data-variant="cards"] [data-part="list"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px;padding:0;background:none;border:0;box-shadow:none}
 ${A} [data-role="booking"][data-variant="cards"][data-role] [data-part="item"]{display:flex;flex-direction:column;align-items:flex-start;padding:22px;${PAPER}}
