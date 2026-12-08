@@ -133,7 +133,7 @@ export async function notifyGuestbookSigned(
         title: 'New note in your guestbook',
         body: `${signerName} signed your guestbook.`,
         url,
-        ownerHandle,
+        ownerProfileId,
         signerProfileId,
       },
     )

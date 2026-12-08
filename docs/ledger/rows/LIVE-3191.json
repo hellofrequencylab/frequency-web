@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3191",
+  "title": "Deliver the guestbook bell, which put the owner's handle in a uuid column and failed on every note",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/notifications/registry.ts",
+    "ref": "Email chain audit 2026-12-08: the same reference_id bug BOOK-029 fixed for bookings, found on the guestbook bell"
+  },
+  "detail": "FOUND 2026-12-08. The guestbook.sign registry row (ADR-1279) put the owner's handle into notifications.reference_id, a uuid column, so the in-app insert failed on every guestbook note and no guestbook_signed bell row could be written. The push half was unaffected. Same shape as BOOK-029.\n\nFIX. notifyGuestbookSigned passes the owner's profile id to the bell (the guestbook is keyed on spotlight_guestbook.owner_profile_id; there is no Space in this path), the registry stores it as reference_id, and notificationHref sends a guestbook row with a uuid to /profile#guestbook, which forwards the owner (the only reader of the bell) to /people/<own handle>. A legacy row carrying a handle keeps its /people/<handle>#guestbook link. href.test.ts covers the uuid row.\n\nKNOWN. lib/notifications/router.test.ts (guestbook.sign render) and lib/spotlight/guestbook-notify.test.ts (the routed context) pin the old ownerHandle context and need updating to ownerProfileId.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3191-guestbook-bell-uuid.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

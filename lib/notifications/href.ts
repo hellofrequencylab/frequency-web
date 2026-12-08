@@ -76,10 +76,13 @@ export function notificationHref(n: NotificationItem): string {
     case 'bundle_invite':
       return '/settings#plan'
 
-    // A Guestbook note (ADR-1279) references the OWNER's handle, an addressable key, so the notice
-    // lands on the owner's own guestbook rather than on the signer.
+    // A Guestbook note (ADR-1279) lands on the owner's own guestbook rather than on the signer. The
+    // bell stores the owner's profile id (reference_id is a uuid column), and the reader of the bell
+    // IS that owner, so /profile (which forwards to /people/<own handle>, the fragment riding along)
+    // opens it. A legacy row carrying the handle keeps its direct link.
     case 'guestbook':
-      return id ? `/people/${id}#guestbook` : '/settings/profile'
+      if (!id) return '/settings/profile'
+      return UUID_RE.test(id) ? '/profile#guestbook' : `/people/${id}#guestbook`
 
     case 'dispatch':
       return id ? `/nearby/${id}` : '/nearby'
