@@ -31,6 +31,7 @@
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { BOC_101, BOC_PAGE_STORY, BOC_WEEKS } from './seed-frequency-hq-boc.mts'
+import { LAUNCH_SCHOOL_JOURNEYS } from './seed-frequency-hq-launch.mts'
 import { buildBocSalesDoc, BOC_SALES_META } from './seed-frequency-hq-boc-sales.mts'
 
 // ── Fixed ids ──────────────────────────────────────────────────────────────────────────────────
@@ -394,6 +395,7 @@ export const JOURNEYS: SeedJourney[] = [
     ],
   },
   BOC_101,
+  ...LAUNCH_SCHOOL_JOURNEYS,
 ]
 
 // ── Page docs (New World blocks, the props lib/sites/kits/new-world-variants.ts writes) ────────
@@ -917,6 +919,38 @@ export function buildItems(): ItemRow[] {
   return rows
 }
 
+/** The journey_plans upserts (and guides) for these Journeys. Shared by the full seed and the --journeys run. */
+function journeyPlanSql(journeys: readonly SeedJourney[]): string[] {
+  const L: string[] = []
+  const p = (...lines: string[]) => L.push(...lines)
+  for (const j of journeys) {
+    const fallback = { format: j.key === 'apprenticeship' ? 'in_person' : 'online', schedule: j.key === 'apprenticeship' ? 'Three circles with a trained host' : 'Self-paced' }
+    const m = j.meeting ?? fallback
+    const meeting = { format: m.format, schedule: m.schedule, timezone: TZ, location: null, link: null, notes: null, eventId: null, gathering: null }
+    // The Event is looked up by slug at apply time, so the seed never pins a generated id.
+    const meetingSql = j.meeting?.eventSlug
+      ? `jsonb_set(${qj(meeting)}, '{eventId}', coalesce((select to_jsonb(id::text) from events where slug = ${q(j.meeting.eventSlug)} limit 1), 'null'::jsonb))`
+      : qj(meeting)
+    const pageConfig = j.key === BOC_101.key ? qj([BOC_PAGE_STORY]) : 'null'
+    p(
+      'insert into journey_plans (id, slug, title, summary, intro, author_id, space_id, visibility, status, published_at, category, difficulty, tags, daily_minutes, enroll_cap, meeting, ongoing, drip_interval_days, sequential, cover_image, official, certificate_enabled, page_config)',
+      `values (${q(uuidFrom(`journey:${j.key}`))}, ${q(j.slug)}, ${q(j.title)}, ${q(j.summary)}, ${q(j.intro)}, ${q(OWNER_ID)}, (select id from spaces where slug = ${q(SLUG)}), 'public', 'approved', now(), ${q(j.category)}, ${q(j.difficulty)}, ${qarr(j.tags)}, ${j.dailyMinutes}, null, ${meetingSql}, false, 0, ${j.sequential}, ${q(j.cover)}, true, ${j.certificate ? 'true' : 'false'}, ${pageConfig})`,
+      'on conflict (slug) do update set title = excluded.title, summary = excluded.summary, intro = excluded.intro, space_id = excluded.space_id, visibility = excluded.visibility, status = excluded.status, published_at = coalesce(journey_plans.published_at, excluded.published_at), category = excluded.category, difficulty = excluded.difficulty, tags = excluded.tags, daily_minutes = excluded.daily_minutes, meeting = excluded.meeting, sequential = excluded.sequential, cover_image = excluded.cover_image, official = excluded.official, certificate_enabled = excluded.certificate_enabled, page_config = coalesce(excluded.page_config, journey_plans.page_config), updated_at = now()',
+      `where journey_plans.author_id = ${q(OWNER_ID)};`,
+    )
+    if (j.guides?.length) {
+      p(
+        `-- Guides for ${j.slug}, by handle. Re-runs keep the list exact.`,
+        `delete from journey_plan_guides where plan_id = ${q(uuidFrom(`journey:${j.key}`))} and profile_id not in (select id from profiles where handle = any(${qarr(j.guides)}));`,
+        'insert into journey_plan_guides (plan_id, profile_id, added_by, sort_order)',
+        `select ${q(uuidFrom(`journey:${j.key}`))}, pr.id, ${q(ADMIN_ID)}, g.ord - 1 from unnest(${qarr(j.guides)}) with ordinality g(handle, ord) join profiles pr on pr.handle = g.handle`,
+        'on conflict (plan_id, profile_id) do update set sort_order = excluded.sort_order;',
+      )
+    }
+  }
+  return L
+}
+
 export function renderSql(): string {
   const prefs = buildPreferences()
   const L: string[] = []
@@ -962,31 +996,7 @@ export function renderSql(): string {
     '',
     '-- 3. The training Journeys (journey_plans, scripts/seed-wildheart.mts shape), published on the Space.',
   )
-  for (const j of JOURNEYS) {
-    const fallback = { format: j.key === 'apprenticeship' ? 'in_person' : 'online', schedule: j.key === 'apprenticeship' ? 'Three circles with a trained host' : 'Self-paced' }
-    const m = j.meeting ?? fallback
-    const meeting = { format: m.format, schedule: m.schedule, timezone: TZ, location: null, link: null, notes: null, eventId: null, gathering: null }
-    // The Event is looked up by slug at apply time, so the seed never pins a generated id.
-    const meetingSql = j.meeting?.eventSlug
-      ? `jsonb_set(${qj(meeting)}, '{eventId}', coalesce((select to_jsonb(id::text) from events where slug = ${q(j.meeting.eventSlug)} limit 1), 'null'::jsonb))`
-      : qj(meeting)
-    const pageConfig = j.key === BOC_101.key ? qj([BOC_PAGE_STORY]) : 'null'
-    p(
-      'insert into journey_plans (id, slug, title, summary, intro, author_id, space_id, visibility, status, published_at, category, difficulty, tags, daily_minutes, enroll_cap, meeting, ongoing, drip_interval_days, sequential, cover_image, official, certificate_enabled, page_config)',
-      `values (${q(uuidFrom(`journey:${j.key}`))}, ${q(j.slug)}, ${q(j.title)}, ${q(j.summary)}, ${q(j.intro)}, ${q(OWNER_ID)}, (select id from spaces where slug = ${q(SLUG)}), 'public', 'approved', now(), ${q(j.category)}, ${q(j.difficulty)}, ${qarr(j.tags)}, ${j.dailyMinutes}, null, ${meetingSql}, false, 0, ${j.sequential}, ${q(j.cover)}, true, ${j.certificate ? 'true' : 'false'}, ${pageConfig})`,
-      'on conflict (slug) do update set title = excluded.title, summary = excluded.summary, intro = excluded.intro, space_id = excluded.space_id, visibility = excluded.visibility, status = excluded.status, published_at = coalesce(journey_plans.published_at, excluded.published_at), category = excluded.category, difficulty = excluded.difficulty, tags = excluded.tags, daily_minutes = excluded.daily_minutes, meeting = excluded.meeting, sequential = excluded.sequential, cover_image = excluded.cover_image, official = excluded.official, certificate_enabled = excluded.certificate_enabled, page_config = coalesce(excluded.page_config, journey_plans.page_config), updated_at = now()',
-      `where journey_plans.author_id = ${q(OWNER_ID)};`,
-    )
-    if (j.guides?.length) {
-      p(
-        `-- Guides for ${j.slug}, by handle. Re-runs keep the list exact.`,
-        `delete from journey_plan_guides where plan_id = ${q(uuidFrom(`journey:${j.key}`))} and profile_id not in (select id from profiles where handle = any(${qarr(j.guides)}));`,
-        'insert into journey_plan_guides (plan_id, profile_id, added_by, sort_order)',
-        `select ${q(uuidFrom(`journey:${j.key}`))}, pr.id, ${q(ADMIN_ID)}, g.ord - 1 from unnest(${qarr(j.guides)}) with ordinality g(handle, ord) join profiles pr on pr.handle = g.handle`,
-        'on conflict (plan_id, profile_id) do update set sort_order = excluded.sort_order;',
-      )
-    }
-  }
+  p(...journeyPlanSql(JOURNEYS))
   p('', '-- 4. The phase / module / lesson tree (parents sort before children, so one insert satisfies parent_id).')
   const items = buildItems()
   p(
@@ -1009,7 +1019,30 @@ export function renderSql(): string {
   return L.join('\n')
 }
 
+/** A targeted run: only these Journeys' plans, guides and lesson trees, in one transaction (Launch School, owner
+ *  2026-12-07). Never touches the Space, its pages or the house profile. `pnpm seed:frequency-hosts --journeys=a,b`. */
+export function renderJourneysSql(keys: readonly string[]): string {
+  const chosen = JOURNEYS.filter((j) => keys.includes(j.key))
+  if (chosen.length !== keys.length) throw new Error(`Unknown journey key in ${keys.join(', ')}`)
+  const planIds = new Set(chosen.map((j) => uuidFrom(`journey:${j.key}`)))
+  const items = buildItems().filter((r) => planIds.has(r.plan_id))
+  return [
+    `-- GENERATED by \`pnpm seed:frequency-hosts --journeys=${keys.join(',')}\` from scripts/seed-frequency-hosts.mts. Edit the .mts, then regenerate.`,
+    `-- Upserts the ${chosen.map((j) => j.slug).join(' and ')} Journeys on the hq Space and their lesson trees. Idempotent.`,
+    'begin;',
+    ...journeyPlanSql(chosen),
+    'insert into journey_plan_items (id, plan_id, block_type, parent_id, title, body, sort_order, required, est_minutes) values',
+    items.map((r) => `(${q(r.id)}, ${q(r.plan_id)}, ${q(r.block_type)}, ${r.parent_id ? q(r.parent_id) : 'null'}, ${q(r.title)}, ${q(r.body)}, ${r.sort_order}, ${r.required}, ${r.est_minutes ?? 'null'})`).join(',\n'),
+    'on conflict (id) do update set block_type = excluded.block_type, parent_id = excluded.parent_id, title = excluded.title, body = excluded.body, sort_order = excluded.sort_order, required = excluded.required, est_minutes = excluded.est_minutes;',
+    ...chosen.map((j) => `delete from journey_plan_items where plan_id = ${q(uuidFrom(`journey:${j.key}`))} and id <> all(${qarr(items.filter((r) => r.plan_id === uuidFrom(`journey:${j.key}`)).map((r) => r.id))}::uuid[]);`),
+    'commit;',
+    '',
+  ].join('\n')
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  if (process.argv.includes('--sql')) process.stdout.write(renderSql())
+  const only = process.argv.find((a) => a.startsWith('--journeys='))
+  if (only) process.stdout.write(renderJourneysSql(only.slice('--journeys='.length).split(',')))
+  else if (process.argv.includes('--sql')) process.stdout.write(renderSql())
   else console.error('Usage: pnpm seed:frequency-hosts --sql > scripts/seed-frequency-hosts.sql')
 }

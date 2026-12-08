@@ -37,8 +37,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import { BETA_ENDS_DAY_LABEL, opensInHostsBeta } from '@/lib/core/launch-dates'
 import { homeFaq } from '@/lib/marketing/quick-answers'
+import { LAUNCH_SCHOOL_NAME, LAUNCH_SCHOOL_PATH, shownLaunchCount } from '@/lib/courses/launch-school'
 import { FqIcon } from '@/components/frequency/icon'
-import { getActiveCircleCount, getRankedSpaces, getWhatsOn, type SiteEvent } from '../shared/data'
+import { getActiveCircleCount, getLaunchSchoolCount, getRankedSpaces, getWhatsOn, type SiteEvent } from '../shared/data'
 import { SITE } from '../shared/links'
 import { Acts, aura, Chapter, LocPill, optimizedPhoto, photo, photoImg, WhatsOnList } from '../shared/parts'
 
@@ -98,7 +99,9 @@ function LiveCard({ ev, hidden }: { ev: SiteEvent; hidden?: boolean }) {
 }
 
 export async function FrequencyHome() {
-  const [on, ranked, circles] = await Promise.all([getWhatsOn(12), getRankedSpaces(6), getActiveCircleCount()])
+  const [on, ranked, circles, launchedRaw] = await Promise.all([getWhatsOn(12), getRankedSpaces(6), getActiveCircleCount(), getLaunchSchoolCount()])
+  // Businesses launched through Launch School (owner 2026-12-07), hidden until it reaches the floor.
+  const launched = shownLaunchCount(launchedRaw)
   const weekLine = on.thisWeek > 0 ? `${on.thisWeek} ${on.thisWeek === 1 ? 'event' : 'events'} this week` : null
   const strip = on.events.slice(0, 8)
   // The strip scrolls as a seamless loop (the track is two copies, translated -50%). With only a few
@@ -378,6 +381,14 @@ export async function FrequencyHome() {
               <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
                 Put yours on the calendar
               </Link>
+              {launched !== null && (
+                <>
+                  <b data-count={launched}>{launched.toLocaleString('en-US')}</b>
+                  <span>
+                    businesses launched through <Link href={LAUNCH_SCHOOL_PATH}>{LAUNCH_SCHOOL_NAME}</Link>
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="wrap" style={{ position: 'relative', zIndex: 1, marginBottom: 28 }}>

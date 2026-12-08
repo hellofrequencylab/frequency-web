@@ -27,11 +27,11 @@ in `scripts/function-grants.txt` is missing from this page.
 | `release_guest_seat(token)` | sets the seat to not_going, zeroes plus-ones, clears the token hash | Same token gate | Sound |
 | `handle_is_available(check_handle)` | one `exists` over `profiles.handle` | None needed | Returns a boolean about a value that is public on `/people/<handle>`. Throttled app-side at `/api/check-handle`. Accept |
 
-## Public readers (14)
+## Public readers (15)
 
 `public_events`, `public_event_by_slug`, `public_circles`, `public_circles_page`, `public_circle_by_id`, `public_circle_by_slug`,
 `public_posts`, `public_featured_posts`, `public_organizer_events`, `public_organizer_handles`,
-`public_member_count`, `public_active_circle_count`, `space_public_unavailable`, `space_wall_feed`.
+`public_member_count`, `public_active_circle_count`, `public_launch_school_count`, `space_public_unavailable`, `space_wall_feed`.
 
 - Events: each filters to published, not removed, not cancelled, not demo, public visibility (the by-slug reader also
   allows unlisted, which is link-only by design) and re-applies the Space wall (`visibility = 'network'`, active), since
@@ -52,7 +52,7 @@ in `scripts/function-grants.txt` is missing from this page.
   executed here.
 - `space_public_unavailable` returns only calendar entries a manager marked `public_unavailable`, windowed to 400 days
   and 500 rows. It does not check the Space's own visibility; an entry the manager marked public is public.
-- `public_member_count`, `public_active_circle_count`: counts only.
+- `public_member_count`, `public_active_circle_count`, `public_launch_school_count`: counts only (the last one counts Spaces whose owner finished Launch 101 and the launch; no ids, names or dates leave).
 
 ## Extension functions (3)
 
