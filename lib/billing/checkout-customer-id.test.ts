@@ -33,6 +33,7 @@ const stripeFake = vi.hoisted(() => ({
 }))
 
 vi.mock('./stripe', () => ({ stripe: stripeFake, appUrl: () => 'https://app.test' }))
+vi.mock('./portal-config', () => ({ portalConfigurationId: async () => 'bpc_test' }))
 vi.mock('@/lib/finance/record', () => ({
   recordFinancialTransaction: vi.fn(async () => {}),
   ENTITY_ID: { foundation: 'ent-foundation' },
@@ -138,5 +139,7 @@ describe('createBillingPortal — an unreadable stripe_customer_id (SCAN-539)', 
   it('opens the portal on a clean read', async () => {
     state.set({ data: { stripe_customer_id: 'cus_existing' }, error: null })
     expect(await createBillingPortal('m1')).toBe('https://stripe.test/portal')
+    // LIVE-3250: the live account has no saved portal settings, so the session must name Frequency's own.
+    expect(stripeFake.billingPortal.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ configuration: 'bpc_test' }))
   })
 })

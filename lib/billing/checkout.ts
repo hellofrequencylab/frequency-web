@@ -8,6 +8,7 @@
 
 import type Stripe from 'stripe'
 import { stripe, appUrl } from './stripe'
+import { portalConfigurationId } from './portal-config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordFinancialTransaction, ENTITY_ID } from '@/lib/finance/record'
 import type { EntitlementTier } from '@/lib/core/entitlement'
@@ -340,6 +341,44 @@ export async function recordMembershipDuesFromInvoice(invoice: Stripe.Invoice): 
   }
 }
 
+/** The statuses that still bill: a member holding one is already in the Crew (LIVE-3250). */
+const LIVE_CREW_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'])
+
+/**
+ * Whether this member already pays for Crew through a live subscription (LIVE-3250).
+ *
+ * 🔴 A SECOND JOIN IS A SECOND BILL. A Crew member who opens /upgrade in another tab, or whose tier shows free
+ * while a webhook is late, could start a fresh Crew checkout and pay twice. The member's Stripe customer may
+ * also hold their Space's plan subscription (the Space checkout reuses it), so only a KIND-LESS subscription
+ * stamped tier=crew counts (SCAN-541). FAIL CLOSED: an unreadable read answers true and refuses one retryable
+ * checkout rather than risk a double charge.
+ */
+export async function memberHasLiveCrewSubscription(profileId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('profiles')
+    .select('stripe_customer_id')
+    .eq('id', profileId)
+    .maybeSingle()
+  if (error) {
+    console.error('[billing] stripe_customer_id unreadable, refusing a second Crew checkout:', error.message)
+    return true
+  }
+  const customer = (data as { stripe_customer_id?: string | null } | null)?.stripe_customer_id
+  if (!customer) return false
+  if (!stripe) return true
+  try {
+    const subs = (await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })) as {
+      data: { status?: string; metadata?: Record<string, string> | null }[]
+    }
+    return subs.data.some(
+      (s) => LIVE_CREW_STATUSES.has(s.status ?? '') && !s.metadata?.kind && s.metadata?.tier === 'crew',
+    )
+  } catch (err) {
+    console.error('[billing] subscriptions unreadable, refusing a second Crew checkout:', err)
+    return true
+  }
+}
+
 /** Open the Stripe billing portal for a member to manage/cancel; returns the URL. */
 export async function createBillingPortal(profileId: string): Promise<string | null> {
   if (!stripe) return null
@@ -360,8 +399,11 @@ export async function createBillingPortal(profileId: string): Promise<string | n
   const profile = data
   if (!profile?.stripe_customer_id) return null
 
+  // LIVE-3250: the live account has no dashboard-saved portal settings, so the configuration is named here.
+  const configuration = await portalConfigurationId()
   const session = await stripe.billingPortal.sessions.create({
     customer: profile.stripe_customer_id,
+    ...(configuration ? { configuration } : {}),
     return_url: `${appUrl()}/settings/billing`,
   })
   return session.url

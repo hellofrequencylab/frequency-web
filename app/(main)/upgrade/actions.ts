@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createMembershipCheckout, recordCrewCheckoutFromSessionId } from '@/lib/billing/checkout'
+import { createMembershipCheckout, recordCrewCheckoutFromSessionId, memberHasLiveCrewSubscription } from '@/lib/billing/checkout'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { billingLive, billingLiveFlag } from '@/lib/pricing/settings'
 import { loadCatalogConfig, isValidPwywAmount } from '@/lib/pricing/catalog-config'
@@ -115,6 +115,10 @@ export async function startMembershipCheckout(
     return fail(`Choose ${formatCents(pwyw.minCents)} a month or more.`)
   }
   const charged = period === 'annual' ? yearlyFromMonthly(monthly) : monthly
+  // LIVE-3250: a second Crew join is a second bill.
+  if (await memberHasLiveCrewSubscription(profile.id)) {
+    return fail('You are already in the Crew. Manage your membership from Billing.')
+  }
 
   // Decided on the SERVER, before a session exists, so a deployment with no publishable key never
   // mints an elements session nothing could render (docs/CHECKOUT.md §3). `forceHosted` is the

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3250",
+  "title": "Paying members and Space owners can manage billing again, and nobody can be billed twice for a plan",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/portal-config.ts",
+    "ref": "Money path audit 2026-12-08: GET /v1/billing_portal/configurations on the live account returned an empty list"
+  },
+  "detail": "FOUND 2026-12-08 (money path audit, Daniel: 'make sure users can purchase easily, upgrade and downgrade'). (1) The live Stripe account had never saved a customer portal configuration, so billingPortal.sessions.create is refused in live mode and every Manage subscription button (Crew on /settings/billing, a Space owner on Plan and usage) ended in an error: no card update, no invoices, no cancel. (2) startSpaceLoadoutCheckout and startMembershipCheckout never checked for an existing subscription. The pricing box sends a paying Space to the portal, but the action is callable from any door (upgrade moment, a link, a stale tab), so a Business owner clicking Collective could have paid for both. (3) The pricing box and billing page read 'paid' as plan != free, so a comped or cash Business (no subscription) was sent to a portal that could only error, and could never buy Collective.\n\nFIX. lib/billing/portal-config.ts owns Frequency's portal configuration in code (found by metadata frequency_portal=manage-v1, created once when missing, passed on every session): card and email update, invoice history, cancel at period end with no proration, plan switching OFF (a Founding Year is trialing until 2028 and would switch to Collective for free; plan changes stay on Frequency's pages). spaceHasLiveSubscription and memberHasLiveCrewSubscription refuse a second subscription checkout, failing closed. The pricing box and billing page treat 'paid' as 'has a Stripe subscription'; the Manage button shows when the Space has a Stripe customer.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3250-billing-portal-and-double-bill.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

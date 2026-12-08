@@ -4,7 +4,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
-import { createSpaceLoadoutCheckout, createSpaceBillingPortal, recordSpacePlanFromSessionId } from '@/lib/billing/space-plan-checkout'
+import { createSpaceLoadoutCheckout, createSpaceBillingPortal, recordSpacePlanFromSessionId, spaceHasLiveSubscription } from '@/lib/billing/space-plan-checkout'
 import { type BillingInterval } from '@/lib/billing/pricing-keys'
 import { asAddonKey, asSpacePlan } from '@/lib/pricing/plans'
 import { viaStripe } from '@/lib/billing/via-stripe'
@@ -95,6 +95,10 @@ export async function startSpaceLoadoutCheckout(
   // callable with any plan string, so the check lives here on the server.
   if ((plan === 'nonprofit' || plan === 'nonprofit_collective') && (await getSpaceVerification(auth.spaceId))?.status !== 'verified') {
     return fail('Non Profit plans need a verified 501(c)(3) first.')
+  }
+  // LIVE-3250: a second checkout would be a second bill. Say so plainly instead of "not available".
+  if (await spaceHasLiveSubscription(auth.spaceId)) {
+    return fail('This Space already has a paid plan. Change it from Plan and usage instead of buying a second one.')
   }
   const addons = (input.addons ?? []).map((a) => asAddonKey(a)).filter((a): a is NonNullable<typeof a> => a !== null)
   const interval: BillingInterval = input.interval === 'year' ? 'year' : 'month'

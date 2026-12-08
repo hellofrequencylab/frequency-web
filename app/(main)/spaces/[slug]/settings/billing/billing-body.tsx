@@ -81,9 +81,9 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   // The plan lives on spaces.plan (untyped, ADR-246) — read it fail-safe.
   const { data: planRow } = (await createAdminClient()
     .from('spaces')
-    .select('plan')
+    .select('plan, stripe_subscription_id, stripe_customer_id')
     .eq('id', space.id)
-    .maybeSingle()) as { data: { plan?: string | null } | null }
+    .maybeSingle()) as { data: { plan?: string | null; stripe_subscription_id?: string | null; stripe_customer_id?: string | null } | null }
   const currentPlan = asSpacePlan(planRow?.plan)
   const effectivePlan = asSpacePlan(space.plan)
   const hasInheritedBusiness = currentPlan === 'free' && effectivePlan === 'business'
@@ -106,7 +106,11 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
 
   const memberSpaces = !staffViewing && viewerProfileId ? await loadMemberSpaceManagement(space.id, viewerProfileId) : null
   const extraSpaceQuote = memberSpaces?.active ? await loadExtraSpaceQuote(space.id) : null
-  const isPaid = currentPlan !== 'free'
+  // LIVE-3250: "paid" for buying means a Stripe subscription that bills, not a plan name. A comped or cash Business
+  // has no subscription, so it may still buy Collective; a Space WITH one changes plan on it, never by a second
+  // checkout. The portal button needs a Stripe customer: a comped plan has none and would only ever error.
+  const billsThroughStripe = Boolean(planRow?.stripe_subscription_id)
+  const hasStripeCustomer = Boolean(planRow?.stripe_customer_id)
 
 
   // The old "you'd have saved $X on Business" nudge is RETIRED (ADR-811): it applied the take-rate delta
@@ -180,7 +184,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             name: brandName,
             plan: hasInheritedBusiness ? effectivePlan : currentPlan,
             canBuy: caps.isOwner && !staffViewing && !hasInheritedBusiness,
-            paid: isPaid,
+            paid: billsThroughStripe,
             verified: verification?.status === 'verified',
             inherited: hasInheritedBusiness,
             managed: !!manualAgreement,
@@ -220,7 +224,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             preview (read-only). A paid space that has no Stripe customer yet just gets a clean error.
             Hidden while a MANUAL agreement is active (ADR-872): a cash deal has no Stripe portal, so
             the button would only ever error; the agreement card above carries the state instead. */}
-        {isPaid && !staffViewing && !manualAgreement && <ManageSubscriptionButton slug={space.slug} />}
+        {hasStripeCustomer && !staffViewing && !manualAgreement && <ManageSubscriptionButton slug={space.slug} />}
 
         {/* Non Profit is the verified-501(c)(3) sibling plan (ADR-811): everything Business does, with
             no finder’s fee, at a flat monthly price, never per seat. The self-serve verification flow (ADR-552, AUDIT #6) lives

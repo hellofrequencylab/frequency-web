@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { loadCatalogConfig } from '@/lib/pricing/catalog-config'
 import { getPricingValues, billingLive, memberTierSellable } from '@/lib/pricing/settings'
 import { resolvedNetworkRate } from '@/lib/billing/fees'
-import { spaceLoadoutSellable } from '@/lib/billing/space-plan-checkout'
+import { spaceLoadoutSellable, spaceStripeSubscriptionId } from '@/lib/billing/space-plan-checkout'
 import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
 import { asSpacePlan } from '@/lib/pricing/plans'
 import { founderSeatsTaken } from '@/lib/billing/founder-seats'
@@ -68,14 +68,20 @@ export async function loadOwnedSpaceContext(profileId: string): Promise<PricingS
     .limit(1)
     .maybeSingle()) as { data: { id: string; slug: string; name: string; plan: string | null } | null }
   if (!data) return null
-  const [verification, sellable] = await Promise.all([getSpaceVerification(data.id), loadSellable()])
+  const [verification, sellable, billing] = await Promise.all([
+    getSpaceVerification(data.id),
+    loadSellable(),
+    // LIVE-3250: whether the Space bills through a Stripe subscription.
+    spaceStripeSubscriptionId(data.id),
+  ])
   const plan = asSpacePlan(data.plan)
   return {
     slug: data.slug,
     name: data.name,
     plan,
     canBuy: true,
-    paid: plan !== 'free',
+    // Paying means a Stripe subscription: a comped or cash plan may still buy a bigger one (LIVE-3250).
+    paid: plan !== 'free' && Boolean(billing),
     verified: verification?.status === 'verified',
     inherited: false,
     sellable,

@@ -8,6 +8,7 @@
 // Server-only. Mirrors the existing member checkout (lib/billing/checkout.ts) shape.
 
 import { stripe, appUrl } from './stripe'
+import { portalConfigurationId } from './portal-config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { billingLive, getPricingValues, loadPricingFlags, type PricingFlagKey } from '@/lib/pricing/settings'
 import { asAddonKey, asSpacePlan, networkCheckoutOpen, NETWORK_PLAN, type AddonKey, type SpacePlan } from '@/lib/pricing/plans'
@@ -112,11 +113,70 @@ export async function createSpaceBillingPortal(spaceId: string): Promise<string 
     .eq('id', spaceId)
     .maybeSingle()) as { data: { slug?: string | null; stripe_customer_id?: string | null } | null }
   if (!space?.stripe_customer_id) return null // no customer => nothing to manage (never transacted)
+  // LIVE-3250: the live account has no dashboard-saved portal settings, so the configuration is named here.
+  const configuration = await portalConfigurationId()
   const session = await stripe.billingPortal.sessions.create({
     customer: space.stripe_customer_id,
+    ...(configuration ? { configuration } : {}),
     return_url: `${appUrl()}/spaces/${space.slug ?? spaceId}/settings/billing`,
   })
   return session.url
+}
+
+/** The subscription statuses that are still billing (or about to). A Space holding one must change plan on its
+ *  existing subscription, never open a second one. */
+const LIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'])
+
+/** PURE: whether a subscription status still bills. Exported for the test. */
+export function subscriptionStillBills(status: string | null | undefined): boolean {
+  return typeof status === 'string' && LIVE_SUBSCRIPTION_STATUSES.has(status)
+}
+
+/**
+ * Whether this Space already pays through a live Stripe subscription (LIVE-3250).
+ *
+ * 🔴 A SECOND CHECKOUT IS A SECOND BILL. The pricing box sends a paying Space elsewhere, but the plan checkout
+ * is a server action any door can call (the upgrade moment, a pricing link, a stale tab), and nothing here
+ * refused. A Business owner who clicked "Upgrade to Collective" from any of them would have paid for both.
+ * FAIL CLOSED: an unreadable row or subscription answers true, which refuses one retryable checkout rather
+ * than risking a double charge. A Space with no subscription id (free, comped, a cash agreement) is false.
+ */
+export async function spaceHasLiveSubscription(spaceId: string): Promise<boolean> {
+  return spaceHasLiveSubscriptionImpl(spaceId)
+}
+
+/** The Space's Stripe subscription id, or null (free, comped, a cash agreement, or unreadable). For display
+ *  decisions only (the pricing box); a checkout asks spaceHasLiveSubscription, which fails closed.
+ *  authz-delegated: the caller already scoped the Space to its owner. */
+export async function spaceStripeSubscriptionId(spaceId: string): Promise<string | null> {
+  const { data } = (await createAdminClient()
+    .from('spaces')
+    .select('stripe_subscription_id')
+    .eq('id', spaceId)
+    .maybeSingle()) as { data: { stripe_subscription_id?: string | null } | null }
+  return data?.stripe_subscription_id ?? null
+}
+
+async function spaceHasLiveSubscriptionImpl(spaceId: string): Promise<boolean> {
+  const { data, error } = (await createAdminClient()
+    .from('spaces')
+    .select('stripe_subscription_id')
+    .eq('id', spaceId)
+    .maybeSingle()) as { data: { stripe_subscription_id?: string | null } | null; error: { message?: string } | null }
+  if (error) {
+    console.error('[space-plan-checkout] subscription id unreadable, refusing a second checkout:', error.message)
+    return true
+  }
+  const subId = data?.stripe_subscription_id
+  if (!subId) return false
+  if (!stripe) return true
+  try {
+    const sub = (await stripe.subscriptions.retrieve(subId)) as { status?: string }
+    return subscriptionStillBills(sub.status)
+  } catch (err) {
+    console.error('[space-plan-checkout] subscription unreadable, refusing a second checkout:', err)
+    return true
+  }
 }
 
 // ── PHASE B: the MULTI-ITEM loadout checkout (ADR-460, docs/PRICING-LADDER-PLAN.md §4/§5) ──────────
@@ -263,6 +323,8 @@ export async function createSpaceLoadoutCheckout(
   const interval: BillingInterval = loadout.interval === 'year' ? 'year' : 'month'
   // The base plan must be sellable (billingLive + the mapped per-plan switch). GATED, FALSE while OFF.
   if (!(await spaceLoadoutSellable(loadout.plan))) return null
+  // LIVE-3250: a Space that already pays changes plan on that subscription, never through a second one.
+  if (await spaceHasLiveSubscription(spaceId)) return null
 
   // The customer is the Space owner; reuse their Stripe customer id if the space already has one.
   const db = createAdminClient()
