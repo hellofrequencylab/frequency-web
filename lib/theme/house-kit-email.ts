@@ -14,7 +14,7 @@
 import { contrastRatio } from '@/lib/spaces/accent'
 import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
 
-export type HouseKitEmailTheme = 'bold' | 'wildheart' | 'aiden-tyack'
+export type HouseKitEmailTheme = 'bold' | 'wildheart' | 'aiden-tyack' | 'jack-up-the-vibe'
 
 /** Each theme's presentation: the faces it loads, the case its headline wears and its corners. */
 const LOOK: Record<HouseKitEmailTheme, { sheet: string; display: string; body: string; label: string; /** The quote's face, when not the display. */ voice?: string; upper: boolean; weight: number; italicEm: boolean; btnR: number; cardR: number }> = {
@@ -40,6 +40,16 @@ const LOOK: Record<HouseKitEmailTheme, { sheet: string; display: string; body: s
     label: "Archivo, 'Helvetica Neue', Arial, sans-serif",
     voice: "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
     upper: false, weight: 700, italicEm: false, btnR: 3, cardR: 3,
+  },
+  // PRIVATE (LIVE-3165): the Jack Up the Vibe theme's letters (the handoff's ui_kits/email), for the jack-up-the-vibe Space's own mail.
+  // Young Serif headlines with the italic Source Serif turn, Questrial body, Orbitron labels and buttons, pill buttons, 16px cards.
+  'jack-up-the-vibe': {
+    sheet: 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Questrial&family=Orbitron:wght@700&family=Source+Serif+4:ital,wght@1,400&display=swap',
+    display: "'Young Serif', Georgia, 'Times New Roman', serif",
+    body: "Questrial, 'Helvetica Neue', Arial, sans-serif",
+    label: "Orbitron, 'Helvetica Neue', Arial, sans-serif",
+    voice: "'Source Serif 4', Georgia, 'Times New Roman', serif",
+    upper: false, weight: 400, italicEm: true, btnR: 999, cardR: 16,
   },
 }
 

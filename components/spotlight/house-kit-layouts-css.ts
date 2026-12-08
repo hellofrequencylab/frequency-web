@@ -66,4 +66,14 @@ export const HOUSE_KIT_LAYOUTS_CSS = `
 .hks[data-kit-theme="aiden-tyack"] .hks-quote{border-left:0;outline:1.5px dashed var(--hk-stitch);outline-offset:-7px;font-family:var(--font-at-voice,'Cormorant Garamond'),'Cormorant Garamond',Georgia,serif;font-size:22px}
 .hks[data-kit-theme="aiden-tyack"] .hks-label,.hks[data-kit-theme="aiden-tyack"] .hks-badge{letter-spacing:.18em}
 .hks[data-kit-theme="aiden-tyack"] .hks-btn:focus-visible,.hks[data-kit-theme="aiden-tyack"] .hks-card:focus-visible{outline:2px solid var(--hk-accent);outline-offset:3px}
+/* Jack Up the Vibe (private, LIVE-3165): the handoff's ui_kits/spotlight. The name in Orbitron small caps, headings in Young Serif
+   with the italic Source Serif turn, Questrial body, round portrait, 20px paper cards with a soft lift, ink pill buttons. */
+.hks[data-kit-theme="jack-up-the-vibe"]{--hk-display:var(--font-juv-heading,'Young Serif'),'Young Serif',Georgia,serif;--hk-body:var(--font-juv-body,Questrial),Questrial,system-ui,sans-serif;--hk-label:var(--font-juv-display,Orbitron),Orbitron,system-ui,sans-serif;--hk-weight:400;--hk-track:0;--hk-r:20px;--hk-r-btn:999px;--hk-portrait:50%;--hk-frame:inset(0 round 0 0 28px 28px)}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-top>.hks-name,.hks[data-kit-theme="jack-up-the-vibe"] .hks-profile .hks-name{font-family:var(--font-juv-display,Orbitron),Orbitron,system-ui,sans-serif;font-weight:700;font-variant-caps:small-caps;letter-spacing:.04em;font-size:clamp(24px,6.4vw,30px)}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-display em,.hks[data-kit-theme="jack-up-the-vibe"] .hks-quote{font-family:var(--font-juv-serif,'Source Serif 4'),'Source Serif 4',Georgia,serif;font-style:italic}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-card{box-shadow:0 1px 2px color-mix(in oklab,var(--hk-text) 10%,transparent),0 6px 16px -10px color-mix(in oklab,var(--hk-text) 22%,transparent)}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-portrait{box-shadow:0 8px 22px -12px color-mix(in oklab,var(--hk-text) 40%,transparent)}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-btn{font-size:12px;letter-spacing:.1em}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-label,.hks[data-kit-theme="jack-up-the-vibe"] .hks-badge{font-size:10px;letter-spacing:.14em}
+.hks[data-kit-theme="jack-up-the-vibe"] .hks-pain,.hks[data-kit-theme="jack-up-the-vibe"] .hks-body{font-family:var(--font-juv-serif,'Source Serif 4'),'Source Serif 4',Georgia,serif}
 `
