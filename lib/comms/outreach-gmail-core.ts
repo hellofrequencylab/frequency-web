@@ -117,11 +117,9 @@ export function base64Url(input: string | Buffer): string {
 /** A header value on one line: CR, LF and every other control character become a space (a line break in a
  *  value is header injection; a NUL or other control is refused by some relays). */
 function oneLine(v: string): string {
-  // eslint-disable-next-line no-control-regex
   return String(v ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim()
 }
 
-// eslint-disable-next-line no-control-regex
 const NON_ASCII = /[^\x20-\x7e]/
 
 /** RFC 2047 encoded words for a non-ASCII value; ASCII passes as it is. Each word stays within the 75-character
