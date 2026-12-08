@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3215",
+  "title": "Every builder page's closing band offers the free 15-minute walkthrough, so a host who won't build alone talks to a person instead of leaving",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/paid-step.tsx",
+    "ref": "Funnel repair audit 2026-12-08 (owner: 'take a look at all of the potential weak points and re-audit everything'): outreach step 1 lands on /post-your-event and /launch-your-business, and neither page offered a person, only a do-it-yourself builder and Founding Year pricing."
+  },
+  "detail": "Premise re-tested (ADR-1082) at 61f4f204: true. Signed-out walk at 390 and 1280: /post-your-event, /launch-your-business, /create-a-space and the other builders end on PaidStep (Founding Year pricing plus 'Or start free, above') with no walkthrough link anywhere on the page. Outreach step 1 ('come host here' to /post-your-event, 'a place that hosts' to /launch-your-business) and the pricing Founding button all land here, and booked calls are where every December sale has come from.\n\nBuilt: the shared closer adds one quiet line under the free link, 'Rather build it together? Book a free 15-minute walkthrough', to /walkthrough (CREATOR_CALL_PATH). Kit markup only (cs-close-fine), no price typed, so LIVE-2800/2801/2802/2804/3050 still hold. Expected lift: a second door for the share of outreach clickers who leave the builder.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3215.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 61f4f204 (no walkthrough link in the closer). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

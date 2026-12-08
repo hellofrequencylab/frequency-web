@@ -130,6 +130,7 @@ export function FrequencyJoin({
   sequence,
   persona,
   destinationUrl,
+  claimFor,
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -142,6 +143,9 @@ export function FrequencyJoin({
   persona?: string
   /** SCAN-851: a safe in-app path (?next= or the funnel's landing) completion sends them to. */
   destinationUrl?: string
+  /** LIVE-3217: the found event this visitor is joining to claim. Step 1 says so; the emailed link lands them back
+   *  on the event with Claim first. */
+  claimFor?: string
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -517,7 +521,13 @@ export function FrequencyJoin({
           </p>
 
           <section key={current.id} className="jb-slide" aria-labelledby={headingId}>
-            <h1 id={headingId}>{current.id === 'sent' && sentTo ? 'Check your email to activate' : current.q}</h1>
+            <h1 id={headingId}>{current.id === 'sent' && sentTo ? 'Check your email to activate' : claimFor && current.id === 'join' ? 'Claim your event' : current.q}</h1>
+            {claimFor && current.id === 'join' ? (
+              <p className="jb-sub">
+                <b>{claimFor}</b> is yours once you join. Add your name and email. The link we send brings you back
+                to tap Claim.
+              </p>
+            ) : null}
 
             {current.id === 'join' && (
               <form className="jx-f" noValidate onSubmit={onContinue}>

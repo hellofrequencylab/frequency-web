@@ -992,3 +992,27 @@ async function grantedPostAmount(eventId: string): Promise<number> {
   const amount = typeof ctx?.amount === 'number' ? ctx.amount : 0
   return amount > 0 ? Math.round(amount) : 0
 }
+
+// LIVE-3217 (funnel repair 2026-12-08): "Claim this event" on a found event sends a signed-out organizer to /join with
+// ?next=/events/<slug>?claim=<token>. The join card used to read "Join the beta" with no word of the event, right
+// after a banner that said claiming takes one tap. This reads the event's title for the card, only when the token
+// still names that unclaimed, published event, so a guessed or used token shows the plain card.
+const CLAIM_NEXT_RE = /^\/events\/([a-z0-9-]+)\?(?:[^#]*&)?claim=([A-Za-z0-9_-]{8,})(?:[&#]|$)/
+
+export async function claimTitleFor(next: string | undefined): Promise<string | undefined> {
+  const m = next ? CLAIM_NEXT_RE.exec(next) : null
+  if (!m) return undefined
+  try {
+    const { data } = await db()
+      .from('events')
+      .select('title, slug, host_id, claimed_at, removed_at')
+      .eq('claim_token', m[2])
+      .eq('status', 'published')
+      .maybeSingle()
+    const ev = data as { title: string | null; slug: string | null; host_id: string | null; claimed_at: string | null; removed_at: string | null } | null
+    if (!ev || ev.slug !== m[1] || ev.host_id || ev.claimed_at || ev.removed_at) return undefined
+    return ev.title?.trim() || undefined
+  } catch {
+    return undefined
+  }
+}

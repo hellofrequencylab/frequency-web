@@ -20,6 +20,7 @@ import FeatureFunnel from './feature-funnel'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { SiteShell } from '@/components/frequency/site/shell/site-shell'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { claimTitleFor } from '@/lib/events/event-drafts'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
 // names itself; DAWN's /join keeps the root defaults it always had. /join stays out of the index by
@@ -135,7 +136,8 @@ export default async function FunnelInductionPage({
   // SITE_DESIGN and carries the funnel, persona and landing through the emailed link; DAWN keeps the
   // cinematic induction exactly as before.
   if (!user) {
-    const induction = <FunnelInduction deferred copy={copy} sequence={seq.slug} persona={persona} inviter={inviter} {...resume} {...funnel} />
+    const claimFor = nextDestination ? await claimTitleFor(nextDestination.url) : undefined
+    const induction = <FunnelInduction deferred copy={copy} sequence={seq.slug} persona={persona} inviter={inviter} {...resume} {...funnel} claimFor={claimFor} />
     return SITE_DESIGN === 'frequency' ? <SiteShell>{induction}</SiteShell> : induction
   }
 

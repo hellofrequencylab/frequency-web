@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3216",
+  "title": "A Founding Year buyer from /pricing lands on the builder told the year's price, dates and lock, not the generic beta line",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/create-space/create-space-studio.tsx",
+    "ref": "Funnel repair audit 2026-12-08: /pricing/founding/business?period=year redirects to /launch-your-business?plan=business&period=year, whose note read 'Free during the beta' with no Founding Year, while period=month named the seat."
+  },
+  "detail": "Premise re-tested (ADR-1082) at 61f4f204: true. Signed out at 390: ?period=month shows 'Your Founding Business seat: free through January 31, then $49 a month'; ?period=year shows 'Free during the beta. Build it first, save it last.' The yearly link is the 'Pay yearly for your Founding Year and save' line under the main Founding button, the one offer that locks a price.\n\nBuilt: foundingYearClaim (plan business, period year, foundingYearOpen) picks a new foundingYearLine read off FOUNDING_YEAR (price, February 1, 2027 to January 31, 2028, the lock, free until then). The plan intent already carries period=year to billing, so no checkout change. LIVE-3048 and LIVE-3050 still hold.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3216.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 61f4f204 (no Founding Year arrival note). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
