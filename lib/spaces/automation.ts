@@ -1472,7 +1472,7 @@ export async function listPlatformFlows(input: {
  *  counts as zero, so one missing table never blanks the card. */
 export async function loadFunnelScorecard(now: Date = new Date()): Promise<FunnelScorecard> {
   const since = scorecardSince(now)
-  const rows = async (q: Query): Promise<Row[]> => {
+  const readAll = async (q: Query): Promise<Row[]> => {
     try {
       const { data } = await q.limit(5000)
       return data ?? []
@@ -1483,12 +1483,12 @@ export async function loadFunnelScorecard(now: Date = new Date()): Promise<Funne
   const times = (list: Row[], col: string) => list.map((r) => r[col]).filter((v): v is string => typeof v === 'string')
 
   const [leads, members, rsvps, thisWeek, bookings, claimed] = await Promise.all([
-    rows(table('signup_leads').select('created_at, source, attribution').gte('created_at', since)),
-    rows(table('profiles').select('created_at').gte('created_at', since)),
-    rows(table('event_rsvps').select('created_at, profile_id, guest_email').gte('created_at', since)),
-    rows(table('lifecycle_send_log').select('sent_at').eq('kind', 'this_week').gte('sent_at', since)),
-    rows(table('space_bookings').select('created_at, status').eq('service_type_id', CREATOR_CALL_SERVICE_ID).gte('created_at', since)),
-    rows(table('events').select('claimed_at').gte('claimed_at', since)),
+    readAll(table('signup_leads').select('created_at, source, attribution').gte('created_at', since)),
+    readAll(table('profiles').select('created_at').gte('created_at', since)),
+    readAll(table('event_rsvps').select('created_at, profile_id, guest_email').gte('created_at', since)),
+    readAll(table('lifecycle_send_log').select('sent_at').eq('kind', 'this_week').gte('sent_at', since)),
+    readAll(table('space_bookings').select('created_at, status').eq('service_type_id', CREATOR_CALL_SERVICE_ID).gte('created_at', since)),
+    readAll(table('events').select('claimed_at').gte('claimed_at', since)),
   ])
 
   return buildFunnelScorecard(
