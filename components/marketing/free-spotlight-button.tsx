@@ -10,14 +10,18 @@ export function FreeSpotlightButton({
   surface,
   detail,
   variant = 'ghost',
+  className,
 }: {
   surface: Parameters<typeof freeSpotlightHref>[0]
   detail?: string
   variant?: 'primary' | 'ghost'
+  /** Extra kit classes, such as `e-only` to show it on a page's Host side only. */
+  className?: string
 }) {
   if (!launchEntryEnabled()) return null
+  const base = variant === 'primary' ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
   return (
-    <Link className={variant === 'primary' ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'} href={freeSpotlightHref(surface, detail)}>
+    <Link className={className ? `${base} ${className}` : base} href={freeSpotlightHref(surface, detail)}>
       {FREE_SPOTLIGHT_LABEL}
     </Link>
   )

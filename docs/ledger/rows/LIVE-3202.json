@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3202",
+  "title": "The home hero gives each side one main button: the beta pill is a label, and the free Spotlight shows on the Host side only",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/home/frequency-home.tsx",
+    "ref": "Funnel survey 2026-12-08: / showed 4 competing calls above the fold for a visitor (header Get started, the Free while in beta pill to /join, Join the beta, Get a Free Spotlight)."
+  },
+  "detail": "The Free while in beta pill is now a label, not a third link to /join. The Get a Free Spotlight button carries e-only, so a visitor on the Browse side sees Join the beta alone and a host on the Host side sees Open your Space with the free Spotlight beside it. FreeSpotlightButton takes an optional className for this. Header and town pill unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const s=require('fs').readFileSync('components/frequency/site/pages/home/frequency-home.tsx','utf8');const ok=!/<Link className=\\\"beta-pill\\\"/.test(s)&&s.includes('<FreeSpotlightButton surface=\\\"home\\\" className=\\\"e-only\\\" />');process.exit(ok?0:1)\""
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
