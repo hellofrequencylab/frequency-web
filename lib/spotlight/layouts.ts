@@ -121,6 +121,11 @@ export function isMindlessKitLayout(id: SpotlightLayoutId): id is MindlessKitLay
   return id.startsWith('mindless-kit:')
 }
 
+/** True for a layout the private Conscious Copper Armory theme draws (components/spotlight/copper-armory-kit-layouts.tsx). */
+export function isCopperArmoryKitLayout(id: SpotlightLayoutId): id is CopperArmoryKitLayoutId {
+  return id.startsWith('copper-armory-kit:')
+}
+
 /** The whole-page looks, in the design's order. A Space's Spotlight stores one of these (`preferences.spotlight.look`). */
 const SPOTLIGHT_LOOKS = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'] as const
 export type SpotlightLook = (typeof SPOTLIGHT_LOOKS)[number]
