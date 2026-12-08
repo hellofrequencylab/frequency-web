@@ -2667,6 +2667,12 @@ ${emailHead(opts.title)}
 </html>`
 }
 
+// My Code (/codes) is a member page that the proxy does not send through sign-in, so a signed-out
+// reader (a welcome email opened on another device) was bounced to the home page by the (main)
+// layout. The sign-in door with `next` lands a signed-in reader straight on /codes and walks a
+// signed-out one through sign-in first (app/sign-in/page.tsx, lib/auth/safe-next.ts).
+const MY_CODE_URL = `${BASE_URL}/sign-in?next=/codes`
+
 // Welcome ─────────────────────────────────────────────────────────────────────
 
 function welcomeHtml({ displayName, inviterName }: { displayName: string; inviterName?: string | null }): string {
@@ -2698,7 +2704,7 @@ function welcomeHtml({ displayName, inviterName }: { displayName: string; invite
     <p data-fq="fq-p" style="${pStyle}">
       You've got a personal code. A friend who joins with it gets a few Zaps to start,
       and you earn Zaps once they join a Circle or pick up a Practice. Find yours under
-      <a href="${BASE_URL}/codes" style="${link}">your codes</a>.
+      <a href="${MY_CODE_URL}" style="${link}">My Code</a>.
     </p>
     <p data-fq="fq-p" style="${pStyle}">See you out there.</p>
   `, undefined, { preheader: 'Groups and events near you, and one easy place to start.' })
@@ -2717,7 +2723,7 @@ Find your people:
 - Practices (try a walk, a sit, or another small activity): ${BASE_URL}/practices
 - The Quest (log practices and follow the season with your Circle): ${BASE_URL}/crew
 
-Bring a friend along: a friend who joins with your personal code gets a few Zaps to start, and you earn Zaps once they join a Circle or pick up a Practice. Find yours at ${BASE_URL}/codes
+Bring a friend along: a friend who joins with your personal code gets a few Zaps to start, and you earn Zaps once they join a Circle or pick up a Practice. Find yours under My Code: ${MY_CODE_URL}
 
 See you out there.
 The Frequency Team
