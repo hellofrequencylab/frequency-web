@@ -17,6 +17,7 @@ import { resolveAcquisition } from '@/lib/attribution/server'
 import { isPersonaId, type PersonaId } from '@/lib/onboarding/personas'
 import { resolveArchetype } from '@/lib/audience/archetypes'
 import { enrollInNurture } from '@/lib/nurture/enroll'
+import { SUBSCRIBE_NURTURE_KEY } from '@/lib/nurture/subscribe'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { findSubject } from '@/lib/taxonomy/subjects'
 import { funnelRecord, hasFunnelSignal, parseFunnelContext } from '@/lib/onboarding/funnel-context'
@@ -145,7 +146,10 @@ export async function captureLead(input: {
   // Enroll the lead in their persona's nurture sequence (ADR-131) only when the address has already
   // said yes (SCAN-1216): a typed address on this door is unconfirmed, and mailing it would let a
   // stranger make Frequency email a third party. Fire-safe: a missing/disabled sequence is a no-op.
-  if (contactId && existing?.consent_state === 'subscribed') await enrollInNurture({ contactId, email, persona })
+  // LIVE-3201: a persona with no live series falls back to the /subscribe notes rather than reaching nobody.
+  if (contactId && existing?.consent_state === 'subscribed' && !(await enrollInNurture({ contactId, email, persona }))) {
+    await enrollInNurture({ contactId, email, persona: SUBSCRIBE_NURTURE_KEY })
+  }
 
   // SCAN-1373: a lead who ticked the box and has not said yes yet gets the same double opt-in /subscribe sends.
   // The persona is already on the contact, so the confirm click enrolls them in their persona's series

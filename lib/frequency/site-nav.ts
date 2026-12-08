@@ -314,6 +314,9 @@ export const FOOTER_COLUMNS: { heading: string; links: SiteLink[] }[] = [
       { href: FIRST_NIGHT, label: 'Your first gathering' },
       { href: ROUTES.happening, label: 'What’s Happening near you' },
       { href: ROUTES.features ? `${ROUTES.features}#people` : null, label: 'Features for people' },
+      // LIVE-3201: the one door to the /subscribe notes (day 0, 3, 10 nurture). It was linked from nowhere, so the
+      // series had never enrolled anyone.
+      { href: '/subscribe', label: 'Get notes by email' },
     ],
   },
   {

@@ -1,7 +1,8 @@
 // Enroll a captured lead into their persona's nurture sequence (ADR-131). Called
 // fire-safe from captureLead — must never throw into the capture path. Idempotent via
 // the unique (sequence_id, contact_id) constraint: a re-captured lead won't double
-// enroll. Server-only.
+// enroll. Server-only. Answers whether the person is in the series now (LIVE-3201: a confirm with a persona that
+// has no live series falls back to the /subscribe series instead of reaching nobody).
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSequenceByPersona } from '@/lib/nurture/store'
@@ -11,15 +12,15 @@ export async function enrollInNurture(input: {
   contactId: string
   email: string
   persona: string
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const seq = await getSequenceByPersona(input.persona)
-    if (!seq || !seq.sequence.enabled) return // no enabled sequence for this persona
+    if (!seq || !seq.sequence.enabled) return false // no enabled sequence for this persona
     const start = firstStep(seq.steps)
-    if (!start) return // sequence has no sendable steps yet
+    if (!start) return false // sequence has no sendable steps yet
 
     const db = createAdminClient()
-    await db
+    const { error } = await db
       .from('nurture_enrollments')
       .upsert(
         {
@@ -33,7 +34,13 @@ export async function enrollInNurture(input: {
         },
         { onConflict: 'sequence_id,contact_id', ignoreDuplicates: true },
       )
+    if (error) {
+      console.error('[nurture] enroll failed:', error)
+      return false
+    }
+    return true
   } catch (err) {
     console.error('[nurture] enroll failed:', err)
+    return false
   }
 }

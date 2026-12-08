@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3201",
+  "title": "The /subscribe notes series can be found from every public page, and a confirmed /start lead with no persona series gets it instead of nothing",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/subscribe/confirm/actions.ts",
+    "ref": "Funnel survey 2026-12-08: nurture_enrollments has 0 rows ever. /subscribe was linked from no public page, and the only live series is 'subscribe', so a /start confirm carrying a persona (enrollInNurture by persona) reached no series at all."
+  },
+  "detail": "enrollInNurture now answers whether the person is in the series. The /subscribe confirm and the /start already-subscribed path fall back to the 'subscribe' series when the persona has none live. The public footer's For people column links Get notes by email to /subscribe. Members joining through /join are left out on purpose: they get the member lifecycle emails, and a second series would double up. Only confirmed opt-ins enter (no backfill: nobody unconfirmed is mailable under EMAIL-080).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const r=(f)=>require('fs').readFileSync(f,'utf8');const ok=r('lib/frequency/site-nav.ts').includes(\\\"href: '/subscribe'\\\")&&r('app/(marketing)/subscribe/confirm/actions.ts').includes('if (!inPersona)')&&r('lib/nurture/enroll.ts').includes('Promise<boolean>');process.exit(ok?0:1)\""
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
