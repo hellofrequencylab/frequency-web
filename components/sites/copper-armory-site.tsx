@@ -1,4 +1,5 @@
 'use client'
+/* eslint-disable @next/next/no-img-element -- kit art and the owner's stored product photos are plain files on public/ and Supabase storage, never routed through /_next/image (PERF-012) */
 // THE PUBLIC CONSCIOUS COPPER ARMORY SITE, CLIENT HALF (LIVE-3171). The design export's website template
 // (templates/website/Website.jsx) as real pages: Shop (home), About, Product, Checkout, Contact, What's On, Join the
 // list, and Book, Membership, Groups and Library while the Space has them. Every page is its own address, so links work
