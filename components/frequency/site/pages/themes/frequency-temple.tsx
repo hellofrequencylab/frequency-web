@@ -185,9 +185,9 @@ export function FrequencyTemple() {
                 marked ready follow.
               </p>
               <div className="ctas">
-                <a className="btn fq-iri-btn" href={START_HREF}>
+                <Link className="btn fq-iri-btn" href={START_HREF}>
                   Use Temple
-                </a>
+                </Link>
                 <a className="btn btn-ghost fq-iri-rim" href="#preview">
                   See it on every surface
                 </a>
