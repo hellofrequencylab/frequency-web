@@ -1,61 +1,40 @@
-// THE PARTNER SPLIT (LIVE-2667). MONEY CODE. Server-only.
+// THE PARTNER SPLIT, RETIRED (LIVE-3158, owner 2026-12-08). MONEY CODE. Server-only.
 //
-// Owner, 2026-12-02 (project thread "Split membership and course income 50/50"): until January 1,
-// what Frequency earns from a Space plan (Business, Collective, Network, Founding Years included)
-// and from The Business of Community course splits 50/50, after Stripe's fees, between Daniel
-// Tyack and Feargal Walsh, and each half reaches its owner's own payout account as the payment
-// comes in.
+// History: from 2026-12-02 (LIVE-2667) Space plan and Business of Community income split 50/50 between
+// Daniel Tyack and Feargal Walsh. Owner, 2026-12-08: "Turn off the split and don't have Feargal in there",
+// and the half held back for Feargal on Jack up The Vibe's Founding Year goes to Daniel Tyack instead.
 //
-// THE SHAPE. These payments are charged on the PLATFORM account with no transfer (a Space plan is
-// Frequency's own revenue), so each half is a Stripe transfer from the platform to a partner's
-// Express account, funded by the charge it splits (`source_transaction`).
+// WHAT IS LEFT. Nothing new is ever tagged: no webhook tags a payment, so no new payment splits. Feargal is
+// not a payee anywhere, so no transfer can reach him. A payment tagged while the split ran (PaymentIntent
+// metadata partner_split=1, transfers in transfer_group psplit_<payment intent id>) now pays its WHOLE net
+// to Daniel's payout account:
 //
-// STRIPE IS THE LEDGER. No table. An in-window payment is TAGGED by writing `partner_split=1` onto
-// its PaymentIntent's metadata, and every transfer of its split carries `transfer_group =
-// psplit_<payment intent id>`. settlePartnerSplit then works from what Stripe holds, every time:
-//
-//   target   = floor(net / 2) per partner, where net = the charge's own net (amount less Stripe's
-//              fee) less what was refunded, plus the net of any dispute (its withdrawal, its fee,
-//              and the reinstatement if the bank later sides with us)
-//   paid     = the partner's transfers in the group, less what was reversed on them
+//   target   = net, where net = the charge's own net (amount less Stripe's fee) less what was refunded,
+//              plus the net of any dispute
+//   paid     = Daniel's transfers in the group, less what was reversed on them
 //   delta    = target - paid: above 0 transfers the difference, below 0 reverses it
 //
-// That one rule covers the first payout, a refund (reverse), a chargeback (reverse), a won
-// chargeback (top up again), and FEARGAL'S QUEUE: a partner whose account cannot take transfers
-// yet is skipped, and the half-hourly reconcile-transfers cron finds every tagged payment and pays
-// the moment the account is ready. Running it twice changes nothing; the idempotency keys name the
-// state they were computed from, so a retry of the same step is the same Stripe call.
-//
-// THE CUTOFF. Only a payment created before 2027-01-01T08:00:00Z (Dec 31, 11:59:59 PM Pacific) is
-// tagged. After that nothing new joins, and the cron keeps settling the tagged ones (refunds and
-// chargebacks) until RECONCILE_UNTIL. PARTNER_SPLIT_PAUSED (envFlag) stops every tag and transfer.
+// So the reconcile-transfers cron tops Daniel up to the full net, and a refund or chargeback on a tagged
+// payment still takes its money back. PARTNER_SPLIT_PAUSED (envFlag) stops every transfer.
 
 import 'server-only'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/billing/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { envFlag } from '@/lib/env/string'
-import { enqueueEmail, emailShell, EMAIL_INK, EMAIL_MUTED, EMAIL_P } from '@/lib/email'
+import { enqueueEmail, emailShell, EMAIL_INK, EMAIL_P } from '@/lib/email'
 import { profileAccountEmail } from '@/lib/profiles/account-email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { log, briefError } from '@/lib/log'
 
 const PARTNER_SPLIT = {
-  /** The owner's ask, 2026-12-01 4:14 PM Pacific. No Space plan or course had been paid in Stripe before it. */
-  startsAtMs: Date.parse('2026-12-02T00:00:00Z'),
-  /** Dec 31 2026, 11:59:59 PM Pacific, as an instant. A payment created at or after this is Frequency's alone. */
-  endsAtMs: Date.parse('2027-01-01T08:00:00Z'),
-  /** Refunds and chargebacks of in-window payments keep settling until here (chargebacks run to 120 days). */
+  /** Refunds and chargebacks of tagged payments keep settling until here (chargebacks run to 120 days). */
   reconcileUntilMs: Date.parse('2027-05-15T00:00:00Z'),
   metadataKey: 'partner_split',
   labelKey: 'partner_split_label',
-  /** The course checkout (a Stripe Payment Link) carries this metadata so its session is recognised. */
-  courseLabel: 'The Business of Community',
-  partners: [
-    { key: 'daniel', profileId: 'c1d40f58-318b-4c7b-a331-21788d632fc9', name: 'Daniel Tyack' },
-    { key: 'feargal', profileId: '61579d99-a450-4e47-9f03-52ff5bb5ed99', name: 'Feargal Walsh' },
-  ],
+  /** The only payee. Owner 2026-12-08: Feargal is out of the split entirely. */
+  partners: [{ key: 'daniel', profileId: 'c1d40f58-318b-4c7b-a331-21788d632fc9', name: 'Daniel Tyack' }],
 } as const
 
 type PartnerKey = (typeof PARTNER_SPLIT.partners)[number]['key']
@@ -64,16 +43,10 @@ function partnerSplitPaused(): boolean {
   return envFlag('PARTNER_SPLIT_PAUSED')
 }
 
-/** Whether a payment created at this unix second joins the split. PURE. */
-export function inPartnerSplitWindow(createdUnix: number): boolean {
-  const ms = createdUnix * 1000
-  return ms >= PARTNER_SPLIT.startsAtMs && ms < PARTNER_SPLIT.endsAtMs
-}
-
-/** Each partner's share of one payment, in cents. PURE. An odd cent stays on the platform. */
+/** The payee's share of one tagged payment, in cents: all of its net. PURE. */
 export function partnerShareCents(m: { chargeNetCents: number; refundedCents: number; disputeNetCents: number }): number {
   const net = m.chargeNetCents - m.refundedCents + m.disputeNetCents
-  return net > 0 ? Math.floor(net / 2) : 0
+  return net > 0 ? net : 0
 }
 
 interface SplitTransfer {
@@ -107,9 +80,9 @@ export function planPartnerMove(targetCents: number, transfers: SplitTransfer[])
   return { kind: 'reverse', reversals }
 }
 
-/** The line each partner reads when their half lands. PURE. No em dashes (CONTENT-VOICE). */
+/** The line the payee reads when a payout lands. PURE. No em dashes (CONTENT-VOICE). */
 export function partnerPayoutLine(amountLabel: string, label: string | null): string {
-  return `Your half just landed: ${amountLabel}${label ? ` from ${label}` : ''}. It goes to your bank on your usual Stripe payout schedule.`
+  return `A payout just landed: ${amountLabel}${label ? ` from ${label}` : ''}. It goes to your bank on your usual Stripe payout schedule.`
 }
 
 const groupOf = (paymentIntentId: string) => `psplit_${paymentIntentId}`
@@ -118,21 +91,7 @@ function idOf(x: string | { id: string } | null | undefined): string | null {
   return typeof x === 'string' ? x : x?.id ?? null
 }
 
-/** Tag an in-window payment so it splits. Idempotent. Throws on a failed write so the webhook redelivers
- *  (an untagged payment is one the cron can never find). Returns whether the payment is tagged. */
-async function tagPartnerSplitPayment(paymentIntentId: string, label: string): Promise<boolean> {
-  if (!stripe || partnerSplitPaused()) return false
-  const pi = await stripe.paymentIntents.retrieve(paymentIntentId)
-  if (pi.status !== 'succeeded' || !inPartnerSplitWindow(pi.created)) return false
-  if (pi.metadata?.[PARTNER_SPLIT.metadataKey] === '1') return true
-  await stripe.paymentIntents.update(paymentIntentId, {
-    metadata: { [PARTNER_SPLIT.metadataKey]: '1', [PARTNER_SPLIT.labelKey]: label.slice(0, 450) },
-  })
-  log.info('partner_split.tagged', { paymentIntentId, label })
-  return true
-}
-
-/** The partner's account when it can take a transfer now, else null (their half waits for the cron). */
+/** The payee's account when it can take a transfer now, else null (the cron tries again). */
 async function readyAccount(client: Stripe, profileId: string): Promise<string | null> {
   const { data } = await createAdminClient().from('profiles').select('stripe_account_id').eq('id', profileId).maybeSingle()
   const accountId = (data as { stripe_account_id: string | null } | null)?.stripe_account_id ?? null
@@ -162,11 +121,11 @@ async function tellPartner(profileId: string, cents: number, currency: string, l
     await enqueueEmail(
       {
         to: email,
-        subject: `Your half just landed: ${formatPriceCents(cents, currency)}`,
+        subject: `A payout just landed: ${formatPriceCents(cents, currency)}`,
         html: emailShell(
-          `\n<p data-fq="fq-p" style="${EMAIL_P}color:${EMAIL_INK};">${escapeHtml(line)}</p>\n<p data-fq="fq-muted" style="${EMAIL_P}color:${EMAIL_MUTED};">Every Space plan and Business of Community payment through December 31 splits 50/50 after fees.</p>\n<p style="${EMAIL_P}color:${EMAIL_INK};"><a href="${href}" style="color:${EMAIL_INK};">See your payouts</a></p>\n`,
+          `\n<p data-fq="fq-p" style="${EMAIL_P}color:${EMAIL_INK};">${escapeHtml(line)}</p>\n<p style="${EMAIL_P}color:${EMAIL_INK};"><a href="${href}" style="color:${EMAIL_INK};">See your payouts</a></p>\n`,
         ),
-        text: `${line}\n\nEvery Space plan and Business of Community payment through December 31 splits 50/50 after fees.\n\nSee your payouts: ${href}`,
+        text: `${line}\n\nSee your payouts: ${href}`,
       },
       { dedupeKey: `partner-payout:${transferId}` },
     )
@@ -223,7 +182,7 @@ export async function settlePartnerSplit(paymentIntentId: string): Promise<Settl
             destination: accountId,
             source_transaction: charge.id,
             transfer_group: group,
-            description: `50/50 split${label ? `: ${label}` : ''}`,
+            description: `Payout${label ? `: ${label}` : ''}`,
             metadata: { [PARTNER_SPLIT.metadataKey]: '1', payment_intent: paymentIntentId, partner: partner.key },
           },
           { idempotencyKey: `psplit:${paymentIntentId}:${partner.key}:${transfers.length}:${target}` },
@@ -250,36 +209,13 @@ export async function settlePartnerSplit(paymentIntentId: string): Promise<Settl
   }
 }
 
-/** invoice.paid: a Space plan invoice (first payment, a Founding Year, or a renewal) joins the split. */
-export async function partnerSplitFromInvoice(invoice: Stripe.Invoice): Promise<void> {
-  if (!stripe || partnerSplitPaused() || !invoice.id || (invoice.amount_paid ?? 0) <= 0) return
-  const meta = invoice.parent?.subscription_details?.metadata
-  if (meta?.kind !== 'space_plan') return
-  const payments = await stripe.invoicePayments.list({ invoice: invoice.id, status: 'paid', limit: 10 })
-  const piIds = payments.data.map((p) => idOf(p.payment?.payment_intent)).filter((id): id is string => !!id)
-  if (!piIds.length) return
-  const label = await spacePlanLabel(meta.space_id ?? null, meta.plan ?? null, meta.founding_year === 'prepay')
-  for (const id of piIds) {
-    if (await tagPartnerSplitPayment(id, label)) await settlePartnerSplit(id)
-  }
-}
-
-/** checkout.session.completed / async_payment_succeeded: a course payment (Payment Link metadata partner_split=1). */
-export async function partnerSplitFromSession(s: Stripe.Checkout.Session): Promise<void> {
-  if (s.mode !== 'payment' || s.payment_status !== 'paid' || s.metadata?.[PARTNER_SPLIT.metadataKey] !== '1') return
-  const id = idOf(s.payment_intent)
-  if (!id) return
-  const label = s.metadata?.[PARTNER_SPLIT.labelKey] || PARTNER_SPLIT.courseLabel
-  if (await tagPartnerSplitPayment(id, label)) await settlePartnerSplit(id)
-}
-
 /** charge.refunded / charge.dispute.*: re-settle a tagged payment. A charge that is not one is a no-op. */
 export async function partnerSplitAfterChargeChange(paymentIntent: string | { id: string } | null | undefined): Promise<void> {
   const id = idOf(paymentIntent)
   if (id) await settlePartnerSplit(id)
 }
 
-/** The cron pass: every tagged payment, settled again. Pays a waiting partner once their account is ready. */
+/** The cron pass: every tagged payment, settled again, so each pays its full net to Daniel's account. */
 export async function reconcilePartnerSplits(opts: { limit: number; nowMs?: number }): Promise<{ checked: number; waiting: number; failed: number }> {
   const result = { checked: 0, waiting: 0, failed: 0 }
   if (!stripe || partnerSplitPaused() || (opts.nowMs ?? Date.now()) > PARTNER_SPLIT.reconcileUntilMs) return result
@@ -291,13 +227,4 @@ export async function reconcilePartnerSplits(opts: { limit: number; nowMs?: numb
     if (r.status === 'failed') result.failed += 1
   }
   return result
-}
-
-async function spacePlanLabel(spaceId: string | null, plan: string | null, foundingYear: boolean): Promise<string> {
-  const planName = plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)}` : 'Space'
-  const what = foundingYear ? 'Founding Year' : `${planName} plan`
-  if (!spaceId) return `a ${what}`
-  const { data } = await createAdminClient().from('spaces').select('name').eq('id', spaceId).maybeSingle()
-  const name = (data as { name: string | null } | null)?.name
-  return name ? `${name}'s ${what}` : `a ${what}`
 }

@@ -1163,17 +1163,15 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 ## Partner split
 
-`PARTNER_SPLIT_PAUSED` (LIVE-2667, owner 2026-12-02, `lib/billing/partner-split.ts`). Through Dec 31 2026, 11:59:59 PM Pacific (`2027-01-01T08:00:00Z`), every paid Space plan invoice (Business, Collective, Network, Founding Years) and every Business of Community payment (a Stripe Payment Link carrying metadata `partner_split=1`) splits 50/50 after Stripe's fee: one transfer to each partner's payout account (`profiles.stripe_account_id` of @danieltyack and @feargal), funded by the charge. The PaymentIntent is tagged `partner_split=1`; transfers sit in `transfer_group psplit_<payment intent>`. Stripe is the ledger: there is no table.
+**OFF since 2026-12-08 (LIVE-3158, owner: "Turn off the split and don't have Feargal in there").** No Stripe event tags a new payment any more, and Feargal is not a payee anywhere in `lib/billing/partner-split.ts`. Space plan and Business of Community income stays on the Frequency platform account.
 
-**The Business of Community link** (LIVE-2742): live Payment Link `plink_1UiHCVPhyalyRPP1X5KWzi9H` (`BOC_PAYMENT_LINK` in `lib/courses/boc-offer.ts`), product "The Business of Community 101", $398 one-time. The link and its payment intent both carry `partner_split=1` and `partner_split_label=The Business of Community`. A new link for the course must carry the same two keys on both, or its sales skip the split.
+**What is left.** A payment tagged while the LIVE-2667 split ran (PaymentIntent metadata `partner_split=1`, transfers in `transfer_group psplit_<payment intent>`) now pays its WHOLE net (after Stripe's fee, less refunds, plus dispute nets) to Daniel's payout account (`profiles.stripe_account_id` of @danieltyack). The half-hourly reconcile-transfers cron tops it up to that target, and a refund or chargeback still reverses it, until 2027-05-15. On 2026-12-08 the only tagged payment was Jack up The Vibe's Founding Year (`pi_3UkB2CPhyalyRPP11gnQ9VRm`): Daniel held $213.95 and the cron adds the $213.96 that had been Feargal's half.
 
-**Gate before relying on it:** both partners' accounts show `transfers: active` (a partner who is not ready is skipped and paid by the reconcile-transfers cron on the first pass after they are). The platform webhook destination is subscribed to `invoice.paid`, `checkout.session.completed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
+**Kill switch:** `PARTNER_SPLIT_PAUSED` (envFlag). Set it and redeploy to stop every transfer and reversal for tagged payments. It was set on 2026-12-08 while this change shipped and blanked after, so the top-up could run.
 
-**Watch:** `partner_split.transferred` / `partner_split.reversed` (info), `partner_split.waiting_for_account` (info: a half is queued), `partner_split.settle_failed` (error). In Stripe, search payments for `metadata['partner_split']:'1'`.
+**Watch:** `partner_split.transferred` / `partner_split.reversed` (info), `partner_split.settle_failed` (error). In Stripe, search payments for `metadata['partner_split']:'1'`.
 
-**Refunds and chargebacks:** each half is reversed pro rata on `charge.refunded` and `charge.dispute.created`, and paid out again on a won dispute. The cron keeps settling tagged payments until 2027-05-15.
-
-**Off:** set `PARTNER_SPLIT_PAUSED=1` and redeploy. Nothing is tagged or moved until it is blank again. A payment that came in while paused is not tagged; to include it, add metadata `partner_split=1` to its PaymentIntent in Stripe and the next cron pass splits it.
+**The Business of Community link** (LIVE-2742) still carries `partner_split=1` metadata. Nothing reads it on a sale now.
 
 ## Crew Space tools
 
