@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3218",
+  "title": "The free 15-minute walkthrough is the main button for every host: builder closers and /pricing lead with it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/paid-step.tsx",
+    "ref": "Owner decision card 2026-12-08 (funnel simplify pass): 'Make the free walkthrough the main button for every host?' -> 'Walkthrough first everywhere'."
+  },
+  "detail": "Premise (prod 2026-12-08): every December sale and booked call came through a person (walkthrough or Daniel); no self-serve builder start has paid. The 7 builder closers led with 'See Founding Year pricing' and /pricing's hero and closer led with 'Claim a Founding Business seat', with the walkthrough as a small link or ghost button.\n\nBuilt: the shared builder closer (PaidStep) now leads with 'Book a free 15-minute walkthrough' (eyebrow 'Build it together'), with 'See Founding Year pricing' and the free path as text links under it, so LIVE-2800..2804 still hold. /pricing's hero and closing band lead with the walkthrough, the seat button second. LIVE-3215's probe now reads any walkthrough link in the closer (its premise still holds). Outreach first emails for come-host and venues were pointed at the walkthrough in the same pass (data, paused sequences).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3218.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (builder closer button is pricing; /pricing hero and closer lead with the seat). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

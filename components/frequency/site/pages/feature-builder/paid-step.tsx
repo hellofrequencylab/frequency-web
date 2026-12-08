@@ -1,27 +1,32 @@
 // THE PAID STEP (owner 2026-12-02: every marketing page ends on one paid membership step, creators and hosts
 // first). The closing band of the builder pages and Launch Your Business, in the kit's cs-close markup from
-// create-space.css: one line on what Business is for, one button to /pricing, and the free path as a quiet text
-// link under it. No price, fee or percentage is typed here: /pricing reads the catalog.
+// create-space.css. Owner 2026-12-08 (funnel simplify cards): the free 15-minute walkthrough is the main button for
+// every host, and the one December offer is the Founding Year, with The Business of Community included when it is
+// paid by December 31. Founding Year pricing and the free path sit under the button as quiet text links. No price,
+// fee or percentage is typed here: /pricing reads the catalog.
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
-import { CREATOR_CALL_PATH } from '@/lib/events/creator-call'
+import { bocBonusLive } from '@/lib/courses/boc-offer'
+import { CREATOR_CALL_LABEL, CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
 const CLOSE_STILL = '/brand/frequency/photos/night-yoga-rave-web.jpg'
 
-/** The person-to-person door under it (LIVE-3215, funnel repair 2026-12-08): a host who would rather not build
- *  alone books the free walkthrough instead of leaving. */
-const PAID_STEP_WALKTHROUGH = 'Rather build it together? Book a free 15-minute walkthrough'
-
-/** The one paid button every host page ends on. */
+/** The Founding Year link under the walkthrough button (LIVE-3218: the walkthrough leads, pricing follows). */
 export const PAID_STEP_CTA = 'See Founding Year pricing'
+
+/** The one December offer (LIVE-3219), said at render time so the course line drops off by itself after Dec 31. */
+function foundingOffer(): string {
+  const course = bocBonusLive() ? ', and paid by December 31 it includes The Business of Community course' : ''
+  return `Book 15 minutes and we'll set it up with you, free. When you're ready to sell, a Founding Year paid by ${BETA_ENDS_DAY_LABEL}, 2027 locks the Founding price${course}.`
+}
 
 export function PaidStep({
   id,
   title,
-  body = `Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`,
+  body,
   freeHref,
   freeLabel = 'Or open your Space free',
 }: {
@@ -40,18 +45,18 @@ export function PaidStep({
       </div>
       <div className="fq-aura" aria-hidden="true" />
       <div className="cs-close-in">
-        <span className="cs-sec-eyebrow">Founding Year</span>
+        <span className="cs-sec-eyebrow">Build it together</span>
         <h2 id={`${id}-h`} className="cs-close-h">{title}</h2>
-        <p className="cs-sec-sub">{body}</p>
-        <Link className="fq-iri-btn cs-go" href="/pricing">
-          {PAID_STEP_CTA}
+        <p className="cs-sec-sub">{body ?? foundingOffer()}</p>
+        <Link className="fq-iri-btn cs-go" href={CREATOR_CALL_PATH}>
+          {CREATOR_CALL_LABEL}
           <FqIcon name="arrow" size={18} />
         </Link>
         <p className="cs-close-fine">
-          <Link href={freeHref}>{freeLabel}</Link>
+          <Link href="/pricing">{PAID_STEP_CTA}</Link>
         </p>
         <p className="cs-close-fine">
-          <Link href={CREATOR_CALL_PATH}>{PAID_STEP_WALKTHROUGH}</Link>
+          <Link href={freeHref}>{freeLabel}</Link>
         </p>
       </div>
     </section>
