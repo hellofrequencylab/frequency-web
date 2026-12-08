@@ -157,6 +157,18 @@ export async function spaceStripeSubscriptionId(spaceId: string): Promise<string
   return data?.stripe_subscription_id ?? null
 }
 
+/** The interval a Space's base plan bills on, from the reconciled item mirror, or null. Display only (LIVE-3251).
+ *  authz-delegated: the caller already scoped the Space to its owner. */
+export async function spaceBillingInterval(spaceId: string): Promise<'month' | 'year' | null> {
+  const { data } = (await createAdminClient()
+    .from('space_subscription_items')
+    .select('item_key, interval, status')
+    .eq('space_id', spaceId)
+    .neq('status', 'canceled')) as { data: { item_key?: string; interval?: string | null }[] | null }
+  const base = (data ?? []).find((r) => !String(r.item_key ?? '').startsWith('addon') && r.item_key !== 'ai' && r.item_key !== 'custom_domain')
+  return base?.interval === 'year' ? 'year' : base?.interval === 'month' ? 'month' : null
+}
+
 async function spaceHasLiveSubscriptionImpl(spaceId: string): Promise<boolean> {
   const { data, error } = (await createAdminClient()
     .from('spaces')
@@ -293,6 +305,32 @@ function catalogKeysForLoadout(
     out.push({ key: catalogKey, perSeat: false }) // neither add-on is per-seat
   }
   return out
+}
+
+/**
+ * The price a plan CHANGE bills for a Space's base item (LIVE-3251): the same three-armed rule a first checkout
+ * charges (lock, founding, list), the same per-Space grant and timed offer, so switching plans can never price
+ * differently from buying the plan fresh. Business, Collective and their Non Profit twins only: a Network
+ * carries chapters and is changed with the crew. Null when the plan is not sellable or its price is not synced.
+ */
+export async function planChangeBasePriceId(
+  spaceId: string,
+  plan: 'business' | 'collective' | 'nonprofit' | 'nonprofit_collective',
+  interval: BillingInterval,
+): Promise<string | null> {
+  if (!(await spaceLoadoutSellable(plan))) return null
+  const db = createAdminClient()
+  const { data: space } = (await db.from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle()) as {
+    data: { owner_profile_id?: string | null } | null
+  }
+  if (!space?.owner_profile_id) return null
+  const [hasBetaGrant, offerClosed] = await Promise.all([
+    spaceHasBetaPriceGrant(spaceId),
+    operatorOfferClosed(space.owner_profile_id),
+  ])
+  const base = catalogKeysForLoadout({ plan, interval })[0]
+  if (!base) return null
+  return resolveLoadoutPriceId(spaceId, base.key, interval, hasBetaGrant, offerClosed)
 }
 
 interface SpaceLoadoutCheckoutResult {

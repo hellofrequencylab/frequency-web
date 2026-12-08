@@ -6,6 +6,7 @@ import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
 import { createSpaceLoadoutCheckout, createSpaceBillingPortal, recordSpacePlanFromSessionId, spaceHasLiveSubscription } from '@/lib/billing/space-plan-checkout'
 import { type BillingInterval } from '@/lib/billing/pricing-keys'
+import { applySpacePlanChange, quoteSpacePlanChange, CHANGEABLE_PLANS, type ChangeablePlan, type PlanChangeQuote } from '@/lib/billing/space-plan-change'
 import { asAddonKey, asSpacePlan } from '@/lib/pricing/plans'
 import { viaStripe } from '@/lib/billing/via-stripe'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
@@ -147,4 +148,53 @@ export async function settleSpaceLoadoutAction(
     console.error('[space_plan] on-page settle failed; the webhook is now the only path', e)
     return ok({ settled: false })
   }
+}
+
+/** The plans a paying Space switches between here (LIVE-3251). Non Profit needs a verified 501(c)(3). */
+function asChangeablePlan(plan: string | undefined): ChangeablePlan | null {
+  return (CHANGEABLE_PLANS as readonly string[]).includes(plan ?? '') ? (plan as ChangeablePlan) : null
+}
+
+async function authorizePlanChange(slug: string, plan: string | undefined) {
+  const auth = await authorizeOwner(slug)
+  if (!auth) return { error: 'Only the Space owner can change the plan.' } as const
+  const target = asChangeablePlan(plan)
+  if (!target) return { error: 'That plan is changed with the crew. Book a walkthrough and we will sort it.' } as const
+  if ((target === 'nonprofit' || target === 'nonprofit_collective') && (await getSpaceVerification(auth.spaceId))?.status !== 'verified') {
+    return { error: 'Non Profit plans need a verified 501(c)(3) first.' } as const
+  }
+  return { auth, target } as const
+}
+
+/** What switching this paying Space to `plan` at `interval` costs now (LIVE-3251). Changes nothing. Owner only. */
+export async function quoteSpacePlanChangeAction(
+  slug: string,
+  input: { plan?: string; interval?: BillingInterval },
+): Promise<ActionResult<PlanChangeQuote>> {
+  const gate = await authorizePlanChange(slug, input.plan)
+  if ('error' in gate) return fail(gate.error as string)
+  const interval: BillingInterval = input.interval === 'year' ? 'year' : 'month'
+  const res = await viaStripe('spaces/billing quoteSpacePlanChange', () => quoteSpacePlanChange(gate.auth.spaceId, gate.target, interval))
+  if ('error' in res) return fail(res.error)
+  return res.value.ok ? ok(res.value.quote) : fail(res.value.error)
+}
+
+/** Switch this paying Space's plan or interval on its existing subscription (LIVE-3251). Owner only. An upgrade
+ *  is charged the prorated difference before it is granted; a downgrade credits the next bill. */
+export async function applySpacePlanChangeAction(
+  slug: string,
+  input: { plan?: string; interval?: BillingInterval },
+): Promise<ActionResult<PlanChangeQuote>> {
+  const gate = await authorizePlanChange(slug, input.plan)
+  if ('error' in gate) return fail(gate.error as string)
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (!(await rateLimitOk('space_plan_change', ip, 10, '1 h', { whenUnconfigured: 'allow' }))) {
+    return fail('Too many plan changes. Try again in a little while.')
+  }
+  const interval: BillingInterval = input.interval === 'year' ? 'year' : 'month'
+  const res = await viaStripe('spaces/billing applySpacePlanChange', () => applySpacePlanChange(gate.auth.spaceId, gate.target, interval))
+  if ('error' in res) return fail(res.error)
+  if (!res.value.ok) return fail(res.value.error)
+  await track('commerce.checkout_started', { kind: 'space_plan_change', plan: gate.target, interval, direction: res.value.quote.direction }, gate.auth.profileId).catch(() => false)
+  return ok(res.value.quote)
 }
