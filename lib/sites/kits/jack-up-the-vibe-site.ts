@@ -90,14 +90,14 @@ function pages(): KitPage[] {
     lead: 'Start with what you are feeling. Each session is one-to-one.', actionLabel: '', actionHref: '', live: false,
     items: SESSIONS.map((s) => ({
       kicker: s.kicker, title: s.title, badge: s.badge, image: s.image, alt: s.image ? 'Tuning forks in a canvas roll' : '', body: s.body,
-      points: s.points, noteLabel: s.noteLabel, note: s.note, meta: s.meta, sample: 'Set a length', price: 'Contact for price', label: 'Book', href: '~/ask',
+      points: s.points, noteLabel: s.noteLabel, note: s.note, meta: s.meta, price: 'Contact for price', label: 'Book', href: '~/ask',
     })),
   })
   const how = role('RoleSteps', {
     variant: 'strip', tone: 'band', eyebrow: 'How it works', title: 'What your first session *is like.*',
     lead: 'Nothing is done to you. I open the door; you walk through.',
     items: [
-      'You book a time. A name and an email is all it takes.',
+      'You send me a note. A name and an email is all it takes.',
       'We start with you. Your comfort and your consent come first, and you can change your mind at any time.',
       'You rest. I work with sound and touch, only where it suits you.',
       'You notice what you notice. I will not tell you what you should feel.',

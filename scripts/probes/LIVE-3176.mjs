@@ -10,6 +10,8 @@ if (!src) failures.push('the kit is missing')
 if (/'~\/book'/.test(src)) failures.push('a Book link still points at the site Book page, which 404s while the Space takes no bookings')
 if (/cta:\s*\{[^}]*href:\s*'\/spaces\//.test(src)) failures.push('the header Book button is a Frequency path, which 404s on the site address')
 if (!/cta:\s*\{\s*label:\s*'Book',\s*href:\s*'\/ask'\s*\}/.test(src)) failures.push('the header Book button does not open the Contact page')
+if (/Set a length/.test(src)) failures.push('the session cards still show the placeholder chip Set a length')
+if (/You book a time\./.test(src)) failures.push('the first step still says you book a time, which the site cannot take yet')
 if (/reminder the day before/.test(src)) failures.push('the Contact page still promises booking reminders the site cannot send yet')
 const page = existsSync('components/sites/site-page.tsx') ? readFileSync('components/sites/site-page.tsx', 'utf8') : ''
 if (!/const contactInMenu = hasContact && !pages\.some\(/.test(page) || !/if \(contactInMenu\) pageLinks\.push/.test(page) || !/hasContact: contactInMenu/.test(page)) failures.push('a site with its own Contact page still gets a second Contact link in its menu')
