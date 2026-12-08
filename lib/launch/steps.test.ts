@@ -7,9 +7,9 @@ import { isLaunched, launchDone, type LaunchRows } from './done-checks'
 const empty: LaunchRows = { preferences: {}, tagline: null, about: null, eventCount: 0, circleCount: 0, journeyCount: 0, contactCount: 0, payoutsReady: false }
 
 describe('the launch steps (VLS-02)', () => {
-  it('has nine steps in three stages, and 1, 2, 4 and 8 cannot be skipped', () => {
+  it('has nine steps in three stages, and 1, 2 and 8 cannot be skipped (Website optional, owner 2026-12-07)', () => {
     expect(LAUNCH_STEP_IDS).toHaveLength(9)
-    expect(LAUNCH_STEP_IDS.filter((id) => !isSkippable(id))).toEqual(['spotlight', 'space', 'website', 'people'])
+    expect(LAUNCH_STEP_IDS.filter((id) => !isSkippable(id))).toEqual(['spotlight', 'space', 'people'])
     expect(new Set(LAUNCH_STEP_IDS.map((id) => launchStep(id).stage))).toEqual(new Set(['found', 'gather', 'keep']))
   })
 
@@ -72,8 +72,8 @@ describe('what counts as done', () => {
     expect(launchDone({ ...empty, tagline: 'Yoga by the sea', preferences: { profileData: { about: 'Our story' } } }).space).toBe(true)
   })
 
-  it('counts as launched when the four required steps are done, with every optional step skipped', () => {
-    const rows: LaunchRows = { ...empty, tagline: 't', about: 'a', contactCount: 1, preferences: { spotlight: { published: true }, websitePublished: true } }
+  it('counts as launched when the three required steps are done, with every optional step skipped, website included', () => {
+    const rows: LaunchRows = { ...empty, tagline: 't', about: 'a', contactCount: 1, preferences: { spotlight: { published: true } } }
     expect(isLaunched(launchDone(rows))).toBe(true)
     expect(isLaunched(launchDone({ ...rows, contactCount: 0 }))).toBe(false)
   })

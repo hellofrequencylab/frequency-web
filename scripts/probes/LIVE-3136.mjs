@@ -13,7 +13,7 @@ if (!/<FqSpaceShopBody\b/.test(page) || !/marketCardFacts\(items\)/.test(page)) 
 if (!/storefront\.published/.test(page) || !/spaceFunctionEnabled/.test(page) || !/listPublicSpaceCatalog/.test(page)) failures.push('the Shop tab lost its publish, feature or public-catalog gate')
 if (!/tools=\{false\}/.test(body) || /spotlight:\s*true/.test(body) || !/marketCard\(/.test(body)) failures.push('the Shop body is not one seller shelf of Marketplace cards')
 if (!/tools\?: boolean/.test(grid)) failures.push('the grid cannot hide its tools row')
-if (!/\.mk-shop-banner\{/.test(css) || !/\.fqm-market\.mk-shop::before\{content:none\}/.test(css)) failures.push('no Shop banner style, or the sand canvas covers the Space theme')
+if (!/\.mk-shop-banner\{/.test(css) || !/:has\(\.fqm-market:not\(\.mk-shop\)\)/.test(css)) failures.push('no Shop banner style, or the sand canvas covers the Space theme')
 if (failures.length) {
   console.error('LIVE-3136: ' + failures.join('; '))
   process.exit(1)

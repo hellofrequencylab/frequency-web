@@ -26,9 +26,10 @@ function runStart(iso: string): string {
   return startFmt.format(new Date(iso))
 }
 
-/** The word a shelf counts its course's phases in: the Business of Community runs in weeks, the hosting
- *  courses in parts. */
+/** The word a shelf counts its course's phases in: the Business of Community runs in weeks, Launch School in
+ *  steps, the hosting courses in parts. */
 function unitsFor(track: CourseTrack): [string, string] {
+  if (track.key === 'launch') return ['step', 'steps']
   return track.key === 'business' ? ['week', 'weeks'] : ['part', 'parts']
 }
 

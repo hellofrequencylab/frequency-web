@@ -118,6 +118,7 @@ const LEAD: IndexedPage[] = present([
   blocks('what-is-frequency'),
   blocks('business-of-community', 'The Business of Community 101', 'The course sales page.'),
   { label: 'Courses', path: '/courses', editor: 'live', note: 'Frequency’s own courses, by track.' },
+  { label: 'Launch School', path: '/launch-school', editor: 'live', note: 'Launch 101 and 102, and the businesses launched count.' },
   { label: 'Mindless', path: '/mindless', editor: 'coded', note: 'The breathing timer.' },
   {
     label: 'Frequency vs the rest',

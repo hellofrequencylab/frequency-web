@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// LIVE-2667: through Dec 31, a Space plan or course payment splits 50/50 after Stripe's fee between
-// the two partners' payout accounts, a refund or chargeback moves each half back, and a partner whose
-// account is not ready waits for the cron.
+// LIVE-3159 (owner 2026-12-08): the LIVE-2667 split is off and Feargal is out. Nothing new is tagged; a
+// payment tagged while it ran pays its full net to Daniel's account, topping up what he already holds, and
+// a refund or chargeback still moves it back. No transfer ever goes to Feargal.
 const m = vi.hoisted(() => ({
   pi: null as Record<string, unknown> | null,
   disputes: [] as { balance_transactions: { net: number }[] }[],
@@ -86,25 +86,16 @@ vi.mock('@/lib/billing/stripe', () => ({
   },
 }))
 
-import {
-  inPartnerSplitWindow,
-  partnerShareCents,
-  planPartnerMove,
-  partnerPayoutLine,
-  settlePartnerSplit,
-  partnerSplitFromInvoice,
-  partnerSplitFromSession,
-  reconcilePartnerSplits,
-} from './partner-split'
-import type Stripe from 'stripe'
+import { partnerShareCents, planPartnerMove, partnerPayoutLine, settlePartnerSplit, reconcilePartnerSplits } from './partner-split'
+import * as split from './partner-split'
 
 const DEC_10 = Date.parse('2026-12-10T18:00:00Z') / 1000
 
-function payment(over: { created?: number; tagged?: boolean; refunded?: number } = {}) {
+function payment(over: { tagged?: boolean; refunded?: number } = {}) {
   m.pi = {
     id: 'pi_1',
     status: 'succeeded',
-    created: over.created ?? DEC_10,
+    created: DEC_10,
     metadata: over.tagged ? { partner_split: '1', partner_split_label: "Temple's Founding Year" } : {},
     latest_charge: {
       id: 'ch_1',
@@ -128,15 +119,8 @@ beforeEach(() => {
 })
 
 describe('the pure rules', () => {
-  it('splits only payments made from the ask through Dec 31 Pacific', () => {
-    expect(inPartnerSplitWindow(DEC_10)).toBe(true)
-    expect(inPartnerSplitWindow(Date.parse('2026-12-01T12:00:00Z') / 1000)).toBe(false)
-    expect(inPartnerSplitWindow(Date.parse('2027-01-01T07:59:59Z') / 1000)).toBe(true)
-    expect(inPartnerSplitWindow(Date.parse('2027-01-01T08:00:00Z') / 1000)).toBe(false)
-  })
-
-  it('halves the net after fees, refunds and disputes, odd cent to the platform, never below zero', () => {
-    expect(partnerShareCents({ chargeNetCents: 96119, refundedCents: 0, disputeNetCents: 0 })).toBe(48059)
+  it('pays the whole net after fees, refunds and disputes, never below zero', () => {
+    expect(partnerShareCents({ chargeNetCents: 96119, refundedCents: 0, disputeNetCents: 0 })).toBe(96119)
     expect(partnerShareCents({ chargeNetCents: 96119, refundedCents: 99000, disputeNetCents: 0 })).toBe(0)
     expect(partnerShareCents({ chargeNetCents: 96119, refundedCents: 0, disputeNetCents: -100500 })).toBe(0)
   })
@@ -152,31 +136,42 @@ describe('the pure rules', () => {
     ).toEqual({ kind: 'reverse', reversals: [{ transferId: 'b', cents: 200 }, { transferId: 'a', cents: 200 }] })
   })
 
-  it('reads plainly, with no em dash', () => {
+  it('reads plainly, with no em dash and no talk of halves', () => {
     const line = partnerPayoutLine('$480.59', "Temple's Founding Year")
-    expect(line).toBe("Your half just landed: $480.59 from Temple's Founding Year. It goes to your bank on your usual Stripe payout schedule.")
+    expect(line).toBe("A payout just landed: $480.59 from Temple's Founding Year. It goes to your bank on your usual Stripe payout schedule.")
     expect(line).not.toContain('—')
+  })
+
+  it('no longer exports anything that tags a new payment', () => {
+    expect('partnerSplitFromInvoice' in split).toBe(false)
+    expect('partnerSplitFromSession' in split).toBe(false)
   })
 })
 
 describe('settlePartnerSplit', () => {
-  it('pays each partner half the net from the charge, and tells them', async () => {
+  it('pays the whole net to Daniel and nothing to Feargal', async () => {
     payment({ tagged: true })
     const r = await settlePartnerSplit('pi_1')
-    expect(r.status).toBe('settled')
+    expect(r).toEqual({ paymentIntentId: 'pi_1', status: 'settled', waiting: [] })
     expect(m.creates.map((c) => [c.params.destination, c.params.amount, c.params.source_transaction, c.params.transfer_group])).toEqual([
-      ['acct_daniel', 48059, 'ch_1', 'psplit_pi_1'],
-      ['acct_feargal', 48059, 'ch_1', 'psplit_pi_1'],
+      ['acct_daniel', 96119, 'ch_1', 'psplit_pi_1'],
     ])
-    expect(m.inserts.map((i) => i.type)).toEqual(['partner_payout', 'partner_payout'])
-    expect(m.emails).toHaveLength(2)
+    expect(m.emails).toHaveLength(1)
+  })
+
+  it("tops Daniel up to the full net when he already holds half (Jack's Founding Year)", async () => {
+    payment({ tagged: true })
+    m.transfers = [{ id: 'tr_half', amount: 48059, amount_reversed: 0, created: 1, destination: 'acct_daniel' }]
+    const pass = await reconcilePartnerSplits({ limit: 100, nowMs: Date.parse('2026-12-08T01:00:00Z') })
+    expect(pass).toEqual({ checked: 1, waiting: 0, failed: 0 })
+    expect(m.creates.map((c) => [c.params.destination, c.params.amount])).toEqual([['acct_daniel', 48060]])
   })
 
   it('is a no-op the second time', async () => {
     payment({ tagged: true })
     await settlePartnerSplit('pi_1')
     await settlePartnerSplit('pi_1')
-    expect(m.creates).toHaveLength(2)
+    expect(m.creates).toHaveLength(1)
     expect(m.reversals).toHaveLength(0)
   })
 
@@ -186,39 +181,31 @@ describe('settlePartnerSplit', () => {
     expect(m.creates).toHaveLength(0)
   })
 
-  it('queues a partner whose account is not ready, then pays them on the cron pass once it is', async () => {
+  it('waits when Daniel\'s account cannot take a transfer yet', async () => {
     payment({ tagged: true })
-    m.accounts.acct_feargal = 'pending'
-    const first = await settlePartnerSplit('pi_1')
-    expect(first.waiting).toEqual(['feargal'])
-    expect(m.creates).toHaveLength(1)
-    m.accounts.acct_feargal = 'active'
-    const pass = await reconcilePartnerSplits({ limit: 100, nowMs: Date.parse('2026-12-11T00:00:00Z') })
-    expect(pass).toEqual({ checked: 1, waiting: 0, failed: 0 })
-    expect(m.creates.map((c) => c.params.destination)).toEqual(['acct_daniel', 'acct_feargal'])
+    m.accounts.acct_daniel = 'pending'
+    expect((await settlePartnerSplit('pi_1')).waiting).toEqual(['daniel'])
+    expect(m.creates).toHaveLength(0)
   })
 
-  it('takes each half back on a refund', async () => {
+  it('takes the payout back on a refund', async () => {
     payment({ tagged: true })
     await settlePartnerSplit('pi_1')
     ;(m.pi!.latest_charge as { amount_refunded: number }).amount_refunded = 99000
     await settlePartnerSplit('pi_1')
-    expect(m.reversals).toEqual([
-      { id: 'tr_1', amount: 48059 },
-      { id: 'tr_2', amount: 48059 },
-    ])
+    expect(m.reversals).toEqual([{ id: 'tr_1', amount: 96119 }])
   })
 
-  it('takes each half back on a chargeback and pays it out again when the dispute is won', async () => {
+  it('takes it back on a chargeback and pays it out again when the dispute is won', async () => {
     payment({ tagged: true })
     await settlePartnerSplit('pi_1')
     m.disputes = [{ balance_transactions: [{ net: -100500 }] }]
     await settlePartnerSplit('pi_1')
-    expect(m.reversals.map((r) => r.amount)).toEqual([48059, 48059])
+    expect(m.reversals.map((r) => r.amount)).toEqual([96119])
     m.disputes = [{ balance_transactions: [{ net: -100500 }, { net: 99000 }] }]
     await settlePartnerSplit('pi_1')
-    // net = 96119 - 1500 (the dispute fee Stripe keeps) = 94619, so 47309 each
-    expect(m.creates.slice(2).map((c) => c.params.amount)).toEqual([47309, 47309])
+    // net = 96119 - 1500 (the dispute fee Stripe keeps) = 94619
+    expect(m.creates.slice(1).map((c) => c.params.amount)).toEqual([94619])
   })
 
   it('does nothing while paused', async () => {
@@ -226,51 +213,5 @@ describe('settlePartnerSplit', () => {
     m.paused = true
     expect((await settlePartnerSplit('pi_1')).status).toBe('paused')
     expect(m.creates).toHaveLength(0)
-  })
-})
-
-describe('what joins the split', () => {
-  it('tags and pays a paid Space plan invoice in the window', async () => {
-    payment()
-    await partnerSplitFromInvoice({
-      id: 'in_1',
-      amount_paid: 99000,
-      parent: { subscription_details: { metadata: { kind: 'space_plan', space_id: 's1', plan: 'collective', founding_year: 'prepay' } } },
-    } as unknown as Stripe.Invoice)
-    expect((m.pi!.metadata as Record<string, string>).partner_split).toBe('1')
-    expect((m.pi!.metadata as Record<string, string>).partner_split_label).toBe("Temple's Founding Year")
-    expect(m.creates).toHaveLength(2)
-  })
-
-  it('leaves a Space membership invoice (a Space selling to its members) alone', async () => {
-    payment()
-    await partnerSplitFromInvoice({
-      id: 'in_1',
-      amount_paid: 2000,
-      parent: { subscription_details: { metadata: { kind: 'space_membership' } } },
-    } as unknown as Stripe.Invoice)
-    expect(m.creates).toHaveLength(0)
-  })
-
-  it('leaves a payment after the Dec 31 cutoff alone', async () => {
-    payment({ created: Date.parse('2027-01-02T00:00:00Z') / 1000 })
-    await partnerSplitFromInvoice({
-      id: 'in_1',
-      amount_paid: 49000,
-      parent: { subscription_details: { metadata: { kind: 'space_plan', plan: 'business' } } },
-    } as unknown as Stripe.Invoice)
-    expect(m.creates).toHaveLength(0)
-  })
-
-  it('splits a course Payment Link session', async () => {
-    payment()
-    await partnerSplitFromSession({
-      mode: 'payment',
-      payment_status: 'paid',
-      payment_intent: 'pi_1',
-      metadata: { partner_split: '1' },
-    } as unknown as Stripe.Checkout.Session)
-    expect((m.pi!.metadata as Record<string, string>).partner_split_label).toBe('The Business of Community')
-    expect(m.creates).toHaveLength(2)
   })
 })

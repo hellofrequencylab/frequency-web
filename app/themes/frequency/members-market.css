@@ -6,7 +6,10 @@
 
 /* token-ok: the design's warm shadows and glass edges (design_handoff_marketplace_redesign §1), as the kit draws its own */
 [data-design="frequency"] [data-kit="members"] .fqm-market{--fq-text-strong:var(--fq-ink-2);--fq-text-body:color-mix(in oklab,var(--fq-ink-2) 55%,var(--fq-ink-3));--fq-text-muted:var(--fq-ink-3);--fq-text-faint:var(--fq-ink-4);--fq-tip-bg:color-mix(in oklab,var(--fq-ink-2) 94%,transparent);--mk-photo:color-mix(in oklab,var(--fq-sand-100) 60%,var(--fq-sand-200));--mk-card-shadow:0 1px 2px rgba(90,60,30,.05),0 28px 60px -38px rgba(110,70,30,.38),inset 0 0 0 1px rgba(90,60,30,.07);--mk-ease:cubic-bezier(.16,1,.3,1);position:relative;isolation:isolate;color:var(--fq-text-body)}
-[data-design="frequency"] [data-kit="members"] .fqm-market::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--fq-sand-50);pointer-events:none}
+/* The sand canvas sits on the kit root itself, under the shell's wash, the header and both rails. A fixed
+   layer inside the page column painted over the left menu rail, which has no z-index of its own (LIVE-3161).
+   The Space Shop tab keeps its Space's canvas. */
+[data-design="frequency"] [data-kit="members"]:has(.fqm-market:not(.mk-shop)){background:var(--fq-sand-50)}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fqm-slide{animation:mk-in 480ms var(--mk-ease) both}
 @keyframes mk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -128,7 +131,7 @@
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-p{font-size:16px;max-width:52ch;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-price{font-size:30px}
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-act{height:50px;padding:0 24px;font-size:16px}
-[data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-foot{flex-wrap:wrap;margin-top:8px}
+[data-design="frequency"] [data-kit="members"] .fqm-market .fe-spot .fe-foot{flex-wrap:wrap;justify-content:flex-start;gap:18px;margin-top:8px}
 
 /* Row (More from this seller) */
 [data-design="frequency"] [data-kit="members"] .fqm-market .fe-row .fe-t{font-size:17px}
@@ -344,7 +347,6 @@
 @media (max-width:760px){[data-design="frequency"] [data-kit="members"] .mk-order{padding:22px}}
 
 /* ── Space Shop tab (/spaces/[slug]/shop, §3.7): the Space keeps its own canvas; banner then the shelves ── */
-[data-design="frequency"] [data-kit="members"] .fqm-market.mk-shop::before{content:none}
 [data-design="frequency"] [data-kit="members"] .mk-shop{padding:8px 0 24px}
 [data-design="frequency"] [data-kit="members"] .mk-shop-banner{position:relative;height:220px;margin:0 0 40px;overflow:hidden;border-radius:28px;background:var(--fq-sand-100)}
 [data-design="frequency"] [data-kit="members"] .mk-shop-banner img{object-fit:cover}

@@ -11,7 +11,9 @@ const NICHES = ['coaches', 'studios', 'hosts', 'venues', 'nonprofits', 'networks
 const empty = { preferences: {}, tagline: null, about: null, eventCount: 0, circleCount: 0, journeyCount: 0, contactCount: 0, payoutsReady: false }
 const bad = []
 
-for (const id of ['spotlight', 'space', 'website', 'people']) if (isSkippable(id)) bad.push(`${id} can be skipped`)
+// Website is optional since owner 2026-12-07 (a Space has no website unless the owner launches one; LIVE-3160).
+for (const id of ['spotlight', 'space', 'people']) if (isSkippable(id)) bad.push(`${id} can be skipped`)
+if (!isSkippable('website')) bad.push('website is still required')
 for (const id of ['offer', 'event', 'circle', 'journey', 'paid']) if (!isSkippable(id)) bad.push(`${id} cannot be skipped`)
 if (LAUNCH_STEP_IDS.length !== 9) bad.push('there are not nine steps')
 

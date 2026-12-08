@@ -26,7 +26,7 @@ describe('launch save and resume (VLS-01)', () => {
 
   it('will not skip a required step, and skipping a published step leaves it published', () => {
     expect(skipStep({}, 'spotlight', t0)).toBeNull()
-    expect(skipStep({}, 'website', t0)).toBeNull()
+    expect(skipStep({}, 'website', t0)?.website?.status).toBe('skipped')
     expect(skipStep({}, 'people', t0)).toBeNull()
     expect(skipStep({}, 'offer', t0)?.offer?.status).toBe('skipped')
     const published = publishStep({}, 'offer', t0)

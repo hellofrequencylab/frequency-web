@@ -25,7 +25,8 @@ const requested = { ...open, cancelRequestedAt: t0.toISOString() }
 if (canConfirmCancel(requested, 'yes', at(1000)).ok) bad.push('a wrong word ended the launch')
 if (canConfirmCancel(requested, 'STOP', at(CANCEL_WINDOW_MS + 1)).ok) bad.push('a stale request ended the launch')
 if (!canConfirmCancel(requested, 'STOP', at(1000)).ok) bad.push('request then the typed word does not cancel')
-for (const id of ['spotlight', 'space', 'website', 'people']) if (skipStep({}, id, t0)) bad.push(`required step ${id} can be skipped`)
+// Website is optional since owner 2026-12-07 (a Space has no website unless the owner launches one; LIVE-3160).
+for (const id of ['spotlight', 'space', 'people']) if (skipStep({}, id, t0)) bad.push(`required step ${id} can be skipped`)
 
 if (bad.length) { console.error(bad.map((b) => `✗ ${b}`).join('\n')); process.exit(1) }
 console.log('✓ a launch saves, resumes where it stopped, and cancels only in two calls')
