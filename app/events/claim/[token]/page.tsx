@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { readListingConsent } from '@/lib/events/listing-consent'
+import { FocusTemplate } from '@/components/templates'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,13 +48,14 @@ export default async function ClaimEventPage({
   // instead of a 404 that reads as if it never happened.
   if (ev?.removed_at && readListingConsent(ev.details)?.state === 'declined') {
     return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-h2 font-bold text-text">It&apos;s down</h1>
-        <p className="mt-3 text-body text-muted">
-          We took the listing off Frequency, and it won&apos;t go back up. Sorry for not asking first. If you ever
-          want it there, just reply to the note and we&apos;ll set it up with you.
-        </p>
-      </main>
+      <FocusTemplate
+        title="It's down"
+        description="We took the listing off Frequency, and it won't go back up. Sorry for not asking first. If you ever want it there, just reply to the note and we'll set it up with you."
+        width="narrow"
+        divider={false}
+      >
+        {null}
+      </FocusTemplate>
     )
   }
 

@@ -20,7 +20,7 @@ if (!/export function suppressionKeys\(/.test(read('lib/suppression.ts')) || !/\
 const core = read('lib/crm/deal-enroll-core.ts')
 if (!/'event_passed'/.test(core) || !/'event_removed'/.test(core)) bad.push('the enroll gate does not hold past or taken-down events')
 if (!/starts_at, removed_at/.test(read('lib/crm/deal-enroll.ts'))) bad.push('the enroll reader does not load the event date and removal')
-const io = read('lib/events/listing-consent-io.ts')
+const io = read('lib/events/event-drafts.ts')
 if (!/export async function answerListing\(/.test(io) || !/removed_reason: 'organizer_request'/.test(io)) bad.push('no one-tap take-down by token')
 const page = read('app/(main)/events/[slug]/event-member-page.tsx')
 if (!/listedForOrganizer \? listedJoin : joinActions/.test(page)) bad.push('a listed-for-them event still runs the RSVP box')

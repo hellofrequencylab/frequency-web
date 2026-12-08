@@ -3,8 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getMyProfileId } from '@/lib/auth'
-import { claimEvent } from '@/lib/events/event-drafts'
-import { answerListing } from '@/lib/events/listing-consent-io'
+import { answerListing, claimEvent } from '@/lib/events/event-drafts'
 import { utmFrom, withUtm, type UtmCarry } from '@/lib/attribution/utm-carry'
 
 /** The organizer claims a posted event with its one-time token: they become the
