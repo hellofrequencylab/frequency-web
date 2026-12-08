@@ -19,6 +19,7 @@ import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { statusBoard } from '@/lib/calendar/project-status-board'
 import { loadDealsPace } from '@/lib/crm/deals-pace'
 import { loadDealFacts } from '@/lib/crm/pipeline'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { dealsPaceLine } from '@/lib/crm/deals-pace-core'
 import { PlansPlace, StartPlanButton } from './plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
@@ -106,7 +107,7 @@ export default async function SpacePlansPage({
         readOnly: !caps.canEditProfile,
         dealByPlan,
         facts,
-        timeZone: space.timeZone ?? 'America/Los_Angeles',
+        timeZone: space.timeZone ?? HOME_TZ,
       }
     }
   }

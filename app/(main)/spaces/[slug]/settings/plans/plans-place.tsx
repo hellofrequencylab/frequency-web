@@ -42,6 +42,7 @@ import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
 import { DealDrawer } from './deal-drawer'
 import { DealsList, type DealsListRow } from './deals-list'
 import type { DealFacts } from '@/lib/crm/deal-facts-core'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { PlanTemplates } from '../calendar/plan-templates'
 import { deleteSpacePlan, saveSpacePlan } from '../calendar/plan-actions'
 import { askDeleteProject } from '../calendar/project-delete-confirm'
@@ -437,7 +438,7 @@ export function PlansPlace({
               if (rows.length === 0) return null
               return (
                 <section key={cat.key} aria-label={cat.label} data-project-category={cat.key}>
-                  <DealsList heading={cat.label} rows={rows} timeZone={deals.timeZone ?? 'America/Los_Angeles'} />
+                  <DealsList heading={cat.label} rows={rows} timeZone={deals.timeZone ?? HOME_TZ} />
                 </section>
               )
             }
