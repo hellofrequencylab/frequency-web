@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3232",
+  "title": "Send all eleven themed emails in Travel, Day and Night, from the owner's design export",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/travel-kit-email.ts",
+    "ref": "Owner 2026-12-08, with 'Travel Design System.zip' (Claude Design): 'Build this out as a theme kit in the system. Make sure it's line for line accurate.' Step 5 of the export's install order (frequency/README.md)."
+  },
+  "detail": "Premise: the Travel theme (LIVE-3230) had tokens and a flat mail surface but no letters of its own; lib/theme/travel-kit-email.ts did not exist.\n\nBuilt: lib/theme/travel-kit-email.ts writes the export's ui_kits/email/email.js eleven types (confirm, reminder, welcome, review, receipt, post, event, order, member, letter, inquiry) in Day and Night: 600px tables, inline styles, the export's two palettes as literals, the Funnel stacks with the export's fallbacks, one coral pill button each, the dotted route rule, the round date stamp, the paper postcard, the gift card and the postal footer. travelKitEmail(type, mode, brand, facts) has the Copper Armory kit's signature and returns subject, html and text.\n\nReal data only: the export's sample traveler, trip, prices, gift code and sample QR drawing are not in the kit. Names, dates, amounts, codes, links, photos and the QR's modules come from the send's facts; a part with no facts is not drawn, so no price prints unless an amount is passed and the welcome card appears only with a real QR. Traveler form answers have no field.\n\nSamples: 22 entries (travel-<type> and travel-<type>-night) in lib/email-samples/catalog.ts, fed the export's sample record as facts, with the Travel photos and a real QR.\n\nNot built here: no live sender calls the kit yet (no theme's kit emails are wired into live sends; themed mail reaches a Space through its surface palette). The feature map (lib/sites/travel-functions.ts) that names which function sends which type belongs to the website kit row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3232.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (no lib/theme/travel-kit-email.ts). Passes after: eleven types, both registers, literal palettes, no sample label or typed price, 22 catalog samples."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
