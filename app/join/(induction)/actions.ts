@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { mergeProfileMeta } from '@/lib/profiles/meta'
 import { stampFunnelFromLead } from '@/lib/onboarding/funnel-stamp'
+import { pickHomeRegion } from '@/lib/onboarding/home-region'
 import { uploadProfileImage } from '@/lib/storage/profile-images'
 import { sendWelcomeEmail } from '@/lib/email'
 import { sanitizeProfileInput } from '@/lib/profile-input'
@@ -379,6 +380,19 @@ async function writeInduction(data: InductionData): Promise<void> {
   }
 
   if (!metaProfileId) throw new Error('Profile not found')
+
+  // LIVE-3226: the home region, so "This week in <region>" (Thursdays) reaches this member. The old /onboarding
+  // wrote it at Step 3; this join never did. Fills a blank only, and never blocks the join.
+  try {
+    const { data: regions } = await supabase.from('nexus_regions').select('id, slug')
+    const regionId = pickHomeRegion(location, (regions ?? []) as { id: string; slug: string }[])
+    if (regionId) {
+      await supabase.from('profiles').update({ nexus_region_id: regionId }).eq('id', metaProfileId).is('nexus_region_id', null)
+    }
+  } catch (e) {
+    console.error('[join] home region', e)
+  }
+
   const { error: metaErr } = await mergeProfileMeta(supabase, metaProfileId, {
     onboarding_completed: true,
     // First-touch acquisition record (utm / referrer / landing / channel).
