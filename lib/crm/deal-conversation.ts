@@ -15,6 +15,8 @@ export interface DealConversationMessage {
   subject: string
   body: string
   occurredAt: string
+  /** Files the sender attached, as short-lived download links (LIVE-3146). */
+  attachments: { filename: string; url: string; size: number | null }[]
 }
 
 /** Every non-internal message with this person in this Space, oldest first, from their latest threads. */
@@ -30,7 +32,7 @@ export async function readDealConversation(
       if (!t) continue
       for (const m of t.messages) {
         if (m.isInternal || m.direction === 'internal') continue
-        messages.push({ id: m.id, conversationId: t.id, direction: m.direction, authorName: m.authorName, subject: t.subject, body: m.body, occurredAt: m.occurredAt })
+        messages.push({ id: m.id, conversationId: t.id, direction: m.direction, authorName: m.authorName, subject: t.subject, body: m.body, occurredAt: m.occurredAt, attachments: (m.attachments ?? []).map((a) => ({ filename: a.filename, url: a.url, size: a.size })) })
       }
     }
     messages.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))

@@ -47,6 +47,7 @@ import { envFlag } from '@/lib/env/string'
 import { replyBellReferenceType } from '@/lib/comms/reply-bell'
 import { buildSpaceConversationReplyAddress, resolveTenantReplyAlias, quarantineTenantReplyAlias } from './tenant-reply-alias'
 import { quarantineSpaceInboxMessage, recordSpaceInboxMessage, resolveSpaceInboxRoute } from './space-inbox-address'
+import { captureInboundAttachments, forwardableAttachments, type StoredAttachment } from './inbound-attachments'
 
 /** The normalized inbound message the router works from — a superset of the legacy {from,subject,text}. */
 export interface ParsedInboundMessage {
@@ -67,6 +68,9 @@ export interface ParsedInboundMessage {
   /** Set when the body fetch failed PAST the redelivery grace window: the message records without a
    *  body, carrying the provider received-email id so healMissingBodies can recover it later. */
   hydration?: { emailId: string; failed: true }
+  /** The provider's received-email id, when the webhook carried one. Attachments are fetched by it
+   *  (the webhook and the received-email resource carry attachment metadata only, LIVE-3146). */
+  providerEmailId?: string | null
 }
 
 /** Pull a lowercased bare address out of a string (`Name <a@b>` or `a@b`) or a `{address}`/`{email}` object.
@@ -258,7 +262,10 @@ export async function loadInboundMessage(
   if (emailId && !hasBody) {
     const full = await fetcher(emailId)
     // Merge the fetched body/headers over the webhook metadata (which may carry `received_for`).
-    if (full) return parseInboundMessage({ data: { ...data, ...full } })
+    if (full) {
+      const parsed = parseInboundMessage({ data: { ...data, ...full } })
+      return parsed ? { ...parsed, providerEmailId: emailId } : parsed
+    }
     // The webhook told us there's a body to fetch (it carried an id) but the fetch came back empty after
     // retries. Signal a transient failure so the route asks the provider to redeliver (the
     // Received-Emails API is eventually consistent, so a retry usually succeeds) — but ONLY within the
@@ -271,9 +278,10 @@ export async function loadInboundMessage(
     const withinGrace = !Number.isFinite(createdAt) || Date.now() - createdAt < HYDRATION_GRACE_MS
     if (withinGrace) throw new InboundHydrationError(emailId)
     const parsed = parseInboundMessage(payload)
-    return parsed ? { ...parsed, hydration: { emailId, failed: true } } : parsed
+    return parsed ? { ...parsed, hydration: { emailId, failed: true }, providerEmailId: emailId } : parsed
   }
-  return parseInboundMessage(payload)
+  const parsed = parseInboundMessage(payload)
+  return parsed && emailId ? { ...parsed, providerEmailId: emailId } : parsed
 }
 
 /** How long we keep 503-ing for a redelivery before degrading to a body-less record (heal-on-load
@@ -489,6 +497,17 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
     if (appended === null) return { status: 'error', conversationId: conv.id, ref: conv.ref }
     if ('duplicate' in appended) return { status: 'duplicate', conversationId: conv.id, ref: conv.ref }
 
+    // Copy the sender's attached files off the provider before anything else reads the message: the
+    // webhook carries attachment metadata only and the provider's links expire (LIVE-3146). Best-effort;
+    // a miss leaves the row unchecked and the reader heals it on the next load.
+    const attachments = parsed.providerEmailId
+      ? ((await captureInboundAttachments({
+          emailId: parsed.providerEmailId,
+          conversationId: conv.id,
+          messageId: appended.id,
+        })) ?? [])
+      : []
+
     // A new inbound message reopens a resolved/closed thread (mirrors support reopen).
     await reopenConversationIfClosed(conv.id, conv.status)
 
@@ -513,7 +532,7 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
     // EMAIL BRIDGE: forward the reply to the agent's real inbox so they can answer from their mail app.
     // Best-effort, and only on FIRST receipt (we are past the duplicate check), so a redelivery never
     // double-forwards. Never blocks the recorded reply.
-    if (emailBridgeEnabled()) await forwardInboundToHouse(conv, parsed)
+    if (emailBridgeEnabled()) await forwardInboundToHouse(conv, parsed, attachments)
 
     return { status: 'recorded', conversationId: conv.id, ref: conv.ref, senderMismatch }
   } catch (err) {
@@ -590,7 +609,11 @@ async function isAgentSenderAddress(agentId: string, loginEmail: string, from: s
 /** Forward a member's inbound reply to the assigned agent's (else owner's) real inbox. The forwarded copy's
  *  Reply-To is the HOUSE address, so when the agent hits reply in their mail app it routes back OUTBOUND to
  *  the member (routeHouseReplyOutbound). Best-effort; never throws. */
-async function forwardInboundToHouse(conv: ConversationRow, parsed: ParsedInboundMessage): Promise<void> {
+async function forwardInboundToHouse(
+  conv: ConversationRow,
+  parsed: ParsedInboundMessage,
+  attachments: StoredAttachment[] = [],
+): Promise<void> {
   // 2026-09-05 (scan2 L3-06): the house Reply-To needs a signing secret; skip (logged by the predicate)
   // rather than throw into the catch below.
   if (!conversationSigningAvailable()) return
@@ -600,6 +623,9 @@ async function forwardInboundToHouse(conv: ConversationRow, parsed: ParsedInboun
     const memberName = conv.externalEmail ?? 'A member'
     const body = parsed.text ?? '(no message body)'
     const from = conversationFrom(memberName)
+    // The sender's files ride along (Resend fetches each from a signed link), so the agent's inbox gets
+    // the attachment, not just the text that mentions it (LIVE-3146).
+    const files = attachments.length ? await forwardableAttachments(attachments) : []
     await enqueueEmail({
       to: agent.email,
       // Show the member as the sender so the agent's inbox reads like a normal thread.
@@ -611,6 +637,7 @@ async function forwardInboundToHouse(conv: ConversationRow, parsed: ParsedInboun
       html: bridgeBodyToHtml(body),
       text: body,
       headers: { 'Message-ID': newConversationMessageId(conv.ref) },
+      ...(files.length ? { attachments: files } : {}),
     })
   } catch (err) {
     console.error('[comms] forwardInboundToHouse failed (non-fatal):', err)

@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3158",
+  "title": "Customer email attachments reach the agent: stored, shown in Conversations and forwarded",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/inbound.ts",
+    "ref": "Daniel 2026-12-07 1:42 PM: Jack (Jack Up the Vibe) replied with an attachment that never arrived. Prod: comms_messages 0ea267de (conversation 2364) recorded 21:40Z with the text 'Jack_Up_the_Vibe_Website_Portfolio.pdf 5.6 MB' and no file anywhere."
+  },
+  "detail": "Resend's email.received webhook and the Received-Emails resource carry attachment METADATA only; the file has to be fetched from GET /emails/receiving/{id}/attachments, whose download_url lives one hour. The inbound bridge never asked, so every customer attachment was dropped: not stored, not in Conversations, not on the forward to the agent's inbox. Fix: lib/comms/inbound-attachments.ts copies each file (inline signature art under 50 KB skipped; 25 MB per file, 35 MB and 10 files per message) into the private support bucket under conversations/<conversation>/<message>/ and records metadata.attachments plus attachments_checked on the comms_messages row. The member-reply path captures right after the append, and the forward to the agent attaches the files by signed link (EmailPayload attachments may now pass path instead of base64, so the outbox never holds megabytes). The Conversations reader and the Deal card conversation show each file as a download link (signed for 6 hours), and the reader heals inbound emails younger than 30 days that were recorded before this (or whose capture missed) on load, at most 3 per load and once each. Not covered: the Space public inbox (hello@<slug>) and hub notice replies still record text only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3158.mjs"
+  },
+  "wave": "W7"
+}
