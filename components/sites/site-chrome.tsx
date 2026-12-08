@@ -23,6 +23,9 @@ import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
+import { TRAVEL_SITE_SKIN_CSS } from './travel-css'
+import { TravelSiteChrome } from './travel-chrome'
+import type { TravelChromeState } from '@/lib/sites/travel-chrome'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
@@ -105,7 +108,7 @@ export type SiteLink = HouseHeaderLink
  *  re-pointed), then draws its own date line under the header (components/sites/wildheart-now-line.tsx).
  *  Network layers the same way and carries its color scheme (lib/theme/network.ts) on the site root. */
 interface SiteSkin {
-  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe'
+  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe' | 'travel'
   season: MensworkSeason
   /** Network and Network Theme Kit: the scheme the owner's accent picked. */
   scheme?: NetworkSchemeId
@@ -113,6 +116,8 @@ interface SiteSkin {
   register?: 'night' | 'day'
   /** Aiden Tyack and Jack Up the Vibe: the accent family the owner's accent is (aidenTyackScheme, juvScheme), written as data-scheme. */
   family?: string
+  /** Travel: what its chrome reads off the page it wraps (the header over a photo, the footer's letter link). */
+  travel?: TravelChromeState
   /** New World and Services: the Type voice, Motion and Images dials (LIVE-1997 schema 2), written as data-type, data-motion and data-image. */
   dials?: { type: string; motion: string; image: string }
 }
@@ -136,6 +141,7 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'aiden-tyack') return HOUSE_CSS + FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS
   if (skin.theme === 'jack-up-the-vibe') return HOUSE_CSS + FREQUENCY_PAGE_CSS + JUV_CSS
   if (skin.theme === 'services') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS
+  if (skin.theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS
   return HOUSE_CSS + MENSWORK_CSS + MENSWORK_PAGE_CSS
 }
 
@@ -220,6 +226,14 @@ export function SiteChrome({
   previewMega?: string | null
   children: ReactNode
 }) {
+  // Travel is the design export's own page (components/sites/travel-chrome.tsx): its header, the page and its footer under the
+  // root its kit sheet reads. Day unless the Register dial says Night.
+  if (skin?.theme === 'travel')
+    return (
+      <TravelSiteChrome brandName={brandName} homeHref={homeHref} links={links} cta={cta} night={skin.register === 'night'} state={skin.travel ?? { over: false, letterLink: false }} tagline={tagline} footer={footer} spaceSlug={spaceSlug} look={look} themeStylesheet={themeStylesheet} skinCss={skinCss}>
+        {children}
+      </TravelSiteChrome>
+    )
   const adminLinks = skin ? admin : admin ? { ...admin, menu: admin.menu.filter((l) => l.label === 'Website builder') } : null
   const wild = skin?.theme === 'wildheart'
   // Network keeps the house logo slot (the round badge beside the name); the other skins draw the name alone.

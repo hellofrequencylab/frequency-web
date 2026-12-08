@@ -77,22 +77,33 @@ function PageHead({ p, metadata, pad, vis }: Common) {
   )
 }
 
-function Footer({ p, metadata, pad, vis }: Common) {
-  const name = siteName(p, metadata)
-  const info = (metadata?.space as { profile?: { email?: string; phone?: string; address?: string } } | undefined)?.profile
-  const email = str(p.email) || str(info?.email)
-  const phone = str(p.phone) || str(info?.phone)
-  const city = str(p.city) || str(info?.address)
-  const nav = navOf(p, metadata)
-  const follow = arr(p.follow).map((f) => ({ label: str(f.label), href: hrefOf(str(f.href), metadata) })).filter((f) => f.label && f.href)
-  const contact = hrefOf('~/contact', metadata)
-  const origin = (metadata?.links as SiteLinkMap | undefined)?.origin
+/** What the footer draws, already resolved: the block reads it from its own fields and the Space, and the site chrome
+ *  (components/sites/travel-chrome.tsx) from the site's menu, so a published Travel site closes on this footer on every page. */
+interface FooterView {
+  name: string
+  line: string
+  /** The page already carries the letter band, so the footer points at it instead of drawing a second form. */
+  letterLink: boolean
+  nav: { label: string; href: string }[]
+  email: string
+  phone: string
+  city: string
+  contact: string | null
+  follow: { label: string; href: string | null }[]
+  seals: { text: string; mark: string }[]
+  origin?: string
+  metadata?: Props
+  pad?: string
+  vis?: string
+}
+
+export function TravelFooterView({ name, line, letterLink, nav, email, phone, city, contact, follow, seals, origin, metadata, pad, vis }: FooterView) {
   return (
     <footer className={cls('tv-footer', pad, vis)} data-ground="deep">
       <div className="tv-wrap" data-el-root>
         <div className="tv-footer__top" data-el-group>
-          <h2 className="tv-footer__line" data-el="line">{str(p.line)}</h2>
-          {p.letter === 'link' ? (
+          <h2 className="tv-footer__line" data-el="line">{line}</h2>
+          {letterLink ? (
             <div data-el="letter">
               <p className="tv-small" style={{ marginBottom: '14px' }}>One short, friendly letter a month. New dates first.</p>
               <a className="tv-btn tv-btn--lg" href="#letter">Get the letter<Ic name="arrow" /></a>
@@ -129,8 +140,7 @@ function Footer({ p, metadata, pad, vis }: Common) {
           )}
         </div>
         <div className="tv-footer__stamps" aria-hidden="true">
-          <Seal text={str(p.sealOne)} mark={str(p.sealOneMark) || 'table'} size={96} />
-          <Seal text={str(p.sealTwo)} mark={str(p.sealTwoMark) || 'heart'} size={96} />
+          {seals.map((s, i) => <Seal key={i} text={s.text} mark={s.mark} size={96} />)}
         </div>
         <div className="tv-footer__mark" aria-hidden="true">{name}</div>
         <div className="tv-footer__base" data-el="name">
@@ -139,6 +149,28 @@ function Footer({ p, metadata, pad, vis }: Common) {
         </div>
       </div>
     </footer>
+  )
+}
+
+function Footer({ p, metadata, pad, vis }: Common) {
+  const info = (metadata?.space as { profile?: { email?: string; phone?: string; address?: string } } | undefined)?.profile
+  return (
+    <TravelFooterView
+      name={siteName(p, metadata)}
+      line={str(p.line)}
+      letterLink={p.letter === 'link'}
+      nav={navOf(p, metadata)}
+      email={str(p.email) || str(info?.email)}
+      phone={str(p.phone) || str(info?.phone)}
+      city={str(p.city) || str(info?.address)}
+      contact={hrefOf('~/contact', metadata)}
+      follow={arr(p.follow).map((f) => ({ label: str(f.label), href: hrefOf(str(f.href), metadata) })).filter((f) => f.label && f.href)}
+      seals={[{ text: str(p.sealOne), mark: str(p.sealOneMark) || 'table' }, { text: str(p.sealTwo), mark: str(p.sealTwoMark) || 'heart' }]}
+      origin={(metadata?.links as SiteLinkMap | undefined)?.origin}
+      metadata={metadata}
+      pad={pad}
+      vis={vis}
+    />
   )
 }
 
@@ -261,7 +293,10 @@ function Hero({ p, metadata, now = new Date(), pad, vis }: Common) {
   )
 }
 
-function Perks({ p, metadata, pad, vis }: Common) {
+function Perks({ p, metadata, now = new Date(), pad, vis }: Common) {
+  // The Trip page's opening paragraph (templates/website/Trip.html): the paragraph, then the next trip's own key facts under it.
+  const facts = p.tripFacts === true
+  const trip = facts ? tripsOf(metadata, now).next[0] : undefined
   const perks = arr(p.rows).filter((r) => str(r.title))
   const strip = perks.length > 0 && (
     <div className={cls('tv-perks', p.variant !== 'strip' && 'tv-perks--line')} data-el="rows">
@@ -283,9 +318,17 @@ function Perks({ p, metadata, pad, vis }: Common) {
           {str(p.label) && <span className="tv-label tv-label--accent" data-el="label">{str(p.label)}</span>}
           <div data-el-group>
             <p className="tv-intro__big" data-el="text">{str(p.text)}</p>
-            <Who hosts={hostsOf(p.hosts, metadata)} />
+            {!facts && <Who hosts={hostsOf(p.hosts, metadata)} />}
           </div>
-          {strip}
+          {facts && trip ? (
+            <dl className="tv-keyfacts" style={{ gridColumn: '1/-1', marginTop: 'var(--tv-space-6)' }} data-el="facts">
+              <div><dt><Ic name="event" />Dates</dt><dd>{trip.dates}</dd></div>
+              {trip.place && <div><dt><Ic name="pin" />Place</dt><dd>{trip.place}</dd></div>}
+              {trip.group !== null && <div><dt><Ic name="circle" />Group</dt><dd>Up to {trip.group} people</dd></div>}
+              {trip.left !== null && <div><dt><Ic name="clock" />Spots left</dt><dd>{trip.left}</dd></div>}
+              {trip.from && <div><dt><Ic name="ticket" />From</dt><dd>{trip.from}</dd></div>}
+            </dl>
+          ) : !facts && strip}
         </div>
       </Sec>
     </>
@@ -443,8 +486,11 @@ function TripFeature({ p, metadata, now = new Date(), pad, vis }: Common) {
 }
 
 function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
-  const T = tripsOf(metadata, now).next
-  if (T.length === 0) return <NoTrips metadata={metadata} pad={pad} vis={vis} />
+  const every = tripsOf(metadata, now).next
+  if (every.length === 0) return <NoTrips metadata={metadata} pad={pad} vis={vis} />
+  // Under the featured trip (the export's Home passes trips.slice(1, 4)): the next three after it, or nothing when it is the only one.
+  const T = p.afterFeatured === true ? every.slice(1, 4) : every
+  if (T.length === 0) return null
   const v = str(p.variant) || 'rail'
   const all = <Btn label={str(p.allLabel)} href={str(p.allHref)} metadata={metadata} className="tv-btn--ghost" icon="arrow" el="allLabel" />
   if (v === 'rail')
@@ -703,8 +749,10 @@ const travelOpenBlocks: Record<string, ComponentConfig> = {
       ticker: rows({ text: text('Phrase') }, 'Phrases on the ticker'),
       rows: rows({ title: text('Title'), body: area('Line'), mark }, 'Perks'),
       hosts: hostRows,
+      tripFacts: { type: 'radio', label: 'Show the next trip: dates, place, group, spots left and price', options: [{ label: 'No', value: false }, { label: 'Yes', value: true }] },
     },
     {
+      tripFacts: false,
       variant: 'intro',
       label: 'Hi, we are Travel',
       text: 'You know that feeling on day three of a good trip, when your shoulders finally drop? We build the whole week around that. A few places we love, a small group, one long table, and a day in the middle with nothing in it.',
@@ -798,8 +846,9 @@ const travelTripBlocks: Record<string, ComponentConfig> = {
       title: area('Heading'),
       timelineTitle: area('Heading on the timeline layout'),
       ...links('all', 'Button beside the heading'),
+      afterFeatured: { type: 'radio', label: 'Leave out the next trip (it is featured above)', options: [{ label: 'No', value: false }, { label: 'Yes', value: true }] },
     },
-    { variant: 'rail', label: 'Trips', title: 'Where to next?', timelineTitle: 'Pick your season', allLabel: 'All trips', allHref: '~/trips' },
+    { variant: 'rail', label: 'Trips', title: 'Where to next?', timelineTitle: 'Pick your season', allLabel: 'All trips', allHref: '~/trips', afterFeatured: false },
     Trips,
   ),
   TravelPastTrips: block(

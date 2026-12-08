@@ -23,6 +23,7 @@ import type { WebsiteTheme, Device, SiteComment, SectionDisplay, WebsitePresence
 import { resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { WebsiteDocument } from '../website-document'
 import { SiteChrome, siteHref } from '../site-chrome'
+import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { FREQUENCY_PAGE_CSS } from '../frequency-page-css'
 import { FQ_EDITOR, k } from './skin'
 import { TryItOnSheet } from '../theme-preview-swap'
@@ -354,7 +355,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   // The theme skin sheet (LIVE-3070). SiteSkinStyle reuses a sheet the server wrote into the page, but this
   // frame is drawn in the browser only, so there is none: the editor loads the sheet itself, in a lazy chunk
   // so no public page carries it, and hands it to SiteChrome.
-  const skin: ComponentProps<typeof SiteChrome>['skin'] = theme === 'Menswork' ? { theme: 'menswork', season: mensworkSeason(new Date()) } : theme === 'Wildheart' ? { theme: 'wildheart', season: seasonOf(new Date()) } : theme === 'Network' ? { theme: 'network', season: mensworkSeason(new Date()), scheme: networkScheme(brandAccent) } : theme === 'Temple' ? { theme: 'temple', season: mensworkSeason(new Date()) } : theme === 'Midnight' ? { theme: 'midnight', season: mensworkSeason(new Date()) } : theme === 'Designer' ? { theme: 'designer', season: mensworkSeason(new Date()) } : theme === 'FreeHuman' ? { theme: 'free-human', season: mensworkSeason(new Date()) } : theme === 'NewWorld' ? { theme: 'new-world', season: mensworkSeason(new Date()), register, dials } : theme === 'Services' ? { theme: 'services', season: mensworkSeason(new Date()), register, dials } : theme === 'TempleKit' ? { theme: 'temple-kit', season: mensworkSeason(new Date()) } : theme === 'NetworkKit' ? { theme: 'network-kit', season: mensworkSeason(new Date()), scheme: networkKitScheme(brandAccent) } : null
+  const skin: ComponentProps<typeof SiteChrome>['skin'] = theme === 'Menswork' ? { theme: 'menswork', season: mensworkSeason(new Date()) } : theme === 'Wildheart' ? { theme: 'wildheart', season: seasonOf(new Date()) } : theme === 'Network' ? { theme: 'network', season: mensworkSeason(new Date()), scheme: networkScheme(brandAccent) } : theme === 'Temple' ? { theme: 'temple', season: mensworkSeason(new Date()) } : theme === 'Midnight' ? { theme: 'midnight', season: mensworkSeason(new Date()) } : theme === 'Designer' ? { theme: 'designer', season: mensworkSeason(new Date()) } : theme === 'FreeHuman' ? { theme: 'free-human', season: mensworkSeason(new Date()) } : theme === 'NewWorld' ? { theme: 'new-world', season: mensworkSeason(new Date()), register, dials } : theme === 'Services' ? { theme: 'services', season: mensworkSeason(new Date()), register, dials } : theme === 'TempleKit' ? { theme: 'temple-kit', season: mensworkSeason(new Date()) } : theme === 'NetworkKit' ? { theme: 'network-kit', season: mensworkSeason(new Date()), scheme: networkKitScheme(brandAccent) } : theme === 'Travel' ? { theme: 'travel', season: mensworkSeason(new Date()), register, travel: travelChromeOf(doc) } : null
   const [skinSheet, setSkinSheet] = useState('')
   const skinName = skin?.theme
   useEffect(() => {
@@ -364,9 +365,6 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     } else if (theme === 'CopperArmory') {
       // The private Conscious Copper Armory skin (LIVE-3170): native blocks in the forge, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('copper-armory') ?? '') })
-    } else if (theme === 'Travel') {
-      // Travel (LIVE-3230): native blocks on paper and sea, scoped to this canvas root while the website kit is built.
-      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('travel') ?? '') })
     } else {
       void import('../site-skin-css').then(({ siteSkinCss }) => { if (current) setSkinSheet(siteSkinCss(skinName, { corners: look.corners, spacing: look.spacing, header: look.header })) })
     }
