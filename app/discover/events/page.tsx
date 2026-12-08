@@ -8,21 +8,21 @@ import { getCityCategoryHubs } from './_data'
 import { FrequencyDiscoverEvents } from '@/components/frequency/site/pages/discover/frequency-discover-events'
 
 export const metadata: Metadata = {
-  title: 'Upcoming events',
+  title: 'Things to do in North County San Diego this week',
   description:
-    'Browse community events and local gatherings on Frequency. Check the date, activity, availability and how to take part before you go.',
+    'Things to do in North County San Diego this week: community events and local gatherings. Check the date, the town and how to take part before you go.',
   alternates: { canonical: '/discover/events' },
   openGraph: {
     ...OG_SITE,
     images: ROOT_OG_IMAGES,
-    title: `Upcoming events · ${SITE_NAME}`,
-    description: 'Browse community events and local gatherings on Frequency. Check the date, activity, availability and how to take part before you go.',
+    title: `Things to do in North County San Diego this week · ${SITE_NAME}`,
+    description: 'Things to do in North County San Diego this week: community events and local gatherings. Check the date, the town and how to take part before you go.',
     url: '/discover/events',
   },
   twitter: {
     card: 'summary_large_image',
-    title: `Upcoming events · ${SITE_NAME}`,
-    description: 'Browse community events and local gatherings on Frequency. Check the date, activity, availability and how to take part before you go.',
+    title: `Things to do in North County San Diego this week · ${SITE_NAME}`,
+    description: 'Things to do in North County San Diego this week: community events and local gatherings. Check the date, the town and how to take part before you go.',
   },
 }
 
@@ -42,7 +42,7 @@ export default async function DiscoverEventsPage() {
             { name: 'Discover', path: '/discover' },
             { name: 'Events', path: '/discover/events' },
           ]),
-          eventListSchema(events, 'Upcoming events on Frequency'),
+          eventListSchema(events, 'Things to do in North County San Diego on Frequency'),
         ]}
       />
       <FrequencyDiscoverEvents

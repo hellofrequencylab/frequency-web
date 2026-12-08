@@ -6,21 +6,21 @@ import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
 import { FrequencyCircles } from '@/components/frequency/site/pages/discover/circles'
 
 export const metadata: Metadata = {
-  title: 'Local Circles',
+  title: 'Community groups in North County San Diego',
   description:
-    'Browse local Circles and community groups around a shared activity. Check each listing for meeting times, location and how to join.',
+    'Community groups in North County San Diego that meet around a shared activity. Check each Circle for meeting times, the town and how to join.',
   alternates: { canonical: '/discover/circles' },
   openGraph: {
     ...OG_SITE,
     images: ROOT_OG_IMAGES,
-    title: `Local Circles · ${SITE_NAME}`,
-    description: 'Browse local Circles and community groups around a shared activity. Check each listing for meeting times, location and how to join.',
+    title: `Community groups in North County San Diego · ${SITE_NAME}`,
+    description: 'Community groups in North County San Diego that meet around a shared activity. Check each Circle for meeting times, the town and how to join.',
     url: '/discover/circles',
   },
   twitter: {
     card: 'summary_large_image',
-    title: `Local Circles · ${SITE_NAME}`,
-    description: 'Browse local Circles and community groups around a shared activity. Check each listing for meeting times, location and how to join.',
+    title: `Community groups in North County San Diego · ${SITE_NAME}`,
+    description: 'Community groups in North County San Diego that meet around a shared activity. Check each Circle for meeting times, the town and how to join.',
   },
 }
 
@@ -37,7 +37,7 @@ export default async function DiscoverCirclesPage() {
       { name: 'Discover', path: '/discover' },
       { name: 'Circles', path: '/discover/circles' },
     ]),
-    circleListSchema(circles, 'Local Circles on Frequency'),
+    circleListSchema(circles, 'Community groups in North County San Diego on Frequency'),
   ]
   return (
     <>

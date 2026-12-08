@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1564",
+  "title": "The answer-engine corpus names this week's North County events, Circles and Spaces, and the local pages say where they are",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/llms.txt/route.ts",
+    "ref": "AIO and local-search pass 2026-12-08: /llms.txt named the ten founding towns but not one live event, Circle or Space in them; /discover/circles, /discover/events and the /events fallback carried place-free titles; the public footer had no link to /north-county-san-diego."
+  },
+  "detail": "lib/seo/llms-local.ts builds a 'This week in North County San Diego' section from the sitemap's own public readers (listSitemapEventEntries under the operator's indexed-occurrence knob, public_circles, listNetworkedSpaces minus own-domain twins), so nothing unlisted, draft, removed or noindexed can be named. /llms.txt prints the next 30 events (weekday, date, city, /events/<slug>) plus Circles and Spaces grouped by town; /llms-full.txt prints 15 events and 20 Circles. Any read error drops the section. The sitemap event reader now also carries title, city and time zone (the sitemap ignores them). Titles: /discover/circles is 'Community groups in North County San Diego', /discover/events is 'Things to do in North County San Diego this week', the /events fallback is 'Events in North County San Diego'. The 'Around you' footer column links the North County hub.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1564.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
