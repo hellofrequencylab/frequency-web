@@ -13,7 +13,7 @@ import { NetworkKitSpotlightLayout } from './network-kit-layouts'
 import { networkKitSpotlightContent } from '@/lib/spotlight/network-kit-content'
 import { DesignerKitSpotlightLayout } from './designer-kit-layouts'
 import { designerKitSpotlightContent, designerProfileForAccent } from '@/lib/spotlight/designer-kit-content'
-import { isCyberWitchKitLayout, isHouseKitLayout, isMindlessKitLayout, isDesignerKitLayout, isFreeHumanLayout, isNewWorldKitLayout, isServicesKitLayout, isTempleKitLayout } from '@/lib/spotlight/layouts'
+import { isCopperArmoryKitLayout, isCyberWitchKitLayout, isHouseKitLayout, isMindlessKitLayout, isDesignerKitLayout, isFreeHumanLayout, isNewWorldKitLayout, isServicesKitLayout, isTempleKitLayout } from '@/lib/spotlight/layouts'
 import { ServicesKitSpotlightLayout } from './services-kit-layouts'
 import { CyberWitchKitSpotlightLayout } from './cyberwitch-kit-layouts'
 import { cyberwitchKitSpotlightContent } from '@/lib/spotlight/cyberwitch-kit-content'
@@ -162,7 +162,8 @@ export function SpotlightShell({
     return (
       <div data-skin={skin} className="spotlight-root relative min-h-screen bg-canvas" style={themeStyles.wrapper}>
         <main className="relative mx-auto max-w-xl">
-          <NetworkKitSpotlightLayout layout={theme.layout} content={content} />
+          {/* A member Spotlight can never store a private Copper Armory layout (validateSpotlightTheme); draw the Network Stack if one slips through. */}
+          <NetworkKitSpotlightLayout layout={isCopperArmoryKitLayout(theme.layout) ? 'network-kit:stack' : theme.layout} content={content} />
         </main>
       </div>
     )
