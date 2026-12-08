@@ -1,0 +1,110 @@
+import { mayWearTheme, type SiteStyle } from '@/lib/theme/site-style'
+import { loadMensworkLive } from '@/lib/sites/menswork-data'
+import { readSiteBooking } from '@/lib/sites/site-booking'
+import { listPublicSpaceCatalog } from '@/lib/commerce/products'
+import { listMembershipTiers } from '@/lib/spaces/memberships'
+import { readProfileData } from '@/lib/spaces/profile-data'
+import { formatDuration } from '@/lib/sites/house-theme'
+import { appOrigin } from '@/lib/sites/host'
+import { COPPER_ARMORY_FONT_CLASS } from './copper-armory-fonts'
+import { COPPER_ARMORY_KIT_CSS } from './copper-armory-css'
+import { CopperArmorySite, type CcaEvent, type CcaGroup, type CcaLibraryItem, type CcaLink, type CcaPlan, type CcaProduct, type CcaService } from './copper-armory-site'
+import { CCA_PLACE, COPPER_ARMORY_FEATURE_PAGES, COPPER_ARMORY_PAGES, type CopperArmoryPage } from './copper-armory-pages'
+
+// THE PUBLIC CONSCIOUS COPPER ARMORY SITE, SERVER HALF (LIVE-3171). SitePage hands a page here when the Space wears the
+// private `copper-armory` theme and may (mayWearTheme), and the address is one of the kit's pages. A feature page
+// (Book, Membership, Groups, Library) draws only while the Space has that feature; otherwise, and for any other address,
+// the normal site render answers, so nothing the owner saved later is hidden.
+
+/** The kit page a site address maps to, or null when this Space or address is not the Copper Armory kit. */
+export function copperArmoryPageOf(theme: string, slug: string, pageSlug: string): CopperArmoryPage | null {
+  if (theme !== 'copper-armory' || !mayWearTheme('copper-armory', slug)) return null
+  return (COPPER_ARMORY_PAGES as readonly string[]).includes(pageSlug) ? (pageSlug as CopperArmoryPage) : null
+}
+
+// Stored starts are the wall clock written as UTC parts (lib/time/zone.ts), so they are read back in UTC.
+const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
+const DATE = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
+const TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' })
+const EVENTS_SHOWN = 8
+const money = (cents: number) => '$' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100))
+
+const CORNERS = { square: 'sharp', subtle: 'forged', soft: 'soft' } as const
+const SPACING = { compact: 'tight', balanced: 'standard', airy: 'roomy' } as const
+
+export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle, cta }: {
+  space: { id: string; slug: string; preferences?: unknown }
+  page: CopperArmoryPage
+  siteBase: string
+  siteStyle: SiteStyle
+  cta: CcaLink | null
+}) {
+  const origin = appOrigin()
+  const [catalog, live, booking, tiers] = await Promise.all([
+    listPublicSpaceCatalog(space.id),
+    loadMensworkLive(space.id, { events: true, circles: true, journeys: true }),
+    readSiteBooking(space.id),
+    listMembershipTiers(space.id),
+  ])
+  const products: CcaProduct[] = catalog.map((p) => ({
+    id: p.id,
+    name: p.title,
+    description: (p.description ?? '').trim(),
+    category: p.category?.trim() || 'Hardware',
+    priceCents: p.priceCents,
+    images: p.images.filter((src) => /^https?:\/\//.test(src) || src.startsWith('/')),
+    stock: p.stock,
+    href: `${origin}/market/${p.id}`,
+  }))
+  const events: CcaEvent[] = live.events
+    .slice()
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, EVENTS_SHOWN)
+    .map((e) => { const at = new Date(e.startsAt); return { id: e.id, day: DAY.format(at), date: DATE.format(at), time: TIME.format(at), title: e.title, place: e.location ?? '', href: `${origin}/events/${e.slug}` } })
+  const plans: CcaPlan[] = tiers.map((t) => ({
+    id: t.id ?? t.name,
+    name: t.name,
+    price: t.priceCents ? money(t.priceCents) : '$0',
+    per: t.priceCents ? '/ month' : 'free',
+    blurb: t.description?.trim() ?? '',
+    features: t.benefits,
+    href: `${origin}/spaces/${space.slug}/memberships`,
+  }))
+  const groups: CcaGroup[] = live.circles.map((c) => ({ id: c.id, name: c.name, place: c.neighborhood ?? c.meets ?? '', body: (c.about ?? '').trim().slice(0, 160), image: c.imageUrl, href: `${origin}/circles/${c.slug}` }))
+  const library: CcaLibraryItem[] = live.journeys.map((j) => ({ id: j.id, title: j.title, kind: 'Journey', meta: `${j.phases.length} ${j.phases.length === 1 ? 'part' : 'parts'}`, image: j.coverImage, href: `${origin}/journeys/${j.slug}` }))
+  const services: CcaService[] = booking.takesBookings
+    ? booking.services.map((s) => ({ id: s.id, name: s.name, line: (s.description ?? '').trim(), price: s.priceCents ? money(s.priceCents) : 'Free', length: formatDuration(s.durationMinutes) ?? '' }))
+    : []
+
+  // A feature page with nothing behind it is not served here; the normal render (and its 404) answers instead.
+  const feature = COPPER_ARMORY_FEATURE_PAGES[page]
+  const has = { booking: services.length > 0, plans: plans.length > 0, circles: groups.length > 0, journeys: library.length > 0 }
+  if (feature && !has[feature]) return null
+
+  const profile = readProfileData(space.preferences)
+  const look = siteStyle.look
+  const register = siteStyle.dials?.register === 'day' ? 'day' : 'night'
+  return <div className={COPPER_ARMORY_FONT_CLASS}>
+    <style>{COPPER_ARMORY_KIT_CSS}</style>
+    <CopperArmorySite
+      page={page}
+      slug={space.slug}
+      siteBase={siteBase}
+      mode={register}
+      corners={CORNERS[(look.corners ?? 'subtle') as keyof typeof CORNERS] ?? 'forged'}
+      spacing={SPACING[(look.spacing ?? 'balanced') as keyof typeof SPACING] ?? 'standard'}
+      header={look.header === 'pill' ? 'pill' : 'bar'}
+      footer={look.footer === 'minimal' ? 'minimal' : 'full'}
+      products={products}
+      events={events}
+      plans={plans}
+      groups={groups}
+      library={library}
+      services={services}
+      bookHref={booking.takesBookings ? `${origin}/spaces/${space.slug}/book` : null}
+      cta={cta}
+      join={{ label: 'Join', href: `${origin}/spaces/${space.slug}` }}
+      contact={{ place: profile.address?.trim() || CCA_PLACE, email: profile.email?.trim() || null, phone: profile.phone?.trim() || null, hours: profile.hours?.trim() || null }}
+    />
+  </div>
+}

@@ -83,3 +83,25 @@ export const COPPER_ARMORY_CSS = `${FONT_BOUND_TOKENS}${BLOCK_ALIASES}${ROLE_BLO
 export function copperArmoryEditorCss(): string {
   return COPPER_ARMORY_CSS.replaceAll(A, '[data-website-theme="CopperArmory"]')
 }
+
+/** THE PUBLIC KIT'S SHEET (LIVE-3171). The kit draws its own components with inline styles over the `--ca-*` tokens, so
+ *  it takes only the tokens and a page base: none of the element rules above, which would fight the kit's own headings
+ *  and buttons (the Daniel Tyack preview trap, LIVE-3125). The shared Select's chevron is the one piece styled here,
+ *  because hosted sites never load the member sheet that draws it. The component type steps the design sets in pixels
+ *  (labels 14, meta 15, controls 18, door titles 19, tabs 22, plan price 48, figures 56) are named here once. */
+const KIT_BASE = `
+${A}{--ca-fs-micro:14px;--ca-fs-meta:15px;--ca-fs-control:18px;--ca-fs-door:19px;--ca-fs-tab:22px;--ca-fs-plan-price:48px;--ca-fs-figure:56px;position:relative;min-height:100vh;display:flex;flex-direction:column;background:var(--ca-bg-page);color:var(--ca-text-body);font-family:var(--ca-font-body);font-size:var(--ca-fs-body);line-height:var(--ca-lh-body);-webkit-font-smoothing:antialiased;color-scheme:dark}
+${A}[data-ca-mode="day"]{color-scheme:light}
+${A} *,${A} *::before,${A} *::after{box-sizing:border-box}
+${A} img{max-width:100%}
+${A} p{margin:0}
+${A} .mu-select{position:relative;display:block;min-width:0}
+${A} .mu-select>svg{position:absolute;right:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ca-copper-400);pointer-events:none}
+${A} select option{background:var(--ca-surface-raised);color:var(--ca-text-heading)}
+${A} :where(a,button,[role="tab"],select,input,textarea):focus-visible{outline:2px solid var(--ca-copper-200);outline-offset:3px}
+${A} ::placeholder{color:var(--ca-text-muted);opacity:1}
+${A} ::selection{background:var(--ca-copper-500);color:var(--ca-text-on-copper)}
+@media(prefers-reduced-motion:reduce){${A} *,${A} *::before,${A} *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+`
+
+export const COPPER_ARMORY_KIT_CSS = `${FONT_BOUND_TOKENS}${KIT_BASE}`
