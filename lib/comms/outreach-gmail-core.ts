@@ -71,7 +71,7 @@ export function outreachCapToday(warmupStartedOn: string | null | undefined, dai
 }
 
 /** Room left today for one inbox. Never negative. */
-export function outreachRoomToday(slot: OutreachMailboxSlot, today: string): number {
+function outreachRoomToday(slot: OutreachMailboxSlot, today: string): number {
   return Math.max(0, outreachCapToday(slot.warmupStartedOn, slot.dailyCap, today) - Math.max(0, Math.floor(slot.sentToday || 0)))
 }
 
@@ -114,22 +114,47 @@ export function base64Url(input: string | Buffer): string {
   return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-/** A header value with line breaks removed: a CR or LF in a value is header injection. */
+/** A header value on one line: CR, LF and every other control character become a space (a line break in a
+ *  value is header injection; a NUL or other control is refused by some relays). */
 function oneLine(v: string): string {
-  return v.replace(/[\r\n]+/g, ' ').trim()
+  // eslint-disable-next-line no-control-regex
+  return String(v ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim()
 }
 
 // eslint-disable-next-line no-control-regex
 const NON_ASCII = /[^\x20-\x7e]/
 
-/** An RFC 2047 encoded word for a non-ASCII value; ASCII passes as it is. */
+/** RFC 2047 encoded words for a non-ASCII value; ASCII passes as it is. Each word stays within the 75-character
+ *  limit (at most 45 UTF-8 bytes, never splitting a character) and words are folded onto continuation lines,
+ *  so a long non-ASCII subject never makes an over-long header line. */
 function encodeWord(v: string): string {
-  return NON_ASCII.test(v) ? `=?UTF-8?B?${Buffer.from(v, 'utf8').toString('base64')}?=` : v
+  if (!NON_ASCII.test(v)) return v
+  const words: string[] = []
+  let chunk = ''
+  for (const ch of v) {
+    if (Buffer.byteLength(chunk + ch, 'utf8') > 45) {
+      words.push(chunk)
+      chunk = ''
+    }
+    chunk += ch
+  }
+  if (chunk) words.push(chunk)
+  return words.map((w) => `=?UTF-8?B?${Buffer.from(w, 'utf8').toString('base64')}?=`).join('\r\n ')
+}
+
+/** One bare address, nothing else: no list, no group, no comment, no route. Anything else is refused, so a
+ *  stored address with a comma or a quoted part can never add a second recipient. */
+const SINGLE_ADDRESS = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/
+
+/** True when `v` is one plain address the builder will put in a From or To header. */
+export function isSingleAddress(v: string): boolean {
+  return v.length <= 254 && SINGLE_ADDRESS.test(v)
 }
 
 /** A From/To mailbox with an optional display name: quoted when it carries specials, encoded when not ASCII. */
 export function formatMailbox(name: string | null | undefined, address: string): string {
-  const addr = oneLine(address).replace(/[<>\s"]/g, '')
+  const addr = oneLine(address).trim()
+  if (!isSingleAddress(addr)) throw new Error('formatMailbox: not a single address')
   const n = oneLine(name ?? '').replace(/^"+|"+$/g, '').replace(/[<>]/g, '').trim()
   if (!n) return addr
   if (NON_ASCII.test(n)) return `${encodeWord(n)} <${addr}>`
@@ -146,21 +171,24 @@ export function mailboxMessageId(messageId: string, mailboxAddress: string): str
   return `<${m[1]}@${domain}>`
 }
 
-export interface RawEmailInput {
+interface RawEmailInput {
   fromName: string | null
   fromAddress: string
   to: string
   subject: string
   /** The plain-text body. Every outreach email is plain text only. */
   text: string
-  /** Extra headers (List-Unsubscribe, In-Reply-To, References, Message-ID). Values are made single-line. */
+  /** Extra headers: only Message-ID, In-Reply-To, References, List-Unsubscribe and List-Unsubscribe-Post are
+   *  kept. Values are made single-line. */
   headers?: Record<string, string>
   /** The Date header's instant. */
   date?: Date
 }
 
-/** Headers the caller cannot set through `headers`: the builder owns them. */
-const OWNED = new Set(['from', 'to', 'subject', 'date', 'mime-version', 'content-type', 'content-transfer-encoding'])
+/** The only headers a caller may add through `headers` (lowercased). Everything else is dropped: the builder
+ *  owns From, To, Subject, Date and the MIME headers, and a Cc, Bcc, Reply-To or Sender must never ride in on a
+ *  caller's map (Gmail sends to every Cc and Bcc it finds). */
+const ALLOWED_EXTRA = new Set(['message-id', 'in-reply-to', 'references', 'list-unsubscribe', 'list-unsubscribe-post'])
 
 /** The RFC 2822 message as text (CRLF line ends): plain text, UTF-8, base64 body. Pure. */
 export function buildRawEmail(input: RawEmailInput): string {
@@ -172,8 +200,9 @@ export function buildRawEmail(input: RawEmailInput): string {
   ]
   for (const [k, v] of Object.entries(input.headers ?? {})) {
     const key = k.replace(/[^A-Za-z0-9-]/g, '')
-    if (!key || OWNED.has(key.toLowerCase())) continue
-    const value = oneLine(v)
+    if (!key || !ALLOWED_EXTRA.has(key.toLowerCase())) continue
+    // These are all ASCII by construction (ids and URLs); a non-ASCII character is dropped, never sent raw.
+    const value = oneLine(v).replace(/[^\x20-\x7e]/g, '')
     if (value) lines.push(`${key}: ${value}`)
   }
   lines.push('MIME-Version: 1.0', 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64')

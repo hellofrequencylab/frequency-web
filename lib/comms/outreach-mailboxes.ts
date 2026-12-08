@@ -54,7 +54,7 @@ export async function listOutreachMailboxes(opts: { activeOnly?: boolean } = {})
 }
 
 /** A row as the pure pick reads it: today's count is 0 when it was stamped on an older day. */
-export function mailboxSlot(row: OutreachMailboxRow, today: string): OutreachMailboxSlot {
+function mailboxSlot(row: OutreachMailboxRow, today: string): OutreachMailboxSlot {
   return {
     id: row.id,
     address: row.address,
@@ -65,7 +65,7 @@ export function mailboxSlot(row: OutreachMailboxRow, today: string): OutreachMai
   }
 }
 
-export type MailboxClaim =
+type MailboxClaim =
   | { kind: 'ok'; mailbox: OutreachMailboxSlot; day: string }
   /** The follow-up's own inbox has no room today: wait for tomorrow's window. */
   | { kind: 'full' }

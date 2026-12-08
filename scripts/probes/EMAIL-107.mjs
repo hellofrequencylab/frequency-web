@@ -37,7 +37,13 @@ const runner = read('lib/spaces/drip-runner.ts')
 need(runner.includes("envFlag('OUTREACH_GMAIL_ENABLED')"), 'the runner does not read OUTREACH_GMAIL_ENABLED')
 need(/const gmailLane = gmailOn && founderLane/.test(runner), 'Gmail is not limited to the founder lane')
 need(runner.includes('claimOutreachMailbox(now, preferred)') && runner.includes('deliver,'), 'the runner does not reserve an inbox and send through it')
-need(/if \(!gmailLane\) \{[\s\S]{0,400}personalCapRemaining\(/.test(runner), 'the per-Space cap still applies on the Gmail lane')
+// The per-Space cap runs only off the Gmail lane: before the Space loads with the switch off (main's order),
+// and on a non-founder Space with the switch on; never inside the Gmail lane's branch.
+need(/const spaceCapWait = [\s\S]{0,500}personalCapRemaining\(/.test(runner), 'the per-Space cap is gone')
+need(/if \(!gmailOn\) \{\s*const capped = await spaceCapWait\(\)/.test(runner), 'with the switch off the per-Space cap no longer runs first')
+need(/\} else if \(gmailOn\) \{[\s\S]{0,400}await spaceCapWait\(\)/.test(runner), 'a non-founder Space escapes its cap with the switch on')
+const gmailBranch = /if \(gmailLane\) \{\n[\s\S]*?\n  \} else if \(gmailOn\)/.exec(runner)?.[0] ?? ''
+need(gmailBranch && !gmailBranch.includes('spaceCapWait') && !gmailBranch.includes('personalCapRemaining'), 'the per-Space cap still applies on the Gmail lane')
 need(runner.includes('listUnsubscribeHeaders(unsubscribeUrl)') && runner.includes('personalEmailBody('), 'the opt-out and unsubscribe headers are gone')
 
 const mb = read('lib/comms/outreach-mailboxes.ts')

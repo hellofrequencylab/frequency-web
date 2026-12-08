@@ -10,10 +10,10 @@
 import { createSign } from 'node:crypto'
 import { envStringOrNull } from '@/lib/env/string'
 import { displayNameOf } from '@/lib/comms/from-address'
-import { base64Url, buildRawEmail, mailboxMessageId, type GmailPayloadPart } from '@/lib/comms/outreach-gmail-core'
+import { base64Url, buildRawEmail, isSingleAddress, mailboxMessageId, type GmailPayloadPart } from '@/lib/comms/outreach-gmail-core'
 
 /** The scopes the Workspace admin grants the service account's client id (domain-wide delegation). */
-export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/gmail.readonly'] as const
+const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/gmail.readonly'] as const
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -24,13 +24,17 @@ interface Credentials {
   privateKey: string
 }
 
-/** The service account, or null when either variable is blank. */
-export function gmailCredentials(): Credentials | null {
-  const clientEmail = envStringOrNull('GMAIL_SA_CLIENT_EMAIL')
+/** The service account, or null when either variable is blank. The key is accepted as pasted from the key
+ *  JSON: wrapping quotes are dropped and `\n` / `\r\n` escapes become real line breaks. */
+function gmailCredentials(): Credentials | null {
+  const clientEmail = envStringOrNull('GMAIL_SA_CLIENT_EMAIL')?.trim()
   const rawKey = envStringOrNull('GMAIL_SA_PRIVATE_KEY')
   if (!clientEmail || !rawKey) return null
-  const privateKey = rawKey.replace(/\\n/g, '\n')
-  if (!privateKey.includes('PRIVATE KEY')) return null
+  const privateKey = rawKey
+    .trim()
+    .replace(/^"|"$/g, '')
+    .replace(/\\r\\n|\\n/g, '\n')
+  if (!/-----BEGIN (RSA )?PRIVATE KEY-----/.test(privateKey)) return null
   return { clientEmail, privateKey }
 }
 
@@ -39,8 +43,8 @@ export function gmailConfigured(): boolean {
   return gmailCredentials() !== null
 }
 
-/** The signed JWT assertion for one inbox. Exported for the test of its shape; never logged. */
-export function gmailAssertion(creds: Credentials, mailbox: string, nowSec: number): string {
+/** The signed JWT assertion for one inbox (iat now, exp an hour on: Google's maximum). Never logged. */
+function gmailAssertion(creds: Credentials, mailbox: string, nowSec: number): string {
   const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
   const claims = base64Url(
     JSON.stringify({
@@ -116,7 +120,7 @@ async function gmailCall<T>(mailbox: string, path: string, init: RequestInit = {
  * `threadId` keeps a follow-up in the thread the first step started in the inbox's Sent folder. Returns
  * Gmail's message and thread ids, or null on any refusal (the caller treats null as not sent).
  */
-export async function sendGmailRaw(
+async function sendGmailRaw(
   mailbox: string,
   raw: string,
   threadId?: string | null,
@@ -130,6 +134,19 @@ export async function sendGmailRaw(
     return null
   }
   return { id: res.json.id, threadId: res.json.threadId ?? res.json.id }
+}
+
+/** The Message-ID header a sent message actually carries. Gmail may restamp the one the raw message named,
+ *  and the reply sync and the next step's In-Reply-To must use the id the recipient saw. Null on refusal. */
+async function sentMessageIdHeader(mailbox: string, id: string): Promise<string | null> {
+  const res = await gmailCall<{ payload?: GmailPayloadPart }>(
+    mailbox,
+    `/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Message-ID`,
+  )
+  if (!res || res.status >= 300) return null
+  const h = (res.json?.payload?.headers ?? []).find((x) => x.name?.toLowerCase() === 'message-id')
+  const v = h?.value?.trim() ?? ''
+  return /^<[^<>\s]+>$/.test(v) ? v : null
 }
 
 /**
@@ -152,19 +169,23 @@ export function gmailDeliver(
     headers: Record<string, string>
     messageId: string
   }): Promise<{ messageId: string; metadata: Record<string, unknown> } | null> => {
+    // One plain recipient and a plain inbox address, or nothing goes (the builder refuses anything else too).
+    if (!isSingleAddress(email.to) || !isSingleAddress(mailbox.address)) return null
     const { isSuppressed } = await import('@/lib/suppression')
     if (await isSuppressed(email.to, opts.spaceId ?? undefined)) return null
-    const messageId = mailboxMessageId(email.messageId, mailbox.address)
+    const stamped = mailboxMessageId(email.messageId, mailbox.address)
     const raw = buildRawEmail({
       fromName: mailbox.displayName || displayNameOf(email.from) || null,
       fromAddress: mailbox.address,
       to: email.to,
       subject: email.subject,
       text: email.text,
-      headers: { ...email.headers, 'Message-ID': messageId },
+      headers: { ...email.headers, 'Message-ID': stamped },
     })
     const sent = await sendGmailRaw(mailbox.address, raw, opts.threadId ?? null)
     if (!sent) return null
+    // Best-effort: the id Gmail actually sent under, else the one we stamped.
+    const messageId = (await sentMessageIdHeader(mailbox.address, sent.id).catch(() => null)) ?? stamped
     return {
       messageId,
       metadata: { transport: 'gmail', outreach_mailbox: mailbox.address, gmail_message_id: sent.id, gmail_thread_id: sent.threadId },

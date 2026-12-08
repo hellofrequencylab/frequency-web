@@ -591,6 +591,25 @@ async function sendPersonalStep(
   if (row.last_sent_at && row.last_sent_at >= dayStart) {
     return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
   }
+  // The Space's daily cap (every lane but the Gmail one, which is capped per inbox below).
+  let today = personalToday.get(spaceId)
+  const spaceCapWait = async (): Promise<PersonalOutcome | null> => {
+    if (today === undefined) {
+      const counted = await countPersonalSendsSince(db, spaceId, dayStart)
+      if (counted === null) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+      today = counted
+      personalToday.set(spaceId, today)
+    }
+    if (personalCapRemaining(today, seq.dailyCap) <= 0) {
+      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+    }
+    return null
+  }
+  // With OUTREACH_GMAIL_ENABLED off this is exactly the order it always ran in: the cap before the Space loads.
+  if (!gmailOn) {
+    const capped = await spaceCapWait()
+    if (capped) return capped
+  }
 
   const [
     { getSpaceById },
@@ -634,21 +653,14 @@ async function sendPersonalStep(
       log.warn('cron.space_drips.personal_held_gmail_unconfigured', { id: row.id })
       return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
     }
-  } else if (!outreachAddress) {
-    log.warn('cron.space_drips.personal_held_no_outreach_domain', { id: row.id })
-    return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
-  }
-  let today = personalToday.get(spaceId)
-  if (!gmailLane) {
-    if (today === undefined) {
-      const counted = await countPersonalSendsSince(db, spaceId, dayStart)
-      if (counted === null) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
-      today = counted
-      personalToday.set(spaceId, today)
+  } else if (gmailOn) {
+    // The switch is on but this is not the Gmail lane: the outreach domain and the Space's cap, as before.
+    if (!outreachAddress) {
+      log.warn('cron.space_drips.personal_held_no_outreach_domain', { id: row.id })
+      return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
     }
-    if (personalCapRemaining(today, seq.dailyCap) <= 0) {
-      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
-    }
+    const capped = await spaceCapWait()
+    if (capped) return capped
   }
   // LIVE-2991: the plan lacking email stops; the Space's email switch being off HOLDS, so turning it on
   // later resumes everyone where they were instead of having stopped them all on the first pass.

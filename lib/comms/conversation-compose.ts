@@ -116,7 +116,7 @@ export interface StartConversationMessageInput {
 }
 
 /** What a custom transport is handed (EMAIL-107). */
-export interface ConversationDelivery {
+interface ConversationDelivery {
   to: string
   from: string
   subject: string
