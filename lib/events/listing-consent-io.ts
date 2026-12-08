@@ -10,7 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
 import { awaitingOrganizer, withListingConsent } from './listing-consent'
 
-export type ListingAnswer = 'yes' | 'no'
+type ListingAnswer = 'yes' | 'no'
 
 /** Answer a preview by its token. Returns the event slug on success, null when the token is not a live,
  *  unclaimed listing (already answered, claimed, removed, or unknown, so a guessed token learns nothing). */

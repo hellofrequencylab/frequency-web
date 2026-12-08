@@ -10,16 +10,16 @@
 //   { state: 'pending' | 'consented' | 'declined', at?: ISO, via?: 'link' | 'claim' | 'operator' }
 // PURE: no IO, so the page, the actions and the outreach gate share one reading, and it is unit-tested.
 
-export type ListingState = 'pending' | 'consented' | 'declined'
+type ListingState = 'pending' | 'consented' | 'declined'
 
-export interface ListingConsent {
+interface ListingConsent {
   state: ListingState
   at: string | null
   via: string | null
 }
 
 /** Event facts the consent reading needs. Every field is optional so any partial select can pass. */
-export interface ListingFacts {
+interface ListingFacts {
   details?: unknown
   visibility?: string | null
   source?: string | null
@@ -84,11 +84,6 @@ export function awaitingOrganizer(ev: ListingFacts): boolean {
  */
 export function publicWithoutConsent(ev: ListingFacts): boolean {
   return awaitingOrganizer(ev) && (ev.visibility ?? 'public') === 'public'
-}
-
-/** The update that makes a fresh on-behalf post a preview: unlisted, waiting on its organizer. */
-export function previewFields(details: unknown, at: string): { visibility: 'unlisted'; details: Record<string, unknown> } {
-  return { visibility: 'unlisted', details: withListingConsent(details, 'pending', at, 'posted') }
 }
 
 /** The organizer's own page we found the event on, for the "see the original" link. Null when none is safe. */

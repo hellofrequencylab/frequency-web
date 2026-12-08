@@ -25,6 +25,8 @@ export async function claimEventAction(token: string, utmIn?: UtmCarry): Promise
   redirect(withUtm(`/events/${res.slug}?claimed=1`, utm))
 }
 
+// authz-ok: public by design. The one-time claim token from the organizer's own email is the bearer, exactly
+// as for the claim link; answerListing checks it against an unclaimed, unremoved, published row.
 /** ASK BEFORE LISTING (LIVE-3252): the organizer answers the preview from our link, no account needed.
  *  "yes" makes it public; "no" takes it down at once. Both land back on a page that says what happened. */
 export async function answerListingAction(token: string, answer: 'yes' | 'no'): Promise<{ error: string }> {
