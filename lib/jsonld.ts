@@ -303,6 +303,43 @@ const ATTENDANCE_MODE_URL: Record<'in_person' | 'online' | 'hybrid', string> = {
   hybrid: 'https://schema.org/MixedEventAttendanceMode',
 }
 
+/**
+ * SCAN-1563: 13 of 15 live events published a town with no region or country. The region and
+ * country are filled ONLY for a founding town the app knows is in California (FOUNDING_CITIES),
+ * and the country only for a California region that a known town or the venue line itself stated;
+ * an unknown place gets nothing invented. `region`/`country` are what the event or its line said.
+ */
+function regionAndCountry(
+  locality: string | null,
+  region: string | null,
+  country: string | null,
+  lineStatedRegion: boolean,
+): { region: string | null; country: string | null } {
+  const knownCaTown =
+    !!locality && FOUNDING_CITIES.some((c) => c.toLowerCase() === locality.trim().toLowerCase())
+  const r = region ?? (knownCaTown ? 'CA' : null)
+  const isCa = !!r && ['ca', 'california'].includes(r.trim().toLowerCase())
+  return { region: r, country: country ?? (isCa && (knownCaTown || lineStatedRegion) ? 'US' : null) }
+}
+
+/**
+ * The host Person node (SCAN-1563), shared by organizer and performer. An event hosted by a person
+ * alone emitted NO organizer (4 of 15 live events), and no event named a performer: this Person is
+ * the organizer when neither a Circle nor a Space is named, and the performer whenever one is known.
+ * The url is the organizer page only when the caller confirmed that page is listed; a name alone
+ * otherwise.
+ */
+function hostPersonNode(host: { name: string; handle?: string | null } | null | undefined) {
+  const name = clean(host?.name)
+  const handle = clean(host?.handle)
+  if (!name) return null
+  return {
+    '@type': 'Person',
+    name,
+    ...(handle ? { url: abs(`/discover/events/organizer/${encodeURIComponent(handle)}`) } : {}),
+  }
+}
+
 export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   const mode: 'in_person' | 'online' | 'hybrid' = event.attendance_mode ?? 'in_person'
   // Resolved ONCE and reused by startDate and endDate, so the two can never disagree about when
@@ -339,14 +376,7 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   const line = venue?.street ? null : parseVenueLine(freeLine)
   const street = venue?.street ?? line?.street ?? null
   const locality = event.city ?? line?.locality ?? null
-  // SCAN-1563: 13 of 15 live events published a town with no region or country. The region and
-  // country are filled ONLY for a founding town the app knows is in California (FOUNDING_CITIES),
-  // and the country only for a California region; an unknown place gets nothing invented.
-  const knownCaTown =
-    !!locality && FOUNDING_CITIES.some((c) => c.toLowerCase() === locality.trim().toLowerCase())
-  const region = event.region ?? line?.region ?? (knownCaTown ? 'CA' : null)
-  const isCa = !!region && ['ca', 'california'].includes(region.trim().toLowerCase())
-  const country = event.country ?? line?.country ?? (isCa && (knownCaTown || !!line?.region) ? 'US' : null)
+  const { region, country } = regionAndCountry(locality, event.region ?? line?.region ?? null, event.country ?? line?.country ?? null, !!line?.region)
   const postal = venue?.postal ?? line?.postalCode ?? null
   const addr = {
     ...(street ? { streetAddress: street } : {}),
@@ -389,17 +419,7 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
   // leaves the Offer exactly as it was, so no existing caller changes behaviour by omission.
   const unsellable = event.payouts_ready === false
 
-  // The host Person node (SCAN-1563), shared by organizer and performer. The url is the organizer
-  // page only when the caller confirmed that page is listed; a name alone otherwise.
-  const hostName = clean(event.host_person?.name)
-  const hostHandle = clean(event.host_person?.handle)
-  const hostPerson = hostName
-    ? {
-        '@type': 'Person',
-        name: hostName,
-        ...(hostHandle ? { url: abs(`/discover/events/organizer/${encodeURIComponent(hostHandle)}`) } : {}),
-      }
-    : null
+  const hostPerson = hostPersonNode(event.host_person)
 
   return {
     '@context': 'https://schema.org',
@@ -455,9 +475,7 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
     // indexed profile as the url. The Circle still wins when both exist, because it is the group
     // that actually meets.
     //
-    // SCAN-1563: an event hosted by a person alone emitted NO organizer (4 of 15 live events), and
-    // no event named a performer. The host Person is now the organizer when neither a Circle nor a
-    // Space is named, and the performer whenever one is known.
+    // SCAN-1563: else the host Person (hostPersonNode); that Person is always the performer.
     ...(event.circle_name
       ? {
           organizer: {

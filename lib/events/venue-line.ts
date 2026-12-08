@@ -15,7 +15,7 @@
 //
 // PURE: no Supabase, no React, no Next. Tested in venue-line.test.ts.
 
-export type VenueLineParts = {
+type VenueLineParts = {
   name: string | null
   street: string | null
   locality: string | null
