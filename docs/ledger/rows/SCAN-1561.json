@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1561",
+  "title": "Old Circle links from The Group realign 404 instead of forwarding to their Space, and link previews share the signed-out event window",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/retired-space-circle.ts",
+    "ref": "SEO/GEO survey 2026-12-08: all 654 sitemap URLs 200, indexable, self-canonical for Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot. But 25 archived listed Circles (The Group sub-Circles: Woman Within, Sunday Dance Jam, Swami's, Breath & Sound by the Sea, Coaches Club, Oceanside Women's Group...; plus 9 seeded root Circles) answered 404 on /discover/circles/<slug>, and every signed-out /circles/<slug> to a retired Circle went to the home page."
+  },
+  "detail": "SCAN-1558 forwarded only the cutover's Space Circles (retired_space_circles). The Group realign archived its sub-Circles once their meetups moved onto the chapter Spaces, and those slugs were never recorded, so every ranked Circle page turned into a 404. retiredSpaceCircleHome now falls back to an archived, never-unlisted Circle of a non-root Space and 308s to /spaces/<slug>; drafts, unlisted and root-owned Circles keep their 404. The signed-out member route resolves the same forward instead of the home page. The event scrape guard (SEC-049) now gives AdsBot-Google, GoogleOther, Storebot, BingPreview, more AI engines and link-preview bots (Facebook, X, LinkedIn, Slack, Discord, WhatsApp, Telegram, Pinterest, Reddit) the crawler window instead of the shared 150/h signed-out one.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1561.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

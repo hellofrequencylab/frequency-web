@@ -140,12 +140,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     portraits: [AIDEN_TYACK_PHOTO('rider-portrait'), AIDEN_TYACK_PHOTO('rider-on-beach')],
   },
   // Travel's starter pictures (the design export's assets/photos, the owner's own generated set): a cove, the long table, the fire,
-  // the arrival, a room and the host.
+  // a room and the host.
   travel: {
     hero: TRAVEL_PHOTO('cove'), heroPos: 'center', portrait: TRAVEL_PHOTO('host'), portraitPos: 'center 30%',
     strip: [TRAVEL_PHOTO('table'), TRAVEL_PHOTO('fire'), TRAVEL_PHOTO('room')], nav1: 'Trips', cta2: 'Talk first',
-    covers: [TRAVEL_PHOTO('cove'), TRAVEL_PHOTO('arrival'), TRAVEL_PHOTO('table'), TRAVEL_PHOTO('hero')],
-    portraits: [TRAVEL_PHOTO('host'), TRAVEL_PHOTO('arrival')],
+    covers: [TRAVEL_PHOTO('cove'), TRAVEL_PHOTO('table'), TRAVEL_PHOTO('fire'), TRAVEL_PHOTO('room')],
+    portraits: [TRAVEL_PHOTO('host')],
   },
   // Jack Up the Vibe's own pictures (the handoff's assets), private to its Space: never on the public builder (PREVIEW_KIT_ORDER).
   'jack-up-the-vibe': {

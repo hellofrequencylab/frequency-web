@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3236",
+  "title": "A guest who RSVPs gets a reason to join, and a guest who joins gets a home region",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/auth/post-sign-in.ts",
+    "ref": "Deep funnel audit 2026-12-08, fix 3 (owner: 'Do a deep audit of everything and figure out how to fix it all systematically')."
+  },
+  "detail": "Premise re-tested (ADR-1082) on prod 2026-12-08, and corrected: guests ARE asked to join, twice (the RSVP receipt and the day-after 'Did you make it?' note, LIVE-802). 10 of the last 15 RSVPs were guests, 5 day-after notes went out, and none of the 10 has an account. Both asks said 'Set up your account' to keep plans 'in one place' and gave no reason a person who came to one gathering would want that. And a guest who did join through /sign-in skipped the beta join's town step, so they would have had no home region and the Thursday 'This week' email (LIVE-3226) would never reach them.\n\nBuilt: both guest emails now say what joining gets (free, this RSVP moves into the account, see what is on nearby each week); the pinned 'Set up your account' link label is unchanged. lib/events/guest-home-region.ts (tested) runs after the seat claim at sign-in: a member with no home region whose claimed seat is at an Event scoped to the launch region gets that region; a seat anywhere else writes nothing and a region is never replaced. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3236.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on a547b28a (no guest-home-region step, old reason lines). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

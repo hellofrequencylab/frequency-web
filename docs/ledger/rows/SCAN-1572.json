@@ -1,0 +1,21 @@
+{
+  "id": "SCAN-1572",
+  "title": "A staff reply mailed in to a thread whose email was already recorded by an older path looped on retries and told no one",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/inbound.ts",
+    "ref": "Vercel production runtime errors 2026-12-04 05:02 to 22:24 UTC, route /api/webhooks/inbound-email, 3 hits from 2 requests: [comms] atomic bridge enqueue failed: Atomic conversation enqueue failed: Legacy bridge receipt requires reconciliation"
+  },
+  "detail": "Premise re-tested (ADR-1082) on 604243d8 and against production read-only on 2026-12-08: true. enqueue_conversation_email_intent (live definition matches supabase/migrations/20270348400000_profile_sender_aliases.sql) refuses, with 55000, any house reply whose Message-ID is already on a comms_messages row with no delivery intent, so it never resends blind. routeHouseReplyOutbound answered every refusal with status error, so the webhook returned 503 and the provider retried into the same refusal; nothing reached a person. Production has exactly one such row: on 2026-12-03 22:07 UTC, while LIVE-3061 was refusing replies from a staff member's other mailbox, the held reply was recorded on its thread as a note keyed on its Message-ID and a staff reply was sent by hand from the console in the same minute. Once the alias fix let that sender through, the provider's redeliveries of the same email hit the guard. No message was lost: the reply is on the thread and the person was answered by hand. Fix (code only, no migration, the SQL guard is unchanged): the adapter names the refusal (LegacyBridgeReceiptError), and the route reconciles it. If the earlier row is on the same thread, ack as legacy_receipt. If it is on another thread, post one internal note on this thread asking the agent to send the reply from Frequency (keyed on a hash of the Message-ID, so a redelivery adds none), then ack as held_legacy_receipt. A read or write fault still returns error so the provider redelivers. Both outcomes log a plain line and report to Sentry tagged failsafe:bridge-legacy-receipt (warning, error). RUNBOOKS gains the operator line under the Space email rollout switches.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1572.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on 604243d8 (the house route does not reconcile a legacy receipt). Passes after: the five SCAN-1572 route tests and the adapter test pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-08"
+}

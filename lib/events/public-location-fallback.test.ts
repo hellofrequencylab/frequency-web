@@ -50,8 +50,16 @@ describe('the free-text location line on a public event', () => {
       price_cents: null,
     }
     const visible = eventSchema({ ...base, hide_address: false, venue: { location: line } }).location as Record<string, unknown>
-    expect(visible.name).toBe(line)
-    expect(visible.address).toEqual({ '@type': 'PostalAddress', streetAddress: line, addressLocality: 'Oceanside' })
+    // SCAN-1563: the line is split, so the street is the street and the venue is the name.
+    expect(visible.name).toBe('Municipal')
+    expect(visible.address).toEqual({
+      '@type': 'PostalAddress',
+      streetAddress: '1722 S Coast Hwy',
+      addressLocality: 'Oceanside',
+      addressRegion: 'CA',
+      postalCode: '92054',
+      addressCountry: 'US',
+    })
     const hidden = JSON.stringify(eventSchema({ ...base, hide_address: true, venue: { location: line } }).location)
     expect(hidden).not.toContain('Coast Hwy')
   })
