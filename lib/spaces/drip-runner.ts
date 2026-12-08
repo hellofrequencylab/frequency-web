@@ -730,6 +730,27 @@ async function sendPersonalStep(
     })
     if (!gate.allowed) return { kind: 'stop', reason: 'member_email_off' }
   }
+  // EMAIL-116: THE CROSS-FLOW SPACING. No outreach step lands within 72 hours of any other email to this person (a
+  // campaign, a lifecycle note, a Deal drawer nudge, another sequence's step), and a scheduled campaign that includes
+  // them wins: the step waits for the first window after the gap. An unreadable ledger waits and looks again.
+  const { outreachSpacing } = await import('@/lib/comms/send-spacing-io')
+  const spacing = await outreachSpacing(createAdminClient(), {
+    email,
+    contactId: row.contact_id,
+    spaceId,
+    rootSpaceId: founderLane ? spaceId : null,
+    now,
+  })
+  if (spacing.kind === 'fault') return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+  if (spacing.kind === 'hold') {
+    log.info('cron.space_drips.personal_spaced', { id: row.id, until: spacing.until.toISOString() })
+    return {
+      kind: 'wait',
+      at: gmailLane
+        ? nextGmailOutreachSendAt(spacing.until, { jitterMs: gmailJitterMs })
+        : nextPersonalSendAt(spacing.until, { jitterMs }),
+    }
+  }
 
   // From = the person (sequence.from_name, else the Space name) on the separate outreach address. Replies
   // still come back through the signed per-thread Reply-To the conversation path adds.

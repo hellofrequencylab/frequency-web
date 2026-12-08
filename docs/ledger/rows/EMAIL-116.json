@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-116",
+  "title": "Founder outreach waits 72 hours after any other email to the same person, and a scheduled campaign that includes them goes first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Dedupe audit 2026-12-08 (Daniel: make sure the threads aren't doubling up on emails to the same people). Lifecycle, nurture and campaigns share lifecycle_send_log and its cap; personal outreach steps never read it, the Deal drawer, other sequences or scheduled campaigns."
+  },
+  "detail": "Before a personal sequence step sends (Gmail or Resend lane), lib/comms/send-spacing-io.ts reads the last send to the address from email_events, lifecycle_send_log and comms_conversations.last_outbound_at, and the Space's scheduled campaigns inside the window (root audiences resolved by segment). The pure rule (lib/comms/send-spacing.ts) holds the step until 72 hours after the latest of them, so a scheduled campaign that includes the person wins; the step then waits for the next send window. A read error waits and looks again. 2026-12-08 audit: nobody is in two sequences; the 24 come-host step 2s due Dec 11 sat a minute or two inside 72 hours of step 1 and now land in the next window after the gap.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"const r=(f)=>require('fs').readFileSync(f,'utf8');const ok=r('lib/spaces/drip-runner.ts').includes('outreachSpacing(')&&r('lib/comms/send-spacing.ts').includes('SEND_SPACING_HOURS = 72')&&r('lib/comms/send-spacing-io.ts').includes(\\\"from('campaigns')\\\");process.exit(ok?0:1)\""
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
