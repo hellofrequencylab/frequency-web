@@ -6,8 +6,8 @@
 interface Block { type?: unknown; props?: Record<string, unknown> | null }
 
 /** The kit pages the menu leaves out (lib/sites/kits/travel-variants.ts): the single trip, the single note, the gift and alumni
- *  pages and the wrong-turn page are reached from inside the site; Book a call is the header button. */
-const OFF_MENU: readonly string[] = ['trip', 'post', 'gift', 'alumni', 'not-found', 'book-a-call']
+ *  pages, the sign-up page and the wrong-turn page are reached from inside the site; Book a call is the header button. */
+const OFF_MENU: readonly string[] = ['trip', 'post', 'gift', 'alumni', 'not-found', 'book-a-call', 'join']
 const CALL_SLUG = 'book-a-call'
 
 export interface TravelChromeState {

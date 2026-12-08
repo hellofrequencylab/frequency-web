@@ -37,9 +37,10 @@ if (!/loadTravelLive\(/.test(sitePage) || !/travelChromeOf\(/.test(sitePage) || 
 if (!/theme: 'travel'/.test(canvas) || /privateEditorSkinCss\('travel'\)/.test(canvas)) fail.push('the editor canvas does not wear the public Travel skin')
 if (!/type\.startsWith\('Travel'\)/.test(plan)) fail.push('Travel blocks are not drawn as their own sections on the site')
 if (!existsSync('scripts/render/travel-site.render.tsx') || !existsSync('scripts/render/travel-site-shots.mjs')) fail.push('the fixture render and its screenshot step are missing')
-if (/WEBSITE_THEMES_LIVE[^\n]*'Travel'/.test(state) || !/travel: \[\]/.test(style) || !/RETIRED_FROM_PICKERS[^\n]*'travel'/.test(style)) fail.push('Travel must stay held back: this row builds the pages, the release row offers them')
+// Released by LIVE-3245, the release row: the pages are served and the theme is public.
+if (!/WEBSITE_THEMES_LIVE[^\n]*'Travel'/.test(state) || /travel: \[/.test(style) || /RETIRED_FROM_PICKERS[^\n]*'travel'/.test(style)) fail.push('the Travel pages are built but a published Travel site is not served')
 if (fail.length) {
   console.error(fail.map((f) => `✗ ${f}`).join('\n'))
   process.exit(1)
 }
-console.log('✓ LIVE-3234: twelve Travel pages in the export order, live trips and tier prices, Travel skin and chrome on the site and the canvas, held back until release')
+console.log('✓ LIVE-3234: twelve Travel pages in the export order, live trips and tier prices, Travel skin and chrome on the site and the canvas, served since the release')

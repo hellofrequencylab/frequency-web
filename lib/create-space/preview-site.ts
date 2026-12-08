@@ -426,6 +426,8 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   // preview never loads a photo table; preview-site.test.ts holds them equal.
   'free-human': { links: ['Program','Calendar','About','Contact'], eyebrow: 'Name what is opening next', headline: 'Say what you help people', em: 'feel or do.', lead: 'Name who this is for and the thing they are missing, then what changes when they join you. Two sentences is plenty.', cta: 'Name the first step', cta2: 'See what is on' },
   mindless: { links: ['Circles','Ways in','About','Contact'], eyebrow: 'What you run · Where you meet', headline: 'Say what you', em: 'help people do.', lead: 'Say who this is for and what changes for them. Two plain sentences. Then one easy way to start.', cta: 'Find a circle', cta2: 'See the ways in' },
+  // Travel (LIVE-3245): the same fill-me-in voice as every public kit, in the shape of the kit's own hero.
+  travel: { links: ['Trips','About','Journal','Ask'], nav: 'Book', eyebrow: 'Small groups · your coast', headline: 'Say where you take people', em: 'and what a day there looks like.', lead: 'Name the place, the size of the group and who you are. Two plain sentences, then one easy way to start.', cta: 'See the trips', cta2: 'Talk first' },
 }
 
 /** The public kits that show their business name, not a theme sample, as the ghost headline, by design (CyberWitch: its

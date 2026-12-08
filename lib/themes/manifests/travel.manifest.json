@@ -5,13 +5,44 @@
     "editor": "Travel",
     "site": "travel"
   },
-  "offered": false,
+  "offered": true,
   "site": {
     "label": "Travel",
     "description": "Paper and sea: warm paper, a lagoon accent, the coral button and gold stamps, with a dusk register at night.",
     "defaultFonts": "modern"
   },
-  "library": null,
+  "library": {
+    "tagline": "Paper and sea by day, dusk at the water by night.",
+    "madeFor": "trip leaders, retreat hosts, small travel agencies and anyone who takes a group somewhere",
+    "signature": "Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.",
+    "surfaces": [
+      {
+        "id": "spotlight",
+        "name": "Spotlight",
+        "status": "ready",
+        "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
+      },
+      {
+        "id": "website",
+        "name": "Website",
+        "status": "ready",
+        "carries": "Every page, header, footer and block in the full look, on your own domain."
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "status": "ready",
+        "carries": "Receipts, reminders and newsletters in the same ground, type and button."
+      },
+      {
+        "id": "space",
+        "name": "Space page",
+        "status": "ready",
+        "carries": "Your fonts, your accent and your offers. It stays the Frequency page people already know."
+      }
+    ],
+    "page": "/themes/travel"
+  },
   "editor": {
     "tokens": {
       "source": "lib/sites/editor/theme-contract.json",

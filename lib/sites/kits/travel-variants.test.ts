@@ -148,7 +148,9 @@ describe('the Travel kit', () => {
   })
   it('is the General kit the registry loads for the theme, and applies as a valid website', async () => {
     const kit = await loadKit('travel-general')
-    expect(kit).toEqual(travelKit())
+    // The registry adds the sign-up page every General kit carries, after the export's twelve.
+    expect({ ...kit!, pages: kit!.pages.slice(0, 12) }).toEqual(travelKit())
+    expect(kit!.pages.slice(12).map((p) => p.slug)).toEqual(['join'])
     const r = applyKit({ theme: 'DAWN', pages: [] } as never, kit!, 'replace', (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined)
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.snapshot.theme).toBe('Travel')
