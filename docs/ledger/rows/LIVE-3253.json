@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3253",
+  "title": "The Business of Community sells on its own page, with the card taken right there",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Money path audit 2026-12-08, owner card: 'Sell it on the page via your Space'"
+  },
+  "detail": "FOUND 2026-12-08. Every 'Join for $398' on /courses/business-of-community left the site for a Stripe Payment Link: hosted checkout, no enrolment on payment (Zoom seats sent by hand), and metadata from the retired partner split.\n\nFIX. Owner card 2026-12-08 picked selling it on the page through Daniel's Space. A $398 Journey product (commerce_products 53f4649d, owner danieltyack, journey_plan_id = the-business-of-community-101) was created live, and the three buttons now open BuyButton for it: on-page card fields, guest pays with an email, and the paid order enrols the buyer through journey fulfilment. BOC_PRODUCT_ID in lib/courses/boc-offer.ts names it; clearing it falls back to the Payment Link (LIVE-2742 still pins that fallback). The product being active also closes the Journey's free door (JRN-002).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3253-boc-on-page.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
