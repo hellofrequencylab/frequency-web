@@ -23,15 +23,16 @@ export interface OutreachMailboxRow {
 const COLS = 'id, address, display_name, active, warmup_started_on, daily_cap, sent_on, sent_today, last_history_id'
 
 type Q = {
-  select: (c: string) => Q
+  select: (c: string, o?: { count: 'exact'; head: boolean }) => Q
   update: (p: Record<string, unknown>) => Q
   eq: (c: string, v: unknown) => Q
+  gte: (c: string, v: string) => Q
   is: (c: string, v: null) => Q
   in: (c: string, v: string[]) => Q
   order: (c: string, o: { ascending: boolean }) => Q
   limit: (n: number) => Q
   maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
-  then: Promise<{ data: Record<string, unknown>[] | null; error: unknown }>['then']
+  then: Promise<{ data: Record<string, unknown>[] | null; error: unknown; count?: number | null }>['then']
 }
 
 /** The untyped handle: outreach_mailboxes is newer than the generated types. */
@@ -170,5 +171,47 @@ export async function findOutreachConversationId(input: {
     return !byId.error && row?.conversation_id ? String(row.conversation_id) : null
   } catch {
     return null
+  }
+}
+
+/** The email_events type a permanent bounce on an outreach inbox is recorded under (EMAIL-109). Its own
+ *  type, so Resend's email.bounced stats never count Gmail-lane mail. */
+export const OUTREACH_BOUNCE_EVENT = 'outreach.bounced'
+
+/**
+ * EMAIL-109: one inbox's sends and permanent bounces since `sinceIso`. Sends are the outbound messages it
+ * sent (comms_messages metadata.outreach_mailbox, which the sender stamps); bounces are the outreach.bounced
+ * events the reply sync records for it. Null on any read fault, so a caller never pauses on a guess.
+ */
+export async function readOutreachMailboxHealth(address: string, sinceIso: string): Promise<{ sent: number; bounced: number } | null> {
+  try {
+    const addr = address.toLowerCase()
+    const [sent, bounced] = await Promise.all([
+      table('comms_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('direction', 'outbound')
+        .eq('metadata->>outreach_mailbox', addr)
+        .gte('created_at', sinceIso),
+      table('email_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_type', OUTREACH_BOUNCE_EVENT)
+        .eq('payload->>outreach_mailbox', addr)
+        .gte('created_at', sinceIso),
+    ])
+    if (sent.error || bounced.error || typeof sent.count !== 'number' || typeof bounced.count !== 'number') return null
+    return { sent: sent.count, bounced: bounced.count }
+  } catch {
+    return null
+  }
+}
+
+/** EMAIL-109: stop an inbox sending (active = false). Turning it back on is a person's call, after a look at
+ *  why it bounced. True when the row changed. */
+export async function pauseOutreachMailbox(id: string): Promise<boolean> {
+  try {
+    const { data, error } = await table('outreach_mailboxes').update({ active: false }).eq('id', id).eq('active', true).select('id')
+    return !error && (data ?? []).length > 0
+  } catch {
+    return false
   }
 }

@@ -25,6 +25,9 @@ import {
 import {
   findOutreachConversationId,
   listOutreachMailboxes,
+  OUTREACH_BOUNCE_EVENT,
+  pauseOutreachMailbox,
+  readOutreachMailboxHealth,
   saveOutreachMailboxCursor,
   type OutreachMailboxRow,
 } from '@/lib/comms/outreach-mailboxes'
@@ -34,6 +37,8 @@ import {
   headerAddress,
   isBounceMessage,
   isPermanentBounce,
+  OUTREACH_HEALTH_WINDOW_DAYS,
+  outreachMailboxUnhealthy,
   replyTargets,
 } from '@/lib/comms/outreach-gmail-core'
 import { getConversationById } from '@/lib/comms/conversations'
@@ -50,6 +55,8 @@ interface OutreachSyncCounts {
   bounced: number
   skipped: number
   errored: number
+  /** EMAIL-109: inboxes this run stopped because their bounces crossed the line. */
+  paused: number
 }
 
 type Outcome = 'recorded' | 'duplicate' | 'bounced' | 'skipped' | 'error'
@@ -97,8 +104,15 @@ async function handleMessage(mailbox: OutreachMailboxRow, id: string): Promise<O
       // forged one cannot suppress the thread's person.
       const target = (conv.externalEmail ?? '').trim().toLowerCase()
       if (!target || !bounceNames(gmailHeader(msg.payload, 'X-Failed-Recipients'), text, target)) return 'skipped'
-      const { suppress } = await import('@/lib/suppression')
+      const { suppress, recordEmailEvent } = await import('@/lib/suppression')
       await suppress(target, 'hard_bounce')
+      // EMAIL-109: count it against the inbox that sent, so an inbox bouncing too much pauses itself. A
+      // failed write never undoes the suppression above; it only means this bounce is not counted.
+      try {
+        await recordEmailEvent({ email: target, eventType: OUTREACH_BOUNCE_EVENT, providerId: msg.id, payload: { outreach_mailbox: mailbox.address.toLowerCase() } })
+      } catch (err) {
+        console.warn('[outreach-replies] bounce event not recorded', { mailbox: mailbox.address, error: err instanceof Error ? err.message : String(err) })
+      }
       return 'bounced'
     }
 
@@ -204,12 +218,23 @@ async function syncMailbox(mailbox: OutreachMailboxRow, maxMessages: number, out
   return out
 }
 
+/** EMAIL-109: after an inbox took a bounce, read its last OUTREACH_HEALTH_WINDOW_DAYS days and stop it when
+ *  the bounces cross the line. Loud on purpose: a paused inbox is outreach that stopped. True when paused. */
+async function pauseIfUnhealthy(mailbox: OutreachMailboxRow): Promise<boolean> {
+  const since = new Date(Date.now() - OUTREACH_HEALTH_WINDOW_DAYS * 86_400_000).toISOString()
+  const health = await readOutreachMailboxHealth(mailbox.address, since)
+  if (!health || !outreachMailboxUnhealthy(health)) return false
+  const paused = await pauseOutreachMailbox(mailbox.id)
+  if (paused) console.error('[outreach-replies] inbox paused: too many bounces', { mailbox: mailbox.address, ...health })
+  return paused
+}
+
 /** Sync every active outreach inbox. `maxMessages` bounds the whole run; `outOfTime` is the cron's clock.
  *  Null when the inbox list cannot be read. */
 export async function syncOutreachReplies(maxMessages: number, outOfTime: () => boolean): Promise<OutreachSyncCounts | null> {
   const mailboxes = await listOutreachMailboxes({ activeOnly: true })
   if (!mailboxes) return null
-  const counts: OutreachSyncCounts = { mailboxes: mailboxes.length, read: 0, recorded: 0, duplicate: 0, bounced: 0, skipped: 0, errored: 0 }
+  const counts: OutreachSyncCounts = { mailboxes: mailboxes.length, read: 0, recorded: 0, duplicate: 0, bounced: 0, skipped: 0, errored: 0, paused: 0 }
   for (const mb of mailboxes) {
     const left = maxMessages - counts.read
     if (left <= 0 || outOfTime()) break
@@ -222,6 +247,7 @@ export async function syncOutreachReplies(maxMessages: number, outOfTime: () => 
       else if (o === 'skipped') counts.skipped++
       else counts.errored++
     }
+    if (outcomes.includes('bounced') && (await pauseIfUnhealthy(mb))) counts.paused++
   }
   return counts
 }

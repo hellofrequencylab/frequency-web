@@ -1,0 +1,20 @@
+{
+  "id": "OWN-137",
+  "title": "Add a third outreach domain with 4 inboxes when the 8 inboxes run full",
+  "lane": "owner",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 4 of 4 (monitor and grow). 8 warm inboxes send about 240 a day (30 each), enough for ~100 new leads a day with 2 follow-ups. When the inboxes-full log (cron.space_drips.personal_outreach_inboxes_full) shows up most weekdays for two weeks, buy one more lookalike domain and repeat OWN-132..134 for it (same Workspace, same service account). Never a subdomain of frequencylocal.com.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "Not due 2026-12-08."
+  },
+  "wave": "W7",
+  "ownerAction": "account"
+}

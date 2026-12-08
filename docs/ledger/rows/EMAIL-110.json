@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-110",
+  "title": "Turn on Gmail outreach: register the 8 inboxes, test a send and a reply, switch on, resume the held sequences",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/comms/outreach-mailboxes.ts",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 2 of 4 (go live). After OWN-132..134. Insert outreach_mailboxes rows (address, display_name 'Daniel Tyack', active true, warmup_started_on = start day; daily_cap 30) as a SQL file for the owner; one test send to a staff address from each domain and a reply that lands in the Deal (EMAIL-108); set OUTREACH_GMAIL_ENABLED=1 in Production. Then re-enable the three root founder sequences held 2026-12-08 17:45Z by owner card 'Hold until frequencylocals is live' (2f3fea5b venue 45 people, 647506bd come host 43, 80b4c012 listed event 14; enabled=false holds and resumes in place). Warm-up 5/10/20/30 a day per inbox by week, Mon to Fri 8 to 12 Pacific.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "2026-12-08: outreach_mailboxes has 0 rows, OUTREACH_GMAIL_ENABLED unset, the three sequences enabled=false. Done when rows are active, the switch is on, a test reply reached a Deal, and the sequences are enabled again."
+  },
+  "wave": "W7"
+}

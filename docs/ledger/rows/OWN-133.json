@@ -1,0 +1,20 @@
+{
+  "id": "OWN-133",
+  "title": "Publish MX, SPF, DMARC and DKIM for frequencylocals.com and gofrequencylocal.com, and forward both to frequencylocal.com",
+  "lane": "owner",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 1 of 4 (owner setup). Per domain in GoDaddy: MX smtp.google.com priority 1 (old GoDaddy MX removed), TXT @ 'v=spf1 include:_spf.google.com ~all' (one SPF only), TXT _dmarc 'v=DMARC1; p=none; rua=mailto:daniel@frequencylocals.com', TXT google._domainkey from Admin, Gmail, Authenticate email (2048 bit), then Start authentication; domain forwarding 301 to https://frequencylocal.com. The container cannot resolve DNS, so check via the Admin console status and the owner's screenshots. Guide steps 2 to 4.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "Not started 2026-12-08. Done when Admin, Gmail, Authenticate email reads 'Authenticating email with DKIM' for both domains and the GoDaddy DNS lists show the four records."
+  },
+  "wave": "W7",
+  "ownerAction": "account"
+}

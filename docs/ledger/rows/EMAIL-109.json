@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-109",
+  "title": "Gmail outreach inboxes pause themselves on too many bounces and skip addresses whose domain takes no mail",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/outreach-reply-sync.ts",
+    "ref": "Owner 2026-12-08 (Daniel): 'keep frequencylocal.com as CLEAN as possible' and ~100 scraped FlowWeb leads a day through the outreach inboxes; scraped lists bounce, and bounces are what get a new Workspace domain flagged."
+  },
+  "detail": "PHASE 3 of 4 (build), first piece. Premise re-tested (ADR-1082) 2026-12-08: true. EMAIL-108 suppressed a permanent bounce globally but never counted it against the inbox that sent it, nothing could stop a bouncing inbox, and a person on a dead domain was sent to anyway.\n\nBUILT. (1) The reply sync records each permanent bounce as an email_events row of its own type 'outreach.bounced' with payload.outreach_mailbox (never counted in Resend's email.bounced stats). (2) After an inbox takes a bounce, it reads that inbox's last 14 days: sends (comms_messages outbound, metadata.outreach_mailbox) and bounces; at 3 or more bounces AND over 4% of sends it sets active=false and logs an error (outreachMailboxUnhealthy, pure). A read fault never pauses. Resuming is a person's call. (3) Before a person's first note from an outreach inbox, lib/comms/mail-domain-check.ts reads the domain's MX (null MX = no; no MX falls back to A/AAAA per RFC 5321); a clear no stops the enrollment as no_mail_domain, a resolver fault sends as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-109.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails before (no bounce event, no pause, no domain check). Passes after. Vitest: outreach-gmail-core (pause line, emailDomain), mail-domain-check (6 cases incl. null MX, implicit MX, resolver fault), drip-runner 15/15. EMAIL-107 and EMAIL-108 probes still pass. Not run: tsc, a real Gmail bounce."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

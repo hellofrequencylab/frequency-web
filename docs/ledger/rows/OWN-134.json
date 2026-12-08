@@ -1,0 +1,20 @@
+{
+  "id": "OWN-134",
+  "title": "Create the outreach service account with domain-wide delegation and put its key into Vercel",
+  "lane": "owner",
+  "priority": "P1",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 1 of 4 (owner setup). One Google Cloud project frequency-outreach, Gmail API on, service account outreach-sender, JSON key (lift iam.disableServiceAccountKeyCreation if new-org policy blocks it). Admin, Security, API controls, Domain wide delegation: its Unique ID with scopes gmail.send and gmail.readonly. Vercel Production: GMAIL_SA_CLIENT_EMAIL and GMAIL_SA_PRIVATE_KEY. The key never goes in chat. Guide steps 5 to 7.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-08",
+    "evidence": "Not started 2026-12-08. Done when both env vars exist in Vercel Production (filter_project_envs shows the names) and Admin lists the delegation."
+  },
+  "wave": "W7",
+  "ownerAction": "config"
+}

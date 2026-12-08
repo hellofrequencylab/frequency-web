@@ -1,0 +1,20 @@
+{
+  "id": "EMAIL-114",
+  "title": "Enroll new FlowWeb leads into founder outreach each weekday, up to what the inboxes can send",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "Owner 2026-12-08 (Daniel): \"Write this full plan into our Backlog and make sure it's fully phased out.\" Plan: scraped and personal-list mail leaves frequencylocal.com for Gmail inboxes on frequencylocals.com and gofrequencylocal.com, ~100 new FlowWeb leads a day, frequencylocal.com kept clean."
+  },
+  "detail": "PHASE 3 of 4 (build). Goal: about 100 new leads a day once 8 inboxes are warm. Re-test the premise first (ADR-1082): today enrollment is a manual SQL step. Build a weekday intake that takes Lead-stage FlowWeb Deals with an email that pass checkDripDraft, skips known contacts and anyone suppressed, routes to the come-host or venue sequence by hunt, and enrolls no more than tomorrow's free Gmail capacity minus follow-ups already due (outreachCapacityToday). Dark unless OUTREACH_GMAIL_ENABLED is on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-114.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails 2026-12-08: no daily intake; enrollments are inserted by hand."
+  },
+  "wave": "W7"
+}
