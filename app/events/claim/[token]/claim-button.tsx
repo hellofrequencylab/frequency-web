@@ -1,12 +1,27 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { Loader2, Zap } from 'lucide-react'
 import { claimEventAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
 import type { UtmCarry } from '@/lib/attribution/utm-carry'
 
-export function ClaimButton({ token, size = 'md', utm }: { token: string; size?: 'md' | 'lg'; utm?: UtmCarry }) {
+// One automatic claim per page load, whichever banner mounts first (a theme can render two).
+let autoClaimStarted = false
+
+/** `auto` (LIVE-3237): the visitor tapped Claim signed out, signed up, and came back signed in, so the
+ *  claim runs once on arrival. A plain claim link never sets it: opening that link still claims nothing. */
+export function ClaimButton({
+  token,
+  size = 'md',
+  utm,
+  auto = false,
+}: {
+  token: string
+  size?: 'md' | 'lg'
+  utm?: UtmCarry
+  auto?: boolean
+}) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -19,6 +34,15 @@ export function ClaimButton({ token, size = 'md', utm }: { token: string; size?:
       if (res?.error) setError(res.error)
     })
   }
+
+  useEffect(() => {
+    if (!auto || autoClaimStarted) return
+    autoClaimStarted = true
+    startTransition(async () => {
+      const res = await claimEventAction(token, utm)
+      if (res?.error) setError(res.error)
+    })
+  }, [auto, token, utm, startTransition])
 
   const lg = size === 'lg'
 

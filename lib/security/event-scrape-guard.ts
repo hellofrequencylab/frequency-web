@@ -83,6 +83,30 @@ export const KNOWN_CRAWLERS = [
   'Meta-ExternalAgent',
   'Meta-ExternalFetcher',
   'CCBot',
+  // SCAN-1561. More of Google: Ads landing-page checks (we run Google Ads to event pages), the shopping and
+  // general-purpose fetchers, and read-aloud. None carries the word Googlebot, so each fell into the
+  // signed-out window of 150 an hour, shared by every Google address.
+  'AdsBot-Google',
+  'Mediapartners-Google',
+  'GoogleOther',
+  'Storebot-Google',
+  'Google-Read-Aloud',
+  'BingPreview',
+  // More AI answer engines (owner: stay indexable for GEO).
+  'MistralAI-User',
+  'cohere-ai',
+  'YouBot',
+  // LINK PREVIEWS. A shared event link is fetched once by the app it is pasted into, from a few shared
+  // addresses for everybody; a busy evening of shares must never turn the card into "Too many event pages".
+  'facebookexternalhit',
+  'Twitterbot',
+  'LinkedInBot',
+  'Slackbot',
+  'Discordbot',
+  'WhatsApp',
+  'TelegramBot',
+  'Pinterestbot',
+  'redditbot',
 ] as const
 
 /**

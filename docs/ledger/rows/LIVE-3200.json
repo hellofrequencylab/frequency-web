@@ -1,6 +1,6 @@
 {
   "id": "LIVE-3200",
-  "title": "A Trips and retreats setup preset, the starting tools for the Travel theme and the Frequency Trips package",
+  "title": "A Travel setup preset (renamed from Trips and retreats), the starting tools for the Travel theme and the Frequency Travel package",
   "lane": "live",
   "priority": "P2",
   "size": "S",
@@ -9,10 +9,10 @@
     "file": "lib/pricing/bundles.ts",
     "ref": "Owner 2026-12-08: \"I gave the handoff to claude design. Begin the process of creating this theme kit in frequency.\" (Travel theme, Frequency Trips package)"
   },
-  "detail": "Adds the eighth setup preset, trips ('Trips and retreats'): the core tools plus availability (discovery calls), qr (arrival check-in and codes), collaborators (local guides and co-host Spaces with revenue splits), journeys and practices (prep and after-trip programs) and memberships (an alumni plan). No tier-marked tool is named, so it grants nothing; suggestedPlan is business as a hint only. The Spark's preset choice (lib/studio/entities/space.ts) offers it, and the 'Wellness and retreats' niche now starts from it instead of the solo practice preset, so a retreat or trip business opens with the right tools on and the rest off but switchable. First step of the Travel theme kit; the theme registration waits for the Claude Design export.",
+  "detail": "Adds the eighth setup preset, trips ('Trips and retreats'): the core tools plus availability (discovery calls), qr (arrival check-in and codes), collaborators (local guides and co-host Spaces with revenue splits), journeys and practices (prep and after-trip programs) and memberships (an alumni plan). No tier-marked tool is named, so it grants nothing; suggestedPlan is business as a hint only. The Spark's preset choice (lib/studio/entities/space.ts) offers it, and the 'Wellness and retreats' niche now starts from it instead of the solo practice preset, so a retreat or trip business opens with the right tools on and the rest off but switchable. First step of the Travel theme kit; the theme registration waits for the Claude Design export.\n\nRENAMED 2026-12-08 (owner: \"I changed it from trips to travel\"): the preset id is now travel and its label Travel, matching the Travel theme; the probe follows the new id on the owner's word.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node -e \"const r=(f)=>require('fs').readFileSync(f,'utf8');const ok=r('lib/pricing/bundles.ts').includes(\\\"id: 'trips'\\\")&&r('lib/spaces/niche-defaults.ts').includes(\\\"wellness: { label: 'Wellness and retreats', preset: 'trips' }\\\")&&r('lib/studio/entities/space.ts').includes(\\\"value: 'trips'\\\");process.exit(ok?0:1)\""
+    "cmd": "node -e \"const r=(f)=>require('fs').readFileSync(f,'utf8');const ok=r('lib/pricing/bundles.ts').includes(\\\"id: 'travel'\\\")&&r('lib/spaces/niche-defaults.ts').includes(\\\"wellness: { label: 'Wellness and retreats', preset: 'travel' }\\\")&&r('lib/studio/entities/space.ts').includes(\\\"value: 'travel'\\\");process.exit(ok?0:1)\""
   },
   "closed": "2026-12-08",
   "wave": "W7"

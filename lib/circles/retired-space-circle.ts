@@ -15,10 +15,19 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // The Group Encinitas, Oceanside, La Jolla...) 308'd onto a page that asked to be dropped, and Google
 // dropped them. A 308 carries ranking only to an indexable page, so it lands on the Space profile:
 // indexable, in the sitemap, and one tap from the wall.
+//
+// 🔴 ANY ARCHIVED LISTED CIRCLE OF A SPACE FORWARDS TOO (SCAN-1561). The Space Circle cutover was not the
+// only archive. The Group realign archived its sub-Circles (Woman Within, Sunday Dance Jam, Swami's Beach
+// Gathering, Breath & Sound by the Sea, Coaches Club...) once their meetups moved onto the chapter Spaces,
+// and those slugs were never written to retired_space_circles. Every one of them had been a public
+// /discover/circles page in the sitemap, and every one turned into a bare 404, so Google dropped them and
+// the links people shared went nowhere. An archived Circle that was LISTED (never unlisted, so its page and
+// its Space were already public) and belongs to a real Space now 308s to that Space's profile, exactly
+// like a retired Space Circle. Drafts, unlisted Circles and the platform root's Circles keep their 404.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** The Space page a Space Circle's old URL now lives at, or null when this is not one. */
+/** The Space page a retired Space Circle's, or an archived listed Circle's, old URL now lives at; null otherwise. */
 export const retiredSpaceCircleHome = cache(async (slugOrId: string): Promise<string | null> => {
   if (!slugOrId) return null
   try {
@@ -27,13 +36,28 @@ export const retiredSpaceCircleHome = cache(async (slugOrId: string): Promise<st
       .select('space:spaces!space_id ( slug, type )')
       .eq(UUID.test(slugOrId) ? 'circle_id' : 'slug', slugOrId)
       .maybeSingle()
-    const space = (data as { space: { slug: string | null; type: string | null } | null } | null)?.space
+    const space =
+      (data as { space: SpaceRef | null } | null)?.space ?? (await archivedListedCircleSpace(slugOrId))
     if (!space?.slug || space.type === 'root') return null
     return `/spaces/${space.slug}`
   } catch {
     return null
   }
 })
+
+type SpaceRef = { slug: string | null; type: string | null }
+
+/** The Space of an ARCHIVED, LISTED Circle (SCAN-1561), or null. Never a draft, unlisted or live Circle. */
+async function archivedListedCircleSpace(slugOrId: string): Promise<SpaceRef | null> {
+  const { data } = await createAdminClient()
+    .from('circles')
+    .select('space:spaces!space_id ( slug, type )')
+    .eq(UUID.test(slugOrId) ? 'id' : 'slug', slugOrId)
+    .eq('status', 'archived')
+    .eq('unlisted', false)
+    .maybeSingle()
+  return (data as { space: SpaceRef | null } | null)?.space ?? null
+}
 
 /** The retired Space Circle ids a Space still owns (archived rows the owner's raw Circle list would
  *  otherwise show as one more room). Empty on any error: the row is archived either way. */
