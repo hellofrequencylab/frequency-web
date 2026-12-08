@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3237",
+  "title": "An organizer who taps Claim, then signs up, is the host on return with no second tap",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/events/claim/[token]/claim-button.tsx",
+    "ref": "Deep funnel audit 2026-12-08, fix 4 (owner: 'Do a deep audit of everything and figure out how to fix it all systematically')."
+  },
+  "detail": "Premise re-tested (ADR-1082) on prod 2026-12-08: 64 upcoming found Events are unclaimed, 4 organizers clicked a claim link from outreach, and 0 Events were claimed in 30 days (4 ever). A signed-out organizer tapped 'Claim this event', went through the sign-up and the emailed link, and landed back on the same 'Is this your event?' banner with the same button: the claim they had already asked for still needed another tap.\n\nBuilt: the sign-up return path carries claim_go=1, and ClaimButton takes `auto`, which runs the existing claimEventAction once on arrival (one per page load, whichever banner mounts). Nothing else changes: the action still checks the token, that the Event is unclaimed and not removed, and that the visitor is signed in. The outreach claim link never carries claim_go, so opening it (a person or a mail scanner) still claims nothing. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3237.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on a547b28a (no claim_go on the return path, no automatic mode). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

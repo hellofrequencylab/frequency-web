@@ -18,6 +18,7 @@ import { MapPin, Check, Ticket, Clock, Zap, Video, Globe, Settings } from 'lucid
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadSeriesDates } from '@/lib/events/series-dates'
 import { isPlatformAccount, showsOrganizerCredit } from '@/lib/events/platform-credit'
+import { hostPersonFromProfile } from '@/lib/events/host-person'
 import { SERIES_COLUMNS } from '@/lib/events/series'
 import { getSeriesDisplayConfig } from '@/lib/events/series-config'
 import { seriesRobots, seriesSeoFacts, suppressPastNoindex } from '@/lib/events/series-seo'
@@ -315,6 +316,8 @@ export default async function EventDetailPage({
     session_id?: string
     claimed?: string
     claim?: string
+    /** Set on the return from the claim sign-up (LIVE-3237): the claim finishes without a second tap. */
+    claim_go?: string
     /** Why the printed-code door could not check the scanner in (app/q/[slug]/route.ts). */
     door?: string
     /** Campaign tags the claim path carries on (LIVE-3181). */
@@ -334,6 +337,8 @@ export default async function EventDetailPage({
     createClient(),
   ])
   const { ticket, session_id, claimed, claim } = sp
+  // LIVE-3237: a signed-out organizer already tapped Claim before the sign-up, so the return finishes it.
+  const claimGo = sp.claim_go === '1'
   // LIVE-3181: the outreach link's utm_* tags, carried on through the claim button and the sign-up
   // door so a claim keeps the campaign that earned it.
   const claimUtm = utmFrom(sp)
@@ -542,12 +547,13 @@ export default async function EventDetailPage({
   // On that path Claim is the page's first and primary action (LIVE-3181), so it renders ahead of the
   // header and its RSVP row, not under them.
   const claimViaToken = !!claim && isUnclaimedPosted && !!extra?.claim_token && claim === extra.claim_token
-  // Signed out, the claim goes through the host sign-up, which returns here to finish. The utm tags
+  // Signed out, the claim goes through the host sign-up, which returns here with claim_go=1 and finishes
+  // by itself (LIVE-3237): the tap on Claim before the sign-up was the decision. The utm tags
   // ride both the /join URL (first-touch capture reads it) and the return path.
   const claimJoinHref = extra?.claim_token
     ? withUtm(
         `/join?seq=event-experience-hosts-copy&next=${encodeURIComponent(
-          withUtm(`/events/${event.slug}?claim=${encodeURIComponent(extra.claim_token)}`, claimUtm),
+          withUtm(`/events/${event.slug}?claim=${encodeURIComponent(extra.claim_token)}&claim_go=1`, claimUtm),
         )}`,
         claimUtm,
       )
@@ -2049,8 +2055,12 @@ export default async function EventDetailPage({
   // page. The exact venue rides along ONLY when the HOST left the address visible (ADR-1743): the
   // event's own `hide_address` flag decides, never this viewer's registration, so a registered
   // member's copy of the page publishes exactly what an anonymous one does.
+  // The person host (SCAN-1563): organizer when no Circle names one, and the performer. Same resolver
+  // as the public page (lib/events/host-person.ts), so both copies of the schema agree.
+  const hostPerson = await hostPersonFromProfile(event.host)
   const eventJsonLd = eventSchema({
     id: event.id,
+    host_person: hostPerson,
     slug: event.slug,
     title: event.title,
     description: event.description,
@@ -2189,7 +2199,7 @@ export default async function EventDetailPage({
                 </span>
               </span>
               {myProfileId ? (
-                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} />
+                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} />
               ) : (
                 <Link className="btn pa lg" href={claimJoinHref ?? '/join'}>
                   Claim this event
@@ -2457,7 +2467,7 @@ export default async function EventDetailPage({
               </div>
               <div className="shrink-0 sm:w-64">
                 {myProfileId ? (
-                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} />
+                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} />
                 ) : (
                   <Link
                     href={claimJoinHref ?? '/join'}

@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1562",
+  "title": "Repeating events let Google index only their next two dates, so later dates were crawled as noindex and dropped",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/series.ts",
+    "ref": "Search Console 2026-12-08 (sc-domain:frequencylocal.com): 45 pages Excluded by noindex, mostly weekly The Group dates (tg-motivation-mondays, tg-team-up-tuesday, tg-feel-good-friday...) crawled Nov 20-26 while outside the 2-date window; URL inspection of /events/tg-motivation-mondays-2026-10-19-2026-12-14 shows not indexed, last crawl Nov 22."
+  },
+  "detail": "DEFAULT_INDEXED_OCCURRENCES rises from 2 to 8: a weekly series keeps about two months of dates indexable (inside the 60-day materialisation horizon), a daily one about nine days. The sitemap and the page robots read the same number, so they stay in agreement. No platform_settings row exists in production, so the code default is what runs; the operator knob in /admin/events still overrides it (0 to 10).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1562.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

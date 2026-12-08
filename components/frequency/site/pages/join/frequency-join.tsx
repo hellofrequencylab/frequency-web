@@ -525,7 +525,7 @@ export function FrequencyJoin({
             {claimFor && current.id === 'join' ? (
               <p className="jb-sub">
                 <b>{claimFor}</b> is yours once you join. Add your name and email. The link we send brings you back
-                to tap Claim.
+                as its host.
               </p>
             ) : null}
 

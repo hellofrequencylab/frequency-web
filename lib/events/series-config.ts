@@ -18,7 +18,7 @@ import { DEFAULT_SERIES_DISPLAY, coerceSeriesDisplay, type SeriesDisplayConfig }
 // changes DEFAULT_CARDS_PER_SERIES in code, the seeded row silently wins in production and nowhere
 // else. `vera_autonomy` and `beta_ends_at` are unseeded for exactly this reason. Absent row ->
 // getPlatformSetting returns the '' fallback -> the coercion below returns the code defaults, so
-// ZERO CONFIGURATION IS EXACTLY 3 / 5 / 2 with nothing written anywhere.
+// ZERO CONFIGURATION IS EXACTLY 3 / 5 / 8 with nothing written anywhere.
 //
 // 🔴 THE KILL SWITCH IS REAL, and this is the exact statement. `cardsPerSeries = 60` restores
 // pre-fold behaviour: 60 is at or above the row count any cadence can reach inside the 60-day

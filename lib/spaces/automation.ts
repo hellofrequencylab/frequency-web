@@ -54,7 +54,8 @@ import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { getCachedUser } from '@/lib/auth'
-import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { buildFunnelScorecard, scorecardSince, type FunnelScorecard } from '@/lib/funnels/scorecard'
 import { FOUNDER_DAILY_CAP, FOUNDER_FROM_NAME, founderSequenceSeeds } from '@/lib/crm/founder-outreach-copy'
 import {
   SPACE_AUTOMATION_TRIGGERS,
@@ -1463,4 +1464,50 @@ export async function listPlatformFlows(input: {
     safe(nurtureFlows()),
   ])
   return groups.flat()
+}
+
+/** The weekly funnel scorecard (LIVE-3238): each funnel step counted for the last 7 days beside the 7 before,
+ *  and where new people came from. For the ROOT Space only, like listPlatformFlows: the caller renders it for
+ *  staff on the root Space. Reads times and channels only, never an address. FAIL-SAFE: a read that fails
+ *  counts as zero, so one missing table never blanks the card. */
+export async function loadFunnelScorecard(now: Date = new Date()): Promise<FunnelScorecard> {
+  const since = scorecardSince(now)
+  const readAll = async (q: Query): Promise<Row[]> => {
+    try {
+      const { data } = await q.limit(5000)
+      return data ?? []
+    } catch {
+      return []
+    }
+  }
+  const times = (list: Row[], col: string) => list.map((r) => r[col]).filter((v): v is string => typeof v === 'string')
+
+  const [leads, members, rsvps, thisWeek, bookings, claimed] = await Promise.all([
+    readAll(table('signup_leads').select('created_at, source, attribution').gte('created_at', since)),
+    readAll(table('profiles').select('created_at').gte('created_at', since)),
+    readAll(table('event_rsvps').select('created_at, profile_id, guest_email').gte('created_at', since)),
+    readAll(table('lifecycle_send_log').select('sent_at').eq('kind', 'this_week').gte('sent_at', since)),
+    readAll(table('space_bookings').select('created_at, status').eq('service_type_id', CREATOR_CALL_SERVICE_ID).gte('created_at', since)),
+    readAll(table('events').select('claimed_at').gte('claimed_at', since)),
+  ])
+
+  return buildFunnelScorecard(
+    {
+      // A guest RSVP also writes a lead (source event_rsvp); it is counted on its own row below, not here.
+      leads: leads
+        .filter((l) => l.source !== 'event_rsvp' && typeof l.created_at === 'string')
+        .map((l) => {
+          const channel = (l.attribution as { channel?: unknown } | null)?.channel
+          return { at: l.created_at as string, channel: typeof channel === 'string' ? channel : null }
+        }),
+      joined: times(members, 'created_at'),
+      memberRsvps: times(rsvps.filter((r) => !r.guest_email && !!r.profile_id), 'created_at'),
+      guestRsvps: times(rsvps.filter((r) => !!r.guest_email), 'created_at'),
+      thisWeekSent: times(thisWeek, 'sent_at'),
+      walkthroughsPicked: times(bookings, 'created_at'),
+      walkthroughsConfirmed: times(bookings.filter((b) => b.status === 'confirmed'), 'created_at'),
+      eventsClaimed: times(claimed, 'claimed_at'),
+    },
+    now,
+  )
 }

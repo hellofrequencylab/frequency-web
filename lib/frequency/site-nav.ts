@@ -354,6 +354,9 @@ export const FOOTER_COLUMNS: { heading: string; links: SiteLink[] }[] = [
       { href: '/discover/topics', label: 'Topics' },
       { href: '/discover/practices', label: 'Practices' },
       { href: '/discover/journeys', label: 'Journeys' },
+      // SCAN-1564: the founding-towns hub (NORTH_COUNTY_PATH in lib/marketing/north-county.ts, typed here so the
+      // shared footer does not import the marketing copy module) had no site-wide link.
+      { href: '/north-county-san-diego', label: 'North County San Diego' },
       { href: '/discover/cities', label: 'Cities' },
     ],
   },

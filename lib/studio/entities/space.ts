@@ -85,7 +85,7 @@ const SETUP_PRESET_OPTIONS: readonly FieldOption[] = [
   { value: 'gathering', label: 'Gatherings and meetups' },
   { value: 'maker', label: 'Maker or workshop' },
   { value: 'music', label: 'Music and open mics' },
-  { value: 'trips', label: 'Trips and retreats' },
+  { value: 'travel', label: 'Travel' },
 ]
 
 export const SPACE_MANIFEST: EntityManifest = {

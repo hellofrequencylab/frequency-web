@@ -51,6 +51,15 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
+// The local listings (SCAN-1564) read through the sitemap's public readers, which this harness does not
+// stand up; lib/seo/llms-local.test.ts covers the lines. Here: the section lands where it should.
+vi.mock('@/lib/seo/llms-local', async () => {
+  const { SITE_URL: origin } = await import('@/lib/site')
+  return {
+    localListingSection: async () => ['## This week in North County San Diego', `- [Beach cleanup](${origin}/events/x): Saturday.`, ''],
+  }
+})
+
 import { GET } from './route'
 
 const SOON = new Date(Date.now() + 7 * 24 * 3600_000).toISOString()
@@ -136,6 +145,11 @@ describe('it publishes counts, and only counts', () => {
     expect(out).not.toContain('Frequency and Bold')
     expect(out).not.toMatch(/every week|each week/i)
     expect(out).not.toContain('—')
+  })
+
+  it('carries the live local listings after the founding towns (SCAN-1564)', async () => {
+    const out = await body()
+    expect(out.indexOf('## This week in North County San Diego')).toBeGreaterThan(out.indexOf('## North County San Diego'))
   })
 
   it('emits not one character of the rows those queries returned', async () => {
