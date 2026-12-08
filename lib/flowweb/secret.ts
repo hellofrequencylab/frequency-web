@@ -9,12 +9,14 @@
 
 import { envStringOrNull } from '@/lib/env/string'
 
-type FlowwebHook = 'facts' | 'link' | 'crm'
+type FlowwebHook = 'facts' | 'link' | 'crm' | 'site_health'
 
 const OWN: Record<FlowwebHook, string> = {
   facts: 'FLOWWEB_FACTS_SECRET',
   link: 'FLOWWEB_LINK_SECRET',
   crm: 'FLOWWEB_CRM_SECRET',
+  // LIVE-3220: the daily site-improvement read.
+  site_health: 'FLOWWEB_SITE_HEALTH_SECRET',
 }
 
 export function flowwebSecret(hook: FlowwebHook): string {

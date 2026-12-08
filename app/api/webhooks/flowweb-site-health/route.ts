@@ -1,14 +1,15 @@
-// FlowWeb site-health pull (LIVE-3220). FlowWeb's daemon POSTs `{ "days": n }` here once a day, signed with
-// FLOWWEB_OUTCOMES_SECRET exactly as /api/webhooks/flowweb-outcomes is (hex HMAC-SHA256 of
-// `${x-flowweb-timestamp}.${body}` in x-flowweb-signature), so no new secret is needed. It answers the growth
+// FlowWeb site-health pull (LIVE-3220). FlowWeb's daemon POSTs `{ "days": n }` here once a day, signed as
+// /api/webhooks/flowweb-outcomes is (hex HMAC-SHA256 of `${x-flowweb-timestamp}.${body}` in
+// x-flowweb-signature). The secret is FLOWWEB_SITE_HEALTH_SECRET, falling back to the shared outcomes secret
+// (lib/flowweb/secret.ts, SCAN-1239), so nothing new is needed the day this ships. It answers the growth
 // snapshot for that window and a 28-day baseline, shaped by lib/flowweb/site-health.ts: counts and
 // code-authored sentences only. Until the secret is set every request is refused (401). FAIL-LOUD: a failed
 // or malformed read answers 500, never zeros, because FlowWeb would read zeros as a collapse.
 
 import { NextResponse } from 'next/server'
 import { readCappedText } from '@/lib/net/capped-body'
-import { envStringOrNull } from '@/lib/env/string'
 import { verifySignature } from '@/lib/flowweb/claim'
+import { flowwebSecret } from '@/lib/flowweb/secret'
 import { clientIp, rateLimitOk, tooMany } from '@/lib/rate-limit'
 import { growthSnapshotSchema } from '@/lib/analytics/growth'
 import { parseSiteHealthRequest, siteHealthOf } from '@/lib/flowweb/site-health'
@@ -22,7 +23,7 @@ const MAX_BODY_BYTES = 4 * 1024
 
 export async function POST(req: Request) {
   if (!(await rateLimitOk('flowweb-site-health', clientIp(req), 60, '1 m', { whenUnconfigured: 'allow' }))) return tooMany()
-  const secret = envStringOrNull('FLOWWEB_OUTCOMES_SECRET') ?? ''
+  const secret = flowwebSecret('site_health')
   const body = await readCappedText(req, MAX_BODY_BYTES)
   if (body === null) return NextResponse.json({ error: 'payload too large' }, { status: 413 })
   const ts = req.headers.get('x-flowweb-timestamp') ?? ''

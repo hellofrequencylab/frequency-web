@@ -782,7 +782,7 @@ FlowWeb's weekly review learns which hunts, messages and regions bring members. 
 
 **Turn it on.** Set `FLOWWEB_OUTCOMES_SECRET` in Vercel Production (32+ random bytes) and put the same value in the Mac's Keychain (service `flowweb-outcomes`). **owner** Then **agent** confirms the route answers 401 without a signature and a signed empty body answers 200.
 
-**Site health (LIVE-3220).** FlowWeb's daily site-improvement flow posts `{ "days": 7 }` to `/api/webhooks/flowweb-site-health` with the same secret and signature. The answer is the growth snapshot for that window and a 28-day baseline (builder steps, user-flow investigations, counts only; logic `lib/flowweb/site-health.ts`). Nothing new to set: once the outcomes secret works, this route works. A 500 means the `analytics_growth_snapshot` read failed; FlowWeb records the failure and keeps yesterday's reading.
+**Site health (LIVE-3220).** FlowWeb's daily site-improvement flow posts `{ "days": 7 }` to `/api/webhooks/flowweb-site-health` with the same signature. It reads `FLOWWEB_SITE_HEALTH_SECRET` and falls back to `FLOWWEB_OUTCOMES_SECRET`, so it works with today's secret; set its own value (and the same value in FlowWeb's credential) to retire the fallback. The answer is the growth snapshot for that window and a 28-day baseline (builder steps, user-flow investigations, counts only; logic `lib/flowweb/site-health.ts`).  A 500 means the `analytics_growth_snapshot` read failed; FlowWeb records the failure and keeps yesterday's reading.
 
 **Turn it off.** Unset the secret. Every request answers 401 and FlowWeb's review keeps its last numbers.
 

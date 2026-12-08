@@ -15,7 +15,7 @@ const route = 'app/api/webhooks/flowweb-site-health/route.ts'
 const src = existsSync(route) ? readFileSync(route, 'utf8') : ''
 if (!src) bad.push(`${route} is missing`)
 if (src && !/verifySignature\(secret/.test(src)) bad.push('the route does not check the FlowWeb signature')
-if (src && !/FLOWWEB_OUTCOMES_SECRET/.test(src)) bad.push('the route does not use the FlowWeb outcomes secret')
+if (src && !/flowwebSecret\('site_health'\)/.test(src)) bad.push('the route does not read its own FlowWeb secret (SCAN-1239)')
 
 const snap = (visits) => ({
   computedAt: '2026-12-08T12:00:00+00:00', windowDays: 7, showingUp: 0, previousShowingUp: 0, guestsShowingUp: 0,
