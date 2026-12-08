@@ -27,7 +27,15 @@
           "body": "text<=240",
           "price": "text?",
           "href": "link?",
-          "image": "image?"
+          "image": "image?",
+          "kicker": "text<=40?",
+          "badge": "text<=20?",
+          "points": "lines<=6?",
+          "noteLabel": "text<=40?",
+          "note": "text<=240?",
+          "meta": "text<=120?",
+          "sample": "text<=30?",
+          "label": "text<=24?"
         }
       }
     },
@@ -147,16 +155,25 @@
   ],
   "parts": [
     "actions",
+    "art",
+    "badge",
     "body",
     "cta",
     "eyebrow",
+    "foot",
     "heading",
     "inner",
     "item",
+    "kicker",
     "list",
     "media",
+    "meta",
     "name",
+    "note",
+    "plate",
+    "points",
     "price",
+    "sample",
     "text",
     "title"
   ],

@@ -102,6 +102,8 @@ for (const { kit } of MINDLESS_KIT_INDEX) LOADERS[`mindless-${kit}`] = () => imp
 LOADERS['aiden-tyack-general'] = () => import('./aiden-tyack-variants').then((m) => m.aidenTyackKit()).then((k) => withJoinPage(k, 'general'))
 // The site designed for aidentyack.com (`aiden-tyack-site`, LIVE-2519): the finished pages, no join page. Private the same way.
 LOADERS['aiden-tyack-site'] = () => import('./aiden-tyack-site').then((m) => m.aidenTyackSiteKit())
+// The site designed for Jack Up the Vibe (`jack-up-the-vibe-site`, LIVE-3164): its four pages. Private the same way: reached only by id.
+LOADERS['jack-up-the-vibe-site'] = () => import('./jack-up-the-vibe-site').then((m) => m.jackUpTheVibeSiteKit())
 // Services' sixteen trade kits (`services-<trade>`: General plus fifteen trades). `services-general` is the General kit every Mega Theme names, lib/spaces/starter-site.ts.
 for (const { id } of SERVICES_KIT_INDEX) LOADERS[id] = () => import('./services-variants').then((m) => m.servicesKit(id.slice('services-'.length) as ServicesTradeId)).then((k) => (k.id === 'services-general' ? withJoinPage(k, 'general') : k))
 

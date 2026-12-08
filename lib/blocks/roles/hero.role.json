@@ -27,7 +27,16 @@
       "lead": "text<=280",
       "image": "image",
       "primary": "link",
-      "secondary": "link"
+      "secondary": "link",
+      "facts": {
+        "type": "list",
+        "min": 0,
+        "max": 4,
+        "item": {
+          "value": "text<=24",
+          "label": "text<=60"
+        }
+      }
     },
     "labels": {
       "title": {
@@ -53,6 +62,10 @@
       "secondary": {
         "label": "Second button",
         "hint": "A softer next step. You can leave it out."
+      },
+      "facts": {
+        "label": "Facts under the buttons",
+        "hint": "True and short, like 90 min · Integrated massage. You can leave it out."
       }
     }
   },
@@ -138,6 +151,7 @@
     "copy",
     "cta",
     "eyebrow",
+    "facts",
     "inner",
     "lead",
     "media",

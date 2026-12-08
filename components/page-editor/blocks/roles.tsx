@@ -142,6 +142,12 @@ function Pin({ p, metadata }: Ctx) {
   return to ? <a data-part="pin" href={to} aria-label={str(p.cardLabel) || undefined} {...rel(to)}>{body}</a> : <span data-part="pin">{body}</span>
 }
 
+/** A short row of true facts under the hero's buttons (LIVE-3164): each a figure or word in the heading face, then what it means. */
+function Facts({ p }: { p: Props }) {
+  const facts = arr(p.facts).filter((f) => str(f.value) || str(f.label))
+  return facts.length ? <ul data-part="facts" data-el="facts">{facts.map((f, i) => <li key={i}>{str(f.value) && <b>{str(f.value)}</b>}{str(f.value) && str(f.label) ? ' ' : ''}{str(f.label)}</li>)}</ul> : null
+}
+
 function HeroBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('hero', p.variant, metadata)
   const src = img(p.image)
@@ -158,6 +164,7 @@ function HeroBlock({ p, metadata }: Ctx) {
         {str(p.title) && <h1 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h1>}
         {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
         <Actions p={p} metadata={metadata} />
+        <Facts p={p} />
       </div>
       {variant !== 'full' && media}
     </Frame>
@@ -187,6 +194,40 @@ function StepsBlock({ p, metadata }: Ctx) {
 
 // ── Offerings ──────────────────────────────────────────────────────────────────────────────
 
+/** An offering that carries more than a name and a line (LIVE-3164): who it is for, what it includes, a note, the practical details and
+ *  its own button. Plain offerings keep the plain markup, so a theme that never fills these draws exactly as before. */
+const richOffering = (s: Props) => !!(str(s.kicker) || str(s.badge) || lines(s.points).length || str(s.note) || str(s.meta) || str(s.label))
+
+/** The rings a picture-less offering card shows in place of a photo. */
+const PLATE = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7" opacity=".6" /><circle cx="12" cy="12" r="10.5" opacity=".3" /></svg>
+
+function OfferingCard({ s, metadata }: { s: Props; metadata?: Props }) {
+  const meta = str(s.meta).split(/\s+·\s+/).filter(Boolean)
+  const points = lines(s.points)
+  return (
+    <>
+      <div data-part="art">
+        {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
+        {img(s.image) ? <Media src={img(s.image)} alt={str(s.alt)} focus={focusOf(s.focus)} /> : <span data-part="plate">{PLATE}</span>}
+      </div>
+      <div data-part="text">
+        {str(s.kicker) && <p data-part="kicker">{str(s.kicker)}</p>}
+        <Name text={str(s.title)} href={str(s.label) ? undefined : str(s.href)} metadata={metadata} />
+        {str(s.body) && <p data-part="body">{str(s.body)}</p>}
+        {points.length > 0 && <ul data-part="points">{points.map((t, j) => <li key={j}>{t}</li>)}</ul>}
+        {str(s.note) && <p data-part="note">{str(s.noteLabel) && <b>{str(s.noteLabel)}</b>}{str(s.note)}</p>}
+      </div>
+      {(meta.length > 0 || str(s.sample)) && <p data-part="meta">{meta.map((m, j) => <span key={j}>{m}</span>)}{str(s.sample) && <span data-part="sample">{str(s.sample)}</span>}</p>}
+      {str(s.label) ? (
+        <div data-part="foot">
+          {str(s.price) && <span data-part="price">{str(s.price)}</span>}
+          <Cta label={str(s.label)} href={str(s.href)} metadata={metadata} />
+        </div>
+      ) : str(s.price) ? <span data-part="price">{str(s.price)}</span> : null}
+    </>
+  )
+}
+
 function OfferingsBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('offerings', p.variant, metadata)
   const liveRows = liveAsked(p) ? liveOfferings(metadata) : []
@@ -198,12 +239,16 @@ function OfferingsBlock({ p, metadata }: Ctx) {
       <ul data-part="list" data-el="items">
         {items.map((s, i) => (
           <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' || variant === 'split' ? '' : undefined}>
-            <Media src={img(s.image)} />
-            <div data-part="text">
-              <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
-              {str(s.body) && <p data-part="body">{str(s.body)}</p>}
-            </div>
-            {str(s.price) && <span data-part="price">{str(s.price)}</span>}
+            {richOffering(s) ? <OfferingCard s={s} metadata={metadata} /> : (
+              <>
+                <Media src={img(s.image)} />
+                <div data-part="text">
+                  <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
+                  {str(s.body) && <p data-part="body">{str(s.body)}</p>}
+                </div>
+                {str(s.price) && <span data-part="price">{str(s.price)}</span>}
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -855,12 +900,20 @@ function StoryBlock({ p, metadata }: Ctx) {
   return (
     <Frame role="story" p={p} variant={variant} media={!!src && variant === 'split'}>
       <div data-part="copy" data-el-group>
+        {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
+        {img(p.portrait) && <img data-part="portrait" data-el="portrait" src={img(p.portrait)!} alt="" loading="lazy" />}
         <Heading p={p} />
         {lines.length > 0 && <div data-part="lines" data-el="items">{lines.map((s, i) => <p key={i} data-part="body" data-el={`items.${i}`}>{str(s.text)}</p>)}</div>}
         {str(p.quote) && <blockquote data-part="quote" data-el="quote">{str(p.quote)}</blockquote>}
+        {str(p.note) && <p data-part="note" data-el="note" data-tone={str(p.noteTone) === 'exploratory' ? 'exploratory' : undefined}>{str(p.noteLabel) && <b>{str(p.noteLabel)}</b>}{str(p.note)}</p>}
         <Actions p={p} metadata={metadata} />
       </div>
-      {variant === 'split' && <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} el="image" />}
+      {variant === 'split' && (str(p.caption) && src ? (
+        <figure data-part="figure" data-el="image">
+          <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} />
+          <figcaption data-part="caption" data-el="caption">{str(p.caption)}</figcaption>
+        </figure>
+      ) : <Media src={src} alt={str(p.alt)} focus={focusOf(p.focus)} el="image" />)}
     </Frame>
   )
 }
@@ -902,6 +955,7 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     secondaryLabel: text('Second button'), secondaryHref: text('Second button: where it goes', LINK_HINT),
     cardImage: { ...loomImageField, label: 'Small print over the photo (optional)' }, cardLabel: text('Small print: name'), cardPrice: text('Small print: price'), cardHref: text('Small print: where it goes', LINK_HINT),
     seal: text('Words round the seal on the photo (optional)', 'They run round a circle, so end with a dot and a space.'),
+    facts: { type: 'array', label: 'Facts under the buttons (optional)', hint: 'True and short, like 90 min · Integrated massage.', arrayFields: { value: text('Figure or word'), label: text('What it means') } },
   }, HeroBlock, { flip: false }),
   [ROLES.steps.type]: role('steps', {
     ...head,
@@ -910,7 +964,13 @@ export const rolesComponents: Record<string, ComponentConfig> = {
   [ROLES.offerings.type]: role('offerings', {
     ...head, ...action,
     live: yesNo('Use the Space\'s own practices, journeys and circles'),
-    items: { type: 'array', label: 'Offerings', arrayFields: { image, title: text('Name'), body: area('Line under the name'), price: text('Price'), href: text('Link', LINK_HINT) } },
+    items: { type: 'array', label: 'Offerings', arrayFields: {
+      image, title: text('Name'), body: area('Line under the name'), price: text('Price'), href: text('Link', LINK_HINT),
+      kicker: text('Who it is for (optional)', 'A few words above the name.'), badge: text('Badge (optional)'),
+      points: area('What it includes (optional)', 'One per line.'), noteLabel: text('Note heading (optional)'), note: area('Note (optional)'),
+      meta: text('Details (optional)', 'Separate them with a dot, like 90 min · In person.'), sample: text('Sample tag (optional)', 'For a price or time that is still a placeholder.'),
+      label: text('Button (optional)', 'Shows a button with the price beside it.'),
+    } },
   }, OfferingsBlock),
   [ROLES.gatherings.type]: role('gatherings', {
     ...head, ...action,
@@ -1017,7 +1077,11 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     ...head,
     items: { type: 'array', label: 'Lines of the story', arrayFields: { text: area('Words') } },
     quote: area('The line by the door'),
+    noteLabel: text('Note heading (optional)'), note: area('Note under the story (optional)'),
+    noteTone: { type: 'select', label: 'Note kind', options: [{ label: 'Plain', value: '' }, { label: 'Exploratory (not a claim)', value: 'exploratory' }] },
+    portrait: { ...loomImageField, label: 'Small round portrait beside the words (optional)' },
     image, alt: text('Photo description', 'For screen readers.'), focus: text('Photo crop', 'Where the crop sits, like 50% 30%. Leave empty for the middle.'),
+    caption: text('Caption under the photo (optional)'),
     flip: { type: 'radio', label: 'Photo side (beside the words)', options: [{ label: 'Right', value: false }, { label: 'Left', value: true }] },
     primaryLabel: text('Main button'), primaryHref: text('Main button: where it goes', LINK_HINT),
     secondaryLabel: text('Second button'), secondaryHref: text('Second button: where it goes', LINK_HINT),
