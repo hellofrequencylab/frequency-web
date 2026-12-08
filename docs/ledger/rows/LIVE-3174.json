@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3174",
+  "title": "Show the Conscious Copper Armory kit pages in the website editor instead of generic blocks in the copper skin",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/copper-armory-site-preview.tsx",
+    "ref": "Daniel 2026-12-08 14:01Z: \"This is not the right theme despite seclection the copper theme\" and \"This is a hybrid of new world, conscious copper and bold.\""
+  },
+  "detail": "The live site served the kit (LIVE-3171) but the website editor drew the Space's seeded block document (This might be you, Three simple steps, Your number) inside SiteChrome with the copper skin sheet, so the owner saw generic blocks in a mix of New World chrome, copper tokens and Bold sections. The Copper Armory website is not a block document: its pages come from copper-armory-site.tsx on live data. The editor canvas now shows the real public page for the selected page (the same SitePage a visitor gets, same origin on the hosted editor), sized to its height, for the consciouscopperarmory Space on the CopperArmory theme, on all three canvases (edit, preview, frame). Editor pages the kit does not have open Home.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3174.mjs"
+  },
+  "wave": "W7"
+}
