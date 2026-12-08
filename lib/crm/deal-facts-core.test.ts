@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareDealFacts, dealAboutLine, dealSourceLabel, firstEmailIn, pickNext, stageRanks, type DealFacts } from './deal-facts-core'
+import { compareDealFacts, dealAboutLine, dealTier, dealSourceLabel, firstEmailIn, pickNext, stageRanks, type DealFacts } from './deal-facts-core'
 
 const STAGES = [
   { id: 'lead', name: 'Lead', sort_order: 1, kind: 'open' },
@@ -27,9 +27,10 @@ describe('deal facts', () => {
   it('reads what they do from the notes, skipping bookkeeping lines', () => {
     expect(dealAboutLine('Sound meditation teacher. Eventbrite organizer of a series.\nEmail: a@b.co')).toBe('Sound meditation teacher.')
     expect(dealAboutLine('Found by FlowWeb (hunt: X).\nOrganization: Y\nFound at: https://y\nEmail: a@b.co\nGoal: walkthrough', 'Frequency event creators')).toBe(
-      'Found by the "Frequency event creators" hunt',
+      'Event creator.',
     )
     expect(dealAboutLine(null)).toBeNull()
+    expect(dealAboutLine('', 'Venues and series hosts')).toBe('Venue or series host.')
   })
 
   it('ranks the furthest-along open stages first and On hold last', () => {
@@ -48,10 +49,19 @@ describe('deal facts', () => {
   })
 
   it('sorts by stage, then next date, then newest added', () => {
-    const f = (id: string, stageRank: number, nextAt: string | null, addedAt = '2026-12-01T00:00:00Z'): DealFacts => ({
-      dealId: id, source: 's', email: null, about: null, stage: 's', stageRank, addedAt, lastEmailedAt: null, nextSendAt: null, nextMeetingAt: null, nextAt, nextLabel: null,
+    const f = (id: string, stageRank: number, nextAt: string | null, addedAt = '2026-12-01T00:00:00Z', tier = 1): DealFacts => ({
+      dealId: id, source: 's', email: null, about: null, stage: 's', stageRank, priority: tier === 0, replied: false, lastReplyAt: null, tier, addedAt, lastEmailedAt: null, nextSendAt: null, nextMeetingAt: null, nextAt, nextLabel: null,
     })
-    const list = [f('a', 2, null), f('b', 2, '2026-12-09'), f('c', 0, null), f('d', 2, '2026-12-08'), f('e', 2, null, '2026-12-05T00:00:00Z')]
-    expect(list.sort(compareDealFacts).map((x) => x.dealId)).toEqual(['c', 'd', 'b', 'e', 'a'])
+    const list = [f('a', 2, null), f('b', 2, '2026-12-09'), f('c', 0, null), f('d', 2, '2026-12-08'), f('e', 2, null, '2026-12-05T00:00:00Z'), f('p', 5, null, undefined, 0), f('h', 0, null, undefined, 2)]
+    expect(list.sort(compareDealFacts).map((x) => x.dealId)).toEqual(['p', 'c', 'd', 'b', 'e', 'a', 'h'])
+  })
+
+  it('puts replies, hand-added Deals and booked calls first, scrapes after, On hold last', () => {
+    expect(dealTier({ stage: 'Lead', source: 'flowweb', replied: false, pastContacted: false })).toBe(1)
+    expect(dealTier({ stage: 'Contacted', source: 'found_event', replied: true, pastContacted: false })).toBe(0)
+    expect(dealTier({ stage: 'Lead', source: 'business_card', replied: false, pastContacted: false })).toBe(0)
+    expect(dealTier({ stage: 'Lead', source: 'owner_added', replied: false, pastContacted: false })).toBe(0)
+    expect(dealTier({ stage: 'Call booked', source: 'flowweb', replied: false, pastContacted: true })).toBe(0)
+    expect(dealTier({ stage: 'On hold', source: 'owner_added', replied: true, pastContacted: false })).toBe(2)
   })
 })

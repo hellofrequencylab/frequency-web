@@ -14,6 +14,12 @@ export type DealFacts = {
   stage: string
   /** Sort rank of the stage: lower sorts first. */
   stageRank: number
+  /** A priority Deal (owner 2026-12-08): they replied, someone added them by hand, or a call is booked. */
+  priority: boolean
+  replied: boolean
+  lastReplyAt: string | null
+  /** Sort group: 0 priority, 1 scraped with no reply, 2 On hold. */
+  tier: number
   addedAt: string
   /** The last email that actually went out (email_events, or a logged email on the deal). */
   lastEmailedAt: string | null
@@ -45,6 +51,24 @@ export function dealSourceLabel(source: string | null, hunt?: string | null): st
 
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 
+/** Sources a person put in by hand (a card, a name, a booking). Scraped sources are flowweb and found_event. */
+const MANUAL_SOURCES = new Set(['owner_added', 'business_card', 'creator_call', 'referral', 'manual'])
+
+/** True for a Deal someone added by hand rather than a scrape. */
+export function isManualSource(source: string | null): boolean {
+  return source === null || MANUAL_SOURCES.has(source)
+}
+
+/**
+ * The sort group (owner 2026-12-08: "priority deals at the top. These are people who have responded and
+ * manual entries. Scraped deals with no responses are down at the bottom"): 0 for a reply, a hand-added
+ * Deal or one past Contacted (a call booked or held, won); 1 for a scrape with no reply; 2 for On hold.
+ */
+export function dealTier(input: { stage: string; source: string | null; replied: boolean; pastContacted: boolean }): number {
+  if (/hold/i.test(input.stage)) return 2
+  return input.replied || isManualSource(input.source) || input.pastContacted ? 0 : 1
+}
+
 /** The first email address written in the notes, for Deals filed before they had a contact. */
 export function firstEmailIn(notes: string | null | undefined): string | null {
   const m = notes ? EMAIL_RE.exec(notes) : null
@@ -52,6 +76,14 @@ export function firstEmailIn(notes: string | null | undefined): string | null {
 }
 
 // Lines that are bookkeeping, not a description of the person.
+// What each FlowWeb hunt finds, in words, for a Deal whose notes say nothing more.
+const HUNT_ABOUT: Record<string, string> = {
+  'Coaches and guides who host': 'Coach or guide who hosts sessions, classes or groups.',
+  'Businesses that host the community': 'Local business that hosts community events.',
+  'Venues and series hosts': 'Venue or series host.',
+  'Frequency event creators': 'Event creator.',
+}
+
 const NOT_ABOUT = /^(found by flowweb|organization:|found at:|email:|phone|web:|goal:|opening line:|added by|needs from|socials?:|===|-|note:|owner:|public )/i
 
 /** One short line on what they do: the notes' first descriptive line, or the FlowWeb hunt. */
@@ -62,7 +94,7 @@ export function dealAboutLine(notes: string | null | undefined, hunt?: string | 
     const sentence = line.split(/(?<=\.)\s/)[0] ?? line
     return sentence.length > max ? `${sentence.slice(0, max - 1).trimEnd()}…` : sentence
   }
-  return hunt ? `Found by the "${hunt}" hunt` : null
+  return hunt ? (HUNT_ABOUT[hunt] ?? `Found by the "${hunt}" hunt`) : null
 }
 
 type Stage = { id: string; name: string; sort_order: number; kind: string }
@@ -93,8 +125,9 @@ export function pickNext(
   return best ?? { at: null, label: null }
 }
 
-/** The list's order: stage, then the next date (soonest first, none last), then newest added. */
+/** The list's order: priority group, then stage, then the next date (soonest first, none last), then newest added. */
 export function compareDealFacts(a: DealFacts, b: DealFacts): number {
+  if (a.tier !== b.tier) return a.tier - b.tier
   if (a.stageRank !== b.stageRank) return a.stageRank - b.stageRank
   if (a.nextAt && b.nextAt && a.nextAt !== b.nextAt) return a.nextAt < b.nextAt ? -1 : 1
   if (a.nextAt && !b.nextAt) return -1
