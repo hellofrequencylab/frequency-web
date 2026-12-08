@@ -18,6 +18,8 @@ if ((site.match(/submitContactForm\(/g) ?? []).length < 2) failures.push('contac
 if ((site.match(/name="company"/g) ?? []).length < 2) failures.push('a public form is missing its honeypot')
 if (/\bdisabled(?!=\{pending\})/.test(site) || /needed|placeholder section|DraftTag|previewNotice|Preview only/i.test(site)) failures.push('public site still carries preview placeholders or disabled actions')
 if (/<button[^>]*onClick=\{\(\) => (go|open)/.test(site) || !/href=\{hrefOf\(siteBase/.test(site)) failures.push('site navigation is not real page links')
+// A value imported from the 'use client' kit into the server half is a client reference, not the value (the 12-08 500).
+if (/import \{[^}]*DANIEL_TYACK_PAGES[^}]*\} from '\.\/daniel-tyack-site'/.test(server) || /export const /.test(site)) failures.push('server half imports a value from the client kit; keep shared values in daniel-tyack-pages.ts')
 if (failures.length) {
   console.error(failures.map((failure) => `✗ ${failure}`).join('\n'))
   process.exit(1)
