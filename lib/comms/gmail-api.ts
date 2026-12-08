@@ -1,11 +1,15 @@
 // GMAIL API, THE GOOGLE CALLS (EMAIL-107 send, EMAIL-108 read). Server-only. No SDK: a Google service
-// account with domain-wide delegation signs its own RS256 JWT (node:crypto), trades it at Google's token
-// endpoint for an access token that acts AS one Workspace inbox (`sub`), and calls the Gmail REST API with
-// fetch. Nothing here reads the database; the caller decides which inbox and what to send.
+// account with domain-wide delegation signs an RS256 JWT, trades it at Google's token endpoint for an
+// access token that acts AS one Workspace inbox (`sub`), and calls the Gmail REST API with fetch. Nothing
+// here reads the database; the caller decides which inbox and what to send.
 //
-// Credentials: GMAIL_SA_CLIENT_EMAIL (the service account's email) and GMAIL_SA_PRIVATE_KEY (its PEM key,
-// the `private_key` field of the key JSON; `\n` escapes are accepted). Both blank = Gmail is unavailable and
-// every call returns null. The owner setup guide lists the two scopes the Workspace admin grants.
+// Credentials, two ways (EMAIL-115). GMAIL_SA_CLIENT_EMAIL (the service account's email) plus ONE of:
+//  - GCP_WORKLOAD_IDENTITY_PROVIDER, keyless (preferred, and the only way when the Google org blocks key
+//    files): the deployment's Vercel OIDC token is exchanged at Google STS for a federated token, which asks
+//    the IAM Credentials API to sign the JWT as the service account (signJwt). No key exists anywhere.
+//  - GMAIL_SA_PRIVATE_KEY, the key JSON's `private_key` (`\n` escapes accepted): the JWT is signed here.
+// Neither set = Gmail is unavailable and every call returns null. The owner setup guide lists the two scopes
+// the Workspace admin grants.
 
 import { createSign } from 'node:crypto'
 import { envStringOrNull } from '@/lib/env/string'
@@ -16,26 +20,34 @@ import { base64Url, buildRawEmail, isSingleAddress, mailboxMessageId, type Gmail
 const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/gmail.readonly'] as const
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const STS_URL = 'https://sts.googleapis.com/v1/token'
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me'
 const TIMEOUT_MS = 15_000
 
-interface Credentials {
-  clientEmail: string
-  privateKey: string
-}
+type Credentials =
+  | { mode: 'key'; clientEmail: string; privateKey: string }
+  | { mode: 'federated'; clientEmail: string; provider: string }
 
-/** The service account, or null when either variable is blank. The key is accepted as pasted from the key
- *  JSON: wrapping quotes are dropped and `\n` / `\r\n` escapes become real line breaks. */
+/** The workload identity provider's full name, as Google STS wants it as the audience:
+ *  //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<id>. */
+const PROVIDER_RE = /^\/\/iam\.googleapis\.com\/projects\/\d+\/locations\/global\/workloadIdentityPools\/[a-z0-9-]+\/providers\/[a-z0-9-]+$/
+
+/** The service account and how to sign for it, or null when it is not configured. The keyless provider
+ *  wins when both are set. The key is accepted as pasted from the key JSON: wrapping quotes are dropped
+ *  and `\n` / `\r\n` escapes become real line breaks. */
 function gmailCredentials(): Credentials | null {
   const clientEmail = envStringOrNull('GMAIL_SA_CLIENT_EMAIL')?.trim()
+  if (!clientEmail) return null
+  const provider = envStringOrNull('GCP_WORKLOAD_IDENTITY_PROVIDER')?.trim()
+  if (provider && PROVIDER_RE.test(provider)) return { mode: 'federated', clientEmail, provider }
   const rawKey = envStringOrNull('GMAIL_SA_PRIVATE_KEY')
-  if (!clientEmail || !rawKey) return null
+  if (!rawKey) return null
   const privateKey = rawKey
     .trim()
     .replace(/^"|"$/g, '')
     .replace(/\\r\\n|\\n/g, '\n')
   if (!/-----BEGIN (RSA )?PRIVATE KEY-----/.test(privateKey)) return null
-  return { clientEmail, privateKey }
+  return { mode: 'key', clientEmail, privateKey }
 }
 
 /** True when the service account is configured (the sender checks this before it picks an inbox). */
@@ -43,22 +55,87 @@ export function gmailConfigured(): boolean {
   return gmailCredentials() !== null
 }
 
-/** The signed JWT assertion for one inbox (iat now, exp an hour on: Google's maximum). Never logged. */
-function gmailAssertion(creds: Credentials, mailbox: string, nowSec: number): string {
+/** The delegation claims for one inbox (iat now, exp an hour on: Google's maximum). */
+function delegationClaims(clientEmail: string, mailbox: string, nowSec: number) {
+  return { iss: clientEmail, sub: mailbox, scope: GMAIL_SCOPES.join(' '), aud: TOKEN_URL, iat: nowSec, exp: nowSec + 3600 }
+}
+
+/** The signed JWT assertion for one inbox, signed here with the key. Never logged. */
+function gmailAssertion(creds: { clientEmail: string; privateKey: string }, mailbox: string, nowSec: number): string {
   const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
-  const claims = base64Url(
-    JSON.stringify({
-      iss: creds.clientEmail,
-      sub: mailbox,
-      scope: GMAIL_SCOPES.join(' '),
-      aud: TOKEN_URL,
-      iat: nowSec,
-      exp: nowSec + 3600,
-    }),
-  )
+  const claims = base64Url(JSON.stringify(delegationClaims(creds.clientEmail, mailbox, nowSec)))
   const signer = createSign('RSA-SHA256')
   signer.update(`${header}.${claims}`)
   return `${header}.${claims}.${base64Url(signer.sign(creds.privateKey))}`
+}
+
+/** This deployment's Vercel OIDC token: the request's x-vercel-oidc-token header (functions and crons), else
+ *  VERCEL_OIDC_TOKEN (builds, `vercel env pull`). The same lookup @vercel/oidc does, without the package. */
+function vercelOidcToken(): string | null {
+  const ctx = (globalThis as { [k: symbol]: { get?: () => { headers?: Record<string, string | undefined> } } | undefined })[
+    Symbol.for('@vercel/request-context')
+  ]
+  const fromHeader = ctx?.get?.()?.headers?.['x-vercel-oidc-token']
+  return fromHeader || process.env.VERCEL_OIDC_TOKEN || null
+}
+
+// The federated Google token (keyless mode), reused until a minute before it expires.
+let federated: { token: string; expiresAt: number } | null = null
+
+/** A Google federated access token for this deployment (STS token exchange), or null. */
+async function federatedToken(provider: string): Promise<string | null> {
+  if (federated && federated.expiresAt > Date.now() + 60_000) return federated.token
+  const subject = vercelOidcToken()
+  if (!subject) {
+    console.warn('[gmail] no Vercel OIDC token (keyless sign-in needs a deployed function)')
+    return null
+  }
+  const res = await timedFetch(STS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      audience: provider,
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+      requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+      subject_token_type: 'urn:ietf:params:oauth:token-type:jwt',
+      subject_token: subject,
+    }).toString(),
+  })
+  const json = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: number; error?: string } | null
+  if (!res.ok || !json?.access_token) {
+    console.warn('[gmail] federation refused', { status: res.status, error: json?.error ?? null })
+    return null
+  }
+  federated = { token: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000 }
+  return json.access_token
+}
+
+/** The delegation JWT for one inbox, signed by Google as the service account (keyless mode), or null. */
+async function federatedAssertion(creds: { clientEmail: string; provider: string }, mailbox: string, nowSec: number): Promise<string | null> {
+  const token = await federatedToken(creds.provider)
+  if (!token) return null
+  const res = await timedFetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(creds.clientEmail)}:signJwt`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload: JSON.stringify(delegationClaims(creds.clientEmail, mailbox, nowSec)) }),
+    },
+  )
+  const json = (await res.json().catch(() => null)) as { signedJwt?: string; error?: { status?: string } } | null
+  if (!res.ok || !json?.signedJwt) {
+    if (res.status === 401) federated = null
+    console.warn('[gmail] signJwt refused', { status: res.status, error: json?.error?.status ?? null })
+    return null
+  }
+  return json.signedJwt
+}
+
+/** The delegation assertion for one inbox, whichever way the service account is configured. */
+async function assertionFor(creds: Credentials, mailbox: string): Promise<string | null> {
+  const nowSec = Math.floor(Date.now() / 1000)
+  return creds.mode === 'key' ? gmailAssertion(creds, mailbox, nowSec) : federatedAssertion(creds, mailbox, nowSec)
 }
 
 // One access token per inbox, reused until a minute before it expires (warm function instances only).
@@ -76,12 +153,14 @@ async function accessToken(mailbox: string): Promise<string | null> {
   const creds = gmailCredentials()
   if (!creds) return null
   try {
+    const assertion = await assertionFor(creds, key)
+    if (!assertion) return null
     const res = await timedFetch(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        assertion: gmailAssertion(creds, key, Math.floor(Date.now() / 1000)),
+        assertion,
       }).toString(),
     })
     const json = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: number; error?: string } | null
