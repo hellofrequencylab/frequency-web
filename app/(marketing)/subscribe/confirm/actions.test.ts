@@ -40,4 +40,19 @@ describe('confirmSubscribe enrolls the /subscribe nurture', () => {
     expect(await confirmSubscribe(input)).toEqual({ ok: false })
     expect(enrollInNurture).not.toHaveBeenCalled()
   })
+
+  it('falls back to the subscribe series when the /start persona has none (LIVE-3201)', async () => {
+    confirmOptin.mockResolvedValue({ status: 'confirmed', firstConfirmation: true, profileId: null, displayName: null, contactId: 'c1', persona: 'host' })
+    enrollInNurture.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    await confirmSubscribe(input)
+    expect(enrollInNurture).toHaveBeenNthCalledWith(1, { contactId: 'c1', email: 'pat@example.com', persona: 'host' })
+    expect(enrollInNurture).toHaveBeenNthCalledWith(2, { contactId: 'c1', email: 'pat@example.com', persona: SUBSCRIBE_NURTURE_KEY })
+  })
+
+  it('keeps a /start lead in its own persona series when that one is live', async () => {
+    confirmOptin.mockResolvedValue({ status: 'confirmed', firstConfirmation: true, profileId: null, displayName: null, contactId: 'c1', persona: 'host' })
+    enrollInNurture.mockResolvedValueOnce(true)
+    await confirmSubscribe(input)
+    expect(enrollInNurture).toHaveBeenCalledTimes(1)
+  })
 })

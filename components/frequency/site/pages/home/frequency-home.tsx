@@ -144,12 +144,13 @@ export async function FrequencyHome() {
             </div>
           </div>
           <div className="h-main">
-            <Link className="beta-pill" href={SITE.join}>
+            {/* LIVE-3202: a label, not a link. It was a third door to /join beside the button and the town pill. */}
+            <div className="beta-pill">
               <i className="fq-breathe" aria-hidden="true" />
               <span>
                 Free while in beta <em aria-hidden="true">·</em> through {BETA_UNTIL}
               </span>
-            </Link>
+            </div>
             <h1 className="h-xl">
               Build circles, <em className="fq-iri-text">not walls.</em>
             </h1>
@@ -171,7 +172,8 @@ export async function FrequencyHome() {
                 <Link className="btn fq-iri-btn p-only" href={SITE.join}>
                   {BETA_CTA}
                 </Link>
-                <FreeSpotlightButton surface="home" />
+                {/* LIVE-3202: the free Spotlight is a host offer, so it shows on the Host side only. A visitor sees one button. */}
+                <FreeSpotlightButton surface="home" className="e-only" />
               </div>
             </div>
           </div>
