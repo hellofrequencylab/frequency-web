@@ -358,6 +358,9 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     let current = true
     if (danielTyackPreview && theme === 'DanielTyack') {
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('daniel-tyack') ?? '') })
+    } else if (theme === 'CopperArmory') {
+      // The private Conscious Copper Armory skin (LIVE-3170): native blocks in the forge, scoped to this canvas root.
+      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('copper-armory') ?? '') })
     } else {
       void import('../site-skin-css').then(({ siteSkinCss }) => { if (current) setSkinSheet(siteSkinCss(skinName, { corners: look.corners, spacing: look.spacing, header: look.header })) })
     }

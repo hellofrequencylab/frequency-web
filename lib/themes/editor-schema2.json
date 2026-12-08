@@ -482,5 +482,19 @@
       "hero": "fixed",
       "accent": "fixed"
     }
+  },
+  "copper-armory": {
+    "dials": {
+      "register": "supported",
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "supported",
+      "hero": "supported",
+      "accent": "supported"
+    }
   }
 }
