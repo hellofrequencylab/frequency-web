@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1574",
+  "title": "The /join splash funnel's entered and captured steps never reached our own ledger, because they went to a door that drops signed-out visitors",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/feature-funnel.tsx",
+    "ref": "engagement_events, production, last 90 days: 0 rows of onboarding.funnel_entered or onboarding.funnel_captured. Both are sent with trackClient to /api/track, which returns 204 without writing when there is no signed-in user; a splash visitor is signed out by definition. Only the browser's Google copy ever landed."
+  },
+  "detail": "lib/funnels/splash-signal.ts holds the closed body (per-tab key, the two event names, a sequence slug and style 'feature') and the exactly-once key. app/api/feature-builder/signal accepts it and records the row with no actor and no Google mirror. The funnel keeps trackClient for Google and a member's row, and a signed-out visitor also posts to the anonymous door, under the same browser analytics gate as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1574.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
