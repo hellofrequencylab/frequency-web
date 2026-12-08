@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3183",
+  "title": "The space drips stall alarm stops paging outside the personal send window",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/cron/space-drips/route.ts",
+    "ref": "Funnel review 2026-12-08: the drip stall alarm fires when nothing sends outside the Tue to Thu 8 to 10am Pacific window"
+  },
+  "detail": "SEC-020 made the space-drips cron report a stall whenever due enrollments delivered nothing (sent + completed + stopped). Personal steps only send Tue to Thu 8 to 10am Pacific (LIVE-2930): outside that window the runner HOLDS a due step to the next window on purpose, so every pass that found such a step paged a false alarm.\n\nFIX. The cron reuses the runner's own gate, inPersonalSendWindow (lib/spaces/drip-personal.ts). Inside the window the rule is unchanged: due work that did not send, complete or stop is a stall. Outside the window a hold also counts as handled, so a deferred step is quiet while a pass that neither sent nor held its due work (a lost claim, an unreadable ledger, a thrown step) still alarms at any hour, which keeps marketing drips (no window) covered.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3183-drip-stall-window.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

@@ -14,6 +14,7 @@ import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { runDueSpaceDrips } from '@/lib/spaces/drip-runner'
 import { reportFollowUp } from '@/lib/cron/follow-up-stall'
+import { inPersonalSendWindow } from '@/lib/spaces/drip-personal'
 import { log } from '@/lib/log'
 
 export const runtime = 'nodejs'
@@ -31,7 +32,14 @@ async function handler(req: NextRequest) {
     const summary = budget.summary(result.due)
     log.info('cron.space_drips.counts', { ...result, ...summary })
     // SEC-020: due work with nothing delivered is a stalled follow-up, not an idle one.
-    reportFollowUp('space-drips', { due: result.due, delivered: result.sent + result.completed + result.stopped })
+    // LIVE-3183: personal steps only send Tue to Thu 8 to 10am Pacific (inPersonalSendWindow, the
+    // runner's own gate). Outside that window a due step is HELD to the next window on purpose, so
+    // "nothing sent" is the normal outcome and paged a false alarm every pass. Outside the window a
+    // hold counts as handled; inside it, due work that did not send is a stall, as before. A pass
+    // that neither sent nor held due work still alarms at any hour.
+    const inWindow = inPersonalSendWindow(new Date())
+    const handled = result.sent + result.completed + result.stopped
+    reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
     return NextResponse.json({ ok: true, ...result, budget: summary })
   } catch {
     return NextResponse.json({ error: 'space drip run failed' }, { status: 500 })
