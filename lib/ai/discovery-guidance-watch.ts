@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto'
 
-/** Fixed official sources verified on 2026-10-26. Public guidance, never user analytics or a connector. */
+/** Fixed official sources verified on 2026-10-26. Public guidance, never user analytics or a connector.
+ * LIVE-3173 (2026-12-08): Google moved the AI features page to the AI optimization guide and redirects the old
+ * address, which the watch (redirects off) read as unavailable from 2026-12-07. The id stays, so the stored
+ * baseline is kept and the rewritten text raises a human review instead of a silent new baseline. */
 export const GUIDANCE_SOURCES = [
-  { id: 'google_ai_features', url: 'https://developers.google.com/search/docs/appearance/ai-features', heading: 'AI features and your website' },
+  { id: 'google_ai_features', url: 'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide', heading: 'Optimizing your website for generative AI features on Google Search' },
   { id: 'google_search_analytics', url: 'https://developers.google.com/webmaster-tools/v1/searchanalytics/query', heading: 'Search Analytics: query' },
   { id: 'bing_ai_visibility', url: 'https://blogs.bing.com/search/2026/6/New-AI-Visibility-Insights-in-Bing-Webmaster-Tools-Intents-Topics-Citation-Share-Compare/', heading: 'New AI Visibility Insights in Bing Webmaster Tools: Intents, Topics, Citation Share, Compare' },
 ] as const
