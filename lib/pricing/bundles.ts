@@ -205,6 +205,17 @@ const MUSIC_BUNDLE: CapabilityBundle = {
   functions: [...CORE_SPACE_FUNCTION_KEYS, 'qr', 'collaborators'],
 }
 
+/** Trips, retreats and hosted travel (the Frequency Trips package, Daniel 2026-12-08): trip dates people
+ *  book with room tiers and a door code, a discovery call, a group and a prep program before they go, and
+ *  the local hosts and guides who share each trip. Memberships carry an alumni plan. */
+const TRIPS_BUNDLE: CapabilityBundle = {
+  id: 'trips',
+  label: 'Trips and retreats',
+  tagline: 'Trips people book, a group that gets ready together, and the local hosts who share them.',
+  functions: [...CORE_SPACE_FUNCTION_KEYS, 'availability', 'qr', 'collaborators', 'journeys', 'practices', 'memberships'],
+  suggestedPlan: 'business',
+}
+
 /** The registry, in catalog order. Add a row to add a bundle. */
 export const CAPABILITY_BUNDLES: readonly CapabilityBundle[] = [
   GENERAL_BUNDLE,
@@ -215,6 +226,7 @@ export const CAPABILITY_BUNDLES: readonly CapabilityBundle[] = [
   GATHERING_BUNDLE,
   MAKER_BUNDLE,
   MUSIC_BUNDLE,
+  TRIPS_BUNDLE,
 ]
 
 const BY_ID = new Map(CAPABILITY_BUNDLES.map((b) => [b.id, b]))
