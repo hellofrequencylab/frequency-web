@@ -19,6 +19,9 @@ import { cn } from '@/lib/utils'
 import { Select } from '@/components/ui/select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { BookingMonthGrid } from '@/components/spaces/booking-month-grid'
+import CheckoutPanel from '@/components/billing/checkout-panel'
+import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
+import { settleCommerceOrderAction } from '@/app/(main)/marketplace/commerce-actions'
 
 // MEMBER BOOKING PICKER (client). The interactive half of the Practitioner Book tab: a member taps a
 // time, optionally adds a note, and confirms via the createBooking server action. The server
@@ -218,6 +221,8 @@ export function BookingPicker({
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<string | null>(null)
+  /** BOOK-032: the deposit for a held slot, paid on this page. */
+  const [deposit, setDeposit] = useState<{ startsAt: string; clientSecret: string; sessionId: string | null } | null>(null)
   const [pending, startBooking] = useTransition()
   // The confirm step, scrolled into view when a time is picked (on a phone it opens below the details).
   const confirmRef = useRef<HTMLDivElement>(null)
@@ -320,13 +325,18 @@ export function BookingPicker({
         setAnswers({})
         return
       }
-      // P4 (dark): a paid service with deposits live opens deposit checkout (redirect on success);
-      // otherwise the free confirm-only / reschedule path. depositProductId is null until payments are on.
+      // P4: a paid service with deposits live takes the deposit ON THIS PAGE (BOOK-032), Stripe's page only when
+      // the form cannot mount; otherwise the free confirm-only / reschedule path.
       if (depositProductId && !isReschedule) {
+        warmStripeBrowser()
         const dep = await startServiceDeposit(spaceId, serviceTypeId!, target.startsAt, {
           note: note.trim() || null,
           answers,
         })
+        if (dep.clientSecret) {
+          setDeposit({ startsAt: target.startsAt, clientSecret: dep.clientSecret, sessionId: dep.sessionId ?? null })
+          return
+        }
         if (dep.error || !dep.url) {
           setError(dep.error ?? 'Could not start checkout.')
           return
@@ -347,6 +357,48 @@ export function BookingPicker({
       setAnswers({})
       router.refresh()
     })
+  }
+
+  if (deposit) {
+    const heldWhen = new Intl.DateTimeFormat('en-US', {
+      timeZone: viewerTz,
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      hour: hours === '24' ? '2-digit' : 'numeric',
+      minute: '2-digit',
+      hourCycle: hours === '24' ? 'h23' : 'h12',
+    }).format(new Date(deposit.startsAt))
+    /** The form could not mount or confirm: open Stripe's page for the same time. The first hold expires with its session. */
+    const fallBack = () => {
+      const startsAt = deposit.startsAt
+      setDeposit(null)
+      startBooking(async () => {
+        const dep = await startServiceDeposit(spaceId, serviceTypeId!, startsAt, { note: note.trim() || null, answers }, { forceHosted: true })
+        if (dep.url) window.location.href = dep.url
+        else setError(dep.error ?? 'Could not start checkout. Please try again.')
+      })
+    }
+    return (
+      <div className="space-y-3" data-booking-deposit>
+        <p className="text-body-sm text-text">
+          We are holding {heldWhen} ({viewerTzLabel}) for you. Pay below to confirm it.
+        </p>
+        <CheckoutPanel
+          clientSecret={deposit.clientSecret}
+          onFellBack={fallBack}
+          // Settle from our own success handler: the card path never navigates, so without this only the webhook
+          // would confirm the held booking.
+          onPaid={deposit.sessionId ? () => settleCommerceOrderAction(deposit.sessionId as string) : undefined}
+          onClose={() => {
+            setDeposit(null)
+            router.refresh()
+          }}
+          doneTitle="You are booked."
+          doneBody="A confirmation and receipt are on their way to your email."
+        />
+      </div>
+    )
   }
 
   if (booked) {

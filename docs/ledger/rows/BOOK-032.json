@@ -1,0 +1,19 @@
+{
+  "id": "BOOK-032",
+  "title": "A paid booking takes its deposit on the page, like a ticket, instead of sending the buyer to Stripe",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Money path audit 2026-12-08: startServiceDeposit and bookServiceAction never passed ui to createCommerceCheckout"
+  },
+  "detail": "FOUND 2026-12-08 (Daniel: 'make sure all on page checkouts are in place and working'). Every other money path (tickets, shop, Journeys, gift cards, tips, donations, plans, Crew) opens the card form on Frequency. The two booking deposit doors (a paid service on a Space's Book page, and a service on /market/<id>) called createCommerceCheckout without a ui, so it defaulted to hosted and the buyer was sent to checkout.stripe.com. Both also treated a missing url as a failure, which on an on-page session (url null, docs/CHECKOUT.md §3 TRAP 1) would have released the hold the buyer was paying for.\n\nFIX. Both ask for the on-page form when the browser can mount it (forceHosted on the panel's fallback), accept either way to pay, and hand back the secret + session id (depositHandOff). BookingPicker and ServiceBookingPicker render CheckoutPanel under the held time and settle through settleCommerceOrderAction, the same recorder the webhook uses, which confirms the held booking.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/book-032-deposit-on-page.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

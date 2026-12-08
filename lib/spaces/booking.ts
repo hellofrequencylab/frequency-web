@@ -3198,6 +3198,22 @@ export async function bookingDepositsLive(spaceId: string): Promise<boolean> {
   return spaceCanTakePayments(spaceId)
 }
 
+/** What a deposit checkout hands the browser (BOOK-032): an on-page card form (secret + session id, so the page
+ *  settles the order and confirms the hold itself) or, when that cannot be offered, a hosted URL. */
+export interface DepositCheckoutStart {
+  url?: string
+  clientSecret?: string
+  sessionId?: string
+  error?: string
+}
+
+/** PURE: branch on what ARRIVED, never on what was asked for. The order id stays on the server. */
+export function depositHandOff(c: { url?: string; clientSecret?: string; sessionId?: string }): DepositCheckoutStart {
+  if (c.clientSecret) return { clientSecret: c.clientSecret, sessionId: c.sessionId }
+  if (c.url) return { url: c.url }
+  return { error: 'Could not start checkout.' }
+}
+
 /**
  * Open deposit checkout for a PAID Space service type (P4, dark). HOLD-FIRST: place a 'pending' hold on
  * the slot, then the deposit rides the SAME commerce checkout; the settle webhook (confirmBookingByOrder)
@@ -3210,7 +3226,11 @@ export async function startServiceDeposit(
   serviceTypeId: string,
   startsAtISO: string,
   details?: { note?: string | null; answers?: Record<string, string> | null },
-): Promise<{ url?: string; error?: string }> {
+  /** BOOK-032: the deposit is taken ON THE PAGE (the same card form as a ticket or a shop item) whenever the
+   *  browser can mount it. `forceHosted` is the panel's fallback after a failed mount: without it the retry
+   *  would ask for another on-page session and dead-end the buyer. */
+  opts?: { forceHosted?: boolean },
+): Promise<DepositCheckoutStart> {
   const profileId = await getMyProfileId()
   if (!profileId) return { error: 'Sign in to book.' }
 
@@ -3239,18 +3259,22 @@ export async function startServiceDeposit(
   try {
     // Dynamic import to avoid a static import cycle (checkout imports confirm/cancelBookingByOrder here).
     const { createCommerceCheckout } = await import('@/lib/commerce/checkout')
+    const { onPageCheckoutAvailable } = await import('@/lib/billing/stripe-browser')
     const checkout = await createCommerceCheckout({
       buyerProfileId: profileId,
       items: [{ productId: service.productId, qty: 1 }],
       expiresInSeconds: BOOKING_CHECKOUT_SECONDS,
+      ui: opts?.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
     })
-    if (checkout.error || !checkout.url || !checkout.orderId) {
+    // 🔴 NOT `!checkout.url`: an on-page session has NO url (docs/CHECKOUT.md §3, TRAP 1). Either way to pay
+    // will do; without one, or without the order the settle needs, the hold is released.
+    if (checkout.error || (!checkout.url && !checkout.clientSecret) || !checkout.orderId) {
       // Without an order the settle webhook can never confirm the hold; release it and stop.
       await releasePendingHold(hold.bookingId)
       return { error: checkout.error ?? 'Could not start checkout.' }
     }
     await linkBookingToOrder(hold.bookingId, checkout.orderId)
-    return { url: checkout.url }
+    return depositHandOff(checkout)
   } catch {
     await releasePendingHold(hold.bookingId)
     return { error: 'Could not start checkout.' }
