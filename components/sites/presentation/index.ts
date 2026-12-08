@@ -15,6 +15,7 @@ import templeKit from './temple-kit'
 import wildheart from './wildheart'
 import aidenTyack from './aiden-tyack'
 import danielTyack from './daniel-tyack'
+import copperArmory from './copper-armory'
 import jackUpTheVibe from './jack-up-the-vibe'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
@@ -31,6 +32,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   Mindless: {},
   AidenTyack: aidenTyack,
   DanielTyack: danielTyack,
+  CopperArmory: copperArmory,
   JackUpTheVibe: jackUpTheVibe,
 }
 

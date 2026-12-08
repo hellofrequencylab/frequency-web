@@ -40,6 +40,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   Mindless: ['ml-paint', 'ml-archivo', 'ml-archivo'],
   AidenTyack: ['at-display', 'at-body', 'at-body'],
   DanielTyack: ['dt-display', 'dt-body', 'dt-body'],
+  CopperArmory: ['ca-display', 'ca-body', 'ca-body'],
   JackUpTheVibe: ['juv-heading', 'juv-body', 'juv-display'],
 }
 

@@ -1,0 +1,46 @@
+{
+  "schema": 2,
+  "id": "copper-armory",
+  "legacyIds": {
+    "editor": "CopperArmory",
+    "site": "copper-armory"
+  },
+  "offered": false,
+  "site": {
+    "label": "Conscious Copper Armory",
+    "description": "Hand-forged bare copper: charred forge grounds, cream inks and a brushed copper plate. Night first, with a Day register.",
+    "defaultFonts": "modern"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "CopperArmory"
+      ]
+    },
+    "dials": {
+      "register": "supported",
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "supported",
+      "hero": "supported",
+      "accent": "supported"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "copper-armory",
+        "names"
+      ]
+    }
+  }
+}

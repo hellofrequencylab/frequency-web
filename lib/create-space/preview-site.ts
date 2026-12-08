@@ -19,6 +19,7 @@ import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
 import { JUV_ACCENTS } from '@/lib/theme/jack-up-the-vibe'
 import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
+import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
 import { THEME_LIBRARY } from '@/lib/themes/library'
@@ -198,6 +199,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/brand/frequency/photos/daniel-tyack.jpg', '/brand/frequency/photos/guide-daniel-tyack.jpg', '/brand/frequency/photos/daniel-tyack.jpg'], nav1: 'Work', cta2: 'Explore',
     covers: ['/brand/frequency/photos/daniel-tyack.jpg', '/brand/frequency/photos/guide-daniel-tyack.jpg'], portraits: ['/brand/frequency/photos/guide-daniel-tyack.jpg'],
   },
+  // Private: the Armory's own photographs of its work (public/sites/copper-armory/products), from the design export.
+  'copper-armory': {
+    hero: '/sites/copper-armory/products/twin-spiral-table.webp', heroPos: 'center', portrait: '/sites/copper-armory/products/hand-spiral-worn.webp', portraitPos: 'center 40%',
+    strip: ['/sites/copper-armory/products/triple-spiral-ring-table.webp', '/sites/copper-armory/products/infinity-ring-worn.webp', '/sites/copper-armory/products/spiral-pendant-grass.webp'], nav1: 'Shop', cta2: 'Explore',
+    covers: ['/sites/copper-armory/products/twin-spiral-table.webp', '/sites/copper-armory/products/spiral-pendant-grass.webp'], portraits: ['/sites/copper-armory/products/hand-spiral-worn.webp'],
+  },
 }
 
 /** Every kit's pictures: a kit with its own library never borrows another's. */
@@ -267,6 +274,7 @@ const distinctProfiles = <K extends string>(profiles: Record<K, { label: string;
 }
 
 const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
+  'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'daniel-tyack': [
     { name: DANIEL_TYACK_INKS.hibiscus.label, fill: DANIEL_TYACK_INKS.hibiscus.accent, text: null },
     { name: DANIEL_TYACK_INKS.lagoon.label, fill: DANIEL_TYACK_INKS.lagoon.accent, text: DANIEL_TYACK_INKS.lagoon.text },

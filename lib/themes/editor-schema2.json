@@ -483,7 +483,21 @@
       "accent": "fixed"
     }
   },
-  "jack-up-the-vibe":   {
+  "copper-armory": {
+    "dials": {
+      "register": "supported",
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "supported",
+      "hero": "supported",
+      "accent": "supported"
+    }
+  },
+  "jack-up-the-vibe": {
     "dials": {
       "register": {
         "supported": true,

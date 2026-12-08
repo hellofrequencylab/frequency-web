@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3170",
+  "title": "Register the private Conscious Copper Armory theme with its tokens, Day register, dials and role-block skin",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/copper-armory.ts",
+    "ref": "Daniel 2026-12-08: \"Build this into the system as a theme for Conscious Copper Armory\" (Claude Design export, Conscious Copper Armory Design System.zip)"
+  },
+  "detail": "Adds the private Mega Theme copper-armory (editor id CopperArmory), offered to the consciouscopperarmory Space only. lib/theme/copper-armory.ts carries all 122 design tokens from the export's tokens/*.css renamed under --ca- and scoped to [data-house-theme=\"copper-armory\"]: the Night forge palette, the Day register drawn from the logo's navy (data-ca-mode=\"day\"), the corners and spacing dials, gradients, shadows, motion and type. components/sites/copper-armory-css.ts binds the self-hosted Oswald and Roboto Condensed faces and restyles the native role blocks through the Services role sheet re-pointed at the theme, so pages the owner builds and the editor canvas wear the forge. Registered in every theme table (site style, mega theme, surfaces for email and Spotlight, preview tokens, block contract with 45 pinned core mappings, editor contract, editor schema, manifest, presentation defaults from theme-kit/presentation.json). Stays out of every picker, WEBSITE_THEMES_LIVE and the public skin registry. The website kit, Spotlight layouts and emails follow in their own rows.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3170.mjs"
+  },
+  "wave": "W7"
+}

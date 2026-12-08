@@ -65,6 +65,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'aiden-tyack', editor: 'AidenTyack', site: 'aiden-tyack' },
   // PRIVATE preview for the `danieltyack` Space only. Public publishing stays gated until the page kit is complete.
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
+  // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
+  { id: 'copper-armory', editor: 'CopperArmory', site: 'copper-armory' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for Jack Up the Vibe. Editor preview only until the owner publishes it.
   { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },
 ]

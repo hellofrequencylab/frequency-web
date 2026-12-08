@@ -15,7 +15,7 @@ import { WebsiteDocument } from '@/components/sites/website-document'
 // `UPDATE_ROLE_MANIFEST=1 pnpm vitest run components/page-editor/blocks/roles.test.tsx` rewrites `tokens` and `parts`
 // in each role file from what the markup and the sheet really use; it never touches the hand-written fields.
 
-const THEME_EDITOR_IDS = ['DAWN', 'Menswork', 'Wildheart', 'Network', 'NetworkKit', 'Temple', 'TempleKit', 'Midnight', 'Designer', 'DanielTyack'] as const
+const THEME_EDITOR_IDS = ['DAWN', 'Menswork', 'Wildheart', 'Network', 'NetworkKit', 'Temple', 'TempleKit', 'Midnight', 'Designer', 'DanielTyack', 'CopperArmory'] as const
 
 /** A fixture that exercises every optional slot, so every part shows up. */
 function fixture(id: RoleId, variant: string, extra: Record<string, unknown> = {}) {
@@ -113,7 +113,7 @@ describe.each(ROLE_IDS)('role %s', (id) => {
 describe('the ten themes', () => {
   it('map every token the role sheet reads, with a real value', () => {
     const read = new Set(ROLE_IDS.flatMap((id) => varsRead(cssFor(id))))
-    expect(CONTRACT_THEME_IDS).toHaveLength(17)
+    expect(CONTRACT_THEME_IDS).toHaveLength(18)
     for (const theme of CONTRACT_THEME_IDS) {
       const map = coreTokenMap(theme)
       for (const v of read) expect(map[v as keyof typeof map]?.trim(), `${theme} has no value for ${v}`).toBeTruthy()

@@ -51,6 +51,8 @@ describe('private themes', () => {
     expect(mayWearTheme('aiden-tyack', 'vanta', 'services')).toBe(false)
     expect(mayWearTheme('daniel-tyack', 'danieltyack', 'frequency')).toBe(true)
     expect(mayWearTheme('daniel-tyack', 'someone-else', 'new-world')).toBe(false)
+    expect(mayWearTheme('copper-armory', 'consciouscopperarmory', 'new-world')).toBe(true)
+    expect(mayWearTheme('copper-armory', 'someone-else', 'new-world')).toBe(false)
     // Jack Up the Vibe (owner 2026-12-08: "program this theme kit into themes") is drawn for its own Space alone.
     expect(mayWearTheme('jack-up-the-vibe', 'jack-up-the-vibe', 'new-world')).toBe(true)
     expect(mayWearTheme('jack-up-the-vibe', 'someone-else', 'new-world')).toBe(false)
@@ -75,6 +77,10 @@ describe('private themes', () => {
     // Editor preview only: a publish keeps the live site's current look until the owner releases it.
     expect(WEBSITE_THEMES_LIVE.has('JackUpTheVibe')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'daniel-tyack')).toMatchObject({ skin: null, offered: false })
+    expect(themesForSpace('consciouscopperarmory').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'copper-armory'])
+    expect(themesForSpace('someone-else').some((t) => t.id === 'copper-armory')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('CopperArmory')).toBe(false)
+    expect(AUDIT_THEMES.find((t) => t.id === 'copper-armory')).toMatchObject({ skin: null, offered: false })
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 })
