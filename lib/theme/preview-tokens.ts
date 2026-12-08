@@ -101,6 +101,15 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0', emFont: "'Cormorant Garamond', Georgia, serif",
     button: { bg: '#E8305A', ink: '#0B0908' },
   },
+  // Jack Up the Vibe (lib/theme/jack-up-the-vibe.ts, private): Young Serif in sentence case over Questrial, pill buttons, 24px cards,
+  // the fork-yellow fill with ink labels, the italic phrase in Source Serif 4.
+  'jack-up-the-vibe': {
+    display: "'Young Serif', 'Source Serif 4', Georgia, serif", body: "'Questrial', 'Century Gothic', sans-serif",
+    weight: '400', textCase: 'none', track: '-.01em', label: '.08em',
+    btn: '999px', card: '24px', inner: '12px', photo: '24px', mat: '0', shadow: hairline, rule: '0', ring: '0',
+    emFont: "'Source Serif 4', Georgia, serif",
+    button: { bg: '#E8D52B', ink: '#2E2620' },
+  },
   services: {
     display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Bricolage Grotesque', system-ui, sans-serif",
     weight: '700', textCase: 'none', track: '-0.03em', label: '.08em',

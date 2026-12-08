@@ -24,6 +24,7 @@ import { NEW_WORLD_SURFACE } from '@/lib/theme/new-world'
 import { CYBERWITCH_SURFACE } from '@/lib/theme/cyberwitch'
 import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_SURFACE } from '@/lib/theme/aiden-tyack'
+import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
 import { DANIEL_TYACK_SURFACE } from '@/lib/theme/daniel-tyack'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
@@ -87,4 +88,5 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   mindless: MINDLESS_SURFACE,
   'aiden-tyack': AIDEN_TYACK_SURFACE,
   'daniel-tyack': DANIEL_TYACK_SURFACE,
+  'jack-up-the-vibe': JUV_SURFACE,
 }

@@ -22,6 +22,7 @@ import { NEW_WORLD_CSS } from './new-world-css'
 import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
+import { JUV_CSS } from './jack-up-the-vibe-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
@@ -53,6 +54,7 @@ import type { SiteFooter } from '@/lib/sites/site-footer'
 import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
+import { JackUpTheVibeLogo, JUV_CHROME_COPY } from './jack-up-the-vibe-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
 import { SiteFooterAdmin, type SiteAdminNavLink } from './site-admin-bar'
@@ -103,13 +105,13 @@ export type SiteLink = HouseHeaderLink
  *  re-pointed), then draws its own date line under the header (components/sites/wildheart-now-line.tsx).
  *  Network layers the same way and carries its color scheme (lib/theme/network.ts) on the site root. */
 interface SiteSkin {
-  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack'
+  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe'
   season: MensworkSeason
   /** Network and Network Theme Kit: the scheme the owner's accent picked. */
   scheme?: NetworkSchemeId
   /** New World: the register the owner's Register dial picked (Night by default). */
   register?: 'night' | 'day'
-  /** Aiden Tyack: the accent family the owner's accent is (lib/theme/aiden-tyack.ts aidenTyackScheme), written as data-scheme. */
+  /** Aiden Tyack and Jack Up the Vibe: the accent family the owner's accent is (aidenTyackScheme, juvScheme), written as data-scheme. */
   family?: string
   /** New World and Services: the Type voice, Motion and Images dials (LIVE-1997 schema 2), written as data-type, data-motion and data-image. */
   dials?: { type: string; motion: string; image: string }
@@ -132,6 +134,7 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'cyberwitch') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CYBERWITCH_CSS
   if (skin.theme === 'mindless') return HOUSE_CSS + FREQUENCY_PAGE_CSS + MINDLESS_CSS
   if (skin.theme === 'aiden-tyack') return HOUSE_CSS + FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS
+  if (skin.theme === 'jack-up-the-vibe') return HOUSE_CSS + FREQUENCY_PAGE_CSS + JUV_CSS
   if (skin.theme === 'services') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS
   return HOUSE_CSS + MENSWORK_CSS + MENSWORK_PAGE_CSS
 }
@@ -243,6 +246,9 @@ export function SiteChrome({
   // Aiden Tyack draws the hammers lockup (mark, name, the tracked line under it), the announce band over the header, and the same
   // lockup in the pine footer (components/sites/aiden-tyack-chrome.tsx).
   const at = skin?.theme === 'aiden-tyack'
+  // Jack Up the Vibe draws the emblem lockup (the fork emblem and the name in Orbitron small caps) on a paper bar with the yellow Book
+  // button, and closes on the earth footer that leads with the scope line (components/sites/jack-up-the-vibe-chrome.tsx).
+  const juv = skin?.theme === 'jack-up-the-vibe'
   // New World's footer is the same kit footer (handoff ui_kits/site/Chrome.jsx SiteFooter): closing line and button, contact lines with
   // their icons, the dim wordmark. Without a closing band of its own it closes on the blurb and the site's own button.
   const kitFoot = sv || skin?.theme === 'new-world'
@@ -276,7 +282,7 @@ export function SiteChrome({
       megaChevron={fh ? <FreeHumanGlyph name="chevron-down" size={14} /> : null}
       defaultMega={fh ? previewMega : null}
       menuFoot={designer ? phoneMenuFoot(footer?.utility ?? null) : null}
-      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : null}
+      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : null}
     />
   )
   const year = new Date().getFullYear()
@@ -311,12 +317,12 @@ export function SiteChrome({
       data-house-site=""
       data-house-fonts={themeFonts ? 'theme' : 'house'}
       data-house-theme={skin?.theme}
-      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : skin?.theme === 'aiden-tyack' ? skin.register ?? 'day' : undefined}
+      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : skin?.theme === 'aiden-tyack' || juv ? skin.register ?? 'day' : undefined}
       data-type={skin?.dials?.type}
       data-motion={skin?.dials?.motion}
       data-image={skin?.dials?.image}
       data-season={net || nk ? undefined : skin?.season}
-      data-scheme={net || nk ? skin?.scheme : skin?.theme === 'aiden-tyack' ? skin.family : undefined}
+      data-scheme={net || nk ? skin?.scheme : skin?.theme === 'aiden-tyack' || juv ? skin.family : undefined}
       data-sign={skin?.theme === 'wildheart' ? sky(new Date()).sign : undefined}
       data-site-corners={look.corners}
       data-site-spacing={look.spacing}
@@ -370,7 +376,7 @@ export function SiteChrome({
 
       <main id="top">{children}</main>
 
-      <div className={wild ? 'wh-footer-ground' : temple ? 'tp-footer-ground' : nk ? 'nk-footer-ground' : tk ? 'tk-footer-ground' : at ? 'at-footer-ground' : fh ? 'fh-footer-ground fh-sky fh-flow-t' : undefined} data-footer={nk ? ((showBrandFooter ?? !!skin) ? 'full' : 'minimal') : undefined}>
+      <div className={wild ? 'wh-footer-ground' : temple ? 'tp-footer-ground' : nk ? 'nk-footer-ground' : tk ? 'tk-footer-ground' : at ? 'at-footer-ground' : juv ? 'juv-footer-ground' : fh ? 'fh-footer-ground fh-sky fh-flow-t' : undefined} data-footer={nk ? ((showBrandFooter ?? !!skin) ? 'full' : 'minimal') : undefined}>
       {designer && (showBrandFooter ?? !!skin) && <DesignerFooterTop footer={footer} brandName={brandName} homeHref={homeHref} logoUrl={logoUrl ?? null} slug={spaceSlug} />}
       {fh && (showBrandFooter ?? !!skin) && <FreeHumanFooterTop brandName={brandName} homeHref={homeHref} tagline={tagline} logoUrl={logoUrl ?? null} links={links} footer={footer} slug={spaceSlug} />}
       {!designer && !fh && (showBrandFooter ?? !!skin) && (
@@ -389,6 +395,8 @@ export function SiteChrome({
                 <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} />
               ) : at ? (
                 <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} />
+              ) : juv ? (
+                <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} />
               ) : kitFoot && (footer?.band || !sv) ? (
                 <span className="sv-wordmark">{brandName}</span>
               ) : (
@@ -406,7 +414,7 @@ export function SiteChrome({
               </>
             ) : (
               <>
-                {(tk || at ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
+                {(tk || at || juv ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
                 {kitFoot && !sv && cta && (
                   <a className="sv-btn sv-btn--accent" href={cta.href} {...(cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     <span>{cta.label}</span>
@@ -471,10 +479,11 @@ export function SiteChrome({
           )}
         </span>
         {footer?.line && <span className="hs-footer-line">{footer.line}</span>}
-        {footer?.note && <span className="hs-footer-note">{footer.note}</span>}
+        {/* Jack Up the Vibe: the scope line closes every page (the design's rule), unless the owner wrote a note of their own. */}
+        {(footer?.note ?? (juv ? JUV_CHROME_COPY.note : null)) && <span className="hs-footer-note">{footer?.note ?? JUV_CHROME_COPY.note}</span>}
         {checkIn && <CheckInBadge href={checkIn.href} line={checkIn.line} />}
-        {credit === 'badge' && !tk && <PartnerBadge />}
-        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : undefined} />}
+        {credit === 'badge' && !tk && !juv && <PartnerBadge />}
+        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at || juv))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : juv ? JUV_CHROME_COPY.credit : undefined} />}
       </footer>
       </div>
     </div>

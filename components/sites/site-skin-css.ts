@@ -14,6 +14,7 @@ import { NEW_WORLD_CSS } from './new-world-css'
 import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
+import { JUV_CSS } from './jack-up-the-vibe-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
@@ -34,6 +35,7 @@ const SKINS = {
   cyberwitch: FREQUENCY_PAGE_CSS + CYBERWITCH_CSS,
   mindless: FREQUENCY_PAGE_CSS + MINDLESS_CSS,
   'aiden-tyack': FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS,
+  'jack-up-the-vibe': FREQUENCY_PAGE_CSS + JUV_CSS,
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
 }
 

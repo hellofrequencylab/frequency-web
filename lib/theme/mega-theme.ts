@@ -65,6 +65,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'aiden-tyack', editor: 'AidenTyack', site: 'aiden-tyack' },
   // PRIVATE preview for the `danieltyack` Space only. Public publishing stays gated until the page kit is complete.
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
+  // PRIVATE (PRIVATE_THEME_SITES): drawn for Jack Up the Vibe. Editor preview only until the owner publishes it.
+  { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

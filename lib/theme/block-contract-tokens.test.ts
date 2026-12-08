@@ -16,6 +16,7 @@ import { NEW_WORLD_TOKENS_CSS } from '@/lib/theme/new-world'
 import { CYBERWITCH_TOKENS_CSS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_TOKENS_CSS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_TOKENS_CSS } from '@/lib/theme/aiden-tyack'
+import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { DANIEL_TYACK_CSS } from '@/components/sites/daniel-tyack-css'
 import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { CONTRACT_THEME_IDS, CORE_TOKEN_NAMES, coreTokenMap, coreTokensCss, TH_TO_CONTRACT, type ContractThemeId, type CoreTokenName } from '@/lib/theme/block-contract-tokens'
@@ -50,13 +51,14 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   cyberwitch: { css: CYBERWITCH_TOKENS_CSS, selector: '[data-house-theme="cyberwitch"]' },
   mindless: { css: MINDLESS_TOKENS_CSS, selector: '[data-house-theme="mindless"]' },
   'aiden-tyack': { css: AIDEN_TYACK_TOKENS_CSS, selector: '[data-house-theme="aiden-tyack"]' },
+  'jack-up-the-vibe': { css: JUV_TOKENS_CSS, selector: '[data-house-theme="jack-up-the-vibe"]' },
   'daniel-tyack': { css: DANIEL_TYACK_CSS, selector: '[data-house-theme="daniel-tyack"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'jack-up-the-vibe': 'JackUpTheVibe',
 }
 
 type Decls = Map<string, string>

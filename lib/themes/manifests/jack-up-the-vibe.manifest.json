@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "id": "jack-up-the-vibe",
+  "legacyIds": {
+    "editor": "JackUpTheVibe",
+    "site": "jack-up-the-vibe"
+  },
+  "offered": false,
+  "site": {
+    "label": "Jack Up the Vibe",
+    "description": "A tuner's field notes: warm paper, a plain serif, fine measured lines and the tuning fork. Day first with a Night register.",
+    "defaultFonts": "classic"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "JackUpTheVibe"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "jack-up-the-vibe",
+        "names"
+      ]
+    }
+  }
+}

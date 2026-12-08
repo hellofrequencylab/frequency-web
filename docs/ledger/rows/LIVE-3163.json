@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3163",
+  "title": "Program the Jack Up the Vibe design system into a private site theme for its Space, previewable in the website editor",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/jack-up-the-vibe.ts",
+    "ref": "Daniel's 2026-12-08 ask: program the Jack Up the Vibe Design System (Claude Design export) into themes, every line of it"
+  },
+  "detail": "PR 1 of the Jack Up the Vibe build. Adds the private site theme jack-up-the-vibe (editor theme JackUpTheVibe): the design's tokens (--juv-*, Day with a Night register, five accent families measured for AA: fork yellow, amber, ring blue, ring green, earth), self-hosted Orbitron, Young Serif, Questrial and Source Serif 4 on the site root only, the emblem lockup, and a role-block skin (paper header with the yellow Book button and strike dot, numbered rail beside the copy, ripples on the earth hero and the night teal band, ruled rows on steps and the first-visit thread, session cards, the earth footer that leads with the scope line). Registered everywhere a Mega Theme is (contract map and manifest regenerated, presentation defaults from kit/presentation.json). Offered only to the jack-up-the-vibe Space (PRIVATE_THEME_SITES, RETIRED_FROM_PICKERS) and kept out of WEBSITE_THEMES_LIVE, so a publish keeps Jack's live site on its current look. Jack's page kit, Spotlight, emails and Space page follow in their own PRs.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3163.mjs"
+  },
+  "wave": "W7"
+}
