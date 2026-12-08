@@ -13,7 +13,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SEND_SPACING_HOURS, spacingHoldUntil } from './send-spacing'
 
-export type SpacingVerdict = { kind: 'ok' } | { kind: 'hold'; until: Date } | { kind: 'fault' }
+type SpacingVerdict = { kind: 'ok' } | { kind: 'hold'; until: Date } | { kind: 'fault' }
 
 const HOUR_MS = 3_600_000
 const AUDIENCE_TTL_MS = 5 * 60_000
