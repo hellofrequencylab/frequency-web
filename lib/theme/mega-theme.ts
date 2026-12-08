@@ -65,6 +65,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'aiden-tyack', editor: 'AidenTyack', site: 'aiden-tyack' },
   // PRIVATE preview for the `danieltyack` Space only. Public publishing stays gated until the page kit is complete.
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
+  // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
+  { id: 'copper-armory', editor: 'CopperArmory', site: 'copper-armory' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

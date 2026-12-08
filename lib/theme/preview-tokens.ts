@@ -101,6 +101,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0', emFont: "'Cormorant Garamond', Georgia, serif",
     button: { bg: '#E8305A', ink: '#0B0908' },
   },
+  // Conscious Copper Armory (lib/theme/copper-armory.ts, private): Oswald caps over Roboto Condensed, forged 5px controls and 10px
+  // cards, a deep card shadow on charred grounds, and the copper plate with dark ink on every filled button.
+  'copper-armory': {
+    display: "'Oswald', 'Arial Narrow', sans-serif", body: "'Roboto Condensed', 'Arial Narrow', sans-serif",
+    weight: '700', textCase: 'uppercase', track: '.01em', label: '.14em',
+    btn: '5px', card: '10px', inner: '7px', photo: '7px', mat: '0',
+    shadow: (line) => `0 10px 28px rgba(0,0,0,.45),inset 0 0 0 1px ${line}`,
+    rule: '0', ring: '0',
+    button: { bg: '#c98663', ink: '#1b1512' },
+  },
   services: {
     display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Bricolage Grotesque', system-ui, sans-serif",
     weight: '700', textCase: 'none', track: '-0.03em', label: '.08em',

@@ -51,6 +51,8 @@ describe('private themes', () => {
     expect(mayWearTheme('aiden-tyack', 'vanta', 'services')).toBe(false)
     expect(mayWearTheme('daniel-tyack', 'danieltyack', 'frequency')).toBe(true)
     expect(mayWearTheme('daniel-tyack', 'someone-else', 'new-world')).toBe(false)
+    expect(mayWearTheme('copper-armory', 'consciouscopperarmory', 'new-world')).toBe(true)
+    expect(mayWearTheme('copper-armory', 'someone-else', 'new-world')).toBe(false)
     // Default is every unpicked Space's read fallback, so a save may return to it; no picker offers it (below).
     expect(mayWearTheme('frequency', 'someone-else', 'new-world')).toBe(true)
     // Public themes are open to every Space; an unknown id to none.
@@ -68,6 +70,10 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'daniel-tyack')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('DanielTyack')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'daniel-tyack')).toMatchObject({ skin: null, offered: false })
+    expect(themesForSpace('consciouscopperarmory').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'copper-armory'])
+    expect(themesForSpace('someone-else').some((t) => t.id === 'copper-armory')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('CopperArmory')).toBe(false)
+    expect(AUDIT_THEMES.find((t) => t.id === 'copper-armory')).toMatchObject({ skin: null, offered: false })
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 })

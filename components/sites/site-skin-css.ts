@@ -15,6 +15,7 @@ import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
+import { copperArmoryEditorCss } from './copper-armory-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { SITE_LOOK_CSS } from './site-look-css'
@@ -49,5 +50,6 @@ export function siteSkinCss(theme: SiteSkinName | undefined, look: Partial<SiteL
 
 /** A private editor-only stylesheet. It is intentionally absent from SKINS/SITE_SKIN_NAMES and public rendering. */
 export function privateEditorSkinCss(theme: string): string | null {
+  if (theme === 'copper-armory') return HOUSE_CSS + copperArmoryEditorCss()
   return theme === 'daniel-tyack' ? HOUSE_CSS + danielTyackEditorPreviewCss() : null
 }
