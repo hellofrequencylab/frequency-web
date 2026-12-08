@@ -160,7 +160,7 @@ export function SiteChrome({
   tools = null,
   footer = null,
   checkIn = null,
-  credit = 'badge',
+  credit: creditProp = 'badge',
   spaceSlug = null,
   previewMega = null,
   children,
@@ -249,6 +249,8 @@ export function SiteChrome({
   // Jack Up the Vibe draws the emblem lockup (the fork emblem and the name in Orbitron small caps) on a paper bar with the yellow Book
   // button, and closes on the earth footer that leads with the scope line (components/sites/jack-up-the-vibe-chrome.tsx).
   const juv = skin?.theme === 'jack-up-the-vibe'
+  /** Jack Up the Vibe credits Frequency with the quiet line, never the badge (the design's footer has no badge). */
+  const credit: FooterBadgeMode = juv && creditProp === 'badge' ? 'line' : creditProp
   // New World's footer is the same kit footer (handoff ui_kits/site/Chrome.jsx SiteFooter): closing line and button, contact lines with
   // their icons, the dim wordmark. Without a closing band of its own it closes on the blurb and the site's own button.
   const kitFoot = sv || skin?.theme === 'new-world'
@@ -480,10 +482,10 @@ export function SiteChrome({
         </span>
         {footer?.line && <span className="hs-footer-line">{footer.line}</span>}
         {/* Jack Up the Vibe: the scope line closes every page (the design's rule), unless the owner wrote a note of their own. */}
-        {(footer?.note ?? (juv ? JUV_CHROME_COPY.note : null)) && <span className="hs-footer-note">{footer?.note ?? JUV_CHROME_COPY.note}</span>}
+        {footer?.note ? <span className="hs-footer-note">{footer.note}</span> : juv ? <span className="hs-footer-note">{JUV_CHROME_COPY.note}</span> : null}
         {checkIn && <CheckInBadge href={checkIn.href} line={checkIn.line} />}
-        {credit === 'badge' && !tk && !juv && <PartnerBadge />}
-        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at || juv))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : juv ? JUV_CHROME_COPY.credit : undefined} />}
+        {credit === 'badge' && !tk && <PartnerBadge />}
+        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : juv ? JUV_CHROME_COPY.credit : undefined} />}
       </footer>
       </div>
     </div>
