@@ -54,6 +54,12 @@ const env = read('.env.example')
 for (const k of ['OUTREACH_GMAIL_ENABLED', 'GMAIL_SA_CLIENT_EMAIL', 'GMAIL_SA_PRIVATE_KEY']) need(new RegExp(`^${k}=$`, 'm').test(env), `${k} is not listed blank`)
 need(/### Gmail outreach inboxes \(EMAIL-107/.test(read('docs/RUNBOOKS.md')), 'no RUNBOOKS activation gate')
 
+{
+  const personal = readFileSync('lib/spaces/drip-personal.ts', 'utf8')
+  const runnerSrc = readFileSync('lib/spaces/drip-runner.ts', 'utf8')
+  if (!/GMAIL_OUTREACH_WINDOW: SendWindow = \{ days: new Set\(\[1, 2, 3, 4, 5\]\), start: 8, end: 12 \}/.test(personal)) bad.push('the Gmail inboxes have no Mon to Fri, 8 to 12 window')
+  if (!/if \(gmailOn && !gmailLane && !inPersonalSendWindow\(now\)\)/.test(runnerSrc)) bad.push('a Resend lane does not keep its Tue to Thu window when the Gmail switch is on')
+}
 if (bad.length) {
   console.error(`EMAIL-107 FAIL (${bad.length}):\n - ${bad.join('\n - ')}`)
   process.exit(1)

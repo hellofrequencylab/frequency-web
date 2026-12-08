@@ -58,6 +58,9 @@ import {
   normalizeFromName,
   inPersonalSendWindow,
   nextPersonalSendAt,
+  inGmailOutreachWindow,
+  nextGmailOutreachSendAt,
+  GMAIL_OUTREACH_WINDOW_MS,
   pacificDayStart,
   personalCapRemaining,
   personalEmailBody,
@@ -586,10 +589,20 @@ async function sendPersonalStep(
     return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
   }
   const jitterMs = Math.floor(Math.random() * 90 * 60_000)
-  if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
+  // EMAIL-107: with the Gmail switch on, the lane is not known until the Space loads, so the first gate is
+  // the Gmail window (Mon to Fri, 8 to 12, a superset of Tue to Thu, 8 to 10); a Resend lane re-checks its
+  // own narrower window once the lane is known. Held Gmail steps spread across the whole longer window.
+  const gmailJitterMs = Math.floor(Math.random() * (GMAIL_OUTREACH_WINDOW_MS - 10 * 60_000))
+  const nextWindowAt = (skipToday: boolean): Date =>
+    gmailOn
+      ? nextGmailOutreachSendAt(now, { skipToday, jitterMs: gmailJitterMs })
+      : nextPersonalSendAt(now, { skipToday, jitterMs })
+  if (gmailOn) {
+    if (!inGmailOutreachWindow(now)) return { kind: 'wait', at: nextWindowAt(false) }
+  } else if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
   const dayStart = pacificDayStart(now).toISOString()
   if (row.last_sent_at && row.last_sent_at >= dayStart) {
-    return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+    return { kind: 'wait', at: nextWindowAt(true) }
   }
   // The Space's daily cap (every lane but the Gmail one, which is capped per inbox below).
   let today = personalToday.get(spaceId)
@@ -647,6 +660,10 @@ async function sendPersonalStep(
   // founder lane: another Space's personal steps never send from Frequency's own inboxes. The per-inbox caps
   // (warm-up ramp, outreach_mailboxes) replace the per-Space cap on this lane.
   const gmailLane = gmailOn && founderLane
+  // A Resend lane keeps its own Tue to Thu, 8 to 10 window even while the Gmail switch widened the first gate.
+  if (gmailOn && !gmailLane && !inPersonalSendWindow(now)) {
+    return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
+  }
   if (gmailLane) {
     const { gmailConfigured } = await import('@/lib/comms/gmail-api')
     if (!gmailConfigured()) {
@@ -756,7 +773,7 @@ async function sendPersonalStep(
     if (got.kind === 'fault') return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
     if (got.kind !== 'ok') {
       log.info('cron.space_drips.personal_outreach_inboxes_full', { id: row.id, kind: got.kind })
-      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+      return { kind: 'wait', at: nextGmailOutreachSendAt(now, { skipToday: true, jitterMs: gmailJitterMs }) }
     }
     claim = got
     const sameInbox = preferred?.toLowerCase() === got.mailbox.address.toLowerCase()

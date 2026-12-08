@@ -27,6 +27,21 @@ const WINDOW_DAYS = new Set([2, 3, 4])
 const WINDOW_START_HOUR = 8
 const WINDOW_END_HOUR = 10
 
+/** A weekly send window in the home zone: the weekdays it opens on and its hours, [start, end). */
+interface SendWindow {
+  days: ReadonlySet<number>
+  start: number
+  end: number
+}
+const PERSONAL_WINDOW: SendWindow = { days: WINDOW_DAYS, start: WINDOW_START_HOUR, end: WINDOW_END_HOUR }
+/** EMAIL-107 (owner 2026-12-08): the founder lane's Gmail outreach inboxes send Monday to Friday, 8:00 to
+ *  12:00 Pacific, so the warmed inboxes reach about 100 people every weekday. A superset of the personal
+ *  window, so a runner that does not yet know its lane may gate on this one first. Resend lanes keep
+ *  Tue to Thu, 8 to 10. */
+const GMAIL_OUTREACH_WINDOW: SendWindow = { days: new Set([1, 2, 3, 4, 5]), start: 8, end: 12 }
+/** The Gmail window's length, for spreading held steps across it. */
+export const GMAIL_OUTREACH_WINDOW_MS = (GMAIL_OUTREACH_WINDOW.end - GMAIL_OUTREACH_WINDOW.start) * 3_600_000
+
 /** A stored or proposed mode; anything unknown is 'marketing', so an old row sends as it always did. */
 export function normalizeDripMode(raw: unknown): DripMode {
   return raw === 'personal' ? 'personal' : 'marketing'
@@ -132,8 +147,17 @@ function weekdayOf(year: number, month: number, day: number): number {
 
 /** True when `now` is inside the personal send window: Tue to Thu, 8:00 to 10:00 Pacific. */
 export function inPersonalSendWindow(now: Date): boolean {
+  return inWindow(now, PERSONAL_WINDOW)
+}
+
+/** True when `now` is inside the Gmail outreach window: Mon to Fri, 8:00 to 12:00 Pacific (EMAIL-107). */
+export function inGmailOutreachWindow(now: Date): boolean {
+  return inWindow(now, GMAIL_OUTREACH_WINDOW)
+}
+
+function inWindow(now: Date, win: SendWindow): boolean {
   const w = wallParts(now.getTime())
-  return WINDOW_DAYS.has(weekdayOf(w.year, w.month, w.day)) && w.hour >= WINDOW_START_HOUR && w.hour < WINDOW_END_HOUR
+  return win.days.has(weekdayOf(w.year, w.month, w.day)) && w.hour >= win.start && w.hour < win.end
 }
 
 /** Midnight Pacific at the start of `now`'s Pacific day: where a day's send count starts. */
@@ -149,15 +173,24 @@ export function pacificDayStart(now: Date): Date {
  * window day after today. Pure: the clock and the jitter come in.
  */
 export function nextPersonalSendAt(now: Date, opts: { skipToday?: boolean; jitterMs?: number } = {}): Date {
-  if (!opts.skipToday && inPersonalSendWindow(now)) return now
+  return nextSendAt(now, PERSONAL_WINDOW, opts)
+}
+
+/** nextPersonalSendAt for the Gmail outreach window (EMAIL-107). */
+export function nextGmailOutreachSendAt(now: Date, opts: { skipToday?: boolean; jitterMs?: number } = {}): Date {
+  return nextSendAt(now, GMAIL_OUTREACH_WINDOW, opts)
+}
+
+function nextSendAt(now: Date, win: SendWindow, opts: { skipToday?: boolean; jitterMs?: number }): Date {
+  if (!opts.skipToday && inWindow(now, win)) return now
   const w = wallParts(now.getTime())
   for (let i = opts.skipToday ? 1 : 0; i <= 8; i++) {
     const d = new Date(Date.UTC(w.year, w.month - 1, w.day + i))
     const [y, m, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]
-    if (!WINDOW_DAYS.has(d.getUTCDay())) continue
-    const open = pacificToUtc(y, m, day, WINDOW_START_HOUR)
+    if (!win.days.has(d.getUTCDay())) continue
+    const open = pacificToUtc(y, m, day, win.start)
     if (open > now.getTime() || i > 0) {
-      const span = (WINDOW_END_HOUR - WINDOW_START_HOUR) * 3_600_000 - 60_000
+      const span = (win.end - win.start) * 3_600_000 - 60_000
       return new Date(open + Math.max(0, Math.min(opts.jitterMs ?? 0, span)))
     }
   }

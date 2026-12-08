@@ -5,6 +5,8 @@ import {
   PERSONAL_DAILY_CAP_DEFAULT,
   inPersonalSendWindow,
   nextPersonalSendAt,
+  inGmailOutreachWindow,
+  nextGmailOutreachSendAt,
   normalizeDailyCap,
   normalizeDripMode,
   normalizeFromName,
@@ -21,6 +23,24 @@ import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 
 // 2026-12-01 is a Tuesday. Pacific is UTC-8 in December, so 8:00 PST = 16:00Z.
 const at = (iso: string) => new Date(iso)
+
+describe('the Gmail outreach window (EMAIL-107)', () => {
+  it('is open Mon to Fri from 8:00 up to 12:00 Pacific', () => {
+    expect(inGmailOutreachWindow(at('2026-11-30T16:00:00Z'))).toBe(true) // Mon 8:00
+    expect(inGmailOutreachWindow(at('2026-12-04T19:59:00Z'))).toBe(true) // Fri 11:59
+    expect(inGmailOutreachWindow(at('2026-12-04T20:00:00Z'))).toBe(false) // Fri 12:00
+    expect(inGmailOutreachWindow(at('2026-12-05T17:00:00Z'))).toBe(false) // Sat 9:00
+    expect(inGmailOutreachWindow(at('2026-11-30T15:59:00Z'))).toBe(false) // Mon 7:59
+  })
+
+  it('holds Friday afternoon until Monday 8:00, and covers every hour of the personal window', () => {
+    expect(nextGmailOutreachSendAt(at('2026-12-04T21:00:00Z')).toISOString()).toBe('2026-12-07T16:00:00.000Z')
+    for (const iso of ['2026-12-01T16:00:00Z', '2026-12-02T17:30:00Z', '2026-12-03T17:59:00Z']) {
+      expect(inPersonalSendWindow(at(iso))).toBe(true)
+      expect(inGmailOutreachWindow(at(iso))).toBe(true)
+    }
+  })
+})
 
 describe('the send window', () => {
   it('is open Tue to Thu from 8:00 up to 10:00 Pacific', () => {
