@@ -47,7 +47,7 @@ describe('privacy policy', () => {
     expect(html).toMatch(/push notifications/i)
     expect(html).toMatch(/live location/i)
     expect(html).toMatch(/camera/i)
-    expect(html).toContain('Last updated: September 29, 2026')
+    expect(html).toContain('Last updated: December 8, 2026')
     expect(html).not.toContain('—')
   })
 

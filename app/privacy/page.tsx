@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="September 29, 2026">
+    <LegalPage title="Privacy Policy" updated="December 8, 2026">
       <section>
         <h2>1. Who we are</h2>
         <p>
@@ -132,7 +132,7 @@ export default function PrivacyPage() {
           <li><strong>Resend</strong>. Email delivery. Resend receives your email address, name, and the message, and delivers replies to emails a Space sends.</li>
           <li><strong>Stripe</strong>. Payments and payouts. Stripe collects your card or bank details and, for hosts who get paid, the identity details Stripe needs.</li>
           <li><strong>Upstash</strong>. Rate limiting. Your IP address or account ID is kept as a short-lived counter so one person cannot flood the site.</li>
-          <li><strong>Google</strong>. Sign-in (if you choose Google login), contacts import (if you choose it), maps and address search, and Google Analytics. Analytics runs only while it is on for you, and some actions we record on our servers reach it with your account ID, never your name or email.</li>
+          <li><strong>Google</strong>. Sign-in (if you choose Google login), contacts import, calendar sync and Search Console (each only if you connect it), maps and address search, and Google Analytics. Analytics runs only while it is on for you, and some actions we record on our servers reach it with your account ID, never your name or email.</li>
           <li><strong>Map and place search</strong>. OpenFreeMap draws maps, Photon (by Komoot) and OpenStreetMap Nominatim turn a place or address you type into a point on the map, and ipapi.co estimates an approximate city from your IP address. Your browser contacts OpenFreeMap, Photon, and ipapi.co directly, so they see your IP address.</li>
           <li><strong>Recraft</strong>. Cover images, only if you ask for one. Recraft receives the title and short summary of what you are making.</li>
           <li><strong>Your browser&apos;s push service</strong> (for example Apple, Google, or Mozilla). Delivers the notifications you allow. Each one is encrypted, so the push service cannot read it.</li>
@@ -142,12 +142,24 @@ export default function PrivacyPage() {
       <section>
         <h2>5. Google user data</h2>
         <p>
-          When you connect Google to import contacts, Frequency uses the read-only Google Contacts
-          scope (contacts.readonly) for one purpose only: to copy the contacts you choose into your
-          own private contact list on Frequency, which is visible only to you. We do not access your
-          email, calendar, or any other Google data. We use one-time access and store no Google access
-          or refresh tokens, and we never sell or share this data or use it for advertising. You can
-          delete imported contacts at any time from your account.
+          Frequency asks for Google data only when you choose to connect it, and only for these uses:
+        </p>
+        <ul>
+          <li><strong>Contacts import</strong> (contacts.readonly). We read your contacts once to copy
+            the ones you choose into your own private contact list on Frequency, visible only to you.
+            This is one-time access: we store no Google tokens for it.</li>
+          <li><strong>Calendar sync</strong> (calendar.events), for Space owners who connect their
+            Google Calendar. We read only the start and end times of events on that calendar so your
+            booking page never offers a time you are already busy, and we add, update and remove the
+            bookings and events Frequency created there. We never change events we did not create.
+            Your tokens are stored encrypted, and you can disconnect at any time in your settings.</li>
+          <li><strong>Search Console</strong> (webmasters.readonly), if you connect it. We read search
+            performance for the sites you verified, to show it to you.</li>
+        </ul>
+        <p>
+          We do not read your email or any other Google data, and we never sell or share Google data
+          or use it for advertising. You can delete imported contacts, and disconnect any Google
+          connection, at any time from your account.
         </p>
         <p>
           Frequency&apos;s use and transfer of information received from Google APIs adheres to the{' '}
