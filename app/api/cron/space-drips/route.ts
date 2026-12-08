@@ -37,8 +37,11 @@ async function handler(req: NextRequest) {
     // "nothing sent" is the normal outcome and paged a false alarm every pass. Outside the window a
     // hold counts as handled; inside it, due work that did not send is a stall, as before. A pass
     // that neither sent nor held due work still alarms at any hour.
+    // SCAN-1560: a step held because the owner switched its sequence OFF is handled at any hour too;
+    // the paused FlowWeb sequences paged a false stall every in-window pass on 2026-12-08.
+    // (Outside the window paused is counted twice, once in held; the alarm only asks whether delivered > 0.)
     const inWindow = inPersonalSendWindow(new Date())
-    const handled = result.sent + result.completed + result.stopped
+    const handled = result.sent + result.completed + result.stopped + result.paused
     reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
     return NextResponse.json({ ok: true, ...result, budget: summary })
   } catch {

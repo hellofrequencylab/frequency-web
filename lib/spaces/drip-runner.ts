@@ -101,6 +101,9 @@ export interface DripRunResult {
   /** Enrollments HELD this pass because their Space is suspended or archived (LIVE-727): released back
    *  to 'enrolled' at the same step, due again after SPACE_HOLD_RECHECK_MS. */
   held: number
+  /** The part of `held` that waits because the owner turned its personal sequence OFF. That is the owner's
+   *  choice, not a stall, so the follow-up alarm counts it as handled at any hour (SCAN-1560). */
+  paused: number
 }
 
 /** The subset of columns the fire path reads off a due enrollment. */
@@ -174,7 +177,7 @@ function orderedEnabled(steps: StepRow[]): StepRow[] {
  * error stops THAT enrollment ('stopped') and moves on; the pass never throws.
  */
 export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
-  const empty: DripRunResult = { due: 0, claimed: 0, sent: 0, completed: 0, stopped: 0, held: 0 }
+  const empty: DripRunResult = { due: 0, claimed: 0, sent: 0, completed: 0, stopped: 0, held: 0, paused: 0 }
   const db = createAdminClient() as unknown as { from: (t: string) => Record<string, (...a: unknown[]) => unknown> }
   const nowIso = new Date().toISOString()
   // A 'sending' row claimed before this instant is a dead sender (scan2 L6-10): eligible to re-claim.
@@ -225,6 +228,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   let completed = 0
   let stopped = 0
   let held = 0
+  let paused = 0
   // Per-pass caches (LIVE-2930): each sequence's mode is read once, and each Space's personal sends today
   // are counted once and then kept current as this pass sends.
   const modes = new Map<string, SequenceMode>()
@@ -296,6 +300,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         // again in an hour. Turning it back on resumes them where they were. (Marketing is unchanged.)
         await hold(db, row.id, row.current_step, new Date(Date.now() + PAUSED_RECHECK_MS).toISOString())
         held++
+        paused++
         continue
       }
       if (seqMode.mode === 'personal') {
@@ -390,7 +395,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
     }
   }
 
-  return { due: dueRows.length, claimed, sent, completed, stopped, held }
+  return { due: dueRows.length, claimed, sent, completed, stopped, held, paused }
 }
 
 // ── IO helpers (untyped admin-client seam; space_drip_enrollments not in generated types yet) ──────
