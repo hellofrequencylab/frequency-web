@@ -20,31 +20,7 @@ import FeatureFunnel from './feature-funnel'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { SiteShell } from '@/components/frequency/site/shell/site-shell'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
-import { createAdminClient } from '@/lib/supabase/admin'
-
-// LIVE-3217 (funnel repair 2026-12-08): "Claim this event" on a found event sends a signed-out organizer here with
-// ?next=/events/<slug>?claim=<token>. The join card used to read "Join the beta" with no word of the event, right
-// after a banner that said claiming takes one tap. This reads the event's title for the card, only when the token
-// still names that unclaimed, published event, so a guessed or used token shows the plain card.
-const CLAIM_NEXT_RE = /^\/events\/([a-z0-9-]+)\?(?:[^#]*&)?claim=([A-Za-z0-9_-]{8,})(?:[&#]|$)/
-
-async function claimTitleFor(next: string | undefined): Promise<string | undefined> {
-  const m = next ? CLAIM_NEXT_RE.exec(next) : null
-  if (!m) return undefined
-  try {
-    const { data } = await createAdminClient()
-      .from('events')
-      .select('title, slug, host_id, claimed_at, removed_at')
-      .eq('claim_token', m[2])
-      .eq('status', 'published')
-      .maybeSingle()
-    const ev = data as { title: string | null; slug: string | null; host_id: string | null; claimed_at: string | null; removed_at: string | null } | null
-    if (!ev || ev.slug !== m[1] || ev.host_id || ev.claimed_at || ev.removed_at) return undefined
-    return ev.title?.trim() || undefined
-  } catch {
-    return undefined
-  }
-}
+import { claimTitleFor } from '@/lib/events/event-drafts'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
 // names itself; DAWN's /join keeps the root defaults it always had. /join stays out of the index by
