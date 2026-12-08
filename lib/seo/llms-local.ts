@@ -21,7 +21,7 @@ import { HOME_TZ } from '@/lib/time/zone'
 //     domain, exactly as the sitemap drops it.
 // FAIL SOFT: any read that throws drops the whole section, so the file is never half a list.
 
-export interface LocalListingOptions {
+interface LocalListingOptions {
   /** How many upcoming events to name, soonest first. */
   events: number
   /** How many Circles to name. 0 leaves them out. */
@@ -32,7 +32,7 @@ export interface LocalListingOptions {
   level: '##' | '###'
 }
 
-export interface LocalListingInput {
+interface LocalListingInput {
   events: SitemapEventEntry[]
   circles: Pick<PublicCircle, 'slug' | 'id' | 'name' | 'city'>[]
   spaces: Pick<NetworkedSpace, 'slug' | 'name' | 'city'>[]
