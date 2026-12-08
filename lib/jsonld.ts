@@ -205,6 +205,9 @@ type EventSchemaEnrichment = {
    *  (/discover/events/organizer/<handle>) is a listed page; otherwise the node is a name alone.
    *  Absent or null means no person host is known, and nothing is emitted for one. */
   host_person?: { name: string; handle?: string | null } | null
+  /** The organizer an unclaimed listing names (`events.organizer_name`, SCAN-1566), shown on the
+   *  page already. The organizer of last resort: a name alone, after Circle, Space and person. */
+  organizer_name?: string | null
   is_cancelled?: boolean | null
   category?: string | null
   region?: string | null
@@ -494,7 +497,9 @@ export function eventSchema(event: PublicEvent & EventSchemaEnrichment) {
           }
         : hostPerson
           ? { organizer: hostPerson }
-          : {}),
+          : event.organizer_name?.trim()
+            ? { organizer: { '@type': 'Organization', name: event.organizer_name.trim() } }
+            : {}),
     ...(hostPerson ? { performer: hostPerson } : {}),
     // Pricing. A TICKETED event carries its price on its active tiers, not on events.price_cents
     // (which stays null for them), so reading price_cents alone published "this event is free"

@@ -2061,6 +2061,7 @@ export default async function EventDetailPage({
   const eventJsonLd = eventSchema({
     id: event.id,
     host_person: hostPerson,
+    organizer_name: extra?.organizer_name ?? null,
     slug: event.slug,
     title: event.title,
     description: event.description,
