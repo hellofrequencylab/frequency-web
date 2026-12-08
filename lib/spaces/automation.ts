@@ -27,7 +27,13 @@ import { checkActiveAutomationMeter } from '@/lib/spaces/counted-meters'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
-import { fixHeldDripEmail, skipHeldDripEmail } from '@/lib/spaces/drip-held'
+import { fixHeldDripEmail, skipHeldDripEmail, type HeldDripEmail } from '@/lib/spaces/drip-held'
+import { LIFECYCLE_EMAILS } from '@/lib/lifecycle/registry'
+import { BUILTIN_SEGMENTS } from '@/lib/studio/campaigns'
+import { isQuietSegment, quietReengageEnabled, QUIET_SEGMENT_DAYS } from '@/lib/email-studio/quiet'
+import { isSendingLeaseStale } from '@/lib/messaging/status'
+import { WELCOME_KIND } from '@/lib/crm/welcome'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import {
   loadDealEnrollQueue,
   enrollApprovedDeals,
@@ -46,7 +52,7 @@ import {
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email'
-import { envStringOrNull } from '@/lib/env/string'
+import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { getCachedUser } from '@/lib/auth'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { FOUNDER_DAILY_CAP, FOUNDER_FROM_NAME, founderSequenceSeeds } from '@/lib/crm/founder-outreach-copy'
@@ -176,6 +182,13 @@ type Query = {
   select: (cols: string) => Query
   eq: (col: string, val: string) => Query
   in: (col: string, vals: string[]) => Query
+  gte: (col: string, val: string) => Query
+  lt: (col: string, val: string) => Query
+  is: (col: string, val: null) => Query
+  not: (col: string, op: string, val: string) => Query
+  or: (filter: string) => Query
+  limit: (n: number) => Query
+  range: (from: number, to: number) => Query
   order: (col: string, opts: { ascending: boolean }) => Query
   insert: (rows: Row[]) => Query
   update: (patch: Row) => Query
@@ -999,4 +1012,455 @@ export async function deleteSpaceSequence(spaceId: string, id: string): Promise<
     return fail('Could not delete the sequence. Try again.')
   }
   return ok()
+}
+
+// ── FREQUENCY'S FLOWS (LIVE-3182): every email flow on the root Space, in one read-only list ─────────
+// The owner asked to see every email Frequency sends from one place. On the root Space's Automation page
+// (staff only, gated in automation-body.tsx) this lists the platform campaigns, the root drip sequences,
+// the lifecycle emails, the root rules and the subscriber nurture, each with who it is for, when it fires,
+// a live status, the last send and the sends in the last 7 days. Nothing here writes.
+//
+// SEND TRUTH, per kind: a campaign counts email_events rows tagged with its campaign_id (event_type 'sent',
+// lib/email-studio/analytics.ts), never its own status. A lifecycle email counts lifecycle_send_log rows by
+// kind (written only while LIFECYCLE_CAP_ENABLED is on, except the personal welcome). A drip or nurture sequence reads its enrollments'
+// last_sent_at, so its 7 day number counts people sent to, one per person. Root rules keep no send log.
+// Every read is FAIL-SAFE: a failed read shows as no data for that flow, never an error page.
+
+export type FlowStatus = 'on' | 'weak' | 'off' | 'broken'
+export type FlowGroup = 'campaign' | 'drip' | 'lifecycle' | 'rule' | 'nurture'
+
+export interface PlatformFlow {
+  key: string
+  group: FlowGroup
+  name: string
+  /** Who it is for, in plain words. */
+  audience: string
+  /** When it fires, in plain words (Pacific time). */
+  fires: string
+  status: FlowStatus
+  /** A short reason beside the status, or null. */
+  note: string | null
+  lastSentAt: string | null
+  /** Sends in the last 7 days. Null when the flow keeps no send log. */
+  sent7d: number | null
+  /** Where to edit it, or null when it lives in code. */
+  editHref: string | null
+}
+
+/** The status rule. Broken beats everything; a switched-off or draft flow is Off; an active flow is On when
+ *  it sent in the last 30 days or has a send scheduled ahead, and Weak when it did neither. A flow with no
+ *  send log (sent30d null) reads On while active, because nothing more can be known. PURE. */
+export function flowStatus(input: {
+  active: boolean
+  broken?: boolean
+  sent30d: number | null
+  scheduled?: boolean
+}): FlowStatus {
+  if (input.broken) return 'broken'
+  if (!input.active) return 'off'
+  if (input.sent30d === null) return 'on'
+  return input.sent30d > 0 || input.scheduled ? 'on' : 'weak'
+}
+
+function hoursLabel(hours: number): string {
+  if (hours < 48 && hours % 24 !== 0) return `${hours}h`
+  return `${Math.round(hours / 24)}d`
+}
+
+/** A sequence's steps as offsets from the start: [1, 71, 96] hours reads "+1h, +3d, +7d". Delays are
+ *  relative to the step before, as space_drip_steps and nurture_steps store them. PURE. */
+export function stepCadence(delayHours: number[]): string {
+  if (delayHours.length === 0) return 'No steps yet'
+  let total = 0
+  return delayHours
+    .map((h) => {
+      total += Math.max(0, Math.round(Number(h) || 0))
+      return total === 0 ? 'Right away' : `+${hoursLabel(total)}`
+    })
+    .join(', ')
+}
+
+function pacific(iso: string): string {
+  const d = new Date(iso)
+  if (!Number.isFinite(d.getTime())) return ''
+  return d.toLocaleString('en-US', {
+    timeZone: HOME_TZ,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function rowsOf(q: Query): Promise<Row[] | null> {
+  return new Promise((resolve) => {
+    q.then(({ data, error }) => resolve(error || !data ? null : data), () => resolve(null))
+  })
+}
+
+const DAY = 86_400_000
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+const latest = (a: string | null, b: string | null): string | null => (!a ? b : !b ? a : a > b ? a : b)
+
+/** PostgREST hands back at most 1,000 rows a request (supabase/config.toml max_rows), so a plain .limit(5000)
+ *  silently stops at 1,000. Every log read below pages, ordered by id so a page boundary neither skips nor
+ *  repeats a row, up to MAX_PAGES (past that the numbers are a floor, which a staff list can live with). */
+const PAGE = 1000
+const MAX_PAGES = 50
+/** How many keys one .in() carries (they ride in the URL). */
+const IN_CHUNK = 100
+
+/** Every row a query matches, a page at a time. FAIL-SAFE: any failed page reads null. */
+async function allRows(build: () => Query): Promise<Row[] | null> {
+  const out: Row[] = []
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const rows = await rowsOf(build().order('id', { ascending: true }).range(page * PAGE, page * PAGE + PAGE - 1))
+    if (!rows) return null
+    out.push(...rows)
+    if (rows.length < PAGE) break
+  }
+  return out
+}
+
+type Tally = { sent7d: number | null; sent30d: number | null; lastSentAt: string | null }
+const NOT_LOGGED: Tally = { sent7d: null, sent30d: null, lastSentAt: null }
+
+/** Send counts for MANY flows at once: one paged read of the log's last 30 days for every key (grouped, not a
+ *  query per flow), then the 7 and 30 day counts and the last send per key in memory. Only a key with nothing in
+ *  30 days costs one more one-row read, for its older last send. FAIL-SAFE: a failed read returns null, and the
+ *  caller shows that flow as having no send data. */
+async function sendTally(
+  name: string,
+  keyCol: string,
+  keys: string[],
+  timeCol: string,
+  where: (q: Query) => Query = (q) => q,
+): Promise<Map<string, Tally> | null> {
+  const out = new Map<string, Tally>()
+  const unique = [...new Set(keys)]
+  if (unique.length === 0) return out
+  const now = Date.now()
+  const since30 = new Date(now - 30 * DAY).toISOString()
+  for (const k of unique) out.set(k, { sent7d: 0, sent30d: 0, lastSentAt: null })
+  for (let i = 0; i < unique.length; i += IN_CHUNK) {
+    const chunk = unique.slice(i, i + IN_CHUNK)
+    const rows = await allRows(() => where(table(name).select(`id, ${keyCol}, ${timeCol}`)).in(keyCol, chunk).gte(timeCol, since30))
+    if (!rows) return null
+    for (const r of rows) {
+      const t = out.get(String(r[keyCol]))
+      const at = str(r[timeCol])
+      if (!t || !at) continue
+      t.sent30d = (t.sent30d ?? 0) + 1
+      if (now - Date.parse(at) <= 7 * DAY) t.sent7d = (t.sent7d ?? 0) + 1
+      t.lastSentAt = latest(t.lastSentAt, at)
+    }
+  }
+  const silent = unique.filter((k) => !out.get(k)?.lastSentAt)
+  const older = await Promise.all(
+    silent.map((k) =>
+      rowsOf(where(table(name).select(timeCol)).eq(keyCol, k).lt(timeCol, since30).order(timeCol, { ascending: false }).limit(1)),
+    ),
+  )
+  silent.forEach((k, i) => {
+    const t = out.get(k)
+    if (t) t.lastSentAt = str(older[i]?.[0]?.[timeCol])
+  })
+  return out
+}
+
+const SEGMENT_LABELS = new Map<string, string>(BUILTIN_SEGMENTS.map((s) => [s.key, s.label]))
+const CLOSED_CAMPAIGN = new Set(['sent', 'cancelled'])
+
+/** Platform campaigns on the root Space (space_id root or legacy null, not a beta phase row; the same scope as
+ *  listCampaigns in lib/studio/campaigns.ts): every open one, plus any sent or cancelled in the last 30 days. */
+async function campaignFlows(rootSpaceId: string): Promise<PlatformFlow[]> {
+  const rows =
+    (await rowsOf(
+      table('campaigns')
+        .select('id, subject, segment, status, scheduled_for, sent_at, sending_started_at, send_error, approval_status, created_at')
+        .or(`space_id.is.null,space_id.eq.${rootSpaceId}`)
+        .is('phase_id', null)
+        .order('created_at', { ascending: false })
+        .limit(200),
+    )) ?? []
+  const now = Date.now()
+  const recent = rows.filter((r) => {
+    if (!CLOSED_CAMPAIGN.has(String(r.status))) return true
+    const at = Date.parse(str(r.sent_at) ?? str(r.created_at) ?? '')
+    return Number.isFinite(at) && now - at <= 30 * DAY
+  })
+  // A one-shot draft has sent nothing, so only the rest are counted, all in one grouped read.
+  const counted = recent.filter((r) => r.status !== 'draft' || isQuietSegment(String(r.segment ?? ''))).map((r) => String(r.id))
+  const tallies = await sendTally('email_events', 'campaign_id', counted, 'created_at', (q) => q.eq('event_type', 'sent'))
+  const quietOn = quietReengageEnabled()
+  return recent.map((r): PlatformFlow => {
+    const id = String(r.id)
+    const status = String(r.status ?? 'draft')
+    const segment = String(r.segment ?? '')
+    const scheduledFor = str(r.scheduled_for)
+    const sentAt = str(r.sent_at)
+    const sendError = str(r.send_error)
+    const quiet = isQuietSegment(segment)
+    const approved = r.approval_status === 'approved' || r.approval_status === 'scheduled'
+    const tally = status === 'draft' && !quiet ? { sent7d: 0, sent30d: 0, lastSentAt: null } : tallies?.get(id) ?? NOT_LOGGED
+    const future = !!scheduledFor && Date.parse(scheduledFor) > now
+    const overdue = status === 'scheduled' && !!scheduledFor && now - Date.parse(scheduledFor) > 60 * 60_000
+    const stuck = status === 'sending' && isSendingLeaseStale(str(r.sending_started_at), now)
+    // An evergreen quiet campaign sends only through the quiet-reengage cron, which is dark while its switch is off.
+    const switchedOff = quiet && !quietOn
+    const active = quiet
+      ? quietOn && approved && !['paused', 'cancelled', 'sent'].includes(status)
+      : status === 'scheduled' || status === 'sending' || status === 'sent'
+    const broken = status === 'failed' || overdue || stuck || (!!sendError && status !== 'sent')
+    // A one-shot campaign that went out in the last 30 days sent, even when its events predate the campaign_id tag.
+    const sentRecently = !quiet && status === 'sent' && !!sentAt && now - Date.parse(sentAt) <= 30 * DAY
+    const fires = quiet
+      ? `Daily, to members quiet ${QUIET_SEGMENT_DAYS[segment as keyof typeof QUIET_SEGMENT_DAYS]} days`
+      : status === 'sent'
+        ? `Sent ${pacific(sentAt ?? str(r.created_at) ?? '')}`.trim()
+        : scheduledFor
+          ? pacific(scheduledFor)
+          : 'Not scheduled'
+    const note = broken
+      ? sendError ?? (stuck ? 'Stuck sending' : overdue ? 'Its send time passed and it has not sent' : 'The send failed')
+      : status === 'draft'
+        ? 'Draft, will not send'
+        : status === 'paused' || status === 'cancelled'
+          ? `${status === 'paused' ? 'Paused' : 'Cancelled'}, will not send`
+          : switchedOff
+            ? 'Switched off (QUIET_REENGAGE_ENABLED)'
+            : quiet && !approved
+              ? 'Not approved, will not send'
+              : tallies === null
+                ? 'Send log could not be read'
+                : null
+    return {
+      key: `campaign:${id}`,
+      group: 'campaign',
+      name: String(r.subject ?? '') || 'Untitled campaign',
+      audience: SEGMENT_LABELS.get(segment) ?? (segment || 'Not set'),
+      fires,
+      status: flowStatus({ active, broken, sent30d: sentRecently ? Math.max(1, tally.sent30d ?? 0) : tally.sent30d, scheduled: future }),
+      note,
+      lastSentAt: latest(tally.lastSentAt, sentAt),
+      sent7d: tally.sent7d,
+      editHref: `/admin/crm/marketing?open=${encodeURIComponent(id)}`,
+    }
+  })
+}
+
+/** The root Space's own drip sequences, from the list the page already read, plus their enrollments (one paged
+ *  read for the whole Space, grouped by sequence in memory). */
+async function dripFlows(
+  spaceId: string,
+  slug: string,
+  sequences: SpaceDripSequence[],
+  held: HeldDripEmail[],
+  segments: { id: string; name: string }[],
+): Promise<PlatformFlow[]> {
+  if (sequences.length === 0) return []
+  const rows =
+    (await allRows(() =>
+      table('space_drip_enrollments').select('id, sequence_id, status, last_sent_at, next_run_at, sending_started_at').eq('space_id', spaceId),
+    ))
+  const now = Date.now()
+  return sequences.map((seq): PlatformFlow => {
+    const mine = (rows ?? []).filter((r) => String(r.sequence_id) === seq.id)
+    const live = mine.filter((r) => r.status === 'enrolled' || r.status === 'sending')
+    const sentAts = mine.map((r) => str(r.last_sent_at)).filter((v): v is string => !!v)
+    const within = (days: number) => sentAts.filter((at) => now - Date.parse(at) <= days * DAY).length
+    const heldCount = held.filter((h) => h.sequenceId === seq.id).length
+    const stuck = mine.filter((r) => r.status === 'sending' && isSendingLeaseStale(str(r.sending_started_at), now)).length
+    const scheduled = live.some((r) => Date.parse(String(r.next_run_at ?? '')) > now)
+    const steps = seq.steps.filter((s) => s.enabled !== false)
+    const audience =
+      seq.mode === 'personal'
+        ? 'People you enroll from Deals'
+        : seq.audience.segmentId
+          ? `Segment: ${segments.find((s) => s.id === seq.audience.segmentId)?.name ?? 'saved segment'}`
+          : seq.audience.tag
+            ? `Contacts tagged ${seq.audience.tag}`
+            : 'Everyone in the contact list'
+    const note =
+      rows === null
+        ? 'Enrollments could not be read'
+        : heldCount > 0
+          ? `${heldCount} held by the email check`
+          : stuck > 0
+            ? `${stuck} stuck sending`
+            : `${live.length} enrolled`
+    return {
+      key: `drip:${seq.id}`,
+      group: 'drip',
+      name: seq.name || 'Untitled sequence',
+      audience,
+      fires: stepCadence(steps.map((s) => s.delayHours)),
+      status: flowStatus({
+        active: seq.enabled,
+        broken: heldCount > 0 || stuck > 0,
+        sent30d: rows === null ? null : within(30),
+        scheduled,
+      }),
+      note,
+      lastSentAt: sentAts.reduce<string | null>((a, b) => latest(a, b), null),
+      sent7d: rows === null ? null : within(7),
+      editHref: `/spaces/${slug}/settings/automation#drip-sequences`,
+    }
+  })
+}
+
+const LIFECYCLE_AUDIENCE: Record<string, string> = {
+  member: 'Members',
+  space_owner: 'Space owners',
+  lead: 'Leads who have not finished',
+  guest: 'Guests',
+}
+
+/** The registered lifecycle emails (lib/lifecycle/registry.ts) and the personal welcome, counted from
+ *  lifecycle_send_log in one grouped read. Campaigns and the nurture step are listed in their own groups, so they
+ *  are left out. The registered kinds are logged only while LIFECYCLE_CAP_ENABLED is on (lib/lifecycle/cap-io.ts);
+ *  the personal welcome is always logged (lib/crm/welcome-io.ts), and a welcome only MARKED as sent is logged under
+ *  a `profile:<id>` recipient with no email behind it, so those rows are not counted. */
+async function lifecycleFlows(): Promise<PlatformFlow[]> {
+  const capLogged = envFlag('LIFECYCLE_CAP_ENABLED')
+  const entries = [
+    ...LIFECYCLE_EMAILS.filter((e) => e.kind !== 'campaign' && e.kind !== 'nurture_step').map((e) => ({
+      kind: e.kind,
+      name: e.label,
+      audience: LIFECYCLE_AUDIENCE[e.audience] ?? e.audience,
+      fires: e.trigger,
+      logged: capLogged,
+    })),
+    {
+      kind: WELCOME_KIND,
+      name: 'Personal welcome',
+      audience: 'New members',
+      fires: 'When staff press Send on the member roster',
+      logged: true,
+    },
+  ]
+  const loggedKinds = entries.filter((e) => e.logged).map((e) => e.kind)
+  const tallies = await sendTally('lifecycle_send_log', 'kind', loggedKinds, 'sent_at', (q) => q.not('recipient', 'like', 'profile:%'))
+  // A sender with its own on/off switch reads Off while the switch is off.
+  const switchOff: Record<string, string> = envFlag('TODAY_DIGEST_ENABLED') ? {} : { today_digest: 'TODAY_DIGEST_ENABLED' }
+  return entries.map((e): PlatformFlow => {
+    const tally = e.logged ? tallies?.get(e.kind) ?? NOT_LOGGED : NOT_LOGGED
+    const off = switchOff[e.kind]
+    return {
+      key: `lifecycle:${e.kind}`,
+      group: 'lifecycle',
+      name: e.name,
+      audience: e.audience,
+      fires: e.fires,
+      status: flowStatus({ active: !off, sent30d: tally.sent30d }),
+      note: off
+        ? `Switched off (${off})`
+        : !e.logged
+          ? 'Not logged while the lifecycle cap is off'
+          : tallies === null
+            ? 'Send log could not be read'
+            : null,
+      lastSentAt: tally.lastSentAt,
+      sent7d: tally.sent7d,
+      editHref: null,
+    }
+  })
+}
+
+/** The root email rules (automation_rules, edited at /admin/marketing/automations). They keep no send log. */
+async function ruleFlows(): Promise<PlatformFlow[]> {
+  const rows =
+    (await rowsOf(
+      table('automation_rules')
+        .select('id, name, trigger_event, action_type, enabled')
+        .eq('action_type', 'email_actor')
+        .order('created_at', { ascending: false }),
+    )) ?? []
+  return rows.map((r): PlatformFlow => ({
+    key: `rule:${String(r.id)}`,
+    group: 'rule',
+    name: String(r.name ?? '') || 'Untitled rule',
+    audience: 'The member who did it',
+    fires: `When ${String(r.trigger_event ?? 'its trigger').replace(/[._]/g, ' ')} happens`,
+    status: flowStatus({ active: r.enabled !== false, sent30d: null }),
+    note: 'Sends are not logged for rules',
+    lastSentAt: null,
+    sent7d: null,
+    editHref: '/admin/marketing/automations',
+  }))
+}
+
+/** The subscriber nurture sequences (nurture_sequences, edited at /admin/marketing/nurture). Three reads in all:
+ *  the sequences, their steps and their enrollments (paged), grouped by sequence in memory. */
+async function nurtureFlows(): Promise<PlatformFlow[]> {
+  const seqs = (await rowsOf(table('nurture_sequences').select('id, persona, name, enabled').order('created_at', { ascending: true }))) ?? []
+  if (seqs.length === 0) return []
+  const ids = seqs.map((s) => String(s.id))
+  const [steps, enrollments] = await Promise.all([
+    rowsOf(table('nurture_steps').select('sequence_id, step_order, delay_hours, enabled').in('sequence_id', ids).order('step_order', { ascending: true })),
+    allRows(() => table('nurture_enrollments').select('id, sequence_id, status, last_sent_at, next_run_at').in('sequence_id', ids)),
+  ])
+  const now = Date.now()
+  return seqs.map((s): PlatformFlow => {
+    const id = String(s.id)
+    const mine = (enrollments ?? []).filter((r) => String(r.sequence_id) === id)
+    const live = mine.filter((r) => r.status === 'active')
+    const sentAts = mine.map((r) => str(r.last_sent_at)).filter((v): v is string => !!v)
+    const within = (days: number) => sentAts.filter((at) => now - Date.parse(at) <= days * DAY).length
+    // A paused sequence's enrollments wait without moving next_run_at (lib/nurture/runner.ts), so only an enabled
+    // sequence can be overdue.
+    const enabled = s.enabled !== false
+    const stuck = enabled ? live.filter((r) => now - Date.parse(String(r.next_run_at ?? '')) > 3 * DAY).length : 0
+    const scheduled = live.some((r) => Date.parse(String(r.next_run_at ?? '')) > now)
+    const delays = (steps ?? [])
+      .filter((r) => String(r.sequence_id) === id && r.enabled !== false)
+      .map((r) => Number(r.delay_hours ?? 0))
+    const note =
+      enrollments === null
+        ? 'Enrollments could not be read'
+        : stuck > 0
+          ? `${stuck} overdue by more than 3 days`
+          : mine.length === 0
+            ? 'Nobody enrolled yet'
+            : `${live.length} enrolled`
+    return {
+      key: `nurture:${id}`,
+      group: 'nurture',
+      name: String(s.name ?? '') || 'Untitled nurture',
+      audience: `Subscribers (${String(s.persona ?? 'any')})`,
+      fires: steps === null ? 'Steps could not be read' : stepCadence(delays),
+      status: flowStatus({
+        active: enabled,
+        broken: stuck > 0,
+        sent30d: enrollments === null ? null : within(30),
+        scheduled,
+      }),
+      note,
+      lastSentAt: sentAts.reduce<string | null>((a, b) => latest(a, b), null),
+      sent7d: enrollments === null ? null : within(7),
+      editHref: '/admin/marketing/nurture',
+    }
+  })
+}
+
+/** Every email flow Frequency runs, grouped campaigns, drips, lifecycle, rules, nurture. For the ROOT Space
+ *  only: the caller (automation-body.tsx) renders it for staff on the root Space and passes the sequences and
+ *  held emails it already read. FAIL-SAFE: a group whose read fails is empty. */
+export async function listPlatformFlows(input: {
+  spaceId: string
+  slug: string
+  sequences: SpaceDripSequence[]
+  held: HeldDripEmail[]
+  segments: { id: string; name: string }[]
+}): Promise<PlatformFlow[]> {
+  const safe = (p: Promise<PlatformFlow[]>) => p.catch(() => [] as PlatformFlow[])
+  const groups = await Promise.all([
+    safe(campaignFlows(input.spaceId)),
+    safe(dripFlows(input.spaceId, input.slug, input.sequences, input.held, input.segments)),
+    safe(lifecycleFlows()),
+    safe(ruleFlows()),
+    safe(nurtureFlows()),
+  ])
+  return groups.flat()
 }

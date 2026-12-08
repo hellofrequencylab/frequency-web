@@ -21,6 +21,8 @@ import { checkDripDraft, dripEditKeys, dripStepDraft, dripStepTemplate } from '@
 export interface HeldDripEmail {
   enrollmentId: string
   email: string
+  /** The sequence it belongs to (space_drip_sequences.id). */
+  sequenceId: string
   sequenceName: string
   stepOrder: number
   /** Why the runner held it, as it said at the time. */
@@ -79,6 +81,7 @@ export async function listHeldDripEmails(spaceId: string): Promise<HeldDripEmail
         return {
           enrollmentId: String(r.id),
           email: String(r.email ?? ''),
+          sequenceId: String(r.sequence_id),
           sequenceName: seqName.get(String(r.sequence_id)) ?? 'Sequence',
           stepOrder,
           reasons: Array.isArray(hold.reasons) ? hold.reasons.map(String).slice(0, 12) : [],
