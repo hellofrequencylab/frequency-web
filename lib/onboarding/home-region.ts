@@ -21,7 +21,9 @@ const LAUNCH_MARKET_TOWNS = [
   'north county', 'sd county',
 ] as const
 
-const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+// Words only, single-spaced and padded, so a town or zip matches as a whole word. Not a slug: nothing is
+// hyphenated or stored (lib/utils.ts slugify owns that rule).
+const norm = (s: string) => ` ${(s.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ')} `
 
 /** True when a typed or picked place is inside the launch market. Blank is not a place: see pickHomeRegion. */
 export function inLaunchMarket(location: string): boolean {
