@@ -142,7 +142,12 @@ async function resolvePublicTwin(pathname: string | null): Promise<string | null
       // with no public twin gets null here instead of a link into a 404.
       const circles = await getPublicCircles(200)
       const hit = circles.find((c) => c.slug === match.segment)
-      return hit ? `/discover/circles/${hit.slug ?? hit.id}` : null
+      if (hit) return `/discover/circles/${hit.slug ?? hit.id}`
+      // A retired or archived Circle a signed-out visitor still holds a link to goes to its Space's page
+      // (SCAN-1561), the same 308 target its /discover twin answers with, not the home page. Dynamic import
+      // for the same fan-out reason as the Journey read below.
+      const { retiredSpaceCircleHome } = await import('@/lib/circles/retired-space-circle')
+      return await retiredSpaceCircleHome(match.segment)
     }
     if (match.lookup === 'journey') {
       // JRN-004: the public twin exists only for a PUBLIC, non-rejected Journey (getPublicJourney is

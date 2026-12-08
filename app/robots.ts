@@ -140,6 +140,11 @@ const AI_BOTS = [
   "Amazonbot",
   "DuckAssistBot",
   "CCBot",
+  // SCAN-1561: Google's general fetcher and three more answer engines, named for the same reason.
+  "GoogleOther",
+  "MistralAI-User",
+  "cohere-ai",
+  "YouBot",
 ];
 
 export default function robots(): MetadataRoute.Robots {
