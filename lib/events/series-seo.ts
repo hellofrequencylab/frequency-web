@@ -71,6 +71,12 @@ export interface SitemapEventEntry {
   /** The indexable series anchor, or the earliest elected date when there is no eligible anchor.
    *  FALSE for every one-off, so `isSeriesHome` is never a synonym for "an event". */
   isSeriesHome: boolean
+  /** The event's title, for /llms.txt's dated list (SCAN-1564). The sitemap does not read it. */
+  title?: string
+  /** The event's own city (`events.city`, city-level only, never the venue), or absent. */
+  city?: string
+  /** The IANA zone the date is written in, or absent (the reader falls back to HOME_TZ). */
+  timeZone?: string
 }
 
 export interface SeriesSeoFacts {
@@ -331,7 +337,7 @@ export async function listSitemapEventEntries(opts: {
     const floor = upcomingFloor()
     const publicRows = () => admin
       .from('events')
-      .select(`id, slug, starts_at, ends_at, time_zone, is_cancelled, cover_image_path, updated_at, ${SERIES_COLUMNS}, space_id, crawl_space:spaces!space_id(status, visibility)`)
+      .select(`id, slug, title, city, starts_at, ends_at, time_zone, is_cancelled, cover_image_path, updated_at, ${SERIES_COLUMNS}, space_id, crawl_space:spaces!space_id(status, visibility)`)
       .eq('status', 'published')
       .eq('visibility', 'public')
       .eq('is_cancelled', false)
@@ -348,6 +354,8 @@ export async function listSitemapEventEntries(opts: {
     type Row = {
       id: string
       slug: string | null
+      title?: string | null
+      city?: string | null
       starts_at: string | null
       ends_at: string | null
       time_zone: string | null
@@ -411,6 +419,9 @@ export async function listSitemapEventEntries(opts: {
           isSeriesHome: group.recurring && index === 0,
           ...(typeof r.updated_at === 'string' ? { updatedAt: r.updated_at } : {}),
           ...(cover ? { image: cover } : {}),
+          ...(typeof r.title === 'string' && r.title.trim() ? { title: r.title.trim() } : {}),
+          ...(typeof r.city === 'string' && r.city.trim() ? { city: r.city.trim() } : {}),
+          ...(typeof r.time_zone === 'string' && r.time_zone ? { timeZone: r.time_zone } : {}),
         })
       })
     }
