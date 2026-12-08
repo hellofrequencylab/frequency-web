@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-115",
+  "title": "The Gmail outreach sender signs in to Google with no key file, through Vercel OIDC",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/gmail-api.ts",
+    "ref": "Owner 2026-12-08 (Daniel, card): 'Keyless sign-in (I build it)'. Creating the service account key was refused by the org policy iam.managed.disableServiceAccountKeyCreation (Google Secure by Default) on the frequencylocals.com Workspace."
+  },
+  "detail": "PHASE 1 of 4 (setup) unblocker. Premise re-tested (ADR-1082) 2026-12-08: true. EMAIL-107's only credential was GMAIL_SA_PRIVATE_KEY, and the Workspace's Google org blocks key files, so the sender could never be configured.\n\nBUILT. With GCP_WORKLOAD_IDENTITY_PROVIDER set (it wins over the key), lib/comms/gmail-api.ts reads the request's Vercel OIDC token (x-vercel-oidc-token via the request context, else VERCEL_OIDC_TOKEN; the @vercel/oidc lookup without the package), exchanges it at Google STS for a federated token (cached to a minute before expiry), and has the IAM Credentials API sign the same delegation claims (iss service account, sub the inbox, gmail.send + gmail.readonly) with signJwt; the signed JWT is traded at the token endpoint as before. The key route stays for orgs that allow keys. GOOGLE SIDE (done by the agent in the owner's browser 2026-12-08): project hardy-tine-517118-e4 (number 671594519562), IAM Credentials + STS + IAM APIs on, pool and OIDC provider 'vercel' (issuer https://oidc.vercel.com/hellofrequencylab-5611s-projects, allowed audience https://vercel.com/hellofrequencylab-5611s-projects, google.subject = assertion.sub, condition: the frequency-web project only), Service Account Token Creator on outreach-sender granted to the frequency-web production subject only, so previews cannot sign. Vercel: OIDC issuer mode team; GMAIL_SA_CLIENT_EMAIL set; GCP_WORKLOAD_IDENTITY_PROVIDER set after merge.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-115.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails before (no provider, no STS, no signJwt). Passes after. Vitest lib/comms/gmail-api.test.ts 3/3 (STS then signJwt then token endpoint in order with the right audience, subject token, bearer and claims; unconfigured without the email; no Google call without an OIDC token) and outreach-gmail-core 19/19. EMAIL-107/108/109 probes still pass. Not run: tsc, a real token exchange (needs the deployed production function; checked by the test send in EMAIL-110)."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
