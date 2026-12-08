@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3195",
+  "title": "The Deals list shows where each Deal came from, its email, what they do, its stage and its dates",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-08: \"Sort these deals immediately. They need to have the info about where they came from, emails, what they are doing... Each deal should have the info and relevant dates\""
+  },
+  "detail": "Projects > Deals drew every Deal with the generic project row: Type 'Deal', Status 'Active', 'No date yet', '0/0', with no hint of who the person is or how they reached the list.\n\nFIX. The Deals category renders its own table (deals-list.tsx). Each row shows the name, the email (the contact's, else the first address in the Deal's notes) and one line on what they do (the notes' first descriptive line, or the FlowWeb hunt that found them); the source (FlowWeb with the hunt name, Found event, Business card, Added by you, Creator call); the real pipeline stage (Lead, Contacted, Call booked, On hold); when it was added; when it was last emailed (email_events sent, or a logged email on the deal); and the next date (an active drip enrollment's next send, a pending or confirmed booking, the project's due day). Rows sort on the server: the furthest-along open stage first, then Won, Lost and On hold last, then the soonest next date, then the newest. The facts load in lib/crm/pipeline.ts (loadDealFacts) with the pure rules in lib/crm/deal-facts-core.ts; any read that errors leaves that fact blank.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3195-deals-list-facts.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
