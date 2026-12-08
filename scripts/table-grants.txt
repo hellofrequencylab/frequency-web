@@ -191,6 +191,7 @@ nurture_enrollments                  internal
 nurture_sequences                    internal
 nurture_steps                        internal
 outposts                             public
+outreach_mailboxes                   internal
 outreach_sends                       authenticated
 page_chrome_overrides                public
 page_content                         public

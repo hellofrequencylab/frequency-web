@@ -107,6 +107,22 @@ export interface StartConversationMessageInput {
   /** Send INTO this conversation instead of opening or reusing one by address (a personal drip step that
    *  replies in its thread, LIVE-2930). `inReplyTo` is the Message-ID it answers, for mail-client threading. */
   thread?: { conversationId: string; ref: string; inReplyTo?: string | null } | null
+  /** Send through this transport instead of the email queue (EMAIL-107: founder cold outreach goes out from a
+   *  Google Workspace inbox through the Gmail API, never Resend). It gets the plain text, the From the caller
+   *  resolved, the headers and the stamped Message-ID; it returns the Message-ID that actually went (an inbox
+   *  restamps it on its own domain) plus provider ids recorded on the message, or null when nothing was sent.
+   *  No signed Reply-To is added: replies land in that inbox, and the reply sync (EMAIL-108) brings them in. */
+  deliver?: ((email: ConversationDelivery) => Promise<{ messageId: string; metadata?: Record<string, unknown> } | null>) | null
+}
+
+/** What a custom transport is handed (EMAIL-107). */
+export interface ConversationDelivery {
+  to: string
+  from: string
+  subject: string
+  text: string
+  headers: Record<string, string>
+  messageId: string
 }
 
 interface StartConversationMessageResult {
@@ -114,6 +130,8 @@ interface StartConversationMessageResult {
   conversationId: string
   /** The Message-ID stamped on the email, when it was sent now (not held for the batch window). */
   messageId?: string
+  /** The custom transport's provider ids (EMAIL-107), when one sent the message. */
+  delivery?: Record<string, unknown>
 }
 
 /** Open (or reuse) the ticketed conversation and send its first outbound message through the shared
@@ -176,7 +194,7 @@ export async function startConversationMessage(
         }
       : renderReplyEmail(body, input.signature, brand, origin, conversationManageUrl(input.profileId))
 
-  if (conversationBatchWindowMinutes() > 0 && !input.extraHeaders && !input.plain) {
+  if (conversationBatchWindowMinutes() > 0 && !input.extraHeaders && !input.deliver && !input.plain) {
     const queued = await queueOutboundMessage({
       conversationId: conv.id,
       from: input.from,
@@ -193,7 +211,40 @@ export async function startConversationMessage(
     return { ref: conv.ref, conversationId: conv.id }
   }
 
-  const messageId = newConversationMessageId(conv.ref)
+  let messageId = newConversationMessageId(conv.ref)
+  const threadHeaders = input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}
+  let delivery: Record<string, unknown> | undefined
+  if (input.deliver) {
+    // EMAIL-107: a custom transport (the Gmail outreach inbox). Plain text only, no queue, no Reply-To.
+    let sent: Awaited<ReturnType<NonNullable<StartConversationMessageInput['deliver']>>> = null
+    try {
+      sent = await input.deliver({
+        to: email,
+        from: input.from,
+        subject,
+        text: rendered.text,
+        headers: { ...(input.extraHeaders ?? {}), ...threadHeaders, 'Message-ID': messageId },
+        messageId,
+      })
+    } catch {
+      sent = null
+    }
+    if (!sent) return null
+    messageId = sent.messageId || messageId
+    delivery = sent.metadata
+    await appendConversationMessage({
+      conversationId: conv.id,
+      direction: 'outbound',
+      authorKind: input.actorAuthorKind,
+      authorId: input.actorProfileId,
+      body,
+      bodyHtml: null,
+      externalMessageId: messageId,
+      metadata: delivery ?? null,
+      mirror,
+    })
+    return { ref: conv.ref, conversationId: conv.id, messageId, delivery }
+  }
   try {
     await enqueueEmail({
       to: email,
@@ -208,7 +259,7 @@ export async function startConversationMessage(
       // is bulk in fact passes the headers itself (EMAIL-073).
       headers: {
         ...(input.extraHeaders ?? {}),
-        ...(input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}),
+        ...threadHeaders,
         'Message-ID': messageId,
       },
     })

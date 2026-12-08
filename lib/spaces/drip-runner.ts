@@ -37,7 +37,10 @@
 // the next window, spread across it), at most sequence.daily_cap (1 to 30, default 30) a Space per Pacific
 // day, and at most one to a contact per day. The
 // first step opens a conversation and the enrollment keeps its id; a later step marked reply_in_thread
-// answers in it. Marketing mode is unchanged. Stop rules (reply, booking, claim, opt-out) live in
+// answers in it. EMAIL-107: with OUTREACH_GMAIL_ENABLED on, the founder lane (the root Frequency Space)
+// sends instead from the Google Workspace outreach inboxes through the Gmail API (lib/comms/gmail-api.ts),
+// capped per inbox by its warm-up ramp (outreach_mailboxes) rather than per Space; replies come back through
+// the outreach-replies cron (EMAIL-108). Marketing mode is unchanged. Stop rules (reply, booking, claim, opt-out) live in
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
@@ -66,7 +69,7 @@ import {
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
-import { envStringOrNull } from '@/lib/env/string'
+import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
 import { log, briefError } from '@/lib/log'
@@ -575,7 +578,10 @@ async function sendPersonalStep(
   // FAIL CLOSED on the sending domain (owner ruling 2026-12-02): personal sends go only from the separate
   // outreach subdomain. Unset or malformed, the step HOLDS; it never falls back to the main send domain.
   const outreachAddress = outreachFromAddress(envStringOrNull('OUTREACH_FROM_DOMAIN'))
-  if (!outreachAddress) {
+  // EMAIL-107: with OUTREACH_GMAIL_ENABLED on, the founder lane sends from the Google Workspace outreach
+  // inboxes instead (decided below, once the Space is known); every other Space still needs the domain.
+  const gmailOn = envFlag('OUTREACH_GMAIL_ENABLED')
+  if (!outreachAddress && !gmailOn) {
     log.warn('cron.space_drips.personal_held_no_outreach_domain', { id: row.id })
     return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
   }
@@ -583,16 +589,6 @@ async function sendPersonalStep(
   if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
   const dayStart = pacificDayStart(now).toISOString()
   if (row.last_sent_at && row.last_sent_at >= dayStart) {
-    return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
-  }
-  let today = personalToday.get(spaceId)
-  if (today === undefined) {
-    const counted = await countPersonalSendsSince(db, spaceId, dayStart)
-    if (counted === null) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
-    today = counted
-    personalToday.set(spaceId, today)
-  }
-  if (personalCapRemaining(today, seq.dailyCap) <= 0) {
     return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
   }
 
@@ -627,6 +623,33 @@ async function sendPersonalStep(
   // platform send from Daniel, so that Space's own email plan and switch do not gate them. Everything else
   // (window, cap, consent, suppression, mute, member switch, stop rules, the way out) still applies.
   const founderLane = space.slug === CREATOR_CALL_SPACE_SLUG
+  // EMAIL-107 (owner 2026-12-08): founder cold outreach goes out from the Google Workspace inboxes on the
+  // separate outreach domain, through the Gmail API, never Resend (its policy bans scraped lists). Only the
+  // founder lane: another Space's personal steps never send from Frequency's own inboxes. The per-inbox caps
+  // (warm-up ramp, outreach_mailboxes) replace the per-Space cap on this lane.
+  const gmailLane = gmailOn && founderLane
+  if (gmailLane) {
+    const { gmailConfigured } = await import('@/lib/comms/gmail-api')
+    if (!gmailConfigured()) {
+      log.warn('cron.space_drips.personal_held_gmail_unconfigured', { id: row.id })
+      return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+    }
+  } else if (!outreachAddress) {
+    log.warn('cron.space_drips.personal_held_no_outreach_domain', { id: row.id })
+    return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+  }
+  let today = personalToday.get(spaceId)
+  if (!gmailLane) {
+    if (today === undefined) {
+      const counted = await countPersonalSendsSince(db, spaceId, dayStart)
+      if (counted === null) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+      today = counted
+      personalToday.set(spaceId, today)
+    }
+    if (personalCapRemaining(today, seq.dailyCap) <= 0) {
+      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+    }
+  }
   // LIVE-2991: the plan lacking email stops; the Space's email switch being off HOLDS, so turning it on
   // later resumes everyone where they were instead of having stopped them all on the first pass.
   const emailGate = founderLane
@@ -668,9 +691,6 @@ async function sendPersonalStep(
   // still come back through the signed per-thread Reply-To the conversation path adds.
   // The founder lane is always Daniel by name, never the Space's brand.
   const fromName = formatDisplayName(founderLane ? (seq.fromName ?? FOUNDER_FROM_NAME) : (seq.fromName ?? space.brandName ?? space.name))
-  const from = founderLane
-    ? (founderFromLine(outreachAddress, seq.fromName ?? FOUNDER_FROM_NAME) ?? outreachAddress)
-    : fromName ? `${fromName} <${outreachAddress}>` : outreachAddress
 
   const ctx = row.context && typeof row.context === 'object' ? row.context : {}
   let thread: { conversationId: string; ref: string; inReplyTo: string | null } | null = null
@@ -707,6 +727,38 @@ async function sendPersonalStep(
   // The same check on the exact words that go out (a short link that fell back to a raw link is caught here).
   const final = checkOutgoingEmail({ kind: 'outreach', subject, body: finalBody, ...who, frequencyVoice: founderLane })
   if (final.blocks.length > 0) return holdForCheck(db, row, step.step_order, final.blocks.map((b) => b.detail))
+
+  // EMAIL-107: reserve today's send on an outreach inbox, last, so a step that holds never spends a slot. A
+  // person keeps the inbox their first step went from; when it is full today the step waits for the next
+  // window day rather than jump inboxes mid-thread.
+  let claim: { mailbox: { id: string; address: string; displayName: string | null; sentToday: number }; day: string } | null = null
+  let deliver: ReturnType<typeof import('@/lib/comms/gmail-api').gmailDeliver> | null = null
+  let from: string
+  if (gmailLane) {
+    const [{ claimOutreachMailbox }, { gmailDeliver }] = await Promise.all([
+      import('@/lib/comms/outreach-mailboxes'),
+      import('@/lib/comms/gmail-api'),
+    ])
+    const preferred = typeof ctx.outreach_mailbox === 'string' ? ctx.outreach_mailbox : null
+    const got = await claimOutreachMailbox(now, preferred)
+    if (got.kind === 'fault') return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+    if (got.kind !== 'ok') {
+      log.info('cron.space_drips.personal_outreach_inboxes_full', { id: row.id, kind: got.kind })
+      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+    }
+    claim = got
+    const sameInbox = preferred?.toLowerCase() === got.mailbox.address.toLowerCase()
+    const gmailThreadId = thread && sameInbox && typeof ctx.gmail_thread_id === 'string' ? ctx.gmail_thread_id : null
+    deliver = gmailDeliver(got.mailbox, { threadId: gmailThreadId, spaceId })
+    const name = got.mailbox.displayName ? formatDisplayName(got.mailbox.displayName) : fromName
+    from = name ? `${name} <${got.mailbox.address}>` : got.mailbox.address
+  } else {
+    const addr = outreachAddress as string
+    from = founderLane
+      ? (founderFromLine(addr, seq.fromName ?? FOUNDER_FROM_NAME) ?? addr)
+      : fromName ? `${fromName} <${addr}>` : addr
+  }
+
   const started = await startConversationMessage({
     ownerProfileId,
     actorProfileId: ownerProfileId,
@@ -726,9 +778,21 @@ async function sendPersonalStep(
     metadata: { source: 'space_drip_personal', sequenceId: row.sequence_id, enrollmentId: row.id },
     plain: true,
     thread,
+    deliver,
   })
-  if (!started) return { kind: 'stop', reason: 'send_failed' }
-  personalToday.set(spaceId, today + 1)
+  if (!started) {
+    if (claim) {
+      // Hand the reserved slot back: nothing went. A Gmail refusal (delegation not granted, a token or API
+      // outage) HOLDS and looks again in an hour instead of stopping everyone in the pass; the address gates
+      // above already stopped anyone who must not hear from us.
+      const { releaseOutreachMailbox } = await import('@/lib/comms/outreach-mailboxes')
+      await releaseOutreachMailbox(claim.mailbox.id, claim.day, claim.mailbox.sentToday)
+      log.warn('cron.space_drips.personal_gmail_send_failed', { id: row.id, mailbox: claim.mailbox.address })
+      return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+    }
+    return { kind: 'stop', reason: 'send_failed' }
+  }
+  if (today !== undefined) personalToday.set(spaceId, today + 1)
 
   // Stamp the send before advancing: the conversation (the reply stop finds the enrollment by it), the
   // thread's first Message-ID (a later reply_in_thread step answers it), and the step (a resume after a
@@ -750,6 +814,16 @@ async function sendPersonalStep(
             (typeof ctx.thread_message_id === 'string' && ctx.thread_message_id) || started.messageId || null,
           last_step_sent: step.step_order,
           last_step_sent_at: sentAt,
+          // EMAIL-107: the inbox and Gmail thread, so the next step goes from the same inbox in the same thread.
+          ...(started.delivery && typeof started.delivery.outreach_mailbox === 'string'
+            ? {
+                outreach_mailbox: started.delivery.outreach_mailbox,
+                gmail_thread_id:
+                  (typeof ctx.gmail_thread_id === 'string' && ctx.outreach_mailbox === started.delivery.outreach_mailbox && ctx.gmail_thread_id) ||
+                  started.delivery.gmail_thread_id ||
+                  null,
+              }
+            : {}),
         },
       })
       .eq('id', row.id)

@@ -1,0 +1,123 @@
+// OUTREACH MAILBOXES, THE TABLE (EMAIL-107). Server-only. The Google Workspace inboxes founder cold outreach
+// sends from (outreach_mailboxes, service role only: no member session ever reads it; the drip runner and
+// the reply-sync cron are crons). This module reads the inboxes and RESERVES a send slot on one before the
+// send, so two overlapping drip passes can never take an inbox past today's cap: the reservation is a
+// conditional update that re-asserts the count it read, and only one pass's update can match.
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { pacificDate, pickOutreachMailbox, type OutreachMailboxSlot } from '@/lib/comms/outreach-gmail-core'
+
+/** One outreach_mailboxes row as this module reads it. */
+export interface OutreachMailboxRow {
+  id: string
+  address: string
+  display_name: string | null
+  active: boolean
+  warmup_started_on: string | null
+  daily_cap: number
+  sent_on: string | null
+  sent_today: number
+  last_history_id: string | null
+}
+
+const COLS = 'id, address, display_name, active, warmup_started_on, daily_cap, sent_on, sent_today, last_history_id'
+
+type Q = {
+  select: (c: string) => Q
+  update: (p: Record<string, unknown>) => Q
+  eq: (c: string, v: unknown) => Q
+  is: (c: string, v: null) => Q
+  in: (c: string, v: string[]) => Q
+  order: (c: string, o: { ascending: boolean }) => Q
+  limit: (n: number) => Q
+  maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
+  then: Promise<{ data: Record<string, unknown>[] | null; error: unknown }>['then']
+}
+
+/** The untyped handle: outreach_mailboxes is newer than the generated types. */
+function table(name: string): Q {
+  return (createAdminClient() as unknown as { from: (t: string) => Q }).from(name)
+}
+
+/** Every inbox (or the active ones), by address. Null on a read fault, so a caller can tell "none" from
+ *  "could not read". */
+export async function listOutreachMailboxes(opts: { activeOnly?: boolean } = {}): Promise<OutreachMailboxRow[] | null> {
+  try {
+    let q = table('outreach_mailboxes').select(COLS)
+    if (opts.activeOnly) q = q.eq('active', true)
+    const { data, error } = await q.order('address', { ascending: true })
+    if (error) return null
+    return (data ?? []) as unknown as OutreachMailboxRow[]
+  } catch {
+    return null
+  }
+}
+
+/** A row as the pure pick reads it: today's count is 0 when it was stamped on an older day. */
+export function mailboxSlot(row: OutreachMailboxRow, today: string): OutreachMailboxSlot {
+  return {
+    id: row.id,
+    address: row.address,
+    displayName: row.display_name,
+    warmupStartedOn: row.warmup_started_on,
+    dailyCap: row.daily_cap,
+    sentToday: row.sent_on === today ? row.sent_today : 0,
+  }
+}
+
+export type MailboxClaim =
+  | { kind: 'ok'; mailbox: OutreachMailboxSlot; day: string }
+  /** The follow-up's own inbox has no room today: wait for tomorrow's window. */
+  | { kind: 'full' }
+  /** No active inbox has room today. */
+  | { kind: 'none' }
+  /** The table could not be read or written: wait and look again. */
+  | { kind: 'fault' }
+
+/**
+ * Reserve one send on an inbox for today (Pacific): pick (lib/comms/outreach-gmail-core.ts) then count it
+ * with a conditional update that re-asserts the day and count it read. A lost race re-reads and tries
+ * again, three times at most. A reserved slot that then fails to send is handed back with
+ * releaseOutreachMailbox.
+ */
+export async function claimOutreachMailbox(now: Date, preferred?: string | null): Promise<MailboxClaim> {
+  const day = pacificDate(now)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const rows = await listOutreachMailboxes({ activeOnly: true })
+    if (!rows) return { kind: 'fault' }
+    const pick = pickOutreachMailbox(rows.map((r) => mailboxSlot(r, day)), day, preferred)
+    if (pick === 'full') return { kind: 'full' }
+    if (!pick) return { kind: 'none' }
+    const row = rows.find((r) => r.id === pick.id) as OutreachMailboxRow
+    try {
+      let q = table('outreach_mailboxes')
+        .update({ sent_on: day, sent_today: pick.sentToday + 1 })
+        .eq('id', pick.id)
+        .eq('active', true)
+        .eq('sent_today', row.sent_today)
+      q = row.sent_on ? q.eq('sent_on', row.sent_on) : q.is('sent_on', null)
+      const { data, error } = await q.select('id').maybeSingle()
+      if (error) return { kind: 'fault' }
+      if (data) return { kind: 'ok', mailbox: { ...pick, sentToday: pick.sentToday + 1 }, day }
+    } catch {
+      return { kind: 'fault' }
+    }
+  }
+  return { kind: 'fault' }
+}
+
+/** Hand back a slot reserved on `day` whose send did not go. Best-effort: a lost release under-sends by one
+ *  for the rest of the day, which is the safe direction. */
+export async function releaseOutreachMailbox(id: string, day: string, sentAfterClaim: number): Promise<void> {
+  try {
+    await table('outreach_mailboxes')
+      .update({ sent_today: Math.max(0, sentAfterClaim - 1) })
+      .eq('id', id)
+      .eq('sent_on', day)
+      .eq('sent_today', sentAfterClaim)
+      .select('id')
+      .maybeSingle()
+  } catch {
+    /* best-effort */
+  }
+}

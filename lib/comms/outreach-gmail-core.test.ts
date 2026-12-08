@@ -1,0 +1,163 @@
+import { describe, it, expect } from 'vitest'
+import {
+  OUTREACH_MAILBOX_CAP_MAX,
+  base64Url,
+  buildRawEmail,
+  formatMailbox,
+  gmailPlainText,
+  isBounceMessage,
+  isPermanentBounce,
+  mailboxMessageId,
+  outreachCapToday,
+  outreachCapacityToday,
+  outreachRampDay,
+  pacificDate,
+  pickOutreachMailbox,
+  replyTargets,
+  type OutreachMailboxSlot,
+} from './outreach-gmail-core'
+
+// EMAIL-107: the Gmail outreach sender's pure rules. The ramp (5 a day week 1, 10 week 2, 20 week 3, then
+// 30, never above the inbox's own cap), the pick that rotates sends across inboxes, and the raw message.
+
+const slot = (over: Partial<OutreachMailboxSlot>): OutreachMailboxSlot => ({
+  id: over.address ?? 'a',
+  address: 'a@findafreq.com',
+  displayName: null,
+  warmupStartedOn: '2026-12-01',
+  dailyCap: 30,
+  sentToday: 0,
+  ...over,
+})
+
+describe('the warm-up ramp', () => {
+  it('counts day 1 on the start date and 0 before it or with no date', () => {
+    expect(outreachRampDay('2026-12-01', '2026-12-01')).toBe(1)
+    expect(outreachRampDay('2026-12-01', '2026-12-08')).toBe(8)
+    expect(outreachRampDay('2026-12-02', '2026-12-01')).toBe(0)
+    expect(outreachRampDay(null, '2026-12-01')).toBe(0)
+  })
+
+  it('is 5 in week 1, 10 in week 2, 20 in week 3, then 30', () => {
+    expect(outreachCapToday('2026-12-01', 30, '2026-12-01')).toBe(5)
+    expect(outreachCapToday('2026-12-01', 30, '2026-12-07')).toBe(5)
+    expect(outreachCapToday('2026-12-01', 30, '2026-12-08')).toBe(10)
+    expect(outreachCapToday('2026-12-01', 30, '2026-12-15')).toBe(20)
+    expect(outreachCapToday('2026-12-01', 30, '2026-12-22')).toBe(30)
+    expect(outreachCapToday('2026-12-01', 30, '2027-03-01')).toBe(30)
+  })
+
+  it('never passes the inbox cap, and sends nothing before warm-up starts', () => {
+    expect(outreachCapToday('2026-12-01', 8, '2026-12-15')).toBe(8)
+    expect(outreachCapToday('2026-12-01', 0, '2027-03-01')).toBe(0)
+    expect(outreachCapToday('2026-12-01', 500, '2027-03-01')).toBeLessThanOrEqual(OUTREACH_MAILBOX_CAP_MAX)
+    expect(outreachCapToday(null, 30, '2027-03-01')).toBe(0)
+  })
+
+  it('reads the day in Pacific time', () => {
+    // 2026-12-09 06:00Z is still Dec 8 in Pacific.
+    expect(pacificDate(new Date('2026-12-09T06:00:00Z'))).toBe('2026-12-08')
+    expect(pacificDate(new Date('2026-12-09T09:00:00Z'))).toBe('2026-12-09')
+  })
+
+  it('adds up to about 100 a day across four warmed inboxes at 25', () => {
+    const four = ['a', 'b', 'c', 'd'].map((x) => slot({ address: `${x}@findafreq.com`, dailyCap: 25, warmupStartedOn: '2026-11-01' }))
+    expect(outreachCapacityToday(four, '2026-12-08')).toBe(100)
+  })
+})
+
+describe('the pick', () => {
+  const today = '2026-12-22' // week 4: cap 30
+  it('takes the inbox with the most room left', () => {
+    const a = slot({ address: 'a@findafreq.com', sentToday: 10 })
+    const b = slot({ address: 'b@findafreq.com', sentToday: 3 })
+    expect(pickOutreachMailbox([a, b], today)).toBe(b)
+  })
+
+  it('returns null when every inbox is full', () => {
+    expect(pickOutreachMailbox([slot({ sentToday: 30 })], today)).toBeNull()
+  })
+
+  it('keeps a follow-up on its own inbox, and waits when that inbox is full', () => {
+    const a = slot({ address: 'a@findafreq.com', sentToday: 29 })
+    const b = slot({ address: 'b@findafreq.com', sentToday: 0 })
+    expect(pickOutreachMailbox([a, b], today, 'A@findafreq.com')).toBe(a)
+    expect(pickOutreachMailbox([{ ...a, sentToday: 30 }, b], today, 'a@findafreq.com')).toBe('full')
+    // An inbox that is gone (turned off) lets the follow-up go from another.
+    expect(pickOutreachMailbox([b], today, 'a@findafreq.com')).toBe(b)
+  })
+})
+
+describe('the raw message', () => {
+  const raw = buildRawEmail({
+    fromName: 'Daniel Tyack',
+    fromAddress: 'daniel@findafreq.com',
+    to: 'maker@example.com',
+    subject: 'Your pottery class',
+    text: 'Hi Sam,\nLoved the class.\n\nP.S. unsubscribe here: https://x.test/u',
+    headers: {
+      'List-Unsubscribe': '<https://x.test/api/unsubscribe?t=1>, <https://x.test/unsubscribe?t=1>',
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      'Message-ID': '<conv.1.abc@findafreq.com>',
+      Bcc: 'evil@x.test\r\nX-Injected: yes',
+      'Content-Type': 'text/html',
+    },
+    date: new Date('2026-12-08T16:00:00Z'),
+  })
+  const [head, body] = raw.split('\r\n\r\n')
+
+  it('is plain text with the one-click unsubscribe headers', () => {
+    expect(head).toContain('From: Daniel Tyack <daniel@findafreq.com>')
+    expect(head).toContain('To: maker@example.com')
+    expect(head).toContain('Content-Type: text/plain; charset="UTF-8"')
+    expect(head).toContain('List-Unsubscribe-Post: List-Unsubscribe=One-Click')
+    expect(head).toContain('List-Unsubscribe: <https://x.test/api/unsubscribe?t=1>')
+    expect(head).not.toContain('text/html')
+    expect(Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString('utf8')).toContain('Loved the class.')
+  })
+
+  it('never lets a header value break a line', () => {
+    expect(head.split('\r\n').some((l) => l.startsWith('X-Injected'))).toBe(false)
+  })
+
+  it('encodes a non-ASCII name and subject', () => {
+    expect(formatMailbox('José Peña', 'j@findafreq.com')).toMatch(/^=\?UTF-8\?B\?.+\?= <j@findafreq.com>$/)
+    expect(formatMailbox('Tyack, Daniel', 'd@findafreq.com')).toBe('"Tyack, Daniel" <d@findafreq.com>')
+  })
+
+  it('base64url has no padding or unsafe characters', () => {
+    expect(base64Url('??>>')).not.toMatch(/[+/=]/)
+  })
+
+  it('moves a Message-ID onto the inbox domain', () => {
+    expect(mailboxMessageId('<conv.12.u-1@send.frequencylocal.com>', 'hi@findafreq.com')).toBe('<conv.12.u-1@findafreq.com>')
+  })
+})
+
+describe('reading an inbound message', () => {
+  const b64 = (s: string) => Buffer.from(s).toString('base64url')
+  it('reads the plain body and the ids it answers', () => {
+    const payload = {
+      mimeType: 'multipart/alternative',
+      headers: [
+        { name: 'From', value: 'Sam <sam@example.com>' },
+        { name: 'In-Reply-To', value: '<conv.1.a@findafreq.com>' },
+        { name: 'References', value: '<conv.1.a@findafreq.com> <conv.1.b@findafreq.com>' },
+      ],
+      parts: [
+        { mimeType: 'text/html', body: { data: b64('<p>hi</p>') } },
+        { mimeType: 'text/plain', body: { data: b64('Sounds good!') } },
+      ],
+    }
+    expect(gmailPlainText(payload)).toBe('Sounds good!')
+    expect(replyTargets(payload)).toEqual(['<conv.1.a@findafreq.com>', '<conv.1.b@findafreq.com>'])
+    expect(isBounceMessage(payload)).toBe(false)
+  })
+
+  it('tells a bounce, and a permanent one from a try-again', () => {
+    const bounce = { headers: [{ name: 'From', value: 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>' }] }
+    expect(isBounceMessage(bounce)).toBe(true)
+    expect(isPermanentBounce("Address not found. The address couldn't be found. 550 5.1.1")).toBe(true)
+    expect(isPermanentBounce('Message temporarily deferred 421 4.7.0 try again later')).toBe(false)
+  })
+})

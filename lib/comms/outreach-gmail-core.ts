@@ -1,0 +1,251 @@
+// OUTREACH GMAIL SENDER, THE PURE HALF (EMAIL-107, owner 2026-12-08).
+//
+// Founder cold outreach (the personal drip steps of the root Frequency Space) moves OFF Resend, whose
+// policy bans scraped lists, onto Google Workspace inboxes on a separate domain (findafreq.com). Each inbox
+// is a row in outreach_mailboxes. This module holds the rules the sender and the reply sync share, with no
+// IO and no framework so the tests run them directly:
+//
+//   - the warm-up ramp: a new inbox sends 5 a day in week 1, 10 in week 2, 20 in week 3, then 30, never
+//     more than its own daily_cap;
+//   - the pick: the inbox with the most room left today, so sends rotate across inboxes;
+//   - the raw RFC 2822 message the Gmail API takes (plain text, base64url);
+//   - the reading of an inbound Gmail message (headers, plain body, is it a bounce).
+//
+// The IO halves: lib/comms/gmail-api.ts (Google calls), lib/comms/outreach-mailboxes.ts (the table), and
+// the drip runner (lib/spaces/drip-runner.ts), which sends through here only when OUTREACH_GMAIL_ENABLED
+// is on.
+
+import { HOME_TZ } from '@/lib/time/home-zone'
+
+/** The ramp, in sends a day, by week since warm-up started. Week 4 on is the last entry. */
+export const OUTREACH_RAMP = [5, 10, 20, 30] as const
+/** The highest daily cap an inbox can carry, whatever its row says. Cold mail above this per inbox is what
+ *  gets a Workspace domain flagged. The column's check constraint agrees. */
+export const OUTREACH_MAILBOX_CAP_MAX = 50
+
+/** One inbox, as the pick reads it. */
+export interface OutreachMailboxSlot {
+  id: string
+  address: string
+  displayName: string | null
+  warmupStartedOn: string | null
+  dailyCap: number
+  /** Sends counted today (Pacific). A count stamped on an older day reads as 0. */
+  sentToday: number
+}
+
+/** The Pacific calendar date (YYYY-MM-DD) of `now`: where an inbox's day starts and ends. */
+export function pacificDate(now: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00'
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
+/** Whole days from `from` to `to`, both YYYY-MM-DD. NaN when either is not a date. */
+function daysBetween(from: string, to: string): number {
+  const a = Date.parse(`${from}T00:00:00Z`)
+  const b = Date.parse(`${to}T00:00:00Z`)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN
+  return Math.round((b - a) / 86_400_000)
+}
+
+/** The warm-up day `today` is for an inbox (1 on the day warm-up starts). 0 before it starts or when no
+ *  start date is set: an inbox with no warm-up date has not started and sends nothing. */
+export function outreachRampDay(warmupStartedOn: string | null | undefined, today: string): number {
+  if (!warmupStartedOn) return 0
+  const d = daysBetween(warmupStartedOn.slice(0, 10), today)
+  if (!Number.isFinite(d) || d < 0) return 0
+  return d + 1
+}
+
+/** Today's cap for one inbox: the smaller of its daily_cap and the ramp for its warm-up day. 0 when warm-up
+ *  has not started. Pure. */
+export function outreachCapToday(warmupStartedOn: string | null | undefined, dailyCap: unknown, today: string): number {
+  const day = outreachRampDay(warmupStartedOn, today)
+  if (day < 1) return 0
+  const week = Math.min(Math.floor((day - 1) / 7), OUTREACH_RAMP.length - 1)
+  const ramp = OUTREACH_RAMP[week]
+  const n = typeof dailyCap === 'number' && Number.isFinite(dailyCap) ? Math.floor(dailyCap) : OUTREACH_RAMP[OUTREACH_RAMP.length - 1]
+  const cap = Math.max(0, Math.min(n, OUTREACH_MAILBOX_CAP_MAX))
+  return Math.min(cap, ramp)
+}
+
+/** Room left today for one inbox. Never negative. */
+export function outreachRoomToday(slot: OutreachMailboxSlot, today: string): number {
+  return Math.max(0, outreachCapToday(slot.warmupStartedOn, slot.dailyCap, today) - Math.max(0, Math.floor(slot.sentToday || 0)))
+}
+
+/**
+ * Which inbox sends next. A follow-up names the inbox its thread started on (`preferred`): it goes from that
+ * one when it is in the list, or waits ('full') when that inbox has no room today, so a thread never jumps
+ * inboxes mid-conversation. Otherwise the inbox with the most room left wins (ties: fewer sent today, then
+ * the address), which rotates sends across inboxes as they fill. Null when nothing has room. Pure.
+ */
+export function pickOutreachMailbox(
+  slots: readonly OutreachMailboxSlot[],
+  today: string,
+  preferred?: string | null,
+): OutreachMailboxSlot | 'full' | null {
+  const want = preferred?.trim().toLowerCase()
+  if (want) {
+    const own = slots.find((s) => s.address.toLowerCase() === want)
+    if (own) return outreachRoomToday(own, today) > 0 ? own : 'full'
+  }
+  const open = slots.filter((s) => outreachRoomToday(s, today) > 0)
+  if (open.length === 0) return null
+  return [...open].sort(
+    (a, b) =>
+      outreachRoomToday(b, today) - outreachRoomToday(a, today) ||
+      a.sentToday - b.sentToday ||
+      a.address.localeCompare(b.address),
+  )[0]
+}
+
+/** Total sends all inboxes can make today. */
+export function outreachCapacityToday(slots: readonly OutreachMailboxSlot[], today: string): number {
+  return slots.reduce((sum, s) => sum + outreachCapToday(s.warmupStartedOn, s.dailyCap, today), 0)
+}
+
+// ── The raw message ────────────────────────────────────────────────────────────────────────────────
+
+/** base64url (no padding), the encoding Gmail's `raw` field takes. */
+export function base64Url(input: string | Buffer): string {
+  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input
+  return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+/** A header value with line breaks removed: a CR or LF in a value is header injection. */
+function oneLine(v: string): string {
+  return v.replace(/[\r\n]+/g, ' ').trim()
+}
+
+// eslint-disable-next-line no-control-regex
+const NON_ASCII = /[^\x20-\x7e]/
+
+/** An RFC 2047 encoded word for a non-ASCII value; ASCII passes as it is. */
+function encodeWord(v: string): string {
+  return NON_ASCII.test(v) ? `=?UTF-8?B?${Buffer.from(v, 'utf8').toString('base64')}?=` : v
+}
+
+/** A From/To mailbox with an optional display name: quoted when it carries specials, encoded when not ASCII. */
+export function formatMailbox(name: string | null | undefined, address: string): string {
+  const addr = oneLine(address).replace(/[<>\s"]/g, '')
+  const n = oneLine(name ?? '').replace(/^"+|"+$/g, '').replace(/[<>]/g, '').trim()
+  if (!n) return addr
+  if (NON_ASCII.test(n)) return `${encodeWord(n)} <${addr}>`
+  const bare = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~ ]+$/.test(n)
+  return `${bare ? n : `"${n.replace(/(["\\])/g, '\\$1')}"`} <${addr}>`
+}
+
+/** Move a Message-ID onto the sending inbox's own domain, so nothing in the headers names the main domain.
+ *  `<conv.12.uuid@send.frequencylocal.com>` from `hi@findafreq.com` becomes `<conv.12.uuid@findafreq.com>`. */
+export function mailboxMessageId(messageId: string, mailboxAddress: string): string {
+  const domain = (mailboxAddress.split('@')[1] ?? '').trim().toLowerCase()
+  const m = /^<?([^@<>\s]+)@[^>]*>?$/.exec(messageId.trim())
+  if (!m || !domain) return messageId
+  return `<${m[1]}@${domain}>`
+}
+
+export interface RawEmailInput {
+  fromName: string | null
+  fromAddress: string
+  to: string
+  subject: string
+  /** The plain-text body. Every outreach email is plain text only. */
+  text: string
+  /** Extra headers (List-Unsubscribe, In-Reply-To, References, Message-ID). Values are made single-line. */
+  headers?: Record<string, string>
+  /** The Date header's instant. */
+  date?: Date
+}
+
+/** Headers the caller cannot set through `headers`: the builder owns them. */
+const OWNED = new Set(['from', 'to', 'subject', 'date', 'mime-version', 'content-type', 'content-transfer-encoding'])
+
+/** The RFC 2822 message as text (CRLF line ends): plain text, UTF-8, base64 body. Pure. */
+export function buildRawEmail(input: RawEmailInput): string {
+  const lines: string[] = [
+    `From: ${formatMailbox(input.fromName, input.fromAddress)}`,
+    `To: ${formatMailbox(null, input.to)}`,
+    `Subject: ${encodeWord(oneLine(input.subject))}`,
+    `Date: ${(input.date ?? new Date()).toUTCString().replace('GMT', '+0000')}`,
+  ]
+  for (const [k, v] of Object.entries(input.headers ?? {})) {
+    const key = k.replace(/[^A-Za-z0-9-]/g, '')
+    if (!key || OWNED.has(key.toLowerCase())) continue
+    const value = oneLine(v)
+    if (value) lines.push(`${key}: ${value}`)
+  }
+  lines.push('MIME-Version: 1.0', 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64')
+  const body = Buffer.from((input.text ?? '').replace(/\r?\n/g, '\r\n'), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n')
+  return `${lines.join('\r\n')}\r\n\r\n${body}`
+}
+
+// ── Reading an inbound Gmail message ───────────────────────────────────────────────────────────────
+
+/** The part of a Gmail `messages.get?format=full` payload this module reads. */
+export interface GmailPayloadPart {
+  mimeType?: string
+  headers?: { name: string; value: string }[]
+  body?: { data?: string; size?: number }
+  parts?: GmailPayloadPart[]
+}
+
+/** One header's value (case-insensitive name), or null. */
+export function gmailHeader(part: GmailPayloadPart | undefined, name: string): string | null {
+  const want = name.toLowerCase()
+  const h = (part?.headers ?? []).find((x) => x.name?.toLowerCase() === want)
+  return h?.value?.trim() || null
+}
+
+function decodeData(data: string | undefined): string {
+  if (!data) return ''
+  return Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')
+}
+
+/** The first text/plain body in the message (depth-first), else the first text/html with tags stripped. */
+export function gmailPlainText(payload: GmailPayloadPart | undefined): string {
+  const walk = (p: GmailPayloadPart | undefined, type: string): string | null => {
+    if (!p) return null
+    if ((p.mimeType ?? '').toLowerCase() === type && p.body?.data) return decodeData(p.body.data)
+    for (const c of p.parts ?? []) {
+      const hit = walk(c, type)
+      if (hit) return hit
+    }
+    return null
+  }
+  const plain = walk(payload, 'text/plain')
+  if (plain) return plain.trim()
+  const html = walk(payload, 'text/html')
+  return html ? html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : ''
+}
+
+/** The address inside a From header, lowercased. */
+export function headerAddress(v: string | null): string {
+  const s = (v ?? '').trim()
+  const lt = s.lastIndexOf('<')
+  const inner = lt >= 0 ? s.slice(lt + 1, s.indexOf('>', lt) > lt ? s.indexOf('>', lt) : undefined) : s
+  return inner.replace(/[<>\s"]/g, '').toLowerCase()
+}
+
+/** True when the message is a delivery failure notice (a bounce) rather than a person writing back. */
+export function isBounceMessage(payload: GmailPayloadPart | undefined): boolean {
+  const local = headerAddress(gmailHeader(payload, 'From')).split('@')[0] ?? ''
+  if (local === 'mailer-daemon' || local === 'postmaster') return true
+  if (gmailHeader(payload, 'X-Failed-Recipients')) return true
+  return /multipart\/report/i.test(gmailHeader(payload, 'Content-Type') ?? '') && /delivery-status/i.test(gmailHeader(payload, 'Content-Type') ?? '')
+}
+
+/** True when a bounce is permanent (the address does not exist or refuses mail for good): a 5.x.x status
+ *  or Gmail's own "Address not found" wording. A 4.x.x (try again later) is not, and suppresses nothing. */
+export function isPermanentBounce(text: string): boolean {
+  const t = text ?? ''
+  if (/\b4\.\d{1,3}\.\d{1,3}\b/.test(t) && !/\b5\.\d{1,3}\.\d{1,3}\b/.test(t)) return false
+  return /\b5\.\d{1,3}\.\d{1,3}\b/.test(t) || /\b55\d\b/.test(t) || /address not found|does not exist|user unknown|no such user/i.test(t)
+}
+
+/** The Message-IDs a reply points at (In-Reply-To first, then References, newest last), deduped. */
+export function replyTargets(payload: GmailPayloadPart | undefined): string[] {
+  const ids = `${gmailHeader(payload, 'In-Reply-To') ?? ''} ${gmailHeader(payload, 'References') ?? ''}`.match(/<[^<>\s]+>/g) ?? []
+  return [...new Set(ids)]
+}
