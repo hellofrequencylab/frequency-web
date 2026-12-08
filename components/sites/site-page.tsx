@@ -45,6 +45,7 @@ import { MINDLESS_FONT_CLASS } from '@/components/sites/mindless-fonts'
 import { AIDEN_TYACK_CSS } from '@/components/sites/aiden-tyack-css'
 import { AIDEN_TYACK_FONT_CLASS } from '@/components/sites/aiden-tyack-fonts'
 import { aidenTyackScheme } from '@/lib/theme/aiden-tyack'
+import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { NETWORK_BLOCK_CSS, NETWORK_CSS, docHasNetworkBlocks } from '@/components/sites/network-css'
@@ -148,7 +149,11 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
     return { title: `${brandName} website coming soon`, robots: { index: false } }
   }
   const websitePage = publishedWebsitePage(space.preferences, pageSlug)
-  const page = websitePage ??
+  // The private Daniel Tyack kit draws its own seven pages (LIVE-3162), saved in the website or not.
+  const kitPage = danielTyackPageOf(readSitePageStyle(space.preferences, pageSlug).theme, space.slug, pageSlug)
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : null
+  const page = (kitPage ? { slug: pageSlug, label: kitMeta!.title } : null) ??
+    websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
     (pageSlug === SITE_CONTACT_SLUG && siteServesContactPage(space.preferences) ? { slug: SITE_CONTACT_SLUG, label: 'Contact' } : null) ??
     (pageSlug === SITE_BOOK_SLUG && (await readSiteBooking(space.id)).takesBookings ? { slug: SITE_BOOK_SLUG, label: 'Book' } : null) ??
@@ -156,8 +161,8 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   if (!page) return { title: { absolute: brandName }, robots: { index: false } }
   // The account page is the reader's own: never indexed.
   if (page.slug === SITE_ACCOUNT_SLUG) return { title: { absolute: `Your house | ${brandName}` }, robots: { index: false, follow: false } }
-  const title = websitePage?.seo.title.trim() || (page.slug === HOME_SLUG ? brandName : `${page.label} | ${brandName}`)
-  const description = websitePage?.seo.description.trim() || siteDescription(space, brandName, page.slug)
+  const title = kitMeta?.title || websitePage?.seo.title.trim() || (page.slug === HOME_SLUG ? brandName : `${page.label} | ${brandName}`)
+  const description = kitMeta?.description || websitePage?.seo.description.trim() || siteDescription(space, brandName, page.slug)
   const siteBase = siteBaseUrl(space.slug, await boundSiteDomain(space), appOrigin())
   const canonical = sitePageUrl(siteBase, page.slug)
   // LIVE-870: a Menswork website on its own host shares its designed card (app/hosted/[host]/opengraph-image),
@@ -305,6 +310,11 @@ export async function SitePage({
       </AccentScope>
     )
   }
+
+  // The private Daniel Tyack kit (LIVE-3162): its seven pages are a self-styled kit with live events and working
+  // forms; any other address falls through to the normal render below.
+  const danielPage = danielTyackPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} />
 
   const { origin, hasContact, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })

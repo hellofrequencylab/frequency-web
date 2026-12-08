@@ -18,15 +18,15 @@ const PAGES: Page[] = [
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
 ]
-const NAV_ITEMS = PAGES.filter((page) => page.sigil)
-const base = '/brand/daniel-tyack-site'
-const PARTS = [
+export const NAV_ITEMS = PAGES.filter((page) => page.sigil)
+export const base = '/brand/daniel-tyack-site'
+export const PARTS = [
   { id: 'frequency' as const, title: 'Frequency', sigil: 'founder', verb: 'Join in', line: 'The local community I started in North County San Diego. Circles, gatherings and the app that runs them.', photo: 'circle-wide.jpg' },
   { id: 'healer' as const, title: 'Healer', sigil: 'healer', verb: 'Breathe', line: 'Breathwork, sits and one to one sessions. In person in North County, or online.', photo: 'meditating.jpg' },
   { id: 'maker' as const, title: 'Maker', sigil: 'maker', verb: 'Build it', line: 'Brand identity, interiors and custom furniture for healers, studios and small businesses.', photo: 'skate-curb.jpg' },
   { id: 'press' as const, title: 'Media', sigil: 'expression', verb: 'Speak', line: 'Talks, podcasts and press. Bios, photos and topics, ready to use.', photo: 'guitar-electric.jpg' },
 ]
-const SNAPSHOTS = [
+export const SNAPSHOTS = [
   ['skate-kickflip.jpg', 'Still skating', -4, 0],
   ['beach-dance.jpg', 'Beach circle', 3, 34],
   ['chickens.jpg', 'Chicken time', -2, -6],
@@ -34,28 +34,28 @@ const SNAPSHOTS = [
   ['guitar-acoustic.jpg', 'Guitar on the grass', -3, 4],
 ] as const
 
-function Icon({ name, className = '' }: { name: string; className?: string }) {
+export function Icon({ name, className = '' }: { name: string; className?: string }) {
   return <svg aria-hidden="true" className={`${styles.icon} ${className}`}><use href={`${base}/icons.svg#${name}`} /></svg>
 }
 
 // The supplied sigils draw in currentColor. As an <img> they always rendered black (invisible on the leather pages), so
 // each one is a mask over the surrounding ink, the way the archive's Sigil component inherits colour.
-function Mark({ name, className = '', label }: { name: string; className?: string; label?: string }) {
+export function Mark({ name, className = '', label }: { name: string; className?: string; label?: string }) {
   const style = { '--sigil-src': `url(${base}/sigils/${name}.svg)` } as CSSProperties
   return label ? <span className={`${styles.sigil} ${className}`} style={style} role="img" aria-label={label} /> : <span className={`${styles.sigil} ${className}`} style={style} aria-hidden="true" />
 }
 
-function Photo({ name, alt, className = '', position = '50% 50%' }: { name: string; alt: string; className?: string; position?: string }) {
+export function Photo({ name, alt, className = '', position = '50% 50%' }: { name: string; alt: string; className?: string; position?: string }) {
   return <span className={`${styles.photo} ${className}`}>
     <Image src={`${base}/photos/${name}`} alt={alt} fill sizes="(max-width: 760px) 90vw, 48vw" unoptimized style={{ objectPosition: position }} />
   </span>
 }
 
-function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <span className={`${styles.eyebrow} ${className}`}>{children}</span>
 }
 
-function Patch({ children, tone = 'plumeria', rotate = -4 }: { children: ReactNode; tone?: string; rotate?: number }) {
+export function Patch({ children, tone = 'plumeria', rotate = -4 }: { children: ReactNode; tone?: string; rotate?: number }) {
   return <span className={`${styles.patch} ${styles[tone] ?? ''}`} style={{ transform: `rotate(${rotate}deg)` }}>{children}</span>
 }
 
@@ -75,7 +75,7 @@ function SpinBadge({ go }: { go: (page: PageId) => void }) {
   </button>
 }
 
-function Marquee() {
+export function Marquee() {
   return <div className={styles.marqueeWrap} aria-hidden="true" data-demo-section="marquee">
     <div className={styles.marquee}><span>{Array.from({ length: 4 }, (_, index) => <span key={index}>Join in <i /> Breathe <i /> Build it <i /> Speak <i /></span>)}</span></div>
   </div>
@@ -88,7 +88,7 @@ function PageHero({ eyebrow, title, line, sigil, tone = 'plumeria' }: { eyebrow:
   </section>
 }
 
-function SectionTitle({ label, title }: { label: string; title: ReactNode }) {
+export function SectionTitle({ label, title }: { label: string; title: ReactNode }) {
   return <div className={styles.sectionTitle}><Label>{label}</Label><h2>{title}</h2></div>
 }
 
@@ -139,7 +139,7 @@ function Home({ go }: { go: (page: PageId) => void }) {
   </>
 }
 
-function PrintRule({ children = 'Now and then' }: { children?: ReactNode }) {
+export function PrintRule({ children = 'Now and then' }: { children?: ReactNode }) {
   return <div className={styles.printRule}><span>{children}</span></div>
 }
 
@@ -158,7 +158,7 @@ function FrequencyPage({ go }: { go: (page: PageId) => void }) {
   </>
 }
 
-function StepCards({ label, steps, tone = 'hibiscus' }: { label: string; steps: [string, string][]; tone?: string }) {
+export function StepCards({ label, steps, tone = 'hibiscus' }: { label: string; steps: [string, string][]; tone?: string }) {
   return <section className={styles.steps}><Label>{label}</Label><div>{steps.map(([title, line], index) => <article key={title}><b>{`0${index + 1}`}</b><h3>{title}</h3><p>{line}</p><i className={styles[`step${tone[0]?.toUpperCase()}${tone.slice(1)}`]} /></article>)}</div></section>
 }
 
