@@ -9311,6 +9311,287 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6023,
+      "expiresAt": "2026-12-15T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270348800000_outreach_mailboxes.sql",
+          "sha256": "8022ed1a4bec1de5859d81a2105bd1ebc01118837b4433509514cb39d8601eb0"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "46de9744bce71d535d287a0fdae76425ea78b4b38a7bdecb24476ad1bbf1e3f4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/cron/outreach-replies/route.ts",
+          "status": "added",
+          "sha256": "2dec51690ac91f6f48f6b1530d8e2a12aaf4acae68ef73dfe2486b304d9a049a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ARCHITECTURE.md",
+          "status": "modified",
+          "sha256": "81b5ec3ade1fc1ad483b74f481aaa3290ccfe31fad8c16c2456b1f3eb589f9da",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "f7041b971edbe201f6931a32ebbdde061459838330a08e118c484788eb8fafa7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/EMAIL-107.json",
+          "status": "added",
+          "sha256": "7ba910ec383ba9278dfddd9eae247bcaf8356cbbfbc8376b999b7f7b44862afe",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/EMAIL-108.json",
+          "status": "added",
+          "sha256": "3a2800cf22fd660fe1aa3c1287a5dd85c4dc58153a5e640f4551ef5d48032d7f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3190.json",
+          "status": "added",
+          "sha256": "ab58a8c69d00509d333d7bb319f283dced5699da9f37c0883c037d9b807408db",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3191.json",
+          "status": "added",
+          "sha256": "5214003a7745c1695a32e3cd793392036411dd5971ac3a5defca98646fa0b96c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/conversation-compose.ts",
+          "status": "modified",
+          "sha256": "c2a0a3680db95780b470773435c01cc732a5a294a4014b36ffe4635dda63eca9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/gmail-api.ts",
+          "status": "added",
+          "sha256": "8a5ff0b18e8f33c732f57e41c662e013bbc2f0a9c84789dc2b91579f2361eba8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/inbound.ts",
+          "status": "modified",
+          "sha256": "a7d348d7a8e257bd84b880780c2c1382c0d43eee896e89388683cf6f9a9a375f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/outreach-gmail-core.test.ts",
+          "status": "added",
+          "sha256": "ebe1aa6b200ff9a3cde6efd28b29396eec7cd68381bc805782030b04c1d14fd3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/outreach-gmail-core.ts",
+          "status": "added",
+          "sha256": "4c11f6711f36f0b0a48202a30fd6d10cd81816e479db71c6afc6536db28b30d5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/outreach-mailboxes.ts",
+          "status": "added",
+          "sha256": "ab64bca9e98795f5cd5c5e6d90fdf00cb52d9e24b85d424295ec0bfb9a033499",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/comms/outreach-reply-sync.ts",
+          "status": "added",
+          "sha256": "f6810c558aa992fec4f03b2649338590339fd9b8df4192252e505d7e63299179",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/email.ts",
+          "status": "modified",
+          "sha256": "2a1335e90a94df22a75797fcf5a08ff6614ff9eff7874ee3b4a54f7443f05484",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/notifications/href.test.ts",
+          "status": "modified",
+          "sha256": "c2cfaeb65ff88d9018fac0790a7a1f2c5323b8bccc13c1676801052f2a317c2d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/notifications/href.ts",
+          "status": "modified",
+          "sha256": "6d1bdf5ae67aa75dba2d257a7d029ce5108a65bbea32950e4ce697f11a39ff0b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/notifications/registry.ts",
+          "status": "modified",
+          "sha256": "d4c395d7d2d9cef2d50e546df76e4aae73bc6836360785eb7e64f0a45740c8a7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/notifications/router.test.ts",
+          "status": "modified",
+          "sha256": "85134eb39737abdffbab4526e5f75564be19578a35069712ec193e5e7ec32407",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/observability/slos.ts",
+          "status": "modified",
+          "sha256": "b0154265e82cdef905ef068a7638798f9d9c230386e37c0f57534fbcf7545f15",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-personal.test.ts",
+          "status": "modified",
+          "sha256": "6d1f4742ae1a3fa263d4ec800bfbdd7265a49139235b8e5ce75d2ca405e71bfc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-personal.ts",
+          "status": "modified",
+          "sha256": "12589d48ff67eb1b1a3510c34646aa37ccf72ebf8832c080a436d59df7bae46b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-runner.ts",
+          "status": "modified",
+          "sha256": "6f028bd27a0dbfd844dbeab97e9b597215738b25b2ddd87f4ba7ee2bc4c3db5e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spotlight/guestbook-notify.test.ts",
+          "status": "modified",
+          "sha256": "8493d536d2001042d245cadd7b98d2a93387b63097802493d5a3f2209a444b80",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spotlight/guestbook.ts",
+          "status": "modified",
+          "sha256": "677d308aeb18b7d1876f30066fd8963229821f0ef67cffe52627e6f5821ea92f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "7e085066f2e039630598ad3085b9ec3985108a47b2bd22bce99782d8100009c4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "35ab3fa1ea930e1e39a16e1ceca8c31335aac057fc34d508e5aa45f61a5385c5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/cron-freshness.test.ts",
+          "status": "modified",
+          "sha256": "9ba57f9a1f8a03f916c87a85d5c219f2218d0ded0bae7c134b37441b5eccc941",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/EMAIL-107.mjs",
+          "status": "added",
+          "sha256": "0881474f7a097c7ca38c827fbede9a25b60ca53fd36b693028a82941a581d675",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/EMAIL-108.mjs",
+          "status": "added",
+          "sha256": "183b890a77cb254c662e5c4e84c3a5c60c8369aceb8041a24794c9cf7adca102",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3190-welcome-my-code-link.mjs",
+          "status": "added",
+          "sha256": "39d949567bc5e0a0aca66806865d9740a7bf291af5720fa84b473be96ab68417",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3191-guestbook-bell-uuid.mjs",
+          "status": "added",
+          "sha256": "865b2de700bd0ea9086212fbdd0f607a0b942731ecfbbf724b2f41807e5397c7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "0fecae19277fc9854cf23b117bcb12b7be602fa4c6be0888e28f274276be7a68",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "b5a8a897082a1fb29bbd115fdfcfc09b45844f72cde082b74eaef2d4ba4f06de",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270348800000_outreach_mailboxes.sql",
+          "status": "added",
+          "sha256": "8022ed1a4bec1de5859d81a2105bd1ebc01118837b4433509514cb39d8601eb0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "vercel.json",
+          "status": "modified",
+          "sha256": "ca14e9c311bc4c47f61ce4dbeb12b7a4941d745609c7a610d09f8e034f528815",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
