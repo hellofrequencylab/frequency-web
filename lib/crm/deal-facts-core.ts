@@ -1,7 +1,7 @@
 // THE DEALS LIST'S FACTS (LIVE-3195, owner 2026-12-08: "Sort these deals... they need to have the info
 // about where they came from, emails, what they are doing... and relevant dates"). The pure half: what one
 // Deal row says (source, email, what they do, stage, added, last emailed, next date) and the order the
-// rows sort in. No React, no Supabase; the reads live in lib/crm/deal-facts.ts.
+// rows sort in. No React, no Supabase; the reads live in lib/crm/pipeline.ts (loadDealFacts).
 
 /** One Deal row's facts, plain data safe to hand to a client. Dates are ISO strings. */
 export type DealFacts = {

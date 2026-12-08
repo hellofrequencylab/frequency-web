@@ -9,7 +9,7 @@ const list = read(`${dir}/deals-list.tsx`)
 const place = read(`${dir}/plans-place.tsx`)
 const page = read(`${dir}/page.tsx`)
 const core = read('lib/crm/deal-facts-core.ts')
-const loader = read('lib/crm/deal-facts.ts')
+const loader = read('lib/crm/pipeline.ts')
 const failures = []
 for (const col of ['Source', 'Stage', 'Added', 'Last emailed', 'Next date']) if (!list.includes(`>${col}<`)) failures.push(`the Deals table has no ${col} column`)
 if (!/f\?\.email/.test(list)) failures.push('a Deal row does not show its email')
