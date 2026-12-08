@@ -19,7 +19,7 @@ import { stripe, appUrl } from '@/lib/billing/stripe'
 
 /** The metadata stamp that names Frequency's own configuration. Bump the version to mint a new one when the
  *  features below change: an existing configuration is never silently edited under a live session. */
-export const PORTAL_CONFIG_STAMP = { key: 'frequency_portal', value: 'manage-v1' } as const
+const PORTAL_CONFIG_STAMP = { key: 'frequency_portal', value: 'manage-v1' } as const
 
 /** The configuration's features, as Stripe spells them. PURE, exported for the test. */
 export function portalConfigurationParams(origin: string) {
