@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3176",
+  "title": "Every Book link on Jack's site opens a page the site serves",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/jack-up-the-vibe-site.ts",
+    "ref": "Daniel 2026-12-08 15:37Z: \"double check every line of code and make sure it's all dialed in.\""
+  },
+  "detail": "Review of the Jack Up the Vibe kit before it went live. The header CTA was /spaces/jack-up-the-vibe/book, which resolveWebsiteChromeCta prefixes with the site base, so on jack-up-the-vibe.frequencylocal.com it was a 404. The Space has no bookable services, so ~/book links resolved to a Book page that 404s or to a mail link. All Book buttons now open the kit's own Contact page (ask, with the message form); the Contact page's booking board names the sessions without links and no longer promises reminders. When Jack adds services, point them back at ~/book.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3176.mjs"
+  },
+  "wave": "W7"
+}

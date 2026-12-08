@@ -59,8 +59,8 @@ const FAQ = [
 
 /** The closing call every page ends on (chrome.jsx ClosingCall). */
 const closing = (title = 'Ready when *you are.*', tone = '') => role('RoleCta', {
-  variant: 'split', tone, eyebrow: '', title, lead: 'Pick a session and a time. That is the whole first step.',
-  primaryLabel: 'Book a session', primaryHref: '~/book', secondaryLabel: 'Ask a question', secondaryHref: '~/ask',
+  variant: 'split', tone, eyebrow: '', title, lead: 'Tell me which session and when suits you. That is the whole first step.',
+  primaryLabel: 'Book a session', primaryHref: '~/ask', secondaryLabel: '', secondaryHref: '',
 })
 
 function pages(): KitPage[] {
@@ -69,7 +69,7 @@ function pages(): KitPage[] {
     variant: 'split', eyebrow: 'Biofield Tuning with Energy Massage', title: 'When something isn’t *quite right.*',
     lead: 'You feel tense, weighed down or unable to settle, and you cannot always say why. I offer a quiet space to relax, explore and reconnect with yourself.',
     image: EMBLEM, alt: 'The Jack Up the Vibe emblem: a yellow tuning fork over blue and green rings', focus: '',
-    primaryLabel: 'Book a session', primaryHref: '~/book', secondaryLabel: 'About Jack', secondaryHref: '~/about',
+    primaryLabel: 'Book a session', primaryHref: '~/ask', secondaryLabel: 'About Jack', secondaryHref: '~/about',
     facts: [{ value: '31 years', label: 'in the fire service' }, { value: 'Certified', label: 'massage therapist' }],
   })
   const forYou = role('RoleOfferings', {
@@ -90,7 +90,7 @@ function pages(): KitPage[] {
     lead: 'Start with what you are feeling. Each session is one-to-one.', actionLabel: '', actionHref: '', live: false,
     items: SESSIONS.map((s) => ({
       kicker: s.kicker, title: s.title, badge: s.badge, image: s.image, alt: s.image ? 'Tuning forks in a canvas roll' : '', body: s.body,
-      points: s.points, noteLabel: s.noteLabel, note: s.note, meta: s.meta, sample: 'Set a length', price: 'Contact for price', label: 'Book', href: '~/book',
+      points: s.points, noteLabel: s.noteLabel, note: s.note, meta: s.meta, sample: 'Set a length', price: 'Contact for price', label: 'Book', href: '~/ask',
     })),
   })
   const how = role('RoleSteps', {
@@ -203,9 +203,9 @@ function pages(): KitPage[] {
     lead: 'Two ways to reach me. Both take a name and an email, nothing more.', image: '', alt: '', ...none,
   })
   const times = role('RoleBooking', {
-    variant: 'board', eyebrow: 'Book', title: 'Pick a session and *a time.*', live: true, actionLabel: 'See every time', actionHref: '~/book',
-    lead: 'You get a reminder the day before, and you can move or cancel from your confirmation email.',
-    items: SESSIONS.map((s) => ({ day: s.meta, time: 'Contact for price', title: s.service, note: s.kicker, href: '~/book' })),
+    variant: 'board', eyebrow: 'Book', title: 'Pick *a session.*', live: true, actionLabel: '', actionHref: '',
+    lead: 'Name the one you want in the message below, with a few times that suit you. I will write back to set it up.',
+    items: SESSIONS.map((s) => ({ day: s.meta, time: 'Contact for price', title: s.service, note: s.kicker, href: '' })),
   })
   const message = role('RoleContact', {
     variant: 'split', tone: 'surface', eyebrow: 'Message', title: 'Not sure yet? *Ask me.*', lead: 'What would you like to ask? A name and an email is all it takes.',
@@ -226,7 +226,7 @@ export function jackUpTheVibeSiteKit(): SiteKit {
     id: 'jack-up-the-vibe-site', version: 1, theme: 'JackUpTheVibe', niche: 'general', label: 'Jack Up the Vibe · the designed site',
     description: 'The four pages designed for Jack: Home with the three ways in, About Jack, Frozen Water and Contact with booking and a message form.',
     accent: JUV_ACCENTS.fork.day.accent,
-    chrome: { tagline: 'Biofield Tuning with Energy Massage', cta: { label: 'Book', href: '/spaces/jack-up-the-vibe/book' } },
+    chrome: { tagline: 'Biofield Tuning with Energy Massage', cta: { label: 'Book', href: '/ask' } },
     pages: pages(),
   }
 }
