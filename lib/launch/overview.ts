@@ -65,6 +65,20 @@ export function overviewProgress(sections: readonly InventorySection[]): Overvie
   return { done, total, ratio: total ? done / total : 0, sections: rows, next }
 }
 
+/** LAUNCHED (owner 2026-12-07): the Spotlight is published and says what they do, the Space has its name, tagline and
+ *  about, and there are people on the list. Photos stay encouraged, never required, and a website is never needed:
+ *  a Space has no website unless the owner launches one. Everything else on the list stays optional. This is what
+ *  sets space_launch.completed_at, which the Launch School count reads. PURE. */
+export function launchedByInventory(sections: readonly InventorySection[]): boolean {
+  const all = (id: InventorySection['id'], keep: (i: InventorySection['items'][number]) => boolean = () => true) => {
+    const s = sections.find((x) => x.id === id)
+    return !!s && s.items.filter(keep).every((i) => i.state === 'done')
+  }
+  const spotlight = all('spotlight')
+  const space = sections.some((s) => s.id === 'space') ? all('space', (i) => !i.photo) : true
+  return spotlight && space && all('email')
+}
+
 /** The four builders a launch already covers, read from its sections: the personal or Space Spotlight, the Space, the
  *  website and the email list, each built when its section is all done (LIVE-2484). PURE. */
 export function builtFeatures(sections: readonly SectionProgress[]): ('spotlight' | 'space' | 'website' | 'email')[] {

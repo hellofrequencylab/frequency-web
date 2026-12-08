@@ -617,6 +617,8 @@ export interface SpaceRailCore {
   /** The Top Hero seed (height / buttons / copy) for the Identity & Branding form; null for a staff previewer
    *  who cannot edit (mirrors buildLayoutData's canManage gate). Pure, so it rides the fast core. */
   hero: HeroEditorValues | null
+  /** May the viewer change the Space's handle (LIVE-3145)? Owner, admin member or staff; the action re-checks. */
+  canChangeHandle: boolean
 }
 
 /** The FAST half of the Space rail: every editor section's slice from ONE resolve, with no summary/picker
@@ -650,6 +652,7 @@ export async function getSpaceRailCore(
     settings: buildSettingsData(space, caps, staffViewing, extras),
     page: buildPageData(space, staffViewing, canManage, pageSlug),
     hero: canManage ? buildHero(space) : null,
+    canChangeHandle: caps.isAdmin,
   }
 }
 

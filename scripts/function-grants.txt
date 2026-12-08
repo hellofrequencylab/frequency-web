@@ -211,6 +211,7 @@ prevent_founder_meta_self_edit       internal
 prevent_role_self_escalation         internal
 provision_channel_room               internal
 public_active_circle_count           public
+public_launch_school_count           public
 public_calendar_feed                 internal
 public_circle_by_id                  public
 public_circle_by_slug                public
@@ -410,3 +411,6 @@ remove_item_comment authenticated
 comp_ticket_atomic                   internal
 release_comp_ticket                  internal
 transfer_ticket_atomic               internal
+
+# LIVE-3145: atomic Space handle change; service role only (lib/spaces/slug-history.ts), the migration revokes anon and authenticated.
+rename_space_slug  internal

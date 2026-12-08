@@ -16,6 +16,7 @@ import {
   startConsoleCard,
 } from '@/lib/devices/actions'
 import { dismissBadgeRequest, lookupConsoleSpace } from '@/lib/devices/badge-actions'
+import { CARD_OVERRIDE_PREFIX } from '@/lib/devices/card-override'
 import type { BadgeRequestRow } from '@/lib/devices/badges'
 import { checkPlacardTap, checkTagScan, dropSpaceTag, findConsoleMembers, findTagTargets, finishSpaceTag, readSpaceTags, startPageTag, startSpaceTag } from '@/lib/devices/tag-actions'
 import { TAG_KIND_LABEL, featureTargets, type TagTarget } from '@/lib/devices/tag-target-kinds'
@@ -432,6 +433,8 @@ export function CyberUnicornConsole({
     return () => window.clearTimeout(t)
   }, [handle, mode])
   const [problem, setProblem] = useState<string | null>(null)
+  // A card refusal staff may override (STAFF-CARD-OVERRIDE): the reason, shown with "Write it anyway".
+  const [overrideAsk, setOverrideAsk] = useState<string | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [tapStarted, setTapStarted] = useState<number | null>(null)
   const [now, setNow] = useState(0)
@@ -1230,21 +1233,23 @@ export function CyberUnicornConsole({
     setPhase('done')
   }
 
-  async function program() {
+  async function program(override = false) {
     const c = clientRef.current
     if (!c || (cardKind === 'space' && !target)) return
     const kind = cardKind
     const spaceName = target?.spaceName ?? null
     setProblem(null)
+    setOverrideAsk(null)
     setDone(null)
     setPhase('minting')
-    const minted = await startConsoleCard(kind, kind === 'space' ? (target?.spaceId ?? null) : null, handle)
+    const minted = await startConsoleCard(kind, kind === 'space' ? (target?.spaceId ?? null) : null, handle, override)
     if (isError(minted)) {
-      setProblem(minted.error)
+      if (minted.error.startsWith(CARD_OVERRIDE_PREFIX)) setOverrideAsk(minted.error.slice(CARD_OVERRIDE_PREFIX.length))
+      else setProblem(minted.error)
       setPhase('ready')
       return
     }
-    const { cardId, spaceId, url, memberName, printed } = minted.data
+    const { cardId, spaceId, url, memberName, printed, overridden } = minted.data
     setCardFor(memberName)
     setPhase('tap')
     setTapStarted(Date.now())
@@ -1275,6 +1280,7 @@ export function CyberUnicornConsole({
         { label: kind === 'space' ? 'Opens' : 'Works at', value: kind === 'space' ? (spaceName ?? 'This Space') : 'Every Space' },
         { label: 'Chip', value: chipText(tag) },
         { label: 'Link', value: tag.written ?? url.replace(/^https?:\/\//, '').replace(/\/c\/.*/, '/c/...'), tone: 'secondary' },
+        ...(overridden.length ? [{ label: 'Override', value: 'Staff override, logged', tone: 'secondary' as const }] : []),
       ],
       note: isError(bound)
         ? bound.error
@@ -1915,6 +1921,7 @@ export function CyberUnicornConsole({
                     value={handle}
                     onChange={(e) => {
                       setHandle(e.target.value)
+                      setOverrideAsk(null)
                       if (e.target.value.trim().replace(/^@/, '').length < 2) setMemberHits([])
                     }}
                     placeholder="Type their name or handle"
@@ -1929,6 +1936,20 @@ export function CyberUnicornConsole({
                 </CuButton>
               </form>
               {cardKind === 'space' && !target && <p className="text-[var(--cu-dim)]">Choose a Space above first.</p>}
+              {overrideAsk && (
+                <div role="alert" className="space-y-2 border border-[var(--cu-attention)] px-3 py-2">
+                  <p className="text-[var(--cu-attention)]">{overrideAsk}</p>
+                  <p className="text-[var(--cu-muted)]">You are Frequency staff, so you can write it anyway. The override is logged.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <CuButton onClick={() => void program(true)} disabled={!readerOk || !ready}>
+                      Write it anyway
+                    </CuButton>
+                    <CuButton tone="secondary" onClick={() => setOverrideAsk(null)}>
+                      Cancel
+                    </CuButton>
+                  </div>
+                </div>
+              )}
               {memberHits.length > 0 && (
                 <ul aria-label="Members" className="divide-y divide-[var(--cu-panel)] border border-[var(--cu-panel)]">
                   {memberHits.map((m) => (

@@ -8903,6 +8903,414 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 5998,
+      "expiresAt": "2026-12-11T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270348650000_space_slug_history.sql",
+          "sha256": "0f8c584b0a81ea90a2f2cc19ef060628f20f019b3c7f9263ee2abc026418dab5"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/layout.tsx",
+          "status": "modified",
+          "sha256": "d67e3b97cb959ceb6321b1eae86389b5970fb7f8673a2e5cc67afa479e4a00d2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/manage/identity-editor.tsx",
+          "status": "modified",
+          "sha256": "b6eb33d128de2046349894e120a1e7401995c4d488cbe86ff6e1118509f2aeb0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/manage/rail-getters.ts",
+          "status": "modified",
+          "sha256": "045b2e63057449621a0cd940ef2836a6d65cf609ea1fa74f5743442f4e60edd6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(public)/spaces/[slug]/layout.tsx",
+          "status": "modified",
+          "sha256": "957820e28e36726457a6b8399642fae68d815ef6a5f7bd092255ee32b3011a29",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/check-space-handle/route.ts",
+          "status": "modified",
+          "sha256": "76f0d8ebc93cbe23776a95c2ca4b61d5550803b968addab72953bb0327d0880e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/hosted/[host]/[page]/page.tsx",
+          "status": "modified",
+          "sha256": "bfd53e011d5f1a87e6613107b034944362967f86667de876787535804eb7cf67",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/hosted/[host]/page.tsx",
+          "status": "modified",
+          "sha256": "b66215a399467c9b15f79e0dae96b786ff4b24ad7f18822a8c30c0ed2fd66aa5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/spaces/[slug]/spotlight/page.tsx",
+          "status": "modified",
+          "sha256": "74e5188e558f251a6ee54ff622cf1229c583a524a2feb23b2fc2aa42b95ad463",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/space-handle-form.tsx",
+          "status": "added",
+          "sha256": "a6c5a64f3b47f7093623fbbcdee1b72b56578eeeb887390c24cb7e6dd8e1f936",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3145.json",
+          "status": "added",
+          "sha256": "757afc185561e4b13208ffe202fc013fd5b4584d486ff03106e044408bc7ec19",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/hosted.ts",
+          "status": "modified",
+          "sha256": "014f186f9c0f6fd600f715a9d18522643efbc0c069d431bf5e0add00242529ec",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/handle-actions.ts",
+          "status": "added",
+          "sha256": "71b2e1441d5409fac1317116f572db833de2fddf249fc3e0e980854a878f6c91",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/handle-rules.test.ts",
+          "status": "added",
+          "sha256": "a76b7aa6ac3f2b686a2c85a9cb246b02f9484a490a089f7b76e1d4380a8e805a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/handle-rules.ts",
+          "status": "added",
+          "sha256": "c4e82d9a0bd34f4b6ef1c9021f9d8e392caf91062742584548c69d14c89c5937",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/provision.ts",
+          "status": "modified",
+          "sha256": "158127b094373ae944d761354a8b155713c0fb86b51d706079491e82f2a0aed7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/slug-history.ts",
+          "status": "added",
+          "sha256": "6790d959742a8680b2df81f81de45cc5e83aebff45ede1c29d0f38e127b50e36",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "ea05b3bfc4316cd6ca11e1a7b99faaa42b9d954bb91d7775b2a3667ebf5db08a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/authz-route-ledger.json",
+          "status": "modified",
+          "sha256": "63cc86c46f244c96d424ccacc2f005830f029b5279301ffb991fe0ecaf73e5f4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "30c3a5a14ac8f47f61772afe7e936427511fc8f934d51695ab9a3153ca3f9bfd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "f548622629efe3f947123d404b0b791716e5f9c1cf8193f53e2a36b2a225fb16",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3145.mjs",
+          "status": "added",
+          "sha256": "4edfad48b5a404e9de915047f0d924937035c9a5d690f1b17cf3351fb58f4546",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "db9ee16e629fec5ee12b2df43e551b07f2781a0ed61cd3ede3f2a2b88a1a2c21",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "48894b72f0ce577ad7a77838186060977ca7d8b17953ca65569ad98f14f98adc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270348650000_space_slug_history.sql",
+          "status": "added",
+          "sha256": "0f8c584b0a81ea90a2f2cc19ef060628f20f019b3c7f9263ee2abc026418dab5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 6003,
+      "expiresAt": "2026-12-14T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270348700000_launch_school_count.sql",
+          "sha256": "d1151be0f49375236bd106597e0df408a3ff9f33560087d886ab08ad78877315"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/launch/page.tsx",
+          "status": "modified",
+          "sha256": "fc853223c9f33291dbddd00906d2844fc89676fb9004e9e555c247be2e4b9d5c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(marketing)/launch-school/page.tsx",
+          "status": "added",
+          "sha256": "ad2fcea954798834ae104de8d68bbcfcd2d5ec657a1c720b203c9fe6cc638232",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/sitemap.ts",
+          "status": "modified",
+          "sha256": "2f0c73a2afd7a89c8e614f86230cd75a5b165fa3a535b17073f23b4242053bc6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/courses/courses.tsx",
+          "status": "modified",
+          "sha256": "1c5b75fc518cdc967792e43149cfc8a1c9e48c3bc3560a90f75b2bb5719243c8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/courses/launch-school.tsx",
+          "status": "added",
+          "sha256": "87de924dad0e24f5f1386e48564ff485e91fcfebf4fb184847f3dd872122c001",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/home/frequency-home-faq.test.tsx",
+          "status": "modified",
+          "sha256": "de29bcff97368add0750f1008997a8327b1162e21c6cff59dab2d8a9dd358c22",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/home/frequency-home.tsx",
+          "status": "modified",
+          "sha256": "bc7ebd54b55171124f253ba4ee9c04b0421166c5c328e8e3442a1f3c6e04a0d0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/site/pages/shared/data.ts",
+          "status": "modified",
+          "sha256": "85d191624d1d1c3bf469a6161a7ac874f67133942ec490ecd3ea4f4f82471271",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3160.json",
+          "status": "added",
+          "sha256": "f9a9cd6d7f85842bbed482fe20e718dec411adc265013f4128283a95ebc7023e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/security/definer-rpc-review.md",
+          "status": "modified",
+          "sha256": "16df84cee6ee5d16739a84f187276f7cd565a38d42d5f7da2a89136527b4e7c7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/launch-school.test.ts",
+          "status": "added",
+          "sha256": "94e5108b34d4c59881f6cccdefa93a78ec931546c76c75ef75507a38bb9fab6c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/launch-school.ts",
+          "status": "added",
+          "sha256": "8cf7fbea369bc5c2ff44a46a012ed19719b7bd61f7a3f7dce13ab9532b945fe4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/courses/tracks.ts",
+          "status": "modified",
+          "sha256": "f2027361de525b574f34542ca1370d9cad2c20864bd01e941d5f4a91a17b2e59",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "d635bafb41ef916abab999cda5172c29d75d9880f02a1ffa855bab6e09a3b4d2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/launch/overview.test.ts",
+          "status": "modified",
+          "sha256": "2a294f1be31bd5f519fce4c6cc872794f7ca690b3c60c425ee30ac30666ca585",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/launch/overview.ts",
+          "status": "modified",
+          "sha256": "dbbf1aa27edf28f486ef53aea423628aa4250889695a9b177d779a40b7143a6d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/launch/state.test.ts",
+          "status": "modified",
+          "sha256": "842a93fe23612b2e8be6e5c5958c6e79cc17c2cae8c1690fc7247fb60210491a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/launch/steps.test.ts",
+          "status": "modified",
+          "sha256": "9c830a7a924bf82c0a61ffb1d0ea99d12287e6a5f0e3f144e57a893129f8e0e0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/launch/steps.ts",
+          "status": "modified",
+          "sha256": "8c0cec109e2b6334613527d90e7aa2a148adcdd67307ba11689f3be2ffeb5367",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/pages/index-catalog.ts",
+          "status": "modified",
+          "sha256": "a5291fc6102d620f49727361ba2f73054b232e20da62d54d7ab740d6f5c18a81",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "3616f06d74ebb2738fbb207d9461e69211c8b06abd4295e115f68709627a0ee4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3160.mjs",
+          "status": "added",
+          "sha256": "3ba9b8b40b860b9684bf50f6fdff2f2a345240ff7b46e2d3ef85737a7c8f5c3d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/launch-state.mjs",
+          "status": "modified",
+          "sha256": "7e2db96af9a4d0c8e73b3420c0b5cbc764b79d11beaabbafe6d9596a4381101f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/launch-steps.mjs",
+          "status": "modified",
+          "sha256": "f0ba4f9ca48ffaef9f04284a894859b7ead92dd186a5b7e9bb66f36d46ef0e4c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-frequency-hosts.mts",
+          "status": "modified",
+          "sha256": "48f5e683c0346aab16c5f8807e7974d98cf29b915e30bda6cbdd409bb887d41f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-frequency-hq-launch.mts",
+          "status": "added",
+          "sha256": "dd58de5b8d74b8c9f37651c62a4e4bb6ef4e9ae9ab98eea486daa834259e7c13",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/seed-launch-school.sql",
+          "status": "added",
+          "sha256": "f5bdad8bbf17510665eeecc5c04bc37739c1fb03a1885c004e59df2e98486219",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270348700000_launch_school_count.sql",
+          "status": "added",
+          "sha256": "d1151be0f49375236bd106597e0df408a3ff9f33560087d886ab08ad78877315",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

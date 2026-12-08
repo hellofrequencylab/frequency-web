@@ -51,6 +51,8 @@ vi.mock('@/lib/spaces/membership', () => ({ getSpaceMembership: async () => memb
 vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities: async () => ({}) }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: () => false }))
 vi.mock('@/lib/member-cards/store', () => ({ isCrewMember: async () => crew }))
+const logAdminAction = vi.fn(async (_entry: unknown) => {})
+vi.mock('@/lib/admin/audit', () => ({ logAdminAction: (entry: unknown) => logAdminAction(entry) }))
 
 const { issueCardFromConsole, bindConsoleCard, discardConsoleCard, SCANNER_LIMITS } = await import('./store')
 
@@ -66,6 +68,7 @@ beforeEach(() => {
   space = { id: 's-1', ownerProfileId: 'owner-1' }
   membership = { status: 'active', role: 'moderator' }
   rpc.mockClear()
+  logAdminAction.mockClear()
   rpc.mockResolvedValue({ data: 42, error: null })
 })
 
@@ -129,6 +132,34 @@ describe('issueCardFromConsole: Space card', () => {
 
   it('needs a Space', async () => {
     expect(await issueCardFromConsole('space', null, 'maya')).toEqual({ ok: false, reason: 'no_space' })
+  })
+})
+
+describe('issueCardFromConsole: staff override (STAFF-CARD-OVERRIDE)', () => {
+  it('writes a member card past the Crew check and logs it', async () => {
+    crew = false
+    const out = await issueCardFromConsole('member', null, 'maya', true)
+    expect(out).toMatchObject({ ok: true, cardId: 'card-1', overridden: ['not_crew'] })
+    expect(logAdminAction).toHaveBeenCalledWith(
+      expect.objectContaining({ actorId: 'staff-1', action: 'member_card.staff_override', targetId: 'card-1', detail: expect.objectContaining({ overridden: ['not_crew'] }) }),
+    )
+  })
+
+  it('writes a Space card for someone not on its team and logs it', async () => {
+    membership = null
+    const out = await issueCardFromConsole('space', 's-1', 'maya', true)
+    expect(out).toMatchObject({ ok: true, spaceId: 's-1', overridden: ['not_space_staff'] })
+    expect(inserted()).toMatchObject({ space_id: 's-1', face_space_id: 's-1' })
+    expect(logAdminAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('logs nothing when no check was waived, and never waives the cap or the staff gate', async () => {
+    expect(await issueCardFromConsole('member', null, 'maya', true)).toMatchObject({ ok: true, overridden: [] })
+    expect(logAdminAction).not.toHaveBeenCalled()
+    liveCount = SCANNER_LIMITS.cardsPerMember
+    expect(await issueCardFromConsole('member', null, 'maya', true)).toEqual({ ok: false, reason: 'too_many_cards' })
+    staff = false
+    expect(await issueCardFromConsole('member', null, 'maya', true)).toEqual({ ok: false, reason: 'forbidden' })
   })
 })
 

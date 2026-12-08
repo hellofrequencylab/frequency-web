@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3145",
+  "title": "Let Space owners change their handle, with old handles still working",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/handle-actions.ts",
+    "ref": "Daniel 2026-12-07: make a setting in Spaces to change the handle; emmanuel becomes consciouscopperarmory"
+  },
+  "detail": "A Space's handle (spaces.slug) was set once at creation and could not be changed anywhere. The Profile & Settings tab of the Space console now has a Handle card: a Space admin (owner, admin member, or staff) types a new handle and sees the Space page, Spotlight and website addresses it will give. Rules: the /create-a-space shape (2 to 40 lowercase letters and digits, hyphens between), no reserved words (Frequency's own subdomains and /spaces route words), and free (no Space holds it and it is no other Space's old handle). rename_space_slug changes it in one transaction and remembers the old handle in space_slug_history (migration 20270348650000, service role only). Old links keep working: /spaces/<old>/** (the path is kept), the public /spaces/<old> page, /spaces/<old>/spotlight and <old>.frequencylocal.com/** each 308 to the same page under the new handle, looked up only when the handle finds no Space. A new Space cannot take another Space's old handle. The migration remembers emmanuel for the consciouscopperarmory Space, renamed by hand earlier the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3145.mjs"
+  },
+  "wave": "W7"
+}

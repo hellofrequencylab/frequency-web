@@ -6,6 +6,7 @@ import type { HeroHeight, HeroButtonOrientation } from '@/lib/spaces/hero-config
 import { SpaceBrandingForm } from '@/components/spaces/space-branding-form'
 import { SpaceInfoConnectForm } from '@/components/spaces/space-business-info-form'
 import { SpaceSettingsForm } from '@/components/spaces/space-settings-form'
+import { SpaceHandleForm } from '@/components/spaces/space-handle-form'
 import { SpaceLocationForm } from '@/components/spaces/space-location-form'
 import { SpaceFaqEditor } from '@/components/spaces/space-faq-editor'
 import { isConsoleSpaceType, normalizeSpaceType } from '@/lib/spaces/types'
@@ -142,6 +143,9 @@ export async function SpaceIdentityEditor({ slug }: { slug: string }) {
 
       {/* VISIBILITY: who can find this space. Autosaves. */}
       <SpaceSettingsForm spaceId={spaceId} slug={settings.slug} visibility={settings.visibility} readOnly={settings.readOnly} />
+
+      {/* HANDLE (LIVE-3145): the name in the Space's addresses. Admins change it; old links keep working. */}
+      <SpaceHandleForm spaceId={spaceId} slug={branding.slug} readOnly={!core.canChangeHandle} />
     </section>
   )
 }

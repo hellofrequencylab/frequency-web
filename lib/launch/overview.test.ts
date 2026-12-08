@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overviewProgress, type InventorySection } from './overview'
+import { launchedByInventory, overviewProgress, type InventorySection } from './overview'
 
 const sections: InventorySection[] = [
   { id: 'spotlight', title: 'Spotlight', items: [{ id: 'live', label: 'Published', state: 'done', found: 'Daniel Tyack' }] },
@@ -36,5 +36,29 @@ describe('the launch overview', () => {
     const p = overviewProgress(all)
     expect(p.next).toBeNull()
     expect(p.ratio).toBe(1)
+  })
+})
+
+describe('launchedByInventory (owner 2026-12-07: no website needed)', () => {
+  const sec = (id: InventorySection['id'], items: InventorySection['items']): InventorySection => ({ id, title: id, items })
+  const done = (id: string, extra: Partial<InventorySection['items'][number]> = {}) => ({ id, label: id, state: 'done' as const, ...extra })
+  const todo = (id: string, extra: Partial<InventorySection['items'][number]> = {}) => ({ id, label: id, state: 'todo' as const, ...extra })
+  const base = [
+    sec('spotlight', [done('sp-live'), done('sp-words')]),
+    sec('space', [done('sc-name'), done('sc-tag'), done('sc-about'), todo('sc-cover', { photo: true }), todo('sc-logo', { photo: true })]),
+    sec('website', [todo('w-site')]),
+    sec('email', [done('e-people')]),
+    sec('schedule', [todo('c-first')]),
+    sec('paid', [todo('p-ready')]),
+  ]
+
+  it('is launched with Spotlight, Space words and people, and no website, photos or optional steps', () => {
+    expect(launchedByInventory(base)).toBe(true)
+  })
+
+  it('is not launched while a required item is missing', () => {
+    expect(launchedByInventory(base.map((s) => (s.id === 'email' ? sec('email', [todo('e-people')]) : s)))).toBe(false)
+    expect(launchedByInventory(base.map((s) => (s.id === 'spotlight' ? sec('spotlight', [done('sp-live'), todo('sp-words')]) : s)))).toBe(false)
+    expect(launchedByInventory(base.filter((s) => s.id !== 'spotlight'))).toBe(false)
   })
 })

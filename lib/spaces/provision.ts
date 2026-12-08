@@ -47,6 +47,7 @@ import { NEW_SPACE_THEME, isMegaThemeId, withMegaTheme } from '@/lib/theme/mega-
 import { parseIntents, parsePlanHint, planWantsBilling } from '@/lib/spaces/create-wizard'
 import { recordEngagementEvent } from '@/lib/engagement/events'
 import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
+import { spaceHoldingOldSlug } from '@/lib/spaces/slug-history'
 
 /** The fields the create wizard collects. `visibility` defaults to 'network' (discoverable). The
  *  `modeVariant` (the Focus, Space Modes M3) is optional: null resolves to the type's default Focus. */
@@ -131,7 +132,8 @@ async function listOwnedSpacePlans(profileId: string): Promise<{ plan: string | 
 async function slugTaken(slug: string): Promise<boolean> {
   try {
     const { data } = await spacesTable().select('id').eq('slug', slug).maybeSingle()
-    return !!data
+    // A handle another Space used to have stays theirs, so its old links never land on a new Space (LIVE-3145).
+    return !!data || (await spaceHoldingOldSlug(slug)) !== null
   } catch {
     // Fail-closed for safety: if we can't confirm the slug is free, don't claim it.
     return true

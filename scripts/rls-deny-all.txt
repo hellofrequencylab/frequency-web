@@ -267,3 +267,6 @@ profile_zoom_connections
 
 # LIVE-3061: public.profile_sender_aliases, a staff member's own other sender addresses for the email bridge; service role only (lib/comms/inbound.ts, enqueue_conversation_email_intent), no policies.
 profile_sender_aliases
+
+# LIVE-3145: public.space_slug_history, old Space handles kept so old links forward; service role only (lib/spaces/slug-history.ts, rename_space_slug), no policies.
+space_slug_history

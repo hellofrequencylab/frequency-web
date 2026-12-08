@@ -953,6 +953,7 @@ lib/comms/bulk-dm.ts
 lib/comms/contact-preferences.ts
 lib/comms/conversations.ts
 lib/comms/email-brand.ts
+lib/comms/inbound-attachments.ts
 lib/comms/inbound.ts
 lib/comms/leader-send.ts
 lib/comms/outbound-batch.ts
@@ -1383,6 +1384,7 @@ lib/spaces/resonance-roster.ts
 lib/spaces/seats.ts
 lib/spaces/segments.ts
 lib/spaces/service-product-sync.ts
+lib/spaces/slug-history.ts
 lib/spaces/space-image-store.ts
 lib/spaces/spotlight-clicks.ts
 lib/spaces/standing-rollup.ts

@@ -9,7 +9,7 @@
 import { revalidatePath } from 'next/cache'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { consoleStaffGate } from '@/lib/devices/store'
+import { consoleStaffGate, consoleStaffRefusal } from '@/lib/devices/store'
 import { normalizeHandle } from '@/lib/devices/credentials'
 import { normalizeCardLink, readFace } from './face'
 import { saveFaceRow } from './save-face-row'
@@ -33,7 +33,7 @@ async function findMember(rawHandle: unknown): Promise<{ id: string; name: strin
 
 /** What a member's card opens right now. Staff only. */
 export async function readMemberCardLink(handle: unknown): Promise<ActionResult<StaffCardLink>> {
-  if (!(await consoleStaffGate())) return fail('Only Frequency staff can change card links.')
+  if (!(await consoleStaffGate())) return fail(await consoleStaffRefusal('change card links'))
   const m = await findMember(handle)
   if (!m) return fail('No member with that handle.')
   const { data } = await db().from('card_faces').select('mode, link_url').eq('profile_id', m.id).maybeSingle()
@@ -43,7 +43,7 @@ export async function readMemberCardLink(handle: unknown): Promise<ActionResult<
 
 /** Point a member's card at `url` (a site page or any https link). An empty url puts it back to "Open my page". */
 export async function setMemberCardLink(handle: unknown, url: unknown): Promise<ActionResult<StaffCardLink>> {
-  if (!(await consoleStaffGate())) return fail('Only Frequency staff can change card links.')
+  if (!(await consoleStaffGate())) return fail(await consoleStaffRefusal('change card links'))
   const m = await findMember(handle)
   if (!m) return fail('No member with that handle.')
   const typed = typeof url === 'string' ? url.trim() : ''

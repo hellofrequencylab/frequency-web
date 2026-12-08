@@ -412,6 +412,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // next step after the build-community guide. Free courses, so they sit with the guides.
     { url: `${SITE_URL}/courses`, lastModified: pageLastModified("courses"), changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/courses/business-of-community`, lastModified: pageLastModified("courses"), changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE_URL}/launch-school`, lastModified: pageLastModified("courses"), changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/mindless`, changeFrequency: "monthly", priority: 0.6 },
     // Leader-track pillar (CONTENT-VOICE §7b.2): the activation guide for the
     // natural connector — answer-first, HowTo + FAQ schema.

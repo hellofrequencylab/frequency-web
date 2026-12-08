@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P1",
   "size": "M",
-  "status": "done",
+  "status": "parked",
   "source": {
     "file": "lib/billing/partner-split.ts",
     "ref": "Owner 2026-12-02 (project thread Split membership and course income 50/50): net income from memberships and The Business of Community splits 50/50 between Daniel Tyack and Feargal Walsh until January 1, and each payment should hit both accounts as it comes in"
   },
-  "detail": "ASKED 2026-12-02. Owner: 'When money comes in for a membership or course (The Business of Community), I want any post fees income to split 50/50 to Daniel Tyack and Feargal Walsh's account', then 'I want this to be inspiring and have the payment hit accounts each time it comes in.'\n\nBEFORE. A Space plan (Business, Collective, Network, Founding Years) is charged on the platform account with no transfer, so all of it sat in Frequency's balance. The course had no checkout.\n\nFIX. lib/billing/partner-split.ts. invoice.paid on a space_plan subscription, or a paid checkout session carrying metadata partner_split=1 (the course Payment Link), tags the PaymentIntent partner_split=1 when it was created between 2026-12-02T00:00Z and 2027-01-01T08:00Z (Dec 31, 11:59:59 PM Pacific), then transfers floor(net/2) to each partner's Express account (profiles.stripe_account_id of @danieltyack and @feargal), funded by the charge (source_transaction), transfer_group psplit_<pi>. Net = the charge's balance-transaction net (after Stripe's fee) less refunds plus dispute balance-transaction nets. One rule (target minus held) also reverses on charge.refunded and charge.dispute.created and pays out again on a won dispute. A partner whose account cannot take transfers yet is skipped and paid by the half-hourly reconcile-transfers cron, which searches tagged PaymentIntents until 2027-05-15. Each landed half rings the partner's bell and sends one email. Stripe is the ledger; no migration. PARTNER_SPLIT_PAUSED (envFlag) stops everything; RUNBOOKS 'Partner split'.",
+  "detail": "ASKED 2026-12-02. Owner: 'When money comes in for a membership or course (The Business of Community), I want any post fees income to split 50/50 to Daniel Tyack and Feargal Walsh's account', then 'I want this to be inspiring and have the payment hit accounts each time it comes in.'\n\nBEFORE. A Space plan (Business, Collective, Network, Founding Years) is charged on the platform account with no transfer, so all of it sat in Frequency's balance. The course had no checkout.\n\nFIX. lib/billing/partner-split.ts. invoice.paid on a space_plan subscription, or a paid checkout session carrying metadata partner_split=1 (the course Payment Link), tags the PaymentIntent partner_split=1 when it was created between 2026-12-02T00:00Z and 2027-01-01T08:00Z (Dec 31, 11:59:59 PM Pacific), then transfers floor(net/2) to each partner's Express account (profiles.stripe_account_id of @danieltyack and @feargal), funded by the charge (source_transaction), transfer_group psplit_<pi>. Net = the charge's balance-transaction net (after Stripe's fee) less refunds plus dispute balance-transaction nets. One rule (target minus held) also reverses on charge.refunded and charge.dispute.created and pays out again on a won dispute. A partner whose account cannot take transfers yet is skipped and paid by the half-hourly reconcile-transfers cron, which searches tagged PaymentIntents until 2027-05-15. Each landed half rings the partner's bell and sends one email. Stripe is the ledger; no migration. PARTNER_SPLIT_PAUSED (envFlag) stops everything; RUNBOOKS 'Partner split'.\n\n2026-12-08 RETIRED (Daniel: \"Turn off the split and don't have Feargal in there\"). LIVE-3159 removed new-payment tagging and Feargal as a payee; tagged payments settle in full to Daniel.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/live-2667-partner-split.mjs"
   },
   "wave": "W7",
-  "closed": "2026-12-02"
+  "closed": "2026-12-02",
+  "notes": "Retired by owner ruling 2026-12-08 (ADR-2009, LIVE-3159): the split is off and Feargal is out. Parked for good; its probe describes the retired split."
 }

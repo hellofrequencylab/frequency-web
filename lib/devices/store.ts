@@ -9,7 +9,8 @@
 // types and the gate); the owner actions live in ./actions.ts.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getCallerProfile } from '@/lib/auth'
+import { logAdminAction } from '@/lib/admin/audit'
+import { getCallerProfile, getRealCallerWebRole } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceMembership } from '@/lib/spaces/membership'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
@@ -45,6 +46,24 @@ export interface ScannerDevice {
 export async function consoleStaffGate(): Promise<{ callerId: string } | null> {
   const caller = await getCallerProfile()
   return caller && isStaff(caller.webRole) ? { callerId: caller.id } : null
+}
+
+/**
+ * Why consoleStaffGate just said no, in words a staffer can act on (2026-12-07: Daniel, a janitor, was
+ * told "Only Frequency staff can program tags." with the console open in front of them). The gate fails
+ * for three different reasons and only one of them is "you are not staff":
+ *   • the sign-in behind the open page ran out, so the action arrives with no viewer;
+ *   • a "view as" preview (set in ANY tab, it is one cookie) strips the staff axis on every page;
+ *   • the account really is not platform staff.
+ * Call it only after the gate has refused. `what` finishes "Only Frequency staff can …".
+ */
+export async function consoleStaffRefusal(what: string): Promise<string> {
+  const caller = await getCallerProfile()
+  if (!caller) return 'Your sign-in ran out while this page was open. Reload the page, sign in again if asked, then try once more.'
+  if (isStaff(await getRealCallerWebRole())) {
+    return 'You are previewing Frequency as someone else ("view as" is on, maybe from another tab), so staff tools are off. Exit the preview, reload this page, then try again.'
+  }
+  return `Only Frequency staff can ${what}.`
 }
 
 // ── The device side ──────────────────────────────────────────────────────────────────────────────
@@ -362,8 +381,14 @@ export async function registerScannerDevice(
 export type ConsoleCardKind = 'member' | 'space'
 
 type ConsoleCardOutcome =
-  | { ok: true; cardId: string; token: string; displayName: string; cardNumber: number; spaceId: string | null }
-  | { ok: false; reason: 'forbidden' | 'unknown_member' | 'not_crew' | 'no_space' | 'not_space_staff' | 'too_many_cards' | 'failed' }
+  | { ok: true; cardId: string; token: string; displayName: string; cardNumber: number; spaceId: string | null; overridden: ConsoleCardWaivable[] }
+  | { ok: false; reason: 'forbidden' | 'unknown_member' | ConsoleCardWaivable | 'no_space' | 'too_many_cards' | 'failed' }
+
+/** The membership checks staff may override on the console (STAFF-CARD-OVERRIDE): a member card for
+ *  someone not on Crew, or a Space card for someone not on that Space's team. Every override is written
+ *  to admin_audit_log as `member_card.staff_override`. The staff gate, the card cap and the numbering
+ *  are never waived. */
+type ConsoleCardWaivable = 'not_crew' | 'not_space_staff'
 
 /** Whether the profile is on the Space's team: its owner, or an active member above viewer. */
 async function onSpaceTeam(spaceId: string, profileId: string): Promise<boolean> {
@@ -384,22 +409,36 @@ async function onSpaceTeam(spaceId: string, profileId: string): Promise<boolean>
  * the Frequency-wide ones together, or one Space's. `issued_by` stays null because no registered scanner
  * minted it. The browser writes `SITE_URL/c/<token>` to the card, then binds the chip UID
  * (bindConsoleCard) or, if the write failed, discards the row (discardConsoleCard), so a card that never
- * left the reader is not left live.
+ * left the reader is not left live. With `override` true, staff write past the Crew and Space team
+ * checks (ConsoleCardWaivable), and the mint is logged to the admin audit log.
  */
-export async function issueCardFromConsole(kind: ConsoleCardKind, spaceId: string | null, handle: string): Promise<ConsoleCardOutcome> {
-  if (!(await consoleStaffGate())) return { ok: false, reason: 'forbidden' }
+export async function issueCardFromConsole(
+  kind: ConsoleCardKind,
+  spaceId: string | null,
+  handle: string,
+  override = false,
+): Promise<ConsoleCardOutcome> {
+  const gate = await consoleStaffGate()
+  if (!gate) return { ok: false, reason: 'forbidden' }
   if (kind === 'space' && !spaceId) return { ok: false, reason: 'no_space' }
   const scope = kind === 'space' ? spaceId : null
   try {
     const db = createAdminClient()
     const { data: profile } = await db.from('profiles').select('id, display_name').eq('handle', handle).maybeSingle()
     if (!profile) return { ok: false, reason: 'unknown_member' }
+    const overridden: ConsoleCardWaivable[] = []
     if (kind === 'member') {
       // Imported here: lib/member-cards/store imports this file, so a static import would be a cycle.
       const { isCrewMember } = await import('@/lib/member-cards/store')
-      if (!(await isCrewMember(profile.id))) return { ok: false, reason: 'not_crew' }
+      if (!(await isCrewMember(profile.id))) {
+        if (!override) return { ok: false, reason: 'not_crew' }
+        overridden.push('not_crew')
+      }
     }
-    if (scope && !(await onSpaceTeam(scope, profile.id))) return { ok: false, reason: 'not_space_staff' }
+    if (scope && !(await onSpaceTeam(scope, profile.id))) {
+      if (!override) return { ok: false, reason: 'not_space_staff' }
+      overridden.push('not_space_staff')
+    }
     const live = db.from('member_cards').select('id', { count: 'exact', head: true }).eq('profile_id', profile.id).eq('active', true)
     const { count } = await (scope ? live.eq('space_id', scope) : live.is('space_id', null))
     if ((count ?? 0) >= SCANNER_LIMITS.cardsPerMember) return { ok: false, reason: 'too_many_cards' }
@@ -415,7 +454,16 @@ export async function issueCardFromConsole(kind: ConsoleCardKind, spaceId: strin
       .select('id')
       .maybeSingle()
     if (error || !data) return { ok: false, reason: 'failed' }
-    return { ok: true, cardId: data.id, token, displayName: profile.display_name?.trim() || 'Member', cardNumber, spaceId: scope }
+    if (overridden.length) {
+      await logAdminAction({
+        actorId: gate.callerId,
+        action: 'member_card.staff_override',
+        targetType: 'member_card',
+        targetId: data.id,
+        detail: { overridden, kind, handle, profile_id: profile.id, space_id: scope, card_number: cardNumber },
+      })
+    }
+    return { ok: true, cardId: data.id, token, displayName: profile.display_name?.trim() || 'Member', cardNumber, spaceId: scope, overridden }
   } catch {
     return { ok: false, reason: 'failed' }
   }
