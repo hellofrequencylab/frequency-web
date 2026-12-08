@@ -342,8 +342,12 @@ export interface PricingSpaceContext {
   plan: string
   /** The viewer owns the Space and is not a staff preview, so a buy or a change is theirs to make. */
   canBuy: boolean
-  /** The Space already pays for a plan, so a change goes through the billing portal (a second checkout would bill twice). */
+  /** The Space pays through a Stripe subscription, so a change switches that subscription on the page (LIVE-3251);
+   *  a second checkout would bill it twice. */
   paid: boolean
+  /** The interval the Space's subscription bills on, so the box can offer monthly to yearly and back. Null when
+   *  it does not pay through Stripe. */
+  interval?: 'month' | 'year' | null
   /** The Space is a verified 501(c)(3), so the Non Profit prices can be bought. */
   verified: boolean
   /** Business tools arrive through the Network the Space belongs to, so it has no plan of its own to change. */

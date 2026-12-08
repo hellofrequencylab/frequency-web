@@ -14,7 +14,8 @@ import { PRICING_TIERS_TINT } from '@/lib/theme/pricing-tints'
 import {
   startSpaceLoadoutCheckout,
   settleSpaceLoadoutAction,
-  openSpaceBillingPortal,
+  quoteSpacePlanChangeAction,
+  applySpacePlanChangeAction,
 } from '@/app/(main)/spaces/[slug]/settings/billing/actions'
 import {
   startMembershipCheckout,
@@ -46,7 +47,8 @@ import {
 // (lib/pricing/member-pricing.ts); nothing here is typed or computed beyond choosing a column. The checkout
 // is the existing one: Space plans through startSpaceLoadoutCheckout, Crew through startMembershipCheckout,
 // both rendered by CheckoutPanel (Stripe Elements, hosted fallback), never a raw card input. A Space that
-// already pays changes plan in the Stripe billing portal, because a second checkout would bill it twice.
+// already pays switches plan or interval on its own subscription, quoted and confirmed right here (LIVE-3251),
+// because a second checkout would bill it twice.
 //
 // MOTION: one tier per wheel gesture, the price counts up straight into its text node (no re-render per
 // frame), the entrance plays once when 15% is in view, and prefers-reduced-motion skips all of it.
@@ -59,7 +61,7 @@ type Action =
   | { kind: 'link'; label: string; href: string }
   | { kind: 'crew'; label: string }
   | { kind: 'beta'; label: string }
-  | { kind: 'portal'; label: string }
+  | { kind: 'change'; label: string; plan: 'business' | 'nonprofit' | 'collective' | 'nonprofit_collective' }
   | { kind: 'space'; label: string; plan: 'business' | 'nonprofit' | 'collective' | 'nonprofit_collective' | 'network' }
 
 const WHEEL_GESTURE_MS = 200
@@ -135,6 +137,9 @@ export function MemberPricingBox({
   const [crewOther, setCrewOther] = useState('')
   const [networkPackage, setNetworkPackage] = useState(false)
   const [session, setSession] = useState<{ key: string; clientSecret: string; sessionId: string | null } | null>(null)
+  /** A paying Space's switch (LIVE-3251): the quote for the open change, then whether it went through. */
+  const [change, setChange] = useState<{ key: string; dueNowCents: number; recurringCents: number; direction: 'upgrade' | 'downgrade' } | null>(null)
+  const [changed, setChanged] = useState(false)
 
   const rootRef = useRef<HTMLElement | null>(null)
   const priceRef = useRef<HTMLSpanElement | null>(null)
@@ -276,7 +281,9 @@ export function MemberPricingBox({
       }
       // The plans that sell.
       if (!space) return { kind: 'link', label: `Open a Space for ${t.name}`, href: '/spaces/new' }
-      if (spaceTier === t.key) return { kind: 'current', label: 'Your current plan' }
+      // A paying Space on this plan can still move between monthly and yearly, on its own subscription (LIVE-3251).
+      const samePlanOtherInterval = spaceTier === t.key && space.paid && !!space.interval && space.interval !== period && t.key !== 'network' && space.canBuy && !space.managed
+      if (spaceTier === t.key && !samePlanOtherInterval) return { kind: 'current', label: 'Your current plan' }
       if (space.inherited) return { kind: 'disabled', label: 'Included through your Network' }
       if (space.managed) return { kind: 'disabled', label: 'Managed by the crew. Reach out to change it' }
       if (!space.canBuy) return { kind: 'disabled', label: 'Only the Space owner can change the plan' }
@@ -298,23 +305,52 @@ export function MemberPricingBox({
             : 'network'
       ) as Extract<Action, { kind: 'space' }>['plan']
       if (!space.sellable[plan]) return { kind: 'disabled', label: 'Available soon' }
-      if (space.paid) return { kind: 'portal', label: `${verb} ${t.name}` }
+      if (space.paid) {
+        // A Network carries chapters and is set up with the crew; every other switch happens right here.
+        if (plan === 'network') return { kind: 'link', label: 'Talk to us about Network', href: INDEPENDENT_CONTACT_HREF }
+        if (samePlanOtherInterval) return { kind: 'change', label: period === 'year' ? 'Switch to yearly' : 'Switch to monthly', plan }
+        return { kind: 'change', label: `${verb} ${t.name}`, plan }
+      }
       return { kind: 'space', label: `${verb} ${t.name}`, plan }
     },
-    [personal, space, spaceTier, nonprofit],
+    [personal, space, spaceTier, nonprofit, period],
   )
 
   const action = actionFor(tier)
 
-  const openPortal = useCallback(() => {
-    if (!space) return
-    setError(null)
-    startTransition(async () => {
-      const res = await openSpaceBillingPortal(space.slug)
-      if (isError(res)) setError(res.error)
-      else window.location.href = res.data.url
-    })
-  }, [space])
+  /** Quote a paying Space's switch (LIVE-3251). Nothing changes until the owner confirms. */
+  const quoteChange = useCallback(
+    (a: Extract<Action, { kind: 'change' }>, interval: Period) => {
+      if (!space) return
+      const key = `${a.plan}-${interval}`
+      const id = ++requestId.current
+      setChange(null)
+      setChanged(false)
+      setError(null)
+      void quoteSpacePlanChangeAction(space.slug, { plan: a.plan, interval }).then((res) => {
+        if (id !== requestId.current) return
+        if (isError(res)) setError(res.error)
+        else setChange({ key, dueNowCents: res.data.dueNowCents, recurringCents: res.data.recurringCents, direction: res.data.direction })
+      })
+    },
+    [space],
+  )
+
+  const confirmChange = useCallback(
+    (a: Extract<Action, { kind: 'change' }>, interval: Period) => {
+      if (!space) return
+      setError(null)
+      startTransition(async () => {
+        const res = await applySpacePlanChangeAction(space.slug, { plan: a.plan, interval })
+        if (isError(res)) setError(res.error)
+        else {
+          setChanged(true)
+          router.refresh()
+        }
+      })
+    },
+    [space, router],
+  )
 
   const joinBeta = useCallback(() => {
     setError(null)
@@ -396,15 +432,15 @@ export function MemberPricingBox({
       }
       const a = actionFor(t)
       if (a.kind === 'link') router.push(a.href)
-      else if (a.kind === 'portal') openPortal()
       else if (a.kind === 'beta') joinBeta()
-      else if (a.kind === 'space' || a.kind === 'crew') {
+      else if (a.kind === 'space' || a.kind === 'crew' || a.kind === 'change') {
         setOpen(true)
         setTimeout(() => setOpened(true), 20)
         if (a.kind === 'space') mintSpace(a, period, networkPackage)
+        if (a.kind === 'change') quoteChange(a, period)
       }
     },
-    [tiers, selected, choose, actionFor, router, openPortal, joinBeta, mintSpace, period, networkPackage],
+    [tiers, selected, choose, actionFor, router, joinBeta, mintSpace, quoteChange, period, networkPackage],
   )
 
   const closeCheckout = useCallback(() => {
@@ -412,6 +448,8 @@ export function MemberPricingBox({
     setOpen(false)
     setOpened(false)
     setSession(null)
+    setChange(null)
+    setChanged(false)
     setError(null)
   }, [])
 
@@ -419,6 +457,8 @@ export function MemberPricingBox({
   function changePeriod(next: Period) {
     setPeriod(next)
     if (open && action.kind === 'space') mintSpace(action, next, networkPackage)
+    // The action itself depends on the period (a same-plan switch), so a change panel closes and re-asks on its button.
+    if (open && action.kind === 'change') closeCheckout()
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
@@ -549,7 +589,59 @@ export function MemberPricingBox({
           ) : null}
         </div>
 
-        {open && (action.kind === 'space' || action.kind === 'crew') ? (
+        {open && action.kind === 'change' ? (
+          <div className={`pbx-co${opened ? ' is-open' : ''}`} aria-live="polite">
+            <div className="pbx-co-col">
+              <span className="pbx-label">Your change</span>
+              <span className="pbx-co-title">
+                {tier.name}, {yearly ? 'yearly' : 'monthly'}
+              </span>
+              {change && change.key === `${action.plan}-${period}` ? (
+                <>
+                  <div className="pbx-lines">
+                    <span>
+                      <span>{tier.name}</span>
+                      <span>{`${money(change.recurringCents)}${yearly ? '/yr' : '/mo'}`}</span>
+                    </span>
+                  </div>
+                  <span className="pbx-due">
+                    <span>Due today</span>
+                    <b>{money(change.dueNowCents)}</b>
+                  </span>
+                  <p className="pbx-note">
+                    {change.direction === 'upgrade'
+                      ? 'You pay the difference for the rest of this billing period today, on the card you already use. '
+                      : 'It switches today. The unused part of what you paid becomes credit on your next bill. '}
+                    Change or cancel any time in Billing.
+                  </p>
+                </>
+              ) : !error ? (
+                <p className="pbx-note">Working out the price…</p>
+              ) : null}
+            </div>
+            <div className="pbx-co-col">
+              {changed ? (
+                <>
+                  <span className="pbx-co-title">You’re on {tier.name}.</span>
+                  <p className="pbx-note">A receipt is on its way to your email.</p>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="pbx-cta"
+                  disabled={pending || !change || change.key !== `${action.plan}-${period}`}
+                  onClick={() => confirmChange(action, period)}
+                >
+                  {pending ? 'Switching' : change ? `Confirm and switch${change.dueNowCents > 0 ? `, pay ${money(change.dueNowCents)}` : ''}` : 'One moment'}
+                </button>
+              )}
+              <button type="button" className="pbx-quiet" onClick={closeCheckout}>
+                {changed ? 'Close' : 'Not now'}
+              </button>
+              {error ? <p className="pbx-error" role="alert">{error}</p> : null}
+            </div>
+          </div>
+        ) : open && (action.kind === 'space' || action.kind === 'crew') ? (
           <div className={`pbx-co${opened ? ' is-open' : ''}`} aria-live="polite">
             <div className="pbx-co-col">
               <span className="pbx-label">Your order</span>

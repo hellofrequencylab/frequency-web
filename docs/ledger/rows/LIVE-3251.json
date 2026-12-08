@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3251",
+  "title": "A paying Space owner switches plan or monthly and yearly right on the page, with the price shown first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/pricing/member-pricing-box.tsx",
+    "ref": "Money path audit 2026-12-08, Daniel: 'make sure users can purchase easily, upgrade and downgrade'"
+  },
+  "detail": "FOUND 2026-12-08. A Space that already paid could not change plan anywhere that worked: the pricing box sent it to the Stripe portal, which could not open at all (LIVE-3250) and, even configured, knows nothing of the Founding Year, locked rates, or that Collective bundles the add-ons Business buys. Monthly to yearly was impossible: the box marked the plan 'current' whatever the interval.\n\nFIX. lib/billing/space-plan-change.ts switches the EXISTING subscription's base item to the price the first checkout would charge (planChangeBasePriceId: lock, founding, list, grant, timed offer), drops add-ons Collective includes or that would bill on another interval, and reconciles the Space at once. Upgrade (more per year, or monthly to yearly at the same cost) = always_invoice + error_if_incomplete, so a declined card leaves the old plan. Downgrade = create_prorations, credit on the next bill. Refused: Founders (their trialing is the paid year, so prorating would give Collective free until 2028), canceled or cancel-pending subscriptions, Network and Independent (with the crew). The pricing box quotes 'Due today' from Stripe's invoice preview and applies only on 'Confirm and switch'; a paying Space on its own plan sees 'Switch to yearly' or 'Switch to monthly'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3251-switch-plan-on-page.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

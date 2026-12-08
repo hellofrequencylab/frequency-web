@@ -18,7 +18,8 @@ import { NETWORK_TAKE_RATE_DEFAULT, yearlyFromMonthly } from '@/lib/billing/pric
 const mocks = vi.hoisted(() => ({
   startSpaceLoadoutCheckout: vi.fn(),
   settleSpaceLoadoutAction: vi.fn(),
-  openSpaceBillingPortal: vi.fn(),
+  quoteSpacePlanChangeAction: vi.fn(),
+  applySpacePlanChangeAction: vi.fn(),
   startMembershipCheckout: vi.fn(),
   settleMembershipCheckoutAction: vi.fn(),
   toggleMembership: vi.fn(),
@@ -28,7 +29,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/app/(main)/spaces/[slug]/settings/billing/actions', () => ({
   startSpaceLoadoutCheckout: mocks.startSpaceLoadoutCheckout,
   settleSpaceLoadoutAction: mocks.settleSpaceLoadoutAction,
-  openSpaceBillingPortal: mocks.openSpaceBillingPortal,
+  quoteSpacePlanChangeAction: mocks.quoteSpacePlanChangeAction,
+  applySpacePlanChangeAction: mocks.applySpacePlanChangeAction,
 }))
 vi.mock('@/app/(main)/upgrade/actions', () => ({
   startMembershipCheckout: mocks.startMembershipCheckout,
@@ -137,14 +139,29 @@ describe('the member pricing box', () => {
     expect(el.querySelector('[data-checkout-panel]')).not.toBeNull()
   })
 
-  it('sends a Space that already pays to the billing portal, never a second checkout', async () => {
-    mocks.openSpaceBillingPortal.mockResolvedValue({ data: { url: 'about:blank#portal' } })
-    const el = mount({ space: { ...freeSpace, plan: 'business', paid: true } })
+  // LIVE-3251: a paying Space switches on its own subscription, quoted first and applied only on confirm.
+  it('quotes and confirms a paying Space switch on the page, never a second checkout', async () => {
+    mocks.quoteSpacePlanChangeAction.mockResolvedValue({ data: { dueNowCents: 4250, recurringCents: 9900, interval: 'month', direction: 'upgrade' } })
+    mocks.applySpacePlanChangeAction.mockResolvedValue({ data: { dueNowCents: 0, recurringCents: 9900, interval: 'month', direction: 'upgrade' } })
+    const el = mount({ space: { ...freeSpace, plan: 'business', paid: true, interval: 'month' } })
     click(tab(el, 'Collective'))
     expect(cta(el).textContent).toBe('Upgrade to Collective')
     await act(async () => cta(el).click())
-    expect(mocks.openSpaceBillingPortal).toHaveBeenCalledWith('hub')
+    expect(mocks.quoteSpacePlanChangeAction).toHaveBeenCalledWith('hub', { plan: 'collective', interval: 'month' })
+    expect(mocks.applySpacePlanChangeAction).not.toHaveBeenCalled()
+    expect(el.querySelector('.pbx-co')?.textContent).toContain('$42.50')
+    const go = el.querySelector('.pbx-co .pbx-cta') as HTMLButtonElement
+    await act(async () => go.click())
+    expect(mocks.applySpacePlanChangeAction).toHaveBeenCalledWith('hub', { plan: 'collective', interval: 'month' })
     expect(mocks.startSpaceLoadoutCheckout).not.toHaveBeenCalled()
+  })
+
+  it('offers a paying monthly Space its own plan yearly', async () => {
+    const el = mount({ space: { ...freeSpace, plan: 'business', paid: true, interval: 'month' } })
+    click(tab(el, 'Business'))
+    expect(cta(el).textContent).toBe('Your current plan')
+    click(el.querySelectorAll('.pbx-period button')[1] as Element)
+    expect(cta(el).textContent).toBe('Switch to yearly')
   })
 
   it('prices Crew yearly with the same math the server charges', async () => {

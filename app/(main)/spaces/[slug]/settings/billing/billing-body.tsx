@@ -16,6 +16,7 @@ import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
 import { readCompleteSpaceEarnings } from '@/lib/commerce/orders'
 import { NetworkReceipt } from './network-receipt'
 import { ManageSubscriptionButton } from './manage-subscription'
+import { spaceBillingInterval } from '@/lib/billing/space-plan-checkout'
 import { loadExtraSpaceQuote } from '@/lib/collective/extra-space-billing'
 import { loadMemberSpaceManagement } from '@/lib/collective/member-spaces-store'
 import { MemberSpaceEditor } from './member-space-editor'
@@ -90,7 +91,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
 
   // The pricing box's inputs: the catalog (prices, copy, fees), which plans sell right now, the viewer's own
   // tier, and the Space's verification. Seats are included per tier (ADR-1810), so nothing here sells one.
-  const [values, pricingData, sellable, personal, verification, earnings, manualAgreement] = await Promise.all([
+  const [values, pricingData, sellable, personal, verification, earnings, manualAgreement, billingInterval] = await Promise.all([
     getPricingValues(),
     loadPricingBoxData(),
     loadSellable(),
@@ -102,6 +103,8 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
     // one is active, the surface shows its receipt card and hides the Stripe portal button (there
     // is no Stripe subscription behind a cash deal). Fail-safe null: no agreement, nothing shown.
     activeAgreementForSpace(space.id),
+    // The interval the Space's subscription bills on, so the box offers monthly to yearly and back (LIVE-3251).
+    spaceBillingInterval(space.id),
   ])
 
   const memberSpaces = !staffViewing && viewerProfileId ? await loadMemberSpaceManagement(space.id, viewerProfileId) : null
@@ -185,6 +188,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             plan: hasInheritedBusiness ? effectivePlan : currentPlan,
             canBuy: caps.isOwner && !staffViewing && !hasInheritedBusiness,
             paid: billsThroughStripe,
+            interval: billsThroughStripe ? billingInterval : null,
             verified: verification?.status === 'verified',
             inherited: hasInheritedBusiness,
             managed: !!manualAgreement,
