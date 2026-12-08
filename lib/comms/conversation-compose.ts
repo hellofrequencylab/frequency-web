@@ -212,7 +212,7 @@ export async function startConversationMessage(
   }
 
   let messageId = newConversationMessageId(conv.ref)
-  const threadHeaders = input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}
+  const threadHeaders: Record<string, string> = input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}
   let delivery: Record<string, unknown> | undefined
   if (input.deliver) {
     // EMAIL-107: a custom transport (the Gmail outreach inbox). Plain text only, no queue, no Reply-To.
