@@ -349,7 +349,8 @@ describe('the floor', () => {
     // 45 since 2026-12-01: today-digest (SCAN-1425).
     // 44 since 2026-12-01: demo-decay left with demo content (LIVE-2636).
     // 45 since 2026-12-02: calendar-sync (SCAN-1473).
-    expect(jobs.length).toBe(45)
+    // 46 since 2026-12-08: outreach-replies (EMAIL-108).
+    expect(jobs.length).toBe(46)
     expect(jobs.length).toBeGreaterThan(MIN_JOBS)
   })
 })

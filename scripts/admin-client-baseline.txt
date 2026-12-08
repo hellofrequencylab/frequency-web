@@ -473,6 +473,7 @@
 # LIVE-2901: lib/pricing/crew-space-sync.ts runs from the Stripe webhook, the checkout return, Space create, claim and owner transfer, after each caller's own check; it reads one profile's billed Crew columns and writes only the reserved entitlements.crew object on the Spaces that profile owns (entitlements are service-role only).
 # BOOK-024: lib/integrations/zoom/store.ts holds each person's sealed Zoom tokens in profile_zoom_connections, a table with no RLS policies (service role only); every caller proves the person first (the settings actions and the OAuth callback read the session, the booking path acts for the booking's host). lib/spaces/booking-meeting.ts runs after a booking is placed or cancelled (callers already authorized) and writes only the meeting columns of that booking.
 # LIVE-3052: lib/spaces/drip-held.ts lists and fixes a Space's drip enrollments the email check held, as lib/spaces/drip-enroll.ts writes them; every call takes a Space id its caller gated (requireAutomationEditor, or the automation page's manage gate) and binds every read and write to that space_id. No member session owns these rows.
+# EMAIL-107/108: lib/comms/outreach-mailboxes.ts reads and counts the Google Workspace outreach inboxes (outreach_mailboxes, no policies, service role only) for the drip runner and the outreach-replies cron, both crons with no session; it also finds the conversation a Gmail reply belongs to by the Gmail thread id on comms_messages. It never returns a row to a member.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -957,6 +958,7 @@ lib/comms/inbound-attachments.ts
 lib/comms/inbound.ts
 lib/comms/leader-send.ts
 lib/comms/outbound-batch.ts
+lib/comms/outreach-mailboxes.ts
 lib/comms/signature.ts
 lib/comms/sms.ts
 lib/comms/space-inbox-address.ts

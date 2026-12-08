@@ -38,7 +38,7 @@ describe('notifyGuestbookSigned', () => {
         title: 'New note in your guestbook',
         body: 'Grace signed your guestbook.',
         url: '/people/ada#guestbook',
-        ownerHandle: 'ada',
+        ownerProfileId: 'owner-1',
         signerProfileId: 'signer-1',
       },
     )

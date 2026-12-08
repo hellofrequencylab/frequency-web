@@ -75,8 +75,8 @@ export interface NotificationContexts {
   }
   /** Someone signed the recipient's Spotlight Guestbook (ADR-1279). The caller
    *  (lib/spotlight/guestbook.ts notifyGuestbookSigned) authors the copy in-voice and the URL of
-   *  the owner's own guestbook. */
-  'guestbook.sign': { title: string; body: string; url: string; ownerHandle: string; signerProfileId: string }
+   *  the owner's own guestbook. `ownerProfileId` is the bell's reference_id (a uuid column). */
+  'guestbook.sign': { title: string; body: string; url: string; ownerProfileId: string; signerProfileId: string }
   /** Someone @mentioned the recipient in a post or reply (`mentions`, in-app). The caller
    *  (app/(main)/feed/actions.ts fanOutMentions) hands in the author, the post and where it was
    *  said ('a post' / 'a reply'); the recipient's own inapp_mentions switch decides. */
@@ -265,7 +265,8 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
         body: 'signed your guestbook',
         actorId: ctx.signerProfileId,
         referenceType: 'guestbook',
-        referenceId: ctx.ownerHandle,
+        // notifications.reference_id is a uuid column: the owner's profile id, never the handle (a handle failed every insert).
+        referenceId: ctx.ownerProfileId,
       },
       push: { title: ctx.title, body: ctx.body, url: ctx.url },
     }),

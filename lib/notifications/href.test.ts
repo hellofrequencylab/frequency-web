@@ -38,6 +38,11 @@ describe('notificationHref', () => {
       .toBe('/network/friends')
   })
 
+  it('routes a guestbook bell that stores the owner\'s profile id to their own profile, never /people/<uuid> (LIVE-3191)', () => {
+    expect(notificationHref(notif({ type: 'guestbook_signed', reference_type: 'guestbook', reference_id: UUID })))
+      .toBe('/profile#guestbook')
+  })
+
   it('routes a guestbook note to the owner\'s own guestbook by handle (ADR-1279)', () => {
     expect(notificationHref(notif({ type: 'guestbook_signed', reference_type: 'guestbook', reference_id: 'ada' })))
       .toBe('/people/ada#guestbook')

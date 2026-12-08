@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3190",
+  "title": "Send the welcome email's My Code link through sign-in so it never lands on the home page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/email.ts",
+    "ref": "Email chain audit 2026-12-08: the welcome email's /codes link redirected to the home page"
+  },
+  "detail": "FOUND 2026-12-08. The welcome email's \"Bring a friend along\" line linked straight to /codes. The page is live (app/(main)/codes, the My Code hub), but /codes is not in the proxy's PROTECTED_PATHS, so a signed-out reader (the email opened on a phone or another browser) fell through to the (main) layout, which redirects a signed-out visitor with no public twin to /. The promise in the copy (your personal code) still exists, so the copy stays and only the destination changes.\n\nFIX. Both parts of the welcome email link to /sign-in?next=/codes (MY_CODE_URL in lib/email.ts). /sign-in sends a signed-in reader straight on to next and walks a signed-out one through sign-in and back (safeNextPath accepts /codes). The link text now names the page as the nav does: My Code.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3190-welcome-my-code-link.mjs"
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

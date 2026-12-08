@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-107",
+  "title": "Founder cold outreach sends from warmed Google Workspace inboxes on findafreq.com, not Resend",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Owner 2026-12-08: send the scraped FlowWeb creator outreach (Deals at Lead, enrolled in personal drips) from Google Workspace inboxes on a separate domain, findafreq.com, about 100 a day, fully automated, with our own Gmail sender (chosen over Instantly and Smartlead)."
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-08: true. Personal drip steps of the root Frequency Space (the founder lane, sent as Daniel) went out through Resend from OUTREACH_FROM_DOMAIN at most 30 a day, and Resend's policy bans scraped lists.\n\nBUILT. Table outreach_mailboxes (migration 20270348800000, service role only, RLS on, no policies): address, display_name, active (default false), warmup_started_on, daily_cap (default 30, at most 50), sent_on and sent_today (today's reserved sends, Pacific), last_history_id. Pure rules in lib/comms/outreach-gmail-core.ts (tested): today's cap per inbox is min(daily_cap, ramp) with the ramp 5 a day in week 1, 10 in week 2, 20 in week 3, then 30, and nothing before warm-up starts; the pick takes the inbox with the most room left, and a person keeps the inbox their first email went from; the raw RFC 2822 message is plain text with header injection refused. lib/comms/gmail-api.ts signs an RS256 service-account JWT with node:crypto (domain-wide delegation, sub = the inbox, scopes gmail.send and gmail.readonly) and calls users.messages.send; no new dependency. The compose primitive (lib/comms/conversation-compose.ts) takes an optional deliver transport, so the send is recorded exactly where the Resend path records it (comms_messages through appendConversationMessage, the CRM timeline mirror, the enrollment stamp) plus the inbox and the Gmail message and thread ids in the message metadata and the enrollment context.\n\nIn the runner, with OUTREACH_GMAIL_ENABLED on and only on the founder lane: the window, one a person a day, consent, suppression, mute, the email check, the opt-out line, the postal line and the one-click List-Unsubscribe headers all still apply; the per-Space cap of 30 gives way to the per-inbox caps (total = the sum over active inboxes); a slot is reserved with a conditional update that re-asserts the count it read, so overlapping passes cannot pass a cap; a Gmail refusal hands the slot back and holds the step an hour. Other Spaces' personal steps are unchanged. Activation gate: docs/RUNBOOKS.md 'Gmail outreach inboxes'. Owner setup guide: /mnt/project-files/email/findafreq-gmail-setup.md. The staff read-only inbox list in the Frequency flows panel waits for lib/spaces/automation.ts listPlatformFlows (PR #6022), not on this base.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-107.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on main (32 problems: no table, no Gmail transport). Passes after. The pure ramp, pick and raw-message cases in lib/comms/outreach-gmail-core.test.ts were run under node with a minimal vitest shim (node_modules not installed in the worktree): 15 of 15 passed. Not run: tsc, vitest, a real Gmail send."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}

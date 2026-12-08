@@ -270,3 +270,5 @@ profile_sender_aliases
 
 # LIVE-3145: public.space_slug_history, old Space handles kept so old links forward; service role only (lib/spaces/slug-history.ts, rename_space_slug), no policies.
 space_slug_history
+# EMAIL-107: the Gmail outreach inboxes and their daily send counts; service-only, read and written by the drip runner and the outreach-replies cron.
+outreach_mailboxes

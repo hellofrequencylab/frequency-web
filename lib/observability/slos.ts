@@ -180,8 +180,8 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'every 15 min',
     freshByMinutes: 30,
-    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders', 'hunt-outbox'],
-    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022) + the Hunt finish notices (FH-031V)',
+    jobs: ['nurture', 'event-reminders', 'space-follower-event-reminders', 'space-inbox-verify', 'launch-reminders', 'create-space-draft-reminders', 'hunt-outbox', 'outreach-replies'],
+    why: 'member re-engagement + event attendance + the Space inbox address finishing on its own (EMAIL-022) + the Hunt finish notices (FH-031V) + replies to founder outreach from the Gmail inboxes (EMAIL-108)',
   },
   {
     group: 'every 30 min',
@@ -455,6 +455,11 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   // FH-031V: unmonitored only because the 20-check plan is full, and dark until Hunts are switched on.
   // A missed run leaves finish notices pending 15 minutes longer; the next run leases the same rows.
   { job: 'hunt-outbox', reason: 'sends the Hunt finish notices (FH-031V); a missed run delays them by one interval and the next run leases the same rows, and no check is free on the 20-check plan' },
+  // EMAIL-108: unmonitored only because the 20-check plan is full, and dark until OUTREACH_GMAIL_ENABLED is
+  // on. A missed run leaves replies in the Gmail inbox 15 minutes longer; the next run reads from the same
+  // history cursor. When a check frees up, the owner creates an `outreach-replies` check and this entry
+  // moves to CRON_MONITORED.
+  { job: 'outreach-replies', reason: 'brings replies to founder outreach in from the Gmail inboxes (EMAIL-108); a missed run delays them by one interval and the next run reads from the same cursor, and no check is free on the 20-check plan' },
   { job: 'this-week', reason: 'the Thursday "This week in <region>" email (LIVE-806); a missed week is a quiet inbox the next Thursday fills from live Events, and no check is free on the 20-check plan' },
 ]
 
