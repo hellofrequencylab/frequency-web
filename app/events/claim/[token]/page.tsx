@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
+import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,8 +12,18 @@ export const dynamic = 'force-dynamic'
 // like /join/[token]) so a signed-out organizer can resolve the link; the event page
 // itself renders anon viewers in public chrome. 404 when the token is unknown, already
 // used, or the event was removed, so a guessed token learns nothing.
-export default async function ClaimEventPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params
+//
+// LIVE-3181: the outreach link's utm_* tags ride every redirect below. The proxy's first-touch capture
+// only sees the landing URL, so a redirect that dropped them made every claim read as direct.
+export default async function ClaimEventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [{ token }, sp] = await Promise.all([params, searchParams])
+  const utm = utmFrom(sp)
   if (!token || token.length < 8) notFound()
 
   const admin = createAdminClient()
@@ -36,10 +47,10 @@ export default async function ClaimEventPage({ params }: { params: Promise<{ tok
   // (they asked why a second click 404s), and reveal nothing to anyone else.
   if (ev.host_id || ev.claimed_at) {
     const myProfileId = await getMyProfileId()
-    if (myProfileId && ev.host_id === myProfileId) redirect(`/events/${ev.slug}`)
+    if (myProfileId && ev.host_id === myProfileId) redirect(withUtm(`/events/${ev.slug}`, utm))
     notFound()
   }
 
   // Unclaimed → the real public listing, which carries the "Claim This Event" banner.
-  redirect(`/events/${ev.slug}?claim=${token}`)
+  redirect(withUtm(`/events/${ev.slug}?claim=${encodeURIComponent(token)}`, utm))
 }

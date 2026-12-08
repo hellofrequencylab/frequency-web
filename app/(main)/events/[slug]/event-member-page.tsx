@@ -7,6 +7,7 @@ import { Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
+import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { buttonClasses } from '@/components/ui/button'
 import { ClaimRequestCta } from './claim-request-cta'
@@ -316,6 +317,12 @@ export default async function EventDetailPage({
     claim?: string
     /** Why the printed-code door could not check the scanner in (app/q/[slug]/route.ts). */
     door?: string
+    /** Campaign tags the claim path carries on (LIVE-3181). */
+    utm_source?: string
+    utm_medium?: string
+    utm_campaign?: string
+    utm_content?: string
+    utm_term?: string
   }>
 }) {
   // params, searchParams, and the auth client are mutually independent — resolve
@@ -327,6 +334,9 @@ export default async function EventDetailPage({
     createClient(),
   ])
   const { ticket, session_id, claimed, claim } = sp
+  // LIVE-3181: the outreach link's utm_* tags, carried on through the claim button and the sign-up
+  // door so a claim keeps the campaign that earned it.
+  const claimUtm = utmFrom(sp)
   // LIVE-157. The QR door has reported its refusal as `?door=<reason>` since SCAN-566 and this
   // page ignored the parameter, so someone standing at the door with the code was told nothing at
   // all. `doorNoteFor` turns the token into one member-facing line (./door-note.ts) and answers
@@ -528,6 +538,20 @@ export default async function EventDetailPage({
   // (the notFound() guard above lets them through) and a draft is not claimable.
   const isClaimable =
     isUnclaimedPosted && !!extra?.claim_token && (extra?.status ?? 'published') === 'published'
+  // The visitor opened the one-time claim link for this listing (?claim=<token> matching the row).
+  // On that path Claim is the page's first and primary action (LIVE-3181), so it renders ahead of the
+  // header and its RSVP row, not under them.
+  const claimViaToken = !!claim && isUnclaimedPosted && !!extra?.claim_token && claim === extra.claim_token
+  // Signed out, the claim goes through the host sign-up, which returns here to finish. The utm tags
+  // ride both the /join URL (first-touch capture reads it) and the return path.
+  const claimJoinHref = extra?.claim_token
+    ? withUtm(
+        `/join?seq=event-experience-hosts-copy&next=${encodeURIComponent(
+          withUtm(`/events/${event.slug}?claim=${encodeURIComponent(extra.claim_token)}`, claimUtm),
+        )}`,
+        claimUtm,
+      )
+    : null
 
   // Both of these depend only on `extra` (not on each other): the "Posted by" credit
   // lookup and the signed URLs for the poster's media — resolve concurrently. We sign
@@ -2154,7 +2178,8 @@ export default async function EventDetailPage({
                 {CREATOR_CALL_LABEL}
               </a>
             </div>
-          ) : claim && isUnclaimedPosted && extra?.claim_token && claim === extra.claim_token ? (
+          ) : claimViaToken && extra?.claim_token && claim === extra.claim_token ? (
+            // Rendered above the hero card and its join box, so on a phone Claim is the first action.
             <div className="soft row wrap">
               <span className="grow stack">
                 <span className="h3">Is this your event?</span>
@@ -2164,13 +2189,10 @@ export default async function EventDetailPage({
                 </span>
               </span>
               {myProfileId ? (
-                <ClaimButton token={extra.claim_token} size="lg" />
+                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} />
               ) : (
-                <Link
-                  className="btn pa lg"
-                  href={`/join?seq=event-experience-hosts-copy&next=${encodeURIComponent(`/events/${event.slug}?claim=${extra.claim_token}`)}`}
-                >
-                  Claim This Event
+                <Link className="btn pa lg" href={claimJoinHref ?? '/join'}>
+                  Claim this event
                 </Link>
               )}
             </div>
@@ -2415,6 +2437,39 @@ export default async function EventDetailPage({
       }
       notices={
         <>
+          {/* Claim banner (LIVE-3181: first on the page). Shown only when an UNCLAIMED posted event is
+              opened via its claim link (?claim=<token>, matching the event's one-time token), so it
+              publishes nothing to other visitors. The claim landing redirects here, so the real public
+              listing IS the claim page: opening it never claims (the accidental-claim fix), and
+              claiming is a deliberate button. It sits above the cover and the RSVP action row so a
+              phone sees Claim first. Signed in: one-tap claim. Signed out: the host setup funnel,
+              which returns here to finish. Both carry the visitor's utm tags. */}
+          {claimViaToken && extra?.claim_token && claim === extra.claim_token && (
+            <div className="mb-4 flex flex-col gap-4 rounded-card border border-primary/40 bg-primary-bg/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-body-lg font-bold text-text">
+                  <Zap className="h-5 w-5 shrink-0 text-primary" aria-hidden /> Is this your event?
+                </p>
+                <p className="mt-1 text-body-sm text-muted">
+                  Frequency built this page so people nearby could find it. Claim it to manage RSVPs, edit the
+                  details, and run it from your own account. It takes one tap.
+                </p>
+              </div>
+              <div className="shrink-0 sm:w-64">
+                {myProfileId ? (
+                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} />
+                ) : (
+                  <Link
+                    href={claimJoinHref ?? '/join'}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-control bg-primary px-8 py-4 text-body font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
+                  >
+                    <Zap className="h-5 w-5" aria-hidden /> Claim this event
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
           {event.is_cancelled && (
             <div className="mb-4 rounded-2xl bg-danger-bg border border-danger px-3 py-2">
               <p className="text-body-sm font-medium text-danger">This event has been cancelled.</p>
@@ -2451,7 +2506,8 @@ export default async function EventDetailPage({
             <CohostInviteBanner eventId={event.id} slug={event.slug} eventTitle={event.title} />
           )}
 
-          {/* No claim banner in NOTICES. The banner that lived here was retired on 2026-07-13 (#1751)
+          {/* No PUBLIC claim banner in NOTICES (the token-gated one above shows only to the holder of
+              the one-time link). The banner that lived here was retired on 2026-07-13 (#1751)
               because it surfaced the claim PATH to every visitor; the seeder hands the listing off
               privately via "Send to host" in the QR and Share popup, and that is unchanged.
               What an unclaimed listing shows instead is <ClaimRequestCta> in `bodyLead` below: it
@@ -2747,37 +2803,10 @@ export default async function EventDetailPage({
         // order, stubbed by the template's own equivalence test); it simply has no filler on this
         // page, and a future one that wants a line here can have it.
       }}
-      // Claim banner — shown only when an UNCLAIMED posted event is opened via its claim
-      // link (?claim=<token>, matching the event's one-time token). The claim landing now
-      // redirects here, so the real public listing IS the claim page: opening it never
-      // claims (the accidental-claim fix), and claiming is a deliberate button. Signed-in →
-      // one-tap claim; signed-out → the host setup funnel, which returns here to finish.
+      // The token claim banner renders in `notices` (LIVE-3181), ahead of the cover and the RSVP
+      // action row. This slot keeps the no-token doors.
       bodyLead={
-        claim && isUnclaimedPosted && extra?.claim_token && claim === extra.claim_token ? (
-          <div className="mb-5 flex flex-col gap-4 rounded-card border border-primary/40 bg-primary-bg/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-body-lg font-bold text-text">
-                <Zap className="h-5 w-5 shrink-0 text-primary" aria-hidden /> Is this your event?
-              </p>
-              <p className="mt-1 text-body-sm text-muted">
-                Frequency built this page so people nearby could find it. Claim it to manage RSVPs, edit the
-                details, and run it from your own account. It takes one tap.
-              </p>
-            </div>
-            <div className="shrink-0 sm:w-64">
-              {myProfileId ? (
-                <ClaimButton token={extra.claim_token} size="lg" />
-              ) : (
-                <Link
-                  href={`/join?seq=event-experience-hosts-copy&next=${encodeURIComponent(`/events/${event.slug}?claim=${extra.claim_token}`)}`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-control bg-primary px-8 py-4 text-body font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
-                >
-                  <Zap className="h-5 w-5" aria-hidden /> Claim This Event
-                </Link>
-              )}
-            </div>
-          </div>
-        ) : isClaimable && !canManage ? (
+        claimViaToken ? null : isClaimable && !canManage ? (
           // No token in the URL, but this listing is genuinely unclaimed: offer to SEND the claim
           // link to the organizer contact on file. This is the render path for `requestClaimLink`,
           // which had none. It is not the banner that was retired on 2026-07-13 (#1751): that one
