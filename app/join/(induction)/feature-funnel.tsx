@@ -30,6 +30,9 @@ import type { FeatureFunnelConfig, FunnelDestination } from '@/lib/funnels/defin
 import { isSafeInAppPath } from '@/lib/funnels/destination'
 import { WizardProgress } from '@/components/templates'
 import { trackClient } from '@/components/analytics/track-provider'
+import { browserAllowsAnalytics } from '@/lib/analytics/browser-policy'
+import { FUNNEL_SIGNAL_URL } from '@/lib/analytics/funnel-steps'
+import type { SplashSignal } from '@/lib/funnels/splash-signal'
 import { downscaleImageFile } from '@/lib/images/downscale-image'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { beginFeatureFunnelSignup } from './feature-actions'
@@ -52,6 +55,34 @@ const SESSION_SEC = 5 * 60
 // The box cycle is In-4 / Hold-4 / Out-4 / Hold-4. The "Keep going" nudge lands at the first hold, so
 // after the inhale: 4s of breath elapsed.
 const HOLD_AT_SEC = 4
+
+const SPLASH_VISITOR_KEY = 'fq-splash-visitor'
+
+/**
+ * One splash step (SCAN-1574). trackClient sends Google its copy and records a member's row; /api/track drops a
+ * signed-out post, and a splash visitor is signed out, so the first-party row goes to the anonymous door instead.
+ * Never throws: a dropped signal costs a count, never the page.
+ */
+function splashTrack(event: SplashSignal, seq: string): void {
+  trackClient(event, { seq, style: 'feature' })
+  try {
+    if (!browserAllowsAnalytics()) return
+    if (/(?:^|;\s*)sb-[^=;]*-auth-token/.test(document.cookie)) return
+    // A per-tab key, kept in sessionStorage like the builders' (lib/create-space/signal.ts visitorKeyFrom), minted
+    // here so the funnel does not pull the builder modules into the /join bundle.
+    let v = window.sessionStorage.getItem(SPLASH_VISITOR_KEY)
+    if (!v || !/^[A-Za-z0-9_-]{16,32}$/.test(v)) {
+      v = crypto.randomUUID().replace(/-/g, '')
+      window.sessionStorage.setItem(SPLASH_VISITOR_KEY, v)
+    }
+    void fetch(FUNNEL_SIGNAL_URL, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ v, event, props: { seq, style: 'feature' } }),
+    }).catch(() => {})
+  } catch { /* no storage, crypto or fetch: the funnel still runs */ }
+}
 
 function mmss(total: number): string {
   const t = Math.max(0, Math.floor(total))
@@ -125,7 +156,7 @@ export default function FeatureFunnel({
     } catch {
       // fall through and still record it
     }
-    trackClient('onboarding.funnel_entered', { seq: sequence, style: 'feature' })
+    splashTrack('onboarding.funnel_entered', sequence)
   }, [sequence])
 
   // The Frequency design wraps this page in the site shell (header, footer), which owns <main> and the wordmark.
@@ -149,7 +180,7 @@ export default function FeatureFunnel({
               lead={lead}
               resumed={!!lead.email}
               onLead={setLead}
-              onCaptured={() => trackClient('onboarding.funnel_captured', { seq: sequence, style: 'feature' })}
+              onCaptured={() => splashTrack('onboarding.funnel_captured', sequence)}
               onNext={() => setStep(2)}
             />
           )}
