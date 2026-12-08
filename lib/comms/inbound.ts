@@ -17,7 +17,8 @@
 // lib + the notifications table. FAIL-SAFE throughout: a write blip returns a status, never throws.
 
 import { createHash } from 'crypto'
-import { atomicBridgeEnabled, atomicBridgeMessageId, enqueueAtomicConversationEmail } from '@/lib/comms/atomic-email-intent'
+import * as Sentry from '@sentry/nextjs'
+import { atomicBridgeEnabled, atomicBridgeMessageId, enqueueAtomicConversationEmail, LegacyBridgeReceiptError } from '@/lib/comms/atomic-email-intent'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { enqueueEmail, fetchReceivedEmail, findReceivedEmailIdByMessageId, type ReceivedEmail } from '@/lib/email'
 import {
@@ -370,6 +371,11 @@ type InboundRouteStatus =
   // sender is no longer allowed in that thread.
   | 'thread_empty'
   | 'thread_refused'
+  // SCAN-1572: a bridged house reply whose Message-ID an older path already recorded. `legacy_receipt` =
+  // it is already on this thread; `held_legacy_receipt` = it is not, so a note on the thread asks the
+  // agent to send it from Frequency. Both are acked: a redelivery can never get past the SQL guard.
+  | 'legacy_receipt'
+  | 'held_legacy_receipt'
 
 interface InboundRouteResult {
   status: InboundRouteStatus
@@ -717,6 +723,7 @@ async function routeHouseReplyOutbound(conv: ConversationRow, parsed: ParsedInbo
       }
       return { status: result.duplicate ? 'duplicate' : 'recorded_outbound', conversationId: conv.id, ref: conv.ref }
     } catch (err) {
+      if (err instanceof LegacyBridgeReceiptError) return await reconcileLegacyBridgeReceipt(conv, parsed.messageId)
       // No acknowledgement as recorded until the whole transaction commits; redelivery can recover.
       console.error('[comms] atomic bridge enqueue failed:', err instanceof Error ? err.message : 'database error')
       return { status: 'error', conversationId: conv.id, ref: conv.ref }
@@ -776,6 +783,59 @@ async function routeHouseReplyOutbound(conv: ConversationRow, parsed: ParsedInbo
     await updateConversationFields(conv.id, { status: 'waiting' })
   }
   return { status: 'recorded_outbound', conversationId: conv.id, ref: conv.ref }
+}
+
+/** The atomic bridge refused a house reply because a comms_messages row already carries its Message-ID
+ *  (SCAN-1572). That row came from an older path: the append-first bridge, or a reply held and sent by hand.
+ *  The SQL will not resend it, since nothing proves whether that path sent it, so a 5xx only makes the
+ *  provider retry into the same refusal for hours. Reconcile instead, and say so where a person looks:
+ *  - the row is on THIS thread: the reply is already visible there. Ack as `legacy_receipt`.
+ *  - it is on another thread: post one internal note here asking the agent to send the reply from
+ *    Frequency, then ack as `held_legacy_receipt`. The note is keyed on a hash of the Message-ID, so a
+ *    redelivery adds no second note.
+ *  Either way the fail-safe reports to Sentry so it is seen firing. A read or write fault returns `error`,
+ *  so the webhook asks for redelivery rather than dropping the reply. */
+async function reconcileLegacyBridgeReceipt(conv: ConversationRow, messageId: string): Promise<InboundRouteResult> {
+  const receiptKey = createHash('sha256').update(messageId).digest('hex')
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = createAdminClient() as unknown as { from: (t: string) => any }
+    const { data: prior, error: priorError } = await db
+      .from('comms_messages').select('conversation_id').eq('external_message_id', messageId).maybeSingle()
+    if (priorError || !prior) throw new Error('legacy receipt row could not be read')
+    if (prior.conversation_id === conv.id) {
+      console.warn('[comms] bridge reply already on its thread from an earlier path; not resent (SCAN-1572)')
+      Sentry.captureMessage('[comms] bridge legacy receipt reconciled: already on thread', {
+        level: 'warning', tags: { route: 'webhooks.inbound-email', failsafe: 'bridge-legacy-receipt' },
+        extra: { conversationId: conv.id, outcome: 'legacy_receipt' },
+      })
+      return { status: 'legacy_receipt', conversationId: conv.id, ref: conv.ref }
+    }
+    const { data: held, error: heldError } = await db
+      .from('comms_messages').select('id').eq('conversation_id', conv.id)
+      .eq('metadata->>legacy_receipt_hold', receiptKey).limit(1).maybeSingle()
+    if (heldError) throw new Error('legacy receipt hold could not be read')
+    if (!held) {
+      const note = await appendConversationMessage({
+        conversationId: conv.id,
+        direction: 'internal',
+        authorKind: 'system',
+        isInternal: true,
+        body: 'A reply sent from a mail app to this thread was not passed on, because the same email is already recorded on another thread. Send it from here if the person still needs it.',
+        metadata: { legacy_receipt_hold: receiptKey },
+      })
+      if (!note || 'duplicate' in note) throw new Error('legacy receipt hold note could not be written')
+    }
+    console.error('[comms] bridge reply held: its Message-ID is already on another thread (SCAN-1572)')
+    Sentry.captureMessage('[comms] bridge legacy receipt held for a person', {
+      level: 'error', tags: { route: 'webhooks.inbound-email', failsafe: 'bridge-legacy-receipt' },
+      extra: { conversationId: conv.id, outcome: 'held_legacy_receipt' },
+    })
+    return { status: 'held_legacy_receipt', conversationId: conv.id, ref: conv.ref }
+  } catch (err) {
+    console.error('[comms] bridge legacy receipt could not be reconciled:', err instanceof Error ? err.message : 'database error')
+    return { status: 'error', conversationId: conv.id, ref: conv.ref }
+  }
 }
 
 /** Ping the agent that a conversation has a new inbound reply. Best-effort; never throws.

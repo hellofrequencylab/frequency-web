@@ -411,7 +411,8 @@ and the thing to repair is whatever stops them coming back.
   timeout was free or delete unresolved accounting to reopen the cap. Migration
   `20270346007200_ai_budget_reservations.sql` must be applied for admission. **agent** for read-only
   diagnosis; **owner** for provider usage evidence and authorized reconciliation.
-- **A cap tripped.** Expected. Read what spent it. A legitimate day raises the cap in a PR to
+- **A cap tripped.** Expected. It logs `ai.accounting.reserve_refused` (a warning, SCAN-1570), not
+  `reserve_failed`, which is kept for a reservation the database could not make. Read what spent it. A legitimate day raises the cap in a PR to
   `lib/ai/budget.ts`; a runaway is exactly what the cap is for and stays paused.
 - **Vera autonomous sends stopped.** The circuit breaker (`lib/ai/vera/circuit-breaker.ts`)
   disarms on a bounce or complaint anomaly and stays disarmed until a human re-arms it on the
@@ -697,6 +698,8 @@ Three env switches, all off by default, all read through `envFlag` (`1` / `true`
 | `EMAIL_PROVIDER_ACCEPTANCE_ENABLED` | Each send records provider acceptance in `email_provider_attempts` before it counts as sent | EMAIL-003: one observed real send carries a provider id | Unset. Jobs already attempted keep the ledger (sticky per job). |
 | `SPACE_EMAIL_REPLY_ALIASES_ENABLED` | New Space threads get tenant reply aliases | EMAIL-013, below | Unset. Issued aliases still route. |
 | `SPACE_INBOX_ADDRESSES_ENABLED` | Every Space can set up `hello@<slug>.<root>`: the Settings card, provisioning, the outbound From | EMAIL-022, below | Unset. Verified addresses still receive. |
+
+**A bridged reply refused as a legacy receipt (SCAN-1572).** With the atomic bridge on, a staff reply whose Message-ID an older path already recorded (the append-first bridge, or a reply held and sent by hand) is never resent. The webhook acks it instead of asking for redelivery. Already on its own thread: the log says `bridge reply already on its thread from an earlier path` and Sentry gets a warning tagged `failsafe:bridge-legacy-receipt`; nothing to do. On another thread: the reply's thread gets one internal note asking the agent to send it from Frequency, the log says `bridge reply held`, and Sentry gets an error with the same tag. Open the thread named in the Sentry event and check the person got an answer.
 
 ### Space reply alias prerequisite (EMAIL-013)
 

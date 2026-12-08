@@ -36,9 +36,17 @@ export async function reserveAiAttempt(context: AiAccountingContext, model: stri
       p_global_cap: GLOBAL_DAILY_CAP_USD, p_feature_cap: dailyCapFor(context.feature),
       p_space_cap: spaceDailyCapFor(context.feature),
     })
-    if (error || data !== true) throw new AiAccountingError(id, error ? 'reserve_failed' : 'budget_or_switch')
+    if (!error && data === false) {
+      // SCAN-1570: a refusal is the RPC working (a daily cap is full or AI is switched off), not a broken
+      // reservation. It still fails closed; it is logged as a warning so a cap doing its job does not read
+      // as a production error, and reserve_failed keeps meaning the database could not reserve at all.
+      log.warn('ai.accounting.reserve_refused', { reservationId: id, feature: context.feature })
+      throw new AiAccountingError(id, 'budget_or_switch')
+    }
+    if (error || data !== true) throw new AiAccountingError(id, 'reserve_failed')
     return id
   } catch (error) {
+    if (error instanceof AiAccountingError && error.stage === 'budget_or_switch') throw error
     log.error('ai.accounting.reserve_failed', { reservationId: id, feature: context.feature })
     throw error instanceof AiAccountingError ? error : new AiAccountingError(id, 'reserve_failed')
   }

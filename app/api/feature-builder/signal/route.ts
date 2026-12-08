@@ -11,6 +11,7 @@ import { funnelSignalKey, parseFunnelSignalBody } from '@/lib/analytics/funnel-s
 import { parseSplashSignalBody, splashSignalKey } from '@/lib/funnels/splash-signal'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
+import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,9 @@ const MAX_BODY = 2_000
 const ok = () => new NextResponse(null, { status: 204 })
 
 export async function POST(req: NextRequest) {
+  // A crawler that renders the page runs FunnelLanding like a person, so funnel.landing counted thousands of
+  // machine arrivals a day (SCAN-1573). It still gets its 204; it just never counts.
+  if (isAutomatedRequest(req)) return ok()
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (!(await rateLimitOk('feature-builder-signal', ip, 120, '10m', { whenUnconfigured: 'allow' }))) return ok()
   const text = await req.text().catch(() => '')
