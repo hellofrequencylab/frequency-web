@@ -29,13 +29,14 @@ const BLOCK_ALIASES = `${A},${A} [data-ca-mode]{
 --ca-role-lh-body:var(--ca-lh-body);--ca-role-lh-display:var(--ca-lh-tight);--ca-role-ls-display:var(--ca-ls-display);--ca-role-ls-button:var(--ca-ls-label);--ca-role-ls-mono:.14em;--ca-role-stretch-display:100%;
 --ca-role-dur-fast:var(--ca-dur-fast);--ca-role-dur-base:var(--ca-dur-base);--ca-role-ease-out:var(--ca-ease-forge);
 --ca-role-container-max:var(--ca-page-wide);--ca-role-gutter:var(--ca-page-gutter);--ca-role-radius-sm:var(--ca-radius-sm);--ca-role-radius-md:var(--ca-radius-md);--ca-role-radius-lg:var(--ca-radius-lg);--ca-role-radius-xl:var(--ca-radius-lg);--ca-role-radius-pill:var(--ca-radius-lg);
---ca-role-sheen:var(--ca-shadow-button);--ca-role-shadow-sm:var(--ca-shadow-badge);--ca-role-shadow-md:var(--ca-shadow-card);--ca-role-shadow-lg:var(--ca-shadow-lift);--ca-role-shadow-glow:none;
+--ca-role-sheen:var(--ca-shadow-button);--ca-role-depth-sm:var(--ca-shadow-badge);--ca-role-depth-md:var(--ca-shadow-card);--ca-role-depth-lg:var(--ca-shadow-lift);--ca-role-shadow-glow:none;
 --ca-role-glow-sunset:var(--ca-grad-ember-glow);--ca-role-glow-sky:var(--ca-grad-ember-glow);--ca-role-spread-tr:none;--ca-role-spread-tl:none;--ca-role-spread-br:none;
 --ca-role-overlay-bottom:linear-gradient(180deg,transparent,color-mix(in srgb,var(--ca-forge-950) 92%,transparent) 62%);--ca-role-overlay-scrim:var(--ca-grad-hero-scrim);--ca-role-grad-lit:var(--ca-grad-copper);
 --ca-role-min:270px;--ca-role-wm-len:0;
 }`
 
 const ROLE_BLOCKS = SERVICES_CSS.replaceAll('[data-house-theme="services"]', A)
+  .replace(/--sv-shadow-(sm|md|lg)\b/g, '--ca-role-depth-$1')
   .replace(/--sv-/g, '--ca-role-')
   .replaceAll('sv-shimmer', 'ca-role-shimmer')
   .replaceAll('sv-drift', 'ca-role-drift')

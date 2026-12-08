@@ -146,8 +146,6 @@ export const COPPER_ARMORY_TOKENS_CSS = `
 [data-house-theme="copper-armory"][data-ca-spacing="roomy"],[data-house-theme="copper-armory"] [data-ca-spacing="roomy"]{--ca-sp-section:clamp(64px,9vw,128px);--ca-grid-gap:32px;--ca-card-pad-lg:30px}
 `
 
-/** The design's text-on-copper ink: dark in both registers, on the brushed plate. */
-export const COPPER_ARMORY_ON_COPPER = '#1b1512'
 
 /** The flat palette theme-aware mail and Spotlight read (a mail client cannot resolve a CSS variable). Night, from
  *  theme-kit/tokens.json `email.night`; the filled button is the plate's solid fallback #c98663 with dark ink. */
@@ -166,36 +164,9 @@ export const COPPER_ARMORY_SURFACE = {
   semantic: { success: '#93c47d', info: '#7a746c', danger: '#f5921e' },
 } as const
 
-/** The Day register's flat palette (theme-kit/tokens.json `email.day`), for Day mail and the Day Spotlight. */
-export const COPPER_ARMORY_DAY_SURFACE = {
-  dark: false,
-  canvas: '#f4f4f5',
-  raised: '#ffffff',
-  elevated: '#eeeef1',
-  border: '#d9d9dc',
-  text: '#1c2b5c',
-  muted: '#3b4873',
-  subtle: '#596185',
-  solid: '#c98663',
-  onSolid: '#1b1512',
-  accent: { accent: '#c98663', text: '#ad4b19', on: '#1b1512', bg: '#f8e6da' },
-  semantic: { success: '#3f7a2c', info: '#596185', danger: '#b0500c' },
-} as const
 
 /** The accents the design draws: the copper plate (the brand) and the ember the hero glow carries. Copper is the default. */
 export const COPPER_ARMORY_ACCENTS = [
   { id: 'copper', label: 'Copper', accent: '#c98663', text: '#ad4b19', on: '#1b1512' },
   { id: 'ember', label: 'Ember', accent: '#f5921e', text: '#b0500c', on: '#1b1512' },
 ] as const
-
-/** The four looks the theme kit names (theme-kit/manifest.json `looks`): register, corners, spacing, header, footer, image. */
-export const COPPER_ARMORY_LOOKS = [
-  { name: 'Forge', register: 'night', corners: 'subtle', spacing: 'balanced', header: 'bar', footer: 'full', image: 'ember' },
-  { name: 'Anvil', register: 'night', corners: 'square', spacing: 'compact', header: 'bar', footer: 'minimal', image: 'clean' },
-  { name: 'Paper', register: 'day', corners: 'subtle', spacing: 'airy', header: 'pill', footer: 'full', image: 'clean' },
-  { name: 'Market', register: 'day', corners: 'soft', spacing: 'balanced', header: 'bar', footer: 'full', image: 'ember' },
-] as const
-
-/** The site dials (manifest `dials.*.maps`) to the attribute values the token sheet reads. */
-export const COPPER_ARMORY_CORNERS = { square: 'sharp', subtle: 'forged', soft: 'soft' } as const
-export const COPPER_ARMORY_SPACING = { compact: 'tight', balanced: 'standard', airy: 'roomy' } as const
