@@ -11,6 +11,7 @@
 #   lib/journeys/friends-on-journey.ts: accepted friends (blocks dropped) enrolled in one Journey, cross-user enrolment rows RLS does not serve; as DAWN lib/feed/feed-people.ts names friends.
 #   lib/profile/in-person.ts: count-only check-in/met/tenure numbers on a profile, the stats DAWN app/(main)/people/[handle]/page.tsx reads; practice counts owner-only.
 # ADR-1743: lib/events/public-venue.ts reads one PUBLIC published event's venue columns (revoked from anon by SCAN-209) for its JSON-LD, drops every venue column on the server when hide_address is not explicitly false, and writes nothing.
+# SCAN-1563: lib/events/host-person.ts reads display_name and handle of one event's host profile (profiles RLS is in-region only; the ISR public event page has no session) to name the Person organizer/performer in that public event's JSON-LD. It never names the platform house account, links the handle only when public_organizer_events lists it, and writes nothing.
 # SCAN-867: lib/events/public-join-door.ts reads one public event's tiers, capacity and booking window for the signed-out RSVP and ticket forms on the ISR share page (a session client would void the cache). It writes nothing and returns only what the member page already shows a signed-out visitor.
 # EMAIL-022: the Space inbox address module provisions and routes mail from the Resend webhook and the settings action after their own authorization (owner guard on the action, signed webhook on inbound); it reads and writes only space_inbox_addresses and the conversation rows it opens, under service role because no member session exists on the inbound path.
 # EMAIL-013: trusted compose authorizes the conversation; inbound webhook verifies signature then alias HMAC/live Space mapping before service lookup. Quarantine stores fingerprints only.
@@ -1085,6 +1086,7 @@ lib/events/guest-rsvp-email.ts
 lib/events/guest-ticket-email.ts
 lib/events/guests.ts
 lib/events/host-gate.ts
+lib/events/host-person.ts
 lib/events/matching.ts
 lib/events/member-ticket-email.ts
 lib/events/membership-included.ts

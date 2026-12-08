@@ -376,6 +376,45 @@ describe('eventSchema', () => {
     expect(result).not.toHaveProperty('organizer')
   })
 
+  it('names the host Person as organizer and performer when no Circle or Space is named (SCAN-1563)', () => {
+    const r = eventSchema({ ...makeEvent({ circle_name: null }), host_person: { name: 'Tara G', handle: 'tarag' } }) as Record<string, unknown>
+    const person = { '@type': 'Person', name: 'Tara G', url: `${SITE_URL}/discover/events/organizer/tarag` }
+    expect(r.organizer).toEqual(person)
+    expect(r.performer).toEqual(person)
+  })
+
+  it('names the host Person without a url when the organizer page is not listed (SCAN-1563)', () => {
+    const r = eventSchema({ ...makeEvent({ circle_name: null }), host_person: { name: 'Tara G', handle: null } }) as Record<string, unknown>
+    expect(r.organizer).toEqual({ '@type': 'Person', name: 'Tara G' })
+  })
+
+  it('keeps the Circle as organizer and the host Person as performer (SCAN-1563)', () => {
+    const r = eventSchema({ ...makeEvent({ circle_name: 'Surf Club' }), host_person: { name: 'Tara G' } }) as Record<string, unknown>
+    expect(r.organizer).toMatchObject({ '@type': 'Organization', name: 'Surf Club' })
+    expect(r.performer).toEqual({ '@type': 'Person', name: 'Tara G' })
+  })
+
+  it('emits no performer when no person host is known', () => {
+    expect(eventSchema(makeEvent())).not.toHaveProperty('performer')
+  })
+
+  it('fills CA / US for a founding California town with no region or country (SCAN-1563)', () => {
+    const address = (eventSchema(makeEvent({ city: 'Encinitas' })).location as Record<string, unknown>).address
+    expect(address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Encinitas', addressRegion: 'CA', addressCountry: 'US' })
+  })
+
+  it('invents no region or country for a town it does not know (SCAN-1563)', () => {
+    const address = (eventSchema(makeEvent({ city: 'Portland' })).location as Record<string, unknown>).address
+    expect(address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Portland' })
+  })
+
+  it('publishes a visible venue-name line as the Place name, never a streetAddress (SCAN-1563)', () => {
+    const loc = eventSchema({ ...makeEvent({ city: 'Encinitas' }), hide_address: false, venue: { location: 'Encinitas Viewpoint Park' } })
+      .location as Record<string, unknown>
+    expect(loc.name).toBe('Encinitas Viewpoint Park')
+    expect(loc.address).not.toHaveProperty('streetAddress')
+  })
+
   it('includes description when provided', () => {
     const result = eventSchema(makeEvent({ description: 'Fun times' }))
     expect(result).toHaveProperty('description', 'Fun times')
