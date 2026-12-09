@@ -22,7 +22,9 @@ if (!/finishSignIn\(/.test(codeFn)) bad.push('the code action skips finishSignIn
 
 const form = read('app/sign-in/email-code-form.tsx')
 if (!/autoComplete="one-time-code"/.test(form) || !/signInWithEmailCode/.test(form)) bad.push('no code box posts to the code action')
-if (!/<EmailCodeForm\b/.test(read('app/sign-in/confirm/page.tsx'))) bad.push('/sign-in/confirm has no code box')
+const confirmPage = read('app/sign-in/confirm/page.tsx')
+if (!/<EmailCodeForm\b/.test(confirmPage)) bad.push('/sign-in/confirm has no code box')
+if (/<ReturnHome \/>/.test(confirmPage) || !/<ReturnHome auto=\{!withCode\} \/>/.test(confirmPage)) bad.push('/sign-in/confirm still counts down home while the code box is open')
 if (!/<EmailCodeForm\b/.test(read('components/frequency/site/pages/join/frequency-join.tsx'))) bad.push('the /join check-your-email step has no code box')
 
 if (bad.length) {
