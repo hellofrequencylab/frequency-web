@@ -83,6 +83,9 @@ export async function listLibraryPrograms(): Promise<LibraryProgramSummary[]> {
       : Promise.resolve({ data: [] as { plan_id: string }[] }),
   ])
 
+  // SCAN-1593: a failed read is an error page, never "Kit 0 of N" or "No Chapters yet".
+  if (chaptersRes.error) throw new Error(`program library chapters: ${chaptersRes.error.message}`)
+  if (kitRes.error) throw new Error(`program library kit: ${kitRes.error.message}`)
   const chapterCount = new Map<string, number>()
   for (const c of (chaptersRes.data ?? []) as { topical_channel_id: string }[]) {
     chapterCount.set(c.topical_channel_id, (chapterCount.get(c.topical_channel_id) ?? 0) + 1)
@@ -114,7 +117,8 @@ export async function listLibraryPrograms(): Promise<LibraryProgramSummary[]> {
 
 /** One Program's back end, or null when the slug is not a Program. */
 export async function getLibraryProgram(slug: string): Promise<LibraryProgramDetail | null> {
-  const { data } = await db().from('topical_channels').select(CHANNEL_COLS).eq('slug', slug).maybeSingle()
+  const { data, error } = await db().from('topical_channels').select(CHANNEL_COLS).eq('slug', slug).maybeSingle()
+  if (error) throw new Error(`program library: ${error.message}`)
   const row = data as ChannelRow | null
   if (!row || !row.template_id) return null
 
@@ -128,6 +132,8 @@ export async function getLibraryProgram(slug: string): Promise<LibraryProgramDet
       : Promise.resolve({ data: null }),
   ])
 
+  if (kitRes.error) throw new Error(`program library kit: ${kitRes.error.message}`)
+  if (chaptersRes.error) throw new Error(`program library chapters: ${chaptersRes.error.message}`)
   let plan: LibraryProgramDetail['plan'] = null
   const planRow = planRes.data as { id: string; title: string; space_id: string } | null
   if (planRow) {
@@ -247,14 +253,22 @@ export async function startProgramPlan(channelId: string, profileId: string): Pr
         created_by: profileId,
       })),
     )
-  if (tasksErr) throw new Error(tasksErr.message)
+  // SCAN-1593: a Plan that is not linked is an orphan nobody can reach. Drop it (its tasks cascade) when the
+  // tasks fail, or when a second click linked its own Plan first (the update then matches no row).
+  const discard = async (message: string): Promise<never> => {
+    await db().from('space_plans').delete().eq('id', planId)
+    throw new Error(message)
+  }
+  if (tasksErr) return discard(tasksErr.message)
 
   // Only link when nobody linked one in the meantime.
-  const { error: linkErr } = await db()
+  const { data: linked, error: linkErr } = await db()
     .from('topical_channels')
     .update({ space_plan_id: planId })
     .eq('id', channelId)
     .is('space_plan_id', null)
-  if (linkErr) throw new Error(linkErr.message)
+    .select('id')
+  if (linkErr) return discard(linkErr.message)
+  if (!linked || linked.length === 0) return discard('This Program already has a to-do list.')
   return { planId, spaceSlug }
 }
