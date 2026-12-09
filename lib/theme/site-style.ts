@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -238,6 +238,15 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     description: 'Paper and sea: warm paper, a lagoon accent, the coral button and gold stamps, with a dusk register at night.',
     defaultFonts: 'modern',
   },
+  {
+    // THE MELD THEME (id `meld`, lib/theme/meld.ts): PRIVATE to the Space `meld`, Frequency's house coworking Program, from the
+    // owner's Claude Design export "Meld Core Design" (2026-12-09). Cream paper, clay and sea, a sun highlight, arches and paper
+    // grain; Bricolage Grotesque over Hanken Grotesk. Day first, with Dusk and a black-and-white Print register.
+    id: 'meld',
+    label: 'Meld',
+    description: 'Cream paper, clay and sea: arches, paper grain and big friendly type. Day first, with Dusk and Print registers.',
+    defaultFonts: 'modern',
+  },
 
 ]
 
@@ -258,11 +267,12 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `aiden-tyack`, drawn for aidentyack.com (owner 2026-11-22: "@aidentyack will own Vanta and Aidentyack.com").
  *   · `daniel-tyack`, drawn for the Space `danieltyack` and its website, from the owner's private design-system archive.
  *   · `copper-armory`, drawn for the Space `consciouscopperarmory` and its website (owner 2026-12-08: "Build this into the system as a theme for Conscious Copper Armory").
+ *   · `meld`, drawn for the Space `meld` and meldco.work (owner 2026-12-09: "Build out every element, including the space with header and logo").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -273,6 +283,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'daniel-tyack': ['danieltyack'],
   'copper-armory': ['consciouscopperarmory'],
   'jack-up-the-vibe': ['jack-up-the-vibe'],
+  meld: ['meld'],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -363,6 +374,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   'copper-armory': { corners: 'subtle', spacing: 'balanced', header: 'bar', footer: 'full' },
   'jack-up-the-vibe': { corners: 'soft', spacing: 'balanced', header: 'bar', footer: 'full' },
   travel: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
+  meld: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -403,7 +415,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {

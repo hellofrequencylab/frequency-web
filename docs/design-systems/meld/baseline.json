@@ -416,16 +416,6 @@
   "missing:components/SpacePage/preview.html",
   "missing:components/Spotlight/preview.html",
   "missing:components/TemplatesPhone/preview.html",
-  "missing:components/ThemeContract/README.md",
-  "missing:components/ThemeContract/preview.html",
-  "missing:components/bundle.css",
-  "missing:components/bundle.js",
-  "missing:fonts/BricolageGrotesque-600.woff2",
-  "missing:fonts/BricolageGrotesque-800.woff2",
-  "missing:fonts/HankenGrotesk-400.woff2",
-  "missing:fonts/HankenGrotesk-400italic.woff2",
-  "missing:fonts/HankenGrotesk-600.woff2",
-  "missing:fonts/HankenGrotesk-700.woff2",
-  "missing:tokens.json"
+  "missing:components/bundle.js"
  ]
 }

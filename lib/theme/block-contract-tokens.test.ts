@@ -19,6 +19,8 @@ import { AIDEN_TYACK_TOKENS_CSS } from '@/lib/theme/aiden-tyack'
 import { DANIEL_TYACK_CSS } from '@/components/sites/daniel-tyack-css'
 import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_CSS } from '@/components/sites/copper-armory-css'
+import { MELD_CSS } from '@/components/sites/meld-css'
+import { MELD_TOKEN_NAMES } from '@/lib/theme/meld'
 import { COPPER_ARMORY_TOKEN_NAMES } from '@/lib/theme/copper-armory'
 import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_CSS } from '@/components/sites/travel-css'
@@ -59,12 +61,13 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   'copper-armory': { css: COPPER_ARMORY_CSS, selector: '[data-house-theme="copper-armory"]' },
   'jack-up-the-vibe': { css: JUV_TOKENS_CSS, selector: '[data-house-theme="jack-up-the-vibe"]' },
   travel: { css: TRAVEL_CSS, selector: '[data-house-theme="travel"]' },
+  meld: { css: MELD_CSS, selector: '[data-house-theme="meld"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld',
 }
 
 type Decls = Map<string, string>
@@ -258,6 +261,12 @@ describe('core token contract (LIVE-1856)', () => {
     expect([...TRAVEL_TOKEN_NAMES].filter((name) => !declaredNames.has(name))).toEqual([])
     expect(TRAVEL_TOKEN_NAMES).toHaveLength(107)
     expect(TRAVEL_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
+  })
+  it('declares every Meld design token under the private theme namespace, scoped off :root (LIVE-3381)', () => {
+    const declaredNames = new Set([...MELD_CSS.matchAll(/(--ml-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
+    expect(MELD_TOKEN_NAMES.filter((name) => name.startsWith('--ml-') && !declaredNames.has(name))).toEqual([])
+    expect(MELD_TOKEN_NAMES.length).toBeGreaterThanOrEqual(47)
+    expect(MELD_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
   })
   it('declares every Conscious Copper Armory design token under the private theme namespace (LIVE-3170)', () => {
     const declaredNames = new Set([...COPPER_ARMORY_CSS.matchAll(/(--ca-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
