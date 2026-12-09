@@ -28,6 +28,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   { kind: 'nurture_step', label: 'Persona nurture step', trigger: 'Time since a /start lead was captured', audience: 'lead', rank: 3, file: 'lib/nurture/runner.ts' },
   { kind: 'booking_follow_up', label: 'Thanks after a session', trigger: 'Two hours after a booked session ends', audience: 'guest', rank: 2, file: 'lib/spaces/booking-notify.ts' },
   { kind: 'made_it', label: 'Did you make it?', trigger: 'The day after a gathering', audience: 'guest', rank: 2, file: 'lib/events/dispatch.ts' },
+  { kind: 'member_comeback', label: 'New member come-back (day 1, day 3)', trigger: 'Joined this week and has not said Going yet', audience: 'member', rank: 2, file: 'lib/lifecycle/member-comeback-io.ts' },
   { kind: 'this_week', label: 'This week', trigger: 'Weekly', audience: 'member', rank: 3, file: 'lib/this-week.ts' },
   { kind: 'weekly_digest', label: 'Weekly digest', trigger: 'Weekly', audience: 'member', rank: 3, file: 'app/api/cron/weekly-digest/route.ts' },
   // EMAIL-084 (owner, 2026-11-19): every Email Studio campaign or newsletter (one-shot and quiet-member) counts here,

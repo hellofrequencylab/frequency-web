@@ -31,6 +31,7 @@ import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { log } from '@/lib/log'
 import { sendOperatorLifecycle } from '@/lib/marketing/operator-lifecycle'
+import { sendMemberComebacks } from '@/lib/lifecycle/member-comeback-io'
 
 export const dynamic = 'force-dynamic'
 
@@ -165,8 +166,15 @@ async function handler(req: NextRequest) {
     return { sent: 0, skipped: 0, failed: 1 }
   })
 
+  // The new-member come-back notes, day 1 and day 3 (LIVE-3271) ride this cron too. Same rule as the operator
+  // emails: a failure is logged and counted, never a reason to touch the check-ins above.
+  const memberComeback = await sendMemberComebacks({ limit: 300 }).catch((e) => {
+    log.error('cron.lifecycle_triggers.member_comeback_failed', { error: e instanceof Error ? e.message : String(e) })
+    return { candidates: 0, sent: 0, skipped: 0, optOut: 0, deduped: 0, failed: 1 }
+  })
+
   const summary = budget.summary((memberships?.length ?? 0) - remaining, remaining)
-  const counts = { day1: day1Count, day3: day3Count, day7: day7Count, superseded, failed, operator, ...summary }
+  const counts = { day1: day1Count, day3: day3Count, day7: day7Count, superseded, failed, operator, memberComeback, ...summary }
   log.info('cron.lifecycle_triggers.counts', counts)
 
   // failed > 0 is a job failure the heartbeat must see (withCronHeartbeat fail-pings on a 5xx).
@@ -178,6 +186,7 @@ async function handler(req: NextRequest) {
     superseded,
     failed,
     operator,
+    memberComeback,
     budget: summary,
   }, { status: failed === 0 ? 200 : 500 })
 }
