@@ -38,10 +38,31 @@ const MapCanvas = dynamic(() => import('@/components/maps/map-canvas').then((m) 
   loading: () => <div className="evm-ph" aria-hidden="true" />,
 })
 
+// AFTER THE FIRST TOUCH (PERF-048). The live basemap is the biggest thing in the first screen once its tiles
+// land, so a visitor who just reads /events saw a Google map tile become the largest paint about 7.5 s in
+// (field run 2026-12-09: /events LCP 9.0 s on a throttled phone, the photo it replaced at ~2 s). The browser
+// stops picking a largest paint at the first scroll, tap or key, so the live map waits for that moment (or
+// for the tile itself being pointed at or focused). Until then the SVG pins are the tile, as they always
+// were while tiles arrived, and a reader who never touches the page loads no map script at all.
+const FIRST_INPUT_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const
+
+function useAfterFirstInput(): [boolean, () => void] {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (ready) return
+    const go = () => setReady(true)
+    for (const type of FIRST_INPUT_EVENTS) window.addEventListener(type, go, { once: true, passive: true })
+    return () => {
+      for (const type of FIRST_INPUT_EVENTS) window.removeEventListener(type, go)
+    }
+  }, [ready])
+  return [ready, () => setReady(true)]
+}
+
 /** The tile's backdrop: a real, still basemap under the pins, through the seam so it is Google Maps when the
  *  browsable key is set (owner 2026-10-20) and MapLibre otherwise. The SVG below it stays as the paint while
  *  tiles arrive. */
-function TileBasemap({ items }: { items: AyMapPin[] }) {
+export function TileBasemap({ items }: { items: AyMapPin[] }) {
   const pins: MapPin[] = useMemo(
     () => items.map((i) => ({ id: i.id, lat: i.lat, lng: i.lng, kind: 'event' as const, label: i.title })),
     [items],
@@ -142,9 +163,18 @@ export function FqMapTile({ items, homeLabel, rail = false }: { items: AyMapPin[
     })
   }, [items])
   const going = items.filter((i) => i.going).length
+  const [touched, touch] = useAfterFirstInput()
 
   return (
-    <button type="button" className={rail ? 'evm-tile rail' : 'evm-tile'} onClick={openEventsMap} aria-haspopup="dialog" {...warmProps}>
+    <button
+      type="button"
+      className={rail ? 'evm-tile rail' : 'evm-tile'}
+      onClick={openEventsMap}
+      onPointerOverCapture={touch}
+      onFocusCapture={touch}
+      onTouchStartCapture={touch}
+      aria-haspopup="dialog" {...warmProps}
+    >
       <svg className="evm-tile-map" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         {dots.map((d) => (
           <g key={`${d.x}-${d.y}`}>
@@ -153,7 +183,7 @@ export function FqMapTile({ items, homeLabel, rail = false }: { items: AyMapPin[
           </g>
         ))}
       </svg>
-      {items.length > 0 && <TileBasemap items={items} />}
+      {items.length > 0 && touched && <TileBasemap items={items} />}
       <span className="evm-tile-b">
         <span className="evm-tile-k">
           <FqIcon name="map" />
