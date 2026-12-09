@@ -182,16 +182,20 @@ function parseVariantInputs(raw: FormDataEntryValue | null): VariantInput[] {
   return out
 }
 
-export async function createSpaceProductAction(slug: string, formData: FormData): Promise<void> {
+/** What a create reports back to the editor page (LIVE-3293): the new item's id to open it, or one
+ *  sentence on why nothing was added. */
+export type CreateItemResult = { id: string } | { error: string }
+
+export async function createSpaceProductAction(slug: string, formData: FormData): Promise<CreateItemResult> {
   const gate = await gateSpaceWrite(slug)
-  if (!gate) return
+  if (!gate) return { error: 'You cannot add items to this Shop.' }
 
   const title = String(formData.get('title') ?? '').trim()
   const priceDollars = Number(formData.get('price'))
-  if (!title || !Number.isFinite(priceDollars) || priceDollars < 0) return
-  // Shop listings per Space (space_shop_listings, LIVE-750). This action reports nothing back, so a
-  // full shop simply does not add; the plan hub shows the count.
-  if (!(await checkSpaceShopMeter(gate.spaceId)).ok) return
+  if (!title) return { error: 'Give it a name first.' }
+  if (!Number.isFinite(priceDollars) || priceDollars < 0) return { error: 'Set a price of 0 or more.' }
+  // Shop listings per Space (space_shop_listings, LIVE-750). A full shop says so; the plan hub shows the count.
+  if (!(await checkSpaceShopMeter(gate.spaceId)).ok) return { error: 'This Shop is full on its plan. Hide or delete an item, or upgrade.' }
 
   const kind = String(formData.get('kind') ?? 'product')
   // A product's delivery (SCAN-1460) decides physical vs digital; services and tickets carry none.
@@ -253,7 +257,7 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
       return created
     },
   })
-  if ('error' in governed) return
+  if ('error' in governed) return { error: 'Could not add that item. Try again.' }
   const product = governed.data
 
   // Optional variants (Etsy-Grade Phase 2): only a product carries them (services book, tickets are
@@ -263,9 +267,43 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
     if (variants.length) await upsertVariants(product.id, variants)
   }
 
-  // A listed item is live to browse immediately; checkout still needs payouts + billing on.
-  await setProductStatus(product.id, 'active')
+  // The editor's Status box (LIVE-3293) decides: Live by default (live to browse at once; checkout still
+  // needs payouts + billing on), or Hidden to keep working on it first.
+  await setProductStatus(product.id, formData.get('status') === 'draft' ? 'draft' : 'active')
   revalidatePath(`/spaces/${slug}/settings/shop`)
+  return { id: product.id }
+}
+
+/** The Catalog list's bulk bar (LIVE-3293): one change across the selected items. Every id is
+ *  ownership-gated on its own, so a forged id from another Space is skipped, never written. */
+export type CatalogBulkOp = 'publish' | 'hide' | 'archive' | 'market_on' | 'market_off' | 'delete'
+
+export async function bulkSpaceCatalogAction(slug: string, ids: string[], op: CatalogBulkOp): Promise<{ done: number }> {
+  const gate = await gateSpaceWrite(slug)
+  if (!gate || !Array.isArray(ids)) return { done: 0 }
+  let done = 0
+  for (const id of [...new Set(ids.map(String))].slice(0, 200)) {
+    if ((await productOwnerSpaceId(id)) !== gate.spaceId) continue
+    if (op === 'publish') await setProductStatus(id, 'active')
+    else if (op === 'hide') await setProductStatus(id, 'draft')
+    else if (op === 'archive') await setProductStatus(id, 'archived')
+    else if (op === 'market_on') await setProductMarketPublished(id, true)
+    else if (op === 'market_off') await setProductMarketPublished(id, false)
+    else if (op === 'delete') await deleteProduct(id)
+    else continue
+    revalidatePath(`/market/${id}`)
+    done += 1
+  }
+  revalidatePath(`/spaces/${slug}/settings/shop`)
+  return { done }
+}
+
+/** Refresh the console AND the item's public page (LIVE-3293). /market/<id> is ISR-cached for an hour,
+ *  so an item a seller just published or added to the Market kept serving the cached 404 from before
+ *  (seen on Copper Armory's ring on 12-09) until the window ran out. */
+function revalidateItem(slug: string, id: string): void {
+  revalidatePath(`/spaces/${slug}/settings/shop`)
+  revalidatePath(`/market/${id}`)
 }
 
 /** Ownership-gate a per-item write: the caller manages the Space AND the item belongs to it. */
@@ -278,13 +316,13 @@ async function gateSpaceItem(slug: string, productId: string): Promise<boolean> 
 export async function setSpaceProductStatusAction(slug: string, id: string, status: ProductStatus): Promise<void> {
   if (!(await gateSpaceItem(slug, id))) return
   await setProductStatus(id, status)
-  revalidatePath(`/spaces/${slug}/settings/shop`)
+  revalidateItem(slug, id)
 }
 
 export async function deleteSpaceProductAction(slug: string, id: string): Promise<void> {
   if (!(await gateSpaceItem(slug, id))) return
   await deleteProduct(id)
-  revalidatePath(`/spaces/${slug}/settings/shop`)
+  revalidateItem(slug, id)
 }
 
 /** Edit a catalog item in place (F5). Owner-gated to this Space's item, then hands the patch (title,
@@ -337,16 +375,17 @@ export async function updateProductAction(
       })),
     )
   }
-  revalidatePath(`/spaces/${slug}/settings/shop`)
+  revalidateItem(slug, id)
 }
 
 /** Duplicate a catalog item into a new private draft (Phase 1). Owner-gated to this Space's item; the
  *  copy is created with status='draft' and market_published=false, so it never auto-publishes -- the
  *  owner reviews it (photos, price, tags all carried over) and publishes when ready. */
-export async function duplicateSpaceProductAction(slug: string, id: string): Promise<void> {
-  if (!(await gateSpaceItem(slug, id))) return
-  await duplicateProduct(id)
+export async function duplicateSpaceProductAction(slug: string, id: string): Promise<string | null> {
+  if (!(await gateSpaceItem(slug, id))) return null
+  const copy = await duplicateProduct(id)
   revalidatePath(`/spaces/${slug}/settings/shop`)
+  return copy?.id ?? null
 }
 
 /** Fresh Space manager gate precedes context reads. Only questions cross back to the form. */
@@ -374,7 +413,7 @@ export async function draftListingCopyAction(
 export async function setSpaceListingMarketPublishedAction(slug: string, id: string, published: boolean): Promise<void> {
   if (!(await gateSpaceItem(slug, id))) return
   await setProductMarketPublished(id, published)
-  revalidatePath(`/spaces/${slug}/settings/shop`)
+  revalidateItem(slug, id)
 }
 
 /** Move one of this Space's orders along the fulfilment ladder (LIVE-606, ADR-1575): shipped with a

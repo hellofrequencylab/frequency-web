@@ -19,6 +19,10 @@ import { consoleBack } from '@/lib/spaces/console-back'
 import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
 import { loadUpgradeOffer } from '@/lib/pricing/business-offer'
 import { ShopUpgradeMoment } from '@/components/spaces/shop/shop-upgrade-moment'
+import Link from 'next/link'
+import { CalendarClock, Plus } from 'lucide-react'
+import { buttonClasses } from '@/components/ui/button'
+import { readCatalogQuery } from '@/lib/commerce/catalog-view'
 
 // THE BUSINESS-SPACE SHOP CONSOLE (ADR-596). One DashboardTemplate page, three tabs (Catalog / Orders /
 // Storefront), that REPLACES /settings/services. Mirrors the CRM board triad: this page owns the route +
@@ -47,11 +51,11 @@ export default async function SpaceShopConsolePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ tab?: string | string[] }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { slug } = await params
-  const { tab } = await searchParams
-  const activeTab = toShopTab(tab)
+  const sp = await searchParams
+  const activeTab = toShopTab(sp.tab)
 
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
@@ -88,6 +92,22 @@ export default async function SpaceShopConsolePage({
       eyebrow={brandName}
       title={TAB_COPY[activeTab].title}
       description={TAB_COPY[activeTab].description}
+      actions={
+        activeTab === 'catalog' && !readOnly ? (
+          // ONE primary action, top right (LIVE-3293): every seller admin leads with it. A bookable
+          // service keeps its own guided way in, the Service Spark (docs/STUDIO.md §0, ADR-986).
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/spaces/${slug}/settings/services/new`} className={buttonClasses('secondary', 'md')}>
+              <CalendarClock className="mr-1.5 h-4 w-4" aria-hidden />
+              Add a service
+            </Link>
+            <Link href={`${consoleHref}/items/new`} className={buttonClasses('primary', 'md')}>
+              <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+              Add an item
+            </Link>
+          </div>
+        ) : undefined
+      }
       stats={
         <Suspense fallback={<StatsSkeleton />}>
           <ShopStats spaceId={space.id} />
@@ -122,6 +142,7 @@ export default async function SpaceShopConsolePage({
             readOnly={readOnly}
             shopTabPublished={readStorefrontConfig(space.preferences).published}
             canTakePayment={canTakePayment}
+            query={readCatalogQuery(sp)}
           />
         )}
         {activeTab === 'orders' && <OrdersTab spaceId={space.id} slug={slug} readOnly={readOnly} canRefund={canManage && caps.role === 'admin'} />}

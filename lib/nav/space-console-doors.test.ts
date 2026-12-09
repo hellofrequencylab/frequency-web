@@ -27,6 +27,8 @@ const INNER_DOORS: Record<string, { file: string; needle: string; why: string }>
   'manage/offer': { file: 'lib/launch/step-screens.ts', needle: '/manage/offer', why: 'a Setup step starts it' },
   'settings/billing/verify': { file: 'app/(main)/spaces/[slug]/settings/billing/billing-body.tsx', needle: 'billing/verify', why: 'a step of Plan and billing' },
   'settings/plans': { file: 'components/calendar-suite/calendar-suite.tsx', needle: 'plansPlaceHref', why: 'a Plan opens from the Calendar' },
+  'settings/shop/items/new': { file: 'app/(main)/spaces/[slug]/settings/shop/page.tsx', needle: '/items/new', why: 'the Shop console header adds an item (LIVE-3293)' },
+  'settings/shop/items/[id]': { file: 'app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx', needle: '/items/${p.id}', why: 'each catalog row opens its editor (LIVE-3293)' },
   'settings/services/new': { file: 'app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx', needle: 'services/new', why: 'the Shop catalog adds one' },
   'settings/websites': { file: 'app/(main)/spaces/[slug]/settings/chapters/page.tsx', needle: '/settings/websites', why: 'a Network owner reaches it from Chapters (LIVE-2607)' },
   setup: { file: 'lib/spaces/setup.ts', needle: '/setup', why: 'the readiness card and a new Space land on it' },
