@@ -17,7 +17,8 @@ on purpose, help each other grow, and build what none of them could build alone.
 Meld Circle and works outward: first the whole local economy, then town to town, into one worldwide
 network of local ones. North County San Diego is town one.
 
-- **Priority:** community coworking and collaboration lead. Launching and building businesses is the secondary function, there when members need it.
+- **Where Circles meet:** homes, businesses and public spaces, everywhere. The space sets the size.
+- **Priority:** community coworking and business collaboration lead. Launching and building businesses is the secondary function, there when members need it.
 - **Tagline:** Meld: Working together on purpose.
 - **Line:** Don't build it alone.
 - **Rallying question:** How do you defeat a billionaire? By creating 1,000 millionaires.
@@ -55,11 +56,11 @@ Each outcome grows a ring wider than the last. None is a promise to any member.
 | Person | Stuck to moving in one meeting | Asks answered per meeting |
 | Person | Side hustle to real business | First sales and Business Spaces opened by members |
 | Circle | Help flows without keeping score | Help passed per member per month |
-| Circle | The first hire comes from the room | Hires made through Meld |
+| Circle | The first hire comes from the Circle | Hires made through Meld |
 | Business | Partners, not just contacts: members start things together | Build teams and new ventures started |
 | Business | Small together beats big alone | Joint bids and shared clients |
 | Business | Established businesses lift the newest ones | Cornerstones hosting, mentoring, buying from members |
-| Town | Every room wants a Circle | Venues signed without a pitch |
+| Town | Every space wants a Circle | Venues signed without a pitch |
 | Town | Buy from your neighbors first | Referrals that stay in town |
 | Town | Meld-born employers | Jobs at businesses that started in a Circle |
 | Worldwide | Any town, three friends, this week | Circles that Frequency did not recruit |
@@ -69,7 +70,7 @@ Each outcome grows a ring wider than the last. None is a promise to any member.
 ## 4. The model: one core, many rings
 
 1. **You.** One person or a hundred staff.
-2. **Meld Circle** (a Chapter). 3 to 12 people with a steady beat they pick. Everyone starts here.
+2. **Meld Circle** (a Chapter). A local group with a steady beat it picks, meeting in a home, a business or a public space. Some are small, some are big: the space sets the size. Everyone starts here.
 3. **Ways to meet.** Coworking days, coffee meetups, mixers, business breakouts, build teams, show and tell.
 4. **The town.** Venues, Cornerstones, the business ladder, a who-does-what directory.
 5. **Worldwide.** Meld towns linked: cross-town asks, an online house Circle, the milestone wall.
@@ -88,7 +89,7 @@ Each outcome grows a ring wider than the last. None is a promise to any member.
 
 | Function | What it does | Season 2 (by hand) | After the gate |
 | --- | --- | --- | --- |
-| Meld Circle | The Chapter: 3 to 12, steady beat, runs on Circles | Daniel's Circle plus two venue Circles | Start a Chapter from the blueprint |
+| Meld Circle | The Chapter: any size the space allows, steady beat, runs on Circles | Daniel's Circle plus two venue Circles | Start a Chapter from the blueprint |
 | The ask | The one shared ritual in every format: what do you need, who can help | Every meeting opens with it | Prompts in the Circle chat |
 | Formats menu | Coworking day (default), meetup, mixer (host guide suggests about 90 min to start), breakout, show and tell | Coworking day; a mixer once a season | Hosts add formats; the best join the blueprint |
 | Business breakouts | Launch School topics run by members who have done the thing, when a Circle wants one | One a month across Circles | A breakout library |
