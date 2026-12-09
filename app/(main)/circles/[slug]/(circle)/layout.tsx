@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation'
+import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import Link from 'next/link'
 import { Settings } from 'lucide-react'
 import { getCachedUser, getMyProfileId } from '@/lib/auth'
@@ -368,10 +369,13 @@ export default async function CircleDetailLayout({
       coverLogo={coverArt.logo ? { src: coverArt.logo, alt: spaceDisplayName ?? '' } : null}
       name={circle.name}
       subline={[
-        `${circle.member_count} ${circle.member_count === 1 ? 'member' : 'members'}`,
+        `${circle.member_count} members`,
+        circle.member_count < SMALL_COUNT_FLOOR && 'Just getting started',
         typeLabel,
         place,
       ]
+        // Under the small-count floor the head count (first entry) is dropped: LIVE-3302.
+        .slice(circle.member_count < SMALL_COUNT_FLOOR ? 1 : 0)
         .filter(Boolean)
         .join(' · ')}
       invite={<QrShareDropdown manager={canManage} className="btn" />}

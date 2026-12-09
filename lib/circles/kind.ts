@@ -17,13 +17,13 @@
 
 export type CircleKind = 'frequency' | 'community' | 'business'
 
-/** House program Circles named one by one, for a program Circle that lives on another Space (the Meld
- *  cowork runs at Royal Temple). Named, not inferred, so adding one is one line and a miss is never
- *  silent. They stay House even when a Space owns them. */
+/** House program Circles named one by one, for a program Circle that lives on another Space. Named,
+ *  not inferred, so adding one is one line and a miss is never silent. They stay House even when a Space
+ *  owns them. `meld-royal-temple` is archived (owner, 2026-12-09): Meld now has its own `meld` Space. */
 export const FREQUENCY_PRIMARY_SLUGS: readonly string[] = ['meld-royal-temple', 'wildheart-primary-circle']
 
 /** The Spaces that ARE Frequency's house programs. Every Circle they own is a House Circle. */
-export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart']
+export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart', 'meld']
 
 /** Frequency's own Space (`hq`) holds program rooms only: Business Hours, the Business of Community
  *  cohorts, the Creator Lab cohorts. They come with something a member bought or joined and are linked
