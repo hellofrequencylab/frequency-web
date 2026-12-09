@@ -1,6 +1,7 @@
 import type { EmailPayload } from '@/lib/email'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { copperArmoryKitEmail } from '@/lib/theme/copper-armory-kit-email'
+import { meldKitEmail } from '@/lib/theme/meld-kit-email'
 import { houseKitNoteEmail, houseKitWelcomeEmail } from '@/lib/theme/house-kit-email'
 import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 
@@ -52,6 +53,15 @@ export function themedContactAck(input: ThemedAckInput): EmailPayload | null {
       })
       : copperArmoryKitEmail('inquiry', mode, brand, { lead: `${hi}Your message reached the forge. A smith will write back to you by email.`, quote })
     return { to: input.to, subject: input.signup ? `You are on the ${input.spaceName} list` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
+  }
+
+  // Meld (LIVE-3385): the export's Welcome on a signup, its Inquiry on a message.
+  if (style.theme === 'meld' && mayWearTheme('meld', input.slug)) {
+    const brand = { name: input.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: input.siteUrl, unsubscribeUrl: input.unsubscribeUrl }
+    const mail = input.signup
+      ? meldKitEmail('welcome', brand, { lead: `${hi}You just joined a free, local movement of business owners who meet on purpose. Here’s the one thing to do first: find your Circle.`, ctaUrl: input.siteUrl.includes('/spaces/') ? input.siteUrl : `${input.siteUrl.replace(/\/$/, '')}/find` })
+      : meldKitEmail('inquiry', brand, { lead: `${hi}A person reads every note and writes back by email.`, quote })
+    return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
   }
 
   if (style.theme === 'jack-up-the-vibe' && mayWearTheme('jack-up-the-vibe', input.slug)) {
