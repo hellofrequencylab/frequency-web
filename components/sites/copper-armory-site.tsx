@@ -7,7 +7,7 @@
 //
 // REAL PARTS ONLY. The shop, events, plans, groups, library and services are the Space's own, read on the server
 // (copper-armory-public.tsx). The design's sample products, reviews, stats, team and plans are never drawn. The cart is a
-// local claim list in this browser; paying hands each piece to the product's real Frequency checkout, so this page never
+// local claim list in this browser; a piece that pays by card hands off to its real Frequency checkout, any other is claimed by message, so this page never
 // asks for a card. The contact and newsletter forms post through the public contact door (submitContactForm), which
 // answers for real.
 import * as React from 'react'
@@ -22,7 +22,10 @@ import {
   COPPER_ARMORY_LABEL, copperArmoryHref, type CopperArmoryPage,
 } from './copper-armory-pages'
 
-export interface CcaProduct { id: string; name: string; description: string; category: string; priceCents: number; images: string[]; stock: number | null; href: string }
+export interface CcaProduct { id: string; name: string; description: string; category: string; priceCents: number; images: string[]; stock: number | null; href: string
+  /** The piece pays by card on its Frequency page; false while that page is not public or the Space takes no card payments,
+   *  and the claim goes to the forge as a message instead. */
+  payable: boolean }
 export interface CcaEvent { id: string; day: string; date: string; time: string; title: string; place: string; href: string }
 export interface CcaPlan { id: string; name: string; price: string; per: string; blurb: string; features: string[]; href: string }
 export interface CcaGroup { id: string; name: string; place: string; body: string; image: string | null; href: string }
@@ -73,7 +76,7 @@ function stockOf(p: CcaProduct): { status: 'limited' | 'inStock' | 'soldOut'; ba
   return { status: 'inStock', badge: null }
 }
 
-interface CartItem { id: string; name: string; image: string; category: string; priceCents: number; qty: number; href: string }
+interface CartItem { id: string; name: string; image: string; category: string; priceCents: number; qty: number; href: string; payable?: boolean }
 
 // The cart is a claim list in this browser's storage, read through useSyncExternalStore so the server render (an empty
 // cart) and the first client render agree, and two tabs stay in step through the storage event.
@@ -124,6 +127,16 @@ export function CopperArmorySite(props: CopperArmorySiteProps) {
     return r.ok ? true : r.error
   }
 
+  // A claim the site cannot take by card goes to the forge through the same door: a Deal and an email to the owner, with
+  // every claimed piece, its quantity and price, and the buyer's sizing note in the message.
+  const claim = async (v: { name: string; email: string; message: string; optIn: boolean; company: string }, pieces: CartItem[]): Promise<SubmitResult> => {
+    const list = pieces.map((i) => `${i.qty} x ${i.name} (${money(i.priceCents * i.qty)})`).join('\n')
+    const r = await submitContactForm({ slug, name: v.name, email: v.email, phone: '', message: `Claim from the website:\n${list}\n\n${v.message}`, optIn: v.optIn, company: v.company })
+    if (!r.ok) return r.error
+    setCart((cc) => cc.filter((i) => !pieces.some((p) => p.id === i.id)))
+    return true
+  }
+
   const PAGES: CopperArmoryPage[] = (['home', 'about', 'book', 'whats-on', 'membership', 'groups', 'library', 'contact'] as CopperArmoryPage[]).filter((p) =>
     p === 'book' ? services.length > 0 : p === 'whats-on' ? events.length > 0 : p === 'membership' ? plans.length > 0 : p === 'groups' ? groups.length > 0 : p === 'library' ? library.length > 0 : true)
   const LINKS = PAGES.length > 5 ? PAGES.slice(0, 4).concat(['contact']) : PAGES
@@ -135,7 +148,7 @@ export function CopperArmorySite(props: CopperArmorySiteProps) {
   const add = (p: CcaProduct, qty: number) => {
     setCart((cc) => {
       const k = cc.findIndex((i) => i.id === p.id)
-      return k >= 0 ? cc.map((i, x) => (x === k ? { ...i, qty: i.qty + qty } : i)) : cc.concat({ id: p.id, name: p.name, image: p.images[0] ?? '', category: p.category, priceCents: p.priceCents, qty, href: p.href })
+      return k >= 0 ? cc.map((i, x) => (x === k ? { ...i, qty: i.qty + qty } : i)) : cc.concat({ id: p.id, name: p.name, image: p.images[0] ?? '', category: p.category, priceCents: p.priceCents, qty, href: p.href, payable: p.payable })
     })
     setOpen(true)
   }
@@ -209,19 +222,29 @@ export function CopperArmorySite(props: CopperArmorySiteProps) {
       {product && products.length > 1 ? <Section tone="sunken" label="More from the shop" aside={<TextLink href={href('home', 'armory')}>See the shop</TextLink>}><div style={grid(270)}>{products.filter((x) => x.id !== product.id).slice(0, 3).map(card)}</div></Section> : null}
     </div>
   } else if (page === 'checkout') {
+    // A piece that pays by card hands off to its Frequency page; any other is claimed by message (CcaProduct.payable). A
+    // cart saved before payable existed counts as a claim, so it never opens a page that might 404.
+    const unpaid = cart.filter((i) => !(i.payable && products.find((p) => p.id === i.id)?.payable))
     screen = cart.length ? <Section id="checkout" tone="sunken" label="Checkout" title="Claim Your Hardware"><div style={{ ...split, gap: '40px 56px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, maxWidth: '56ch' }}>
         <h3 style={{ ...caps, margin: 0, fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-heading)' }}>How you pay</h3>
-        <p style={lede}>Each piece checks out on Frequency, where you choose shipping or pickup at a pop-up and pay by card. Your card never touches this page.</p>
-        <p style={{ margin: 0, color: 'var(--ca-text-muted)' }}>For custom sizing, add your wrist, bicep or finger measurement in inches when you check out, or <TextLink href={href('contact', 'contact')} style={{ fontSize: 'inherit' }}>message the forge</TextLink>.</p>
+        {unpaid.length
+          ? <React.Fragment>
+            <p style={lede}>Send your claim to the forge. A smith writes back with your fit, shipping or pickup at a pop-up, and how to pay.</p>
+            <ContactForm cta="Send My Claim" success="Claim received. A smith will write back." optIn="Email me restock and pop-up dates" messageHint="Your wrist, bicep or finger measurement in inches, or anything the forge should know." onSubmit={(v) => claim(v, unpaid)} />
+          </React.Fragment>
+          : <React.Fragment>
+            <p style={lede}>Each piece checks out on Frequency, where you choose shipping or pickup at a pop-up and pay by card. Your card never touches this page.</p>
+            <p style={{ margin: 0, color: 'var(--ca-text-muted)' }}>For custom sizing, add your wrist, bicep or finger measurement in inches when you check out, or <TextLink href={href('contact', 'contact')} style={{ fontSize: 'inherit' }}>message the forge</TextLink>.</p>
+          </React.Fragment>}
       </div>
       <aside style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)', minWidth: 0 }}>
         <h3 style={{ ...caps, margin: 0, fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-heading)' }}>Your Hardware</h3>
         {cart.map((it, i) => <div key={it.id}>
           <CartLineItem image={it.image} name={it.name} meta={it.category} price={money(it.priceCents * it.qty)} qty={it.qty} onQty={(q) => setQty(i, q)} onRemove={() => remove(i)} />
-          <Button block size="sm" href={it.href} style={{ margin: '4px 0 12px' }}>Pay for this piece</Button>
+          {unpaid.includes(it) ? null : <Button block size="sm" href={it.href} style={{ margin: '4px 0 12px' }}>Pay for this piece</Button>}
         </div>)}
-        <div style={{ padding: '16px 0 0', borderTop: '1px solid var(--ca-border-subtle)' }}><Row strong label="Subtotal" value={money(subtotal)} /><div style={{ fontSize: 'var(--ca-fs-small)', color: 'var(--ca-text-muted)' }}>Shipping, if any, is shown at checkout before you pay.</div></div>
+        <div style={{ padding: '16px 0 0', borderTop: '1px solid var(--ca-border-subtle)' }}><Row strong label="Subtotal" value={money(subtotal)} /><div style={{ fontSize: 'var(--ca-fs-small)', color: 'var(--ca-text-muted)' }}>{unpaid.length ? 'Shipping, if any, comes with the reply.' : 'Shipping, if any, is shown at checkout before you pay.'}</div></div>
       </aside>
     </div></Section> : <Section label="Checkout" title="Nothing Claimed Yet"><Button href={href('home', 'armory')}>Explore the Armory</Button></Section>
   } else if (page === 'whats-on') {
@@ -313,7 +336,7 @@ function ProductPanel({ p, add, contactHref, letter }: { p: CcaProduct; add: (p:
       {panel}
       <div>
         <div style={line}><span style={key}>Delivery</span><span>{SHIP_LINE}</span></div>
-        {sold ? null : <div style={line}><span style={key}>You pay</span><span>{money(p.priceCents * qty)} plus shipping, shown at checkout before you pay.</span></div>}
+        {sold ? null : <div style={line}><span style={key}>You pay</span><span>{money(p.priceCents * qty)} plus shipping, {p.payable ? 'shown at checkout before you pay' : 'sent with the reply to your claim'}.</span></div>}
         <div style={{ ...line, alignItems: 'center', borderBottom: '1px solid var(--ca-border-subtle)' }}><span style={{ flex: '0 0 96px' }}><img src={A + 'brand/logo-mark.webp'} alt="" style={{ height: 40, display: 'block' }} /></span><span>Made and sold by Conscious Copper Armory. Lifetime exchange, polish and repair. <TextLink href={contactHref} style={{ fontSize: 'inherit' }}>Message the forge</TextLink></span></div>
       </div>
       <Accordion items={CCA_PRODUCT_DETAILS} defaultOpen={-1} />
