@@ -16,11 +16,14 @@ export function ClaimButton({
   size = 'md',
   utm,
   auto = false,
+  label = 'Claim this event',
 }: {
   token: string
   size?: 'md' | 'lg'
   utm?: UtmCarry
   auto?: boolean
+  /** LIVE-3263: on a private claim draft the same claim is the organizer's Publish. */
+  label?: string
 }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +65,7 @@ export function ClaimButton({
         ) : (
           <Zap className={lg ? 'h-5 w-5' : 'h-4 w-4'} />
         )}
-        {pending ? 'Claiming' : 'Claim this event'}
+        {pending ? (label === 'Claim this event' ? 'Claiming' : 'One moment') : label}
       </button>
     </div>
   )

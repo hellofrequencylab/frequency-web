@@ -10,6 +10,7 @@ import { getRootSpaceId } from '@/lib/crm/import/store'
 import { resolveSeedOwnerProfileId } from '@/lib/listing-seeder/seed-owner'
 import { createEventDraft, publishEventDraft } from '@/lib/events/event-drafts'
 import { coerceIsoDate } from '@/lib/events/normalize'
+import { privateDraftMarker } from '@/lib/events/private-draft'
 import type { ClaimDeps, ClaimItem } from './claim'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -28,8 +29,11 @@ type Loose2 = {
 }
 const db = () => createAdminClient() as unknown as Loose
 
-/** Posts the found event for its organizer (seed owner as poster) and returns its claim link. Reuses an
- *  event this item already built, so a retried POST never builds two. */
+/** Makes the found event a PRIVATE draft for its organizer (LIVE-3263; seed owner as poster) and returns its
+ *  claim link. Only that link opens it: private, so out of every list and noindexed, with no RSVP or tickets,
+ *  their page credited and linked, and their photos only in this preview. The nightly retention sweep deletes
+ *  it after 30 days unless they publish it. Reuses an event this item already built, so a retried POST never
+ *  builds two. */
 async function buildEvent(item: ClaimItem): Promise<{ claimUrl: string; eventUrl: string } | null> {
   const startsAt = coerceIsoDate(item.event.startsAt ?? '')
   if (!item.event.title || !startsAt) return null
@@ -42,14 +46,22 @@ async function buildEvent(item: ClaimItem): Promise<{ claimUrl: string; eventUrl
     return { claimUrl: `${APP_URL}/events/claim/${prior.data.claim_token}`, eventUrl: `${APP_URL}/events/${prior.data.slug}` }
   const owner = await resolveSeedOwnerProfileId()
   if (!owner) return null
-  // No organizer contact at create time: publishing would otherwise send the stock claim email on
-  // top of the founder's own message. The contact is stamped right after, so the public "claim it" path works.
+  const now = new Date()
+  // No organizer contact at create time: publishing would otherwise send the stock claim email on top of
+  // the founder's own message. Private from the first insert, so it is never public for a moment.
   const draft = await createEventDraft(owner, {
     title: item.event.title,
     startsAt,
+    endsAt: coerceIsoDate(item.event.endsAt ?? '') || null,
+    location: item.event.location ?? undefined,
     organizerName: item.name ?? undefined,
-    description: `Listed on Frequency from ${item.event.url || item.sourceUrl}. Is this your event? Claim it to run it here.`,
-    details: { flowweb: { item_id: item.id, hunt_id: item.huntId, source_url: item.sourceUrl, event_url: item.event.url } } as never,
+    description: item.event.description ?? undefined,
+    visibility: 'private',
+    details: {
+      flowweb: { item_id: item.id, hunt_id: item.huntId, source_url: item.sourceUrl, event_url: item.event.url },
+      private_draft: privateDraftMarker(now, item.event.images),
+      listing: { state: 'pending', at: now.toISOString(), via: 'private_draft' },
+    } as never,
   })
   if (!draft) return null
   const pub = await publishEventDraft(owner, draft.id, 'posted')

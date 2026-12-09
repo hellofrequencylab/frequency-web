@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3263",
+  "title": "A FlowWeb build hunt makes the organizer a private draft of their event, opened only by their claim link, public only when they press Publish, deleted after 30 days",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/events/private-draft.ts",
+    "ref": "Owner 2026-12-09, after LIVE-3252: 'For honest outreach, would it be good to populate an example event for them with full images, description and info. Have it listed as a private claim link.' Then: 'build the private claim drafts'."
+  },
+  "detail": "Premise re-tested (ADR-1082) on d3948ccd: the FlowWeb claim builder (lib/flowweb/claim-io.ts) published a found event PUBLIC with the description 'Listed on Frequency from <url>. Is this your event? Claim it to run it here.', no photos, no place, and accepted the FlowWeb note 'I set up a page for your event on Frequency. It is yours to claim'. Build hunts are off on the owner's Mac, so nothing was sent this way.\n\nFIX: (1) The claim item carries the draft's details from the organizer's own page (description, place, end time, up to four https photos). (2) The builder inserts the event private from the first write (createEventDraft gains visibility), marked details.private_draft { expires_at: +30 days, images }, listing pending. Private means out of search, discover, feeds, the map and the sitemap, and the page head is noindexed. (3) The event page lets a private draft through ONLY on its own claim link, until it expires. Its banner says what it is and offers Publish (the existing claim, which in the same write makes it public under their account and drops the preview marker and photos) and Delete (the LIVE-3252 take-down, which also drops the photos at once). 'Keep it up' cannot make a private draft public. No RSVP or tickets: the LIVE-3252 listed box stays, worded as a private draft, crediting and linking their page. Their photos render only inside that preview, never copied to our storage. (4) The nightly enforce-retention job deletes unclaimed private drafts past 30 days (one bulk statement); the claim link and the claim refuse an expired one even before the sweep. (5) The builder refuses a note that does not say the draft is private until they publish it, or that says we set up or put up their event. FlowWeb's matching note and brief change are FlowWeb row FW-C-222.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/LIVE-3263.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on d3948ccd (15 findings: no private draft, public builder, old note accepted). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

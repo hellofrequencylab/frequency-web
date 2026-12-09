@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { readListingConsent } from '@/lib/events/listing-consent'
+import { isLivePrivateDraft, readPrivateDraft } from '@/lib/events/private-draft'
 import { FocusTemplate } from '@/components/templates'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export default async function ClaimEventPage({
   const admin = createAdminClient()
   const { data } = await admin
     .from('events')
-    .select('slug, host_id, claimed_at, removed_at, details')
+    .select('slug, host_id, claimed_at, removed_at, details, visibility')
     .eq('claim_token', token)
     .eq('status', 'published')
     .maybeSingle()
@@ -42,11 +43,23 @@ export default async function ClaimEventPage({
     claimed_at: string | null
     removed_at: string | null
     details: unknown
+    visibility: string | null
   } | null
 
   // LIVE-3252: the organizer took the listing down from this link. Say so plainly, every time they come back,
   // instead of a 404 that reads as if it never happened.
   if (ev?.removed_at && readListingConsent(ev.details)?.state === 'declined') {
+    if (readPrivateDraft(ev.details))
+      return (
+        <FocusTemplate
+          title="It's deleted"
+          description="Your private draft is gone. It was never public, and we won't make another one. If you ever want your event on Frequency, just reply to the note and we'll set it up with you."
+          width="narrow"
+          divider={false}
+        >
+          {null}
+        </FocusTemplate>
+      )
     return (
       <FocusTemplate
         title="It's down"
@@ -60,6 +73,8 @@ export default async function ClaimEventPage({
   }
 
   if (!ev || ev.removed_at || !ev.slug) notFound()
+  // LIVE-3263: an unclaimed private draft past its 30 days is gone, even before the nightly delete runs.
+  if (!ev.host_id && !ev.claimed_at && readPrivateDraft(ev.details) && !isLivePrivateDraft(ev.details, ev.visibility)) notFound()
 
   // Already claimed: send the host who re-opens their used link straight to their event
   // (they asked why a second click 404s), and reveal nothing to anyone else.

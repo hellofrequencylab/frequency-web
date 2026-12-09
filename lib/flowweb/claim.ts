@@ -6,10 +6,13 @@
 // one-time claim link, which the sender puts in the {{claim_url}} slot. Gates:
 //   • the switch FLOWWEB_CLAIM_ENABLED is off by default (envFlag),
 //   • the address must not be suppressed (global or the root Space's own opt-outs),
-//   • the item must carry FlowWeb's "reply no" line, the page the address came from and the claim slot.
+//   • the item must carry FlowWeb's "reply no" line, the page the address came from and the claim slot,
+//   • and (LIVE-3263) its note must say the draft is private until they publish it.
+// The event is built as a PRIVATE draft (lib/events/private-draft.ts): only the claim link opens it.
 // The pure parts are exported for the probe; all IO is injected.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { previewImages } from '@/lib/events/private-draft'
 
 export const CLAIM_SLOT = '{{claim_url}}'
 // Domain labels hold no dot, so every character has one place to match: linear time on any input.
@@ -21,7 +24,16 @@ export interface ClaimItem {
   to: string
   name: string | null
   sourceUrl: string
-  event: { title: string; startsAt: string | null; url: string }
+  event: {
+    title: string
+    startsAt: string | null
+    url: string
+    /** LIVE-3263: what the private draft shows, all from the organizer's own page. */
+    endsAt: string | null
+    description: string | null
+    location: string | null
+    images: string[]
+  }
   huntId: string | null
 }
 
@@ -41,6 +53,13 @@ export function verifySignature(secret: string, ts: string, body: string, sig: s
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const isHttp = (s: string) => /^https?:\/\/\S+$/i.test(s) && URL.canParse(s)
+const capped = (v: unknown, max: number) => str(v).slice(0, max) || null
+
+/** LIVE-3263: the note has to tell the organizer what the link is (a private draft that stays private
+ *  until they publish it), and may not say we already put their event up. */
+const SAYS_PRIVATE = /\bprivate\b/i
+const SAYS_PUBLISH = /\bpublish/i
+const AFTER_THE_FACT = /\b(?:i|we)(?:'ve| have)? (?:set up|put up|posted|put) (?:a page for )?(?:your|their) event\b|\byours to claim\b/i
 
 /** FlowWeb's outbox item, checked: only a build item with its opt-out, source page and claim slot. */
 export function parseItem(raw: unknown): ClaimItem | { error: string } {
@@ -58,12 +77,22 @@ export function parseItem(raw: unknown): ClaimItem | { error: string } {
   if (lead.build !== true || !body.includes(CLAIM_SLOT)) return { error: 'only a build item with a {{claim_url}} slot gets a claim link' }
   if (!/reply "?no"?/i.test(body)) return { error: 'body has no "reply no" opt-out line' }
   if (!body.includes(sourceUrl)) return { error: 'body does not say where the address came from' }
+  if (!SAYS_PRIVATE.test(body) || !SAYS_PUBLISH.test(body) || AFTER_THE_FACT.test(body))
+    return { error: 'body must say the draft is private until they publish it, and not that we put their event up' }
   return {
     id,
     to,
     name: str(lead.name) || null,
     sourceUrl,
-    event: { title: str(ev.title), startsAt: str(ev.starts_at) || null, url: str(ev.url) },
+    event: {
+      title: str(ev.title),
+      startsAt: str(ev.starts_at) || null,
+      url: str(ev.url),
+      endsAt: str(ev.ends_at) || null,
+      description: capped(ev.description, 4000),
+      location: capped(ev.location, 300),
+      images: previewImages(ev.images),
+    },
     huntId: str(lead.hunt_id) || null,
   }
 }

@@ -24,7 +24,7 @@ const MIN_ROUTES = 27
 
 const BOUNDED_BY_DESIGN: Record<string, string> = {
   'embed-help': 'the corpus is content/help in this repo, hash-skipped, and one run always finishes it',
-  'enforce-retention': 'four bulk statements per run with no per-row round trip; the database bounds them',
+  'enforce-retention': 'six bulk statements per run with no per-row round trip; the database bounds them',
   'season-go-live': 'one promotion per run by the seasons model; the due count it reports is the remainder',
 }
 const FROZEN_BY_DESIGN = ['embed-help', 'enforce-retention', 'season-go-live'] as const

@@ -24,6 +24,7 @@ import { scaledPostReward } from './poster-quality'
 import { isValidClaim } from './claim-trust'
 import { log } from '@/lib/log'
 import { awaitingOrganizer, withListingConsent } from './listing-consent'
+import { isLivePrivateDraft, publishedDetails, readPrivateDraft, withoutPreviewPhotos } from './private-draft'
 import { isSameSeries, type SeriesKey } from './series-claim'
 import { onEventClaimed } from './claim-concierge'
 import { resolveProfileLoomSpaceId, copyImageToLoom } from '@/lib/library/event-loom'
@@ -337,6 +338,8 @@ interface DraftInput {
   posterPath?: string | null
   /** The rich, flexible poster harvest. Persisted as the events.details JSONB. */
   details?: EventDetails | null
+  /** LIVE-3263: a FlowWeb private claim draft starts 'private' (only its claim link opens it). Default public. */
+  visibility?: 'public' | 'private'
   /** The Space this draft belongs to (already AUTHZ-checked by the action: the caller is an
    *  editor+ of it). Stamps space_id (placement) AND host_space_id (the hosting entity), so a
    *  wizard-drafted space event publishes as the space's event, not a personal one. */
@@ -371,7 +374,7 @@ export async function createEventDraft(
       domain_id: domainId,
       scope_type: 'public',
       scope_id: scopeId,
-      visibility: 'public',
+      visibility: input.visibility === 'private' ? 'private' : 'public',
       price_cents: input.priceCents ?? null,
       organizer_name: emptyToNull(input.organizerName),
       organizer_contact: emptyToNull(input.organizerContact),
@@ -789,7 +792,7 @@ export async function claimEvent(
   const { data } = await admin
     .from('events')
     .select(
-      'id, title, slug, host_id, claimed_at, removed_at, scope_type, scope_id, posted_by_profile_id, status, parent_event_id, space_id, organizer_name',
+      'id, title, slug, host_id, claimed_at, removed_at, scope_type, scope_id, posted_by_profile_id, status, parent_event_id, space_id, organizer_name, details, visibility',
     )
     .eq('claim_token', token)
     .eq('status', 'published')
@@ -797,6 +800,9 @@ export async function claimEvent(
   const ev = data as Record<string, unknown> | null
   if (!ev) return null
   if (ev.host_id || ev.claimed_at || ev.removed_at) return null
+  // LIVE-3263: a private claim draft past its 30 days is gone, even if the nightly sweep has not run yet.
+  const privateDraft = readPrivateDraft(ev.details)
+  if (privateDraft && !isLivePrivateDraft(ev.details, ev.visibility as string | null)) return null
 
   const eventId = String(ev.id)
   const slug = (ev.slug as string) ?? ''
@@ -805,12 +811,16 @@ export async function claimEvent(
   // Keep claim_token (not nulled): claimed_at + host_id are the consumed markers the CAS filters on, and
   // keeping the token lets the host who re-opens their used link be redirected to their event instead of
   // hitting a 404 (mirrors lib/spaces/claim.ts).
+  // LIVE-3263: claiming a private draft is the organizer pressing Publish. It goes public under their
+  // account in the same write, and its preview-only marker (with their photos) is dropped.
+  const claimedAt = new Date().toISOString()
   const { error } = await admin
     .from('events')
     .update({
       host_id: claimerProfileId,
-      claimed_at: new Date().toISOString(),
-    })
+      claimed_at: claimedAt,
+      ...(privateDraft ? { visibility: 'public', details: publishedDetails(ev.details, claimedAt) } : {}),
+    } as never)
     .eq('id', eventId)
     .is('host_id', null)
     .is('claimed_at', null)
@@ -1041,6 +1051,9 @@ export async function answerListing(token: string, answer: ListingAnswer): Promi
     .maybeSingle()
   const ev = data as Record<string, unknown> | null
   if (!ev || !ev.slug || ev.removed_at || ev.host_id || ev.claimed_at) return null
+  // A private claim draft (LIVE-3263) goes public only by Publish, which is a claim under their account, so
+  // a "yes" here never makes one public. Its take-down (delete) works like any other.
+  if (answer === 'yes' && readPrivateDraft(ev.details)) return null
   // A "yes" on a listing the organizer already agreed to is a no-op success; a take-down always works.
   if (answer === 'yes' && !awaitingOrganizer(ev)) return { slug: String(ev.slug), answer }
 
@@ -1064,7 +1077,9 @@ export async function answerListing(token: string, answer: ListingAnswer): Promi
             visibility: 'private',
             removed_at: now,
             removed_reason: 'organizer_request',
-            details: withListingConsent(r.details, 'declined', now, 'link'),
+            // A deleted private draft (LIVE-3263) drops their photos at once; the row itself goes in the
+            // nightly delete when its 30 days end, and until then its link says it is deleted.
+            details: withListingConsent(withoutPreviewPhotos(r.details), 'declined', now, 'link'),
           }
     const { error } = await admin
       .from('events')
@@ -1079,4 +1094,26 @@ export async function answerListing(token: string, answer: ListingAnswer): Promi
   }
   log.info('events.listing_answered', { eventId: ev.id, answer, dates: rows.length })
   return { slug: String(ev.slug), answer }
+}
+
+// ── Private claim drafts: the 30-day delete (LIVE-3263) ─────────────────────
+
+/** Delete every private claim draft nobody published before it expired. One bulk statement for the nightly
+ *  retention job: private, unclaimed, hostless, and past details.private_draft.expires_at (ISO strings sort
+ *  as time). Never throws: a failure is logged and the next night tries again. Returns how many went. */
+export async function deleteExpiredPrivateDrafts(now: Date = new Date()): Promise<number> {
+  const { data, error } = await db()
+    .from('events')
+    .delete()
+    .eq('visibility', 'private')
+    .is('claimed_at', null)
+    .is('host_id', null)
+    .not('details->private_draft->>expires_at', 'is', null)
+    .lt('details->private_draft->>expires_at', now.toISOString())
+    .select('id')
+  if (error) {
+    log.error('events.private_draft_sweep_failed', { error: error.message })
+    return 0
+  }
+  return (data ?? []).length
 }
