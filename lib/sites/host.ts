@@ -111,6 +111,48 @@ export function chapterHostParts(
   return { label, networkDomain }
 }
 
+/** THE SHORT-LINK DOMAIN (LIVE-1961, owner 2026-12-09: "I want to use frequ.co as my link shortening
+ *  domain"; it replaces the freq.ie plan, which could not be registered). frequ.co is never a Space's
+ *  website and never serves a page itself: every request hops to the same address on Frequency's own
+ *  origin, so the scan log, the bot filter, the referral and lead cookies and the signed-in check all
+ *  run exactly where they always have (/q/<slug> and /s/<code> on frequencylocal.com).
+ *    frequ.co/<slug>    -> <app>/q/<slug>   (dynamic codes: QR, outreach, Link Generator, FlowWeb)
+ *    frequ.co/s/<code>  -> <app>/s/<code>   (share links)
+ *    frequ.co/          -> <app>
+ *    www.frequ.co/...   -> frequ.co/...
+ *  Anything else is a 404. Every old frequencylocal.com/q/ and /s/ link keeps working untouched. */
+export const SHORT_LINK_HOST = 'frequ.co'
+export const SHORT_LINK_ORIGIN = `https://${SHORT_LINK_HOST}`
+
+/** A /q or /s code as it appears in a URL path segment (the qr_codes and share_links slug shape). */
+const SHORT_CODE_RE = /^[a-z0-9-]{3,48}$/i
+
+export function isShortLinkHost(host: string | null | undefined): boolean {
+  const h = normalizeHost(host)
+  return h === SHORT_LINK_HOST || h === `www.${SHORT_LINK_HOST}`
+}
+
+/** The Frequency path a short-domain path stands for: `/<slug>` is `/q/<slug>`, `/s/<code>` is itself,
+ *  `/` is the home page. Null for anything else. PURE. */
+export function shortLinkAppPath(pathname: string): string | null {
+  const segments = pathname.split('/').filter(Boolean)
+  if (segments.length === 0) return '/'
+  if (segments.length === 1 && SHORT_CODE_RE.test(segments[0]!)) return `/q/${segments[0]!.toLowerCase()}`
+  if (segments.length === 2 && segments[0] === 's' && SHORT_CODE_RE.test(segments[1]!)) return `/s/${segments[1]!.toLowerCase()}`
+  return null
+}
+
+/** What a request on the short-link host does (see SHORT_LINK_HOST). The query rides along, so an
+ *  NFC tag's `?m=nfc` still reaches the resolver. PURE. */
+export function shortLinkHostRoute(host: string | null | undefined, pathname: string, search: string): SiteRoute {
+  const h = normalizeHost(host)
+  if (h.startsWith('www.')) return { kind: 'redirect', location: `${SHORT_LINK_ORIGIN}${pathname}${search}`, permanent: true }
+  const path = shortLinkAppPath(pathname)
+  if (!path) return { kind: 'not-found' }
+  if (path === '/') return { kind: 'redirect', location: appOrigin(), permanent: false }
+  return { kind: 'redirect', location: `${appOrigin()}${path}${search}`, permanent: false }
+}
+
 /** Frequency's own apex domains. Every subdomain of these is the app too. */
 const APP_APEXES = ['frequencylocal.com', 'vercel.app', 'localhost']
 
@@ -168,6 +210,8 @@ export function isAppHost(host: string, extra: Set<string> = new Set()): boolean
   const h = normalizeHost(host)
   if (!h || !h.includes('.') || /^[\d.]+$/.test(h) || h.startsWith('[')) return true
   if (extra.has(h)) return true
+  // The short-link domain is Frequency's own: no Space can claim it as a website.
+  if (isShortLinkHost(h)) return true
   const configured = normalizeHost(urlHost(process.env.NEXT_PUBLIC_SITE_URL))
   const configuredApp = normalizeHost(urlHost(process.env.NEXT_PUBLIC_APP_URL))
   if (h === configured || h === configuredApp) return true
@@ -230,6 +274,8 @@ export function routeSiteHost(
   { previewHosted = false }: { previewHosted?: boolean } = {},
 ): SiteRoute {
   const h = normalizeHost(host)
+  // The short-link domain (frequ.co) is never a site: decided before anything else.
+  if (isShortLinkHost(h)) return shortLinkHostRoute(h, pathname, search)
   // A BUILT PREVIEW can serve a Site at /hosted/<host> on its own *.vercel.app address, so a change to a
   // Site can be checked before it reaches production (LIVE-2693). Production never passes previewHosted,
   // and only a *.vercel.app host takes it, so frequencylocal.com and every site domain keep the 404 below.

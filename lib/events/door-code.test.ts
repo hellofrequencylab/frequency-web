@@ -45,7 +45,7 @@ describe('event door code', () => {
 
   it('stamps the tag link with the nfc medium', () => {
     const code = doorCodeFor('abc1234')
-    expect(code.url.endsWith('/q/abc1234')).toBe(true)
-    expect(code.nfcUrl.endsWith('/q/abc1234?m=nfc')).toBe(true)
+    expect(code.url).toBe('https://frequ.co/abc1234')
+    expect(code.nfcUrl).toBe('https://frequ.co/abc1234?m=nfc')
   })
 })

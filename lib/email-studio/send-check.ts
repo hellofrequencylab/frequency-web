@@ -428,7 +428,7 @@ export function checkOutgoingEmail(input: EmailCheckInput): EmailCheckResult {
       if (MONEY.test(mainWords) || MONEY.test(subject)) (input.oneToOne ? warn : block)('money', 'It talks about money (a price, free, a trial, a fee, a deadline). Outreach never does.')
       for (const m of main.match(URL_G) ?? []) {
         const u = m.replace(/[.,)]+$/, '')
-        if (!/^https?:\/\/(?:[a-z0-9-]+\.)*frequencylocal\.com\/q\/[A-Za-z0-9_-]+\/?$/i.test(u)) {
+        if (!/^https?:\/\/(?:(?:[a-z0-9-]+\.)*frequencylocal\.com\/q\/|frequ\.co\/)[A-Za-z0-9_-]+\/?$/i.test(u)) {
           ;(input.oneToOne ? warn : block)('link', `A link does not go through a Frequency /q short link: ${u.slice(0, 80)}`)
         }
       }

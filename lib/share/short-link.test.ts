@@ -22,7 +22,8 @@ describe('shortenablePath', () => {
 
 describe('shortLinkFor and isShareSlug', () => {
   it('builds /s/<slug> without a double slash', () => {
-    expect(shortLinkFor('https://frequencylocal.com/', 'x7k2mab')).toBe('https://frequencylocal.com/s/x7k2mab')
+    expect(shortLinkFor('https://frequencylocal.com/', 'x7k2mab')).toBe('https://frequ.co/s/x7k2mab')
+    expect(shortLinkFor('https://preview.vercel.app/', 'x7k2mab')).toBe('https://preview.vercel.app/s/x7k2mab')
   })
   it('accepts the slug shape and rejects the rest', () => {
     expect(isShareSlug('x7k2mab')).toBe(true)
