@@ -41,7 +41,9 @@ export function copperArmorySpacePage(
   const doors: CopperArmorySpotlightDoor[] = facts.links.length
     ? facts.links.filter((l) => l !== main).map((l) => ({ title: l.label, meta: host(l.url), href: l.url, style: linkDoorStyle(l, facts.linkStyle) ?? 'card' }))
     : [
-      { title: 'Shop the Armory', meta: host(siteUrl), href: siteUrl, style: 'card' },
+      // The main button already opens the shop, so the doors open the two pages a stranger asks for next (2026-12-09 pass: the
+      // Spotlight drew Shop the Armory twice). On the website the ethos page is its About; without one, the Space page.
+      { title: 'Our ethos', meta: 'The forge and the guarantee', href: siteUrl.includes('/spaces/') ? siteUrl : `${siteUrl.replace(/\/$/, '')}/about`, style: 'card' },
       { title: 'Ask a question', meta: 'A person answers', href: `${base}/contact`, style: 'card' },
     ]
   return {
