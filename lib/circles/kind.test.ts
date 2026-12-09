@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { circleKind, FREQUENCY_PRIMARY_SLUGS, HOUSE_PROGRAM_SPACE_SLUGS } from './kind'
+import { circleKind, FREQUENCY_PRIMARY_SLUGS, HOUSE_PROGRAM_SPACE_SLUGS, isProgramRoom } from './kind'
 
 describe('circleKind', () => {
   it('puts a Space-owned circle on the business shelf', () => {
@@ -25,5 +25,11 @@ describe('circleKind', () => {
     }
     expect(circleKind({ slug: 'temple-moon', spaceType: 'business', spaceSlug: 'royaltemple' })).toBe('business')
     expect(circleKind({ slug: 'meld-royal-temple', spaceType: 'business', spaceSlug: 'royaltemple' })).toBe('frequency')
+  })
+  it('calls every Circle on Frequency hq a program room, and nothing else', () => {
+    expect(isProgramRoom({ spaceSlug: 'hq' })).toBe(true)
+    expect(isProgramRoom({ spaceSlug: 'mindless' })).toBe(false)
+    expect(isProgramRoom({ spaceSlug: 'frequency' })).toBe(false)
+    expect(isProgramRoom({})).toBe(false)
   })
 })

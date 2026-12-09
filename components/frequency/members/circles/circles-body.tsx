@@ -16,7 +16,6 @@ import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { fqPlaceholderArt } from '@/lib/frequency/placeholder-art'
 import type { CircleKind } from '@/lib/circles/kind'
 import { distanceLabel, milesBetween } from '@/lib/feed/home-rank'
-import { SystemNotice } from '@/components/frequency/members/shared/system-notice'
 
 // CIRCLES, FREQUENCY BODY (templates/members/Circles.html). The head with Start a Circle, the
 // viewer's own Circles as photo cards, then everything else under "Near you" with the Channel chips.
@@ -249,12 +248,12 @@ export function FqCirclesBody({
   const communityShelf = shelfOf('community')
   const businessShelf = shelfOf('business')
   const shelfIndex = [
-    yours.length > 0 && { id: 'your-circles', label: 'Yours' },
-    { id: 'near-you', label: 'Near you' },
-    starters.length > 0 && { id: 'starters', label: 'Starters' },
-    gathering.length > 0 && { id: 'gathering', label: 'Gathering' },
-    frequencyShelf.length > 0 && { id: 'frequency', label: 'House' },
     { id: 'community', label: 'Community' },
+    resonant.length > 0 && { id: 'near-you', label: 'Near you' },
+    gathering.length > 0 && { id: 'gathering', label: 'Gathering' },
+    starters.length > 0 && { id: 'starters', label: 'Starters' },
+    yours.length > 0 && { id: 'your-circles', label: 'Yours' },
+    frequencyShelf.length > 0 && { id: 'frequency', label: 'House' },
     businessShelf.length > 0 && { id: 'business', label: 'Local Spaces' },
   ].filter((x): x is { id: string; label: string } => !!x)
   const anyFilter = filtering || !!params.sort
@@ -315,69 +314,79 @@ export function FqCirclesBody({
 
       {!filtering && <ShelfIndex shelves={shelfIndex} />}
 
-      {yours.length > 0 ? (
+      {filtering && yours.length > 0 && (
         <div className="g3" id="your-circles">
           {yours.map((c) => (
             <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
           ))}
         </div>
-      ) : (
-        !filtering && (
-          <div className="soft stack">
-            <span className="h3">{signedIn ? 'No Circles yet.' : 'Find your people.'}</span>
-            <span className="t2">
-              {signedIn
-                ? 'Join one below and it lives here, with its next meetup one tap away.'
-                : 'Sign in to join a Circle and keep it here.'}
-            </span>
-          </div>
-        )
       )}
-
-
-      {!filtering && featuredSpaces.length > 0 && <FeaturedBusinessStrip spaces={featuredSpaces} />}
-
-      {signedIn && nearlyFullCount > 0 && (
-        <div className="soft row wrap sec">
-          <span className="grow stack fqm-gap-sm">
-            <span className="h3">
-              {nearlyFullCount} {nearlyFullCount === 1 ? 'Circle is' : 'Circles are'} filling up
-            </span>
-            <span className="t2">
-              A full Circle is a good problem. It means the next one is ready to start. Open the door for the people still
-              looking for their room.
-            </span>
-          </span>
-          <NewCircleCompose interests={interests} buttonLabel="Start the next Circle" canCreate={canCreate} buttonClass="btn pa" />
-        </div>
-      )}
-
 
       {!filtering && (
         <>
-          <Shelf id="near-you" title="Resonant near you" note="Circles that share your interests, and the closest to home" circles={resonant} empty={
-            <SystemNotice
-              icon="pin"
-              title={home ? 'No circles meet close to you yet.' : 'Set a home base to see circles close to you.'}
-              body={home ? 'Start one and your neighbors can find it.' : 'We only use it to measure distance.'}
-              actions={home ? [{ href: '/circles/new', label: 'Start a Circle', primary: true }] : [{ href: '/settings/profile', label: 'Set your home base', primary: true }]}
-            />
-          } />
-          {starters.length > 0 && <Shelf id="starters" title="Starter Circles" note="Ready-made Circles waiting for someone to start them near you" circles={starters} />}
-          <Shelf id="gathering" title="Where people are gathering" note="Circles with the most members right now" circles={gathering} />
+          {/* Owner, 2026-12-09 (SCAN-1581): the Circles neighbors start lead the page, and the way to
+              start one is always on screen, even before any exist. Then House, then local Spaces. */}
           <Shelf id="community" title="Community Circles" note="Started by neighbors to keep their community close" circles={communityShelf} lead={
-            <nav className="chips fqm-chips" aria-label="Channels">
-              {channelLinks.map((l) => (
-                <Link key={l.href} href={l.href} className={l.active ? 'chip on' : 'chip'} aria-current={l.active ? 'page' : undefined}>
-                  {l.label === 'All' ? 'Anything' : l.label}
-                </Link>
-              ))}
-            </nav>
+            <>
+              <div className="soft row wrap">
+                <span className="grow stack fqm-gap-sm">
+                  <span className="h3">Anyone can start a Circle.</span>
+                  <span className="t2">Pick one thing you like doing and a regular time, then invite the people on your street.</span>
+                </span>
+                {signedIn ? (
+                  <NewCircleCompose interests={interests} buttonLabel="Start a Circle" canCreate={canCreate} buttonClass="btn pa" />
+                ) : (
+                  <Link className="btn pa" href="/circles/new">
+                    Start a Circle
+                  </Link>
+                )}
+              </div>
+              {communityShelf.length > 0 && (
+                <nav className="chips fqm-chips" aria-label="Channels">
+                  {channelLinks.map((l) => (
+                    <Link key={l.href} href={l.href} className={l.active ? 'chip on' : 'chip'} aria-current={l.active ? 'page' : undefined}>
+                      {l.label === 'All' ? 'Anything' : l.label}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+            </>
           } empty={
-            <SystemNotice icon="circle" title="No community circles yet." body="Be the first to start one." actions={[{ href: '/circles/new', label: 'Start a Circle', primary: true }]} />
+            <p className="t2">No neighbor Circles yet. Yours could be the first.</p>
           } />
+          <Shelf id="near-you" title="Resonant near you" note="Circles that share your interests, and the closest to home" circles={resonant} />
+          <Shelf id="gathering" title="Where people are gathering" note="Circles with the most members right now" circles={gathering} />
+          {starters.length > 0 && <Shelf id="starters" title="Starter Circles" note="Ready-made Circles waiting for someone to start them near you" circles={starters} />}
+          {yours.length > 0 && (
+            <section className="sec" id="your-circles" aria-labelledby="your-circles-h">
+              <div className="sec-h">
+                <span id="your-circles-h" className="h2">Your Circles</span>
+                <span className="meta">The ones you belong to</span>
+              </div>
+              <div className="g3">
+                {yours.map((c) => (
+                  <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
+                ))}
+              </div>
+            </section>
+          )}
           <Shelf id="frequency" title="House Circles" note="Frequency's own programs, open to everyone" circles={frequencyShelf} />
           <Shelf id="business" title="Circles from local Spaces" note="Run by local businesses and nonprofits" circles={businessShelf} />
+          {featuredSpaces.length > 0 && <FeaturedBusinessStrip spaces={featuredSpaces} />}
+          {signedIn && nearlyFullCount > 0 && (
+            <div className="soft row wrap sec">
+              <span className="grow stack fqm-gap-sm">
+                <span className="h3">
+                  {nearlyFullCount} {nearlyFullCount === 1 ? 'Circle is' : 'Circles are'} filling up
+                </span>
+                <span className="t2">
+                  A full Circle is a good problem. It means the next one is ready to start. Open the door for the people still
+                  looking for their room.
+                </span>
+              </span>
+              <NewCircleCompose interests={interests} buttonLabel="Start the next Circle" canCreate={canCreate} buttonClass="btn pa" />
+            </div>
+          )}
           {hitFetchCap && (
             <p className="t2 fqm-cap">
               Showing the first {fetchLimit} Circles. Search or filter to find what you are looking for.

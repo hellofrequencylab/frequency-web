@@ -25,6 +25,16 @@ export const FREQUENCY_PRIMARY_SLUGS: readonly string[] = ['meld-royal-temple', 
 /** The Spaces that ARE Frequency's house programs. Every Circle they own is a House Circle. */
 export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart']
 
+/** Frequency's own Space (`hq`) holds program rooms only: Business Hours, the Business of Community
+ *  cohorts, the Creator Lab cohorts. They come with something a member bought or joined and are linked
+ *  from their own course or pricing page, so they never sit in a Circles browse grid, the member's own
+ *  "Your Circles" grid included (owner, 2026-12-09). */
+export const PROGRAM_ROOM_SPACE_SLUGS: readonly string[] = ['hq']
+
+export function isProgramRoom(c: { spaceSlug?: string | null }): boolean {
+  return !!c.spaceSlug && PROGRAM_ROOM_SPACE_SLUGS.includes(c.spaceSlug)
+}
+
 export function circleKind(c: {
   slug?: string | null
   spaceType?: string | null

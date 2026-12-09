@@ -12,7 +12,7 @@ import type { StarterSeed } from '@/lib/circles/starter-projection'
 import type { CircleCardData } from '@/components/circles/circle-card'
 import type { CircleBase } from '@/lib/types/circle'
 import type { PillarSlug } from '@/lib/pillars'
-import { circleKind } from '@/lib/circles/kind'
+import { circleKind, isProgramRoom } from '@/lib/circles/kind'
 import { isListedCircle, LISTABLE_CIRCLE_STATUS } from '@/lib/circles/visibility'
 import { carriesChannel, circleChannelIds, type CircleChannelLink } from '@/lib/circles/channels'
 
@@ -254,7 +254,11 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
   // the feature. What keeps its INSIDE shut is `circles_access_restrictive` plus the detail route's
   // own gate, not this list. `isListedCircle` is used rather than a bare `!c.unlisted` so the axis
   // is named at the one place a future reader would otherwise guess at it.
-  const all = rawCircles.filter((c) => isListedCircle(c.unlisted) || myCircleIds.includes(c.id))
+  // Program rooms (Business Hours, course cohorts) never reach a browse grid, not even "Your Circles":
+  // they are linked from their own course or pricing page (SCAN-1581, owner 2026-12-09).
+  const all = rawCircles.filter(
+    (c) => !isProgramRoom({ spaceSlug: c.space?.slug }) && (isListedCircle(c.unlisted) || myCircleIds.includes(c.id)),
+  )
 
   // Cap check reads the RAW fetch, not the post-filter set: dropping unlisted circles must not make
   // a truncated 500-row fetch look complete (else the "refine to see more" notice would hide).
