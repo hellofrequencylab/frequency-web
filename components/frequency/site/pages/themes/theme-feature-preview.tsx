@@ -5,7 +5,7 @@
 // Server markup shows the first surface, so the page reads without script. Styles: new-world-feature.css, tokens only.
 import Image from 'next/image'
 import { useState } from 'react'
-import { THEME_FEATURE_SURFACES, themeFeatureShot, type ThemeFeatureId, type ThemeFeatureSurface } from '@/lib/themes/theme-feature-data'
+import { THEME_FEATURES, THEME_FEATURE_SURFACES, themeFeatureShot, type ThemeFeatureId, type ThemeFeatureSurface } from '@/lib/themes/theme-feature-data'
 import { NewWorldBrowser, NewWorldPhone } from './new-world-preview'
 
 const SURFACE_NOTE: Record<ThemeFeatureSurface, string> = {
@@ -31,9 +31,12 @@ export function ThemeFeatureMail({ src, alt, sizes }: { src: string; alt: string
 
 export function ThemeFeatureStage({ theme, name, priority = false }: { theme: ThemeFeatureId; name: string; priority?: boolean }) {
   const [surface, setSurface] = useState<ThemeFeatureSurface>('site')
+  // Day and Night, for a theme with both registers (Travel): the pictures swap to the Night renders.
+  const [night, setNight] = useState(false)
+  const registers = THEME_FEATURES[theme].night === true
   const def = THEME_FEATURE_SURFACES.find((s) => s.id === surface)!
-  const src = themeFeatureShot(theme, def.shot)
-  const alt = `${name}: ${def.label.toLowerCase()}`
+  const src = themeFeatureShot(theme, def.shot, night)
+  const alt = `${name}: ${def.label.toLowerCase()}${night ? ', night' : ''}`
   return (
     <div className="nwf-pv" style={vars({ '--c': 'var(--fq-x-sun-neon)' })}>
       <div className="nwf-chips" role="group" aria-label="Surface">
@@ -44,6 +47,18 @@ export function ThemeFeatureStage({ theme, name, priority = false }: { theme: Th
           </button>
         ))}
       </div>
+      {registers ? (
+        <div className="nwf-chips" role="group" aria-label="Day or Night">
+          <button type="button" aria-pressed={!night} onClick={() => setNight(false)}>
+            Day
+            <small className="nwf-q">Paper and sea</small>
+          </button>
+          <button type="button" aria-pressed={night} onClick={() => setNight(true)}>
+            Night
+            <small className="nwf-q">Dusk at the water</small>
+          </button>
+        </div>
+      ) : null}
       <div className="nwf-stage" data-surface={surface}>
         <div className="nwf-fit">
           {surface === 'spotlight' ? (
@@ -57,6 +72,7 @@ export function ThemeFeatureStage({ theme, name, priority = false }: { theme: Th
       </div>
       <p className="nwf-note" aria-live="polite">
         <b>{def.label}.</b> {SURFACE_NOTE[surface]}
+        {registers && night && surface === 'space' ? ' The Space page keeps Frequency’s own frame, so it reads the same in Day and Night.' : ''}
       </p>
     </div>
   )

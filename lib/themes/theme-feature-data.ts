@@ -1,10 +1,10 @@
-// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless and Honey (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human). Default is not a theme people
+// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless, Honey and Travel (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human, /themes/travel). Default is not a theme people
 // pick (New World is the default, owner ruling 2026-11-03), so it has no page here.
 // The pictures are renders of each theme's own surfaces, stored under public/brand/theme-pages/<id>: the Website through the real
 // site chrome and blocks, the Spotlight through the real shell on the theme's preset, the Space inside the real member shell and the
 // Email through the real campaign mail (scripts/render/theme-pages-shots.render.tsx). Copy follows docs/marketing/voice-and-language-guide.md.
 
-export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human'
+export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel'
 export type ThemeFeatureSurface = 'site' | 'spotlight' | 'space' | 'email'
 
 export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: string; qual?: string; shot: 'site' | 'spot' | 'spacedesk' | 'email'; width: number; height: number }[] = [
@@ -14,7 +14,9 @@ export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: 
   { id: 'email', label: 'Email template', shot: 'email', width: 900, height: 760 },
 ]
 
-export const themeFeatureShot = (id: ThemeFeatureId, shot: string): string => `/brand/theme-pages/${id}/${shot}.jpg`
+/** A surface picture. `night` reads the theme's Night renders (a folder of their own); the Space page keeps Frequency's frame in
+ *  both registers, so it has one picture. */
+export const themeFeatureShot = (id: ThemeFeatureId, shot: string, night = false): string => `/brand/theme-pages/${id}/${night && shot !== 'spacedesk' ? 'night/' : ''}${shot}.jpg`
 
 interface ThemeFeatureCopy {
   id: ThemeFeatureId
@@ -30,6 +32,10 @@ interface ThemeFeatureCopy {
   /** Who it is for, shown in the "make it yours" section. */
   madeFor: string
   faq: [string, string][]
+  /** True when the theme has Night pictures beside its Day ones: the preview then offers a Day and Night switch. */
+  night?: true
+  /** The pages this theme's kit really ships, when they differ from the common six. */
+  pages?: [string, string][]
 }
 
 export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
@@ -148,6 +154,39 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
+  // Travel (LIVE-3260): the pictures are the kit's own Home, the story Spotlight, the "new dates" mail and a Space page, in Day and in Night
+  // (scripts/render/travel-theme-page.render.tsx).
+  travel: {
+    id: 'travel',
+    name: 'Travel',
+    accentVar: 'var(--fq-x-sun-neon)',
+    tagline: ['Paper and sea by day,', 'dusk at the water by night.'],
+    lead:
+      'A trip sells on trust: who is going, where they sleep and what it costs. Travel is warm paper, ink and a lagoon accent, one coral button and gold stamps, ' +
+      'for trip leaders, retreat hosts and small travel agencies. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.',
+    madeFor: 'trip leaders, retreat hosts, small travel agencies and anyone who takes a group somewhere',
+    night: true,
+    pages: [
+      ['Home', 'The next trip, who hosts it and a way to talk first. The first thing people see.'],
+      ['Trips', 'Every date with the place, the group size and how many places are left.'],
+      ['One trip', 'The days, the rooms with their prices, what is included and the deposit.'],
+      ['Book a call', 'Fifteen minutes with a host before anyone decides.'],
+      ['Field notes', 'Stories and packing lists from past trips.'],
+      ['Gallery', 'Photos from the trips you have already run.'],
+      ['Gift a trip', 'Gift cards that come off the room price.'],
+      ['Alumni', 'A plan for the people who came, with new dates first.'],
+      ['About and Contact', 'Who is behind it and how to reach a person.'],
+    ],
+    faq: [
+      ['Is Travel only for travel agencies?', 'No. It suits anyone who takes a group somewhere: a week away, a weekend, a day out. The words you write decide who it is for.'],
+      ['Does it have a dark version?', 'Yes. Day is warm paper with ink type. Night is dusk at the water, deep lagoon with pale type. Switch any time from your editor.'],
+      ['Where do the prices come from?', 'From your own trips. Every price on the page is a ticket tier or a product you set, so the page and the checkout always agree.'],
+      ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Travel is only the dress they wear.'],
+      ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, accent and offers.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
 }
 
-export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human'
+export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel'
