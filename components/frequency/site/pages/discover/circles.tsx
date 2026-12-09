@@ -318,7 +318,7 @@ export function FrequencyCircle({
             <div className="blocks dd-steps">
               <div className="block">
                 <h3>1. Join free.</h3>
-                <p>Make a free account and ask for a place. No card, no fee.</p>
+                <p>Make a free account and ask for a place. It takes about a minute.</p>
               </div>
               <div className="block">
                 <h3>2. Say hi to the Host.</h3>
