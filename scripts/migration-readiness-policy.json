@@ -9592,6 +9592,133 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6100,
+      "expiresAt": "2026-12-16T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270348960000_program_kit_items.sql",
+          "sha256": "f4aa70ec4d8040b6301ee59f3f8382381cd8ed422355a6d661752beff84c5ca8"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/admin/program-library/[slug]/page.tsx",
+          "status": "added",
+          "sha256": "454a73dae417984e4f78d3fe2fb33fc1122c35141aca8a044ad1b1fa4d1ecfc3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/program-library/actions.ts",
+          "status": "added",
+          "sha256": "6d577b45c833322d39c03608b059e3b9f5b071773ac0b667dfef0ad6fbd8cb5a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/program-library/page.tsx",
+          "status": "added",
+          "sha256": "f93650462bb5f0bdecad08e766ea2d45a36df9c256b62b5c5add63000784bd62",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/admin/program-library/kit-slot-form.tsx",
+          "status": "added",
+          "sha256": "8a891e88383a967a22e4b5640f267eb095f1c5768fe386a431d183230b1d1da0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3320.json",
+          "status": "added",
+          "sha256": "cf8d9d17a5a835648a737ee11084e62eb34da403b4d5de2c3c0e1db94150cbc5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/nav/studio.ts",
+          "status": "modified",
+          "sha256": "461a64ba536495df72bcf194aff284320a4f2fe6f6b0ba1591866ee9584942e9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/programs/kit.test.ts",
+          "status": "added",
+          "sha256": "fcf4f046d142da329a7aa3298e9da77a82f156c82a0b64cef0436fa98ed862d8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/programs/kit.ts",
+          "status": "added",
+          "sha256": "a25dc6918c3fa46d45ca3ae5b377e52db9da2d38ce5e177f2f3a111501f5a138",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/programs/library-data.ts",
+          "status": "added",
+          "sha256": "271d776437452458d8bfc704d590832a98c2ad90f98425bc036a7e212cf72de3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "fab15294a26ad945d3b8a941db3870dd1b84265ab78cd4e8189939cc54cc6c27",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "65f3941abe00af9dfabf1c651131874b57326a25f0588d66887545ab09bd35b6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3320.mjs",
+          "status": "added",
+          "sha256": "cef491bdd12eab0f583fda4442d9c964a5287492b64a8580e7cb7665f3e8eb31",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "07b5f1c48cad709453647442ea0f696efb4a5bb9ac6b79288c0d7814cca43c3a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "bd5b93bccbf3c3bf7afdf3e078f785b9d36a58ebcedc4ab2578583efaaacd747",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270348960000_program_kit_items.sql",
+          "status": "added",
+          "sha256": "f4aa70ec4d8040b6301ee59f3f8382381cd8ed422355a6d661752beff84c5ca8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
