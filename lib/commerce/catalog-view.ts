@@ -58,7 +58,7 @@ export function readCatalogQuery(params: Record<string, string | string[] | unde
 }
 
 /** Which status tab an item belongs to. Sold out is still a live listing. */
-export function statusViewOf(p: Pick<CommerceProduct, 'status'>): Exclude<CatalogStatusView, 'all'> {
+function statusViewOf(p: Pick<CommerceProduct, 'status'>): Exclude<CatalogStatusView, 'all'> {
   if (p.status === 'archived') return 'archived'
   if (p.status === 'draft') return 'hidden'
   return 'live'

@@ -60,14 +60,14 @@ export function ItemMoreMenu({ slug, id, viewHref }: { slug: string; id: string;
                   router.push(copy ? `${base}/items/${copy}` : base)
                 })
               }
-              className="block w-full rounded-control px-3 py-2 text-left text-body-sm text-text hover:bg-surface-elevated"
+              className="block w-full rounded-control-nested px-3 py-2 text-left text-body-sm text-text hover:bg-surface-elevated"
             >
               Duplicate
             </button>
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="block w-full rounded-control px-3 py-2 text-left text-body-sm text-danger hover:bg-danger-bg"
+              className="block w-full rounded-control-nested px-3 py-2 text-left text-body-sm text-danger hover:bg-danger-bg"
             >
               Delete
             </button>
