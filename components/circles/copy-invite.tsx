@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-// The invite a new Host copies and texts to three people (LIVE-3281). The message is shown in
+// The invite a new Host copies and texts to three people (LIVE-3284). The message is shown in
 // full so it can also be selected by hand; the button is a shortcut, never the only way.
 export function CopyInvite({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)

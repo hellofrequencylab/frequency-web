@@ -16,7 +16,7 @@ import { pageContentMetadata } from '@/lib/page-content'
 // template (`circle_templates`) by slug. Starting it copies the plan into a private draft the
 // member owns (StarterClaim). Gated by the master flag, like the gallery and the ideas row.
 //
-// ONE KIT, SAME SHAPE FOR ALL TWELVE (LIVE-3281, owner 2026-12-09: "a much more cohesive thing for
+// ONE KIT, SAME SHAPE FOR ALL TWELVE (LIVE-3284, owner 2026-12-09: "a much more cohesive thing for
 // anybody new to come in and feel comfortable starting their circle ... make sure every part of the
 // process is clear"). In order: what it is, who it is for, the four steps of starting, the first
 // meetup as three beats, what you need, an invite to copy, three ground rules, ways to make it

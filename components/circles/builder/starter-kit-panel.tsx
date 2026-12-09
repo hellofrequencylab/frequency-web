@@ -2,7 +2,7 @@ import { CopyInvite } from '@/components/circles/copy-invite'
 import { starterKit } from '@/lib/circles/starter-kit'
 import type { CircleCallout } from '@/lib/circles/templates'
 
-// THE STARTING KIT, INSIDE THE BUILDER (LIVE-3281). The first-meetup plan, what to bring and the
+// THE STARTING KIT, INSIDE THE BUILDER (LIVE-3284). The first-meetup plan, what to bring and the
 // invite a Host read on the Starter page travel into the draft as `launch` notes; this panel keeps
 // them in front of the Host while they fill in the form, so the page that convinced them is not gone
 // the moment they press Start. Draws nothing for a draft with no kit (a Circle started from scratch,

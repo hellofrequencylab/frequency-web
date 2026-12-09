@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { splitFirstMeetup, starterKit, START_STEPS } from './starter-kit'
 
-describe('starter kit (LIVE-3281)', () => {
+describe('starter kit (LIVE-3284)', () => {
   it('splits the first meetup into its three beats', () => {
     expect(splitFirstMeetup('Open (5 min): names. Main (60 to 90 min): the trail. Close (10 min): food, and pick the next trail.')).toEqual([
       { label: 'Open · 5 min', body: 'Names.' },

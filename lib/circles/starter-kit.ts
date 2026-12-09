@@ -1,4 +1,4 @@
-// THE STARTER KIT (LIVE-3281, owner 2026-12-09: "a much more cohesive thing for anybody new to come in
+// THE STARTER KIT (LIVE-3284, owner 2026-12-09: "a much more cohesive thing for anybody new to come in
 // and feel comfortable starting their circle ... make sure every part of the process is clear").
 //
 // Every Starter Circle carries the same three pieces of help, stored as the template's `launch`

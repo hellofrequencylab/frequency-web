@@ -1,4 +1,4 @@
-// FIXTURE RENDER: the Starter Circle page (LIVE-3281) with one kit, to $RENDER_OUT/starter-circle.html.
+// FIXTURE RENDER: the Starter Circle page (LIVE-3284) with one kit, to $RENDER_OUT/starter-circle.html.
 // Run: node scripts/render/build-css.mjs $RENDER_OUT/app.css, then RENDER_OUT=<dir> pnpm exec vitest run
 // -c scripts/render/vitest.render.config.ts scripts/render/starter-circle.render.tsx
 import { prerenderToNodeStream } from 'react-dom/static'

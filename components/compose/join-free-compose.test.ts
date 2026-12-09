@@ -30,7 +30,7 @@ describe('LIVE-409: compose paths do not CrewGate a signed-in member', () => {
     expect(src).not.toContain('reason="create-practice"')
   })
 
-  // Owner, 2026-12-09 (LIVE-3281): the button says what it does. It read 'Remix' with a "Claim this
+  // Owner, 2026-12-09 (LIVE-3284): the button says what it does. It read 'Remix' with a "Claim this
   // circle" tooltip, which is insider language at the moment a first-time Host is deciding.
   it('Starter Claim and the card button both say Start this Circle (NAMING.md)', () => {
     const claim = readFileSync(join(root, 'components/circles/starter-claim.tsx'), 'utf8')
