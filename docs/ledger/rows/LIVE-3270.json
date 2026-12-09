@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3270",
+  "title": "A new member's Feed opens on one small choice: pick one thing this week, with Going, before the stats and shortcuts",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/feed/feed-body.tsx",
+    "ref": "Beta usability audit 2026-12-08 (https://claude.ai/artifact/RixpPK9cBLyS7MVf48LCn4), plan step 1. Owner chose 'Steps 1 to 4 now' on 2026-12-08."
+  },
+  "detail": "Premise tested on prod 2026-12-08: of 28 members who joined in 45 days, 2 RSVPed, 2 added a photo, 0 took the tour, and 13 of the 17 from the last 30 days never came back after day one. Their trails all start on /feed; 7 opened an event page as members and none RSVPed there. The Going hero existed but sat under the stats box (all zeros for a new member) and the four shortcuts, and the checklist led with the photo.\n\nFIX: a member who has never said Going (loadHomeEvents now returns hasGoing, read from the going-RSVP history it already loads) gets the planner at the top of the Feed, right under the greeting, titled 'Pick one thing this week' with one line on why, and up to five picks. Everyone else keeps the usual order. The hero and the Near you list never offer Going on an unclaimed listing Frequency put up (takesRsvp from postedOnBehalf, matching the event page since LIVE-3252); the list shows 'See it' for those. The default checklist order is now event, circle, identity, host, avatar (replaces the 2026-10-06 photo-first ruling; the authored 'onboarding-next-steps' walkthrough is inactive in prod, so the default is what members see).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3270.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 87b0e239 (no first-week placement, Going offered on listings, photo-first checklist). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

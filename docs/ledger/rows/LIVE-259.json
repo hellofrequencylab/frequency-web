@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-259",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const S='lib/onboarding/steps.ts';if(!fs.existsSync(S))process.exit(79);const s=fs.readFileSync(S,'utf8');const m=/DEFAULT_ONBOARDING_ORDER[^=]*=\\\\s*\\\\[([^\\\\]]*)\\\\]/.exec(s);if(!m)process.exit(79);const got=m[1].split(',').map(x=>x.trim().replace(/'/g,'')).filter(Boolean).join(',');if(got!=='event,circle,identity,host,avatar'){console.error('the first-run checklist is not event, Circle, identity, host, then photo in order: '+got);process.exit(1)}const D='DEFAULT_ONBOARDING_STEPS';const i=s.indexOf(D);if(i<0)process.exit(79);for(const k of ['identity','avatar','circle','event','host'])if(s.indexOf(k+': {',i)<0){console.error('no default copy for checklist step '+k);process.exit(1)}\"",
+      "checked": "2026-12-09"
+    }
+  },
+  "append": {
+    "detail": "2026-12-09 (LIVE-3270, owner picked 'Steps 1 to 4 now' on the beta usability audit): the default checklist order is now event, circle, identity, host, avatar, so the probe pins that order. Prod data: 2 of 28 new members RSVPed while the photo step led."
+  },
+  "wave": "W7"
+}
