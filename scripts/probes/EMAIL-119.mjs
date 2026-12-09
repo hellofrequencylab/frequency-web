@@ -20,9 +20,9 @@ if (existsSync(fitFile)) {
   for (const s of ['Carlsbad Village Yoga', 'Sacred Sound of the Soul', 'Aber Stoat Books', 'The Grand Ritz Theater', 'Oceanside Museum of Art', 'Agua Hedionda Lagoon Foundation'])
     need(fitsNervousSystemFocus([s]), `not a focus fit: ${s}`)
   need(!fitsNervousSystemFocus(['Coastal Homes Team', 'Realtor in Carlsbad.']), 'a realtor reads as a focus fit')
-  for (const s of ['North Coast Church', 'Chabad of Carlsbad', 'Islamic Center of North County', 'Saints in Training'])
+  for (const s of ['North Coast Church', 'Chabad of Carlsbad', 'Islamic Center of North County', 'Saints in Training', 'Sri Venkateswara Hindu Temple', 'ISKCON San Diego'])
     need(isReligiousInstitution([s]), `not caught as an Abrahamic institution: ${s}`)
-  for (const s of ['Seaside Center for Spiritual Living', 'Escondido Center of Self-Realization Fellowship', 'RISE Spiritual Center', 'Cinderella de Groot'])
+  for (const s of ['Seaside Center for Spiritual Living', 'Escondido Center of Self-Realization Fellowship', 'RISE Spiritual Center', 'Bhakti Yoga Shala', 'Cinderella de Groot'])
     need(!isReligiousInstitution([s]) && fitsNervousSystemFocus([s]) || s === 'Cinderella de Groot' && !isReligiousInstitution([s]), `a spiritual place is screened out: ${s}`)
 } else bad.push(`missing ${fitFile}`)
 
