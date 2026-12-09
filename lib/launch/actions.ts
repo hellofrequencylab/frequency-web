@@ -16,6 +16,7 @@
 
 import { clearPlanIntent } from '@/lib/create-space/plan-intent-io'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { getMyProfileId } from '@/lib/auth'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { recordClockBeat } from './clock-io'
@@ -195,4 +196,20 @@ export async function showSetupAction(): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail(SIGN_IN)
   return (await showSetupAgain(profileId)) ? ok() : fail(RETRY)
+}
+
+/** One of the builder's own pictures reaching the new Space (LIVE-3346): the published page sends the cover, logo and
+ *  host photo the visitor kept in their browser, one per call. ok() also when the owner already chose one there. */
+export async function saveCarriedPictureAction(formData: FormData): Promise<ActionResult<{ kept: boolean }>> {
+  if (!launchSystemEnabled()) return fail(OFF)
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail(SIGN_IN)
+  const kind = formData.get('kind')
+  const file = formData.get('file')
+  if ((kind !== 'cover' && kind !== 'logo' && kind !== 'profile') || !(file instanceof File)) return fail(RETRY)
+  const { saveCarriedPicture } = await import('./carried-pictures-io')
+  const saved = await saveCarriedPicture(profileId, kind, file)
+  if (!saved) return fail(RETRY)
+  if (saved !== 'kept') revalidatePath(`/spaces/${saved}`, 'layout')
+  return ok({ kept: saved === 'kept' })
 }
