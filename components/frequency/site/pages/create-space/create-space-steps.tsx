@@ -86,8 +86,8 @@ export function NameCard({ draft, patch, intro, status, err, onNext, resumeName,
       {hasName ? (
         <div className="cs-handle-block">
           <div className="cs-handle">
-            <span className="cs-url"><FqIcon name="link" size={15} />frequency.community/<b>{handle || 'yourspace'}</b></span>
-            {status === 'free' ? <span className="cs-free"><FqIcon name="check" size={14} />Free to use</span> : null}
+            <span className="cs-url"><FqIcon name="link" size={15} />frequencylocal.com/spaces/<b>{handle || 'yourspace'}</b></span>
+            {status === 'free' ? <span className="cs-handle-free"><FqIcon name="check" size={14} />Free to use</span> : null}
             {status === 'taken' ? <span className="cs-taken">Taken. Try {suggestHandle(handle)}</span> : null}
             <button type="button" className="cs-text" onClick={() => setEditing((v) => !v)}>Change</button>
           </div>

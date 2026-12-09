@@ -92,6 +92,12 @@ export interface CreateSpaceInput {
   action?: string | null
   feel?: string | null
   site?: string | null
+  /** The one line the owner wrote about what they offer (the Launch Your Business offer, the Spotlight's line). Born as
+   *  the Space's tagline, so the Space page, its Spotlight hero and its listing say it from the first minute instead of
+   *  sample words. Trimmed and clipped; blank stores nothing. */
+  tagline?: string | null
+  /** Where they work, as typed in the builder ("Encinitas"). Born as the Space's city; "Online" stores nothing. */
+  city?: string | null
 }
 
 // `spaces` isn't in the generated DB types yet (ADR-246) — reach it through an untyped `from`
@@ -228,6 +234,10 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
 
   // The source answer (LIVE-808), clipped like the signup one (meta.beta.heard_about). Blank = skipped.
   const heardAbout = (input.heardAbout ?? '').trim().slice(0, 120)
+  // The owner's own words from the builder (LIVE-3342): the line they wrote and the town they typed. Never sample text.
+  const tagline = (input.tagline ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
+  const cityTyped = (input.city ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const city = cityTyped && !/^(online|remote|virtual|anywhere)$/i.test(cityTyped) ? cityTyped : ''
   // The plan the wizard was opened for (a HINT, never a grant): kept on the Space so the setup walk
   // can end on its billing page. Free is the default and stores nothing.
   const planIntent = planWantsBilling(input.plan) ? parsePlanHint(input.plan) : null
@@ -285,6 +295,8 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
             owner_profile_id: profileId,
             brand_name: brandName,
             mode_variant: modeVariant,
+            ...(tagline ? { tagline } : {}),
+            ...(city ? { city } : {}),
             // The ADR-887 KIND seed and the LIVE-808 source answer (see above); omitted entirely when
             // there is nothing to seed so an unseeded Space keeps a bare row exactly as today.
             ...(Object.keys(seedPreferences).length ? { preferences: seedPreferences } : {}),

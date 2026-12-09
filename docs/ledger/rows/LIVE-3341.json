@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3341",
+  "title": "A finished Launch Your Business draft lands on Publish, not the pick-one hub",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/launch/page.tsx",
+    "ref": "12-minute launch deep dive 2026-12-09: walked as a signed-in test member at 1280 and 390"
+  },
+  "detail": "After Save on /launch-your-business the person went through /launch/claim to /launch, which showed 'Welcome back' and the pick-one hub ('What do you want to build today?', six builders, then 'Want all of it in one go? Launch Your Business in 12 minutes'). The draft they had just finished was not mentioned, the Space was not made, and the only way on was a button under all six cards.\n\nFIX. lib/launch/resume.ts handedOverDraft (pure): a launch whose resume is phase 'launch' with a draft, no Space, not stopped or finished. /launch redirects that launch to the Spotlight step (in flow), which opens filled from the draft on 'Looking good. Go live?'; Publish makes the Space. Unit tests in lib/launch/resume.test.ts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3341-launch-handover-publish.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

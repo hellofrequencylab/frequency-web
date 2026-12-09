@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3345",
+  "title": "Launch Your Business shows the real Space address and a plain Free to use chip",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/create-space/create-space-steps.tsx",
+    "ref": "12-minute launch deep dive 2026-12-09: step 1 at 390 and 1280"
+  },
+  "detail": "Step 1 of /launch-your-business showed the claimed handle as 'frequency.community/<handle>'. Frequency does not serve that address; the Space lives at frequencylocal.com/spaces/<handle>, which is what the Spotlight step shows a minute later. The 'Free to use' chip beside it used the class cs-free, which create-space.css also gives a retired 'Free to operate' section (max width 1200, glass background, 28 to 56px padding, a two-column grid), so the chip drew as a large empty rounded panel under the handle at both widths.\n\nFIX. The handle line reads frequencylocal.com/spaces/<handle>. The chip has its own class, cs-handle-free, with the chip's two rules; the section rules are untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3345-builder-handle-line.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

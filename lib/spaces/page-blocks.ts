@@ -68,7 +68,7 @@ export function isBareBirthSeed(node: unknown): boolean {
  *  seed is upgraded. Never throws. Returns whether the Space page now carries its blocks. */
 export async function ensureSpacePageBlocks(spaceId: string): Promise<boolean> {
   if (!spaceId) return false
-  const [{ getSpaceById, patchSpacePreferences }, { enabledFunctionKeys }, { sanitizeEntityLayout }, { sanitizeNodeLayout }, { isSpaceType }, { renderPathEnabled }, { standardPageDocument }, { log }] = await Promise.all([
+  const [{ getSpaceById, patchSpacePreferences }, { enabledFunctionKeys }, { sanitizeEntityLayout }, { sanitizeNodeLayout }, { isSpaceType }, { renderPathEnabled }, { standardPageDocument, withOwnerWords }, { readTagline }, { log }] = await Promise.all([
     import('./store'),
     import('./profile-modules'),
     import('@/lib/entity-blocks/layout'),
@@ -76,6 +76,7 @@ export async function ensureSpacePageBlocks(spaceId: string): Promise<boolean> {
     import('./functions'),
     import('@/lib/platform-flags'),
     import('./standard-page'),
+    import('./tagline'),
     import('@/lib/log'),
   ])
   try {
@@ -92,7 +93,7 @@ export async function ensureSpacePageBlocks(spaceId: string): Promise<boolean> {
     if (bare && !nodes) return true
     const type = isSpaceType(space.type) ? space.type : 'business'
     const layout = nodes
-      ? sanitizeNodeLayout(standardPageDocument(space.brandName || space.name, space.slug), 'space')
+      ? withOwnerWords(sanitizeNodeLayout(standardPageDocument(space.brandName || space.name, space.slug), 'space'), space.brandName || space.name, await readTagline(space.id))
       : sanitizeEntityLayout({ rows: birthPageRows(type, enabledFunctionKeys({ type, entitlements: space.entitlements })) }, 'space')
     if (layout && (await patchSpacePreferences(spaceId, { profileLayout: layout }))) {
       const after = await getSpaceById(spaceId)

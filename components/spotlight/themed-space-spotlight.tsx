@@ -92,7 +92,7 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
   const layout = spaceLayoutId(theme, look)
   if (!layout) return null
   const name = space.brandName?.trim() || space.name
-  const facts: SpaceSpotlightFacts = { ...spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin }, saved.content), ...(presence ? { has: presence } : {}) }
+  const facts: SpaceSpotlightFacts = { ...spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin, place: space.city ?? null }, saved.content), ...(presence ? { has: presence } : {}) }
   const portrait = space.brandLogoUrl ?? undefined
   const cover = space.coverImageUrl ?? undefined
   const photo = cover ?? portrait

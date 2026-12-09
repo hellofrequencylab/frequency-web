@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agoLabel, resumeView } from './resume'
+import { agoLabel, handedOverDraft, resumeView } from './resume'
 import { toSnapshot } from './state'
 import { launchStepHref } from './steps'
 
@@ -42,5 +42,22 @@ describe('agoLabel', () => {
     expect(agoLabel('2026-10-27T12:00:00Z', NOW)).toBe('1 day ago')
     expect(agoLabel('2026-10-29T12:00:00Z', NOW)).toBe('just now')
     expect(agoLabel('nope', NOW)).toBe('just now')
+  })
+})
+
+describe('handedOverDraft', () => {
+  const draft = { kit: 'new-world' } as never
+  const base = { spaceId: null, cancelledAt: null, completedAt: null }
+  const resume = (phase: 'builder' | 'launch', d: unknown = draft) => ({ version: 1, phase, cursor: 4, theme: 'new-world', accentAt: 0, niche: null, goals: [], timedEntry: false, draft: d, leadToken: null }) as never
+  it('sends a saved builder draft with no Space yet to Publish', () => {
+    expect(handedOverDraft({ ...base, resume: resume('launch') })).toBe(true)
+  })
+  it('leaves a draft still being built, a launch with a Space, and a stopped or finished launch alone', () => {
+    expect(handedOverDraft({ ...base, resume: resume('builder') })).toBe(false)
+    expect(handedOverDraft({ ...base, resume: resume('launch', null) })).toBe(false)
+    expect(handedOverDraft({ ...base, spaceId: 'x', resume: resume('launch') })).toBe(false)
+    expect(handedOverDraft({ ...base, cancelledAt: 'x', resume: resume('launch') })).toBe(false)
+    expect(handedOverDraft({ ...base, completedAt: 'x', resume: resume('launch') })).toBe(false)
+    expect(handedOverDraft({ ...base })).toBe(false)
   })
 })

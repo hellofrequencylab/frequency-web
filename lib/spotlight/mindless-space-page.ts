@@ -6,7 +6,7 @@ import { safeUrl } from '@/lib/entity-blocks/block-content'
 import { linkDoorStyle, markedMainLink } from '@/lib/spotlight/door-style'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { mindlessKitSpotlightContent, type MindlessSpotlightContent } from '@/lib/spotlight/mindless-kit-content'
-import { SPOTLIGHT_FIXED_PATHS, type SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { SPOTLIGHT_FIXED_PATHS, type SpotlightPages, spaceHero } from '@/lib/spotlight/space-kit-page'
 
 /** The kit's site paths, as this Space's own pages (app/(main)/spaces/[slug]/(profile)): a door never leads off the Space. */
 const MINDLESS_SPACE_PAGE: Record<string, string> = {
@@ -46,6 +46,8 @@ export function mindlessSpacePage(space: Pick<Space, 'slug' | 'name' | 'brandNam
       .map((d) => ({ ...d, href: page(d.href) }))
   return {
     ...c,
+    // The hero in the Space's own words, never the kit's (LIVE-3343).
+    hero: spaceHero(c.hero, { name: space.brandName?.trim() || space.name, tagline }),
     descriptor: '',
     pain: tagline ?? '',
     cta: button ?? (marked ? { label: marked.label, href: marked.url } : { label: c.cta.label, href: page(c.cta.href) }),
