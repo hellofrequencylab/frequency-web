@@ -272,3 +272,5 @@ profile_sender_aliases
 space_slug_history
 # EMAIL-107: the Gmail outreach inboxes and their daily send counts; service-only, read and written by the drip runner and the outreach-replies cron.
 outreach_mailboxes
+# Program Library kit: what staff wrote into each Program kit slot; service-only, read and written by the requireAdmin Program Library pages.
+program_kit_items
