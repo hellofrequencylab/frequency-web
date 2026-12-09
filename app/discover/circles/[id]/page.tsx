@@ -6,6 +6,8 @@ import { getPublicCircle, getPublicCircles } from '@/lib/discover'
 import { localSearchTitle, searchDescription } from '@/lib/discover-search-copy'
 import { retiredSpaceCircleHome } from '@/lib/circles/retired-space-circle'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
+import { loadCirclePulse } from '@/lib/circles/index-pulse'
+import { meetupWhen } from '@/lib/circles/meetup-when'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleSchema } from '@/lib/jsonld'
@@ -97,6 +99,10 @@ export default async function CirclePage({
   // DETAIL_HERO_DEFAULTS is the only thing that can give this page a band. An operator who sets a
   // header image on /discover/circles in Settings replaces it for every public Circle at once.
   const hero = await resolveDetailHero(`/discover/circles/${circle.slug ?? circle.id}`)
+  // The next PUBLIC meetup, if one is on the calendar. The read fails safe to nothing.
+  const now = new Date()
+  const nextAt = (await loadCirclePulse('public', [circle.id], now)).get(circle.id)?.nextAt
+  const next = nextAt ? meetupWhen(nextAt, now) : null
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
@@ -110,7 +116,7 @@ export default async function CirclePage({
   return (
     <>
       {listed && <JsonLd data={schema} />}
-      <FrequencyCircle circle={circle} image={hero.coverImage} />
+      <FrequencyCircle circle={circle} image={hero.coverImage} next={next} />
     </>
   )
 }
