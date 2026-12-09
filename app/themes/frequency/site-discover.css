@@ -209,3 +209,5 @@
 [data-design="frequency"] [data-kit="site"] .dd-guide small{color:var(--fq-text-muted)}
 }
 [data-design="frequency"] [data-kit="site"] .dd-idea-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+[data-design="frequency"] [data-kit="site"] .dd-h2-gap{margin-top:40px}
+[data-design="frequency"] [data-kit="site"] .blocks.dd-steps{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}

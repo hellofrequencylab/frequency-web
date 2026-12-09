@@ -270,7 +270,17 @@ export function FrequencyCircles({
   )
 }
 
-export function FrequencyCircle({ circle, image }: { circle: PublicCircle; image: string | null | undefined }) {
+export function FrequencyCircle({
+  circle,
+  image,
+  next = null,
+}: {
+  circle: PublicCircle
+  image: string | null | undefined
+  /** The next public meetup, already worded ("Thu 6:15am"). Null prints nothing: no implied schedule. */
+  next?: string | null
+}) {
+  const small = circle.member_count < SMALL_COUNT_FLOOR
   return (
     <DirPage side="p">
       <DirHero
@@ -283,7 +293,8 @@ export function FrequencyCircle({ circle, image }: { circle: PublicCircle; image
         title={circle.name}
         facts={
           <>
-            {circle.member_count >= SMALL_COUNT_FLOOR && <Fact icon="user">{count(circle.member_count, 'member', 'members')}</Fact>}
+            {next && <Fact icon="clock">Next: {next}</Fact>}
+            {!small && <Fact icon="user">{count(circle.member_count, 'member', 'members')}</Fact>}
             {circle.city && <Fact icon="pin">{circle.city}</Fact>}
             {circle.type === 'online' && <Fact icon="globe">Online</Fact>}
             {circle.channel_name && circle.channel_slug && (
@@ -303,21 +314,45 @@ export function FrequencyCircle({ circle, image }: { circle: PublicCircle; image
               {circle.about ??
                 'A small group around one shared activity. Sign up to see how it meets and how to join.'}
             </p>
+            <h2 className="dd-h2-gap">How joining works</h2>
+            <div className="blocks dd-steps">
+              <div className="block">
+                <h3>1. Join free.</h3>
+                <p>Make a free account and ask for a place. No card, no fee.</p>
+              </div>
+              <div className="block">
+                <h3>2. Say hi to the Host.</h3>
+                <p>Ask when and where it meets, and anything else you want to know first.</p>
+              </div>
+              <div className="block">
+                <h3>3. Show up.</h3>
+                <p>Come as you are. A small group notices when someone new walks in, in a good way.</p>
+              </div>
+            </div>
           </section>
         }
         side={
           <ActionPanel title={`Want in on ${circle.name}?`}>
             <p>
-              This Circle is just getting started, which makes now a good time to show up. Sign up to ask for a place, and message the Host with any question before you come.
+              {small
+                ? 'This Circle is just getting started, which makes now a good time to show up. Sign up to ask for a place, and message the Host with any question before you come.'
+                : 'Sign up to ask for a place, and message the Host with any question before you come.'}
             </p>
             <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
-              {BETA_CTA_LABEL}
+              Join this Circle
             </Link>
             <Link className="btn btn-ghost" href="/discover/circles">
               More Circles
             </Link>
           </ActionPanel>
         }
+      />
+
+      <KeepGoing
+        title="Rather start your own?"
+        body="Got a thing you love doing? Pick an idea, set a regular time and invite three neighbors. It is free, and we give you the plan for the first meetup."
+        primary={{ href: '/circles/new', label: 'Start a Circle' }}
+        secondary={{ href: '/discover/circles', label: 'See every Circle' }}
       />
     </DirPage>
   )
