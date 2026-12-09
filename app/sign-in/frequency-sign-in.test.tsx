@@ -5,7 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // THE DOORWAY UNDER FREQUENCY (ADR-1737): sign-in, its new-account step, "check your email" and the
 // system screens wear the Commons frame with the site wordmark, and keep every field the actions read.
 vi.mock('@/lib/theme/design', async (orig) => ({ ...(await orig<object>()), SITE_DESIGN: 'frequency' }))
-vi.mock('./actions', () => ({ signInWithMagicLink: vi.fn(), signInWithGoogle: vi.fn() }))
+vi.mock('./actions', () => ({ signInWithMagicLink: vi.fn(), signInWithGoogle: vi.fn(), signInWithEmailCode: vi.fn() }))
+// The confirm page reads the address a send stashed (LIVE-3272). `codeEmail` is that cookie for each case.
+let codeEmail: string | undefined
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (codeEmail ? { value: codeEmail } : undefined) }) }))
 vi.mock('react-dom', async (orig) => ({ ...(await orig<object>()), useFormStatus: () => ({ pending: false }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/x' }))
 
@@ -83,6 +86,20 @@ describe('check your email under Frequency', () => {
     expect(reset.querySelector('.fqa-lead')?.textContent).toMatch(/If that address has a Frequency account/)
     expect(reset.querySelector('a[href="/sign-in?step=forgot"]')).toBeTruthy()
     expect((await confirm('password-saved')).querySelector('a.btn.pa')?.getAttribute('href')).toBe('/feed')
+  })
+
+  it('takes the emailed code after a magic link, and only then (LIVE-3272)', async () => {
+    codeEmail = 'new@member.co'
+    try {
+      const d = await confirm()
+      expect(d.querySelector('input[name="code"][autocomplete="one-time-code"]')).toBeTruthy()
+      expect(d.querySelector('.fqa-lead')?.textContent).toMatch(/6-digit code/)
+      expect(d.textContent).not.toContain('new@member.co')
+      expect((await confirm('reset')).querySelector('input[name="code"]')).toBeNull()
+    } finally {
+      codeEmail = undefined
+    }
+    expect((await confirm()).querySelector('input[name="code"]')).toBeNull()
   })
 
   it('never renders words off the URL', async () => {
