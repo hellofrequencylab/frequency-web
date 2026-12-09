@@ -104,6 +104,21 @@ function roomsOf(next: SpaceEventItem | undefined, tiers: readonly TravelTierSou
   return { rooms, closed: rooms.length > 0 && rooms.every((r) => r.status === 'closed') }
 }
 
+/** The next trip's "from" price when it takes a deposit: the cheapest ROOM, never the deposit. The events reader folds every
+ *  active tier into one floor, and a Deposit or Balance tier is a payment toward a room, so left alone a $1,450 trip with a
+ *  $400 deposit prints "From $400" (LIVE-3262). Null when the trip has no such tier or no room to price: the reader's label stands. */
+function roomFloorLabel(tiers: readonly TravelTierSource[], rooms: readonly TravelLiveRoom[]): string | null {
+  if (rooms.length === 0 || !tiers.some((t) => t.active && (DEPOSIT.test(t.name) || BALANCE.test(t.name)))) return null
+  const shown = new Set(rooms.map((r) => r.id))
+  const priced = tiers.filter((t) => shown.has(t.id))
+  const cents = priced
+    .map((t) => tierPricedCents({ event_id: '', pricing_mode: t.pricing_mode, price_cents: t.price_cents, min_cents: t.min_cents, suggested_cents: t.suggested_cents }))
+    .filter((c): c is number => c !== null)
+  if (cents.length === 0) return 'Free'
+  const floor = usd(Math.min(...cents))
+  return grouped(priced.length > 1 || priced.some((t) => t.pricing_mode !== 'fixed') ? `From ${floor}` : floor)
+}
+
 function depositOf(next: SpaceEventItem | undefined, tiers: readonly TravelTierSource[]): TravelLive['deposit'] {
   const off = { on: false, amount: '', due: '' }
   if (!next || (next.ticketsMode && !next.ticketsOnSale)) return off
@@ -128,9 +143,10 @@ export function travelLiveFrom(input: TravelLiveInput): TravelLive {
   // The next trip's count comes from its rooms when every room is counted; any other trip keeps its own capacity and going.
   const counted = rooms.length > 0 && rooms.every((r) => r.left !== null)
   const roomsLeft = counted ? rooms.reduce((n, r) => n + (r.left ?? 0), 0) : null
+  const nextPrice = roomFloorLabel(input.tiers, rooms)
   const trips: TravelLiveTrip[] = upcoming.map((e, i) => ({
     id: e.id, slug: e.slug, title: e.title, startsAt: e.startsAt, endsAt: e.endsAt ?? null, location: e.location ?? null, description: e.description ?? null,
-    capacity: e.capacity ?? null, going: e.going, priceLabel: e.priceLabel ? grouped(e.priceLabel) : null, coverUrl: e.coverUrl ?? null, coverFocus: e.coverFocus ?? null, isCancelled: false,
+    capacity: e.capacity ?? null, going: e.going, priceLabel: e.priceLabel ? (i === 0 && nextPrice ? nextPrice : grouped(e.priceLabel)) : null, coverUrl: e.coverUrl ?? null, coverFocus: e.coverFocus ?? null, isCancelled: false,
     ...(i === 0 && roomsLeft !== null ? { left: roomsLeft } : {}),
     ...(i === 0 && rooms.length > 0 && (closed || roomsLeft === 0) ? { status: roomsLeft === 0 ? ('soldout' as const) : ('closed' as const) } : {}),
   }))

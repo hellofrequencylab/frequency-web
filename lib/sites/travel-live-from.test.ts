@@ -71,6 +71,13 @@ describe('the Travel bag', () => {
     const bag = travelLiveFrom(input({ events: [trip()], tiers }))
     expect(bag.deposit).toEqual({ on: true, amount: '$300', due: 'Mon, Mar 29' })
     expect(bag.rooms?.rows.map((r) => r.name)).toEqual(['Shared room'])
+    // The trip's own price is its cheapest room, never the deposit the reader folded in as the lowest tier (LIVE-3262).
+    const folded = travelLiveFrom(input({ events: [trip({ priceLabel: 'From $300' })], tiers: [...tiers, tier({ id: 'p', name: 'Private room', price_cents: 195000 })] }))
+    expect(folded.trips?.[0]?.priceLabel).toBe('From $1,450')
+    expect(travelLiveFrom(input({ events: [trip({ priceLabel: 'From $300' })], tiers })).trips?.[0]?.priceLabel).toBe('$1,450')
+    // A withheld price stays withheld, and a trip with no deposit keeps the reader's label.
+    expect(travelLiveFrom(input({ events: [trip({ priceLabel: null })], tiers })).trips?.[0]?.priceLabel).toBeNull()
+    expect(travelLiveFrom(input({ events: [trip({ priceLabel: 'From $900' })], tiers: [tiers[0]!] })).trips?.[0]?.priceLabel).toBe('From $900')
     // No balance day, or no deposit tier: no two-payment note.
     expect(travelLiveFrom(input({ events: [trip()], tiers: [tiers[0]!, tiers[1]!] })).deposit?.on).toBe(false)
     expect(travelLiveFrom(input({ events: [trip()], tiers: [tiers[0]!, tiers[2]!] })).deposit?.on).toBe(false)
