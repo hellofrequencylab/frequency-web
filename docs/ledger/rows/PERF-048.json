@@ -1,0 +1,19 @@
+{
+  "id": "PERF-048",
+  "title": "A Google map tile became the largest paint on /events, 9 seconds in on a phone",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/events/events-map-lightbox.tsx",
+    "ref": "Site health pass 2026-12-09, e2e-manual field run 48203083011 (prod d3948ccd): /events throttled phone LCP 8908/8976/9080 ms, LCP element a maps.googleapis.com/maps/vt tile, load delay 7.5 s. 12-02 baseline was 3.9 s (PERF-047)."
+  },
+  "detail": "The Around you map tile mounts a live, non-interactive basemap (LIVE-1167). PERF-044 holds it until the window load event and an idle moment, but once its tiles land they are the largest element in the first screen, so for a visitor who has not touched the page yet the browser re-picks the map as the largest paint seconds later. The live map now waits for the first scroll, tap, key or wheel (after which the browser stops picking a largest paint) or for the tile being pointed at or focused. Until then the SVG pins are the tile, as they already were while tiles loaded; a reader who never touches the page loads no map script. Measure: the phone field run on /events.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-048.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
