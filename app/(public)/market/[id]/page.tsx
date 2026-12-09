@@ -451,11 +451,27 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
         canComment={false}
         canModerate={false}
         myProfileId={null}
+        reviews={
+          // Reviews follow Questions, per the Marketplace design's content order (LIVE-3317). A Journey
+          // product shows them inside its sales page instead.
+          product.journeyPlanId ? undefined : (
+            <ProductReviews
+              productId={product.id}
+              productTitle={product.title}
+              reviews={reviews}
+              myReview={null}
+              signedIn={false}
+              canReview={false}
+              canModerate={false}
+              variant="listing"
+            />
+          )
+        }
         footer={
           <>
             {/* THE SALES PAGE, for a Journey product (ADR-1398): derived live from the Journey this
                 product sells. Renders nothing for every other product kind. Reviews sit inside it as
-                proof; every other product shows them on their own below. */}
+                proof; every other product shows them after Questions. */}
             {product.journeyPlanId ? (
               <JourneySalesBody
                 planId={product.journeyPlanId}
@@ -478,16 +494,6 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
                     <FqInfoCards cards={facts.cards} />
                   </FqListingSection>
                 )}
-                <ProductReviews
-                  productId={product.id}
-                  productTitle={product.title}
-                  reviews={reviews}
-                  myReview={null}
-                  signedIn={false}
-                  canReview={false}
-                  canModerate={false}
-                  variant="listing"
-                />
               </>
             )}
             {/* Airwaves (ADR-608, P1): any Recordings attached to this product, gated per viewer.
