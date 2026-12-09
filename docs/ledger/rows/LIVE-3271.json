@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3271",
+  "title": "A new member who has not said Going gets a short note from Daniel on day 1 and day 3 with what is on near them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/lifecycle/member-comeback.ts",
+    "ref": "Beta usability audit 2026-12-08 (https://claude.ai/artifact/RixpPK9cBLyS7MVf48LCn4), plan step 2. Owner chose 'Steps 1 to 4 now' on 2026-12-08."
+  },
+  "detail": "Premise tested on prod 2026-12-08: lifecycle_send_log held 2 personal welcomes and 0 come-back notes to the 28 members who joined in 45 days; 13 of the 17 from the last 30 days never came back after day one. The lifecycle registry had no member email between the welcome and the Thursday 'This week' list, which reached only Daniel until the home-region fix (LIVE-3226).\n\nFIX: lib/lifecycle/member-comeback.ts (pure rule + copy) and member-comeback-io.ts (reads, send), run by the hourly lifecycle-triggers cron. Day 1 is due 20 to 72 hours after joining, day 3 from 72 hours to 7 days; one per run; a missed day 1 is never sent late; the first Going (or waitlist) ends it; only 8 AM to 8 PM Pacific; an empty week near them sends nothing. Each send passes resolveSendGate (lifecycle), the cross-email cap (kind member_comeback) and a cron_run_markers claim before the enqueue, bulk lane, dedupe key member_comeback:<profile>:<step>. Copy is in Daniel's voice: 'Hey <first>,', 2 to 3 events from the member's home region, one button, signed 'Daniel Tyack / Founder', unsubscribe link.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3271.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 87b0e239 (no member come-back notes). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
