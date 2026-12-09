@@ -75,7 +75,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
           </Link>
           .{withCode ? null : ' Open the link on this device.'}
         </p>
-        <ReturnHome />
+        <ReturnHome auto={!withCode} />
       </AuthFrame>
     )
   }
@@ -115,7 +115,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
           </p>
 
           <div className="pt-2">
-            <ReturnHome />
+            <ReturnHome auto={!withCode} />
           </div>
         </div>
       </FocusTemplate>

@@ -95,6 +95,8 @@ describe('check your email under Frequency', () => {
       expect(d.querySelector('input[name="code"][autocomplete="one-time-code"]')).toBeTruthy()
       expect(d.querySelector('.fqa-lead')?.textContent).toMatch(/6-digit code/)
       expect(d.textContent).not.toContain('new@member.co')
+      // The page stays put while they fetch the code: no countdown home.
+      expect(d.textContent).not.toMatch(/Returning home in/)
       expect((await confirm('reset')).querySelector('input[name="code"]')).toBeNull()
     } finally {
       codeEmail = undefined
