@@ -58,7 +58,39 @@ const CIRCLE_GROUPS: { kind: CircleKind; label: string; title: string; lede: str
   },
 ]
 
-function circleGrid(circles: PublicCircle[], label: string) {
+/** A Starter Circle as the public page shows it: an idea to start from, never a group. */
+interface PublicStarterIdea {
+  slug: string
+  name: string
+  card: string
+  imageUrl: string | null
+}
+
+/** How many ideas the public page shows. Two rows of three. */
+const IDEA_TILES = 6
+
+/** Starter ideas as photo cards. A signed-out reader meets the sign-in door on the way in, so the
+ *  links are nofollow (SCAN-1276). */
+function ideaGrid(starters: PublicStarterIdea[]) {
+  return (
+    <DirGrid label="Ideas to start from">
+      {starters.slice(0, IDEA_TILES).map((s) => (
+        <DirCard
+          key={s.slug}
+          href={`/circles/starter/${s.slug}`}
+          rel="nofollow"
+          icon="plus"
+          image={s.imageUrl}
+          title={s.name}
+          body={s.card}
+          meta={['Ready-made plan', 'Free to start']}
+        />
+      ))}
+    </DirGrid>
+  )
+}
+
+function circleGrid(circles: PublicCircle[], label: string, next?: Map<string, string>) {
   return (
     <DirGrid label={label}>
       {circles.map((c) => (
@@ -70,7 +102,11 @@ function circleGrid(circles: PublicCircle[], label: string) {
           tags={[c.type === 'online' && 'Online']}
           title={c.name}
           body={c.about}
-          meta={[c.member_count >= SMALL_COUNT_FLOOR ? count(c.member_count, 'member', 'members') : 'Just getting started', c.city]}
+          meta={[
+            next?.get(c.id) ? `Next: ${next.get(c.id)}` : null,
+            c.member_count >= SMALL_COUNT_FLOOR ? count(c.member_count, 'member', 'members') : 'Just getting started',
+            c.city,
+          ]}
         />
       ))}
     </DirGrid>
@@ -80,7 +116,13 @@ function circleGrid(circles: PublicCircle[], label: string) {
 export function FrequencyCircles({
   circles,
   kinds = null,
+  starters = [],
+  next,
 }: {
+  /** Starter Circles, as ideas to start from. Empty leaves the plain Start a Circle prompt. */
+  starters?: PublicStarterIdea[]
+  /** Each Circle's next public meetup, already worded ("Thu 6:15 PM"). A Circle with none is absent. */
+  next?: Map<string, string>
   circles: PublicCircle[]
   /** Each Circle's shelf (getPublicCircleKinds). Null draws the one flat list it drew before. */
   kinds?: Map<string, CircleKind> | null
@@ -111,9 +153,9 @@ export function FrequencyCircles({
         <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
           {BETA_CTA_LABEL}
         </Link>
-        <a className="btn btn-ghost fq-iri-rim" href="#circles">
-          Browse the Circles
-        </a>
+        <Link className="btn btn-ghost fq-iri-rim" href="/circles/new" rel="nofollow">
+          Start a Circle
+        </Link>
       </DirHero>
 
       {kinds ? (
@@ -121,31 +163,65 @@ export function FrequencyCircles({
           {CIRCLE_GROUPS.map((g, i) => {
             const group = circles.filter((c) => (kinds.get(c.id) ?? 'business') === g.kind)
             if (group.length === 0 && g.kind !== 'community') return null
+            // No neighbor has started one yet: the section is the invitation to be first, with the
+            // Starter ideas as the way in (LIVE-3293). It is never an empty box.
+            const first = group.length === 0
             return (
               <DirSection
                 key={g.kind}
                 id={i === 0 ? 'circles' : `circles-${g.kind}`}
-                label={g.label}
+                label={first ? 'Start a Circle' : g.label}
                 meta={group.length > 0 ? count(group.length, 'Circle', 'Circles') : null}
-                title={g.title}
-                lede={g.lede}
+                title={first ? 'Be the first on your street.' : g.title}
+                lede={
+                  first
+                    ? 'Got a thing you love doing? Do it with neighbors. Pick an idea, set a regular time and invite three people. Each idea comes with a plan for the first meetup and an invite you can copy.'
+                    : g.lede
+                }
               >
                 {i === 0 && channelChips}
-                {group.length === 0 ? (
-                  <DirEmpty
-                    title="No neighbor Circles listed yet."
-                    body="Anyone can start one. Pick one activity and a regular time, then invite a few people from your street or your town."
-                  >
-                    <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
-                      Start a Circle
-                    </Link>
-                  </DirEmpty>
+                {first ? (
+                  starters.length > 0 ? (
+                    <>
+                      {ideaGrid(starters)}
+                      <div className="ctas dd-idea-ctas">
+                        <Link className="btn fq-iri-btn" href="/circles/new" rel="nofollow">
+                          Start a Circle
+                        </Link>
+                        {starters.length > IDEA_TILES && (
+                          <Link className="btn btn-ghost" href="/circles/templates" rel="nofollow">
+                            See all {starters.length} ideas
+                          </Link>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <DirEmpty
+                      title="Yours could be the first."
+                      body="Anyone can start one. Pick one activity and a regular time, then invite a few people from your street or your town."
+                    >
+                      <Link className="btn fq-iri-btn" href="/circles/new" rel="nofollow">
+                        Start a Circle
+                      </Link>
+                    </DirEmpty>
+                  )
                 ) : (
-                  circleGrid(group, g.title)
+                  circleGrid(group, g.title, next)
                 )}
               </DirSection>
             )
           })}
+          {/* Once neighbors have started some, the ideas move below the real Circles. */}
+          {starters.length > 0 && circles.some((c) => (kinds.get(c.id) ?? 'business') === 'community') && (
+            <DirSection
+              id="circles-start"
+              label="Start a Circle"
+              title="Start one of these."
+              lede="Each idea comes with a plan for the first meetup and an invite you can copy. Pick one, set a time, invite three people."
+            >
+              {ideaGrid(starters)}
+            </DirSection>
+          )}
         </>
       ) : (
         <DirSection
@@ -166,7 +242,7 @@ export function FrequencyCircles({
               </Link>
             </DirEmpty>
           ) : (
-            circleGrid(circles, 'Circles')
+            circleGrid(circles, 'Circles', next)
           )}
         </DirSection>
       )}
@@ -185,10 +261,10 @@ export function FrequencyCircles({
       </DirSection>
 
       <KeepGoing
-        title="Find a Circle you would like to try."
-        body="Joining is free, and it stays free. Step inside a Circle near you, or start one of your own."
+        title="Join one, or start your own."
+        body="Joining is free, and it stays free. Step inside a Circle near you, or pick an idea and invite three neighbors."
         primary={{ href: BETA_CTA_HREF, label: BETA_CTA_LABEL }}
-        secondary={{ href: '/discover/topics', label: 'Browse by Channel' }}
+        secondary={{ href: '/circles/new', label: 'Start a Circle' }}
       />
     </DirPage>
   )

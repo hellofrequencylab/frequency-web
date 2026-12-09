@@ -80,6 +80,7 @@ function CircleTile({ c, next }: { c: CircleCardData; next?: string }) {
       </span>
       <span className="fqm-card-b">
         <span className="h3">{c.name}</span>
+        {c.about && <span className="t2 fqm-body-ink mc-clamp-2">{c.about}</span>}
         <span className="t2">{circleStandingLine(c)}</span>
         {when && <span className="t2 fqm-body-ink">Next: {when}</span>}
         {place && <span className="t2">{place}</span>}
@@ -117,23 +118,42 @@ function WhatIsACircle({ open }: { open: boolean }) {
   )
 }
 
-/** Starter Circles as IDEAS (SCAN-1582): a row of names that open the ready-made plan. They used to
- *  be photo cards reading "0 members", which looked like twelve empty groups. */
+/** How many Starter ideas the index shows before "See all". Two rows of three. */
+const IDEA_TILES = 6
+
+/** Starter Circles as IDEAS TO START (SCAN-1582, LIVE-3293). Each is a photo, a name, one line on
+ *  what it is, and "Start this Circle": never a member count, a Host or a place, because a Starter is
+ *  a plan and not a group (they once read as twelve empty Circles). */
 function StarterIdeas({ starters }: { starters: CircleCardData[] }) {
   if (starters.length === 0) return null
+  const tiles = starters.slice(0, IDEA_TILES)
   return (
     <section className="sec" id="ideas" aria-labelledby="ideas-h">
       <div className="sec-h">
-        <span id="ideas-h" className="h2">Need an idea?</span>
-        <span className="meta">Ready-made plans. Pick one and make it yours.</span>
+        <span id="ideas-h" className="h2">Start one of these.</span>
+        <span className="meta">
+          {starters.length > tiles.length ? (
+            <Link href="/circles/templates">See all {starters.length} ideas</Link>
+          ) : (
+            'Ready-made plans'
+          )}
+        </span>
       </div>
-      <nav className="chips" aria-label="Circle ideas">
-        {starters.map((c) => (
-          <Link key={c.id} className="chip" href={`/circles/starter/${c.slug}`}>
-            {c.name}
+      <p className="t2 fqm-idea-n">
+        Each idea comes with a plan for your first meetup, a short list of what you need and an invite you can copy. Pick one, set a time, invite three people.
+      </p>
+      <div className="g3">
+        {tiles.map((c) => (
+          <Link key={c.id} className="card fqm-card" href={`/circles/starter/${c.slug}`}>
+            <span className="ph" style={c.imageUrl ? { backgroundImage: `url('${c.imageUrl}')` } : undefined} />
+            <span className="fqm-card-b">
+              <span className="h3">{c.name}</span>
+              {c.about && <span className="t2 fqm-body-ink mc-clamp-2">{c.about}</span>}
+              <span className="t2 fqm-idea-go">Start this Circle</span>
+            </span>
           </Link>
         ))}
-      </nav>
+      </div>
     </section>
   )
 }
@@ -374,8 +394,8 @@ export function FqCirclesBody({
               <div className="card fqm-card fqm-start">
                 <span className="fqm-card-b">
                   <span className="k">Yours could be next</span>
-                  <span className="h3">Start a Circle.</span>
-                  <span className="t2">Pick one thing you like doing and a regular time, then invite a few neighbors.</span>
+                  <span className="h3">Got a thing you love doing? Do it with neighbors.</span>
+                  <span className="t2">Pick a regular time, invite three people, and you have a Circle. It is free, and we give you the plan for the first meetup.</span>
                   {signedIn ? (
                     <NewCircleCompose interests={interests} buttonLabel="Start a Circle" canCreate={canCreate} buttonClass="btn pa sm" />
                   ) : (

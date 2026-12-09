@@ -208,3 +208,4 @@
 [data-design="frequency"] [data-kit="site"] .dd-guide b{display:block;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .dd-guide small{color:var(--fq-text-muted)}
 }
+[data-design="frequency"] [data-kit="site"] .dd-idea-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
