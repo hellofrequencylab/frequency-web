@@ -25,6 +25,7 @@ describe('circleKind', () => {
     }
     expect(circleKind({ slug: 'temple-moon', spaceType: 'business', spaceSlug: 'royaltemple' })).toBe('business')
     expect(circleKind({ slug: 'meld-royal-temple', spaceType: 'business', spaceSlug: 'royaltemple' })).toBe('frequency')
+    expect(circleKind({ slug: 'meld', spaceType: 'business', spaceSlug: 'meld' })).toBe('frequency')
   })
   it('calls every Circle on Frequency hq a program room, and nothing else', () => {
     expect(isProgramRoom({ spaceSlug: 'hq' })).toBe(true)
