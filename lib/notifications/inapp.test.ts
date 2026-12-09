@@ -31,15 +31,22 @@ describe('runInappNotification', () => {
   })
 
   it('writes one notifications row in the bell shape', async () => {
-    await run({ profileId: 'p1', type: 'guestbook_signed', body: 'signed your guestbook', actorId: 's1', referenceType: 'guestbook', referenceId: 'ada' })
+    await run({ profileId: 'p1', type: 'guestbook_signed', body: 'signed your guestbook', actorId: 's1', referenceType: 'guestbook', referenceId: '0b0e1a2c-3d4e-4f50-8a6b-7c8d9e0f1a2b' })
     expect(m.insert).toHaveBeenCalledWith('notifications', {
       recipient_id: 'p1',
       actor_id: 's1',
       type: 'guestbook_signed',
       reference_type: 'guestbook',
-      reference_id: 'ada',
+      reference_id: '0b0e1a2c-3d4e-4f50-8a6b-7c8d9e0f1a2b',
       body: 'signed your guestbook',
     })
+  })
+
+  it('drops a slug or handle reference (a uuid column) so the notice still lands (SCAN-1591)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await run({ profileId: 'p1', type: 'space_followed', body: 'b', referenceType: 'space', referenceId: 'consciouscopperarmory' })
+    expect(m.insert.mock.calls[0][1]).toMatchObject({ reference_type: 'space', reference_id: null })
+    warn.mockRestore()
   })
 
   it('leaves the optional columns null', async () => {

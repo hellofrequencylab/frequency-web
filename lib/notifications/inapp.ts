@@ -19,6 +19,19 @@ function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value : null
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// notifications.reference_id is a uuid column. A caller that hands a slug or handle would fail the
+// insert on every retry and dead-letter the bell row (SCAN-1591), so a non-uuid reference is dropped and
+// the notice still lands (the bell falls back to the reference type's index page).
+function uuidOrNull(value: unknown): string | null {
+  const v = text(value)
+  if (!v) return null
+  if (UUID_RE.test(v)) return v
+  console.warn('[inapp] non-uuid referenceId dropped:', v.slice(0, 60))
+  return null
+}
+
 export const runInappNotification: JobHandler = async (payload) => {
   const profileId = text(payload.profileId)
   const type = text(payload.type)
@@ -32,7 +45,7 @@ export const runInappNotification: JobHandler = async (payload) => {
       actor_id: text(payload.actorId),
       type,
       reference_type: text(payload.referenceType),
-      reference_id: text(payload.referenceId),
+      reference_id: uuidOrNull(payload.referenceId),
       body,
     })
   if (error) throw new Error(`inapp insert failed: ${error.message}`)

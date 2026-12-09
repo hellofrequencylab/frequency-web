@@ -30,7 +30,7 @@ The feed is this week's plan, not a stream. It runs in this order, and a section
 6. **Find your people**: Circles to look at, shown near the top until you have joined a few.
 7. **The last month of posts** from your Circles, your people and around the community, then the box where you post.
 
-On a wide screen, the right column carries your stats and streaks, **Your week**, **Today's goals**, **People to know**, and **Coming up**. On a phone the same panels sit in the feed. To find an older post, use [Search](/search).
+On a wide screen, the right column carries **Your week**, your **Home base**, **People to know**, and **Your feed**, where you tune what the feed shows. Your stats and today's practices sit at the top of the feed itself. On a phone the same panels sit in the feed. To find an older post, use [Search](/search).
 
 ## Reach the end
 

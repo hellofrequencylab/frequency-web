@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1591",
+  "title": "A new Space follower reaches the owner's bell instead of dead-lettering, and a bad notice reference can never drop a bell row again",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/follows.ts",
+    "ref": "notification_queue dead-lettered inapp jobs 2026-12-04 (danieltyack) and 2026-12-09 (consciouscopperarmory): 'invalid input syntax for type uuid'."
+  },
+  "detail": "followSpace routed community.joined with reference = space.slug, but notifications.reference_id is a uuid column, so every Space-follow notice failed five times and dead-lettered: owners never heard about a new follower. Fix: pass space.id (the bell routes a Space id to Spaces you run), and the inapp handler drops any non-uuid reference with a warning so the notice still lands. Expected lift: owners see every new follower, the moment the follow loop exists for.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1591.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

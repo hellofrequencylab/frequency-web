@@ -77,7 +77,9 @@ export async function followSpace(spaceId: string): Promise<ActionResult> {
       actorId: profileId,
       kind: 'space',
       name: space.name,
-      reference: space.slug,
+      // notifications.reference_id is a uuid column: the Space id, never the slug (SCAN-1591; a slug
+      // dead-lettered every follow notice, 12-04 and 12-09). The bell routes a Space id to Spaces you run.
+      reference: space.id,
     }).catch(() => {})
   }
 
