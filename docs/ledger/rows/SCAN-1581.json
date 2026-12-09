@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1581",
+  "title": "/circles leads with Community Circles and an always-on Start a Circle prompt, and program rooms leave every grid",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/circles/circles-body.tsx",
+    "ref": "Owner screenshot 2026-12-09 03:50Z after SCAN-1580: signed in, /circles opened on a Your Circles grid of Business Hours, Creator Lab and Business of Community cohorts, then Businesses worth a visit, with Community Circles empty mid-page."
+  },
+  "detail": "SCAN-1580 relabeled the shelves but left the page order: Your Circles and the featured Business strip still led. Now Community Circles is the first section on /circles with a Start a Circle prompt that shows whether or not any exist, then Resonant near you, Gathering and Starters (only when they have cards), then Your Circles, House Circles, Circles from local Spaces, and the Business strip last. isProgramRoom (any Circle on Frequency's hq Space) drops Business Hours, the Business of Community cohorts and Creator Lab cohorts from every grid, Your Circles included; they stay linked from their own pages.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1581.mjs",
+    "evidence": "Community shelf first with the prompt; hq program rooms filtered in index-data."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
