@@ -1145,6 +1145,24 @@ describe('createGuestBooking (LIVE-835) holds the slot until the guest confirms 
     expect(notifySpies.confirmed.mock.calls[0]?.[0]).toMatchObject({ hostProfileId: 'host-9' })
   })
 
+  it('Frequency’s own walkthrough confirms at booking: no hold email, the booking stands (LIVE-3274)', async () => {
+    const { CREATOR_CALL_SERVICE_ID } = await import('@/lib/events/creator-call')
+    db.serviceTypes.push({ id: CREATOR_CALL_SERVICE_ID, space_id: 'space-1', product_id: null, name: 'Walkthrough', duration_minutes: 30, active: true, sort_order: 0 })
+    const target = (await listPublicOpenSlots('space-1', CREATOR_CALL_SERVICE_ID))[0]!.startsAt
+    holdEmailSpy.mockClear()
+    notifySpies.confirmed.mockClear()
+    const r = await createGuestBooking({ spaceId: 'space-1', startsAtISO: target, name: 'Ada', email: 'ada@example.com', serviceTypeId: CREATOR_CALL_SERVICE_ID })
+    expect(r).toEqual({ data: { confirmed: true } })
+    expect(db.bookings[0]!.status).toBe('confirmed')
+    expect(holdEmailSpy).not.toHaveBeenCalled()
+    expect(notifySpies.confirmed).toHaveBeenCalledTimes(1)
+    // Any other service still holds for the email click (SCAN-834).
+    db.bookings.length = 0
+    const held = await createGuestBooking({ spaceId: 'space-1', startsAtISO: target, name: 'Bo', email: 'bo@example.com' })
+    expect(held).toEqual({ data: { confirmed: false } })
+    expect(db.bookings[0]!.status).toBe('pending')
+  })
+
   it('the click confirms the hold, and only then records the lead with the opt-in', async () => {
     const target = (await listPublicOpenSlots('space-1'))[0]!.startsAt
     await createGuestBooking({ spaceId: 'space-1', startsAtISO: target, name: 'Ada', email: 'ada@example.com', optIn: true })

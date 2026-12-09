@@ -45,6 +45,7 @@ import {
   confirmGuestBooking as confirmGuestBookingImpl,
   getPublicSpaceBookingTimezone,
   type GuestConfirmFormState,
+  type GuestBookingPlaced,
   type AvailabilityWindow,
   type ServiceTypeInput,
   type ScheduleInput,
@@ -198,9 +199,9 @@ interface GuestBookingActionInput {
  *  SCAN-834: a success here is a HOLD, not a booking. The guest's time is kept for GUEST_HOLD_MINUTES while
  *  the "Confirm your booking" email travels to the address they typed; confirmGuestBookingFormAction finishes
  *  it. Nothing is confirmed, mailed to the owner, or recorded as consent until that click. */
-export async function createGuestBookingAction(input: GuestBookingActionInput): Promise<ActionResult> {
+export async function createGuestBookingAction(input: GuestBookingActionInput): Promise<ActionResult<GuestBookingPlaced>> {
   // The honeypot answers like a success: telling a bot it was caught only teaches it to stop.
-  if (typeof input.company === 'string' && input.company.trim()) return ok()
+  if (typeof input.company === 'string' && input.company.trim()) return ok({ confirmed: false })
 
   const slug = typeof input.slug === 'string' ? input.slug.trim() : ''
   const space = slug ? await getVisibleSpaceBySlug(slug, null) : null

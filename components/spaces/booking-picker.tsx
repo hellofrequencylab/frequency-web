@@ -37,7 +37,8 @@ import { settleCommerceOrderAction } from '@/app/(main)/marketplace/commerce-act
 // has no account, so it asks for a name and an email, offers a "Keep me posted" box and carries a hidden
 // honeypot, then books through createGuestBookingAction. No reschedule, no deposit, no "your bookings": the
 // confirmation email is the visitor's record. SCAN-834: a guest success is a 30 minute HOLD; the time is
-// theirs once they click the link in the "Confirm your booking" email, so the calm screen says so. Without `guest` the member flow is unchanged.
+// theirs once they click the link in the "Confirm your booking" email, so the calm screen says so. LIVE-3274: Frequency's
+// own walkthrough comes back confirmed, and the screen says it is booked. Without `guest` the member flow is unchanged.
 //
 // MONTH GRID (BOOK-013). The picker leads with a month calendar (BookingMonthGrid) with the open days
 // marked, the first open day chosen, and only that day's times as buttons, so a 60 day window of 30 minute
@@ -221,6 +222,8 @@ export function BookingPicker({
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<string | null>(null)
+  /** LIVE-3274: a guest booking that stands now (Frequency's walkthrough), not a hold waiting on the email. */
+  const [guestConfirmed, setGuestConfirmed] = useState(false)
   /** BOOK-032: the deposit for a held slot, paid on this page. */
   const [deposit, setDeposit] = useState<{ startsAt: string; clientSecret: string; sessionId: string | null } | null>(null)
   const [pending, startBooking] = useTransition()
@@ -319,6 +322,7 @@ export function BookingPicker({
           return
         }
         // No refresh: the website page is cached, and the server re-checks the slot on every booking.
+        setGuestConfirmed(result.data.confirmed)
         setBooked(target.startsAt)
         setSelected(null)
         setNote('')
@@ -415,10 +419,12 @@ export function BookingPicker({
       <div className="rounded-card border border-success/30 bg-success-bg px-6 py-8 text-center">
         <CalendarCheck className="mx-auto mb-3 h-8 w-8 text-success" aria-hidden />
         <p className="text-body-sm font-semibold text-text">
-          {isReschedule ? 'You are rescheduled.' : isGuest ? 'Check your email to confirm.' : 'You are booked.'}
+          {isReschedule ? 'You are rescheduled.' : isGuest && !guestConfirmed ? 'Check your email to confirm.' : 'You are booked.'}
         </p>
         <p className="mx-auto mt-1 max-w-sm text-body-sm text-muted">
-          {isGuest
+          {isGuest && guestConfirmed
+            ? `${when} (${viewerTzLabel}). The calendar invite is on its way to your email.`
+            : isGuest
             ? `We are holding ${when} (${viewerTzLabel}) for 30 minutes. Click the link we just sent to make it yours.`
             : `${when} (${viewerTzLabel}). You can manage this from your bookings.`}
         </p>
