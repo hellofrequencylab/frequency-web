@@ -8,6 +8,7 @@ import { retiredSpaceCircleHome } from '@/lib/circles/retired-space-circle'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 import { loadCirclePulse } from '@/lib/circles/index-pulse'
 import { meetupWhen } from '@/lib/circles/meetup-when'
+import { loadCircleProgram } from '@/lib/programs/circle-program'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleSchema } from '@/lib/jsonld'
@@ -105,6 +106,8 @@ export default async function CirclePage({
   const now = new Date()
   const nextAt = (await loadCirclePulse('public', [circle.id], now)).get(circle.id)?.nextAt
   const next = nextAt ? meetupWhen(nextAt, now) : null
+  // The house Program this Circle belongs to, if any: the page then offers "Start a [Program] Circle".
+  const program = await loadCircleProgram(circle.id)
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
@@ -118,7 +121,7 @@ export default async function CirclePage({
   return (
     <>
       {listed && <JsonLd data={schema} />}
-      <FrequencyCircle circle={circle} image={hero.coverImage} next={next} />
+      <FrequencyCircle circle={circle} image={hero.coverImage} next={next} program={program} />
     </>
   )
 }

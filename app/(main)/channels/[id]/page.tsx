@@ -38,6 +38,7 @@ import {
   hasChannelHeroHeight,
 } from '@/lib/channels/hero'
 import { StartChapterButton } from '@/components/channels/start-chapter-button'
+import { homeCircleHref, houseProgramByChannel, starterHref } from '@/lib/programs/house-programs'
 import { ChaptersNearMe } from '@/components/channels/chapters-near-me'
 import { ChannelRail } from '@/components/channels/channel-rail'
 import { GroupCard, type GroupCardData } from '@/components/channels/group-card'
@@ -380,7 +381,18 @@ export default async function ChannelPage({
   ]
 
   // Shared blocks (Home strip + directory tab render the same pieces).
-  const startGroupCta = isProgramChannel ? (
+  // A HOUSE Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire) starts from its Starter, and the
+  // new Circle is NOT stamped in as a Chapter: Daniel links Chapters by hand (owner 2026-12-01). Space-run
+  // Programs keep the Start a Chapter flow.
+  const house = channel.owner_space_id ? null : houseProgramByChannel(channel.slug)
+  const startGroupCta = house ? (
+    <Link
+      href={starterHref(house)}
+      className="inline-flex rounded-control bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
+    >
+      Start a {house.name} Circle
+    </Link>
+  ) : isProgramChannel ? (
     <StartChapterButton channelId={channel.id} label="Start the first Chapter" canCreate={canStartCircle} />
   ) : (
     <NewCircleCompose
@@ -459,7 +471,11 @@ export default async function ChannelPage({
                       <Hash className="h-4 w-4" /> Open room
                     </Link>
                   )}
-                  {isProgramChannel ? (
+                  {house ? (
+                    <Link href={starterHref(house)} className={`${HERO_ACTION_CLASS} whitespace-nowrap`}>
+                      Start a {house.name} Circle
+                    </Link>
+                  ) : isProgramChannel ? (
                     // A program channel's one create verb: Start a Chapter (the
                     // Remix flow). A Chapter is a Circle (ADR-891); compose is
                     // open to any signed-in member (LIVE-409).
@@ -711,7 +727,16 @@ export default async function ChannelPage({
                       </Link>
                     </p>
                   ) : null}
-                  {isProgramChannel && (
+                  {house ? (
+                    <p>
+                      {house.name} is one of Frequency&apos;s Programs. Anyone can start a {house.name} Circle
+                      from its Starter and lead it where they live. The{' '}
+                      <Link href={homeCircleHref(house, 'member')} className="font-medium text-primary-strong hover:underline">
+                        {house.name} home Circle
+                      </Link>{' '}
+                      is where Frequency teaches it and trains hosts.
+                    </p>
+                  ) : isProgramChannel && (
                     <p>
                       Starting a Chapter uses the Program&apos;s blueprint: you get a private
                       draft to shape before anyone sees it, and it lands here when you publish.
