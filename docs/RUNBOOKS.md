@@ -987,6 +987,18 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 
 **Turn it off.** Unset the flag. The cron returns `skipped` and posts nothing.
 
+## Site Watch
+
+`SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.
+
+**Safe fixes it applies by itself:** resubmit `https://frequencylocal.com/sitemap.xml` in Search Console when it reports errors or Google has not read it in a week, and ping IndexNow when the `indexnow` cron is stale. Nothing else is changed. New warn or critical findings email web_role admin staff once (dedupe per day); a finding that persists is not re-sent.
+
+**Gate before turning it on.** The reporting service account (`GA4_REPORTING_CREDENTIALS_JSON`, `frequency-analytics@frequency-web.iam.gserviceaccount.com`) is Viewer on GA4 property 539919559 and a Full user on Search Console `sc-domain:frequencylocal.com` (both set 2026-12-09), and the migration `site_watch` is applied. Run `?dry=1` first: it reads and evaluates without writing, fixing or emailing, and lists any source that failed. Then set `SITE_WATCH_ENABLED` to `1` and redeploy.
+
+**Reading it.** The cron logs `cron.site_watch` with `findings`, `newFindings`, `resolved`, `fixes` and the sources that failed. A failed source is itself a finding ("Site Watch could not read GA4 and Ads"), and the findings from that source are held, not resolved.
+
+**Turn it off.** Unset the flag. The cron returns `skipped`.
+
 ## Launch-day search checklist
 
 Run this once, in order, on launch day (LIVE-2306). Steps 1, 2 and 4 need Daniel's own Google and Microsoft accounts; a build thread can only check the results.

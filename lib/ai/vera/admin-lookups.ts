@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { readWebsitePublished } from '@/lib/spaces/website'
 import { OPEN_STATUSES } from '@/lib/support/types'
 import { isAdminQuestion } from './admin-questions'
+import { siteHealthSummary } from '@/lib/site-watch/run'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 const LIST_MAX = 15
@@ -72,6 +73,7 @@ const RUNS: Record<string, (db: Db) => Promise<string>> = {
   new_members_week: newMembersWeek,
   open_reports: openReports,
   open_support: openSupport,
+  site_health: siteHealthSummary,
 }
 
 /** Answer one operator question with live numbers, for a caller the turn already resolved as staff. `isStaffNow`

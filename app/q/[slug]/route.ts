@@ -33,6 +33,8 @@ import {
   type PendingLeadGrab,
 } from '@/lib/crm/lead-capture'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
+import { isDatacenterTown } from '@/lib/site-watch/rules'
+import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
@@ -119,7 +121,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // SEC-051: a machine is redirected like anyone else but never counted. A HEAD probe, a browser
   // prefetch, an empty user agent, or a bot / preview / scripted client (curl, python-requests, a
   // link checker) used to write a qr_scans row and bump scan_count (1,482 fake scans in one day).
-  const automated = isAutomatedRequest(request)
+  // OPS-SW-1: mail scanners (Microsoft Defender in Boydton, VA and friends) open every link in an outreach
+  // email from a datacenter with a browser user agent. A town that is only a datacenter for this audience
+  // is not a person scanning a code.
+  const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null)
   if (!automated) {
     await admin
       .rpc('record_qr_scan', {
@@ -136,9 +141,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
     // Google gets a copy only when this browser (and, signed in, this account) allows analytics
     // (SEC-042). The first-party scan count lands either way.
-    void requestGoogleAllowed()
-      .catch(() => false)
-      .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa }))
+    // HYG-261: the scanner's own `_ga` identity, when the browser has one, so the scan joins that visitor
+    // instead of minting a sourceless GA4 user. A first scan with no cookie stays first-party only.
+    void readGaIdentity()
+      .catch(() => null)
+      .then((gaIdentity) => requestGoogleAllowed()
+        .catch(() => false)
+        .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null })))
   }
 
   // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),
