@@ -6,6 +6,9 @@ import { defaultPrimaryCtaLabel } from '@/lib/spaces/profile-config'
 import { bookPageKind, ctaKindFor, hasBookableServices } from '@/lib/spaces/cta-kind'
 import { readPublicBookingSetup } from '@/lib/spaces/booking'
 import { viewerManagesSpace } from '@/lib/spaces/operator'
+import { spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import { listEventsForSpace } from '@/lib/events/store'
 import { collapseSeriesRows, seriesFetchLimit, seriesUpcomingFloor, TEASER_CARDS_PER_SERIES } from '@/lib/events/series'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
@@ -113,6 +116,24 @@ export async function EntityCta({ serviceId = null, startsAt = null }: { service
           />
         </Suspense>
       </BookingFocus>
+    )
+  }
+
+  // A Space with no plans and no bookings yet (a Space launched minutes ago) has nothing to join here. A visitor gets
+  // the Contact page instead of "Become a member" over "No membership tiers yet" (LIVE-3348); the owner still sees the
+  // setup prompt below, where they fix it.
+  if (ctaKind === 'membership' && !(await spaceHasActiveMembershipTiers(space.id)) && !(await viewerManagesSpace(space))) {
+    const brand = space.brandName?.trim() || space.name
+    return (
+      <EmptyState
+        title={`Say hi to ${brand}`}
+        description="Nothing to book or join here yet. Send a message and a person writes back."
+        action={
+          <Button asChild>
+            <Link href={`/spaces/${space.slug}/contact`}>Send a message</Link>
+          </Button>
+        }
+      />
     )
   }
 

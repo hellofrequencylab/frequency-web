@@ -19,6 +19,8 @@ import { recordLaunchEvent } from './events'
 import type { LaunchSnapshot } from './state'
 import { readCarry, type LaunchCarry } from './carry'
 import { holdFor } from '@/lib/create-space/handoff'
+import { carriedCoverUrl } from './carry-pictures'
+import { SITE_URL } from '@/lib/site'
 import { handleCandidate, publishedSpotlightPreferences, type SpotlightAnswers } from './spotlight-step'
 import { attachSpace, markStepPublished } from './store'
 
@@ -61,7 +63,7 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
     const plan = await planIntentCarry()
     let last = 'We could not make your Space. Try again.'
     for (let attempt = 0; attempt < HANDLE_TRIES && !space; attempt++) {
-      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), tagline: answers.line || carry.line, city: carry.where, ...plan })
+      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), tagline: answers.line || carry.line, city: carry.where, coverImageUrl: carriedCoverUrl(carry, SITE_URL), phone: carry.phone, hostName: carry.host, ...plan })
       if ('error' in made) {
         last = made.error
         if ('href' in made) return made

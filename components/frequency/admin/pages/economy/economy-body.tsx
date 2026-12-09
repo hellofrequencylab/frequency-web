@@ -44,6 +44,7 @@ const payoutDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
 const PATH_STATUS: Record<MoneyPathState, { label: string; tone: 'ok' | 'warn' | 'n' }> = {
   live: { label: 'Live', tone: 'ok' },
   needs_payouts: { label: 'Ready once payouts are on', tone: 'warn' },
+  needs_plan: { label: 'Opens on a paid plan', tone: 'n' },
   turned_off: { label: 'Turned off in your settings', tone: 'n' },
   not_live: { label: 'Waiting on payments going live', tone: 'n' },
 }

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3346",
+  "title": "A Space launched from Launch Your Business wears the cover, logo and host photo picked in the builder",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/launch/carry-pictures.ts",
+    "ref": "12-minute launch deep dive 2026-12-09, follow-ups"
+  },
+  "detail": "Step 4 of /launch-your-business lets a visitor pick a cover from their kit's photos, or bring their own cover, logo and host photo (kept in the browser until there is an account, ADR-1933). The hold carried only the choice and nothing ever read it: every launched Space opened on the placeholder cover with no logo, and the uploads stayed in the browser forever.\n\nFIX. A kit cover slot becomes that kit photo (lib/launch/carry-pictures.ts carriedCoverUrl, same kitImagery the builder draws) and createSpace writes it as cover_image_url. Their own files are sent once the Space exists: the Spotlight step's published page and the Review publish landing mount components/launch/carried-pictures.tsx, which posts each chosen file (saveCarriedPictureAction, one per call, raster-checked, 5 MB) and forgets it. Cover replaces only the builder's kit cover, logo and avatar only fill an empty slot, so nothing an owner set in the console is overwritten. A monogram or wordmark logo stores nothing (the page already draws those).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3346-builder-pictures-reach-space.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

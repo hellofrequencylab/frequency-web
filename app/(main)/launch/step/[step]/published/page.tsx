@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
+import { CarriedPictures } from '@/components/launch/carried-pictures'
 import { LaunchFlow } from '@/components/launch/launch-flow'
+import { launchUploadKinds } from '@/lib/launch/carry-pictures'
 import { DashboardTemplate } from '@/components/templates'
 import { getMyProfileId } from '@/lib/auth'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
@@ -23,8 +25,11 @@ export default async function PublishedPage({ params }: { params: Promise<{ step
   const view = publishedView(launch, step)
   if (view.kind === 'not_yet') redirect(launchStepHref(step))
   const flow = flowView(launch)
+  // The builder's own pictures (LIVE-3346): the ones the visitor chose to use ride to the Space they just made.
+  const kinds = step === 'spotlight' ? launchUploadKinds(launch) : []
   return (
     <DashboardTemplate {...flowHeading(flow)} adminBar={false} width="default">
+      {kinds.length ? <CarriedPictures kinds={kinds} /> : null}
       <LaunchFlow view={flow} answers={await loadSpotlightAnswers(launch)} signedIn />
     </DashboardTemplate>
   )

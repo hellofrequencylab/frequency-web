@@ -14,6 +14,7 @@ import { markSpotlightRender } from '@/lib/spaces/spotlight-site'
 import { spotlightWearsTheme, ThemedSpaceSpotlight } from '@/components/spotlight/themed-space-spotlight'
 import { travelSpaceLive } from '@/components/spotlight/travel-kit-layouts'
 import { getSpaceContentData, getSpaceSectionPresence } from '@/lib/spaces/content-data'
+import { spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 
@@ -85,8 +86,12 @@ export async function SpaceSpotlight({
     const travelLive = readSiteStyle(space.preferences).theme === 'travel' ? travelSpaceLive(await getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), appOrigin ?? '', new Date()) : null
     // Which of the Space's pages have something on them, so a kit door never opens an empty Book, Events, Reviews or
     // Circles page (2026-12-09 theme pass). The same request-cached read the Space page makes; a failed read keeps every door.
-    const present = await getSpaceSectionPresence(space.id, space.slug).catch(() => null)
-    const presence = present ? { book: present.booking, events: present.events, reviews: present.reviews, circles: present.circles } : undefined
+    // Plans counts too (LIVE-3348): a new Space's "Plans" door opened an empty memberships page.
+    const [present, plans] = await Promise.all([
+      getSpaceSectionPresence(space.id, space.slug).catch(() => null),
+      spaceHasActiveMembershipTiers(space.id).catch(() => null),
+    ])
+    const presence = present ? { book: present.booking, events: present.events, reviews: present.reviews, circles: present.circles, ...(plans === null ? {} : { memberships: plans }) } : undefined
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">

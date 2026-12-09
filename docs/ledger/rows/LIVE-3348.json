@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3348",
+  "title": "A new Space never sends a stranger to an empty Plans or Book page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/widgets/entity/entity-cta.tsx",
+    "ref": "12-minute launch deep dive 2026-12-09, follow-ups"
+  },
+  "detail": "12-minute launch deep dive 2026-12-09. A Space launched minutes ago has no plans and no services. Its themed Spotlight (Services, Mindless, CyberWitch kits) still showed a 'Plans' door to /memberships, an empty page, and its Book page showed visitors 'Become a member' over 'No membership tiers yet'.\n\nFIX. The Spotlight's presence facts gain memberships (spaceHasActiveMembershipTiers, the same read the Memberships tab gate uses), so the Plans door drops while there are none. On the Book page a visitor to a Space with nothing to book or join gets 'Say hi to <Space>' with a Send a message button to its Contact page; the owner still sees the setup prompt.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3348-no-empty-plans-door.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
