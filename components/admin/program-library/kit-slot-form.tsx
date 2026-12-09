@@ -68,11 +68,11 @@ export function KitSlotForm({ channelId, programSlug, slot }: { channelId: strin
         </div>
       ) : slot.kind === 'link' ? (
         <div className="space-y-2">
-          <Input id={id} name="linkUrl" defaultValue={slot.linkUrl ?? ''} placeholder="https:// or /journeys/..." />
+          <Input id={id} name="linkUrl" aria-label={slot.label} defaultValue={slot.linkUrl ?? ''} placeholder="https:// or /journeys/..." />
           <Textarea name="body" rows={2} aria-label={`${slot.label} note`} defaultValue={slot.body} placeholder={slot.fillerText} />
         </div>
       ) : (
-        <Textarea id={id} name="body" rows={slot.body.length > 400 ? 10 : 4} defaultValue={slot.body} placeholder={slot.fillerText} />
+        <Textarea id={id} name="body" aria-label={slot.label} rows={slot.body.length > 400 ? 10 : 4} defaultValue={slot.body} placeholder={slot.fillerText} />
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
