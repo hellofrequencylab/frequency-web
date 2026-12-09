@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3347",
+  "title": "A Space launched from Launch Your Business shows the phone and host name typed in the builder",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/provision.ts",
+    "ref": "12-minute launch deep dive 2026-12-09, follow-ups"
+  },
+  "detail": "Step 3 of /launch-your-business asks for a phone for the contact section and the host's name. Both rode the hold (lib/launch/carry.ts) and were dropped at createSpace: the new Space's Contact card had no phone, and its story block said 'Our story' with nobody named.\n\nFIX. The Spotlight step passes carry.phone and carry.host to createSpace. The phone is born as Business Info phone (preferences.profileData.phone, merged with the kind the birth seeds), so the Contact card, JSON-LD and the Contact tab gate read it. The host name is kept as preferences.hostName and the page guard's standard page names them on the story block ('Meet Ana Ruiz', withHostName), leaving its words alone.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3347-builder-contact-reach-space.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

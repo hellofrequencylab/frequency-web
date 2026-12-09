@@ -63,3 +63,30 @@ export function withOwnerWords<T>(layout: T, name: string, line: string | null |
   const cells = [[filled, ...(first.cells as unknown[][])[0]!.slice(1)], ...(first.cells as unknown[][]).slice(1)]
   return { ...(layout as object), rows: [{ ...first, cells }, ...rows.slice(1)] } as T
 }
+
+/** The host in the story block (LIVE-3347). The builder asks who runs the place; the page's story block, which already
+ *  sits beside a photo of them, introduces that person by name ("Meet Ana Ruiz") instead of a generic "Our story". Leaves
+ *  every other block and the story's own words alone, and returns the layout untouched when there is no name or no story
+ *  block. PURE. */
+export function withHostName<T>(layout: T, host: string | null | undefined): T {
+  const name = (host ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  if (!name || !layout || typeof layout !== 'object') return layout
+  const rows = (layout as { rows?: unknown }).rows
+  if (!Array.isArray(rows)) return layout
+  let done = false
+  const next = rows.map((row) => {
+    const r = row as { cells?: unknown }
+    if (done || !Array.isArray(r?.cells)) return row
+    const cells = (r.cells as unknown[]).map((cell) => {
+      if (done || !Array.isArray(cell)) return cell
+      return (cell as unknown[]).map((node) => {
+        const n = node as { type?: unknown; content?: Record<string, unknown> }
+        if (done || !n || typeof n !== 'object' || n.type !== 'zigzag') return node
+        done = true
+        return { ...n, content: { ...(n.content ?? {}), eyebrow: `Meet ${name}` } }
+      })
+    })
+    return done ? { ...r, cells } : row
+  })
+  return done ? ({ ...(layout as object), rows: next } as T) : layout
+}
