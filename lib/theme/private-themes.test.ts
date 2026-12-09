@@ -81,6 +81,12 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'copper-armory')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('CopperArmory')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'copper-armory')).toMatchObject({ skin: null, offered: false })
+    expect(mayWearTheme('meld', 'meld', 'new-world')).toBe(true)
+    expect(mayWearTheme('meld', 'someone-else', 'new-world')).toBe(false)
+    expect(themesForSpace('meld').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'meld'])
+    expect(themesForSpace('someone-else').some((t) => t.id === 'meld')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('Meld')).toBe(false)
+    expect(AUDIT_THEMES.find((t) => t.id === 'meld')).toMatchObject({ skin: null, offered: false })
     // Travel was held back while its kit was built (LIVE-3230) and is offered to every Space since LIVE-3245.
     expect(themesForSpace('someone-else').some((t) => t.id === 'travel')).toBe(true)
     expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(true)

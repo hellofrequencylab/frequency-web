@@ -6,7 +6,7 @@
     "MELD_TOKENS_CSS"
   ],
   "baseline": "docs/design-systems/meld/baseline.json",
-  "tokenMap": [],
+  "tokenMap": [{"from": "--", "to": "--ml-"}],
   "copyRulings": [],
   "rules": [
     {

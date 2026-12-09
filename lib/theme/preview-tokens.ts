@@ -120,6 +120,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0',
     button: { bg: '#C8402A', ink: '#FFFFFF' },
   },
+  // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
+  // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
+  meld: {
+    display: "'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif", body: "'Hanken Grotesk', system-ui, sans-serif",
+    weight: '800', textCase: 'none', track: '-.025em', label: '.02em',
+    btn: '999px', card: '32px', inner: '20px', photo: '32px', mat: '0',
+    shadow: () => '0 1px 2px rgba(42,31,26,.04),0 8px 22px -10px rgba(90,52,28,.12)',
+    rule: '0', ring: '0',
+    button: { bg: '#B4471F', ink: '#FFFFFF' },
+  },
   // Conscious Copper Armory (lib/theme/copper-armory.ts, private): Oswald caps over Roboto Condensed, forged 5px controls and 10px
   // cards, a deep card shadow on charred grounds, and the copper plate with dark ink on every filled button.
   'copper-armory': {

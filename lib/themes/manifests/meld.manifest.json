@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "id": "meld",
+  "legacyIds": {
+    "editor": "Meld",
+    "site": "meld"
+  },
+  "offered": false,
+  "site": {
+    "label": "Meld",
+    "description": "Cream paper, clay and sea: arches, paper grain and big friendly type. Day first, with Dusk and Print registers.",
+    "defaultFonts": "modern"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "Meld"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "meld",
+        "names"
+      ]
+    }
+  }
+}
