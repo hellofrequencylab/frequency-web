@@ -15,7 +15,7 @@
 //
 // PURE: no I/O. lib/programs/circle-program.ts reads the database and resolves through here.
 
-export interface HouseProgram {
+interface HouseProgram {
   name: string
   channelSlug: string
   spaceSlug: string
@@ -34,7 +34,7 @@ export const HOUSE_PROGRAMS: readonly HouseProgram[] = [
 ]
 
 /** Where a Circle sits in a Program: its home (Frequency teaches here) or a member's Circle of it. */
-export type ProgramRole = 'home' | 'circle'
+type ProgramRole = 'home' | 'circle'
 
 export interface CircleProgram {
   program: HouseProgram
