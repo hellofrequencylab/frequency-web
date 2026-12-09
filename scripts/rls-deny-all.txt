@@ -274,3 +274,6 @@ space_slug_history
 outreach_mailboxes
 # Program Library kit: what staff wrote into each Program kit slot; service-only, read and written by the requireAdmin Program Library pages.
 program_kit_items
+# HYG-260 Site Watch: findings and run log; service role only (daily cron, requireAdmin('admin') page, staff-only Vera lookup).
+site_watch_findings
+site_watch_runs

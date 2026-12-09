@@ -1,0 +1,111 @@
+import 'server-only'
+
+// SITE WATCH GOOGLE READS (OPS-SW-1): GA4 Data API and Search Console, signed in as the reporting service
+// account the GA4 dashboard already uses (GA4_REPORTING_CREDENTIALS_JSON, Viewer on the property; Full user
+// on the Search Console domain property since 2026-12-09). Fixed endpoints and fixed reports only; nothing
+// from a browser reaches here. The one write is the Search Console sitemap resubmit, the documented
+// "ping" for a sitemap Google stopped reading or reported errors on.
+
+import { getGoogleReportingAccessToken } from '@/lib/analytics/google-auth'
+import type { GaDay, Signals } from './rules'
+
+const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
+// Full Search Console scope: the sitemap resubmit is a write. It also covers the reads.
+const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters'
+const DEFAULT_PROPERTY = '539919559'
+const SEARCH_CONSOLE_SITE = 'sc-domain:frequencylocal.com'
+const SITEMAP_URL = 'https://frequencylocal.com/sitemap.xml'
+
+function propertyId(): string {
+  const v = process.env.GA4_REPORTING_PROPERTY_ID?.trim()
+  return v && /^\d{1,20}$/.test(v) ? v : DEFAULT_PROPERTY
+}
+function hostname(): string {
+  return (process.env.GA4_REPORTING_HOSTNAME?.trim() || 'frequencylocal.com').toLowerCase()
+}
+
+async function googleJson(url: string, token: string, init: RequestInit = {}): Promise<unknown> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers ?? {}) },
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20_000),
+  })
+  if (!res.ok) throw new Error(`google ${res.status}`)
+  const text = await res.text()
+  return text ? JSON.parse(text) : {}
+}
+
+type GaRow = { dimensionValues?: Array<{ value?: string }>; metricValues?: Array<{ value?: string }> }
+
+async function runReport(token: string, body: Record<string, unknown>): Promise<GaRow[]> {
+  const json = await googleJson(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, token, {
+    method: 'POST',
+    body: JSON.stringify({
+      ...body,
+      dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname() } } },
+    }),
+  }) as { rows?: GaRow[] }
+  return json.rows ?? []
+}
+const dim = (r: GaRow, i: number) => r.dimensionValues?.[i]?.value ?? ''
+const met = (r: GaRow, i: number) => Number(r.metricValues?.[i]?.value ?? 0) || 0
+
+export async function readGa(): Promise<Signals['ga']> {
+  const token = await getGoogleReportingAccessToken({ scope: GA_SCOPE })
+  if (!token) throw new Error('GA4 credentials unavailable')
+  const range = (startDate: string, endDate = 'yesterday') => [{ startDate, endDate }]
+  const [dayRows, cityRows, costRows, campaignKeyRows, last7Rows, prior21Rows] = await Promise.all([
+    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'keyEvents' }], limit: 40 }),
+    runReport(token, { dateRanges: range('yesterday'), dimensions: [{ name: 'city' }], metrics: [{ name: 'activeUsers' }, { name: 'engagedSessions' }], limit: 200 }),
+    // Ads cost needs the Ads link (live since 2026-12). A property without it answers no rows, not an error.
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'advertiserAdCost' }, { name: 'advertiserAdClicks' }], limit: 50 }).catch(() => [] as GaRow[]),
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }).catch(() => [] as GaRow[]),
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }),
+    runReport(token, { dateRanges: range('28daysAgo', '8daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }),
+  ])
+  const days: GaDay[] = dayRows.map((r) => ({ date: dim(r, 0), sessions: met(r, 0), engagedSessions: met(r, 1), keyEvents: met(r, 2) }))
+  const cities = cityRows.map((r) => ({ city: dim(r, 0), users: met(r, 0), engagedSessions: met(r, 1) }))
+  const keysByCampaign = new Map(campaignKeyRows.map((r) => [dim(r, 0), met(r, 0)]))
+  const ads = costRows
+    .filter((r) => dim(r, 0) && dim(r, 0) !== '(not set)')
+    .map((r) => ({ campaign: dim(r, 0), cost: met(r, 0), clicks: met(r, 1), keyEvents: keysByCampaign.get(dim(r, 0)) ?? 0 }))
+  const names = new Map<string, { last7: number; prior21: number }>()
+  for (const r of last7Rows) names.set(dim(r, 0), { last7: met(r, 0), prior21: 0 })
+  for (const r of prior21Rows) names.set(dim(r, 0), { last7: names.get(dim(r, 0))?.last7 ?? 0, prior21: met(r, 0) })
+  const keyEventsByName = [...names].map(([name, v]) => ({ name, ...v })).filter((k) => k.last7 + k.prior21 > 0)
+  return { days, cities, ads, keyEventsByName }
+}
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10)
+
+export async function readSearchConsole(now: Date = new Date()): Promise<Signals['gsc']> {
+  const token = await getGoogleReportingAccessToken({ scope: GSC_SCOPE })
+  if (!token) throw new Error('Search Console credentials unavailable')
+  const site = encodeURIComponent(SEARCH_CONSOLE_SITE)
+  // Search Console data lags about two days; read 31 days ending 2 days ago.
+  const end = new Date(now.getTime() - 2 * 86_400_000)
+  const start = new Date(end.getTime() - 30 * 86_400_000)
+  const [perf, maps] = await Promise.all([
+    googleJson(`https://www.googleapis.com/webmasters/v3/sites/${site}/searchAnalytics/query`, token, {
+      method: 'POST', body: JSON.stringify({ startDate: ymd(start), endDate: ymd(end), dimensions: ['date'], rowLimit: 100 }),
+    }) as Promise<{ rows?: Array<{ keys?: string[]; clicks?: number; impressions?: number }> }>,
+    googleJson(`https://www.googleapis.com/webmasters/v3/sites/${site}/sitemaps`, token) as Promise<{ sitemap?: Array<{ path?: string; errors?: string; warnings?: string; lastDownloaded?: string; isPending?: boolean }> }>,
+  ])
+  return {
+    days: (perf.rows ?? []).map((r) => ({ date: r.keys?.[0] ?? '', clicks: r.clicks ?? 0, impressions: r.impressions ?? 0 })),
+    sitemaps: (maps.sitemap ?? []).map((s) => ({ path: s.path ?? '', errors: Number(s.errors ?? 0) || 0, warnings: Number(s.warnings ?? 0) || 0, lastDownloaded: s.lastDownloaded ?? null, isPending: !!s.isPending })),
+  }
+}
+
+/** Resubmit a sitemap (Search Console's own "ping"). Only our own sitemap URL is ever sent. */
+export async function resubmitSitemap(path: string = SITEMAP_URL): Promise<boolean> {
+  if (!/^https:\/\/frequencylocal\.com\/[a-z0-9/_.-]*sitemap[a-z0-9/_.-]*\.xml$/i.test(path)) return false
+  const token = await getGoogleReportingAccessToken({ scope: GSC_SCOPE })
+  if (!token) return false
+  try {
+    await googleJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SEARCH_CONSOLE_SITE)}/sitemaps/${encodeURIComponent(path)}`, token, { method: 'PUT' })
+    return true
+  } catch {
+    return false
+  }
+}
