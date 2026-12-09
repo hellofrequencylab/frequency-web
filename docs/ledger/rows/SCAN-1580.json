@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1580",
+  "title": "Circles sort Community first, then House programs, then local Spaces, on /circles and the public Circles page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/kind.ts",
+    "ref": "Owner audit 2026-12-09 (doc https://claude.ai/artifact/1QiuYVEAVuffAjFxr2xCyY): all 12 listed Circles sat on paid-plan Spaces, so the shelf rule filed every house program Circle under Business; the Community shelf was empty and the public list ordered by member count only."
+  },
+  "detail": "Owner ruling 2026-12-09 (card): Community, House, Space. circleKind now names the four house program Spaces (mindless, moflow, heart-on-fire, wildheart) and the Meld cowork Circle at Royal Temple as House, and drops the dead `meld` slug. /circles relabels its shelves House Circles and Circles from local Spaces. /discover/circles groups the same way through getPublicCircleKinds (one anon read; falls back to the flat list if it fails), with a Start a Circle invitation when no neighbor Circle is listed. Owner also ruled program rooms out of browse: Business Hours and the January Business of Community cohort were set unlisted in production the same day (data only); the course page still links Business Hours.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1580.mjs",
+    "evidence": "kind.ts names the house Spaces, /circles shelf order and labels, and /discover/circles groups in the ruled order."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

@@ -253,9 +253,9 @@ export function FqCirclesBody({
     { id: 'near-you', label: 'Near you' },
     starters.length > 0 && { id: 'starters', label: 'Starters' },
     gathering.length > 0 && { id: 'gathering', label: 'Gathering' },
-    frequencyShelf.length > 0 && { id: 'frequency', label: 'Frequency' },
+    frequencyShelf.length > 0 && { id: 'frequency', label: 'House' },
     { id: 'community', label: 'Community' },
-    businessShelf.length > 0 && { id: 'business', label: 'Business' },
+    businessShelf.length > 0 && { id: 'business', label: 'Local Spaces' },
   ].filter((x): x is { id: string; label: string } => !!x)
   const anyFilter = filtering || !!params.sort
 
@@ -365,7 +365,7 @@ export function FqCirclesBody({
           } />
           {starters.length > 0 && <Shelf id="starters" title="Starter Circles" note="Ready-made Circles waiting for someone to start them near you" circles={starters} />}
           <Shelf id="gathering" title="Where people are gathering" note="Circles with the most members right now" circles={gathering} />
-          <Shelf id="community" title="Community Circles" note="Started by members, for members" circles={communityShelf} lead={
+          <Shelf id="community" title="Community Circles" note="Started by neighbors to keep their community close" circles={communityShelf} lead={
             <nav className="chips fqm-chips" aria-label="Channels">
               {channelLinks.map((l) => (
                 <Link key={l.href} href={l.href} className={l.active ? 'chip on' : 'chip'} aria-current={l.active ? 'page' : undefined}>
@@ -376,8 +376,8 @@ export function FqCirclesBody({
           } empty={
             <SystemNotice icon="circle" title="No community circles yet." body="Be the first to start one." actions={[{ href: '/circles/new', label: 'Start a Circle', primary: true }]} />
           } />
-          <Shelf id="frequency" title="Frequency Circles" note="Run by the platform, open to everyone" circles={frequencyShelf} />
-          <Shelf id="business" title="Business Circles" note="Started by Business and Non Profit Spaces" circles={businessShelf} />
+          <Shelf id="frequency" title="House Circles" note="Frequency's own programs, open to everyone" circles={frequencyShelf} />
+          <Shelf id="business" title="Circles from local Spaces" note="Run by local businesses and nonprofits" circles={businessShelf} />
           {hitFetchCap && (
             <p className="t2 fqm-cap">
               Showing the first {fetchLimit} Circles. Search or filter to find what you are looking for.
