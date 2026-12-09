@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3380",
+  "title": "The Meld Design System export is snapshotted and its logos, scenes and icons are served",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/inventory.json",
+    "ref": "Owner 2026-12-09 23:14Z dropped Meld-Core-Design.zip: \"You ready to party?\" and 23:14Z \"Build out every element, including the space with header and logo. Provision the website.\""
+  },
+  "detail": "First pass of the Meld build. The export's 03-design-system folder (220+ files: tokens, fonts, 15 logos, 5 illustrations, the 51-icon sprite, bundle.css/js and 70 component previews) is snapshotted through scripts/ds-intake.mjs with a rule for every file; the design's own theme.manifest.json (hidden, all 22 roles native) is the intake manifest. The marks ship byte for byte in public/sites/meld/{logos,illustrations,icons}. Each individual icon file is carried by the sprite (one <symbol> per icon), so it is claimed as a reference. The known gaps (the theme, kit pages, Spotlight, emails and kit pictures still to build, and the starter pages' words) sit in docs/design-systems/meld/baseline.json under LIVE-3381 and only shrink. Expected lift: every later Meld PR is measured against the export line for line instead of by eye.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3380.mjs",
+    "evidence": "Failed on main: the Meld snapshot was empty and no Meld mark was served. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

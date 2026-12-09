@@ -1,121 +1,352 @@
 {
-  "schema": 1,
-  "id": "meld",
-  "status": "hidden",
-  "lineage": {
-    "designSystem": "docs/design-systems/meld",
-    "version": 1
+ "schema": 1,
+ "id": "meld",
+ "legacyIds": [],
+ "name": "Meld",
+ "status": "hidden",
+ "lineage": {
+  "designSystem": "docs/design-systems/meld",
+  "version": 1
+ },
+ "voice": {
+  "tagline": "Working together on purpose.",
+  "madeFor": "business owners of every size who meet on purpose: Meld Circles, hosts, venues, Cornerstones and local business programs",
+  "signature": "Arches for people, a sun scribble on one word, pill stickers and tilted town strips, Bricolage Grotesque over Hanken Grotesk."
+ },
+ "personality": {
+  "ground": "light",
+  "contrast": "high",
+  "density": "airy",
+  "shape": "arch",
+  "ornament": "lamp glow, stitched seams, woven rug, sticky notes, grain, doodles",
+  "type": "tight grotesque display"
+ },
+ "tokens": {
+  "modes": [
+   "day",
+   "dusk",
+   "print"
+  ],
+  "source": "tokens.json",
+  "contractBinding": "components/bundle.css (THEME KIT CONTRACT)",
+  "fonts": [
+   {
+    "role": "display",
+    "family": "Bricolage Grotesque",
+    "weights": [
+     600,
+     800
+    ]
+   },
+   {
+    "role": "body",
+    "family": "Hanken Grotesk",
+    "weights": [
+     400,
+     600,
+     700
+    ],
+    "italic": [
+     400
+    ]
+   }
+  ]
+ },
+ "presentation": {
+  "css": "components/bundle.css (MELD PRESENTATION)",
+  "privateTokensPrefix": "m",
+  "scope": "[data-house-theme=\"meld\"]"
+ },
+ "roles": {
+  "hero": {
+   "level": "native",
+   "variants": [
+    "split",
+    "full",
+    "center",
+    "glow",
+    "minimal"
+   ],
+   "default": "split"
   },
-  "roles": {
-    "booking": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "business": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "chapters": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "contact": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "cta": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "faq": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "firstvisit": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "gallery": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "gatherings": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "hero": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "letter": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "library": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "locations": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "membership": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "offerings": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "people": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "proof": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "shop": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "statement": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "stats": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "steps": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    },
-    "story": {
-      "level": "missing",
-      "variants": [],
-      "default": null
-    }
+  "stats": {
+   "level": "native",
+   "variants": [
+    "row",
+    "cards",
+    "band",
+    "bar"
+   ],
+   "default": "row"
+  },
+  "story": {
+   "level": "native",
+   "variants": [
+    "split",
+    "center"
+   ],
+   "default": "split"
+  },
+  "steps": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "timeline",
+    "strip"
+   ],
+   "default": "grid"
+  },
+  "offerings": {
+   "level": "native",
+   "variants": [
+    "cards",
+    "list",
+    "split"
+   ],
+   "default": "cards"
+  },
+  "gatherings": {
+   "level": "native",
+   "variants": [
+    "rows",
+    "cards",
+    "split",
+    "agenda"
+   ],
+   "default": "rows"
+  },
+  "membership": {
+   "level": "native",
+   "variants": [
+    "tiers",
+    "table",
+    "spotlight"
+   ],
+   "default": "tiers"
+  },
+  "chapters": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "finder",
+    "list",
+    "timetable"
+   ],
+   "default": "grid"
+  },
+  "firstvisit": {
+   "level": "native",
+   "variants": [
+    "thread",
+    "grid"
+   ],
+   "default": "thread"
+  },
+  "booking": {
+   "level": "native",
+   "variants": [
+    "board",
+    "cards"
+   ],
+   "default": "board"
+  },
+  "proof": {
+   "level": "native",
+   "variants": [
+    "wall",
+    "quote",
+    "stats"
+   ],
+   "default": "wall"
+  },
+  "library": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "list",
+    "featured"
+   ],
+   "default": "grid"
+  },
+  "people": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "founder",
+    "list"
+   ],
+   "default": "grid"
+  },
+  "gallery": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "mosaic",
+    "carousel"
+   ],
+   "default": "grid"
+  },
+  "faq": {
+   "level": "native",
+   "variants": [
+    "split",
+    "stack",
+    "grid"
+   ],
+   "default": "split"
+  },
+  "cta": {
+   "level": "native",
+   "variants": [
+    "center",
+    "split",
+    "band"
+   ],
+   "default": "band"
+  },
+  "letter": {
+   "level": "native",
+   "variants": [
+    "card",
+    "band",
+    "inline"
+   ],
+   "default": "card"
+  },
+  "contact": {
+   "level": "native",
+   "variants": [
+    "split",
+    "card",
+    "center"
+   ],
+   "default": "split"
+  },
+  "locations": {
+   "level": "native",
+   "variants": [
+    "split",
+    "card"
+   ],
+   "default": "split"
+  },
+  "business": {
+   "level": "native",
+   "variants": [
+    "list",
+    "grid"
+   ],
+   "default": "list"
+  },
+  "statement": {
+   "level": "native",
+   "variants": [
+    "band",
+    "pull",
+    "ticker"
+   ],
+   "default": "band"
+  },
+  "shop": {
+   "level": "native",
+   "variants": [
+    "grid",
+    "rail",
+    "list"
+   ],
+   "default": "grid"
   }
+ },
+ "chrome": {
+  "header": [
+   "full",
+   "pill",
+   "centered"
+  ],
+  "headerDefault": "full",
+  "footer": [
+   "full",
+   "minimal"
+  ],
+  "footerDefault": "full"
+ },
+ "signature": [
+  "GatheringCard",
+  "CircleCard",
+  "AskCard",
+  "HelpPassed",
+  "BuildTeamCard",
+  "Milestones",
+  "Manifesto",
+  "Rings",
+  "CircleWhere",
+  "AtTheTable"
+ ],
+ "surfaces": {
+  "website": "ready",
+  "spotlight": "ready",
+  "email": "ready",
+  "space": "ready"
+ },
+ "spotlightLayouts": [
+  "stack",
+  "card-wall",
+  "story",
+  "calendar-first",
+  "shop-front",
+  "profile"
+ ],
+ "emails": [
+  "confirm",
+  "reminder",
+  "welcome",
+  "review",
+  "receipt",
+  "post",
+  "event",
+  "order",
+  "member",
+  "letter",
+  "inquiry"
+ ],
+ "kits": [
+  {
+   "id": "meld-general",
+   "niche": "general",
+   "pages": [
+    "home",
+    "ways-to-meet",
+    "about",
+    "find-a-circle",
+    "join"
+   ]
+  }
+ ],
+ "tools": [
+  "circles",
+  "events",
+  "memberships"
+ ],
+ "assets": {
+  "path": "public/themes/meld/",
+  "slots": {
+   "kit": "2400 x 1800",
+   "website": "2000 x 1250",
+   "spotlight": "1170 x 2532",
+   "email": "1200 x 1800",
+   "space": "2000 x 1250",
+   "share": "1200 x 630"
+  }
+ },
+ "rules": [
+  "no em dashes",
+  "never a set time or duration in member-facing copy",
+  "no price figures",
+  "no crowd imagery",
+  "no alcohol",
+  "never Midnight",
+  "no violet #5B3FD0",
+  "the rallying question is never an earnings claim",
+  "English only for now"
+ ]
 }
