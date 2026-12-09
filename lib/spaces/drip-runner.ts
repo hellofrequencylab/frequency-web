@@ -104,6 +104,9 @@ export interface DripRunResult {
   /** The part of `held` that waits because the owner turned its personal sequence OFF. That is the owner's
    *  choice, not a stall, so the follow-up alarm counts it as handled at any hour (SCAN-1560). */
   paused: number
+  /** The part of `held` that waits because the send rules scheduled it (window, once a day, daily or inbox
+   *  cap, 72h spacing). Deliberate, so the follow-up alarm counts it as handled at any hour (SCAN-1590). */
+  deferred: number
 }
 
 /** The subset of columns the fire path reads off a due enrollment. */
@@ -177,7 +180,7 @@ function orderedEnabled(steps: StepRow[]): StepRow[] {
  * error stops THAT enrollment ('stopped') and moves on; the pass never throws.
  */
 export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
-  const empty: DripRunResult = { due: 0, claimed: 0, sent: 0, completed: 0, stopped: 0, held: 0, paused: 0 }
+  const empty: DripRunResult = { due: 0, claimed: 0, sent: 0, completed: 0, stopped: 0, held: 0, paused: 0, deferred: 0 }
   const db = createAdminClient() as unknown as { from: (t: string) => Record<string, (...a: unknown[]) => unknown> }
   const nowIso = new Date().toISOString()
   // A 'sending' row claimed before this instant is a dead sender (scan2 L6-10): eligible to re-claim.
@@ -229,6 +232,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   let stopped = 0
   let held = 0
   let paused = 0
+  let deferred = 0
   // Per-pass caches (LIVE-2930): each sequence's mode is read once, and each Space's personal sends today
   // are counted once and then kept current as this pass sends.
   const modes = new Map<string, SequenceMode>()
@@ -314,6 +318,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           if (outcome.kind === 'wait') {
             await hold(db, row.id, row.current_step, outcome.at.toISOString())
             held++
+            if (outcome.scheduled) deferred++
             continue
           }
           if (outcome.kind === 'stop') {
@@ -395,7 +400,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
     }
   }
 
-  return { due: dueRows.length, claimed, sent, completed, stopped, held, paused }
+  return { due: dueRows.length, claimed, sent, completed, stopped, held, paused, deferred }
 }
 
 // ── IO helpers (untyped admin-client seam; space_drip_enrollments not in generated types yet) ──────
@@ -523,7 +528,9 @@ async function readSequenceMode(
 }
 
 /** What one personal step came to: sent, wait until `at` (outside the window, or a cap is spent), or stop. */
-type PersonalOutcome = { kind: 'sent' } | { kind: 'wait'; at: Date } | { kind: 'stop'; reason: string }
+// `scheduled` marks a wait the send rules chose on purpose (outside the window, already sent today, the
+// daily or inbox cap, the 72h spacing). That is handled work, not a stall (SCAN-1590).
+type PersonalOutcome = { kind: 'sent' } | { kind: 'wait'; at: Date; scheduled?: true } | { kind: 'stop'; reason: string }
 
 /** How many personal sends this Space made since `sinceIso`: enrollments of its personal sequences whose
  *  last send is today. One send per contact per day (sendPersonalStep enforces it) keeps this exact. Null
@@ -603,11 +610,11 @@ async function sendPersonalStep(
       ? nextGmailOutreachSendAt(now, { skipToday, jitterMs: gmailJitterMs })
       : nextPersonalSendAt(now, { skipToday, jitterMs })
   if (gmailOn) {
-    if (!inGmailOutreachWindow(now)) return { kind: 'wait', at: nextWindowAt(false) }
-  } else if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
+    if (!inGmailOutreachWindow(now)) return { kind: 'wait', at: nextWindowAt(false), scheduled: true }
+  } else if (!inPersonalSendWindow(now)) return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }), scheduled: true }
   const dayStart = pacificDayStart(now).toISOString()
   if (row.last_sent_at && row.last_sent_at >= dayStart) {
-    return { kind: 'wait', at: nextWindowAt(true) }
+    return { kind: 'wait', at: nextWindowAt(true), scheduled: true }
   }
   // The Space's daily cap (every lane but the Gmail one, which is capped per inbox below).
   let today = personalToday.get(spaceId)
@@ -619,7 +626,7 @@ async function sendPersonalStep(
       personalToday.set(spaceId, today)
     }
     if (personalCapRemaining(today, seq.dailyCap) <= 0) {
-      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }) }
+      return { kind: 'wait', at: nextPersonalSendAt(now, { skipToday: true, jitterMs }), scheduled: true }
     }
     return null
   }
@@ -667,7 +674,7 @@ async function sendPersonalStep(
   const gmailLane = gmailOn && founderLane
   // A Resend lane keeps its own Tue to Thu, 8 to 10 window even while the Gmail switch widened the first gate.
   if (gmailOn && !gmailLane && !inPersonalSendWindow(now)) {
-    return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }) }
+    return { kind: 'wait', at: nextPersonalSendAt(now, { jitterMs }), scheduled: true }
   }
   if (gmailLane) {
     const { gmailConfigured } = await import('@/lib/comms/gmail-api')
@@ -757,6 +764,7 @@ async function sendPersonalStep(
     log.info('cron.space_drips.personal_spaced', { id: row.id, until: spacing.until.toISOString() })
     return {
       kind: 'wait',
+      scheduled: true,
       at: gmailLane
         ? nextGmailOutreachSendAt(spacing.until, { jitterMs: gmailJitterMs })
         : nextPersonalSendAt(spacing.until, { jitterMs }),
@@ -825,7 +833,7 @@ async function sendPersonalStep(
     if (got.kind === 'fault') return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
     if (got.kind !== 'ok') {
       log.info('cron.space_drips.personal_outreach_inboxes_full', { id: row.id, kind: got.kind })
-      return { kind: 'wait', at: nextGmailOutreachSendAt(now, { skipToday: true, jitterMs: gmailJitterMs }) }
+      return { kind: 'wait', at: nextGmailOutreachSendAt(now, { skipToday: true, jitterMs: gmailJitterMs }), scheduled: true }
     }
     claim = got
     const sameInbox = preferred?.toLowerCase() === got.mailbox.address.toLowerCase()
