@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { MapPin, Users, Handshake } from 'lucide-react'
 import { DetailTemplate, PageHero } from '@/components/templates'
@@ -11,7 +11,7 @@ import { resolveDetailHero } from '@/lib/layout/detail-hero'
 import { CopyInvite } from '@/components/circles/copy-invite'
 import { START_STEPS, starterKit } from '@/lib/circles/starter-kit'
 import { pageContentMetadata } from '@/lib/page-content'
-import { homeCircleHref, houseProgramByStarter } from '@/lib/programs/house-programs'
+import { homeCircleHref, houseProgramByStarter, retiredStarterForward } from '@/lib/programs/house-programs'
 
 // The Starter Circle page. A Starter is NOT a row in `circles`: this page reads the staff
 // template (`circle_templates`) by slug. Starting it copies the plan into a private draft the
@@ -40,6 +40,9 @@ export default async function StarterCirclePreview({
 }) {
   const { slug } = await params
   if (!(await templatesEnabled())) notFound()
+  // A Program Starter retired when each Program got one Starter (2026-12-09) forwards to the one it became.
+  const forward = retiredStarterForward(slug)
+  if (forward) permanentRedirect(`/circles/starter/${forward}`)
   const t = await getTemplateBySlug(slug)
   // Owned blueprints are a Program's Chapter template (ADR-864), never a public
   // Starter: rendering one here would show a Space's model as staff content and

@@ -33,6 +33,18 @@ export const HOUSE_PROGRAMS: readonly HouseProgram[] = [
   { name: 'Hearts on Fire', channelSlug: 'hearts-on-fire', spaceSlug: 'heart-on-fire', homeCircleSlug: 'heart-on-fire', starterSlug: 'hearts-on-fire', kind: 'men’s' },
 ]
 
+/** Starter slugs retired on 2026-12-09 when each Program got one Starter: an old link forwards to the new one. */
+const RETIRED_STARTER_SLUGS: Readonly<Record<string, string>> = {
+  mindless: 'still',
+  moflow: 'pickup',
+  'meld-community-cowork': 'meld',
+}
+
+/** The Starter an old Starter link should forward to, or null when the slug was never retired. */
+export function retiredStarterForward(slug: string): string | null {
+  return RETIRED_STARTER_SLUGS[slug] ?? null
+}
+
 /** Where a Circle sits in a Program: its home (Frequency teaches here) or a member's Circle of it. */
 type ProgramRole = 'home' | 'circle'
 

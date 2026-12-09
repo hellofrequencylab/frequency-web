@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HOUSE_PROGRAMS, houseProgramByChannel, houseProgramByStarter, programForCircle, starterHref } from './house-programs'
+import { retiredStarterForward, HOUSE_PROGRAMS, houseProgramByChannel, houseProgramByStarter, programForCircle, starterHref } from './house-programs'
 
 describe('house programs', () => {
   it('names the five house Programs, each with every part set', () => {
@@ -29,5 +29,11 @@ describe('house programs', () => {
     expect(houseProgramByStarter('pickup')?.name).toBe('MoFlow')
     expect(houseProgramByChannel('meld-community-cowork')?.name).toBe('Meld')
     expect(starterHref(houseProgramByChannel('hearts-on-fire')!)).toBe('/circles/starter/hearts-on-fire')
+  })
+
+  it('forwards the retired Starter slugs to the Starter each Program uses now', () => {
+    expect(retiredStarterForward('meld-community-cowork')).toBe('meld')
+    expect(retiredStarterForward('mindless')).toBe('still')
+    expect(retiredStarterForward('still')).toBeNull()
   })
 })
