@@ -14,6 +14,7 @@
 import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
 import type { CircleKind } from '@/lib/circles/kind'
+import { homeCircleHref, starterHref, type CircleProgram } from '@/lib/programs/house-programs'
 import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE } from '@/lib/site'
 import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
@@ -274,13 +275,18 @@ export function FrequencyCircle({
   circle,
   image,
   next = null,
+  program = null,
 }: {
   circle: PublicCircle
   image: string | null | undefined
   /** The next public meetup, already worded ("Thu 6:15am"). Null prints nothing: no implied schedule. */
   next?: string | null
+  /** The house Program this Circle belongs to (lib/programs/house-programs.ts), or null. */
+  program?: CircleProgram | null
 }) {
   const small = circle.member_count < SMALL_COUNT_FLOOR
+  const p = program?.program ?? null
+  const isHome = program?.role === 'home'
   return (
     <DirPage side="p">
       <DirHero
@@ -314,6 +320,22 @@ export function FrequencyCircle({
               {circle.about ??
                 'A small group around one shared activity. Sign up to see how it meets and how to join.'}
             </p>
+            {p && (
+              <p className="dd-prose">
+                {isHome ? (
+                  <>
+                    {p.name} is a Frequency Program, and this is its home: where Frequency teaches {p.name} and
+                    trains hosts. Anyone can start a {p.name} Circle where they live.
+                  </>
+                ) : (
+                  <>
+                    This is a {p.name} Circle, part of a Frequency Program.{' '}
+                    <Link href={homeCircleHref(p, 'public')}>The {p.name} home Circle</Link> is where Frequency
+                    teaches it.
+                  </>
+                )}
+              </p>
+            )}
             <h2 className="dd-h2-gap">How joining works</h2>
             <div className="blocks dd-steps">
               <div className="block">
@@ -348,12 +370,25 @@ export function FrequencyCircle({
         }
       />
 
-      <KeepGoing
-        title="Rather start your own?"
-        body="Got a thing you love doing? Pick an idea, set a regular time and invite three neighbors. It is free, and we give you the plan for the first meetup."
-        primary={{ href: '/circles/new', label: 'Start a Circle' }}
-        secondary={{ href: '/discover/circles', label: 'See every Circle' }}
-      />
+      {p ? (
+        <KeepGoing
+          title={`Start a ${p.name} Circle where you live.`}
+          body={`${p.name} is one of Frequency’s Programs, led in each town by a member. Pick a regular time and invite three neighbors. We give you the plan, the first meetup and the invite.`}
+          primary={{ href: starterHref(p), label: `Start a ${p.name} Circle` }}
+          secondary={
+            isHome
+              ? { href: '/discover/circles', label: 'See every Circle' }
+              : { href: homeCircleHref(p, 'public'), label: `Visit the ${p.name} home` }
+          }
+        />
+      ) : (
+        <KeepGoing
+          title="Rather start your own?"
+          body="Got a thing you love doing? Pick an idea, set a regular time and invite three neighbors. It is free, and we give you the plan for the first meetup."
+          primary={{ href: '/circles/new', label: 'Start a Circle' }}
+          secondary={{ href: '/discover/circles', label: 'See every Circle' }}
+        />
+      )}
     </DirPage>
   )
 }
