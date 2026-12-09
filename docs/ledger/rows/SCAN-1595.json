@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1595",
+  "title": "The Feed help article matches the Feed's right column",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "content/help/getting-started/your-feed.md",
+    "ref": "Meta scan 2026-12-09 of #6081 and #6083."
+  },
+  "detail": "The article said the Feed's right column carries stats, streaks and Today's goals; since #6081/#6083 the Feed hides both there and adds Home base and Your feed, and the stats lead the Feed itself. Fix: one sentence rewritten. Expected lift: a member reading help finds what they were told to look for.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1595.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
