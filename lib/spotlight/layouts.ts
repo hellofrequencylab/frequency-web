@@ -139,11 +139,6 @@ export function isTravelKitLayout(id: SpotlightLayoutId): id is TravelKitLayoutI
   return id.startsWith('travel-kit:')
 }
 
-/** True for a layout the private Meld theme draws (components/spotlight/meld-kit-layouts.tsx). */
-export function isMeldKitLayout(id: SpotlightLayoutId): id is MeldKitLayoutId {
-  return id.startsWith('meld-kit:')
-}
-
 /** The whole-page looks, in the design's order. A Space's Spotlight stores one of these (`preferences.spotlight.look`). */
 const SPOTLIGHT_LOOKS = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'] as const
 export type SpotlightLook = (typeof SPOTLIGHT_LOOKS)[number]
