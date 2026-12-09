@@ -26,7 +26,7 @@ if (verifySignature('', ts, body, sign(ts, body), now)) bad.push('a request was 
 const src = 'https://example.com/organizer'
 const item = (o = {}) => ({
   id: 'hnt_1-abc',
-  body: `Hi! Loved your event.\n\nIt is yours to claim: ${CLAIM_SLOT}\n\nI found your address on ${src}. Not interested? Reply "no" and I won't write again.`,
+  body: `Hi! Loved your event.\n\nI made you a private draft of it on Frequency. It's only visible to you until you publish it: ${CLAIM_SLOT}\n\nI found your address on ${src}. Not interested? Reply "no" and I won't write again.`,
   ...o,
   lead: { to: 'organizer@example.com', source_url: src, build: true, event: { title: 'Sound bath', starts_at: '2026-12-01T18:00:00Z', url: 'https://example.com/e' }, ...o.lead },
 })

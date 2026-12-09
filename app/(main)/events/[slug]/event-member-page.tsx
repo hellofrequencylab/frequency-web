@@ -10,10 +10,15 @@ import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
 import { ListingAnswerButtons } from '@/app/events/claim/[token]/listing-answer-buttons'
 import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
 import { originalPageUrl } from '@/lib/events/listing-consent'
+import { isLivePrivateDraft, readPrivateDraft } from '@/lib/events/private-draft'
+import { PrivateDraftPhotos } from '@/components/events/private-draft-photos'
 
 /** LIVE-3252: what the organizer reads on the link we sent them. Plain about what we did, and every choice is theirs. */
 const LISTED_BANNER_TEXT =
   'Frequency listed this so people nearby could find it, with a link back to your page. Nothing runs through us. It is your call: keep it up, claim it to run it here, or take it down. Taking it down is one tap and needs no account.'
+/** LIVE-3263: what the organizer reads on their private claim draft. What it is, who sees it, and how it ends. */
+const PRIVATE_DRAFT_TEXT =
+  'We made this draft of your event from your own page, so you can see how it would look on Frequency. Only you can see it, through this link. Nothing is public until you press Publish, and if you do nothing it deletes itself in 30 days. You can delete it now in one tap, no account needed.'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { buttonClasses } from '@/components/ui/button'
@@ -559,6 +564,10 @@ export default async function EventDetailPage({
   // Frequency RSVP reserved them a spot at someone else's (often paid) event. Their "keep it up" is a yes to
   // the listing, not to us taking RSVPs, so only a claim brings the normal join box back.
   const listedForOrganizer = isUnclaimedPosted
+  // LIVE-3263: a FlowWeb private claim draft. Private, so the visibility gate below lets ONLY its own claim
+  // link through (and only until it expires). Its banner offers Publish (the claim) and Delete, nothing else.
+  const privateDraftView = claimViaToken && isLivePrivateDraft(extra?.details, event.visibility)
+  const privateDraftPhotos = privateDraftView ? (readPrivateDraft(extra?.details)?.images ?? []) : []
   const listedSourceName =
     extra?.details && typeof extra.details === 'object' && typeof (extra.details as Record<string, unknown>).source_name === 'string'
       ? String((extra.details as Record<string, unknown>).source_name)
@@ -568,6 +577,7 @@ export default async function EventDetailPage({
       organizerName={extra?.organizer_name ?? null}
       sourceName={listedSourceName}
       sourceUrl={originalPageUrl(extra?.details)}
+      privateDraft={privateDraftView}
     />
   )
   // Signed out, the claim goes through the host sign-up, which returns here with claim_go=1 and finishes
@@ -693,7 +703,7 @@ export default async function EventDetailPage({
   // private slug doesn't confirm the event exists.
   if (!canManage) {
     const vis = event.visibility ?? 'circle_only'
-    if (vis === 'private') notFound()
+    if (vis === 'private' && !privateDraftView) notFound()
     if (vis === 'circle_only' && circleId) {
       const { getMyProfileId } = await import('@/lib/auth')
       const myId = await getMyProfileId()
@@ -2216,15 +2226,19 @@ export default async function EventDetailPage({
             // Rendered above the hero card and its join box, so on a phone Claim is the first action.
             <div className="soft row wrap">
               <span className="grow stack">
-                <span className="h3">Is this your event?</span>
-                <span className="t2">{LISTED_BANNER_TEXT}</span>
-                <ListingAnswerButtons token={extra.claim_token} />
+                <span className="h3">{privateDraftView ? 'Your private draft' : 'Is this your event?'}</span>
+                <span className="t2">{privateDraftView ? PRIVATE_DRAFT_TEXT : LISTED_BANNER_TEXT}</span>
+                <PrivateDraftPhotos urls={privateDraftPhotos} />
+                <ListingAnswerButtons token={extra.claim_token}
+                  showKeep={!privateDraftView}
+                  downLabel={privateDraftView ? 'Delete it' : undefined}
+                />
               </span>
               {myProfileId ? (
-                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} />
+                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} />
               ) : (
                 <Link className="btn pa lg" href={claimJoinHref ?? '/join'}>
-                  Claim this event
+                  {privateDraftView ? 'Publish it' : 'Claim this event'}
                 </Link>
               )}
             </div>
@@ -2480,22 +2494,31 @@ export default async function EventDetailPage({
             <div className="mb-4 flex flex-col gap-4 rounded-card border border-primary/40 bg-primary-bg/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-body-lg font-bold text-text">
-                  <Zap className="h-5 w-5 shrink-0 text-primary" aria-hidden /> Is this your event?
+                  <Zap className="h-5 w-5 shrink-0 text-primary" aria-hidden />{' '}
+                  {privateDraftView ? 'Your private draft' : 'Is this your event?'}
                 </p>
-                <p className="mt-1 text-body-sm text-muted">{LISTED_BANNER_TEXT}</p>
+                <p className="mt-1 text-body-sm text-muted">{privateDraftView ? PRIVATE_DRAFT_TEXT : LISTED_BANNER_TEXT}</p>
+                {privateDraftPhotos.length > 0 && (
+                  <div className="mt-3">
+                    <PrivateDraftPhotos urls={privateDraftPhotos} />
+                  </div>
+                )}
                 <div className="mt-3">
-                  <ListingAnswerButtons token={extra.claim_token} />
+                  <ListingAnswerButtons token={extra.claim_token}
+                    showKeep={!privateDraftView}
+                    downLabel={privateDraftView ? 'Delete it' : undefined}
+                  />
                 </div>
               </div>
               <div className="shrink-0 sm:w-64">
                 {myProfileId ? (
-                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} />
+                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} />
                 ) : (
                   <Link
                     href={claimJoinHref ?? '/join'}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-control bg-primary px-8 py-4 text-body font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
                   >
-                    <Zap className="h-5 w-5" aria-hidden /> Claim this event
+                    <Zap className="h-5 w-5" aria-hidden /> {privateDraftView ? 'Publish it' : 'Claim this event'}
                   </Link>
                 )}
               </div>

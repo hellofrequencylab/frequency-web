@@ -11,6 +11,7 @@ import { purgeExpiredStudioDrafts } from '@/lib/studio/draft-store'
 import { sweepStaleImporterStaging } from '@/lib/importer/harvest/staging-lifecycle'
 import { log } from '@/lib/log'
 import { purgeExpiredExperimentAssignments } from '@/lib/analytics/experiment-retention'
+import { deleteExpiredPrivateDrafts } from '@/lib/events/event-drafts'
 
 /** How long raw interaction_events rows are kept before purge (PI.1). The durable
  *  signal lives in the PI.2 rollups; the raw firehose is a short-window working set. */
@@ -65,7 +66,8 @@ function db(): SupabaseClient {
  *  (ADR-1001 in docs/DECISIONS.md), cron run markers past
  *  CRON_MARKER_RETENTION_DAYS, and the importer's staging media (a storage prefix, not a
  *  table: `site-media/importer/<intakeId>/`, LIVE-120 / ADR-1251) for intakes that were
- *  applied or abandoned. Returns how many of each were purged. */
+ *  applied or abandoned, and FlowWeb private claim drafts nobody published in 30 days (LIVE-3263).
+ *  Returns how many of each were purged. */
 export async function enforceRetention(
   now: Date = new Date(),
 ): Promise<{
@@ -75,6 +77,7 @@ export async function enforceRetention(
   cronMarkersPurged: number
   experimentAssignmentsPurged: number
   importerStagingPurged: number
+  privateDraftsDeleted: number
 }> {
   const { data: tags } = await db()
     .from('member_tags')
@@ -104,6 +107,10 @@ export async function enforceRetention(
   // the sweep's own caps; it logs and reports its own failures and never throws.
   const staging = await sweepStaleImporterStaging({ now })
 
+  // An organizer's private claim draft (LIVE-3263) is theirs to publish for 30 days, then it is deleted.
+  // Events rows, not a retention table of their own, so it is reported beside the staging sweep.
+  const privateDraftsDeleted = await deleteExpiredPrivateDrafts(now)
+
   return {
     tagsPurged: (tags ?? []).length,
     interactionsPurged: (interactions ?? []).length,
@@ -111,6 +118,7 @@ export async function enforceRetention(
     cronMarkersPurged,
     experimentAssignmentsPurged,
     importerStagingPurged: staging.removed,
+    privateDraftsDeleted,
   }
 }
 

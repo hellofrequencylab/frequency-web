@@ -11,21 +11,26 @@ export function ListedForOrganizer({
   organizerName,
   sourceName,
   sourceUrl,
+  privateDraft = false,
 }: {
   organizerName: string | null
   sourceName: string | null
   sourceUrl: string | null
+  /** LIVE-3263: a private claim draft only its organizer can open. Nobody else sees this box. */
+  privateDraft?: boolean
 }) {
   const who = organizerName?.trim() || 'The organizer'
   const where = sourceName?.trim() || 'their page'
   return (
     <div className="space-y-3 rounded-card border border-border bg-surface p-4">
       <p className="flex items-center gap-2 text-body-sm font-bold text-text">
-        <Info className="h-4 w-4 text-primary" aria-hidden /> Listed by Frequency, not the organizer
+        <Info className="h-4 w-4 text-primary" aria-hidden />{' '}
+        {privateDraft ? 'A private draft, not a listing' : 'Listed by Frequency, not the organizer'}
       </p>
       <p className="text-body-sm text-muted">
-        {who} doesn&apos;t run this event on Frequency. We listed it so people nearby can find it. Tickets,
-        RSVPs and any changes happen on {where}.
+        {privateDraft
+          ? `Only you can see this, through your link. Nothing here is public, and nobody can RSVP or buy a ticket. Until you publish it, everything still happens on ${where}.`
+          : `${who} doesn't run this event on Frequency. We listed it so people nearby can find it. Tickets, RSVPs and any changes happen on ${where}.`}
       </p>
       {sourceUrl ? (
         <a

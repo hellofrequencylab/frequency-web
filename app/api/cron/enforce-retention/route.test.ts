@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   /** What the importer staging age-out (LIVE-120) was asked for, and what it reports back. */
   stagingCalls: [] as { now: string }[],
   stagingRemoved: 0,
+  privateDraftCalls: [] as string[],
   logged: { info: [] as Record<string, unknown>[], error: [] as { event: string; fields?: Record<string, unknown> }[] },
 }))
 
@@ -52,6 +53,14 @@ vi.mock('@/lib/studio/draft-store', () => ({
 }))
 // The importer staging age-out (LIVE-120, ADR-1251) has its own tests against a fake bucket; here it
 // is a collaborator the nightly run must ask for, with the run's clock, and report beside the tables.
+// The private claim draft delete (LIVE-3263) has its own probe; here it is a collaborator the run asks
+// once, with the run's clock.
+vi.mock('@/lib/events/event-drafts', () => ({
+  deleteExpiredPrivateDrafts: (now: Date) => {
+    state.privateDraftCalls.push(now.toISOString())
+    return Promise.resolve(2)
+  },
+}))
 vi.mock('@/lib/importer/harvest/staging-lifecycle', () => ({
   sweepStaleImporterStaging: (opts: { now?: Date }) => {
     state.stagingCalls.push({ now: opts.now?.toISOString() ?? '' })
@@ -89,6 +98,7 @@ beforeEach(() => {
   state.studioDraftsPurged = 0
   state.stagingCalls.length = 0
   state.stagingRemoved = 0
+  state.privateDraftCalls.length = 0
   state.logged.info.length = 0
   state.logged.error.length = 0
   vi.useFakeTimers()
@@ -157,6 +167,14 @@ describe('GET /api/cron/enforce-retention, importer staging media is aged out be
     const res = await GET(req)
     const body = (await res.json()) as { purgedByTable: Record<string, number> }
     expect(Object.keys(body.purgedByTable)).not.toContain('importerStagingPurged')
+  })
+})
+
+describe('GET /api/cron/enforce-retention, private claim drafts are deleted after 30 days (LIVE-3263)', () => {
+  it('asks for the delete once, on the run clock, and reports the count', async () => {
+    const res = await GET(req)
+    expect(state.privateDraftCalls).toEqual(['2026-09-06T03:00:00.000Z'])
+    expect(await res.json()).toMatchObject({ ok: true, privateDraftsDeleted: 2 })
   })
 })
 
