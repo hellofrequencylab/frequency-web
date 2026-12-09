@@ -37,7 +37,14 @@ export interface SpaceSpotlightFacts {
   linkStyle?: LinkStyle
   /** The owner's Button block, when it has a label and a safe address. */
   button: { label: string; href: string } | null
+  /** Which of the Space's own pages have something on them right now (getSpaceSectionPresence). A kit door to a page
+   *  marked false is dropped, and a Book call with no bookings opens Contact instead, so a stranger never lands on an
+   *  empty page. Absent (a kit sample, the console's first paint) keeps every door. */
+  has?: SpotlightPresence
 }
+
+/** The Space pages a kit door can open that may be empty. Contact always answers. */
+export type SpotlightPresence = Partial<Record<'book' | 'events' | 'reviews' | 'circles', boolean>>
 
 /** The facts a Space's saved Spotlight blocks hold: the Links and the Button. `content` is the grid's bag per block id. */
 export function spaceFactsFromGrid(
@@ -72,8 +79,13 @@ interface KitContentShape {
 /** Where a kit path lives on this Space, or null when the Space has no such page. */
 function spacePage(facts: SpaceSpotlightFacts, href: string): string | null {
   const page = SPACE_PAGE[href]
-  return page ? `${facts.appOrigin ?? ''}/spaces/${facts.slug}/${page}` : null
+  if (!page || facts.has?.[page as keyof SpotlightPresence] === false) return null
+  return `${facts.appOrigin ?? ''}/spaces/${facts.slug}/${page}`
 }
+
+/** The kit's Book call when the Space takes no bookings: the Contact page, in plain words (2026-12-09 theme pass: Jack's
+ *  "Book a session" opened an empty Book page). */
+const ASK = { label: 'Get in touch', path: '/contact' } as const
 
 /** The host and path of a link, for a door's second line. */
 function linkMeta(url: string): string {
@@ -104,8 +116,17 @@ export function overlaySpaceOnKit<C extends KitContentShape>(content: C, facts: 
     return [{ ...d, href }]
   })
   const doors = (own.length || facts.links.length ? own : kitDoors) as C['doors']
-  const cta = facts.button ?? (main ? { label: main.label, href: main.url } : { label: content.cta.label, href: spacePage(facts, content.cta.href) ?? `${facts.appOrigin ?? ''}/spaces/${facts.slug}` })
-  const featuredHref = spacePage(facts, content.featured.href)
+  const home = `${facts.appOrigin ?? ''}/spaces/${facts.slug}`
+  const contact = spacePage(facts, ASK.path) ?? home
+  // No bookings: the kit's Book call and its featured booking card open Contact, in words that say so.
+  const noBook = facts.has?.book === false
+  const kitCta = noBook && SPACE_PAGE[content.cta.href] === 'book'
+    ? { label: ASK.label, href: contact }
+    : { label: content.cta.label, href: spacePage(facts, content.cta.href) ?? home }
+  const cta = facts.button ?? (main ? { label: main.label, href: main.url } : kitCta)
+  const featured = noBook && SPACE_PAGE[content.featured.href] === 'book'
+    ? { eyebrow: ASK.label, title: 'Ask a question', meta: 'A person answers', cta: 'Send a message', href: contact }
+    : { ...content.featured, href: spacePage(facts, content.featured.href) ?? home }
   return {
     ...content,
     name: facts.name,
@@ -113,10 +134,10 @@ export function overlaySpaceOnKit<C extends KitContentShape>(content: C, facts: 
     cta,
     doors,
     // A featured card that has no page on this Space would lead nowhere: it points at the Space itself.
-    featured: { ...content.featured, href: featuredHref ?? `${facts.appOrigin ?? ''}/spaces/${facts.slug}` },
+    featured,
     // The layouts' fixed buttons, pointed at this Space (its page for that tool, else its home), never the root site.
     pages: Object.fromEntries(
-      SPOTLIGHT_FIXED_PATHS.map((path) => [path, spacePage(facts, path) ?? `${facts.appOrigin ?? ''}/spaces/${facts.slug}`]),
+      SPOTLIGHT_FIXED_PATHS.map((path) => [path, spacePage(facts, path) ?? (noBook && SPACE_PAGE[path] === 'book' ? contact : home)]),
     ) as SpotlightPages,
   }
 }

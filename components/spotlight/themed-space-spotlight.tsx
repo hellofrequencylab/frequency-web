@@ -10,7 +10,7 @@ import { WILDHEART_FONT_CLASS } from '@/components/sites/wildheart-fonts'
 import { MIDNIGHT_FONT_CLASS } from '@/components/sites/midnight-fonts'
 import { AIDEN_TYACK_FONT_CLASS } from '@/components/sites/aiden-tyack-fonts'
 import { JUV_FONT_CLASS } from '@/components/sites/jack-up-the-vibe-fonts'
-import { overlaySpaceOnKit, spaceFactsFromGrid, type SpaceSpotlightFacts } from '@/lib/spotlight/space-kit-page'
+import { overlaySpaceOnKit, spaceFactsFromGrid, type SpaceSpotlightFacts, type SpotlightPresence } from '@/lib/spotlight/space-kit-page'
 import { presetForAccent } from '@/lib/spotlight/space-accent'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 import { NewWorldKitSpotlightLayout } from '@/components/spotlight/new-world-kit-layouts'
@@ -86,13 +86,13 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; presence?: SpotlightPresence }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
   if (!layout) return null
   const name = space.brandName?.trim() || space.name
-  const facts: SpaceSpotlightFacts = spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin }, saved.content)
+  const facts: SpaceSpotlightFacts = { ...spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin }, saved.content), ...(presence ? { has: presence } : {}) }
   const portrait = space.brandLogoUrl ?? undefined
   const cover = space.coverImageUrl ?? undefined
   const photo = cover ?? portrait
