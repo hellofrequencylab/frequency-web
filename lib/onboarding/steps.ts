@@ -97,15 +97,16 @@ export const DEFAULT_ONBOARDING_STEPS: Record<OnboardingStepKey, Omit<Onboarding
   },
 }
 
-/** The shipped default order (used when no walkthrough authors the checklist). Photo first:
- *  owner ruling 2026-10-06 (ADR-1715 launch sweep), a face is the fastest proof a real person
- *  joined, and choosing a name reads easier once the photo is in. */
+/** The shipped default order (used when no walkthrough authors the checklist). EVENT FIRST: owner
+ *  ruling 2026-12-08 (LIVE-3270, beta usability plan step 1) replaced the 2026-10-06 photo-first order.
+ *  Of 28 members who joined in the 45 days to 2026-12-08, 2 added a photo and 2 RSVPed; a Going is the
+ *  step that brings someone back (three reminder emails), so it leads and the photo comes last. */
 export const DEFAULT_ONBOARDING_ORDER: readonly OnboardingStepKey[] = [
-  'avatar',
-  'identity',
-  'circle',
   'event',
+  'circle',
+  'identity',
   'host',
+  'avatar',
 ]
 
 /** A single authored slide, reduced to just what the checklist needs. Mirrors WalkthroughStep

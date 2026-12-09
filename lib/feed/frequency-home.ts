@@ -5,6 +5,7 @@ import { goingCountsByEvent } from '@/lib/events/going-counts'
 import { pointFromGeog } from '@/lib/events/geo'
 import { publicVisibleLocation } from '@/lib/events/visible-location'
 import { listableOnly } from '@/lib/events/market-listing'
+import { postedOnBehalf } from '@/lib/events/listing-consent'
 import { listDueReminders } from '@/lib/connections/store'
 import { getCurrentSeason } from '@/lib/seasons'
 import { zapAmountForAction } from '@/lib/zaps'
@@ -37,7 +38,7 @@ function note(section: string, error: unknown): void {
 }
 
 const EVENT_COLS = `id, slug, title, location, venue_name, city, region, hide_address, starts_at, ends_at, category, energy_tag, cover_image_path,
-  geog, scope_id, scope_type, host_id, host_space_id, theme,
+  geog, scope_id, scope_type, host_id, host_space_id, theme, claimed_at, details, source, posted_by_profile_id,
   host:profiles!host_id ( display_name )`
 
 interface EventRow {
@@ -60,6 +61,10 @@ interface EventRow {
   host_id: string | null
   host_space_id: string | null
   theme?: unknown
+  claimed_at?: string | null
+  details?: unknown
+  source?: string | null
+  posted_by_profile_id?: string | null
   host: { display_name: string } | null
 }
 
@@ -76,6 +81,9 @@ export interface HomeEvents {
   plans: HomePlan[]
   /** Live Zap amount for a door check-in (zap_config `event_attend`). */
   doorZaps: number
+  /** The member has said Going to at least one event, ever. False = their first week: the Feed leads
+   *  with "Pick one thing this week" (LIVE-3270). */
+  hasGoing: boolean
 }
 
 /**
@@ -191,6 +199,9 @@ export async function loadHomeEvents(args: {
       goingCount: counts[e.id] ?? 0,
       friends: friendsByEvent.get(e.id) ?? [],
       myStatus: status,
+      // An unclaimed listing Frequency put up takes no RSVP on its page (LIVE-3252), so the Feed never
+      // offers Going on it either (LIVE-3270).
+      takesRsvp: !postedOnBehalf(e),
     }
   })
 
@@ -214,7 +225,7 @@ export async function loadHomeEvents(args: {
     }
   }
 
-  return { ranked, plans: plans.slice(0, 8), doorZaps }
+  return { ranked, plans: plans.slice(0, 8), doorZaps, hasGoing: (historyR.data ?? []).length > 0 }
 }
 
 function foldHistory(past: { host_id: string | null; host_space_id: string | null; starts_at: string; host: { display_name: string } | null }[]): HomeHistory {

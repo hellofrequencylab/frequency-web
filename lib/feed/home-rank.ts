@@ -44,6 +44,8 @@ export interface HomeEventInput {
   /** Orbit members who said Going (first names in the line, faces in the stack). */
   friends: { id: string; name: string; avatarUrl: string | null }[]
   myStatus: 'going' | 'maybe' | 'not_going' | null
+  /** False for an unclaimed listing Frequency put up (LIVE-3252): no Going button anywhere. Absent = true. */
+  takesRsvp?: boolean
 }
 
 export interface HomeHistory {

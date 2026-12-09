@@ -20,8 +20,8 @@ const done = (over: Partial<Record<OnboardingStepKey, boolean>> = {}) => ({ ...A
 describe('buildOnboardingSteps — no authored slides → default funnel', () => {
   it('returns all defaults in default order, photo first', () => {
     const steps = buildOnboardingSteps(null, ALL_FALSE)
-    expect(steps.map((s) => s.key)).toEqual(['avatar', 'identity', 'circle', 'event', 'host'])
-    expect(steps[0].headline).toBe(DEFAULT_ONBOARDING_STEPS.avatar.headline)
+    expect(steps.map((s) => s.key)).toEqual(['event', 'circle', 'identity', 'host', 'avatar'])
+    expect(steps[0].headline).toBe(DEFAULT_ONBOARDING_STEPS.event.headline)
   })
   it('treats an empty / untagged list as no authoring', () => {
     expect(buildOnboardingSteps([], ALL_FALSE)).toHaveLength(5)

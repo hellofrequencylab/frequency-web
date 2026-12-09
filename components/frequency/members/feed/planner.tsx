@@ -43,6 +43,7 @@ export function FeedPlanner({
   doorZaps,
   hasHome,
   showWhy = true,
+  firstWeek = false,
 }: {
   events: RankedHomeEvent[]
   plans: HomePlan[]
@@ -50,6 +51,8 @@ export function FeedPlanner({
   hasHome: boolean
   /** Settings, Feed: "Show why I see things" (lib/feed/why-pref.ts). */
   showWhy?: boolean
+  /** The member has never said Going (LIVE-3270): the hero asks for one first pick this week. */
+  firstWeek?: boolean
 }) {
   const [status, setStatus] = useState<Record<string, Status>>(() => Object.fromEntries(events.map((e) => [e.id, e.myStatus])))
   const [pick, setPick] = useState(0)
@@ -83,7 +86,15 @@ export function FeedPlanner({
 
   // The hero carousel: the top three ranked picks the member has not answered yet. Fixed at mount
   // so answering one advances to the next instead of reshuffling under the finger.
-  const [picks] = useState(() => events.filter((e) => e.myStatus == null || e.myStatus === 'maybe').slice(0, 3).map((e) => e.id))
+  // Only events that take an RSVP: an unclaimed listing has no Going (LIVE-3252, LIVE-3270). A first-week
+  // member gets up to five picks, so a first "Can't go" still leaves something to say yes to.
+  const [picks] = useState(() =>
+    events
+      .filter((e) => e.takesRsvp !== false && (e.myStatus == null || e.myStatus === 'maybe'))
+      .slice(0, firstWeek ? 5 : 3)
+      .map((e) => e.id),
+  )
+  const kicker = firstWeek ? 'Pick one thing this week' : 'Up next for you'
 
   function rsvp(id: string, next: 'going' | 'maybe' | 'not_going', message: string | null) {
     const e = byId.get(id)
@@ -126,7 +137,7 @@ export function FeedPlanner({
   return (
     <>
       {hero ? (
-        <section className="fa-hero" aria-label="Up next for you">
+        <section className="fa-hero" aria-label={kicker}>
           {/* SCAN-911: an event with no art gets no photo pane (it painted an empty sand block); the
               badge then rides beside the kicker. */}
           {hero.coverUrl ? (
@@ -137,11 +148,14 @@ export function FeedPlanner({
           <div className="fa-hero-body">
             <div className="fa-between">
               <span className="k">
-                Up next for you
+                {kicker}
                 {!hero.coverUrl && hero.badge && <span className="fa-badge is-inline">{hero.badge}</span>}
               </span>
               {picks.length > 1 && <span className="fa-f13">{`${(pick % picks.length) + 1} of ${picks.length}`}</span>}
             </div>
+            {firstWeek && (
+              <span className="fa-m13">Say you are coming to one thing near you. We will remind you the day before.</span>
+            )}
             <Link href={`/events/${hero.slug}`} className="fa-hero-title">{hero.title}</Link>
             <span className="fa-hero-where">{whereLine(hero)}</span>
             <span className="fa-who">
@@ -281,10 +295,16 @@ export function FeedPlanner({
                   <span className="fa-whytag">{friendsLine(e.friends, e.goingCount, e.live)}</span>
                 </span>
               </span>
-              <button type="button" className={going ? 'btn pa' : 'btn'} aria-pressed={going} onClick={() => toggle(e.id)}>
-                {going && <FqIcon name="checkin" />}
-                {going ? 'Going' : 'Go'}
-              </button>
+              {e.takesRsvp === false ? (
+                <Link href={`/events/${e.slug}`} className="btn">
+                  See it
+                </Link>
+              ) : (
+                <button type="button" className={going ? 'btn pa' : 'btn'} aria-pressed={going} onClick={() => toggle(e.id)}>
+                  {going && <FqIcon name="checkin" />}
+                  {going ? 'Going' : 'Go'}
+                </button>
+              )}
             </div>
           )
         })}

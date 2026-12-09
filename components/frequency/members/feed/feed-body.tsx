@@ -119,6 +119,13 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
         </div>
       </div>
 
+      {/* FIRST WEEK (LIVE-3270): a member who has never said Going gets one small choice before anything
+          else, "Pick one thing this week". 2 of 28 new members RSVPed in the 45 days to 2026-12-08 while the
+          same hero sat under the stats box and shortcuts. Once they say Going once, the Feed is the usual one. */}
+      <Suspense fallback={null}>
+        <PlannerSection eventsP={eventsP} hasHome={!!p.home} profileId={p.profileId} place="first" />
+      </Suspense>
+
       {/* Search the Feed: posts only, the Search page's Posts tab. */}
       <div className="fqm-tools">
         <FqFindField action="/search" value={undefined} placeholder="Search the Feed" keep={{ tab: 'posts' }} />
@@ -171,7 +178,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
       </nav>
 
       <Suspense fallback={<section className="fa-hero" aria-busy="true"><div className="fa-hero-body"><span className="k">Up next for you</span></div></section>}>
-        <PlannerSection eventsP={eventsP} hasHome={!!p.home} profileId={p.profileId} />
+        <PlannerSection eventsP={eventsP} hasHome={!!p.home} profileId={p.profileId} place="usual" />
       </Suspense>
 
       {/* The right rail's panels, on a phone only (hidden at 768px and up). loadGameStats is the
@@ -257,9 +264,23 @@ async function GetStartedInline({ profileId, steps }: { profileId: string; steps
   return steps ? <GetStarted steps={steps} className="fqm-gs-inline" /> : null
 }
 
-async function PlannerSection({ eventsP, hasHome, profileId }: { eventsP: Promise<HomeEvents>; hasHome: boolean; profileId: string }) {
-  const [{ ranked, plans, doorZaps }, showWhy] = await Promise.all([eventsP, feedWhyShown(profileId)])
-  return <FeedPlanner events={ranked} plans={plans} doorZaps={doorZaps} hasHome={hasHome} showWhy={showWhy} />
+// The planner renders once: at the top for a first-week member (place "first"), in its usual spot for
+// everyone else (place "usual"). Both slots read the one events promise, so nothing is fetched twice.
+async function PlannerSection({
+  eventsP,
+  hasHome,
+  profileId,
+  place,
+}: {
+  eventsP: Promise<HomeEvents>
+  hasHome: boolean
+  profileId: string
+  place: 'first' | 'usual'
+}) {
+  const [{ ranked, plans, doorZaps, hasGoing }, showWhy] = await Promise.all([eventsP, feedWhyShown(profileId)])
+  const firstWeek = !hasGoing
+  if ((place === 'first') !== firstWeek) return null
+  return <FeedPlanner events={ranked} plans={plans} doorZaps={doorZaps} hasHome={hasHome} showWhy={showWhy} firstWeek={firstWeek} />
 }
 
 async function NeedsSection({ profileId, nextLesson }: { profileId: string; nextLesson: Parameters<typeof loadNeedsYou>[0]['nextLesson'] }) {
