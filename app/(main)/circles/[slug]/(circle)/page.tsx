@@ -13,6 +13,7 @@ import { setCircleContext } from '@/lib/circles/active-circle'
 import { FqCircleFeed } from '@/components/frequency/members/circle/circle-feed'
 import { ProgramStrip } from '@/components/frequency/members/circle/program-strip'
 import { loadCircleProgram } from '@/lib/programs/circle-program'
+import { createClient } from '@/lib/supabase/server'
 
 // ── THE FEED TAB (the default tab) ──────────────────────────────────────────────────────────────
 // A BODY, not a shell. The identity — cover, title, badges, facts, tabs — belongs to the
@@ -142,7 +143,7 @@ export default async function CircleHomePage({
   // context type carries it; the block that renders it now lives on the Practice tab.
   const circlePractice = await loadCirclePractice(circle.id)
   // The house Program this Circle belongs to, if any (lib/programs/house-programs.ts). Fails safe to null.
-  const program = await loadCircleProgram(circle.id)
+  const program = await loadCircleProgram((await createClient()) as never, circle.id)
 
 
   // Stamp the resolved per-viewer context into the request-scoped holder so the circle's body

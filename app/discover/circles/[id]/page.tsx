@@ -107,7 +107,7 @@ export default async function CirclePage({
   const nextAt = (await loadCirclePulse('public', [circle.id], now)).get(circle.id)?.nextAt
   const next = nextAt ? meetupWhen(nextAt, now) : null
   // The house Program this Circle belongs to, if any: the page then offers "Start a [Program] Circle".
-  const program = await loadCircleProgram(circle.id)
+  const program = await loadCircleProgram(createPublicClient() as never, circle.id)
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
