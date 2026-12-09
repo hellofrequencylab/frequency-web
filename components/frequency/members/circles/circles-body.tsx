@@ -121,7 +121,7 @@ function WhatIsACircle({ open }: { open: boolean }) {
 /** How many Starter ideas the index shows before "See all". Two rows of three. */
 const IDEA_TILES = 6
 
-/** Starter Circles as IDEAS TO START (SCAN-1582, LIVE-3293). Each is a photo, a name, one line on
+/** Starter Circles as IDEAS TO START (SCAN-1582, LIVE-3296). Each is a photo, a name, one line on
  *  what it is, and "Start this Circle": never a member count, a Host or a place, because a Starter is
  *  a plan and not a group (they once read as twelve empty Circles). */
 function StarterIdeas({ starters }: { starters: CircleCardData[] }) {

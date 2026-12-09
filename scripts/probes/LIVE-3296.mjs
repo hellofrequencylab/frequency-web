@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-3293 (owner 2026-12-09: "adequate descriptions and inspiring CTAs for creation. Make sure the
+// LIVE-3296 (owner 2026-12-09: "adequate descriptions and inspiring CTAs for creation. Make sure the
 // Circle Index is fully relevant"). Pins the consequence on both Circles indexes: a Circle card says
 // what the Circle is, Starter Circles are photo ideas with a start line (never an empty box or a bare
 // name), and the public page opens on the invitation to start one when no neighbor has yet.
@@ -20,7 +20,7 @@ if (pub.includes('No neighbor Circles listed yet')) bad.push('the public index s
 if (!/Next: \$\{next\.get\(c\.id\)\}/.test(pub)) bad.push('a public Circle card cannot show its next meetup')
 if (!/starters=\{starters\} next=\{next\}/.test(r('app/discover/circles/page.tsx'))) bad.push('the public page does not pass the ideas and next meetups')
 if (bad.length) {
-  console.error('LIVE-3293: ' + bad.join('; '))
+  console.error('LIVE-3296: ' + bad.join('; '))
   process.exit(1)
 }
-console.log('LIVE-3293: ok')
+console.log('LIVE-3296: ok')

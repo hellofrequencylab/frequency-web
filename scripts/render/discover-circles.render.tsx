@@ -1,4 +1,4 @@
-// FIXTURE RENDER: the public Circles index (LIVE-3293) before any neighbor Circle exists, to
+// FIXTURE RENDER: the public Circles index (LIVE-3296) before any neighbor Circle exists, to
 // $RENDER_OUT/discover-circles.html. Run: node scripts/render/build-css.mjs $RENDER_OUT/app.css, then
 // RENDER_OUT=<dir> pnpm exec vitest run -c scripts/render/vitest.render.config.ts scripts/render/discover-circles.render.tsx
 import { prerenderToNodeStream } from 'react-dom/static'

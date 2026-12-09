@@ -164,7 +164,7 @@ export function FrequencyCircles({
             const group = circles.filter((c) => (kinds.get(c.id) ?? 'business') === g.kind)
             if (group.length === 0 && g.kind !== 'community') return null
             // No neighbor has started one yet: the section is the invitation to be first, with the
-            // Starter ideas as the way in (LIVE-3293). It is never an empty box.
+            // Starter ideas as the way in (LIVE-3296). It is never an empty box.
             const first = group.length === 0
             return (
               <DirSection
