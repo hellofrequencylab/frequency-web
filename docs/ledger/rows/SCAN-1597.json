@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1597",
+  "title": "Program, Circle and Space pages that share a name get their own search titles, and Space pages stop sharing one description",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/discover/topics/[slug]/page.tsx",
+    "ref": "Meta scan crawl of all 703 sitemap URLs as Googlebot, 2026-12-09: duplicate titles 'Meld \u00b7 Frequency' (x3: /discover/topics/meld-community-cowork, /discover/circles/meld, /spaces/meld), MoFlow, Mindless, Wildheart (x2 each); one description on /, /spaces/hq and five /spaces/hq pages."
+  },
+  "detail": "Search engines fold pages with the same title and description together and pick one, so a Program, its Circle and its Space competed for the same query. Fix: the public Circle title says Circle (\"Meld Circle\", \"Craft Night Circle in Vista\"); the topic page reads \"<name>: Circles and events\"; a Space page with no description of its own leads with its label. Expected lift: each page can rank for its own intent (find the group, see the program, visit the business) instead of one cannibalizing the others.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1597.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-09"
+}

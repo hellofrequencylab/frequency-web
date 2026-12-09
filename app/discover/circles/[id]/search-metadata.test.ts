@@ -30,7 +30,7 @@ describe('public Circle search metadata', () => {
   it('localizes and canonicals a listed Circle', async () => {
     readVisibility.mockResolvedValue({ data: { unlisted: false } })
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'craft-night' }) })
-    expect(metadata.title).toBe('Craft Night in Vista')
+    expect(metadata.title).toBe('Craft Night Circle in Vista')
     expect(metadata.alternates?.canonical).toBe('/discover/circles/craft-night')
     expect(metadata.robots).toBeUndefined()
   })
