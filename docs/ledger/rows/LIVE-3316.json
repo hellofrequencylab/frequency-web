@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3316",
+  "title": "Buyers can leave or edit a review from their Orders page, on each paid item",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/orders/page.tsx",
+    "ref": "Shop admin rebuild 2026-12-09 (https://claude.ai/artifact/Bzkw22qbk6Miow9nz1GuDN), follow-up: buyer review entry from their order."
+  },
+  "detail": "Premise tested 2026-12-09: a buyer could only review a product from the Market listing's 'Bought this?' fold, so nobody who came back to /orders to check a shipment was ever asked. Now each line of a paid order on /orders shows 'Leave a review', or 'Edit your review · N★' once they have one, opening the same ReviewForm the listing uses (server still checks the purchase). Order lines carry product_id; myReviewsFor reads the buyer's own reviews in one query. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3316.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on fc68665a (no product id on lines, no own-review read, form not shared, no button). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

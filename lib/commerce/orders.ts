@@ -42,6 +42,8 @@ export interface OrderLineSeller {
 
 interface OrderItem {
   id: string
+  /** The product this line bought, or null when it is gone. Lets the buyer review it from /orders (LIVE-3316). */
+  productId: string | null
   title: string
   qty: number
   unitCents: number
@@ -125,7 +127,7 @@ const ORDER_COLS =
   // The product's kind rides along through the product_id join so a surface can tell a mug from a
   // booking without a second read; a deleted product reads null and defaults to "needs sending".
   // Its owner rides along too, so a split order's lines can be told apart by seller (LIVE-624).
-  'commerce_order_items(id, title, qty, unit_cents, subtotal_cents, ' +
+  'commerce_order_items(id, product_id, title, qty, unit_cents, subtotal_cents, ' +
   'commerce_products(product_kind, owner_kind, owner_profile_id, owner_space_id))'
 
 /** How many sellers a split order's checkout priced a share for (metadata.split), or 1. PURE. */
@@ -145,6 +147,7 @@ function rowToOrder(r: Record<string, unknown>): CommerceOrder {
     } | null
     return {
       id: it.id as string,
+      productId: (it.product_id as string | null) ?? null,
       title: it.title as string,
       qty: it.qty as number,
       unitCents: it.unit_cents as number,

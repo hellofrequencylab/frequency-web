@@ -200,7 +200,7 @@ function ListingReviews({
 
 /** The star-rating + body form. Upserts through submitProductReviewAction; prefilled with the
  *  member's existing review so they revise rather than duplicate. */
-function ReviewForm({ productId, initial }: { productId: string; initial: { rating: number; body: string } | null }) {
+export function ReviewForm({ productId, initial }: { productId: string; initial: { rating: number; body: string } | null }) {
   const [rating, setRating] = useState(initial?.rating ?? 0)
   const [hover, setHover] = useState(0)
   const [body, setBody] = useState(initial?.body ?? '')
