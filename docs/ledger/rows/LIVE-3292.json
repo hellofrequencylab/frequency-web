@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3292",
+  "title": "Start a Circle opens on Starter ideas with photos, then two plain own-idea doors",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/circles/builder/circle-wizard.tsx",
+    "ref": "Owner 2026-12-09 17:09Z with a screenshot of /circles/new: This popup is super generic and I don't like it. Do a full audit on the start a circle functions and let's clean this up a bit. It's too complex and poorly styled."
+  },
+  "detail": "Audit 2026-12-09 of the first screen: 4 equal text rows plus an upload button and a paste field (6 things to weigh); 'Step 1 of 3' although 3 of the 4 ways left that path at once; 0 photos; the Starter Circles sat third as 'Remix a staff-made blueprint' and opened a gallery two clicks from a Starter; the upload box fed only the questions path but sat under every door; a 'Back to Circles' button duplicated the window's close. Fix: Starter Circles lead as 6 photo tiles, each one click from its Starter page, with See all; two own-idea doors (Describe it, Blank Circle); no progress bar on the choice (SparkShell hideProgress); the brief and review are steps 1 and 2; the upload box is folded into the brief. Checked at 390 and 1280 in the fixture render (scripts/render/circle-start.render.tsx). ADR-2016. Expected lift: more members who open Start a Circle leave with a draft, because the first thing they see is a concrete group they can picture hosting.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3292.mjs",
+    "evidence": "Failed on main before the change: the first screen rendered SparkDoors and SparkDropzone with no Starter tiles and counted itself as step 1 of 3. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
