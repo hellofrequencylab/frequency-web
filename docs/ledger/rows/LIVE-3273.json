@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3273",
+  "title": "The home page keeps its promise: a visitor's main button opens this week's events, Join the beta is second, the area reads North County, and the Browse label is readable before the page wakes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/home/frequency-home.tsx",
+    "ref": "Beta usability audit 2026-12-08 (https://claude.ai/artifact/RixpPK9cBLyS7MVf48LCn4), plan step 4. Owner chose 'See what's on this week' for the home main button on 2026-12-08; the label reads 'See what's happening this week' per the LIVE-918 naming rule."
+  },
+  "detail": "Premise tested on prod 2026-12-08: 824 home visits led to 48 /join visits in 30 days (about 6%), and guest RSVPs (9) beat member RSVPs (2). The visitor hero says 'Find a class, a walk or a weekly Circle near you' and its one button was 'Join the beta'; the location pill ('Encinitas, N events this week, Join to change') also opened /join. Events are scoped to the region with slug encinitas, so the pill, the list title and the Thursday subject said Encinitas to people across North County. At 390 the Browse label painted pale #A9B6C8 on the bright cyan thumb until hydration flipped aria-pressed.\n\nFIX: the visitor's main button is 'See what's happening this week' to /discover/events (guest RSVP, no account) and Join the beta is the second, ghost button. The pill opens the same events and says 'See them'. lib/onboarding/home-region.ts gains LAUNCH_AREA_LABEL, regionLabel and areaLabel: the launch region and any launch-market town read North County on the home page and in the Thursday 'This week in' subject; slugs and stored ids are untouched (a separate nexus region already carries the name North County, so the row is not renamed). kit-site.css gives the pressed label its dark ink from data-side, so it is readable on first paint. The host side is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3273.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on main 87b0e239 (Join the beta is the main button, pill opens /join, raw Encinitas, pale label before hydration). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
