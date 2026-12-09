@@ -16,6 +16,7 @@ import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Textarea } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
+import { useViewer } from '@/components/layout/viewer-chrome'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10 MB (post-prep; HEIC is converted and big photos shrink first)
 
@@ -43,6 +44,7 @@ export function ListingQna({
   canModerate,
   myProfileId,
   isOwner,
+  bare = false,
 }: {
   targetKind: ListingCommentTargetKind
   targetId: string
@@ -56,7 +58,12 @@ export function ListingQna({
   myProfileId: string | null
   /** Viewer owns this listing — changes the composer placeholder to an "answer" voice. */
   isOwner: boolean
+  /** Drawn inside a section that already says "Questions" (the listing page): drop the own heading. */
+  bare?: boolean
 }) {
+  // An ISR listing passes canPost={false}; the viewer chrome hydrates sign-in (postListingComment is the wall).
+  const viewer = useViewer()
+  const allowPost = canPost || viewer.signedIn
   const [body, setBody] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -149,18 +156,20 @@ export function ListingQna({
   const canSubmit = !pending && !!body.trim()
 
   return (
-    <section className="mt-6">
+    <section className={bare ? undefined : 'mt-6'}>
       {/* 🔴 NOT "Questions". A Journey sales page renders JourneyFaq -- whose own heading is
           "Questions" -- roughly one screen above this, so the page carried two <h2>Questions</h2>
           with nothing to tell them apart: one a static FAQ accordion, the other this live composer.
           Naming the ACT rather than the noun separates them everywhere the two can meet, and reads
           correctly on a listing that has no FAQ at all. */}
-      <h2 className="mb-3 text-body-sm font-bold text-text">
-        Ask a question
-        {comments.length > 0 && <span className="ml-2 text-meta font-normal text-subtle">{comments.length}</span>}
-      </h2>
+      {!bare && (
+        <h2 className="mb-3 text-body-sm font-bold text-text">
+          Ask a question
+          {comments.length > 0 && <span className="ml-2 text-meta font-normal text-subtle">{comments.length}</span>}
+        </h2>
+      )}
 
-      {canPost ? (
+      {allowPost ? (
         <div className="mb-4 rounded-card border border-border bg-surface p-3">
           <Textarea
             variant="seamless"
@@ -222,12 +231,23 @@ export function ListingQna({
             </Button>
           </div>
         </div>
-      ) : (
-        <p className="mb-4 text-body-sm text-subtle">Sign in to ask a question.</p>
+      ) : comments.length === 0 ? null : (
+        <p className="mb-4 text-body-sm text-subtle">
+          <Link href="/sign-in" className="font-semibold text-text underline">Sign in</Link> to ask a question.
+        </p>
       )}
 
       {comments.length === 0 ? (
-        <p className="text-body-sm text-subtle">No questions yet. Be the first to ask.</p>
+        <p className="text-body-sm text-subtle">
+          {allowPost ? (
+            'No questions yet. Be the first to ask.'
+          ) : (
+            <>
+              No questions yet.{' '}
+              <Link href="/sign-in" className="font-semibold text-text underline">Sign in</Link> to ask one.
+            </>
+          )}
+        </p>
       ) : (
         <ul className="space-y-3">
           {comments.map((c) => {

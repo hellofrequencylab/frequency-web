@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3305",
+  "title": "The Market listing page follows the redesign: Message the seller works for Space shops, Details and delivery cards, reviews only once rated",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(public)/market/[id]/page.tsx",
+    "ref": "Shop admin rebuild 2026-12-09 (https://claude.ai/artifact/Bzkw22qbk6Miow9nz1GuDN), PR 2. Owner: 'our product pages are trash. Don't you have the Design System for all these?' Spec: Marketplace redesign export README section 4 (listing page)."
+  },
+  "detail": "Premise tested 2026-12-09 on a Copper Armory listing: the buy panel said 'No checkout on this listing. Message the seller' with no button (sellerContact reads owner_profile_id, null on every Space product, and submitListingContact resolved the seller the same way); the content column printed 'Reviews' twice over an empty review form every visitor saw (only buyers can review, LIVE-697); Questions printed 'Questions' then 'Ask a question', a sign-in line and an empty line; no Details or delivery facts. Now: Message <seller> opens the message box (prefilled 'Hi <name>, is <item> still available?') and a Space listing reaches the Space owner; Details rows (type, condition for goods, category, length for services) and 'Delivery and returns' / 'Booking and changes' cards built from saved facts (lib/commerce/listing-facts.ts) only; Reviews render once rated with '\u2605 4.8 from N buyers. Only people who bought can review.' and the form folds behind 'Bought this? Leave a review' for signed-in viewers; Questions is one heading, one empty line, and a signed-in viewer can post on the ISR page (viewer hydration; the action stays the wall). Rendered at 390, 1280, 1440, 1920, 2000. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3305.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 92e05f8c (all six checks). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
