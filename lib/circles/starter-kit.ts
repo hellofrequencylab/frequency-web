@@ -8,11 +8,11 @@
 
 import type { CircleCallout } from './templates'
 
-export const KIT_NEED = 'What you need'
-export const KIT_FIRST = 'Your first meetup'
-export const KIT_INVITE = 'The invite'
+const KIT_NEED = 'What you need'
+const KIT_FIRST = 'Your first meetup'
+const KIT_INVITE = 'The invite'
 
-export interface StarterKit {
+interface StarterKit {
   need: string | null
   /** The first meetup as beats ("Open (5 min)" + what to do), or one unlabelled beat. */
   firstMeetup: { label: string; body: string }[]
