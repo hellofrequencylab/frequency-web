@@ -50,10 +50,20 @@ async function resolveSellerId(
   targetId: string,
 ): Promise<string | null> {
   const { table, ownerCol } = SELLER_LOOKUP[targetKind]
-  const { data } = await admin.from(table).select(ownerCol).eq('id', targetId).maybeSingle()
+  // A Space Shop product carries no owner_profile_id: the Space owns it, so the message goes to the
+  // Space's owner (LIVE-3305). Without this, every "Message to buy" Space listing was a dead end.
+  const cols = targetKind === 'product' ? `${ownerCol}, owner_space_id` : ownerCol
+  const { data } = await admin.from(table).select(cols).eq('id', targetId).maybeSingle()
   if (!data) return null
-  const seller = (data as unknown as Record<string, unknown>)[ownerCol]
-  return typeof seller === 'string' ? seller : null
+  const row = data as unknown as Record<string, unknown>
+  const seller = row[ownerCol]
+  if (typeof seller === 'string') return seller
+  if (targetKind === 'product' && typeof row.owner_space_id === 'string') {
+    const { data: space } = await admin.from('spaces').select('owner_profile_id').eq('id', row.owner_space_id).maybeSingle()
+    const owner = (space as { owner_profile_id?: unknown } | null)?.owner_profile_id
+    return typeof owner === 'string' ? owner : null
+  }
+  return null
 }
 
 /**
