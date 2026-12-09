@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-3302",
+  "id": "LIVE-3306",
   "title": "Meld's own program Space sorts as a House Circle",
   "lane": "live",
   "priority": "P2",
@@ -12,7 +12,7 @@
   "detail": "Meld came off Royal Temple the same day (its Circle there is archived). A Frequency-run `meld` Space (Collective, owned by @frequency) and its `meld` Circle now exist in production, made as data like the other house program Spaces. Without this line the new Circle sorted as a local Business Circle; `meld` now sits in HOUSE_PROGRAM_SPACE_SLUGS beside mindless, moflow, heart-on-fire and wildheart. The Meld Program (topical channel meld-community-cowork, named Meld) keeps no Chapters; nothing is linked.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-3302.mjs"
+    "cmd": "node scripts/probes/LIVE-3306.mjs"
   },
   "wave": "W7"
 }
