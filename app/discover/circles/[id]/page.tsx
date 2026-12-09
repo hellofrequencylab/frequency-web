@@ -46,7 +46,9 @@ export async function generateMetadata({
   if (!result) return { title: 'Circle not found' }
   const { circle, listed } = result
 
-  const title = localSearchTitle(circle.name, circle.type === 'online' ? null : circle.city)
+  // SCAN-1597: the page says it is a Circle, so its title never matches the Program or Space of the same name.
+  const named = /\bcircle\b/i.test(circle.name) ? circle.name : `${circle.name} Circle`
+  const title = localSearchTitle(named, circle.type === 'online' ? null : circle.city)
   const description = searchDescription(
     circle.about,
     `Explore ${title}, a Frequency Circle. See what the group is about and how to join.`,

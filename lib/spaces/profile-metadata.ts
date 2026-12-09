@@ -120,7 +120,13 @@ export async function spaceProfileMetadata(
   // "Frequency: a business on Frequency." in production (2026-12-09). It says what the site is.
   const ownSpace = brandName.toLowerCase() === SITE_NAME.toLowerCase()
   const profileDescription = ownSpace ? snippet(SITE_DESCRIPTION) : snippet(tagline ? `${base} ${tagline}` : base)
-  const description = tab?.describe ? snippet(tab.describe(brandName)) : profileDescription
+  // SCAN-1597: a page with no describe of its own (an owner's custom page) leads with its label, so it never
+  // repeats the profile's snippet word for word (the hq pages and the home page shared one in production).
+  const description = tab?.describe
+    ? snippet(tab.describe(brandName))
+    : tab
+      ? snippet(`${tab.label}, from ${brandName}. ${profileDescription}`)
+      : profileDescription
 
   // The root title names the place: "Yoga Loft, a studio in Encinitas". Sub-tabs keep the short
   // form, because the tab label already fills the title.
