@@ -26,8 +26,6 @@ import { launchSystemEnabled } from './enabled'
 import { OFF, RETRY, SIGN_IN, mine } from './gate'
 import { recordLaunchEvent } from './events'
 import { readCarry } from './carry'
-import { holdFor } from '@/lib/create-space/handoff'
-import type { BuilderDraft } from '@/lib/create-space/builder'
 import { clearPendingLaunch, readPendingLaunch, writePendingLaunch } from './pending-io'
 import { launchStepPublishedHref } from './published'
 import { NEW_SPACE, parseSpaceChoice } from './space-choice'
@@ -65,14 +63,6 @@ export async function restartLaunchFormAction(): Promise<void> {
   redirect('/launch')
 }
 
-/** What the launch's own saved builder draft carries (LIVE-3342): the handle they claimed, their town, phone, photo
- *  picks and host name. The browser hold says the same while it lasts, and wins; this is the copy that survives a
- *  sign-in on another device or a cleared cookie, so the Space is still made from what they built. */
-function draftCarry(launch: { resume?: { draft: BuilderDraft | null } | null }): Record<string, string> {
-  const draft = launch.resume?.draft
-  return draft && draft.name.trim() ? holdFor(draft).answers.spotlight ?? {} : {}
-}
-
 const SPOTLIGHT_ERRORS = { name: 'Add the name people know you by.', line: 'Add one line about what you do, in your own words.', retry: 'We could not publish that. Try again.' } as const
 // `crew`: a new Space refused because it needs Crew after the beta (LIVE-2902). The step shows the Crew line (read
 // from lib/pricing/space-limits.ts) and links /upgrade, never a generic "try again".
@@ -106,7 +96,7 @@ export async function publishSpotlightFormAction(formData: FormData): Promise<vo
   }
   if (!launch) redirect(spotlightStepUrl('retry'))
 
-  const carry = readCarry({ ...draftCarry(launch), ...held?.answers.spotlight, ...(launch.resume ? { theme: launch.resume.theme, accent: String(launch.resume.accentAt) } : {}) })
+  const carry = readCarry({ ...held?.answers.spotlight, ...(launch.resume ? { theme: launch.resume.theme, accent: String(launch.resume.accentAt) } : {}) })
   const made = await publishSpotlightStep(profileId, launch, answers, carry)
   if ('href' in made) redirect(spotlightStepUrl('crew'))
   if ('error' in made) redirect(spotlightStepUrl('retry'))
@@ -191,7 +181,7 @@ export async function publishReviewFormAction(formData: FormData): Promise<void>
   // The hold's carry (handle, Theme Kit, accent from /create-a-space) dresses the Space this makes, as on the Spotlight
   // step; the hold is cleared once the Space exists, so a return visit cannot replay it.
   const held = await readPendingLaunch()
-  const done = await publishReview(profileId, launch, edits, readCarry({ ...draftCarry(launch), ...held?.answers.spotlight }))
+  const done = await publishReview(profileId, launch, edits, readCarry(held?.answers.spotlight))
   if ('href' in done) redirect(reviewUrl(REVIEW_CREW_CODE))
   if ('error' in done) redirect(reviewUrl('retry'))
   if (held) await clearPendingLaunch()

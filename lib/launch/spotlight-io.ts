@@ -17,7 +17,8 @@ import type { SpaceCreateRefusal } from '@/lib/pricing/space-limits'
 import { getSpaceById, getSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { recordLaunchEvent } from './events'
 import type { LaunchSnapshot } from './state'
-import type { LaunchCarry } from './carry'
+import { readCarry, type LaunchCarry } from './carry'
+import { holdFor } from '@/lib/create-space/handoff'
 import { handleCandidate, publishedSpotlightPreferences, type SpotlightAnswers } from './spotlight-step'
 import { attachSpace, markStepPublished } from './store'
 
@@ -44,7 +45,12 @@ export async function makeSpace(profileId: string, input: CreateSpaceInput): Pro
  *  name, or the one a visitor claimed on /create-a-space (`carry`); a taken one is retried with a suffix. The Theme Kit
  *  and the accent they picked dress the new Space (the accent becomes its brand colour, which the Space page, this
  *  Spotlight and the website all wear). Returns the Space's handle, or the line to show. */
-export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
+export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, held: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
+  // What the launch's own saved builder draft carries (LIVE-3342): the handle they claimed, their town, phone, photo picks
+  // and host name. The browser hold says the same while it lasts, and wins; the draft is the copy that survives a sign-in
+  // on another device or a cleared cookie, so the Space is still made from what they built. Both publish buttons come here.
+  const draft = launch.resume?.draft
+  const carry: LaunchCarry = { ...(draft && draft.name.trim() ? readCarry(holdFor(draft).answers.spotlight) : {}), ...held }
   let space = launch.spaceId ? await getSpaceById(launch.spaceId) : null
 
   if (!space) {
