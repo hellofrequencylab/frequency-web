@@ -431,3 +431,8 @@
 [data-design="frequency"] [data-kit="members"] .fa-shelf-body>.fa-notice{margin-top:0}
 [data-design="frequency"] [data-kit="members"] .fa-more-posts{margin-top:24px}
 [data-design="frequency"] [data-kit="members"] .fa-more-posts[open]>.fa-post{margin-top:14px}
+
+/* Feed rethink 2026-12-09 (LIVE-3280): the link under Near you's three, and the folded check-in's score line. */
+[data-design="frequency"] [data-kit="members"] .fa-near-all{display:inline-block;margin-top:12px}
+[data-design="frequency"] [data-kit="members"] .fa-folded-score a{color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .fa-folded-score a:hover{color:var(--fq-text-strong)}

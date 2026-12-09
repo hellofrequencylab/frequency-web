@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3280",
+  "title": "The member Feed becomes this week's plan: a daily check-in box, three near you, no empty boxes, the last month of posts and a hard end",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/feed/feed-body.tsx",
+    "ref": "Feed rethink 2026-12-09 (https://claude.ai/artifact/VjdU33CNQCitz3G15Tv248), phase 1 step 1. Owner picked 'This week's plan' and 'Keep one small line' on 2026-12-09, then: the full streak box opens on the first visit of the day as a daily check-in and minimizes once done."
+  },
+  "detail": "Premise tested on prod 2026-12-09 (30 days): /feed is the top signed-in page (26 people) but only 3 people RSVPed to anything; 19 posts by 4 people (11 by Vera), 4 reactions; 23 public events in the next 7 days. Daniel's 12-09 screenshot showed 17 modules: search, four stat pills over an always-open streak box, four shortcut tiles repeating the left rail, 13 Near you controls for 2 items, empty Your people's plans and Needs you boxes, five sort tabs for 19 posts a month, a 0% 'No lesson open yet' Journey card, posts from June, and Show 30 more.\n\nFIX: the streak box is a daily check-in under the greeting (open on the first visit of a local day unless today's practice is logged; folds to one small line with Zaps, Gems and rank linking to /crew; a hand fold holds for that day and check-in state; a member with no streak and no practice starts folded so the first-week pick stays first). Search, shortcut tiles and sort tabs are gone (?sort= links still work). Near you drops the intent and radius chips and shows three with a link to the rest of the week. Needs you and Your people's plans render only when they hold something. Posts are the last 30 days (pinned kept) with empty shelves hidden and no Show more; a Journey card shows only with an open lesson. The composer sits under the posts. Help article your-feed updated.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3280.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 5b0349a1 (search, shortcut tiles, sort tabs, always-open stat pills, empty boxes, Show more). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
