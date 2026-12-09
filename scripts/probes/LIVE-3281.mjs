@@ -16,6 +16,7 @@ if (!/<YourWeekPanel profileId=\{profileId\} stats=\{stats\} empty \/>/.test(ope
 if (at('<HomeBasePanel') < 0) bad.push('the rail has no Home base panel')
 if (!/export async function HomeBasePanel/.test(you) || !/\/settings#location/.test(you)) bad.push('Home base does not link to the location setting')
 if (!/if \(published\) return <SetupLine profileId=\{profileId\} \/>/.test(rail)) bad.push('the post-Publish setup box is not folded to one line')
+if (!/shortPlace\(profile\.home_label\)/.test(you) || !/home_label/.test(read('lib/auth.ts'))) bad.push('Home base shows "Your area" instead of the pinned home\'s own label (home_label)')
 if (!/<details className="fqm-rp fqm-setup"/.test(you) || !/<LaunchGetStartedBox sections=\{sections\}/.test(you)) bad.push('the one-line setup does not open to the one list')
 if (!/\{onFeed && <TuneFeedPanel \/>\}/.test(open) || !/\/search\?tab=posts/.test(you) || !/\/feed\?sort=story/.test(you)) bad.push('the Feed has no Your feed panel with search and the Story lens')
 if (!/\{!onFeed && \(\s*<Suspense fallback=\{null\}>\s*<GoalsPanel/.test(open)) bad.push('Today’s goals still repeats the Feed’s check-in on /feed')

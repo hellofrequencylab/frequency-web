@@ -84,7 +84,7 @@ export const getCachedUser = cache(actionScoped(async (): Promise<User | null> =
  * source-shape test can read it.
  */
 export const VIEWER_PROFILE_COLUMNS =
-  'id, display_name, handle, avatar_url, community_role, community_level, web_role, membership_tier, current_season_zaps, lifetime_gems, current_streak, meta, home_lat, home_lng, feed_radius_m'
+  'id, display_name, handle, avatar_url, community_role, community_level, web_role, membership_tier, current_season_zaps, lifetime_gems, current_streak, meta, home_lat, home_lng, home_label, feed_radius_m'
 
 export type ViewerProfileRow = Pick<
   Database['public']['Tables']['profiles']['Row'],
@@ -102,6 +102,7 @@ export type ViewerProfileRow = Pick<
   | 'meta'
   | 'home_lat'
   | 'home_lng'
+  | 'home_label'
   | 'feed_radius_m'
 >
 
