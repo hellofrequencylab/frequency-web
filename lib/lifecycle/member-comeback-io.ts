@@ -14,7 +14,6 @@ import { groupEventsByRegion } from '@/lib/this-week'
 import { listRegions, listUpcomingPublicEventsByRegion, recipientEmail } from '@/lib/this-week-reads'
 import { briefError, log } from '@/lib/log'
 import {
-  MEMBER_COMEBACK_KIND,
   memberComebackDue,
   memberComebackKey,
   renderMemberComeback,
@@ -107,7 +106,7 @@ export async function sendMemberComebacks(opts: { now?: Date; limit?: number } =
         continue
       }
       const key = memberComebackKey(m.id, step)
-      const reservation = await reserveLifecycleSend(admin, { recipient: email, profileId: m.id, kind: MEMBER_COMEBACK_KIND, dedupeKey: key })
+      const reservation = await reserveLifecycleSend(admin, { recipient: email, profileId: m.id, kind: 'member_comeback', dedupeKey: key })
       if (reservation === 'duplicate') {
         counts.deduped++
         continue

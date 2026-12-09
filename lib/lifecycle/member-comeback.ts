@@ -18,7 +18,7 @@ import { emailButton, emailRow } from '@/lib/email'
 import { HOME_TZ, hourInZone } from '@/lib/time/zone'
 import type { ThisWeekEvent } from '@/lib/this-week'
 
-export const MEMBER_COMEBACK_KIND = 'member_comeback'
+const MEMBER_COMEBACK_KIND = 'member_comeback'
 
 export type MemberComebackStep = 'd1' | 'd3'
 
