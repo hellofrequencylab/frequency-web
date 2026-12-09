@@ -169,7 +169,7 @@ async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealE
   const tokens = [...new Set([...notesByDeal.values()].flatMap((n) => claimTokensInNotes(n)))]
   const events = new Map<string, Row>()
   if (tokens.length) {
-    const { data } = await db().from('events').select('title, claim_token, claimed_at, organizer_contact').in('claim_token', tokens)
+    const { data } = await db().from('events').select('title, claim_token, claimed_at, organizer_contact, starts_at, removed_at').in('claim_token', tokens)
     for (const e of data ?? []) events.set(String(e.claim_token), e)
   }
 
@@ -195,6 +195,8 @@ async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealE
             claimToken: String(ev.claim_token),
             claimedAt: str(ev.claimed_at),
             organizerContact: str(ev.organizer_contact),
+            startsAt: str(ev.starts_at),
+            removedAt: str(ev.removed_at),
           }
         : null,
     }
@@ -289,7 +291,7 @@ export async function loadDealEnrollQueue(spaceId: string, sequenceId: string, s
         source: f.source,
         line,
         context,
-        hold: holdReason(seq.sequence.key, line, context),
+        hold: holdReason(seq.sequence.key, line, context, f.event),
         venue: seq.sequence.key === 'venue',
       }
     })
@@ -338,7 +340,7 @@ export async function enrollApprovedDeals(
     if (!approval) continue
     const line = cleanPersonalLine(approval.personalLine)
     const context = enrollContext(f, APP_URL, { firstName: approval.firstName, eventName: approval.eventName })
-    if (holdReason(seq.sequence.key, line, context)) continue
+    if (holdReason(seq.sequence.key, line, context, f.event)) continue
     // LIVE-3052: THE EMAIL CHECK, again on the server, on the first email exactly as it will read (the person's fix
     // when they made one). A row it blocks is left out, never enrolled with a broken greeting or a stray label.
     const first = seq.firstStep

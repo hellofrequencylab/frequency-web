@@ -38,6 +38,8 @@ const HOLD_TEXT = {
   no_line: 'Held: nothing in the notes to open with. Write a line about them, or ask Vera.',
   money_words: 'Held: the line talks about money, a trial or a date. Keep it about them.',
   no_event: 'Held: no listed event with a claim link in the notes, so the first email would be missing it.',
+  event_passed: 'Held: their event has already happened, so the note would be about something in the past.',
+  event_removed: 'Held: their listing was taken down. Leave them be unless they write first.',
 } as const
 
 function draftFor(row: DealQueueRow): Draft {

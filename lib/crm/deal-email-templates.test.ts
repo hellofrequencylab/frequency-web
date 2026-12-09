@@ -29,7 +29,8 @@ describe('founder outreach notes', () => {
   it('every first note is short, link-free but for a claim link, one question, and never pitches', () => {
     for (const t of DEAL_EMAIL_TEMPLATES) {
       expect(`${t.subject}${t.body}`).not.toMatch(/[—–]|utm_|case study|founding businesses|community collective|stitch|free|January|\$|trial|price/i)
-      if (t.firstTouch) expect(t.body).toMatch(/come check (?:it|out the beta)/)
+      // LIVE-3252: the listed-event note's one question asks if the listing is okay, not to come check out the beta.
+      if (t.firstTouch) expect(t.body).toMatch(t.id === 'found_event' ? /Is that okay\?/ : /come check (?:it|out the beta)/)
       if (t.firstTouch) expect(t.body).not.toMatch(/walkthrough|10[- ]minute|creator|rsvp|booking/i)
       if (!t.firstTouch) continue
       expect(t.body).not.toContain('{call_link}')
@@ -53,7 +54,7 @@ describe('founder outreach notes', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: 'Mara Lin', senderName: 'Daniel Tyack', thing: 'friday breathwork', claimLink: claim })
     expect(out.subject).toBe('your friday breathwork')
     expect(out.body.startsWith('Hey Mara, ')).toBe(true)
-    expect(out.body).toContain(`It's yours whenever you'd like it: ${claim}`)
+    expect(out.body).toContain(`you can take it down in one tap: ${claim}`)
     expect(out.body.endsWith('Daniel Tyack\nFounder')).toBe(true)
     expect(hasUnfilledTemplate(out.body)).toBe(true)
     const written = out.body.replace(PERSONAL_LINE, 'I came across your Friday beach breathwork in Carlsbad, and it caught my eye.')
@@ -64,7 +65,7 @@ describe('founder outreach notes', () => {
   it('drops the claim sentence tail with no link, and someone else signs as themselves', () => {
     const out = fillDealTemplate(templateForDeal('found_event', 'Lead'), { name: null, senderName: 'Feargal Byrne' })
     expect(out.body.startsWith('Hey there,')).toBe(true)
-    expect(out.body).toContain("It's yours whenever you'd like it.")
+    expect(out.body).toContain('you can take it down in one tap.')
     expect(out.body).not.toMatch(/\{|claim_link/)
     expect(out.body.endsWith('Feargal\nFrequency')).toBe(true)
   })

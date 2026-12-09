@@ -35,14 +35,14 @@ export const DEAL_EMAIL_TEMPLATES: readonly DealEmailTemplate[] = [
   {
     id: 'found_event',
     label: 'An event we listed',
-    who: 'Someone who runs a gathering we came across and put on Frequency for them, so neighbors can find it. They have not taken it over yet. We have never written to them. Open with them and their gathering, never with what we did to it.',
+    who: 'Someone who runs a gathering we came across and listed on Frequency without asking them first. They have not taken it over yet. We have never written to them. Open with them and their gathering, then say plainly that we listed it, ask if that is okay, and give the link where they can keep it up or take it down.',
     firstTouch: true,
     subject: 'your {thing}',
     body: `Hey {first_name}, ${PERSONAL_LINE}
 
-I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I put your {thing} on it so more neighbors can find it.
+I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I listed your {thing} on it with a link back to your page.
 
-Want to come check out the beta? It's yours whenever you'd like it: {claim_link}
+Is that okay? Here's exactly what it shows, and you can take it down in one tap: {claim_link}
 
 {sign_off}`,
   },

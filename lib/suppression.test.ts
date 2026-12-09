@@ -31,6 +31,13 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => table === 'contacts' ? { update: contactsUpdate } : ({
       select: () => ({
+        // LIVE-3252: isSuppressed reads the address AND its "@domain" do-not-contact row with .in().
+        in: (col: string, val: unknown) => {
+          eqSpy(col, val)
+          return Promise.resolve(
+            state.readError ? { data: null, error: state.readError } : { data: state.rows, error: null },
+          )
+        },
         eq: (col: string, val: unknown) => {
           eqSpy(col, val)
           // Terminal read: a thenable resolving to the address's suppression rows.
@@ -47,7 +54,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { isSuppressed, suppress, recordEmailEvent } from '@/lib/suppression'
+import { isSuppressed, suppress, recordEmailEvent, suppressionKeys } from '@/lib/suppression'
 
 describe('isSuppressed (global-only, the existing behavior)', () => {
   beforeEach(() => {
@@ -63,7 +70,12 @@ describe('isSuppressed (global-only, the existing behavior)', () => {
   it('is true for a GLOBAL row, and looks up the lowercased email', async () => {
     state.rows = [{ space_id: null }]
     expect(await isSuppressed('  A@B.com ')).toBe(true)
-    expect(eqSpy).toHaveBeenCalledWith('email', 'a@b.com')
+    expect(eqSpy).toHaveBeenCalledWith('email', ['a@b.com', '@b.com'])
+  })
+
+  it('builds the address and its whole-domain do-not-contact key (LIVE-3252)', () => {
+    expect(suppressionKeys(' Hello@Somatelligence.com ')).toEqual(['hello@somatelligence.com', '@somatelligence.com'])
+    expect(suppressionKeys('not-an-address')).toEqual(['not-an-address'])
   })
 
   it('a global-only check IGNORES a per-Space-only suppression (no spaceId passed)', async () => {

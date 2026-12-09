@@ -2,6 +2,8 @@ import { notFound, redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
+import { readListingConsent } from '@/lib/events/listing-consent'
+import { FocusTemplate } from '@/components/templates'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +31,7 @@ export default async function ClaimEventPage({
   const admin = createAdminClient()
   const { data } = await admin
     .from('events')
-    .select('slug, host_id, claimed_at, removed_at')
+    .select('slug, host_id, claimed_at, removed_at, details')
     .eq('claim_token', token)
     .eq('status', 'published')
     .maybeSingle()
@@ -39,7 +41,23 @@ export default async function ClaimEventPage({
     host_id: string | null
     claimed_at: string | null
     removed_at: string | null
+    details: unknown
   } | null
+
+  // LIVE-3252: the organizer took the listing down from this link. Say so plainly, every time they come back,
+  // instead of a 404 that reads as if it never happened.
+  if (ev?.removed_at && readListingConsent(ev.details)?.state === 'declined') {
+    return (
+      <FocusTemplate
+        title="It's down"
+        description="We took the listing off Frequency, and it won't go back up. Sorry for not asking first. If you ever want it there, just reply to the note and we'll set it up with you."
+        width="narrow"
+        divider={false}
+      >
+        {null}
+      </FocusTemplate>
+    )
+  }
 
   if (!ev || ev.removed_at || !ev.slug) notFound()
 

@@ -314,6 +314,10 @@ function dollarAmounts(text: string): number[] {
 
 const LOCK = /\block(?:s|ed|ing)?(?: in)?\b|\bgrandfather(?:ed)?\b|\bforever (?:price|rate)\b|\bkeep (?:this|that|the|your) (?:rate|price) (?:forever|for life)\b|\bfor life\b/i
 
+/** LIVE-3252: "I put your X on it", "I added it to Frequency", "I put it up there": what we did, told as a gift. */
+const AFTER_THE_FACT =
+  /\bi(?:'ve)? (?:put|posted|added) (?:your|it|them|their)\b[^.\n]{0,80}\b(?:on (?:it|here|there|frequency)|to (?:it|frequency)|up)\b|\bi(?:'ve)? put (?:it|them) up\b/i
+
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean)
 
 // ── The check ────────────────────────────────────────────────────────────────────────────────────────
@@ -371,6 +375,18 @@ export function checkOutgoingEmail(input: EmailCheckInput): EmailCheckResult {
     if (!/unsubscribe|opt[- ]out|\/u\/|manage (?:your )?(?:email|preferences)/i.test(all)) block('legal', 'It has no unsubscribe link.')
     if (!all.includes(PLATFORM_POSTAL_LINE) && !/\b\d{2,6} [A-Za-z][\w .'-]{2,40},\s*[A-Za-z .'-]{2,30},?\s*[A-Z]{2}\s+\d{5}\b/.test(all)) {
       block('legal', 'It has no postal address in the footer.')
+    }
+  }
+
+  // 4b. Consent (LIVE-3252, owner 2026-12-08, after an organizer wrote that we put her event up without
+  // asking). Outreach never tells someone we already put their thing up as if it were a favor, and a note
+  // that says we listed their thing also offers to take it down.
+  if (outreach) {
+    if (AFTER_THE_FACT.test(mainWords)) {
+      block('consent', 'It says we put their event up as a favor. Say plainly that we listed it, ask if that is okay, and offer to take it down.')
+    }
+    if (/\blisted (?:your|it|them|their)\b/i.test(mainWords) && !/\btake (?:it|them) down\b/i.test(mainWords)) {
+      block('consent', 'It says we listed their event but gives no way to take it down.')
     }
   }
 

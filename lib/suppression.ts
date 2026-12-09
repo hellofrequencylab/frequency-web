@@ -24,6 +24,18 @@ function db() {
 const norm = (email: string) => email.trim().toLowerCase()
 
 /**
+ * The suppression rows that can block an address: the address itself, and a do-not-contact row for its whole
+ * domain, stored as "@domain" (LIVE-3252: an organizer who asked us to stop speaks for her business, so a
+ * second inbox at the same domain is not a new lead). Pure.
+ */
+export function suppressionKeys(email: string): string[] {
+  const addr = norm(email)
+  const at = addr.lastIndexOf('@')
+  const domain = at > 0 ? addr.slice(at + 1) : ''
+  return domain && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) ? [addr, `@${domain}`] : [addr]
+}
+
+/**
  * True if the address must never be emailed.
  * - Without `spaceId`: only GLOBAL suppressions count (space_id IS NULL). This is the exact
  *   behavior every existing caller relied on (sendRawEmail's global guard).
@@ -39,7 +51,7 @@ export async function isSuppressed(email: string, spaceId?: string): Promise<boo
     const { data, error } = await db()
       .from('email_suppressions')
       .select('space_id')
-      .eq('email', addr)
+      .in('email', suppressionKeys(addr))
     if (error) return true
     const rows = data ?? []
     if (!spaceId) {
