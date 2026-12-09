@@ -20,7 +20,7 @@
 // app/(main)/events/index-data.ts). Every comparison here is in that same frame: `nowWallMs` is
 // the community's current wall clock expressed as UTC parts, never Date.now().
 
-export type HomeIntent = 'move' | 'sit' | 'social' | 'learn' | 'give'
+type HomeIntent = 'move' | 'sit' | 'social' | 'learn' | 'give'
 export type HomeSlot = 'now' | 'tonight' | 'tomorrow' | 'week'
 
 export interface HomeEventInput {

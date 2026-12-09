@@ -1,0 +1,15 @@
+{
+  "id": "SCAN-913",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const a=fs.readFileSync('app/themes/frequency.css','utf8');if(/1F5FB8|1F6FA8/i.test(a)){console.error('SCAN-913: the harsh blue stops are still in the palette');process.exit(1)}\"",
+      "checked": "2026-12-09",
+      "evidence": "Repinned 2026-12-09 (LIVE-3280, ADR-2014): the owner ruled the Feed's four shortcut tiles off the Feed (the left rail already holds them), so the probe keeps only the palette half. Passes."
+    }
+  },
+  "append": {
+    "detail": "2026-12-09: the four Feed shortcut tiles were removed by LIVE-3280 (owner picked 'This week's plan'); the soft palette half of this row stands."
+  },
+  "wave": "W7"
+}
