@@ -34,6 +34,7 @@ import {
 } from '@/lib/crm/lead-capture'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { isDatacenterTown } from '@/lib/site-watch/rules'
+import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
@@ -140,9 +141,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
     // Google gets a copy only when this browser (and, signed in, this account) allows analytics
     // (SEC-042). The first-party scan count lands either way.
-    void requestGoogleAllowed()
-      .catch(() => false)
-      .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa }))
+    // HYG-261: the scanner's own `_ga` identity, when the browser has one, so the scan joins that visitor
+    // instead of minting a sourceless GA4 user. A first scan with no cookie stays first-party only.
+    void Promise.all([requestGoogleAllowed().catch(() => false), readGaIdentity().catch(() => null)])
+      .then(([mirrorGa, gaIdentity]) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null }))
   }
 
   // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),
