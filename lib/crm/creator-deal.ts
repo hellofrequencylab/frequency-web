@@ -180,6 +180,18 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
       .eq('id', bookingId)
       .maybeSingle()
     if (!b || b.service_type_id !== CREATOR_CALL_SERVICE_ID) return out
+    // ANALYTICS-CLEANUP (12-09): the walkthrough is the main host conversion, so it is its own GA4 key event.
+    // One per booking (a move re-runs this seam), joined to the booker's browser session when the cookie is readable.
+    await import('@/lib/analytics/track')
+      .then(async ({ track }) => {
+        const { readGaIdentity } = await import('@/lib/analytics/ga-client-id')
+        const member = b.member_profile_id ? String(b.member_profile_id) : null
+        await track('walkthrough.booked', { guest: !member }, member, {
+          idempotencyKey: `walkthrough.booked:${bookingId}`,
+          gaIdentity: await readGaIdentity().catch(() => null),
+        })
+      })
+      .catch(() => false)
 
     const admin = createAdminClient()
     const member = b.member_profile_id ? await resolveOwner(admin, String(b.member_profile_id)) : null

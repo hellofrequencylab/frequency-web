@@ -18,6 +18,11 @@ export async function claimEventAction(token: string, utmIn?: UtmCarry): Promise
 
   const res = await claimEvent(profileId, token)
   if (!res) return { error: 'This event could not be claimed. The link may already have been used.' }
+  // ANALYTICS-CLEANUP (12-09): a claim is a real host conversion, so GA4 counts it as key event event_claimed.
+  await (async () => {
+    const [{ track }, { readGaIdentity }] = await Promise.all([import('@/lib/analytics/track'), import('@/lib/analytics/ga-client-id')])
+    await track('event.claimed', {}, profileId, { idempotencyKey: `event.claimed:${res.slug}`, gaIdentity: await readGaIdentity().catch(() => null) })
+  })().catch(() => false)
 
   revalidatePath(`/events/${res.slug}`)
   revalidatePath('/events')

@@ -244,6 +244,8 @@ Every key action in the member journey emits a named event. Initial set:
 | `profile.completed` ✅ | name/handle/avatar set | hasAvatar |
 | `circle.joined` ✅ | membership becomes active | circle id |
 | `event.rsvp` | RSVP created | event id |
+| `event.claimed` | an organizer claimed a posted event from its claim link (GA4 key event `event_claimed`) | none |
+| `walkthrough.booked` | the free Frequency walkthrough was booked, one per booking (GA4 key event `walkthrough_booked`) | guest |
 | `practice.adopted` ✅ / `practice.verified` ✅ | WAM loop | practice id |
 | `qr.referral_activated` | a referred member activates and the referrer is credited | referrer |
 | `commerce.checkout_started` | a buyer pressed Buy or Get ticket | kind |
@@ -256,6 +258,10 @@ Every key action in the member journey emits a named event. Initial set:
 
 Not built yet, so not listed (SCAN-1378, 2026-11-28): a tour step pair (shown, done), a post published, the
 invite lifecycle and a session start. Each gets a row here in the same change that adds it to the module.
+
+GA4 key events (12-09 cleanup): `sign_up`, `generate_lead`, `purchase`, `event_rsvp`, `event_claimed`,
+`walkthrough_booked`. A server mirror joins the visitor's own browser session when the caller passes
+`gaIdentity`, so a key event keeps its ad or search source.
 
 (Extends as features land; the taxonomy lives in one module so it's reviewable. The table above is
 the prose copy; `lib/analytics/events.ts` is the module, and it is the source of truth when the two

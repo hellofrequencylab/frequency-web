@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3302",
+  "title": "GA4 key events match the real funnels: walkthrough booked and event claimed are tracked, and server events keep the visitor's source",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/track.ts",
+    "ref": "Analytics cleanup 2026-12-09 (owner: 'Do a full run through all our analytics and clean things up now that we have some traffic and feedback')."
+  },
+  "detail": "Premise tested 2026-12-09 in GA4 539919559 and prod engagement_events: GA4 key events were sign_up, generate_lead, purchase (plus two unused defaults). The two host conversions the funnel now leads with, the free walkthrough booking and a found-event claim, were not tracked at all, and event_rsvp was not a key event. track() only used opts.gaIdentity for sign_up and generate_lead, so a member RSVP (which already read the _ga cookie) reached GA4 under a random client id with no source. Purchase revenue was checked and is NOT double counted: GA4 shows 2 purchases, $485 over 90 days, matching engagement_events (2 commerce.purchase, $485).\n\nFIX: new tracked events walkthrough.booked (once per booking, from the creator-call seam onCreatorCallBooked) and event.claimed (claim action), both carrying the visitor's GA identity; the generic GA mirror joins the browser session whenever a caller passes a valid gaIdentity. GA4 side (done in the property the same day): event_rsvp marked a key event; walkthrough_booked and event_claimed to be starred once their first hit lands (GA4 only lists an event after it is received).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3302.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on ce52acc2 (no walkthrough.booked or event.claimed, generic mirror ignored gaIdentity). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
