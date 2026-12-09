@@ -130,3 +130,23 @@ describe('the two facts the rule leans on', () => {
     expect(offenders, 'a member page that prerenders cannot carry a nonce: take its path out of the nonce rule first').toEqual([])
   })
 })
+
+describe('a URL no member page renders keeps the policy its static 404 can carry (SCAN-1596)', () => {
+  it('the generated member route list matches app/(main): run `pnpm gen:member-routes` after adding a page', async () => {
+    const { memberRoutePatterns } = await import('../../scripts/lib/member-routes.mjs')
+    const { MEMBER_ROUTE_PATTERNS } = await import('./member-routes.generated')
+    expect([...MEMBER_ROUTE_PATTERNS]).toEqual(memberRoutePatterns(APP))
+  })
+
+  it('🔴 a member-shaped path with no page is not a nonce route (production 2026-12-09: 51 scripts blocked)', () => {
+    expect(isNonceRoute('/spaces/hq/manage/calendar-sync')).toBe(false)
+    expect(isNonceRoute('/admin/no-such-tool/at-all')).toBe(false)
+    expect(isNonceRoute('/feed/nope/deeper')).toBe(false)
+  })
+
+  it('real member pages still are', () => {
+    expect(isNonceRoute('/feed')).toBe(true)
+    expect(isNonceRoute('/spaces/hq/full')).toBe(true)
+    expect(isNonceRoute('/events/new')).toBe(true)
+  })
+})
