@@ -33,6 +33,7 @@ import {
   type PendingLeadGrab,
 } from '@/lib/crm/lead-capture'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
+import { isDatacenterTown } from '@/lib/site-watch/rules'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
 
 export const dynamic = 'force-dynamic'
@@ -119,7 +120,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // SEC-051: a machine is redirected like anyone else but never counted. A HEAD probe, a browser
   // prefetch, an empty user agent, or a bot / preview / scripted client (curl, python-requests, a
   // link checker) used to write a qr_scans row and bump scan_count (1,482 fake scans in one day).
-  const automated = isAutomatedRequest(request)
+  // OPS-SW-1: mail scanners (Microsoft Defender in Boydton, VA and friends) open every link in an outreach
+  // email from a datacenter with a browser user agent. A town that is only a datacenter for this audience
+  // is not a person scanning a code.
+  const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null)
   if (!automated) {
     await admin
       .rpc('record_qr_scan', {

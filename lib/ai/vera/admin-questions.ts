@@ -10,6 +10,7 @@ export const ADMIN_QUESTIONS = {
   new_members_week: 'How many people joined in the last 7 days.',
   open_reports: 'How many moderation reports are waiting for review, and where to review them.',
   open_support: 'How many support tickets are open, and the oldest few.',
+  site_health: 'How the website is doing: Site Watch\'s open findings across traffic (GA4, Ads), Google search (Search Console), real-visitor page speed, email delivery, payments, crons and the live self-check, worst first, and anything it fixed by itself.',
 } as const
 
 /** Whether this is a question on the list (own keys only, so an inherited name like toString never matches). */

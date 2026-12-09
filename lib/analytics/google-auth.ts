@@ -8,8 +8,10 @@ export const GOOGLE_ANALYTICS_READ_SCOPE = 'https://www.googleapis.com/auth/anal
 type Env = Record<string, string | undefined>
 interface ServiceAccount { client_email: string; private_key: string; private_key_id?: string }
 interface TokenCache { key: string; token: string; until: number }
-let cached: TokenCache | null = null
-let inflight: { key: string; id: symbol; promise: Promise<string | null> } | null = null
+// One cached token and one in-flight exchange per credential + scope set (Site Watch asks for Search Console
+// scopes on the same service account the GA4 dashboard reads with).
+const cachedByScope = new Map<string, TokenCache>()
+const inflightByScope = new Map<string, { key: string; id: symbol; promise: Promise<string | null> }>()
 
 export function googleCredentialConfigured(env: Env = process.env): boolean {
   return !!(env.GA4_REPORTING_ACCESS_TOKEN?.trim() || env.GA4_REPORTING_CREDENTIALS_JSON?.trim() || env.GOOGLE_APPLICATION_CREDENTIALS?.trim())
@@ -35,7 +37,10 @@ export function googleReportingCredentialKey(env: Env = process.env): string {
 export async function getGoogleReportingAccessToken(options: {
   env?: Env; request?: typeof fetch; now?: () => number;
   readCredentialFile?: (path: string) => Promise<string | null>;
+  /** Space-separated OAuth scopes. Defaults to the GA4 read scope. */
+  scope?: string;
 } = {}): Promise<string | null> {
+  const scope = options.scope?.trim() || GOOGLE_ANALYTICS_READ_SCOPE
   const env = options.env ?? process.env
   const token = env.GA4_REPORTING_ACCESS_TOKEN?.trim()
   if (token) return token.length <= 8192 && !/[\r\n]/.test(token) ? token : null
@@ -64,13 +69,15 @@ export async function getGoogleReportingAccessToken(options: {
   if (!credential) return null
   const key = createHash('sha256').update(raw).digest('hex')
   const now = options.now ?? Date.now
+  const cached = cachedByScope.get(scope)
   if (cached?.key === key && cached.until > now()) return cached.token
+  const inflight = inflightByScope.get(scope)
   if (inflight?.key === key) return inflight.promise
   const exchange = async (): Promise<string | null> => {
     try {
       const issued = Math.floor(now() / 1000)
       const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url')
-      const unsigned = `${encode({ alg: 'RS256', typ: 'JWT', ...(credential.private_key_id ? { kid: credential.private_key_id } : {}) })}.${encode({ iss: credential.client_email, scope: GOOGLE_ANALYTICS_READ_SCOPE, aud: TOKEN_ENDPOINT, iat: issued, exp: issued + 3600 })}`
+      const unsigned = `${encode({ alg: 'RS256', typ: 'JWT', ...(credential.private_key_id ? { kid: credential.private_key_id } : {}) })}.${encode({ iss: credential.client_email, scope, aud: TOKEN_ENDPOINT, iat: issued, exp: issued + 3600 })}`
       const assertion = `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), credential.private_key).toString('base64url')}`
       const response = await (options.request ?? fetch)(TOKEN_ENDPOINT, {
         method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -96,12 +103,13 @@ export async function getGoogleReportingAccessToken(options: {
       if (!value || typeof value !== 'object') return null
       const v = value as Record<string, unknown>
       if (typeof v.access_token !== 'string' || !v.access_token || v.access_token.length > 8192 || /[\r\n]/.test(v.access_token) || typeof v.expires_in !== 'number' || v.expires_in <= 60 || (v.token_type !== undefined && String(v.token_type).toLowerCase() !== 'bearer')) return null
-      cached = { key, token: v.access_token, until: now() + (Math.min(v.expires_in, 3600) - 60) * 1000 }
-      return cached.token
+      const entry = { key, token: v.access_token, until: now() + (Math.min(v.expires_in, 3600) - 60) * 1000 }
+      cachedByScope.set(scope, entry)
+      return entry.token
     } catch { return null }
   }
   const promise = exchange()
   const id = Symbol('google-token-request')
-  inflight = { key, id, promise }
-  try { return await promise } finally { if (inflight?.id === id) inflight = null }
+  inflightByScope.set(scope, { key, id, promise })
+  try { return await promise } finally { if (inflightByScope.get(scope)?.id === id) inflightByScope.delete(scope) }
 }
