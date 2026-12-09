@@ -7,7 +7,7 @@ import type { ProductCondition, ProductKind } from './types'
 // return windows nobody promised). LIVE-3305.
 
 /** The kit icons these cards use (a subset of ListingFactIcon, kept here so lib never imports components). */
-export type ListingFactIcon = 'send' | 'download' | 'giveback' | 'link' | 'clock' | 'check' | 'message'
+type ListingFactIcon = 'send' | 'download' | 'giveback' | 'link' | 'clock' | 'check' | 'message'
 
 export interface ListingFactsInput {
   isService: boolean
