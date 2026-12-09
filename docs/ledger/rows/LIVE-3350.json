@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3350",
+  "title": "A Space launched now is listed in the Spaces directory right away",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/provision.ts",
+    "ref": "12-minute launch deep dive 2026-12-09, follow-ups"
+  },
+  "detail": "12-minute launch deep dive 2026-12-09. A test Space made at 19:51Z was missing from /discover/spaces until the hourly cache turned over (the page is ISR, revalidate 3600) and appeared at about 20:20Z. Nothing dropped that cache when a Space was born; only Space deletion revalidated /spaces.\n\nFIX. createSpace revalidates /discover/spaces (layout, so the per-type pages too) and /spaces for a networked Space, best-effort.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3350-new-space-in-directory.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
