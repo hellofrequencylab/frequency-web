@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3274",
+  "title": "Frequency's own walkthrough confirms at booking, with the calendar invite, instead of a 30 minute hold waiting on an email click",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Beta usability audit 2026-12-08 (https://claude.ai/artifact/RixpPK9cBLyS7MVf48LCn4), plan step 6. Owner chose 'Confirm at booking' on 2026-12-08: the hq walkthrough confirms on submit, other hosts keep the email check."
+  },
+  "detail": "Premise tested on prod 2026-12-08: 5 walkthrough bookings in 30 days, 1 confirmed, 2 cancelled, 2 lapsed or pending. A guest booking is a 30 minute hold until the 'Confirm your booking' email is clicked (SCAN-834, kept for every other Space).\n\nFIX: createGuestBooking places the hold through the same core, then for the walkthrough service (CREATOR_CALL_SERVICE_ID) confirms it at once with confirmGuestBooking, the same compare-and-set the email link runs, which sends the booking confirmation with the .ics, schedules the reminder and records the guest. No hold email, no 'requested' ping, no nudge; the Deal still opens (onCreatorCallHeld). If the confirm does not take, it falls through to the ordinary hold. createGuestBooking now returns { confirmed } and the picker says 'You are booked' with the invite line for a standing booking. Trade-off the owner accepted: the walkthrough address is not proven by a click before the invite goes out.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3274.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on main 87b0e239 (every guest booking is a hold, picker always says check your email). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

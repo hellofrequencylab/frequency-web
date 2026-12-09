@@ -35,6 +35,7 @@ import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
 import { payoutsLive } from '@/lib/billing/connect'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { recordSpaceMemberActivity } from '@/lib/crm/interactions'
+import { CREATOR_CALL_SERVICE_ID } from '@/lib/events/creator-call'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
 import { chargeablePrice, syncServiceProducts } from '@/lib/spaces/service-product-sync'
@@ -2271,7 +2272,7 @@ interface GuestBookingInput {
  * guest's opt-in) all wait for confirmGuestBooking, which only the link in that email can reach.
  * Returns ActionResult.
  */
-export async function createGuestBooking(input: GuestBookingInput): Promise<ActionResult> {
+export async function createGuestBooking(input: GuestBookingInput): Promise<ActionResult<GuestBookingPlaced>> {
   const guest = cleanGuestBooker(input.name, input.email)
   if (!guest.ok) return fail(guest.error)
 
@@ -2306,6 +2307,33 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
     hostId: input.hostId ?? null,
   })
   if (!placed.ok) return fail(placed.error)
+
+  // LIVE-3274 (owner pick 2026-12-08, "Confirm at booking"): Frequency's own walkthrough confirms on the spot.
+  // Of 5 walkthrough holds in 30 days, 1 was confirmed; the rest lapsed waiting on the email click. The hold
+  // was placed through the same core, so it is flipped here by the same compare-and-set the email link uses,
+  // which sends the booking confirmation (with the calendar invite) and the reminder and records the guest.
+  // No hold email, no "requested" ping and no nudge: the booking already stands. Every other Space and
+  // service keeps the email check (SCAN-834).
+  if (confirmsAtBooking(serviceTypeId)) {
+    const confirmed = await confirmGuestBooking(hold.token, space.id)
+    if (confirmed.ok) {
+      try {
+        const { onCreatorCallHeld } = await import('@/lib/crm/creator-deal')
+        const { resolveAcquisition } = await import('@/lib/attribution/server')
+        const acquisition = await resolveAcquisition().catch(() => null)
+        await onCreatorCallHeld({
+          serviceTypeId,
+          email: guest.guestEmail,
+          name: guest.guestName,
+          acquisition: acquisition ? { channel: acquisition.channel, utm: acquisition.first_touch?.utm ?? null } : null,
+        })
+      } catch {
+        /* fail-soft */
+      }
+      return ok({ confirmed: true })
+    }
+    // A confirm that did not take falls through to the ordinary hold, so the guest still gets the link.
+  }
 
   // The one email a hold sends: the link that proves the address. Best-effort, like every booking mail;
   // a hold whose email never lands simply lapses and frees its slot.
@@ -2368,7 +2396,16 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
   } catch {
     /* fail-soft */
   }
-  return ok()
+  return ok({ confirmed: false })
+}
+
+/** What a guest booking became: `confirmed` when it stands now (Frequency's walkthrough, LIVE-3274),
+ *  otherwise a hold waiting on the email click (SCAN-834). The picker words its calm screen from it. */
+export type GuestBookingPlaced = { confirmed: boolean }
+
+/** Frequency's own walkthrough confirms at booking (LIVE-3274); every other service holds for the email. */
+function confirmsAtBooking(serviceTypeId: string | null): boolean {
+  return serviceTypeId === CREATOR_CALL_SERVICE_ID
 }
 
 /** A url-safe, hard-to-guess one-time confirm secret (the claim-token convention, lib/spaces/claim.ts). */
