@@ -18,8 +18,8 @@ if (existsSync(`${dir}/rules.json`)) {
   if (rules.repoThemeId !== 'meld') bad.push('the Meld rules do not name the theme id meld')
   const kit = (rules.rules ?? []).find((x) => x.glob === 'program-kit/**')
   if (!kit || kit.kind !== 'asset' || kit.target !== 'public/programs/meld/{base}') bad.push('Program kit pictures have no byte-for-byte home in public/programs/meld/')
-  for (const t of ['lib/theme/meld.ts', 'components/sites/meld-css.ts', 'lib/sites/kits/meld-variants.ts', 'lib/theme/meld-kit-email.ts', 'components/spotlight/meld-kit-layouts.tsx']) {
-    if (!(rules.rules ?? []).some((x) => x.target === t)) bad.push(`no Meld rule lands on ${t}`)
+  for (const t of ['lib/theme/meld.ts', 'components/sites/meld-css.ts', 'components/sites/meld-site.tsx', 'lib/theme/meld-kit-email.ts', 'components/spotlight/meld-kit-layouts.tsx']) {
+    if (!(rules.rules ?? []).some((x) => x.target === t || (x.targets ?? []).includes(t))) bad.push(`no Meld rule lands on ${t}`)
   }
 }
 if (existsSync(`${dir}/theme.manifest.json`)) {
