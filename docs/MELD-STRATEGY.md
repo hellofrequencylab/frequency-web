@@ -1,6 +1,6 @@
 # Meld: Frequency's business Program (strategy, source of truth)
 
-> **Status:** Approved direction, owner-locked 2026-12-09 ([ADR-2017](ledger/adr/ADR-2017.md)).
+> **Status:** Approved direction, 2026-12-09 ([ADR-2017](ledger/adr/ADR-2017.md)).
 > This file explains what Meld is and why. It does not track work: build status lives in
 > [`docs/BUILD-BACKLOG.json`](BUILD-BACKLOG.json) (`pnpm backlog`). Names follow
 > [`docs/NAMING.md`](NAMING.md); prices and fees come from the catalog
@@ -95,7 +95,7 @@ Each outcome grows a ring wider than the last. None is a promise to any member.
 | Ask the room | Ask Meld for a service, hire or partner before going outside | Posts in the Meld Channel feed | Who-does-what directory by town |
 | Hosts | Anyone hosts; the blueprint and a free host Journey carry it | Daniel hosts, recruits one co-host | Host Journey; The Business of Community as the deep track |
 | Venues | Host free for regulars | Sign 2 coworking venues | Venue page; coworking spaces move to Collective |
-| Cornerstones | Established businesses that host, mentor, and buy from members first | Ask one to host | Free badge and listing; paid sponsorship only by owner decision |
+| Cornerstones | Established businesses that host, mentor, and buy from members first | Ask one to host | Free badge and listing; sponsorship comes later |
 | The ladder | Member, Business Space, The Business of Community, Collective, Network | Mention, never sell | Nothing new: every rung exists |
 | Towns | A town is a Meld town with 3 active Circles | North County only | Town operators on Network |
 | Worldwide | Cross-town connections; Business Hours as the online house Meld Circle | Business Hours becomes the Meld room | Cross-town ask board |
@@ -134,9 +134,11 @@ care of our own and don't wait for permission.
 Before printing at scale or opening town two: a trademark and name check (a men's coaching platform
 uses "Meld").
 
-## 8. Owner decisions (2026-12-09)
+## 8. How Meld runs
 
-All six taken as recommended (ADR-2017): loose formats with the ask as the one shared ritual; Launch
-School topics become business breakouts; The Business of Community is the deep training for hosts and
-owners; Business Hours becomes the online house Meld Circle; Cornerstones are a free badge now; the
-milestone wall counts member-reported revenue milestones shared with permission.
+- **One shared ritual, loose formats.** Every Meld gathering opens with the ask: what do you need, and who here can help. Beyond that, hosts pick the format.
+- **Teaching on demand.** Launch School topics run as business breakouts whenever a Circle wants one, led by members who have done the thing.
+- **Depth for hosts and owners.** The Business of Community is the deep training for Meld hosts and for owners who want more.
+- **One online room.** Business Hours is the online house Meld Circle, for anyone without a Circle nearby yet.
+- **Cornerstones join free.** Established local businesses get a Cornerstone badge and listing at no cost. Sponsorship comes later, if ever.
+- **A milestone wall.** Members share revenue milestones on it, only with their permission. It is the rallying question made visible, never a promise.
