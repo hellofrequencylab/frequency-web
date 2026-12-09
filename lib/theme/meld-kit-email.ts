@@ -43,7 +43,7 @@ export interface MeldEmailBrand {
 interface Row { label: string; value: string }
 
 /** The Space's own facts for a send. Every field is optional. */
-export interface MeldEmailFacts {
+interface MeldEmailFacts {
   /** The heading (the design's sample names are not defaults). */
   title?: string
   lead?: string
