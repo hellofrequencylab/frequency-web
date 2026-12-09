@@ -41,13 +41,13 @@ export default async function StarterCirclesPage() {
         {...hero}
         eyebrow="Circles"
         title="Starter Circles"
-        description="Staff-made blueprints you can remix into a Circle of your own."
+        description="Ready-made plans for a Circle. Pick one and make it yours."
         adminBar={false}
       >
         <EmptyState
           variant="first-use"
           title="Starter Circles are not open yet"
-          description="We are putting the finishing touches on the blueprints. Check back soon, or start a Circle from scratch."
+          description="We are putting the finishing touches on these. Check back soon, or start a Circle from scratch."
           action={
             <Link
               href="/circles/new"
@@ -71,7 +71,7 @@ export default async function StarterCirclesPage() {
       {...hero}
       eyebrow="Circles"
       title="Starter Circles"
-      description="Staff-made blueprints, three per Pillar. Remix one to make it yours, or start from scratch."
+      description="Twelve ready-made plans. Each one comes with a first meetup, a short list of what you need and an invite to send. Pick one and make it yours."
       action={
         <Link
           href="/circles/new"
@@ -86,7 +86,7 @@ export default async function StarterCirclesPage() {
         <EmptyState
           variant="first-use"
           title="No Starter Circles yet"
-          description="There is nothing to remix here just now. You can still start a Circle from scratch."
+          description="Nothing ready-made here just now. You can still start a Circle from scratch."
           action={
             <Link
               href="/circles/new"
@@ -108,7 +108,7 @@ export default async function StarterCirclesPage() {
                   {inPillar.map((t) => (
                     <EntityCard
                       key={t.id}
-                      href={`/circles/templates#${t.slug}`}
+                      href={`/circles/starter/${t.slug}`}
                       cover={
                         <TemplateCover
                           imageUrl={t.imageUrl}

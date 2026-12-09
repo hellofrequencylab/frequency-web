@@ -6,11 +6,10 @@ import { Loader2, Sparkles } from 'lucide-react'
 import { remixTemplateAction } from '@/app/(main)/circles/remix-actions'
 import { Button } from '@/components/ui/button'
 
-// The "Claim this circle" banner on a Starter Circle preview. A Starter is a
-// staff-made blueprint we surface near the viewer; claiming it remixes the
-// blueprint into a private draft the member owns (NAMING.md: the verb is Remix,
-// the gloss is "Claim this circle, or make it your own"), then routes them into
-// the builder. Client-side because it mutates + navigates. Errors surface inline;
+// The "Start this Circle" banner on a Starter Circle page. A Starter is a ready-made
+// plan; starting it copies the plan into a private draft the member owns, then
+// routes them into the builder (NAMING.md, owner 2026-12-09: the button says what
+// it does, "Start this Circle"; "Remix" stays the internal name of the action). Client-side because it mutates + navigates. Errors surface inline;
 // the action enforces sign-in, rejects demo profiles, and requires circle.create
 // (a claim mints a Circle you host, ADR-891). circle.create is open to any
 // signed-in member; LIVE-409 dropped the CrewGate wrapper on this banner.
@@ -45,10 +44,10 @@ export function StarterClaim({
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-body-sm font-semibold text-text">This is a Starter Circle</p>
+            <p className="text-body-sm font-semibold text-text">This is a ready-made plan</p>
             <p className="text-body-sm text-muted">
-              A blueprint we set up so there is one ready near you. Claim it to make it your own. You
-              get a private draft to shape before anyone sees it.
+              Start it and you get a private draft to make your own: your name for it, your day, your
+              place. Nobody sees it until you say go.
             </p>
           </div>
         </div>
@@ -56,11 +55,11 @@ export function StarterClaim({
           type="button"
           onClick={claim}
           disabled={pending}
-          title="Claim this circle, or make it your own."
+          title="Start a private draft and make it yours."
           className="shrink-0"
         >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
-          {pending ? 'Starting…' : 'Remix'}
+          {pending ? 'Starting…' : 'Start this Circle'}
         </Button>
       </div>
       {error && <p className="mt-2 text-meta text-danger">{error}</p>}

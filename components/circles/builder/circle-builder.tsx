@@ -19,6 +19,7 @@ import {
 } from '@/app/(main)/circles/builder-actions'
 import { publishCircleAction, generateCircleEventsAction } from '@/app/(main)/circles/remix-actions'
 import { CircleCallouts } from './circle-callouts'
+import { StarterKitPanel } from './starter-kit-panel'
 import { CircleVeraPanel } from './circle-vera-panel'
 import { Input, Textarea } from '@/components/ui/field'
 import { Button, buttonClasses } from '@/components/ui/button'
@@ -146,6 +147,10 @@ export function CircleBuilder({ draft }: { draft: CircleDraft }) {
           </p>
           <div className="mt-4">{actions}</div>
         </header>
+
+        <div className="mb-6">
+          <StarterKitPanel editorNotes={draft.editorNotes} />
+        </div>
 
         <div className="mb-6">
           <CircleVeraPanel onCompose={onCompose} onEdit={onEdit} />
