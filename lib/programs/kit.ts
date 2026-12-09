@@ -5,10 +5,10 @@
 // day one. What staff write lives in `program_kit_items` (one row per Program and slot); this file is
 // the only place the slots themselves are defined. PURE: no I/O here.
 
-export type KitSlotKind = 'text' | 'image' | 'link'
-export type KitStatus = 'filler' | 'draft' | 'ready'
+type KitSlotKind = 'text' | 'image' | 'link'
+type KitStatus = 'filler' | 'draft' | 'ready'
 
-export interface KitSlotDef {
+interface KitSlotDef {
   key: string
   label: string
   kind: KitSlotKind
@@ -16,7 +16,7 @@ export interface KitSlotDef {
   filler: string
 }
 
-export interface KitGroupDef {
+interface KitGroupDef {
   key: string
   label: string
   slots: readonly KitSlotDef[]

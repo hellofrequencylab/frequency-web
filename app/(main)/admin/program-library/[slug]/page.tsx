@@ -7,6 +7,7 @@ import { StatusChip } from '@/components/admin/status'
 import { getLibraryProgram } from '@/lib/programs/library-data'
 import { kitProgress, kitView } from '@/lib/programs/kit'
 import { plansPlaceHref } from '@/lib/calendar/plans-place'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { KitSlotForm, StartPlanButton } from '@/components/admin/program-library/kit-slot-form'
 
 // One Program's back end: its kit (every slot of the shared template, filler until written), its
@@ -66,7 +67,7 @@ export default async function ProgramLibraryDetailPage({ params }: { params: Pro
                   <span>{t.title}</span>
                   {t.dueAt ? (
                     <span className="shrink-0 text-muted">
-                      {new Date(t.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' })}
+                      {new Date(t.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: HOME_TZ })}
                     </span>
                   ) : null}
                 </li>

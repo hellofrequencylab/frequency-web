@@ -17,7 +17,7 @@ function db(): SupabaseClient {
   return createAdminClient()
 }
 
-export interface LibraryProgramSummary {
+interface LibraryProgramSummary {
   id: string
   name: string
   slug: string
@@ -28,7 +28,7 @@ export interface LibraryProgramSummary {
   openTodos: number | null
 }
 
-export interface LibraryProgramDetail extends Omit<LibraryProgramSummary, 'kit' | 'chapters' | 'openTodos'> {
+interface LibraryProgramDetail extends Omit<LibraryProgramSummary, 'kit' | 'chapters' | 'openTodos'> {
   description: string | null
   blueprintSlug: string | null
   kitRows: KitItemRow[]
@@ -162,7 +162,7 @@ export async function getLibraryProgram(slug: string): Promise<LibraryProgramDet
   }
 }
 
-export interface KitSlotWrite {
+interface KitSlotWrite {
   body: string
   imageUrl: string | null
   linkUrl: string | null
