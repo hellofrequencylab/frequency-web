@@ -107,7 +107,7 @@ ${A} .juv-logo-name{font-family:var(--juv-font-display);font-weight:700;font-var
 /* THE FOOTER (components/content/SiteFooter): the earth band with light grain and the inset shadow; the emblem (56px) and the wordmark,
  * the tagline in earth, the links on the right, then the scope note under a faint rule. */
 ${A} .juv-footer-ground{${EARTH_BAND};padding:56px 0 40px;font-family:var(--juv-font-body)}
-${A} .juv-footer-ground .hs-footer-top{max-width:var(--juv-container);margin:0 auto;padding:0 var(--juv-gutter);border:0;background:none;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:32px 64px;box-sizing:content-box}
+${A} .juv-footer-ground .hs-footer-top{max-width:calc(var(--juv-container) + 2 * var(--juv-gutter));margin:0 auto;padding:0 var(--juv-gutter);border:0;background:none;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:32px 64px;box-sizing:border-box}
 ${A} .juv-footer-ground .hs-footer-brand{display:flex;flex-direction:column;gap:14px;max-width:320px}
 ${A} .juv-footer-ground .hs-brand{color:var(--juv-on-dark);text-decoration:none}
 ${A} .juv-footer-ground .juv-logo{gap:14px}
@@ -119,7 +119,7 @@ ${A} .juv-footer-ground .hs-footer-links{flex-direction:row;flex-wrap:wrap;gap:8
 ${A} .juv-footer-ground .hs-footer-col-title{${LABEL};color:var(--juv-glow-soft);margin-bottom:4px}
 ${A} .juv-footer-ground .hs-footer-col a,${A} .juv-footer-ground .hs-footer-links a{font-size:var(--juv-type-ui);line-height:1.6;color:var(--juv-on-dark-soft);text-decoration:none}
 ${A} .juv-footer-ground .hs-footer-col a:hover,${A} .juv-footer-ground .hs-footer-links a:hover{color:var(--juv-glow-soft)}
-${A} .juv-footer-ground .hs-footer{max-width:var(--juv-container);margin:36px auto 0;padding:20px var(--juv-gutter) 0;box-sizing:content-box;border-top:0;background:linear-gradient(color-mix(in srgb,var(--juv-paper-50) 18%,transparent),color-mix(in srgb,var(--juv-paper-50) 18%,transparent)) var(--juv-gutter) 0/calc(100% - 2 * var(--juv-gutter)) 1px no-repeat;display:flex;flex-direction:column;gap:10px;align-items:flex-start;font-size:var(--juv-type-sm);line-height:var(--juv-leading-body);color:var(--juv-on-dark-muted)}
+${A} .juv-footer-ground .hs-footer{max-width:calc(var(--juv-container) + 2 * var(--juv-gutter));margin:36px auto 0;padding:20px var(--juv-gutter) 0;box-sizing:border-box;border-top:0;background:linear-gradient(color-mix(in srgb,var(--juv-paper-50) 18%,transparent),color-mix(in srgb,var(--juv-paper-50) 18%,transparent)) var(--juv-gutter) 0/calc(100% - 2 * var(--juv-gutter)) 1px no-repeat;display:flex;flex-direction:column;gap:10px;align-items:flex-start;font-size:var(--juv-type-sm);line-height:var(--juv-leading-body);color:var(--juv-on-dark-muted)}
 ${A} .juv-footer-ground .hs-footer a{color:var(--juv-on-dark-muted)}
 ${A} .juv-footer-ground .hs-footer-note{order:-1;max-width:70ch;color:var(--juv-on-dark-muted)}
 ${A} .juv-footer-ground .hs-footer-line{color:var(--juv-on-dark-muted)}
