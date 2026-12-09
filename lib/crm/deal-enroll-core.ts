@@ -12,6 +12,7 @@
 import { emailInNotes } from '@/lib/ai/deal-email-core'
 import { founderSequenceForSource } from '@/lib/crm/founder-outreach-copy'
 import { eventHasPassed } from '@/lib/events/listing-consent'
+import { fitsNervousSystemFocus, isAlcoholVenue, isReligiousInstitution } from '@/lib/crm/outreach-fit'
 
 /** Which founder sequence (listed_event, come_host, met), taken from the copy module's own mapping. */
 export type FounderKey = ReturnType<typeof founderSequenceForSource>
@@ -47,7 +48,17 @@ export interface DealEnrollFacts {
 type Stage = { id: string; name: string; kind: string; sort_order: number | null }
 
 /** Why a Deal is not in the queue at all. */
-export type DealSkipReason = 'not_open' | 'not_lead' | 'other_sequence' | 'no_email' | 'unsubscribed' | 'enrolled' | 'claimed'
+export type DealSkipReason =
+  | 'not_open'
+  | 'not_lead'
+  | 'other_sequence'
+  | 'no_email'
+  | 'unsubscribed'
+  | 'enrolled'
+  | 'claimed'
+  | 'alcohol'
+  | 'religious'
+  | 'off_focus'
 
 /** Why a row is in the queue but held (shown, not enrollable until fixed). */
 export type DealHoldReason = 'no_line' | 'money_words' | 'no_event' | 'event_passed' | 'event_removed'
@@ -70,6 +81,9 @@ export const SKIP_LABELS: Record<DealSkipReason, string> = {
   unsubscribed: 'unsubscribed or suppressed',
   enrolled: 'already in a sequence',
   claimed: 'already claimed their event',
+  alcohol: 'sells alcohol',
+  religious: 'a church, synagogue or mosque',
+  off_focus: 'not a wellness, nature or community gathering place',
 }
 
 const CLAIM_PATH = /\/events\/claim\/([A-Za-z0-9_-]{8,})/g
@@ -223,6 +237,12 @@ export function screenDeal(
   if (f.event?.claimedAt) return { skip: 'claimed' }
   const email = dealEmail(f)
   if (!email) return { skip: 'no_email' }
+  // Owner 2026-12-09 (lib/crm/outreach-fit.ts): never an alcohol seller or an Abrahamic religious institution; cold outreach only to nervous-system and community gathering places.
+  const known = [f.title, f.contactName, f.dealContactName, f.notes, f.event?.title, email]
+  if (isAlcoholVenue(known)) return { skip: 'alcohol' }
+  if (isReligiousInstitution([f.title, f.contactName, f.dealContactName, email])) return { skip: 'religious' }
+  const key = opts.key ?? founderSequenceForSource(f.source, { title: f.title, notes: f.notes })
+  if (key !== 'met' && !fitsNervousSystemFocus(known)) return { skip: 'off_focus' }
   if (f.contactConsent === 'unsubscribed' || opts.suppressed.has(email)) return { skip: 'unsubscribed' }
   if (opts.enrolledEmails.has(email) || (f.contactId && opts.enrolledContactIds.has(f.contactId))) return { skip: 'enrolled' }
   return { email }
