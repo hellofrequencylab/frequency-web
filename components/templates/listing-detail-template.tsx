@@ -73,7 +73,7 @@ export function ListingDetailTemplate({
   heroMeta?: React.ReactNode
 } & Pick<
   React.ComponentProps<typeof FqListingDetail>,
-  'rating' | 'soldOut' | 'money' | 'seller' | 'more' | 'report' | 'bar'
+  'rating' | 'soldOut' | 'money' | 'seller' | 'more' | 'report' | 'bar' | 'reviews'
 >) {
   // Every listing (Classifieds, the Market, Housing) is the member kit's listing page, on the same view
   // and islands.
