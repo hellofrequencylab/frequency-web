@@ -711,6 +711,17 @@ async function sendPersonalStep(
   const consent = await canEmailContact(email, 'transactional', spaceId)
   if (!consent.allowed) return { kind: 'stop', reason: 'unsubscribed' }
   if (await isContactTopicMuted({ email, spaceId, topic: 'marketing' })) return { kind: 'stop', reason: 'muted' }
+  // Owner 2026-12-09 (lib/crm/outreach-fit.ts): founder outreach never reaches anything that sells alcohol or a
+  // church, synagogue or mosque (Abrahamic traditions; spiritual centers are welcome), however the person got into the sequence.
+  if (founderLane) {
+    const { isAlcoholVenue, isReligiousInstitution } = await import('@/lib/crm/outreach-fit')
+    const c = row.context ?? {}
+    const name = typeof c.name === 'string' ? c.name : null
+    if (isAlcoholVenue([email, name, typeof c.event_name === 'string' ? c.event_name : null])) {
+      return { kind: 'stop', reason: 'alcohol_venue' }
+    }
+    if (isReligiousInstitution([email, name])) return { kind: 'stop', reason: 'religious_institution' }
+  }
   // EMAIL-109: before a person's FIRST note from an outreach inbox, check their domain takes mail at all. A
   // dead domain is a certain bounce counted against the inbox; skipping it costs one DNS read. 'unknown'
   // (a DNS fault) sends as before.

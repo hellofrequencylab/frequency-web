@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-119",
+  "title": "Founder outreach skips alcohol sellers and churches, and goes to wellness, nature and community gathering places",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/outreach-fit.ts",
+    "ref": "Owner 2026-12-09 (thread 'Send today's paused outreach emails'): no breweries, bars or anything with alcohol energy; focus on places that regulate or boost the nervous system, including community places where people gather for events (bookstores, theaters, museums, event spaces); keep Abrahamic traditions out, spirituality is the market (RISE Spiritual Center)."
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-09: true. The founder enroll queue (lib/crm/deal-enroll-core.ts screenDeal) had no notion of who the outreach is for, so 14 breweries, bars and wineries were in the Gmail lane's first batch.\n\nBUILT. lib/crm/outreach-fit.ts (pure, word based): isAlcoholVenue, fitsNervousSystemFocus, isReligiousInstitution (Abrahamic only; Self-Realization Fellowship, Centers for Spiritual Living and RISE stay in). screenDeal leaves out 'alcohol' (names, address and notes), 'religious' (names and address only, so a teacher whose class is held at a church stays in) and 'off_focus' (cold sequences only; the 'met' sequence is never screened for focus). The drip runner's founder lane stops an enrollment that is an alcohol seller or an Abrahamic institution however it got in (reasons alcohol_venue, religious_institution). Live data the same morning: 14 alcohol enrollments stopped, 1 Abrahamic-sounding held, 4 non-gathering places held (seafood market, bike shop, two realtors).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-119.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on main (no lib/crm/outreach-fit.ts, screen and runner unchanged). Passes after; the probe imports the pure module under node 22 type stripping and checks real names from the 12-09 list. Not run: vitest, tsc, eslint (node_modules not installed in the worktree)."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

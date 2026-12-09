@@ -180,6 +180,7 @@ describe('no money words (owner ruling 2026-12-02)', () => {
 describe('venues get the venue sequence', () => {
   it('routes a FlowWeb cafe Deal to venue, not come_host, using its title and notes', () => {
     const cafe = deal({ source: 'flowweb', title: 'Pannikin Coffee', notes: 'Hunt: Businesses that host the community\nHosts a Tuesday open mic in the back room.', event: null, contactEmail: 'hi@pannikin.test' })
+    // Owner 2026-12-09: community places where people gather for events count, so a cafe with an open mic is in.
     expect(screenDeal(cafe, opts({ key: 'venue' }))).toEqual({ email: 'hi@pannikin.test' })
     expect(screenDeal(cafe, opts({ key: 'come_host' }))).toEqual({ skip: 'other_sequence' })
     expect(openerFromNotes(cafe.notes)).toBe('')
@@ -252,5 +253,37 @@ describe('first names (owner 2026-12-03: "the names are crazy")', () => {
     const ctx = enrollContext(deal({ title: 'Soul of Yoga', contactName: 'Soul of Yoga', dealContactName: null, contactEmail: 'info@soulofyoga.com' }), 'https://f.test')
     const values = dripMergeValues({ personalLine: 'x', context: ctx, contactName: 'Soul of Yoga', callLink: 'https://f.test/book' })
     expect(fillDripMergeFields('Hey {{first_name}},', values)).toBe('Hey there,')
+  })
+})
+
+describe('who founder outreach is for (owner 2026-12-09)', () => {
+  it('never queues an alcohol place, whatever else it hosts', () => {
+    const tap = deal({ source: 'flowweb', title: 'Dogleg Brewing Co.', notes: 'Hosts a Sunday yoga class on the patio.', event: null, contactEmail: 'christina@doglegbrewingco.test' })
+    expect(screenDeal(tap, opts({ key: 'venue' }))).toEqual({ skip: 'alcohol' })
+    expect(screenDeal(deal({ title: 'Saddle Bar' }), opts())).toEqual({ skip: 'alcohol' })
+    expect(screenDeal(deal({ title: 'Ramona Ranch', contactEmail: 'teri@ramonaranchwines.test' }), opts())).toEqual({ skip: 'alcohol' })
+  })
+
+  it('keeps a surname that only looks like one', () => {
+    const teacher = deal({ title: 'Breath Circle', dealContactName: 'Mark Brewer', contactEmail: 'mark@breathcircle.test' })
+    expect(screenDeal(teacher, opts())).toEqual({ email: 'mark@breathcircle.test' })
+  })
+
+  it('never queues a church, synagogue or mosque, but keeps spiritual places and a teacher whose class is held at one', () => {
+    expect(screenDeal(deal({ title: 'North Coast Church', contactEmail: 'events@northcoast.test' }), opts())).toEqual({ skip: 'religious' })
+    expect(screenDeal(deal({ title: 'Chabad of Carlsbad', contactEmail: 'rabbi@chabad.test' }), opts())).toEqual({ skip: 'religious' })
+    expect(screenDeal(deal({ title: 'Islamic Center of North County', contactEmail: 'info@icnc.test' }), opts())).toEqual({ skip: 'religious' })
+    expect(screenDeal(deal({ title: 'Seaside Center for Spiritual Living', contactEmail: 'education@seaside.test' }), opts())).toEqual({ email: 'education@seaside.test' })
+    expect(screenDeal(deal({ title: 'Escondido Center of Self-Realization Fellowship', contactEmail: 'info@srf.test' }), opts())).toEqual({ email: 'info@srf.test' })
+    const teacher = deal({ title: 'Morning Breath', dealContactName: 'Ana Ruiz', notes: `${NOTES}\nTeaches breathwork in the hall at St. Mark's Church.`, contactEmail: 'ana@morningbreath.test' })
+    expect(screenDeal(teacher, opts())).toEqual({ email: 'ana@morningbreath.test' })
+  })
+
+  it('keeps community gathering places and leaves out a cold Deal that is not one, but never screens a person Daniel met', () => {
+    const books = deal({ source: 'flowweb', title: 'Aber Stoat Books', notes: 'Hosts author readings.', event: null, contactEmail: 'hello@aberstoat.test' })
+    expect(screenDeal(books, opts({ key: null }))).toEqual({ email: 'hello@aberstoat.test' })
+    const realtor = deal({ source: 'flowweb', title: 'Coastal Homes Team', dealContactName: 'Pat Lee', notes: 'Realtor in Carlsbad.', event: null, contactEmail: 'pat@coastalhomes.test' })
+    expect(screenDeal(realtor, opts({ key: null }))).toEqual({ skip: 'off_focus' })
+    expect(screenDeal({ ...realtor, source: 'business_card' }, opts({ key: null }))).toEqual({ email: 'pat@coastalhomes.test' })
   })
 })
