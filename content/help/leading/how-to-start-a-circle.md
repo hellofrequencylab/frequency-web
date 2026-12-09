@@ -43,7 +43,7 @@ Your free membership includes hosting a Circle of your own. To host more, join *
 
 ## Start from a Starter Circle
 
-Not sure what to host? There are twelve ready-made plans: Book Club, Money Club, Game Night, Run Club, Hiking Club, MoFlow (our movement program), Mindless (our meditation program), Real Talk Circle, Supper Club, Makers Night, Music Jam and Writing Group.
+Not sure what to host? There are thirteen ready-made plans: Book Club, Money Club, Game Night, Run Club, Hiking Club, MoFlow (our movement program), Skate Club, Mindless (our meditation program), Real Talk Circle, Supper Club, Craft Club, Music Jam and Writing Group.
 
 **Where to find it:** open **Circles** and look for **Need an idea?**, or go to **Starter Circles**.
 
