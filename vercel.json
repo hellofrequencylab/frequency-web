@@ -28,6 +28,10 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/cron/site-watch",
+      "schedule": "30 12 * * *"
+    },
+    {
       "path": "/api/cron/space-campaigns",
       "schedule": "*/5 * * * *"
     },

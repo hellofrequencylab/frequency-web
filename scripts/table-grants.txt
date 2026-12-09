@@ -477,3 +477,7 @@ profile_sender_aliases  internal
 
 # LIVE-3145: old Space handles (rename_space_slug); service role only, the migration revokes anon and authenticated.
 space_slug_history  internal
+
+# HYG-260: Site Watch findings and runs; service role only, the migration revokes anon and authenticated.
+site_watch_findings  internal
+site_watch_runs  internal
