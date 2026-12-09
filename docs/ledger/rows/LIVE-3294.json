@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3294",
+  "title": "Every Copper Armory piece can be claimed, by card where the site can take one, else by message to the forge",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/copper-armory-site.tsx",
+    "ref": "Daniel 2026-12-09 17:23Z: \"Do a double pass at the Copper Armory and Jack up the Vibe themes. Make sure they are fully implemented with every block wired in.\" + \"Check every theme connection with the CRM, messaging, events, products, etc.\""
+  },
+  "detail": "Second pass on the Conscious Copper Armory kit, walked as a stranger on production. The Shop lists the Space's active products, and Checkout handed each piece to its Frequency page (/market/<id>). The one live piece, It's a RING! ($22.22), is not in the Market and the Space has no published Shop tab, so that page 404s; and the Space is on the Free plan, which takes no card payments, so even a public page would offer no Buy. The server half now reads the same payments gate the Market page reads (spacePaymentsVerdict with space_storefront) and marks each piece payable only when its page serves and the Space takes cards. Checkout keeps Pay for this piece for those; any other piece is claimed with a form (name, email, sizing note) that posts through the public contact door, so it lands as a Deal plus the owner's email with every claimed piece, quantity and price in the message, and the claimed pieces leave the cart. The product page says shipping comes with the reply. The header button read Become a member and opened a Space page with nothing to join; with no plans it now reads Shop the Armory. Card checkout for Copper needs the Space on a plan that takes payments and a connected Stripe account (an owner and money decision, not code).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3294.mjs"
+  },
+  "wave": "W7"
+}
