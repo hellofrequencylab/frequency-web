@@ -1,0 +1,19 @@
+{
+  "id": "HYG-260",
+  "title": "Site Watch: the site reads its own analytics, search, speed, email, payments and crons every morning, fixes the safe things and reports the rest",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/site-watch/rules.ts",
+    "ref": "Owner 2026-12-09: \"Make sure every nuance of google analytics, ads, search console, traffic, vera analysis etc is DIALED. I want this website to be self analyzing and repairing.\" + \"Cover all the areas I don't know to ask for\""
+  },
+  "detail": "Before this, every reading was a person opening GA4, Search Console, Ads, Vercel and Supabase by hand. GA4 users were inflated by server-side qr_scanned events and datacenter crawlers, 49 pages sat in Search Console as Crawled - currently not indexed, and nothing compared today with normal.\n\nBUILT. A daily cron (/api/cron/site-watch, 12:30 UTC, SITE_WATCH_ENABLED) reads GA4 Data API (daily sessions, engaged sessions, key events, datacenter-town share, Ads cost vs key events), Search Console (31 days of clicks, sitemap errors and last read), real-visitor Core Web Vitals p75 per template path vs the prior week and rage clicks (interaction_events), email bounces, complaints and delays (email_events), failed payments and disputes (stripe_webhook_events), stale crons (cron_run_markers), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, HSTS/CSP/nosniff). Rules in lib/site-watch/rules.ts compare each number with its own baseline. One row per problem in site_watch_findings (migration 20270349100000), runs in site_watch_runs. Safe fixes: Search Console sitemap resubmit, IndexNow ping. New warn/critical findings email web_role admin staff once. /admin/site-watch lists them; Vera answers site_health. /q scans from datacenter towns (mail scanners) no longer count. The reporting service account is a Full user on sc-domain:frequencylocal.com (2026-12-09).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-260-site-watch.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

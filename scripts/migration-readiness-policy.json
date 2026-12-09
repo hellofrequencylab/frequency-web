@@ -9719,6 +9719,217 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6106,
+      "expiresAt": "2026-12-16T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349100000_site_watch.sql",
+          "sha256": "3c9e70f5d01c541debc958df8d43d70d08cb76501b93342368cc1586b025ea04"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "af4378390cebc191f15116ff18c9893199dd2efab9653651f2dd839ff2640056",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/site-watch/page.tsx",
+          "status": "added",
+          "sha256": "3c6807f962ade169e9ec21f09d3548144dffc8bc635e8eb49c4e86cad0e42403",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/cron/site-watch/route.ts",
+          "status": "added",
+          "sha256": "d53b0411f2fad5eb655dca96bc15049350f86b7c41028d853f41bd5a824ffb02",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/q/[slug]/route.ts",
+          "status": "modified",
+          "sha256": "a38225c58efcfb8e6f774af493ba099d97f5c774217c926fb8796f400e39df4c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ARCHITECTURE.md",
+          "status": "modified",
+          "sha256": "bab9e2049d52c601d685e05b0da28fde3d62a772d6482693281294bbd08f93f8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "8e481f24936eafa886a180708dc1e48360531f13294c5febaad804dd7a8a3267",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/HYG-260.json",
+          "status": "added",
+          "sha256": "ca3c28f481f864351bf5507a67e7b439d9d6e094ca8d9242affe0fa84ee16bd1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/HYG-261.json",
+          "status": "added",
+          "sha256": "61925a6d7cf6ef8eaa042f24aa939fcd1effda8b4a64a59560e5afdd97ad7a85",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/vera/admin-lookups.ts",
+          "status": "modified",
+          "sha256": "36b6857e40101f2609ed2a8e6506541d9869220085ddf6bc3762ae56b0c3f05b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/vera/admin-questions.ts",
+          "status": "modified",
+          "sha256": "b296957a8a345b6d64292ffc9ddf9ca5ef8a74f16c66e74de97646fb4a333447",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/analytics/google-auth.ts",
+          "status": "modified",
+          "sha256": "128148b0341b2c6ac9fa8d9ed4895be474e97090f0b4e54ee5cbabdbb0c90893",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/analytics/track.ts",
+          "status": "modified",
+          "sha256": "5378ffb24688d49dcd15df729d40d3baaa19fd1ed891244ca4708c41789be786",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/observability/slos.ts",
+          "status": "modified",
+          "sha256": "54c55167739f5bb6c5e3117dcb84a60930a38f0b1535e2f0d9704fc9d9d63ae0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/site-watch/collect.ts",
+          "status": "added",
+          "sha256": "7ebd958f1eac6e2e65bd395306694d2a62ef09786f3d45924afdab663339a568",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/site-watch/google.ts",
+          "status": "added",
+          "sha256": "5c3c37243d32ef42634ba745866de0016ad207ed4f95d2ea752a837100528af2",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/site-watch/rules.test.ts",
+          "status": "added",
+          "sha256": "2aa12b22b944ddf20b2586d0523c8294c3a6b0b32c75a7693201fd4163160867",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/site-watch/rules.ts",
+          "status": "added",
+          "sha256": "a614428c0f18a0e92115f0af7b95898d35db0da7470942fa82015f095e2544d4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/site-watch/run.ts",
+          "status": "added",
+          "sha256": "31480bd6c3c33a2819cbbeb32d8528f68c788e460852594e9c7c2f8f7f110320",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "7b6fc8df82f44e80a6135156b1ad783bc15181bd348b2149ac4154964db09ae0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/authz-route-ledger.json",
+          "status": "modified",
+          "sha256": "6e4001f0fccc51abb7673764c48ed6db72c031f47acca18e9fdad553877f7e3e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/cron-freshness.test.ts",
+          "status": "modified",
+          "sha256": "3d198074123d13d008b9bd5ee79de8ce4d132988057ec6eb9270d3d47a7962ec",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/hyg-260-site-watch.mjs",
+          "status": "added",
+          "sha256": "a499e24270454a7ff302d55126017eb6fa5247dc2add728adc4146b3507a2ae1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/hyg-261-ga-no-phantom-users.mjs",
+          "status": "added",
+          "sha256": "ebc17dbac695f0947989042e4f687f2de93672f061156e099ed8ffe352d369b0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "c219abada33e8e8d6c05495de881d6acc746fbd3e3db15527b067d26cf79d581",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "1c84d0f5204549118a9b4daa625aaaaaedd1d94047f7a95f3e4c9b064f1da165",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349100000_site_watch.sql",
+          "status": "added",
+          "sha256": "3c9e70f5d01c541debc958df8d43d70d08cb76501b93342368cc1586b025ea04",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "vercel.json",
+          "status": "modified",
+          "sha256": "b4704fbc50053e2590868258211f8df39ff437f6e0fe90804fa67db3b5c00b2b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

@@ -165,6 +165,11 @@ async function mirrorToGa(
   sessionId: string | null = null,
 ): Promise<void> {
   if (!gaServerEnabled()) return
+  // HYG-261: an anonymous event with no browser `_ga` identity has nobody to attach to. sendGa4Event would
+  // mint a random client id, so every such event became a brand-new, sourceless GA4 "user" (1,534 phantom
+  // users from qr_scanned alone, Dec 1-9 2026, against 276 real active users). The first-party ledger
+  // above already counted it; Google gets only events that belong to a person or a browser.
+  if (!actorProfileId && !clientId) return
   if (actorProfileId && !(await hasConsent(actorProfileId, 'analytics'))) return
   // LIVE-810: the ledger keeps the full bag; Google gets the pixel-safe one (no persona,
   // archetype, topic or Journey/Circle slug). Anonymous events skip the consent read above,
