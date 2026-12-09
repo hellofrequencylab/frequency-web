@@ -9,7 +9,7 @@ import { launchSystemEnabled } from '@/lib/launch/enabled'
 import { flowView } from '@/lib/launch/flow'
 import { recordLaunchEvent } from '@/lib/launch/events'
 import { readPendingLaunch } from '@/lib/launch/pending-io'
-import { resumeView } from '@/lib/launch/resume'
+import { handedOverDraft, resumeView } from '@/lib/launch/resume'
 import { completeLaunch, getLaunchForOwner, startLaunch } from '@/lib/launch/store'
 import { sendLaunchedWelcome } from '@/lib/launch/launched-io'
 import { launchStepHref } from '@/lib/launch/steps'
@@ -55,6 +55,9 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
   // Set up before the launch knew their Space: take it, so the page shows what they have, ticked (LIVE-2392).
   launch = await withOwnedSpace(launch, profileId)
   if (launch.resume?.phase === 'builder' && !launch.spaceId && !launch.cancelledAt && !launch.completedAt) redirect('/launch-your-business?new=1')
+  // A finished Launch Your Business draft (handed over, no Space yet) goes straight to Publish, never the pick-one hub:
+  // that hub asked them to choose a builder again, right after the twelve minutes they just spent (2026-12-09 walk).
+  if (handedOverDraft(launch)) redirect(inFlowHref(launchStepHref('spotlight')))
   const view = resumeView(launch, new Date())
   const justPublished = published === '1'
   const spotlightRef = launch.steps.spotlight?.status === 'published' ? launch.steps.spotlight.ref : undefined
