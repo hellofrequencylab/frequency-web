@@ -3,13 +3,19 @@
 //
 // Every Circle shown is one the public read lists (public_circle_by_id / the discover RPC), so a
 // "private" Circle, which means unlisted (docs/NAMING.md), never reaches either body. The join action
-// is the same door the DAWN page uses (BETA_CTA_HREF), and the community proof keeps its honesty rule:
-// real counts at SOCIAL_PROOF_FLOOR and above, founding copy below it.
+// is the same door the DAWN page uses (BETA_CTA_HREF).
+//
+// NO OVER-PROMISE (SCAN-1582, owner 2026-12-09). The page says what a Circle is and lists the ones that
+// exist, in the order the page hands them (a meetup coming up first, lib/circles/index-order.ts). It
+// prints no platform totals (the old line counted every event on Frequency beside seven Circles), no
+// head count under SMALL_COUNT_FLOOR, no "Forming" badge, and no story about Circles dividing when
+// they fill. A Circle's own page mentions meeting times only by pointing at the listing.
 
 import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
 import type { CircleKind } from '@/lib/circles/kind'
-import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE, SOCIAL_PROOF_FLOOR } from '@/lib/site'
+import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE } from '@/lib/site'
+import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import {
   ActionPanel,
@@ -30,21 +36,13 @@ function circleHref(c: Pick<PublicCircle, 'slug' | 'id'>) {
   return `/discover/circles/${c.slug ?? c.id}`
 }
 
-/** The proof line: real numbers only once there are enough of them to mean something. */
-function proofLine(counts: { members: number; circles: number }, events: number): string {
-  if (counts.members < SOCIAL_PROOF_FLOOR) {
-    return `The first Circles are taking root in ${FOUNDING_PLACE}. The founding members are shaping what this becomes. Come be one of them.`
-  }
-  return `Across Frequency: ${count(counts.members, 'member', 'members')}, ${count(counts.circles, 'Circle', 'Circles')} and ${count(events, 'upcoming event', 'upcoming events')}.`
-}
-
 /** The three groups, in the owner's order (2026-12-09): the Circles neighbors start come first. */
 const CIRCLE_GROUPS: { kind: CircleKind; label: string; title: string; lede: string }[] = [
   {
     kind: 'community',
     label: 'Community Circles',
     title: 'Started by neighbors.',
-    lede: 'Circles members started to keep their street and their town connected. Read each one, then ask the Host how to join.',
+    lede: 'Circles members started to keep their street and their town connected.',
   },
   {
     kind: 'frequency',
@@ -56,7 +54,7 @@ const CIRCLE_GROUPS: { kind: CircleKind; label: string; title: string; lede: str
     kind: 'business',
     label: 'From local Spaces',
     title: 'Run by local businesses and nonprofits.',
-    lede: 'Studios, temples and shops that host a regular group. Check each Circle for times and access.',
+    lede: 'Studios, temples and shops that host a regular group.',
   },
 ]
 
@@ -69,10 +67,10 @@ function circleGrid(circles: PublicCircle[], label: string) {
           href={circleHref(c)}
           icon="circle"
           kicker={c.channel_name}
-          tags={[c.status === 'forming' && 'Forming', c.type === 'online' && 'Online']}
+          tags={[c.type === 'online' && 'Online']}
           title={c.name}
           body={c.about}
-          meta={[count(c.member_count, 'member', 'members'), c.city]}
+          meta={[c.member_count >= SMALL_COUNT_FLOOR ? count(c.member_count, 'member', 'members') : 'Just getting started', c.city]}
         />
       ))}
     </DirGrid>
@@ -82,14 +80,10 @@ function circleGrid(circles: PublicCircle[], label: string) {
 export function FrequencyCircles({
   circles,
   kinds = null,
-  counts,
-  events,
 }: {
   circles: PublicCircle[]
   /** Each Circle's shelf (getPublicCircleKinds). Null draws the one flat list it drew before. */
   kinds?: Map<string, CircleKind> | null
-  counts: { members: number; circles: number }
-  events: number
 }) {
   // The Channels these Circles gather around, as doors to each Channel's own page. Read off the
   // Circles themselves, so a chip never leads to an empty room.
@@ -102,12 +96,6 @@ export function FrequencyCircles({
       chips={[...channels].map(([slug, name]) => ({ href: `/discover/topics/${slug}`, label: name, on: false }))}
     />
   )
-  const proof = (
-    <p className="body-l" style={{ marginTop: 28 }}>
-      {proofLine(counts, events)}
-    </p>
-  )
-
   return (
     <DirPage side="p">
       <DirHero
@@ -115,10 +103,10 @@ export function FrequencyCircles({
         image={photo('day-meditation-circle.jpg')}
         title={
           <>
-            Circles forming <em className="fq-iri-text">near you.</em>
+            Small groups, <em className="fq-iri-text">close to home.</em>
           </>
         }
-        lede="Want a regular time to meet people? A Circle gathers around a practice, a place or something people like doing. Browse the community groups listed here, then check how to join."
+        lede={`A Circle is a small group that meets regularly around one thing they like doing. Anyone can start one, and it is free. We are just getting going in ${FOUNDING_PLACE}, so the list is short. Every Circle on it is real.`}
       >
         <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
           {BETA_CTA_LABEL}
@@ -155,11 +143,9 @@ export function FrequencyCircles({
                 ) : (
                   circleGrid(group, g.title)
                 )}
-                {i === CIRCLE_GROUPS.length - 1 && proof}
               </DirSection>
             )
           })}
-          {circles.every((c) => (kinds.get(c.id) ?? 'business') !== 'business') && proof}
         </>
       ) : (
         <DirSection
@@ -182,23 +168,18 @@ export function FrequencyCircles({
           ) : (
             circleGrid(circles, 'Circles')
           )}
-          {proof}
         </DirSection>
       )}
 
-      <DirSection label="How Circles grow" title="A Circle divides to stay close.">
+      <DirSection label="What a Circle is" title="Small on purpose.">
         <div className="blocks">
           <div className="block">
-            <h3>Small on purpose.</h3>
-            <p>
-              Circles have up to fifty people. A regular time and shared activity give members a place to meet again.
-            </p>
+            <h3>One thing, on repeat.</h3>
+            <p>A walk, a morning sit, a craft table, a game night. Same time, most weeks, in person when it can be.</p>
           </div>
           <div className="block">
-            <h3>Two rooms, not one crowded one.</h3>
-            <p>
-              If a group needs another gathering, a regular can host a second Circle. Choose a time and share the invitation.
-            </p>
+            <h3>Anyone can start one.</h3>
+            <p>Pick your thing and a time, then invite a few neighbors. It is free to start and free to join.</p>
           </div>
         </div>
       </DirSection>
@@ -226,10 +207,9 @@ export function FrequencyCircle({ circle, image }: { circle: PublicCircle; image
         title={circle.name}
         facts={
           <>
-            <Fact icon="user">{count(circle.member_count, 'member', 'members')}</Fact>
+            {circle.member_count >= SMALL_COUNT_FLOOR && <Fact icon="user">{count(circle.member_count, 'member', 'members')}</Fact>}
             {circle.city && <Fact icon="pin">{circle.city}</Fact>}
             {circle.type === 'online' && <Fact icon="globe">Online</Fact>}
-            {circle.status === 'forming' && <Fact icon="streak">Forming</Fact>}
             {circle.channel_name && circle.channel_slug && (
               <Fact icon="compass">
                 <Link href={`/discover/topics/${circle.channel_slug}`}>{circle.channel_name}</Link>
@@ -245,14 +225,14 @@ export function FrequencyCircle({ circle, image }: { circle: PublicCircle; image
             <h2>About this Circle</h2>
             <p className="dd-prose">
               {circle.about ??
-                'A Circle around a shared activity. Read the listing for its format, meeting time, location and how to join.'}
+                'A small group around one shared activity. Sign up to see how it meets and how to join.'}
             </p>
           </section>
         }
         side={
           <ActionPanel title={`Want in on ${circle.name}?`}>
             <p>
-              Read this Circle’s details and standing times. Sign up to request a place, and ask the Host if you have a question before you come.
+              This Circle is just getting started, which makes now a good time to show up. Sign up to ask for a place, and message the Host with any question before you come.
             </p>
             <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
               {BETA_CTA_LABEL}

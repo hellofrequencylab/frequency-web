@@ -40,6 +40,12 @@ export type CircleCardData = {
   access?: CircleAccess | string | null
   /** Which shelf the Circles index puts it on (lib/circles/kind.ts). Absent on Starters. */
   kind?: 'frequency' | 'community' | 'business' | 'space'
+  /** The Host's first name, for "Hosted by" on a small Circle's card (lib/circles/index-order.ts). */
+  hostName?: string | null
+  /** The Space that runs it, when one does (never the root). */
+  spaceName?: string | null
+  /** The next public meetup, already in the kit's short form ("Thu 6:15am"), or null. */
+  nextMeetup?: string | null
   /** Where it meets, for ranking near the viewer. */
   latitude?: number | null
   longitude?: number | null

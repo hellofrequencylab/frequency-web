@@ -15,6 +15,10 @@ import type { PillarSlug } from '@/lib/pillars'
 import { circleKind, isProgramRoom } from '@/lib/circles/kind'
 import { isListedCircle, LISTABLE_CIRCLE_STATUS } from '@/lib/circles/visibility'
 import { carriesChannel, circleChannelIds, type CircleChannelLink } from '@/lib/circles/channels'
+import { honestCircleOrder, hostFirstName } from '@/lib/circles/index-order'
+import { loadCirclePulse, type CirclePulse } from '@/lib/circles/index-pulse'
+import { meetupWhen } from '@/lib/circles/meetup-when'
+import { milesBetween } from '@/lib/feed/home-rank'
 
 // Coded defaults for the operator-editable content (ADR-180) — shared by the page
 // header and the SEO metadata (generateMetadata).
@@ -51,7 +55,9 @@ type CircleRow = CircleBase & {
   circle_channels: CircleChannelLink[] | null
   channel: { name: string; pillar_id: string | null } | null
   /** The Circle's Space, for its header image when the Circle has no cover of its own (SCAN-898). */
-  space?: { cover_image_url: string | null; type: string; slug: string | null } | null
+  space?: { cover_image_url: string | null; type: string; slug: string | null; name: string | null } | null
+  /** The Host, for the card's "Hosted by" line (SCAN-1582). */
+  host?: { display_name: string | null } | null
   hub: {
     id: string
     name: string
@@ -68,8 +74,11 @@ function contextFor(c: CircleRow): string | null {
   return c.channel?.name ?? null
 }
 
-function toCardData(c: CircleRow): CircleCardData {
+function toCardData(c: CircleRow, pulse?: CirclePulse, now: Date = new Date()): CircleCardData {
   return {
+    hostName: hostFirstName(c.host?.display_name),
+    spaceName: c.space && c.space.type !== 'root' ? c.space.name : null,
+    nextMeetup: pulse?.nextAt ? meetupWhen(pulse.nextAt, now) : null,
     id: c.id,
     name: c.name,
     slug: c.slug,
@@ -145,6 +154,9 @@ export interface CirclesIndexData {
   channelLinks: ChannelLink[]
   /** Members first, then Starters to claim, then the rest of discovery. */
   cards: CircleCardData[]
+  /** How many real Circles the viewer can browse, before any facet. Below BROWSE_TOOLS_FLOOR the
+   *  page is one plain list with no search, filters, sort or map (lib/circles/index-order.ts). */
+  listedCount: number
   myCircleIds: string[]
   locatable: CircleLocatable[]
   starterSeeds: StarterSeed[]
@@ -161,7 +173,7 @@ export interface CirclesIndexData {
 
 /** Assemble everything the /circles index renders, from the URL facets. */
 export async function getCirclesIndexData(params: CirclesIndexParams): Promise<CirclesIndexData> {
-  const { type, interest, sort = 'nearest', q, channel } = params
+  const { type, interest, sort, q, channel } = params
   const supabase = await createClient()
 
   // The genuinely-independent reads overlap in one Promise.all so the page's DB round-trips
@@ -171,7 +183,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
   // executes, so the facet/sort/myCircles-first tail downstream is byte-for-byte identical.
   const [
     { title, description, body, heroImage, ctaLabel, ctaHref },
-    { user, myCircleIds },
+    { user, myCircleIds, home },
     rawCircles,
     interests,
     domains,
@@ -180,24 +192,25 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
     // Operator-editable page header (ADR-180) — falls back to the coded defaults.
     resolvePageContent('/circles', CONTENT_FALLBACK),
     // Auth → my active circle ids (getUser → profiles → memberships, serial within this closure).
-    (async (): Promise<{ user: { id: string } | null; myCircleIds: string[] }> => {
+    (async (): Promise<{ user: { id: string } | null; myCircleIds: string[]; home: { lat: number; lng: number } | null }> => {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      if (!user) return { user: null, myCircleIds: [] }
+      if (!user) return { user: null, myCircleIds: [], home: null }
       const { data: profile } = await supabase
         .from('profiles')
-        .select('id, community_role, current_season_zaps, lifetime_gems, current_streak')
+        .select('id, community_role, current_season_zaps, lifetime_gems, current_streak, home_lat, home_lng')
         .eq('auth_user_id', user.id)
         .maybeSingle()
-      const p = profile as { id: string } | null
-      if (!p) return { user, myCircleIds: [] }
+      const p = profile as { id: string; home_lat: number | null; home_lng: number | null } | null
+      if (!p) return { user, myCircleIds: [], home: null }
       const { data: mems } = await supabase
         .from('memberships')
         .select('circle_id')
         .eq('profile_id', p.id)
         .eq('status', 'active')
-      return { user, myCircleIds: (mems ?? []).map((m) => m.circle_id as string) }
+      const home = p.home_lat != null && p.home_lng != null ? { lat: p.home_lat, lng: p.home_lng } : null
+      return { user, myCircleIds: (mems ?? []).map((m) => m.circle_id as string), home }
     })(),
     // Circles — the discovery set, demo-gated BEFORE the query runs.
     (async (): Promise<CircleRow[]> => {
@@ -208,7 +221,8 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
            latitude, longitude, neighborhood, image_url, unlisted, featured_at, topical_channel_id,
            circle_channels ( topical_channel_id, position ),
            channel:topical_channels!topical_channel_id ( name, pillar_id ),
-           space:spaces!space_id ( cover_image_url, type, slug ),
+           space:spaces!space_id ( cover_image_url, type, slug, name ),
+           host:profiles!host_id ( display_name ),
            hub:hubs!hub_id (
              id, name, slug,
              nexus:nexuses!nexus_id ( id, name, slug, outpost:outposts!outpost_id ( name ) )
@@ -303,14 +317,35 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
   else if (sort === 'new') filtered = [...filtered].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
   else if (sort === 'open')
     filtered = [...filtered].sort((a, b) => b.member_cap - b.member_count - (a.member_cap - a.member_count))
-  // "nearest" -> featured first, then Boosted, then name; the map does real proximity. A Crew Boost
-  // (LIVE-756, lib/crew/boost.ts) lifts a Circle for a week, in this DEFAULT order only, the same
-  // way a feature does: an explicit sort is the member saying what they want ordered by.
-  else {
+
+  // THE DEFAULT ORDER IS THE HONEST ONE (SCAN-1582, lib/circles/index-order.ts): who runs it in the
+  // owner's ruled order, then a meetup on the calendar, a meetup held lately, nearest to home, newest.
+  // It used to be featured, Boosted, then NAME under a menu that said "Nearest", which was not true.
+  // A feature or a Crew Boost (LIVE-264, LIVE-756) still lifts a Circle, inside its own group and in
+  // this default order only: an explicit sort is the member saying what they want ordered by.
+  const now = new Date()
+  const pulse = await loadCirclePulse('viewer', all.map((c) => c.id), now)
+  if (!sort || sort === 'nearest') {
     const boosted = await activeBoostIds('circle', filtered.map((c) => c.id))
     const byBoost = (a: CircleRow, b: CircleRow) => Number(boosted.has(b.id)) - Number(boosted.has(a.id))
-    filtered = [...filtered].sort((a, b) => byFeatured(a, b) || byBoost(a, b) || a.name.localeCompare(b.name))
+    const honest = honestCircleOrder(now)
+    const facts = (c: CircleRow) => ({
+      name: c.name,
+      kind: circleKind({ slug: c.slug, spaceType: c.space?.type, spaceSlug: c.space?.slug, featuredAt: c.featured_at, hubId: c.hub?.id }),
+      nextAt: pulse.get(c.id)?.nextAt,
+      lastAt: pulse.get(c.id)?.lastAt,
+      miles:
+        home && c.type === 'in-person' && c.latitude != null && c.longitude != null
+          ? milesBetween(home, { lat: c.latitude, lng: c.longitude })
+          : null,
+      createdAt: c.created_at,
+    })
+    const kindOnly = (c: CircleRow) => ({ ...facts(c), nextAt: null, lastAt: null, miles: null, createdAt: '', name: '' })
+    filtered = [...filtered].sort(
+      (a, b) => honest(kindOnly(a), kindOnly(b)) || byFeatured(a, b) || byBoost(a, b) || honest(facts(a), facts(b)),
+    )
   }
+  const card = (c: CircleRow) => toCardData(c, pulse.get(c.id), now)
 
   const myCircles = filtered.filter((c) => myCircleIds.includes(c.id))
   const discover = filtered.filter((c) => !myCircleIds.includes(c.id))
@@ -353,7 +388,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
     }))
 
   // Members first, then the Starters to claim, then the rest of discovery.
-  const cards: CircleCardData[] = [...myCircles.map(toCardData), ...starterCards, ...discover.map(toCardData)]
+  const cards: CircleCardData[] = [...myCircles.map(card), ...starterCards, ...discover.map(card)]
   const filtering = !!(type || interest || qLower || channel)
 
   // Near-you data (in-person, located) from the unfiltered set.
@@ -428,6 +463,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
     interests,
     channelLinks,
     cards,
+    listedCount: all.length,
     myCircleIds,
     locatable,
     starterSeeds,

@@ -16,11 +16,26 @@ import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { fqPlaceholderArt } from '@/lib/frequency/placeholder-art'
 import type { CircleKind } from '@/lib/circles/kind'
 import { distanceLabel, milesBetween } from '@/lib/feed/home-rank'
+import { BROWSE_TOOLS_FLOOR, circleKindLabel, circleStandingLine } from '@/lib/circles/index-order'
+import { FOUNDING_PLACE } from '@/lib/site'
 
 // CIRCLES, FREQUENCY BODY (templates/members/Circles.html). The head with Start a Circle, the
 // viewer's own Circles as photo cards, then everything else under "Near you" with the Channel chips.
 // Everything is the live index read (getCirclesIndexData): the cards, the viewer's memberships and
 // the Channel filters (real links, so the filter stays shareable and server-side).
+//
+// STRIPPED TO THE CORE (SCAN-1582, owner 2026-12-09: "We're starting with minimal community groups and
+// almost no authentic action. I want to strip it down to the core things and not over promise").
+// While there are fewer than BROWSE_TOOLS_FLOOR listed Circles the page is three things: what a Circle
+// is, the Circles that exist as ONE list in the ruled order (Community, House, local Spaces) with a
+// Start a Circle tile leading it, and a row of ideas. No search, filters, sort, map, jump chips or
+// shelves: tools for a big directory make a small one look emptier than it is. All of them come back
+// by themselves at the floor, which is the shelved layout further down. In both sizes:
+//   - a card never prints a tiny head count; it names its Host (lib/circles/index-order.ts)
+//   - Starter Circles are IDEAS under Start a Circle, never cards reading "0 members"
+//   - the order is the honest one from the data layer: a meetup coming up, a meetup held lately,
+//     nearest, newest. Member count never ranks anything on the default view.
+//   - no Business strip and no "filling up" nudge: neither is about finding a Circle.
 //
 // THE HYBRID RULE (owner, design pass): the reference shows chips and cards only; the platform's
 // Circles index also searches, filters by format and Channel, sorts, maps, features, nudges when
@@ -39,8 +54,8 @@ const FORMATS = [
   { value: 'online', label: 'Online' },
 ]
 const SORTS = [
-  { value: 'nearest', label: 'Nearest' },
-  { value: 'active', label: 'Busiest' },
+  { value: 'nearest', label: 'Meeting next' },
+  { value: 'active', label: 'Most members' },
   { value: 'new', label: 'Newest' },
   { value: 'open', label: 'Open spots' },
 ]
@@ -54,27 +69,72 @@ function CircleTile({ c, next }: { c: CircleCardData; next?: string }) {
   const art = circleTileArt(c)
   const href = c.isStarter ? `/circles/starter/${c.slug}` : `/circles/${c.slug}`
   const place = c.context ?? (c.type === 'online' ? 'Online' : null)
-  // One of the viewer's own Circles with a meetup coming reads like the reference ("Next: Fri
-  // 6:15am"), and its place moves up beside the count; every other card keeps the place line.
-  const first = [
-    `${c.member_count} ${c.member_count === 1 ? 'member' : 'members'}`,
-    c.isStarter ? 'Starter' : c.status === 'forming' ? 'Forming' : null,
-    next ? place : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const second = next ? `Next: ${next}` : place
+  // The viewer's own Circle reads its members-only meetups too (nextMeetups); every other card shows
+  // the next PUBLIC one from the data layer. No meetup, no line: the card never implies a schedule.
+  const when = next ?? c.nextMeetup ?? null
+  const label = circleKindLabel(c)
   return (
     <Link className="card fqm-card" href={href}>
       <span className="ph" style={art ? { backgroundImage: `url('${art}')` } : undefined}>
-        {c.isFeatured && <span className="tag glass fqm-corner">Featured</span>}
+        {c.isFeatured ? <span className="tag glass fqm-corner">Featured</span> : label && <span className="tag glass fqm-corner">{label}</span>}
       </span>
       <span className="fqm-card-b">
         <span className="h3">{c.name}</span>
-        <span className="t2">{first}</span>
-        {second && <span className="t2 fqm-body-ink">{second}</span>}
+        <span className="t2">{circleStandingLine(c)}</span>
+        {when && <span className="t2 fqm-body-ink">Next: {when}</span>}
+        {place && <span className="t2">{place}</span>}
       </span>
     </Link>
+  )
+}
+
+/** WHAT A CIRCLE IS, said once (SCAN-1582). A native disclosure, so it needs no script: open for a
+ *  member with no Circle yet, folded to a "What's a Circle?" pill once they belong to one. */
+function WhatIsACircle({ open }: { open: boolean }) {
+  return (
+    <details className="fqm-what" open={open}>
+      <summary className="btn sm">What&rsquo;s a Circle?</summary>
+      <div className="soft fqm-what-b">
+        <div className="fqm-what-g">
+          <span className="stack fqm-gap-sm">
+            <span className="h3">Small on purpose.</span>
+            <span className="t2">A handful of people who know each other&rsquo;s names. A group, not an audience.</span>
+          </span>
+          <span className="stack fqm-gap-sm">
+            <span className="h3">One thing, on repeat.</span>
+            <span className="t2">A walk, a morning sit, a craft table, a game night. Same time, most weeks, in person when it can be.</span>
+          </span>
+          <span className="stack fqm-gap-sm">
+            <span className="h3">Anyone can start one.</span>
+            <span className="t2">Pick your thing and a time, then invite a few neighbors. It&rsquo;s free to start and free to join.</span>
+          </span>
+        </div>
+        <p className="t2 fqm-what-n">
+          We are just getting going in {FOUNDING_PLACE}, so the list is short. Every Circle on it is real.
+        </p>
+      </div>
+    </details>
+  )
+}
+
+/** Starter Circles as IDEAS (SCAN-1582): a row of names that open the ready-made plan. They used to
+ *  be photo cards reading "0 members", which looked like twelve empty groups. */
+function StarterIdeas({ starters }: { starters: CircleCardData[] }) {
+  if (starters.length === 0) return null
+  return (
+    <section className="sec" id="ideas" aria-labelledby="ideas-h">
+      <div className="sec-h">
+        <span id="ideas-h" className="h2">Need an idea?</span>
+        <span className="meta">Ready-made plans. Pick one and make it yours.</span>
+      </div>
+      <nav className="chips" aria-label="Circle ideas">
+        {starters.map((c) => (
+          <Link key={c.id} className="chip" href={`/circles/starter/${c.slug}`}>
+            {c.name}
+          </Link>
+        ))}
+      </nav>
+    </section>
   )
 }
 
@@ -90,14 +150,6 @@ async function CirclesHubLinks() {
 }
 
 const SHELF_CAP = 6
-
-export interface FeaturedSpace {
-  slug: string
-  name: string
-  tagline: string | null
-  coverUrl: string | null
-  logoUrl: string | null
-}
 
 /** Resonant near you: circles sharing a Channel with the member's own circles lead, then the closest.
  *  With a home base only in-person circles within 40 miles qualify, ranked by distance with a 15 mile
@@ -178,35 +230,11 @@ function ShelfIndex({ shelves }: { shelves: { id: string; label: string }[] }) {
   )
 }
 
-/** A few top Business Spaces, above the shelves: a window onto the directory, not a circle shelf. */
-function FeaturedBusinessStrip({ spaces }: { spaces: FeaturedSpace[] }) {
-  return (
-    <section className="sec" aria-labelledby="fq-featured-spaces">
-      <div className="sec-h">
-        <span id="fq-featured-spaces" className="h2">Businesses worth a visit</span>
-        <Link href="/spaces/directory" className="meta">All Business Spaces</Link>
-      </div>
-      <div className="g3">
-        {spaces.slice(0, 3).map((sp) => (
-          <Link key={sp.slug} className="card fqm-card" href={`/spaces/${sp.slug}`}>
-            <span className="ph" style={{ backgroundImage: `url('${sp.coverUrl ?? fqPlaceholderArt(sp.slug)}')` }} />
-            <span className="fqm-card-b">
-              <span className="h3">{sp.name}</span>
-              {sp.tagline && <span className="t2">{sp.tagline}</span>}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 export function FqCirclesBody({
   data,
   params,
   nextMeetups,
   home = null,
-  featuredSpaces = [],
 }: {
   data: CirclesIndexData
   params: Params
@@ -214,8 +242,6 @@ export function FqCirclesBody({
   nextMeetups?: Map<string, string>
   /** The viewer's home base, for ranking circles by distance. */
   home?: { lat: number; lng: number } | null
-  /** A few top Spaces for the Featured strip (lib/spaces/discovery, earned standing order). */
-  featuredSpaces?: FeaturedSpace[]
 }) {
   const {
     cards,
@@ -228,8 +254,7 @@ export function FqCirclesBody({
     content,
     showMap,
     locatable,
-    starterSeeds,
-    nearlyFullCount,
+    listedCount,
     hitFetchCap,
     fetchLimit,
     interestChips,
@@ -251,25 +276,29 @@ export function FqCirclesBody({
     { id: 'community', label: 'Community' },
     resonant.length > 0 && { id: 'near-you', label: 'Near you' },
     gathering.length > 0 && { id: 'gathering', label: 'Gathering' },
-    starters.length > 0 && { id: 'starters', label: 'Starters' },
     yours.length > 0 && { id: 'your-circles', label: 'Yours' },
     frequencyShelf.length > 0 && { id: 'frequency', label: 'House' },
     businessShelf.length > 0 && { id: 'business', label: 'Local Spaces' },
+    starters.length > 0 && { id: 'ideas', label: 'Ideas' },
   ].filter((x): x is { id: string; label: string } => !!x)
   const anyFilter = filtering || !!params.sort
+  // One plain list until there is enough to browse; an explicit search or filter link still works.
+  const plain = !anyFilter && listedCount < BROWSE_TOOLS_FLOOR
+  // The map draws real, located Circles only. It used to scatter Starter pins near the viewer.
+  const mapOn = !plain && showMap && locatable.length > 0
 
   const body = (
     <>
       <MemberHead
         kicker="Community"
-        title={<>Your <span className="serif">Circles.</span></>}
-        meta="The groups you keep coming back to."
+        title={<>Find your <span className="serif">Circle.</span></>}
+        meta="Small groups that meet regularly around one thing they like doing."
         actions={
           <>
             {signedIn && (
               <div className="row wrap">
                 <NewCircleCompose interests={interests} buttonLabel="Start a Circle" canCreate={canCreate} buttonClass="btn pa sm" />
-                {canCreate && (
+                {canCreate && yours.length > 0 && (
                   <Link className="btn sm" href="/lead">
                     Manage my Circles
                   </Link>
@@ -286,6 +315,10 @@ export function FqCirclesBody({
       />
       {content.body && <p className="body fqm-intro">{content.body}</p>}
 
+      <WhatIsACircle open={yours.length === 0} />
+
+      {!plain && (
+        <>
       <div className="fqm-tools">
         <FqFindField action="/circles" value={params.q} placeholder="Search Circles by name or place" keep={params} />
         <FqFacetMenu label="Format" paramKey="type" options={FORMATS} base="/circles" current={params} />
@@ -307,14 +340,61 @@ export function FqCirclesBody({
           clearable={false}
           icon="chart"
         />
-        {showMap && <FqFindNearMe />}
+        {mapOn && <FqFindNearMe />}
         <FqClearLink base="/circles" active={anyFilter} />
       </div>
-      {showMap && <FqCirclesMapBanner />}
+      {mapOn && <FqCirclesMapBanner />}
 
       {!filtering && <ShelfIndex shelves={shelfIndex} />}
 
-      {filtering && yours.length > 0 && (
+        </>
+      )}
+
+      {plain && (
+        <>
+          {yours.length > 0 && (
+            <section className="sec" id="your-circles" aria-labelledby="your-circles-h">
+              <div className="sec-h">
+                <span id="your-circles-h" className="h2">Your Circles</span>
+                <span className="meta">The ones you belong to</span>
+              </div>
+              <div className="g3">
+                {yours.map((c) => (
+                  <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="sec" id="circles" aria-labelledby="circles-h">
+            <div className="sec-h">
+              <span id="circles-h" className="h2">{yours.length > 0 ? 'More Circles' : 'Circles near you'}</span>
+              <span className="meta">Whatever is meeting next comes first</span>
+            </div>
+            <div className="g3">
+              <div className="card fqm-card fqm-start">
+                <span className="fqm-card-b">
+                  <span className="k">Yours could be next</span>
+                  <span className="h3">Start a Circle.</span>
+                  <span className="t2">Pick one thing you like doing and a regular time, then invite a few neighbors.</span>
+                  {signedIn ? (
+                    <NewCircleCompose interests={interests} buttonLabel="Start a Circle" canCreate={canCreate} buttonClass="btn pa sm" />
+                  ) : (
+                    <Link className="btn pa sm" href="/circles/new">
+                      Start a Circle
+                    </Link>
+                  )}
+                </span>
+              </div>
+              {near.map((c) => (
+                <CircleTile key={c.id} c={c} />
+              ))}
+            </div>
+          </section>
+          <StarterIdeas starters={starters} />
+        </>
+      )}
+
+      {!plain && filtering && yours.length > 0 && (
         <div className="g3" id="your-circles">
           {yours.map((c) => (
             <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
@@ -322,7 +402,7 @@ export function FqCirclesBody({
         </div>
       )}
 
-      {!filtering && (
+      {!plain && !filtering && (
         <>
           {/* Owner, 2026-12-09 (SCAN-1581): the Circles neighbors start lead the page, and the way to
               start one is always on screen, even before any exist. Then House, then local Spaces. */}
@@ -356,7 +436,6 @@ export function FqCirclesBody({
           } />
           <Shelf id="near-you" title="Resonant near you" note="Circles that share your interests, and the closest to home" circles={resonant} />
           <Shelf id="gathering" title="Where people are gathering" note="Circles with the most members right now" circles={gathering} />
-          {starters.length > 0 && <Shelf id="starters" title="Starter Circles" note="Ready-made Circles waiting for someone to start them near you" circles={starters} />}
           {yours.length > 0 && (
             <section className="sec" id="your-circles" aria-labelledby="your-circles-h">
               <div className="sec-h">
@@ -372,21 +451,7 @@ export function FqCirclesBody({
           )}
           <Shelf id="frequency" title="House Circles" note="Frequency's own programs, open to everyone" circles={frequencyShelf} />
           <Shelf id="business" title="Circles from local Spaces" note="Run by local businesses and nonprofits" circles={businessShelf} />
-          {featuredSpaces.length > 0 && <FeaturedBusinessStrip spaces={featuredSpaces} />}
-          {signedIn && nearlyFullCount > 0 && (
-            <div className="soft row wrap sec">
-              <span className="grow stack fqm-gap-sm">
-                <span className="h3">
-                  {nearlyFullCount} {nearlyFullCount === 1 ? 'Circle is' : 'Circles are'} filling up
-                </span>
-                <span className="t2">
-                  A full Circle is a good problem. It means the next one is ready to start. Open the door for the people still
-                  looking for their room.
-                </span>
-              </span>
-              <NewCircleCompose interests={interests} buttonLabel="Start the next Circle" canCreate={canCreate} buttonClass="btn pa" />
-            </div>
-          )}
+          <StarterIdeas starters={starters} />
           {hitFetchCap && (
             <p className="t2 fqm-cap">
               Showing the first {fetchLimit} Circles. Search or filter to find what you are looking for.
@@ -395,24 +460,8 @@ export function FqCirclesBody({
         </>
       )}
 
-      {filtering && (
+      {!plain && filtering && (
         <>
-      {starters.length > 0 && (
-        <section className="sec" aria-labelledby="fq-starter-circles">
-          <div className="sec-h">
-            <span id="fq-starter-circles" className="h2">
-              Starter Circles
-            </span>
-            <span className="meta">Ready-made Circles waiting for someone to start them near you</span>
-          </div>
-          <div className="g3">
-            {starters.map((c) => (
-              <CircleTile key={c.id} c={c} />
-            ))}
-          </div>
-        </section>
-      )}
-
       <div className="sec">
         <div className="sec-h">
           <span className="h2">Results</span>
@@ -460,7 +509,7 @@ export function FqCirclesBody({
         </>
       )}
 
-      {nexuses.length > 0 && (
+      {!plain && nexuses.length > 0 && (
         <div className="sec">
           <div className="sec-h">
             <span className="h2">Explore the network</span>
@@ -485,8 +534,8 @@ export function FqCirclesBody({
   // whole body sits inside the zone when there is anything to map.
   return (
     <MembersBody>
-      {showMap ? (
-        <MapZone circles={locatable} starterSeeds={starterSeeds}>
+      {mapOn ? (
+        <MapZone circles={locatable} starterSeeds={[]}>
           {body}
         </MapZone>
       ) : (
