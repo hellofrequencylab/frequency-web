@@ -408,14 +408,6 @@ export async function draftListingCopyAction(
   return { title: '', description: '', questions: safeWritingQuestions(advice) }
 }
 
-/** Toggle whether a Space listing appears in the global Market (Phase 5, ADR-596). Separate from
- *  status='active' (which only makes it live in the Space's own Shop). Owner-gated to this Space's item. */
-export async function setSpaceListingMarketPublishedAction(slug: string, id: string, published: boolean): Promise<void> {
-  if (!(await gateSpaceItem(slug, id))) return
-  await setProductMarketPublished(id, published)
-  revalidateItem(slug, id)
-}
-
 /** Move one of this Space's orders along the fulfilment ladder (LIVE-606, ADR-1575): shipped with a
  *  carrier and tracking number, then delivered, then complete. Gated like every other Shop write
  *  (gateSpaceWrite), and the writer binds the update to owner_space_id, so an order id from another
