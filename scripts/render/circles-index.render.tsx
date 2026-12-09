@@ -40,8 +40,8 @@ const real = [
   circle('temple-craft-night', 'Craft Night', { kind: 'business', spaceName: 'Royal Temple', hostName: 'Sachi' }),
   circle('temple-moon', 'Temple Moon', { kind: 'business', spaceName: 'Royal Temple', hostName: null }),
 ]
-const starters = ['The Reading Room', 'Compound', 'Game Night', 'Run Club', 'The Trailhead', 'Pickup', 'Supper Club', 'Open Studio', 'Morning Sit', 'Song Circle', 'Garden Hands', 'Cold Plunge'].map((name) => ({
-  id: `starter-${name}`, slug: name.toLowerCase().replace(/\s+/g, '-'), name, about: null, type: 'in-person', member_count: 0, member_cap: 0, status: 'active', isStarter: true,
+const starters = ([['the-reading-room', 'Book Club', 'Read one book a month and talk about it over coffee.'], ['compound', 'Money Club', 'Honest talk about money with people you trust.'], ['game-night', 'Game Night', 'Board games, snacks and a standing weeknight.'], ['run-club', 'Run Club', 'Same time, all paces, coffee after.'], ['the-trailhead', 'Hiking Club', 'A standing plan to get outside together.'], ['pickup', 'MoFlow', 'Mindful movement, outside, together.'], ['still', 'Mindless', 'Sit quietly together, then talk.'], ['the-table', 'Supper Club', 'Cook, eat and linger at a shared table.']] as const).map(([slug, name, about]) => ({
+  id: `starter-${slug}`, slug, name, about, imageUrl: `images/starter-circles/${slug}.jpg`, type: 'in-person', member_count: 0, member_cap: 0, status: 'active', isStarter: true,
 }))
 
 const data = (cards: unknown[], mine: string[], listedCount: number) => ({

@@ -414,3 +414,6 @@
 [data-design="frequency"] [data-kit="members"] .fqm-start{justify-content:center;background:var(--fq-pa-soft);box-shadow:inset 0 0 0 1.5px var(--fq-border-hair);min-height:220px}
 [data-design="frequency"] [data-kit="members"] .fqm-start .fqm-card-b{gap:10px;align-items:flex-start}
 [data-design="frequency"] [data-kit="members"] .fqm-start .k{margin:0}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-n{margin:-6px 0 18px;max-width:64ch}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-go{margin-top:4px;font-weight:600;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-go::after{content:" \2192"}

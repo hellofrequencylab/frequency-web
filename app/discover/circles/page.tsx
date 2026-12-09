@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { getPublicCircles } from '@/lib/discover'
 import { loadCirclePulse } from '@/lib/circles/index-pulse'
 import { honestCircleOrder } from '@/lib/circles/index-order'
+import { meetupWhen } from '@/lib/circles/meetup-when'
+import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-data'
 import { getPublicCircleKinds } from '@/lib/circles/public-kinds'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleListSchema } from '@/lib/jsonld'
@@ -38,7 +40,15 @@ export default async function DiscoverCirclesPage() {
   // The honest order (SCAN-1582): a meetup coming up first, then one held lately. The RPC hands the
   // list by member count, which with a handful of Circles only ranks the Host's own seat. A stable
   // sort, so Circles with nothing to tell apart keep the order they arrived in.
-  const order = honestCircleOrder(new Date())
+  const now = new Date()
+  const order = honestCircleOrder(now)
+  // Starter Circles as ideas to start from. A failed read or a closed gallery leaves the list empty.
+  const starters = (await templatesEnabled().catch(() => false))
+    ? (await getActiveTemplates().catch(() => [])).map((t) => ({ slug: t.slug, name: t.name, card: t.card, imageUrl: t.imageUrl }))
+    : []
+  // Each Circle's next public meetup, worded once here so the card prints a fact or nothing.
+  const next = new Map<string, string>()
+  for (const [id, p] of pulse) if (p.nextAt) next.set(id, meetupWhen(p.nextAt, now))
   const facts = (c: (typeof listed)[number]) => ({
     name: '',
     kind: kinds?.get(c.id) ?? ('business' as const),
@@ -57,7 +67,7 @@ export default async function DiscoverCirclesPage() {
   return (
     <>
       <JsonLd data={schema} />
-      <FrequencyCircles circles={circles} kinds={kinds} />
+      <FrequencyCircles circles={circles} kinds={kinds} starters={starters} next={next} />
     </>
   )
 }

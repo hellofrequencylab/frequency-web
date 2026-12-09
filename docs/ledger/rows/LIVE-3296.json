@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3296",
+  "title": "Both Circles indexes describe each Circle and invite people to start one with photo ideas",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/circles/circles-body.tsx",
+    "ref": "Owner 2026-12-09 17:29Z: Do a full page UX/UI overhaul for circles. I want to be sure there's adequate descriptions and inspiring CTAs for creation. Make sure the Circle Index is fully relevant."
+  },
+  "detail": "Audit 2026-12-09 (live, signed out, and fixture, signed in): the public index opened on an empty box ('No neighbor Circles listed yet') above the 7 real Circles; 0 of 7 public cards could show a next meetup; member cards showed a name and a Host but no description; the 12 Starter Circles appeared as 12 bare name chips on the member index and not at all on the public one, though all 12 now have a photo; the closing call offered 'Browse by Channel'. Fix: member cards carry a two-line description; Starter ideas are photo tiles with one line and 'Start this Circle' (6, then See all) under 'Start one of these.'; the Start tile says what you get; the public index opens on 'Be the first on your street.' with the same photo ideas and a Start a Circle button while no neighbor Circle exists, and moves the ideas below the real Circles once one does; public cards print 'Next: <when>' when a public meetup exists; hero and closing call both offer Start a Circle. Checked at 390, 1280, 1440, 1920 and 2000 in the fixture renders (scripts/render/circles-index.render.tsx, discover-circles.render.tsx), no overflow. Expected lift: more visitors who reach either index start a Circle, because the way in is a photo of a real kind of group with a plan behind it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3296.mjs",
+    "evidence": "Failed on main before the change: the public index led with an empty box, Starter ideas were name chips, cards had no description. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
