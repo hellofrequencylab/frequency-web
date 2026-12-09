@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3298",
+  "title": "A public Circle page says how joining works, shows the next meetup and invites you to start your own",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/discover/circles.tsx",
+    "ref": "Owner 2026-12-09 17:29Z: Do a full page UX/UI overhaul for circles. I want to be sure there's adequate descriptions and inspiring CTAs for creation."
+  },
+  "detail": "Audit 2026-12-09 (live, signed out): a public Circle page gave a stranger the description and a generic sign-up button, with no word on what joining involves, no next meetup, and no way to start a Circle of their own. Fix: 'How joining works' in three short steps (join free, say hi to the Host, show up); a 'Next: <when>' fact in the hero when a public meetup exists; the button reads 'Join this Circle'; small Circles say they are just getting started instead of implying a crowd; the page closes on 'Rather start your own?' with Start a Circle. Checked at 390, 1280, 1440, 1920 and 2000 in the fixture render (scripts/render/discover-circles.render.tsx), no overflow. Expected lift: more visitors who land on one Circle either ask to join it or start their own.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3298.mjs",
+    "evidence": "Failed on main before the change: no joining steps, no next meetup, generic button, no start call. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

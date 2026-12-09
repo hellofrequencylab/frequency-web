@@ -27,3 +27,15 @@ it('renders the public circles index', async () => {
     `<!doctype html><html data-design="frequency" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"></head><body><div data-kit="site">${Buffer.concat(chunks).toString()}</div></body></html>`,
   )
 })
+
+it('renders one public circle page', async () => {
+  if (!out) throw new Error('set RENDER_OUT')
+  const { FrequencyCircle } = await import('@/components/frequency/site/pages/discover/circles')
+  const { prelude } = await prerenderToNodeStream(createElement(FrequencyCircle, { circle: circles[0], image: null, next: 'Thu 6:15am' } as never))
+  const chunks: Buffer[] = []
+  for await (const c of prelude) chunks.push(Buffer.from(c))
+  writeFileSync(
+    `${out}/discover-circle.html`,
+    `<!doctype html><html data-design="frequency" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"></head><body><div data-kit="site">${Buffer.concat(chunks).toString()}</div></body></html>`,
+  )
+})
