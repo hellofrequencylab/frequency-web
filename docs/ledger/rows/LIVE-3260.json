@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3260",
+  "title": "Give the Travel theme page real pictures, in Day and Night",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-08, with a screenshot of frequencylocal.com/themes/travel: 'Are you going to get this page looking right?'"
+  },
+  "detail": "Premise: the Travel release (LIVE-3245) gave Travel the generic kit page at /themes/travel. That page draws four picture slots that all read 'picture on the way' and long columns of text cards, so nothing on it showed the Travel look.\n\nBuilt: Travel joins the full theme page layout that Bold, Wildheart, Mindless and Honey use (theme-feature-data.ts), so the same route now draws the name, the four surfaces joined by a line and the preview stage. Its pictures are renders of the kit's own surfaces: the Home page through the real site chrome, the story Spotlight layout, a Space page in the member shell in the Lagoon accent, and the 'new dates' email. Travel has two registers, so the preview stage gains a Day and Night switch for a theme that has Night pictures (a folder of their own; the Space page keeps Frequency's frame and has one picture). The 'Inside the kit' list names the pages the Travel kit really ships, and the starter kits list reads the Travel kit index.\n\nThe pictures are made by scripts/render/travel-theme-page.render.tsx and travel-theme-page-shots.mjs, after travel-site.render.tsx.\n\nNot in this row: Travel's card on the /themes index showcase, and one picture per accent (Coral, Gold).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3260.mjs",
+    "checked": "2026-12-08",
+    "evidence": "Fails on base (Travel not a feature page, no pictures under public/brand/theme-pages/travel). Passes after."
+  },
+  "closed": "2026-12-08",
+  "wave": "W7"
+}
