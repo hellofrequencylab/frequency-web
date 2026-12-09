@@ -1,26 +1,39 @@
-// WHICH SHELF A CIRCLE SITS ON (LIVE-1020, ADR-1843). The Circles index groups circles by who runs
-// them, derived from fields every circle already has, so nothing is stored and nothing drifts:
+// WHICH SHELF A CIRCLE SITS ON (LIVE-1020, ADR-1843; order ruled 2026-12-09). The Circles index groups
+// circles by who runs them, derived from fields every circle already has, so nothing is stored and
+// nothing drifts:
 //
-//   business   a Business or Non Profit Space owns it (its `space` is not the platform root)
-//   frequency  a named primary circle (FREQUENCY_PRIMARY_SLUGS), or no Space owns it and it is an
-//              operator-featured pick or belongs to a hub (the network's own chapters)
-//   community  everything else: circles members started themselves
+//   community  a member started it to keep their neighbors connected (no real Space owns it)
+//   frequency  a House Circle: one of Frequency's own programs (Mindless, Meld, MoFlow, Wildheart,
+//              Hearts on Fire), named by Space or by slug below, or an operator-featured / hub circle
+//              no Space owns
+//   business   a local Business or Non Profit Space runs it
 //
 // A Space no longer carries a built-in Circle (ADR-1938): its member wall is the Community page, so
-// there is no fourth "space" shelf any more.
+// there is no "space" shelf any more.
 //
-// Community leads the page and business sits last, so members' own groups are never buried under
-// commerce.
+// Order on the page (owner, 2026-12-09): Community first, House second, local Spaces last, so the
+// Circles neighbors start are never buried under programs or commerce. Program rooms (Business Hours,
+// course cohorts) are unlisted and reached from their course or pricing page, not from browse.
 
 export type CircleKind = 'frequency' | 'community' | 'business'
 
-/** The platform's primary circles by slug (owner: "primary frequency circles, like Meld, Wildheart").
- *  Named, not inferred, so adding one is one line and a miss is never silent. They stay Frequency even
- *  when a Space owns them. */
-export const FREQUENCY_PRIMARY_SLUGS: readonly string[] = ['meld', 'wildheart-primary-circle']
+/** House program Circles named one by one, for a program Circle that lives on another Space (the Meld
+ *  cowork runs at Royal Temple). Named, not inferred, so adding one is one line and a miss is never
+ *  silent. They stay House even when a Space owns them. */
+export const FREQUENCY_PRIMARY_SLUGS: readonly string[] = ['meld-royal-temple', 'wildheart-primary-circle']
 
-export function circleKind(c: { slug?: string | null; spaceType?: string | null; featuredAt?: string | null; hubId?: string | null }): CircleKind {
+/** The Spaces that ARE Frequency's house programs. Every Circle they own is a House Circle. */
+export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart']
+
+export function circleKind(c: {
+  slug?: string | null
+  spaceType?: string | null
+  spaceSlug?: string | null
+  featuredAt?: string | null
+  hubId?: string | null
+}): CircleKind {
   if (c.slug && FREQUENCY_PRIMARY_SLUGS.includes(c.slug)) return 'frequency'
+  if (c.spaceSlug && HOUSE_PROGRAM_SPACE_SLUGS.includes(c.spaceSlug)) return 'frequency'
   const owned = !!c.spaceType && c.spaceType !== 'root'
   if (owned) return 'business'
   if (c.featuredAt || c.hubId) return 'frequency'

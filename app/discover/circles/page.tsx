@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getPublicCircles, getPublicCounts, getPublicEvents } from '@/lib/discover'
+import { getPublicCircleKinds, getPublicCircles, getPublicCounts, getPublicEvents } from '@/lib/discover'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleListSchema } from '@/lib/jsonld'
 import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
@@ -32,6 +32,7 @@ export default async function DiscoverCirclesPage() {
     getPublicCounts(),
     getPublicEvents(50),
   ])
+  const kinds = await getPublicCircleKinds(circles.map((c) => c.id))
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
@@ -42,7 +43,7 @@ export default async function DiscoverCirclesPage() {
   return (
     <>
       <JsonLd data={schema} />
-      <FrequencyCircles circles={circles} counts={counts} events={events.length} />
+      <FrequencyCircles circles={circles} kinds={kinds} counts={counts} events={events.length} />
     </>
   )
 }

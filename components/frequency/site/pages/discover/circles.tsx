@@ -8,6 +8,7 @@
 
 import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
+import type { CircleKind } from '@/lib/circles/kind'
 import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE, SOCIAL_PROOF_FLOOR } from '@/lib/site'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import {
@@ -37,12 +38,56 @@ function proofLine(counts: { members: number; circles: number }, events: number)
   return `Across Frequency: ${count(counts.members, 'member', 'members')}, ${count(counts.circles, 'Circle', 'Circles')} and ${count(events, 'upcoming event', 'upcoming events')}.`
 }
 
+/** The three groups, in the owner's order (2026-12-09): the Circles neighbors start come first. */
+const CIRCLE_GROUPS: { kind: CircleKind; label: string; title: string; lede: string }[] = [
+  {
+    kind: 'community',
+    label: 'Community Circles',
+    title: 'Started by neighbors.',
+    lede: 'Circles members started to keep their street and their town connected. Read each one, then ask the Host how to join.',
+  },
+  {
+    kind: 'frequency',
+    label: 'House Circles',
+    title: 'Frequency’s own programs.',
+    lede: 'Mindless, Meld, MoFlow, Wildheart and Hearts on Fire. Open to everyone.',
+  },
+  {
+    kind: 'business',
+    label: 'From local Spaces',
+    title: 'Run by local businesses and nonprofits.',
+    lede: 'Studios, temples and shops that host a regular group. Check each Circle for times and access.',
+  },
+]
+
+function circleGrid(circles: PublicCircle[], label: string) {
+  return (
+    <DirGrid label={label}>
+      {circles.map((c) => (
+        <DirCard
+          key={c.id}
+          href={circleHref(c)}
+          icon="circle"
+          kicker={c.channel_name}
+          tags={[c.status === 'forming' && 'Forming', c.type === 'online' && 'Online']}
+          title={c.name}
+          body={c.about}
+          meta={[count(c.member_count, 'member', 'members'), c.city]}
+        />
+      ))}
+    </DirGrid>
+  )
+}
+
 export function FrequencyCircles({
   circles,
+  kinds = null,
   counts,
   events,
 }: {
   circles: PublicCircle[]
+  /** Each Circle's shelf (getPublicCircleKinds). Null draws the one flat list it drew before. */
+  kinds?: Map<string, CircleKind> | null
   counts: { members: number; circles: number }
   events: number
 }) {
@@ -50,6 +95,18 @@ export function FrequencyCircles({
   // Circles themselves, so a chip never leads to an empty room.
   const channels = new Map<string, string>()
   for (const c of circles) if (c.channel_slug && c.channel_name) channels.set(c.channel_slug, c.channel_name)
+
+  const channelChips = channels.size > 1 && (
+    <DirChips
+      label="Browse Circles by Channel"
+      chips={[...channels].map(([slug, name]) => ({ href: `/discover/topics/${slug}`, label: name, on: false }))}
+    />
+  )
+  const proof = (
+    <p className="body-l" style={{ marginTop: 28 }}>
+      {proofLine(counts, events)}
+    </p>
+  )
 
   return (
     <DirPage side="p">
@@ -71,48 +128,63 @@ export function FrequencyCircles({
         </a>
       </DirHero>
 
-      <DirSection
-        id="circles"
-        label="Near you"
-        meta={circles.length > 0 ? count(circles.length, 'Circle', 'Circles') : null}
-        title="Find the one you’d show up to."
-        lede="Read each Circle’s activity, meeting times and access details. Ask the Host how to take part before you go."
-      >
-        {channels.size > 1 && (
-          <DirChips
-            label="Browse Circles by Channel"
-            chips={[...channels].map(([slug, name]) => ({ href: `/discover/topics/${slug}`, label: name, on: false }))}
-          />
-        )}
-        {circles.length === 0 ? (
-          <DirEmpty
-            title="No public Circles yet."
-            body="You can start with one activity and a regular time. Sign up to create a Circle and invite a few people."
-          >
-            <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
-              Start a Circle
-            </Link>
-          </DirEmpty>
-        ) : (
-          <DirGrid label="Circles">
-            {circles.map((c) => (
-              <DirCard
-                key={c.id}
-                href={circleHref(c)}
-                icon="circle"
-                kicker={c.channel_name}
-                tags={[c.status === 'forming' && 'Forming', c.type === 'online' && 'Online']}
-                title={c.name}
-                body={c.about}
-                meta={[count(c.member_count, 'member', 'members'), c.city]}
-              />
-            ))}
-          </DirGrid>
-        )}
-        <p className="body-l" style={{ marginTop: 28 }}>
-          {proofLine(counts, events)}
-        </p>
-      </DirSection>
+      {kinds ? (
+        <>
+          {CIRCLE_GROUPS.map((g, i) => {
+            const group = circles.filter((c) => (kinds.get(c.id) ?? 'business') === g.kind)
+            if (group.length === 0 && g.kind !== 'community') return null
+            return (
+              <DirSection
+                key={g.kind}
+                id={i === 0 ? 'circles' : `circles-${g.kind}`}
+                label={g.label}
+                meta={group.length > 0 ? count(group.length, 'Circle', 'Circles') : null}
+                title={g.title}
+                lede={g.lede}
+              >
+                {i === 0 && channelChips}
+                {group.length === 0 ? (
+                  <DirEmpty
+                    title="No neighbor Circles listed yet."
+                    body="Anyone can start one. Pick one activity and a regular time, then invite a few people from your street or your town."
+                  >
+                    <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
+                      Start a Circle
+                    </Link>
+                  </DirEmpty>
+                ) : (
+                  circleGrid(group, g.title)
+                )}
+                {i === CIRCLE_GROUPS.length - 1 && proof}
+              </DirSection>
+            )
+          })}
+          {circles.every((c) => (kinds.get(c.id) ?? 'business') !== 'business') && proof}
+        </>
+      ) : (
+        <DirSection
+          id="circles"
+          label="Near you"
+          meta={circles.length > 0 ? count(circles.length, 'Circle', 'Circles') : null}
+          title="Find the one you’d show up to."
+          lede="Read each Circle’s activity, meeting times and access details. Ask the Host how to take part before you go."
+        >
+          {channelChips}
+          {circles.length === 0 ? (
+            <DirEmpty
+              title="No public Circles yet."
+              body="You can start with one activity and a regular time. Sign up to create a Circle and invite a few people."
+            >
+              <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
+                Start a Circle
+              </Link>
+            </DirEmpty>
+          ) : (
+            circleGrid(circles, 'Circles')
+          )}
+          {proof}
+        </DirSection>
+      )}
 
       <DirSection label="How Circles grow" title="A Circle divides to stay close.">
         <div className="blocks">

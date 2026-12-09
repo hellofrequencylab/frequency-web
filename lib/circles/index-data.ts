@@ -51,7 +51,7 @@ type CircleRow = CircleBase & {
   circle_channels: CircleChannelLink[] | null
   channel: { name: string; pillar_id: string | null } | null
   /** The Circle's Space, for its header image when the Circle has no cover of its own (SCAN-898). */
-  space?: { cover_image_url: string | null; type: string } | null
+  space?: { cover_image_url: string | null; type: string; slug: string | null } | null
   hub: {
     id: string
     name: string
@@ -81,7 +81,7 @@ function toCardData(c: CircleRow): CircleCardData {
     context: contextFor(c),
     imageUrl: c.image_url ?? (c.space && c.space.type !== 'root' ? c.space.cover_image_url : null),
     isFeatured: !!c.featured_at,
-    kind: circleKind({ slug: c.slug, spaceType: c.space?.type, featuredAt: c.featured_at, hubId: c.hub?.id }),
+    kind: circleKind({ slug: c.slug, spaceType: c.space?.type, spaceSlug: c.space?.slug, featuredAt: c.featured_at, hubId: c.hub?.id }),
     latitude: c.latitude,
     longitude: c.longitude,
     channelIds: circleChannelIds(c),
@@ -208,7 +208,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
            latitude, longitude, neighborhood, image_url, unlisted, featured_at, topical_channel_id,
            circle_channels ( topical_channel_id, position ),
            channel:topical_channels!topical_channel_id ( name, pillar_id ),
-           space:spaces!space_id ( cover_image_url, type ),
+           space:spaces!space_id ( cover_image_url, type, slug ),
            hub:hubs!hub_id (
              id, name, slug,
              nexus:nexuses!nexus_id ( id, name, slug, outpost:outposts!outpost_id ( name ) )
