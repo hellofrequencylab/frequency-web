@@ -53,6 +53,7 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
 import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/copper-armory-public'
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
+import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { NETWORK_BLOCK_CSS, NETWORK_CSS, docHasNetworkBlocks } from '@/components/sites/network-css'
@@ -164,7 +165,9 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const kitPage = danielTyackPageOf(kitTheme, space.slug, pageSlug)
   // The private Conscious Copper Armory kit names its own pages too (LIVE-3171).
   const copperPage = copperArmoryPageOf(kitTheme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : null
+  // The private Meld kit names its own six pages (LIVE-3383).
+  const meldPage = meldPageOf(kitTheme, space.slug, pageSlug)
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : meldPage ? meldMeta(meldPage) : null
   const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
@@ -341,6 +344,14 @@ export async function SitePage({
 
   // The private Conscious Copper Armory kit (LIVE-3171): its pages draw from the live shop, events and contact door. A
   // feature page whose feature is off answers null, and the normal render below takes the address.
+  // The private Meld kit (LIVE-3383): the export's own six pages, with live events and Circles. Contact goes to the site's
+  // Contact page while it serves one, otherwise to the Space.
+  const meldPage = meldPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (meldPage) {
+    const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
+    return <MeldPublicPage space={space} page={meldPage} siteBase={siteBase} contactHref={contactHref} />
+  }
+
   const copperPage = copperArmoryPageOf(siteStyle.theme, space.slug, pageSlug)
   if (copperPage) {
     const copperCta = (await siteChromeBasics(space, siteBase)).cta
