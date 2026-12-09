@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1582",
+  "title": "The Circles index says what a Circle is, lists the real ones as one honest list, and stops printing tiny head counts and empty Starter cards",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/circles/circles-body.tsx",
+    "ref": "Owner screenshot of /circles 2026-12-09 16:05Z and ask: minimal community groups, almost no authentic action; strip to the core, do not over promise; a meaningful intro explaining Circles, a clever index, authentic best-practice sorting."
+  },
+  "detail": "Production 2026-12-09: 7 listed Circles (5 House, 2 from Royal Temple, 0 member-started), none with an upcoming meetup, largest 3 members. /circles led with 12 Starter cards reading 0 members, printed 1 member on most cards, carried search, three menus, a map and a jump bar for seven cards, sorted alphabetically under a menu saying Nearest, and ended on a Business strip. /discover/circles counted all Frequency events beside the Circle count and explained Circles dividing when full. Fix (ADR-2010): below 12 listed Circles the page is the intro, the member's Circles, one list in the ruled order led by a Start a Circle tile, and Starter ideas as chips; cards under 5 members name the Host; default order is next meetup, recent meetup, nearest, newest; the public list follows the same rules. Expected lift: a first-time member sees only real groups and one clear action (start one), which is the conversion the page exists for.\n\nIntro, one honest list, Host line, ideas row and honest order shipped on /circles and /discover/circles (ADR-2010).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1582.mjs",
+    "evidence": "Failed on main before the change: no intro, raw head counts and a Starter badge on cards, alphabetical default sort, over-promising public copy. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
