@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { getPublicCircleKinds, getPublicCircles, getPublicCounts, getPublicEvents } from '@/lib/discover'
+import { getPublicCircles, getPublicCounts, getPublicEvents } from '@/lib/discover'
+import { getPublicCircleKinds } from '@/lib/circles/public-kinds'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleListSchema } from '@/lib/jsonld'
 import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
