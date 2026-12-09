@@ -69,8 +69,8 @@ function scope(css) {
   })
   root.walkComments((c) => c.remove())
   // Font families point at the next/font variables first, then the export's own names as fallbacks.
-  root.walkDecls('--ml-font-display', (d) => { d.value = `var(--font-meld-display),${d.value}` })
-  root.walkDecls('--ml-font-sans', (d) => { d.value = `var(--font-meld-sans),${d.value}` })
+  root.walkDecls('--ml-font-display', (d) => { d.value = `var(--font-meld-display,"Bricolage Grotesque"),${d.value}` })
+  root.walkDecls('--ml-font-sans', (d) => { d.value = `var(--font-meld-sans,"Hanken Grotesk"),${d.value}` })
   return root.toResult().css.replace(/\n\s*\n/g, '\n').trim()
 }
 
