@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3281",
+  "title": "The right rail becomes the member's own layer: your week first, home base, setup folded to one line, and a Your feed panel",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/right-rail.tsx",
+    "ref": "Feed rethink 2026-12-09 (https://claude.ai/artifact/VjdU33CNQCitz3G15Tv248), section The right rail. Owner 2026-12-09: 'Consider the right rail as well. We can clarify a lot of settings and features by organizing them there to take pressure off the feed.'"
+  },
+  "detail": "Premise tested 2026-12-09 on Daniel's /feed screenshot: the rail led with the post-Publish 28-step setup box (Spotlight, Website, Email, Money...) on every member page, ahead of the member's own week; home base and feed settings were only in /settings; the Feed's search, Story lens and sort lived in the centre column (removed by LIVE-3280).\n\nFIX: the rail runs Your week (one line to /events when nothing is planned), Home base (area and radius, Change goes to /settings#location; Set it when missing), stats and Today's goals (stood down on /feed, where the daily check-in carries them), setup (after Publish one line, 'Your Space setup: 13 of 28 done, next: ...', that opens to the same LaunchGetStartedBox, so there is still one list), the events map, People to know, the Circles season board, and on /feed a Your feed panel (Search posts, The community's story, Feed settings). Probe launch-get-started-after-publish reads rail-you.tsx too.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3281.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 5b0349a1 (setup box leads, no Home base or Your feed panel). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
