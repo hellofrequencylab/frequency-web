@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1598",
+  "title": "The lockfile carries no known-vulnerable cross-spawn or terser",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "package.json",
+    "ref": "pnpm audit 2026-12-09: 1 critical + 2 high on cross-spawn 7.0.6 (via eslint), 1 moderate on terser 5.51.2 (via vite); GitHub reported 17 Dependabot alerts on push."
+  },
+  "detail": "Both packages are dev and build tooling (eslint, vite), so nothing shipped to visitors carried them, but the build and CI run them on every PR. Fix: pnpm overrides pin cross-spawn >=7.1.1 <8 and terser >=5.51.3 <6 (same majors); pnpm audit reports no known vulnerabilities. Expected lift: a clean audit, so a real new advisory stands out.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1598.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
