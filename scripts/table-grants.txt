@@ -227,6 +227,7 @@ pricing_settings                     internal
 pricing_stripe_prices                internal
 profile_personas                     authenticated
 profiles                             authenticated
+program_kit_items                    internal
 push_devices                         authenticated
 push_subscriptions                   authenticated
 qr_codes                             authenticated

@@ -171,6 +171,9 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'channels', href: '/admin/channels', label: 'Channels', desc: 'Topical and event channels.', icon: 'Radio', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Channels', worldOrder: 4,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
+  { id: 'program-library', href: '/admin/program-library', label: 'Program Library', desc: 'The back end of every Program: kit, Chapters and to-do list.', icon: 'Layers', min: 'host', staffDomain: 'community',
+    world: 'community', worldLabel: 'Program Library', worldOrder: 11,
+    adminNav: { section: 'community', heading: 'Spaces & groups' } },
   { id: 'members', href: '/admin/members', label: 'Members', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
     world: 'community', worldLabel: 'Members', worldOrder: 5,
     adminNav: { section: 'community', heading: 'People' } },
@@ -551,7 +554,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
+      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'program-library' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }] },
     ],
