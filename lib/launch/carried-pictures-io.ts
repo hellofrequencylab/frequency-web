@@ -51,11 +51,8 @@ export async function saveCarriedPicture(profileId: string, kind: CarriedPicture
   const db = createAdminClient() as unknown as Db
 
   if (kind === 'profile') {
-    const { data: me } = await db.from('profiles').select('avatar_url').eq('id', profileId).maybeSingle()
-    if (me?.avatar_url) return 'kept'
-    const url = await uploadProfileImage(user.id, raster.bytes, raster.type, 'avatar')
-    const { error } = await db.from('profiles').update({ avatar_url: url }).eq('id', profileId)
-    return error ? null : space.slug
+    const saved = await saveAvatar(db, profileId, user.id, raster)
+    return saved === true ? space.slug : saved
   }
 
   const { data: row } = await db.from('spaces').select('cover_image_url, brand_logo_url').eq('id', space.id).maybeSingle()
@@ -67,4 +64,13 @@ export async function saveCarriedPicture(profileId: string, kind: CarriedPicture
   const patch = kind === 'cover' ? { cover_image_url: url, cover_image_asset_id: null } : { brand_logo_url: url, brand_logo_asset_id: null }
   const { error } = await db.from('spaces').update(patch).eq('id', space.id)
   return error ? null : space.slug
+}
+
+/** Their host photo as their avatar, only while they have none. True when written, 'kept' when one exists, null on a miss. */
+async function saveAvatar(db: Db, profileId: string, authUserId: string, raster: { type: string; bytes: Uint8Array }): Promise<true | 'kept' | null> {
+  const { data: me } = await db.from('profiles').select('avatar_url').eq('id', profileId).maybeSingle()
+  if (me?.avatar_url) return 'kept'
+  const url = await uploadProfileImage(authUserId, raster.bytes, raster.type, 'avatar')
+  const { error } = await db.from('profiles').update({ avatar_url: url }).eq('id', profileId)
+  return error ? null : true
 }
