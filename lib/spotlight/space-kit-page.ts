@@ -46,7 +46,7 @@ export interface SpaceSpotlightFacts {
 }
 
 /** The Space pages a kit door can open that may be empty. Contact always answers. */
-export type SpotlightPresence = Partial<Record<'book' | 'events' | 'reviews' | 'circles', boolean>>
+export type SpotlightPresence = Partial<Record<'book' | 'events' | 'reviews' | 'circles' | 'memberships', boolean>>
 
 /** The facts a Space's saved Spotlight blocks hold: the Links and the Button. `content` is the grid's bag per block id. */
 export function spaceFactsFromGrid(
