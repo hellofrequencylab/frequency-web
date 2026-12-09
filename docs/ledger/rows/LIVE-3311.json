@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3311",
+  "title": "The Shop console Orders tab works like a queue: Needs shipping and Refunded tabs, search, a folded gift card desk",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/orders-tab.tsx",
+    "ref": "Shop admin rebuild 2026-12-09 (https://claude.ai/artifact/Bzkw22qbk6Miow9nz1GuDN), PR 3 (Orders tabs). Owner: 'easy product sorting, editing, simple controls.'"
+  },
+  "detail": "Premise tested 2026-12-09: the Orders tab was one unfiltered list of up to 50 shop orders, tickets and donations, with the gift card desk always open above it and the three money cards squeezed to overflow at 390px. A seller with something to post had to scan the whole list for the ones not sent. Now: All / Needs shipping / Refunded tabs with counts (Needs shipping = paid, has something to send, not yet shipped), search by item or buyer, 'Nothing to ship.' when the queue is clear, the gift card desk behind a 'Redeem a gift card' button, money cards two across on a phone. Pure helper lib/commerce/orders-view.ts with tests. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3311.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 92e05f8c (no helper, tabs, search, query, empty state or fold; three-across cards). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

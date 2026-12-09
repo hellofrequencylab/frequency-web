@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getProduct, getSellerContact, listPublicSpaceCatalog } from '@/lib/commerce/products'
 import { sellerFaces } from '@/lib/commerce/orders'
 import { resolvedNetworkRate, spaceNetworkBps } from '@/lib/billing/fees'
-import { FqIcon } from '@/components/frequency/icon'
 import {
+  FqInfoCards,
   FqListingSection,
   FqMoneyNote,
   FqMoreRows,
@@ -44,6 +43,8 @@ import { effectiveVariantPriceCents, effectiveVariantStock, isBookableServiceKin
 import type { ServiceConfig, Price } from '@/lib/commerce/types'
 import { PriceInput } from '@/components/commerce/price-input'
 import { DELIVERY_PROMISE, readDelivery } from '@/lib/commerce/delivery'
+import { ListingContactDialog } from '@/components/marketplace/listing-contact-dialog'
+import { listingFacts } from '@/lib/commerce/listing-facts'
 
 // ListingDetailTemplate draws the kit's listing page; this page's own purchase panel and its plain-text
 // states follow it into the kit (`.panel`, `.btn pa`, `.t2`). The islands inside (Buy, variants, booking,
@@ -219,7 +220,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
       ? { kind: 'contact', label: 'Contact seller', href: `/people/${sellerContact.handle}` }
       : { kind: 'none', label: '', href: '' }
 
-  const view = listingDetailFromProduct(product, {
+  const baseView = listingDetailFromProduct(product, {
     isOwner: false,
     priceLabel,
     seller: null,
@@ -266,7 +267,8 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
       : space
         ? space.brandName?.trim() || space.name
         : faces.get(`profile:${product.ownerProfileId}`)?.name ?? sellerContact?.displayName ?? 'the seller'
-  const sellerFirst = sellerName.split(/\s+/)[0]
+  // A member goes by first name ("Message Dana"); a Space or the Store by its whole name.
+  const sellerFirst = space || product.ownerKind === 'platform' ? sellerName : sellerName.split(/\s+/)[0]
   const sellerRow =
     product.ownerKind === 'platform'
       ? { name: 'Frequency', avatar: '/brand/frequency/frequency-icon-round.png', meta: 'Made and sold by Frequency', action: { href: '/store', label: 'Visit Store' } }
@@ -292,6 +294,20 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
         : 'In stock'
       : null
   const delivery = journeyPlan ? null : readDelivery(product.productKind, product.metadata)
+  // Design §4 content column: Details rows, then the "Delivery and returns" / "Booking and changes"
+  // cards, both derived from what the seller saved (lib/commerce/listing-facts.ts), never invented.
+  const facts = listingFacts({
+    isService,
+    productKind: product.productKind,
+    condition: product.condition,
+    category: product.category,
+    delivery: delivery?.mode ?? null,
+    durationMin: isService ? svc.durationMin ?? null : null,
+    cancellationWindowHours: isService ? svc.cancellationWindowHours ?? null : null,
+    canCheckout,
+    sellerName,
+  })
+  const view = journeyPlan ? baseView : { ...baseView, details: facts.details }
   const trust = (
     <FqTrustLines
       lines={[
@@ -306,6 +322,26 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
     />
   )
 
+  // The inquiry (design §4): the sand note, then Message <seller> opening the message box. A Space
+  // listing reaches the Space's owner (resolveSellerId, LIVE-3305), so it is never a dead end.
+  const inquiry = (note: string) => (
+    <div className="mk-inquiry">
+      <FqPanelNote>{note}</FqPanelNote>
+      <ListingContactDialog
+        targetKind="product"
+        targetId={product.id}
+        sellerName={sellerFirst}
+        triggerLabel={`Message ${sellerFirst}`}
+        viewerSignedIn={false}
+        canOffer={false}
+        highestOfferCents={null}
+        revalidatePath={`/market/${product.id}`}
+        triggerClassName="btn pa lg wide"
+        prefill={`Hi ${sellerFirst}, is ${product.title} still available?`}
+      />
+    </div>
+  )
+
   const control = journeyPlan ? null : isService ? (
     <div className="mk-control">
       {/* Pricing Options P2: a Choose-your-price service shows the buyer control (suggested anchor +
@@ -317,7 +353,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
         </div>
       )}
       {connectOnly ? (
-        <FqPanelNote>No checkout on this listing. Message the seller to arrange payment and a time.</FqPanelNote>
+        inquiry('No checkout on this listing. Message the seller to arrange payment and a time.')
       ) : (
         <ServiceBookingPicker productId={product.id} slots={slots} timezone={tz} contactOnly={svc.priceModel === 'contact'} />
       )}
@@ -325,15 +361,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
   ) : soldOut ? (
     <FqPanelNote>This one is sold out.</FqPanelNote>
   ) : connectOnly ? (
-    <div className="mk-control">
-      <FqPanelNote>No checkout on this listing. Message the seller to arrange payment and pickup.</FqPanelNote>
-      {sellerContact ? (
-        <Link href={`/people/${sellerContact.handle}`} className="btn pa lg wide">
-          <FqIcon name="message" />
-          Message {sellerFirst}
-        </Link>
-      ) : null}
-    </div>
+    inquiry('No checkout on this listing. Message the seller to arrange payment and pickup.')
   ) : hasVariants ? (
     <VariantPicker productId={product.id} priceCents={product.priceCents} currency={product.currency} variants={variants} cart={cartEnabled()} />
   ) : (
@@ -444,7 +472,12 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
                 }
               />
             ) : (
-              <FqListingSection title="Reviews">
+              <>
+                {facts.cards.length > 0 && (
+                  <FqListingSection title={facts.cardsTitle}>
+                    <FqInfoCards cards={facts.cards} />
+                  </FqListingSection>
+                )}
                 <ProductReviews
                   productId={product.id}
                   productTitle={product.title}
@@ -453,8 +486,9 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
                   signedIn={false}
                   canReview={false}
                   canModerate={false}
+                  variant="listing"
                 />
-              </FqListingSection>
+              </>
             )}
             {/* Airwaves (ADR-608, P1): any Recordings attached to this product, gated per viewer.
                 Renders nothing when none are attached. Behind Suspense so it never blocks the detail. */}

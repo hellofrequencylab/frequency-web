@@ -213,6 +213,7 @@ export function FqListingDetail({
             canModerate={canModerate}
             myProfileId={myProfileId}
             isOwner={view.isOwner}
+            bare
           />
         </FqListingSection>
         {more && <FqListingSection title={more.title}>{more.body}</FqListingSection>}
