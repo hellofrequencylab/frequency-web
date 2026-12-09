@@ -107,7 +107,7 @@ export async function OrdersTab({
   readOnly?: boolean
   /** The viewer is the owner or a Space admin, so each sale that stands carries a Refund door. */
   canRefund?: boolean
-  /** The tab, search and URL state (LIVE-3306): All, Needs shipping, Refunded. */
+  /** The tab, search and URL state (LIVE-3311): All, Needs shipping, Refunded. */
   query?: OrdersQuery
 }) {
   const [orders, sales, earnings] = await Promise.all([

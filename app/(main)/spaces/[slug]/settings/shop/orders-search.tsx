@@ -6,7 +6,7 @@ import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/field'
 import { ordersHref, type OrdersQuery } from '@/lib/commerce/orders-view'
 
-/** Search the Orders tab by item or buyer, as you type (LIVE-3306). Replaces the URL so Back stays clean. */
+/** Search the Orders tab by item or buyer, as you type (LIVE-3311). Replaces the URL so Back stays clean. */
 export function OrdersSearch({ base, query }: { base: string; query: OrdersQuery }) {
   const router = useRouter()
   const [q, setQ] = useState(query.q)

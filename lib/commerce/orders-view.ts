@@ -1,4 +1,4 @@
-// THE SHOP CONSOLE ORDERS VIEW (LIVE-3306): the tabs and search over the Orders tab's mixed list of shop
+// THE SHOP CONSOLE ORDERS VIEW (LIVE-3311): the tabs and search over the Orders tab's mixed list of shop
 // orders, tickets and donations. PURE: it reads a few facts off each row and never touches the database.
 // "Needs shipping" is the one queue a seller works: a paid order with something to send that has not
 // gone out yet. Refunded is anything handed back. Search matches the item and the buyer.
