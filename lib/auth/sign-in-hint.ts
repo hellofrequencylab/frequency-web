@@ -17,6 +17,9 @@ export const SIGN_IN_HINT_COOKIE = 'fq_last_sign_in'
 /** Carries the address from "no account for that email" to the confirm step. httpOnly and short-lived,
  *  so the address never rides on a URL. Read by app/sign-in/page.tsx, written by app/sign-in/actions.ts. */
 export const NEW_ACCOUNT_EMAIL_COOKIE = 'fq_new_account_email'
+/** The address an email sign-in link or code was just sent to (LIVE-3272), so the confirm page can take the
+ *  code without asking for the address again. httpOnly, an hour (the code's own life), never on a URL. */
+export const CODE_EMAIL_COOKIE = 'fq_code_email'
 /** A year: long enough to still help someone who signs in rarely. */
 export const SIGN_IN_HINT_MAX_AGE = 60 * 60 * 24 * 365
 

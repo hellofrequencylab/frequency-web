@@ -10,7 +10,14 @@ import { SIGN_IN_ERRORS, type SignInErrorCode } from './errors'
 // 🔴 A 'use server' module may export ONLY async functions: exporting this constant from here failed the
 // production build ("The module has no exports at all"), which tsc and vitest cannot see. It lives in
 // the pure helper instead.
-import { NEW_ACCOUNT_EMAIL_COOKIE, SIGN_IN_HINT_COOKIE, SIGN_IN_HINT_MAX_AGE } from '@/lib/auth/sign-in-hint'
+import {
+  CODE_EMAIL_COOKIE,
+  NEW_ACCOUNT_EMAIL_COOKIE,
+  SIGN_IN_HINT_COOKIE,
+  SIGN_IN_HINT_MAX_AGE,
+  encodeSignInHint,
+  maskEmail,
+} from '@/lib/auth/sign-in-hint'
 import { passwordProblem } from '@/lib/auth/password-policy'
 import { finishSignIn } from '@/lib/auth/finish-sign-in'
 import { safeNextPath } from '@/lib/auth/safe-next'
@@ -108,6 +115,19 @@ async function stashNext(next: string) {
   })
 }
 
+/** Remembers the address a link and code just went to, for the code box on /sign-in/confirm (LIVE-3272). */
+async function stashCodeEmail(email: string) {
+  const e = email.trim().slice(0, 254)
+  if (!e) return
+  ;(await cookies()).set(CODE_EMAIL_COOKIE, e, {
+    httpOnly: true,
+    secure: SECURE_COOKIE,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 60,
+  })
+}
+
 async function getCallbackUrl() {
   const origin = (await headers()).get('origin')
   return `${origin}/auth/callback`
@@ -179,6 +199,7 @@ export async function signInWithMagicLink(formData: FormData) {
     fail(isProviderThrottle(error) ? 'rate' : 'send', next)
   }
 
+  await stashCodeEmail(email ?? '')
   redirect('/sign-in/confirm')
 }
 
@@ -229,7 +250,64 @@ export async function sendSignupLink(formData: FormData): Promise<{ ok: true } |
     console.error('[sign-in] signup link failed:', error.message)
     return { ok: false, error: isProviderThrottle(error) ? SIGN_IN_ERRORS.rate : SIGN_IN_ERRORS.send }
   }
+  await stashCodeEmail(email)
   return { ok: true }
+}
+
+// ── THE EMAILED CODE (LIVE-3272) ────────────────────────────────────────────────────────────────────
+//
+// The sign-in and sign-up emails carry a one-time code beside the link. The link only signs in the
+// browser that opens it, and for the beta's real traffic that is rarely the one that asked: the form is
+// filled in Instagram's webview or on a laptop, the email is opened in the phone's mail app. 5 of 28
+// beta accounts never got past that step. Typing the code on the page that is still open finishes the
+// sign-in right there, through the same finishSignIn steps a password sign-in uses (seats, orders, the
+// /join finish, the first-account setup), and the same post-login cookie the callback reads.
+//
+// GUESSING: a six-digit code is a million tries; Supabase expires it in an hour and after one use, and
+// this door allows five tries per mailbox and twenty per IP per ten minutes on top of Supabase's own limits.
+const CODE_EMAIL_LIMIT = 5
+
+// authz-ok: the public front door: Supabase verifies the emailed code, and finishSignIn runs only after that, as the signed-in caller. Throttled per IP and per mailbox (LIVE-3272).
+export async function signInWithEmailCode(
+  _prev: { error: string } | null,
+  formData: FormData,
+): Promise<{ error: string } | null> {
+  const jar = await cookies()
+  const email = (field(formData, 'email') || jar.get(CODE_EMAIL_COOKIE)?.value || '').trim()
+  const token = field(formData, 'code').replace(/\D/g, '')
+  const mailbox = email.toLowerCase()
+  if (!(await rateLimitOk('signin:code-ip', await callerIp(), IP_LIMIT * 2, WINDOW, OPEN_WHEN_UNSET))) {
+    return { error: SIGN_IN_ERRORS.rate }
+  }
+  if (mailbox && !(await rateLimitOk('signin:code-email', mailbox, CODE_EMAIL_LIMIT, WINDOW, OPEN_WHEN_UNSET))) {
+    return { error: SIGN_IN_ERRORS.rate }
+  }
+  if (!mailbox || token.length < 6 || token.length > 10) return { error: SIGN_IN_ERRORS.emailcode }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
+  if (error) {
+    if (isProviderThrottle(error)) return { error: SIGN_IN_ERRORS.rate }
+    // Never log the address or the code: a wrong code is routine.
+    return { error: SIGN_IN_ERRORS.emailcode }
+  }
+
+  const asked = jar.get(POST_LOGIN_COOKIE)?.value ?? null
+  const { destination } = await finishSignIn(supabase, asked)
+  jar.delete(POST_LOGIN_COOKIE)
+  jar.delete(CODE_EMAIL_COOKIE)
+  // The hint names the door actually used: an emailed code is the email door, not a password.
+  const masked = maskEmail(email)
+  if (masked) {
+    jar.set(SIGN_IN_HINT_COOKIE, encodeSignInHint({ method: 'email', masked }), {
+      httpOnly: true,
+      secure: SECURE_COOKIE,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SIGN_IN_HINT_MAX_AGE,
+    })
+  }
+  redirect(destination)
 }
 
 /** Supabase's answer when `shouldCreateUser` is false and the address has no account: HTTP 422,

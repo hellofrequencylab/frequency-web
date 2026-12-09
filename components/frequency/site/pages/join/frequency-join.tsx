@@ -50,6 +50,7 @@ import '@/app/themes/active/site-pages-b'
 import { joinEmailHasAccount, stashPendingInduction } from '@/app/join/(induction)/actions'
 import { captureLead, updateLead } from '@/app/join/(induction)/lead-actions'
 import { sendSignupLink } from '@/app/sign-in/actions'
+import { EmailCodeForm } from '@/app/sign-in/email-code-form'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { Input } from '@/components/ui/field'
@@ -734,7 +735,8 @@ export function FrequencyJoin({
                 <p className="jb-sub">
                   {sentTo ? (
                     <>
-                      We sent a link to <b>{sentTo}</b>. Opening it activates your account and signs you in.
+                      We sent a link and a 6-digit code to <b>{sentTo}</b>. Open the link, or type the code here.
+                      Either one activates your account and signs you in.
                     </>
                   ) : email ? (
                     <>
@@ -750,6 +752,7 @@ export function FrequencyJoin({
                   <Link href="/privacy">Privacy Policy</Link>.
                 </p>
                 {sentTo && <p className="jx-fine jb-left">It can take a minute. Check spam if it hasn’t arrived.</p>}
+                {sentTo && <EmailCodeForm email={sentTo} look="join" />}
                 {err}
                 {resent && (
                   <p className="jb-place" role="status">

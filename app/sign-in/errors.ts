@@ -55,6 +55,8 @@ export const SIGN_IN_ERRORS = {
   bot: 'We could not finish a quick security check. Wait a second and try again.',
   /** A two-step code that did not verify (wrong, expired, or not six digits). SEC-046. */
   code: 'That code did not work. Codes change every 30 seconds, so enter the one showing now.',
+  /** The emailed sign-in code was wrong, used or past its hour (LIVE-3272). */
+  emailcode: 'That code did not work. Check the digits in your newest email, or send a new one.',
   /** The two-step setup went stale (another tab started a new one). SEC-046. */
   mfa: 'That setup timed out. Start it again below and scan the new code.',
 } as const

@@ -4,6 +4,9 @@ import { FocusTemplate } from '@/components/templates'
 import { ReturnHome } from './return-home'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { AuthFrame } from '@/components/frequency/auth/auth-frame'
+import { cookies } from 'next/headers'
+import { CODE_EMAIL_COOKIE } from '@/lib/auth/sign-in-hint'
+import { EmailCodeForm } from '../email-code-form'
 
 export const metadata: Metadata = {
   title: 'Check Your Email',
@@ -31,6 +34,12 @@ const SENT = {
 
 export default async function ConfirmPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
   const { sent } = await searchParams
+  // THE CODE BOX (LIVE-3272): only after a magic link or a /join send, which stash the address. A password
+  // sign-up and a reset keep their link-only screens.
+  const withCode = !sent && !!(await cookies()).get(CODE_EMAIL_COOKIE)?.value
+  const linkLead = withCode
+    ? 'We sent a sign-in link and a 6-digit code to your email. Open the link, or type the code here if you opened the email on another phone or browser. Both expire in 60 minutes.'
+    : 'We sent a magic link to your email address. Click the link to sign in. It expires in 60 minutes.'
   // FREQUENCY (ADR-1737, build-time): the doorway frame, the same words, the same way back.
   if (SITE_DESIGN === 'frequency') {
     if (sent === 'password-saved') {
@@ -51,22 +60,20 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
       <AuthFrame
         kicker={words?.kicker ?? 'Magic link sent'}
         title={words?.title ?? 'Check your email'}
-        lead={
-          words?.lead ??
-          'We sent a magic link to your email address. Click the link to sign in. It expires in 60 minutes.'
-        }
+        lead={words?.lead ?? linkLead}
       >
         <span className="fqa-orb" aria-hidden="true">
           <svg fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d={MAIL_PATH} />
           </svg>
         </span>
+        {withCode && <EmailCodeForm />}
         <p className="fqa-note">
           Didn&apos;t get it? Check your spam folder, or{' '}
           <Link href={sent === 'reset' ? '/sign-in?step=forgot' : sent === 'signup' ? '/sign-in?step=create' : '/sign-in'} className="fqa-link">
             try again
           </Link>
-          . Open the link on this device.
+          .{withCode ? null : ' Open the link on this device.'}
         </p>
         <ReturnHome />
       </AuthFrame>
@@ -77,7 +84,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
     <main className="min-h-screen flex items-center justify-center bg-surface px-4">
       <FocusTemplate
         title="Check your email"
-        description="We sent a magic link to your email address. Click the link to sign in. It expires in 60 minutes."
+        description={linkLead}
         width="narrow"
         divider={false}
       >
@@ -98,6 +105,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
               />
             </svg>
           </div>
+          {withCode && <EmailCodeForm />}
           <p className="text-meta text-subtle">
             Didn&apos;t get it? Check your spam folder or{' '}
             <Link href="/sign-in" className="text-primary-strong hover:text-primary-strong underline">

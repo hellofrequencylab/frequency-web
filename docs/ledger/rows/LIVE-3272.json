@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3272",
+  "title": "The sign-in and sign-up emails carry a 6-digit code, and the page that asked takes it, so a link opened on another phone or browser no longer strands a new member",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/sign-in/actions.ts",
+    "ref": "Beta usability audit 2026-12-08 (https://claude.ai/artifact/RixpPK9cBLyS7MVf48LCn4), plan step 3. Owner chose 'Steps 1 to 4 now' on 2026-12-08."
+  },
+  "detail": "Premise tested on prod 2026-12-08: 5 of 28 beta accounts made in 45 days never confirmed their sign-in link. Sign-in and the /join entry were link-only: the link signs in the browser that opens it, and beta traffic fills the form in Instagram's webview or on a laptop and opens the email in a phone's mail app.\n\nFIX: magic_link.html and confirmation.html (built by lib/auth-email-templates.ts) show the one-time code ({{ .Token }}) under the button. signInWithEmailCode (app/sign-in/actions.ts) verifies it with verifyOtp type email, throttled per IP and per mailbox (five per ten minutes), then runs finishSignIn and honours the post-login cookie, so /join still lands on /join/complete. The address rides in an httpOnly cookie (fq_code_email, an hour) set by both sends. The code box (app/sign-in/email-code-form.tsx) sits on /sign-in/confirm after a magic link and on the /join check-your-email step. The reset email stays link-only.\n\nDEPLOY NOTE: Supabase renders auth emails from its dashboard, so the two templates must be pasted into Authentication, Emails (docs/RUNBOOKS.md) before the code shows in real mail. Until then the box is harmless: nobody has a code to type.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3272.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on main 87b0e239 (no code in either template, no code action, no code box). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
