@@ -48,6 +48,7 @@ import { messageSellerAboutOrder } from './order-message-actions'
 
 const item = (title: string, seller: { kind: 'profile' | 'space'; profileId: string | null; spaceId: string | null }) => ({
   id: title,
+  productId: null,
   title,
   qty: 1,
   unitCents: 100,

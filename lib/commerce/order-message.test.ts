@@ -6,6 +6,7 @@ import { orderIsMessageable, orderMessageOpener, orderSellerLines } from './orde
 
 const line = (title: string, seller: { kind: 'profile' | 'space'; profileId: string | null; spaceId: string | null } | null) => ({
   id: title,
+  productId: null,
   title,
   qty: 1,
   unitCents: 100,

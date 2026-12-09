@@ -205,7 +205,7 @@ describe('/admin/marketplace/orders: the split section is for split orders only'
     const SPACE = { kind: 'space' as const, profileId: null, spaceId: 'space-a' }
     const MAKER = { kind: 'profile' as const, profileId: 'profile-b', spaceId: null }
     const line = (id: string, title: string, seller: typeof SPACE | typeof MAKER) => ({
-      id, title, qty: 1, unitCents: 100, subtotalCents: 100, productKind: 'physical', seller,
+      id, productId: null, title, qty: 1, unitCents: 100, subtotalCents: 100, productKind: 'physical', seller,
     })
     listAllOrders.mockResolvedValue([
       { ...split, needsFulfilment: true, ships: true, items: [line('i-mug', 'Stoneware mug', SPACE), line('i-print', 'Riso print', MAKER)] },
