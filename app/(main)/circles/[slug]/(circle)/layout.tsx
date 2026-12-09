@@ -369,10 +369,13 @@ export default async function CircleDetailLayout({
       coverLogo={coverArt.logo ? { src: coverArt.logo, alt: spaceDisplayName ?? '' } : null}
       name={circle.name}
       subline={[
-        circle.member_count >= SMALL_COUNT_FLOOR ? `${circle.member_count} members` : 'Just getting started',
+        `${circle.member_count} members`,
+        circle.member_count < SMALL_COUNT_FLOOR && 'Just getting started',
         typeLabel,
         place,
       ]
+        // Under the small-count floor the head count (first entry) is dropped: LIVE-3302.
+        .slice(circle.member_count < SMALL_COUNT_FLOOR ? 1 : 0)
         .filter(Boolean)
         .join(' · ')}
       invite={<QrShareDropdown manager={canManage} className="btn" />}
