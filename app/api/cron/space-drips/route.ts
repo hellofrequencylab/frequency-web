@@ -41,7 +41,9 @@ async function handler(req: NextRequest) {
     // the paused FlowWeb sequences paged a false stall every in-window pass on 2026-12-08.
     // (Outside the window paused is counted twice, once in held; the alarm only asks whether delivered > 0.)
     const inWindow = inPersonalSendWindow(new Date())
-    const handled = result.sent + result.completed + result.stopped + result.paused
+    // SCAN-1590: a step the send rules scheduled for later (once a day, daily or inbox cap, 72h spacing) is
+    // handled too; those holds inside the window paged five false stalls between 12-04 and 12-09.
+    const handled = result.sent + result.completed + result.stopped + result.paused + result.deferred
     reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
     return NextResponse.json({ ok: true, ...result, budget: summary })
   } catch {
