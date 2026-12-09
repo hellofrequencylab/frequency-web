@@ -6,7 +6,7 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "public/images/starter-circles",
+    "file": "components/circles/template-art.tsx",
     "ref": "Owner 2026-12-09 16:56Z: Add these to the appropriate starter circle (12 photos attached)."
   },
   "detail": "Audit 2026-12-09: 0 of 12 Starter Circles had a cover; each drew the fallback line art. The owner sent 12 photos in one style. Fix: 11 ship with the site as JPEGs under 180 KB each at /images/starter-circles/<slug>.jpg (Book Club, Money Club, Game Night, Run Club, Hiking Club, Mindless, Real Talk Circle, Makers Night, Music Jam, Writing Group, Skate Club; the second skate photo is kept as a spare); circle_templates.image_url is set in production once the files are live (data, staff-editable). The Craft Club photo goes on Makers Night. No Starter is a skate club yet, so the skate photo ships ready and waits on the owner's call (new Skate Club Starter, or MoFlow's cover). Still without a photo: Supper Club and MoFlow. Expected lift: a Starter with a real photo reads as a real thing a person can picture hosting.",
