@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1593",
+  "title": "The Program Library never leaves an orphan to-do list and shows an error instead of an empty kit when a read fails",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/programs/library-data.ts",
+    "ref": "Meta scan 2026-12-09 of #6100 (LIVE-3320)."
+  },
+  "detail": "startProgramPlan inserted the Plan and its tasks, then linked it with an update guarded by space_plan_id is null. Two clicks could both pass the first check; the loser's update matched no row without an error, so it returned success and left a Plan nobody could reach, and a failed task insert left one too. The list and detail reads ignored .error on kit and Chapters, so a failed read showed Kit 0 of N and No Chapters yet. Fix: the link update reports its match and an unlinked Plan is deleted (tasks cascade); kit and Chapters read errors throw. Expected lift: the Program back end tells the truth and never piles up stray to-do lists.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1593.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
