@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3262",
+  "title": "Print a Travel trip's cheapest room as its price, not its deposit",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/travel-live-from.ts",
+    "ref": "Found 2026-12-09 on the Longtable Trips demo site: a trip with rooms at $1,450 and $1,950 and a $400 Deposit tier read 'From $400'."
+  },
+  "detail": "Premise: the Travel kit reads a deposit from a ticket tier named Deposit and the balance day from a tier named Balance (LIVE-3234). The trip's 'from' price is the events reader's label, which is the floor over every active tier, so the deposit became the trip's price on the Home ticket and the Trips list.\n\nBuilt: when the next trip has a Deposit or Balance tier and at least one room, its price is the cheapest room ('From $X' with more than one room or a flexible price, '$X' with one fixed room). A withheld price stays withheld. A trip with no deposit keeps the reader's label.\n\nNot in this row: later trips. The bag reads tiers for the next trip only, so a later trip with a deposit still prints the reader's floor until it is next.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3262.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on base (no room floor; the deposit is the lowest tier). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
