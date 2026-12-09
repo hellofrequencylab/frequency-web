@@ -4,7 +4,7 @@
 // Starter's slug, so circle_templates.image_url can point at /images/starter-circles/<slug>.jpg.
 import { existsSync, statSync } from 'node:fs'
 
-const SLUGS = ['the-reading-room', 'compound', 'game-night', 'run-club', 'the-trailhead', 'still', 'the-deep-end', 'the-makers', 'sound', 'the-writers-room', 'pickup']
+const SLUGS = ['the-reading-room', 'compound', 'game-night', 'run-club', 'the-trailhead', 'still', 'the-deep-end', 'the-makers', 'sound', 'the-writers-room', 'pickup', 'the-table']
 const bad = []
 for (const s of SLUGS) {
   const p = `public/images/starter-circles/${s}.jpg`
