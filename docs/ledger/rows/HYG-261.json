@@ -1,0 +1,19 @@
+{
+  "id": "HYG-261",
+  "title": "GA4 stops counting every QR scan as a new user: server events with no account and no browser id are not sent to Google",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/track.ts",
+    "ref": "Site Watch investigation 2026-12-09: GA4 Events Dec 1-9 qr_scanned 1,534 events / 1,534 users of 3,320 events and 2,160 total users, vs 276 active users"
+  },
+  "detail": "mirrorToGa passed a null client id for anonymous server events and sendGa4Event fell back to crypto.randomUUID(), so each anonymous qr.scanned (mail scanners and link previewers included) became a new sourceless GA4 user. That inflated Total users about 8x and buried real acquisition.\n\nFIX. mirrorToGa returns early when there is neither an actor profile nor a browser client id; the first-party ledger still records the event. The /q route reads the scanner's own _ga identity (readGaIdentity, consent-gated) alongside requestGoogleAllowed and passes it, so a scan from a browser that already carries the tag joins that visitor. Paired with HYG-260's datacenter-town skip.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-261-ga-no-phantom-users.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
