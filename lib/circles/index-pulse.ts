@@ -19,7 +19,10 @@ export interface CirclePulse {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const COLUMNS = 'id, title, slug, location, starts_at, scope_id, scope_type, scope_circle_id'
+// `location` is NOT here on purpose: anon and authenticated hold column-level SELECT on events and
+// `location` is not among the granted columns (SEC-049), so naming it fails the WHOLE read with
+// 42501 and the index silently loses its ordering signal. The pulse only needs time and ownership.
+const COLUMNS = 'id, title, slug, starts_at, scope_id, scope_type, scope_circle_id'
 
 export async function loadCirclePulse(
   as: 'viewer' | 'public',
