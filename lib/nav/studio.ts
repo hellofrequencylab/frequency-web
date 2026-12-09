@@ -171,7 +171,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'channels', href: '/admin/channels', label: 'Channels', desc: 'Topical and event channels.', icon: 'Radio', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Channels', worldOrder: 4,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
-  { id: 'program-library', href: '/admin/program-library', label: 'Program Library', desc: 'The back end of every Program: kit, Chapters and to-do list.', icon: 'Library', min: 'host', staffDomain: 'community',
+  { id: 'program-library', href: '/admin/program-library', label: 'Program Library', desc: 'The back end of every Program: kit, Chapters and to-do list.', icon: 'Layers', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Program Library', worldOrder: 11,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
   { id: 'members', href: '/admin/members', label: 'Members', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
