@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3254",
+  "title": "A Founding Year paid by December 31 puts its owner in The Business of Community on its own",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/founding-year-record.ts",
+    "ref": "Money path audit 2026-12-08: Founding Year includes the course; coordinator, under the owner's best-practice rule"
+  },
+  "detail": "FOUND 2026-12-09. The offer says a Founding Year paid by December 31 includes The Business of Community, but nothing enrolled anyone: Jack (the only Founding Year) had no seat and was enrolled by hand on the owner's card. Since LIVE-3253 the course is a paid Journey, so its free door is closed and a buyer could not even join it themselves.\n\nFIX. recordFoundingYearFromSession (both webhook paths and the on-page settle) now seats the Space owner (spaces.owner_profile_id) in the-business-of-community-101 at no charge when the year was paid before bocBonusLive ends (Dec 31 Pacific). Idempotent (one solo seat, journey_enrollments_solo_uq, checked first) and retried on a redelivery; never throws.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3254-founding-year-course-seat.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

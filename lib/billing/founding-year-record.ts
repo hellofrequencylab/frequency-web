@@ -16,6 +16,7 @@ import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { asFoundingYearPlan, FOUNDING_YEAR, isFoundingYearMetadata } from './founding-year'
 import { isRecognitionRevoked } from '@/lib/founding/lifecycle'
+import { BOC_JOURNEY_SLUG, bocBonusLive } from '@/lib/courses/boc-offer'
 
 type Row = Record<string, unknown>
 
@@ -71,7 +72,11 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
     }
     const oldMeta = ((existing?.meta ?? {}) as Row) || {}
     const prior = oldMeta.founding_year as Partial<FoundingYearMeta> | undefined
-    if (prior?.session_id === s.id) return true // already recorded
+    if (prior?.session_id === s.id) {
+      // Already recorded. The course seat is still offered, so a first attempt that failed is retried here.
+      await enrolFoundingYearInBoc(spaceId, prior.paid_at ?? paidAt)
+      return true
+    }
     // REVOKED IS STICKY (LIVE-2740): a Space whose Founding Year was fully refunded or lost to a
     // chargeback is not made active again by a redelivered session. An operator restores it by hand.
     if (isRecognitionRevoked(oldMeta)) return false
@@ -95,9 +100,54 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
       console.error('[founding-year] founder row write failed; Founding Year NOT recorded', { spaceId, sessionId: s.id })
       return false
     }
+    await enrolFoundingYearInBoc(spaceId, prior?.paid_at ?? paidAt)
     return true
   } catch (err) {
     console.error('[founding-year] record failed:', err)
     return false
+  }
+}
+
+/** THE COURSE COMES WITH IT (LIVE-3254). A Founding Year paid by December 31 includes The Business of
+ *  Community (lib/courses/boc-offer.ts). Since LIVE-3253 the course is a paid Journey, so its free door is
+ *  closed and nobody can join it by hand: the Space owner is enrolled here, at no charge, the moment the
+ *  Founding Year is recorded. Paid after the bonus window, nothing happens. Idempotent (one solo seat per
+ *  person, journey_enrollments_solo_uq) and NEVER THROWS: a missing seat is logged, never a webhook retry. */
+async function enrolFoundingYearInBoc(spaceId: string, paidAt: string): Promise<void> {
+  try {
+    if (!bocBonusLive(Date.parse(paidAt))) return
+    const db = createAdminClient() as unknown as {
+      from(t: string): {
+        select(c: string): {
+          eq(c: string, v: unknown): {
+            maybeSingle(): Promise<{ data: Row | null; error: unknown }>
+            eq(c: string, v: unknown): { is(c: string, v: null): { maybeSingle(): Promise<{ data: Row | null; error: unknown }> } }
+          }
+        }
+        insert(v: Row): Promise<{ error: unknown }>
+      }
+    }
+    const [{ data: space }, { data: plan }] = await Promise.all([
+      db.from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle(),
+      db.from('journey_plans').select('id').eq('slug', BOC_JOURNEY_SLUG).maybeSingle(),
+    ])
+    const profileId = (space?.owner_profile_id as string | null | undefined) ?? null
+    const planId = (plan?.id as string | undefined) ?? null
+    if (!profileId || !planId) {
+      console.error('[founding-year] course seat skipped: no owner or no course', { spaceId })
+      return
+    }
+    const { data: seated } = await db
+      .from('journey_enrollments')
+      .select('id')
+      .eq('plan_id', planId)
+      .eq('profile_id', profileId)
+      .is('run_id', null)
+      .maybeSingle()
+    if (seated) return
+    const { error } = await db.from('journey_enrollments').insert({ plan_id: planId, profile_id: profileId })
+    if (error) console.error('[founding-year] course seat write failed', { spaceId, error })
+  } catch (err) {
+    console.error('[founding-year] course seat failed:', err)
   }
 }
