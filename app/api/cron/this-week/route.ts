@@ -24,6 +24,7 @@
 //   · one member's throw is counted and logged with its stack, the claim is released so the next
 //     run retries that member only, and `failed > 0` answers 500 so the heartbeat fail-pings.
 
+import { regionLabel } from '@/lib/onboarding/home-region'
 import { NextRequest, NextResponse } from 'next/server'
 import { sendThisWeekEmail } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
@@ -153,7 +154,7 @@ async function handler(req: NextRequest) {
             to:                 email,
             recipientName:      recipient.displayName,
             recipientProfileId: recipient.profileId,
-            regionName:         bundle.region.name,
+            regionName:         regionLabel(bundle.region),
             events:             bundle.events,
             dedupeKey:          key,
           })

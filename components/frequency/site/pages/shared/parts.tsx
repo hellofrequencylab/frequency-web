@@ -171,14 +171,25 @@ export function WhatsOnList({
 
 /** The location pill. The design's "San Diego · 48 Circles and events this week" becomes the city the
  *  calendar is busiest in and a real seven-day count; with no city it is left out. */
-export function LocPill({ href, city, line }: { href: string; city: string | null; line: string | null }) {
+export function LocPill({
+  href,
+  city,
+  line,
+  action,
+}: {
+  href: string
+  city: string | null
+  line: string | null
+  /** The pill's last word. Defaults to the old reading (Join to change / Change). */
+  action?: string
+}) {
   if (!city) return null
   return (
     <Link className="locpill" href={href}>
       <FqIcon name="pin" />
       <b>{city}</b>
       {line && <span>{line}</span>}
-      <em>{href === '/join' ? 'Join to change' : 'Change'}</em>
+      <em>{action ?? (href === '/join' ? 'Join to change' : 'Change')}</em>
     </Link>
   )
 }

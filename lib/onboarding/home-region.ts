@@ -36,6 +36,22 @@ export function inLaunchMarket(location: string): boolean {
   return LAUNCH_MARKET_TOWNS.some((t) => typed.includes(` ${t} `))
 }
 
+/** What a person reads for the launch market (LIVE-3273). Events are scoped to the region whose slug is
+ *  `encinitas`, which made the home pill and the Thursday subject say "Encinitas" to someone in Vista or
+ *  Oceanside. The slug and every stored id stay; only the words change. */
+export const LAUNCH_AREA_LABEL = 'North County'
+
+/** A region's name as a member reads it: the launch region says North County, every other its own name. */
+export function regionLabel(region: { name: string; slug: string }): string {
+  return region.slug === LAUNCH_HOME_REGION_SLUG ? LAUNCH_AREA_LABEL : region.name
+}
+
+/** A town as the site reads it: any launch-market town is North County; anywhere else keeps its name. */
+export function areaLabel(town: string | null): string | null {
+  if (!town) return null
+  return inLaunchMarket(town) ? LAUNCH_AREA_LABEL : town
+}
+
 /** The region id for a join: the launch region for a blank or in-market place, null for anywhere else or
  *  when the launch region is not seeded. */
 export function pickHomeRegion(location: string, regions: readonly { id: string; slug: string }[]): string | null {

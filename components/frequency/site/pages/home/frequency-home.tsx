@@ -43,6 +43,8 @@ import { getActiveCircleCount, getLaunchSchoolCount, getRankedSpaces, getWhatsOn
 import { SITE } from '../shared/links'
 import { Acts, aura, Chapter, LocPill, optimizedPhoto, photo, photoImg, WhatsOnList } from '../shared/parts'
 
+import { areaLabel } from '@/lib/onboarding/home-region'
+
 import { HomeMotion } from './home-motion'
 
 const HERO_BROLL = '/brand/frequency/broll/yoga-rave-uv-swirl-web.jpg'
@@ -52,6 +54,8 @@ const SIG = 'Gather like it matters.'
 /** The shared beta label keeps the pill, band and closer on the same date. */
 const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 const BETA_CTA = 'Join the beta'
+/** The visitor's main hero button (LIVE-3273). */
+const SEE_WEEK_CTA = 'See what’s happening this week'
 
 /** The host path's button (owner 2026-12-01, Creator Beta "Real but light"): it opens the Space builder, and
  *  names the Creator Beta while that phase is open (renamed from the Hosts Beta, owner 2026-12-02, LIVE-2841). Read at revalidation, hourly. */
@@ -108,7 +112,7 @@ export async function FrequencyHome() {
   // events a loop just repeats them in view, so a short list sits still instead.
   const loop = strip.length >= 4
   const strip2 = on.events.length >= 8 ? [...on.events.slice(4), ...on.events.slice(0, 4)].slice(0, 8) : []
-  const listTitle = on.city ? `This week in ${on.city}` : 'Coming up'
+  const listTitle = on.city ? `This week in ${areaLabel(on.city)}` : 'Coming up'
   const hostCta = hostsBetaCta()
 
   return (
@@ -140,7 +144,8 @@ export async function FrequencyHome() {
                   Host Community
                 </button>
               </div>
-              <LocPill href={SITE.join} city={on.city} line={weekLine} />
+              {/* LIVE-3273: the pill promises this week's events, so it opens them. It used to open /join. */}
+              <LocPill href={SITE.happening} city={areaLabel(on.city)} line={weekLine} action="See them" />
             </div>
           </div>
           <div className="h-main">
@@ -164,12 +169,17 @@ export async function FrequencyHome() {
                   Want more people in your week? Find a class, a walk or a weekly Circle near you. Free to join.
                 </p>
               </div>
-              {/* One primary per side: a host opens the Space builder, a visitor joins. */}
+              {/* One primary per side: a host opens the Space builder, a visitor sees what is on. */}
               <div className="ctas">
                 <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
                   {hostCta}
                 </Link>
-                <Link className="btn fq-iri-btn p-only" href={SITE.join}>
+                {/* LIVE-3273 (owner pick 2026-12-08): the visitor's main button keeps the line above it and opens
+                    this week's events, where a guest RSVPs with no account. Joining is the second button. */}
+                <Link className="btn fq-iri-btn p-only" href={SITE.happening}>
+                  {SEE_WEEK_CTA}
+                </Link>
+                <Link className="btn btn-ghost fq-iri-rim p-only" href={SITE.join}>
                   {BETA_CTA}
                 </Link>
                 {/* LIVE-3202: the free Spotlight is a host offer, so it shows on the Host side only. A visitor sees one button. */}
