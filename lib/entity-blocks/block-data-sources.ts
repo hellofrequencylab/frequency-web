@@ -51,6 +51,9 @@ import { listTicketTiers } from '@/lib/spaces/tickets'
 import { getDonationAsk } from '@/lib/spaces/donations'
 import { getSpaceProgram } from '@/lib/spaces/enroll'
 import { listPublicSpaceCatalog } from '@/lib/commerce/products'
+import { readPublicBookingSetup } from '@/lib/spaces/booking'
+import { siteTakesBookings } from '@/lib/sites/house-theme'
+import { readStorefrontConfig } from '@/lib/spaces/storefront'
 import { formatPriceCents } from '@/lib/commerce/types'
 
 // ── The row shape a picker + a pre-populated render read ────────────────────────────────────────────
@@ -292,8 +295,11 @@ async function listLinkCards(spaceId: string): Promise<BlockDataItem[]> {
     href,
     ...extra,
   })
+  // Book only while the Space really takes bookings (a service or an open window), so the card never opens an empty
+  // Book page; a product only while its public page serves (Market or the Shop tab published), else it is a 404
+  // (2026-12-09 theme pass: Copper Armory's Book card and ring).
   const [canBook, products, practices, events, memberships] = await Promise.all([
-    functionSwitchOn(spaceId, 'availability'),
+    Promise.all([functionSwitchOn(spaceId, 'availability'), readPublicBookingSetup(spaceId).then((b) => siteTakesBookings({ serviceCount: b.services.length, windowCount: b.windowCount })).catch(() => false)]).then(([on, takes]) => on && takes),
     listPublicSpaceCatalog(spaceId).catch(() => []),
     getSpacePractices(spaceId).catch(() => ({ practices: [], journeys: [] })),
     getSpaceUpcomingEvents(spaceId).catch(() => []),
@@ -301,9 +307,10 @@ async function listLinkCards(spaceId: string): Promise<BlockDataItem[]> {
   ])
   const out: BlockDataItem[] = []
   if (canBook) out.push(card('book', null, 'Book a session', `${base}/book`))
+  const shopOpen = readStorefrontConfig(space.preferences).published
   for (const p of products) {
     // A Journey sold as a product links to the Journey itself, below.
-    if (p.productKind === 'journey' || !p.title?.trim()) continue
+    if (p.productKind === 'journey' || !p.title?.trim() || !(p.marketPublished || shopOpen)) continue
     const price = p.priceCents > 0 ? formatPriceCents(p.priceCents, p.currency) : undefined
     out.push(card('product', p.id, p.title.trim(), `/market/${p.id}`, { price, image: p.images[0] }))
   }
