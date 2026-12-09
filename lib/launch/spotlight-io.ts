@@ -64,6 +64,8 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
       }
       space = await getSpaceById(made.spaceId)
       if (space) await attachSpace(launch, space.id)
+      // The new Space reaches Frequency's own Deals (LIVE-3344): a deal for the owner and a to-do to say hi. Best-effort.
+      if (space) await (await import('@/lib/crm/creator-deal')).onSpaceLaunched({ profileId, spaceName: space.brandName || space.name, spaceSlug: space.slug }).catch(() => {})
     }
     if (!space) return { error: last }
   }

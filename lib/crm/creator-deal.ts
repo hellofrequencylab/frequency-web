@@ -464,3 +464,70 @@ export async function onFlowwebLead(input: {
     /* best-effort: the FlowWeb sync already stands */
   }
 }
+
+const SPACE_LAUNCH_TODO_PREFIX = 'Say hi to '
+
+/**
+ * A member launched a Space on their own (LIVE-3344, 12-minute launch deep dive 2026-12-09). Until now a self-serve
+ * launch never reached Frequency's own pipeline, so the warmest lead there is (someone who just built their business
+ * page) was invisible in Deals. Their root contact's open deal is reused, or one opens held by Daniel (source
+ * space_launch) at the first stage, named for the Space; either way the holder gets one "Say hi to {name}" to-do for the
+ * next morning, Pacific. Nothing is sent to the member: the to-do is for a person to act on. A launch with no root
+ * contact yet (the signup's contact write failed) adds nothing. Idempotent per deal. Never throws.
+ */
+export async function onSpaceLaunched(input: { profileId: string; spaceName: string; spaceSlug: string }): Promise<void> {
+  try {
+    const spaceId = await getRootSpaceId()
+    if (!spaceId || !input.profileId) return
+    const { data: contact } = await db()
+      .from('contacts')
+      .select('id, email, display_name')
+      .eq('space_id', spaceId)
+      .eq('profile_id', input.profileId)
+      .limit(1)
+      .maybeSingle()
+    const contactId = (contact?.id as string) || null
+    if (!contactId) return
+    const who = ((contact?.display_name as string) ?? '').trim() || ((contact?.email as string) ?? '').trim() || 'a new owner'
+    const space = input.spaceName.trim() || input.spaceSlug
+    let deal = await openCreatorDeal(spaceId, contactId)
+    if (!deal) {
+      const id = await createDealForCapturedLead({
+        spaceId,
+        contactId,
+        displayName: (contact?.display_name as string) ?? null,
+        email: (contact?.email as string) ?? null,
+        source: 'space_launch',
+        ownerId: await callSpaceOwner(),
+      })
+      if (!id) return
+      await db().from('crm_deals').update({ title: `${space} (launched by ${who})`.slice(0, 200) }).eq('id', id)
+      deal = { id, stageId: null, ownerId: null }
+    }
+    const { data: seen } = await db()
+      .from('crm_tasks')
+      .select('id')
+      .eq('space_id', spaceId)
+      .eq('deal_id', deal.id)
+      .like('title', `${SPACE_LAUNCH_TODO_PREFIX}%`)
+      .limit(1)
+    if (seen?.length) return
+    const { data: row } = await db().from('crm_deals').select('owner_id').eq('id', deal.id).maybeSingle()
+    const holder = ((row?.owner_id as string) || null) ?? (await callSpaceOwner())
+    await db().from('crm_tasks').insert([
+      {
+        space_id: spaceId,
+        deal_id: deal.id,
+        contact_id: contactId,
+        title: `${SPACE_LAUNCH_TODO_PREFIX}${who}, who just launched ${space} (/spaces/${input.spaceSlug})`.slice(0, 200),
+        due_at: nextMorningPacific(new Date()),
+        assignee_profile_id: holder,
+        status: 'open',
+        est_minutes: 5,
+        created_by: holder,
+      },
+    ])
+  } catch {
+    /* best-effort: the Space stands */
+  }
+}
