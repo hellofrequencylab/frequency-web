@@ -13,6 +13,11 @@ import { FqIcon } from '@/components/frequency/icon'
 
 const M_PER_MI = 1609.344
 
+/** "Encinitas, California, United States" reads as "Encinitas, California" in a narrow rail. */
+function shortPlace(raw: string | null | undefined): string {
+  return (raw ?? '').trim().replace(/,\s*(United States|USA|US)$/i, '')
+}
+
 /** Home base: the area Near you and the Nearby lens read, and how far they look. Both are one tap from here. */
 export async function HomeBasePanel() {
   const profile = await getCachedViewerProfile()
@@ -20,7 +25,9 @@ export async function HomeBasePanel() {
   const meta = (profile.meta as Record<string, unknown> | null) ?? {}
   const beta = (meta.beta ?? {}) as { location?: { label?: string | null } | null }
   const hasHome = profile.home_lat != null && profile.home_lng != null
-  const label = hasHome ? beta.location?.label?.trim() || 'Your area' : null
+  // The pinned home's own label (set with the pin) first; the town typed at beta signup second.
+  const town = shortPlace(profile.home_label) || shortPlace(beta.location?.label)
+  const label = hasHome ? town || 'Your area' : null
   const miles = Math.max(1, Math.round((profile.feed_radius_m ?? 25000) / M_PER_MI))
   return (
     <section className="fqm-rp fqm-you" aria-label="Home base" data-visual-mask="rail-panel">
@@ -42,8 +49,8 @@ export async function HomeBasePanel() {
         <div className="fqm-you-row">
           <FqIcon name="pin" />
           <span className="fqm-grow">
-            <span>Not set yet</span>
-            <small>Set your town and Near you shows what is close.</small>
+            <span>{town || 'Not set yet'}</span>
+            <small>{town ? 'Pin it and Near you shows how far things are.' : 'Set your town and Near you shows what is close.'}</small>
           </span>
           <Link href="/settings/profile" className="btn sm pa">
             Set it
