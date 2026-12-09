@@ -34,7 +34,7 @@ const SOURCE_LABEL: Record<keyof Signals, string> = {
   qrDatacenter: 'code scans', probes: 'the live self-check',
 }
 
-export interface SiteWatchResult { sources: Record<string, string>; findings: number; newFindings: number; resolved: number; fixes: Array<{ action: string; ok: boolean }>; notified: number }
+interface SiteWatchResult { sources: Record<string, string>; findings: number; newFindings: number; resolved: number; fixes: Array<{ action: string; ok: boolean }>; notified: number }
 
 interface FindingRow { id: string; fingerprint: string; kind: string; status: string; seen_count: number; notified_at: string | null }
 type Table = {

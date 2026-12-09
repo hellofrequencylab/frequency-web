@@ -13,8 +13,8 @@ const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
 // Full Search Console scope: the sitemap resubmit is a write. It also covers the reads.
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters'
 const DEFAULT_PROPERTY = '539919559'
-export const SEARCH_CONSOLE_SITE = 'sc-domain:frequencylocal.com'
-export const SITEMAP_URL = 'https://frequencylocal.com/sitemap.xml'
+const SEARCH_CONSOLE_SITE = 'sc-domain:frequencylocal.com'
+const SITEMAP_URL = 'https://frequencylocal.com/sitemap.xml'
 
 function propertyId(): string {
   const v = process.env.GA4_REPORTING_PROPERTY_ID?.trim()

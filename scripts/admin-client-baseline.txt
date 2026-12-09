@@ -478,6 +478,7 @@
 # EMAIL-107/108: lib/comms/outreach-mailboxes.ts reads and counts the Google Workspace outreach inboxes (outreach_mailboxes, no policies, service role only) for the drip runner and the outreach-replies cron, both crons with no session; it also finds the conversation a Gmail reply belongs to by the Gmail thread id on comms_messages. It never returns a row to a member.
 # LIVE-3271: lib/lifecycle/member-comeback-io.ts runs from the lifecycle-triggers cron (no session): it reads new members' profiles and their own Going RSVPs, claims cron_run_markers (service role only) and mails through the one send gate, as lib/this-week-reads.ts does for the Thursday list. It never returns a row to a member.
 # Program Library (owner 2026-12-09): lib/programs/library-data.ts is the requireAdmin staff back end for every Program, cross-Space by design (Programs, their Chapters, kit rows in the service-only program_kit_items, and each Program's Plan and tasks on the Space that runs it).
+# HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -1435,6 +1436,5 @@ lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts
-# HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 lib/site-watch/collect.ts
 lib/site-watch/run.ts

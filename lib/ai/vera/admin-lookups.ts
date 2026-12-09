@@ -73,7 +73,7 @@ const RUNS: Record<string, (db: Db) => Promise<string>> = {
   new_members_week: newMembersWeek,
   open_reports: openReports,
   open_support: openSupport,
-  site_health: (db) => siteHealthSummary(db),
+  site_health: siteHealthSummary,
 }
 
 /** Answer one operator question with live numbers, for a caller the turn already resolved as staff. `isStaffNow`

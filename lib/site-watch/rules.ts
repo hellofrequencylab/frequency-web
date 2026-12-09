@@ -51,7 +51,7 @@ export interface Signals {
 /** Towns that are, for this site's audience, datacenters: cloud regions and the crawler and mail-scanner
  *  fleets that live in them. A San Diego community site has no real members there. Used to estimate the
  *  bot share of GA4 users and to keep scans from these towns out of the scan count. */
-export const DATACENTER_TOWNS: readonly string[] = [
+const DATACENTER_TOWNS: readonly string[] = [
   'Ashburn', 'Boardman', 'Boydton', 'Council Bluffs', 'Flint Hill', 'Leesburg', 'Lenoir', 'Moses Lake',
   'Prineville', 'Pryor', 'The Dalles', 'Singapore', 'Frankfurt am Main',
 ]

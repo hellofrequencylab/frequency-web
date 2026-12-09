@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server'
 import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { envFlag } from '@/lib/env/string'
+import { cronBudget } from '@/lib/cron/budget'
 import { recentSitemapUrls, submitIndexNow } from '@/lib/seo/indexnow'
 import { runSiteWatch } from '@/lib/site-watch/run'
 import { log, briefError } from '@/lib/log'
@@ -32,10 +33,13 @@ async function handler(request: Request) {
     log.info('cron.site_watch.skipped', { reason: 'SITE_WATCH_ENABLED is off' })
     return NextResponse.json({ skipped: true, reason: 'SITE_WATCH_ENABLED is off' })
   }
+  // One unit of work per run (the whole check); the clock half skips the IndexNow fix when the
+  // reads ran long, so the route always returns well inside maxDuration (LIVE-190).
+  const budget = cronBudget(1, { timeMs: 90_000 })
   const dry = new URL(request.url).searchParams.get('dry') === '1'
   try {
-    const result = await runSiteWatch({ dry, indexNowPing })
-    log.info('cron.site_watch', { dry, ...result, sources: Object.entries(result.sources).filter(([, v]) => v !== 'ok').map(([k]) => k) })
+    const result = await runSiteWatch({ dry, indexNowPing: async () => (budget.exhausted() ? false : indexNowPing()) })
+    log.info('cron.site_watch', { dry, ...budget.summary(1, 0), ...result, sources: Object.entries(result.sources).filter(([, v]) => v !== 'ok').map(([k]) => k) })
     return NextResponse.json({ dry, ...result })
   } catch (e) {
     log.error('cron.site_watch.failed', { error: briefError(e) })
