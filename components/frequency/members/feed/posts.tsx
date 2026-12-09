@@ -157,7 +157,7 @@ export async function FeedStream({
   // where the posts come from, plus a "Worth a look" band for the non-post cards. Only the last 30 days
   // (a pinned post stays), an empty shelf does not render, and there is no Show more: the Feed ends at the
   // caught-up card instead of growing a longer scroll. The whole record lives on the Story lens and /search.
-  const cutoff = Date.now() - FRESH_DAYS * 86_400_000
+  const cutoff = new Date().getTime() - FRESH_DAYS * 86_400_000
   const fresh = rest.filter((p) => Date.parse(p.created_at) >= cutoff)
   const inCircle = (p: FeedRow) => !!p.scope_id && mine.has(p.scope_id)
   const fromCircles = fresh.filter(inCircle).slice(0, 3)
