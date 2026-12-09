@@ -18,6 +18,7 @@ Meld Circle and works outward: first the whole local economy, then town to town,
 network of local ones. North County San Diego is town one.
 
 - **Priority:** community coworking and collaboration lead. Launching and building businesses is the secondary function, there when members need it.
+- **Tagline:** Meld: Working together on purpose.
 - **Line:** Don't build it alone.
 - **Rallying question:** How do you defeat a billionaire? By creating 1,000 millionaires.
 - **In the product:** Meld is a **Program** (a Frequency-run Channel with a Chapter blueprint). A Meld
