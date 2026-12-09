@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1575",
+  "title": "Frequency's own Space page told search engines it is a business on Frequency",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/profile-metadata.ts",
+    "ref": "Site health pass 2026-12-09: /spaces/hq meta description read 'Frequency: a business on Frequency. Gather like it matters.'"
+  },
+  "detail": "The Space profile description is '{brand}: a {type} in {city} on Frequency.' For the platform's own Space (brand = site name) that reads as a business listed on itself. Such a Space now uses the site description (SITE_DESCRIPTION), the same line the Organization JSON-LD carries. The title rule from SCAN-1302 is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1575.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

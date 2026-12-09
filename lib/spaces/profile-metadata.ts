@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { getSpaceBySlug, getSpaceVisibility } from '@/lib/spaces/store'
 import { readTagline } from '@/lib/spaces/tagline'
 import { spaceTypeLabel } from '@/components/spaces/space-type'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, ROOT_OG_IMAGES, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import { HOME_SLUG } from '@/lib/spaces/profile-pages'
 import { profileCanonicalSite, resolveProfileSiteCanonical } from '@/lib/sites/profile-canonical'
 
@@ -116,7 +116,10 @@ export async function spaceProfileMetadata(
   const city = space.city?.trim() || null
   const where = city ? ` in ${city}` : ''
   const base = `${brandName}: ${typePhrase(space.type)}${where} on ${SITE_NAME}.`
-  const profileDescription = snippet(tagline ? `${base} ${tagline}` : base)
+  // The platform's own Space (/spaces/hq) is not "a business on Frequency": its snippet read
+  // "Frequency: a business on Frequency." in production (2026-12-09). It says what the site is.
+  const ownSpace = brandName.toLowerCase() === SITE_NAME.toLowerCase()
+  const profileDescription = ownSpace ? snippet(SITE_DESCRIPTION) : snippet(tagline ? `${base} ${tagline}` : base)
   const description = tab?.describe ? snippet(tab.describe(brandName)) : profileDescription
 
   // The root title names the place: "Yoga Loft, a studio in Encinitas". Sub-tabs keep the short
