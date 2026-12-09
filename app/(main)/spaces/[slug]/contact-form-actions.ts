@@ -160,6 +160,8 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     visitorName: name || null,
     signedOut: !viewer,
     signup,
+    preferences: space.preferences,
+    message: message || null,
   })
 
   // NO revalidatePath. Every public capture door omits it on purpose: the visitor's page swaps to a

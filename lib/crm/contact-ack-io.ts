@@ -16,6 +16,9 @@ import { claimOnce } from '@/lib/rate-limit'
 import { log } from '@/lib/log'
 import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
 import { buildContactAckEmail, CONTACT_ACK_KIND } from './contact-ack-email'
+import { themedContactAck } from './contact-ack-themed'
+import { siteSubdomainHost } from '@/lib/sites/host'
+import { readWebsitePublished } from '@/lib/spaces/website'
 
 const HOUR_SECONDS = 3600
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -32,6 +35,10 @@ export async function sendContactAck(input: {
   signedOut: boolean
   /** A website Subscribe form (opted in, no message): the receipt says they joined the list (EMAIL-099). */
   signup?: boolean
+  /** The Space's preferences: a Space on a private kit with its own letters gets the receipt in that letter (LIVE-3295). */
+  preferences?: unknown
+  /** What the visitor wrote, quoted back on a themed receipt. */
+  message?: string | null
   baseUrl?: string
   now?: Date
 }): Promise<ContactAckResult> {
@@ -49,7 +56,19 @@ export async function sendContactAck(input: {
     const hour = Math.floor((input.now ?? new Date()).getTime() / (HOUR_SECONDS * 1000))
     const baseUrl = input.baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
     const signup = input.signup === true
-    const payload = buildContactAckEmail({
+    const siteHost = readWebsitePublished(input.preferences) ? siteSubdomainHost(input.spaceSlug) : null
+    const themed = input.preferences === undefined ? null : themedContactAck({
+      to: email,
+      slug: input.spaceSlug,
+      spaceName: input.spaceName,
+      preferences: input.preferences,
+      visitorName: input.visitorName,
+      message: input.message ?? null,
+      signup,
+      siteUrl: siteHost ? `https://${siteHost}` : `${baseUrl.replace(/\/+$/, '')}/spaces/${encodeURIComponent(input.spaceSlug)}`,
+      unsubscribeUrl: buildSpaceUnsubscribeUrl({ baseUrl, spaceId: input.spaceId, email }),
+    })
+    const payload = themed ?? buildContactAckEmail({
       to: email,
       visitorName: input.visitorName,
       spaceName: input.spaceName,

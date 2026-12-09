@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3295",
+  "title": "Copper Armory and Jack Up the Vibe contact receipts wear their own kit letters",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/contact-ack-themed.ts",
+    "ref": "Daniel 2026-12-09 17:23Z: \"Do a double pass at the Copper Armory and Jack up the Vibe themes. Make sure they are fully implemented with every block wired in.\" + \"Check every theme connection with the CRM, messaging, events, products, etc.\""
+  },
+  "detail": "Second pass on the two private themes. Both kits shipped full letter sets (Copper Armory: 11 types in Night and Day, LIVE-3172; Jack Up the Vibe: the four house letters, LIVE-3165), but nothing live called them: they existed only in the email samples catalog, so a visitor who used either site's contact or list form got the platform receipt. The contact door now hands the Space's preferences and the visitor's message to sendContactAck, and themedContactAck draws the receipt in the kit's own letter for a Space that wears (and may wear) one of the two kits: Copper's inquiry letter (the message quoted back) or welcome letter (the site's own steps), in the Space's Night or Day register; Jack's house note (the message quoted back) or welcome (his first-session steps). Same rate limit, suppression check, dedupe key and queue lane; every other Space keeps the platform receipt. The links open the Space's website when it is published, else its Space page. Still not themed (no live sender reads a theme yet for any Space): booking confirmations, reminders, receipts, orders and campaigns, which take the Space palette (spaceEmailBrand) rather than a kit letter.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3295.mjs"
+  },
+  "wave": "W7"
+}
