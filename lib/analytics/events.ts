@@ -52,6 +52,8 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   { name: 'profile.completed', category: 'lifecycle', description: 'Name / handle / avatar set.', clientEmittable: false },
   { name: 'circle.joined', category: 'engagement', description: 'Membership became active (props.circleId).', clientEmittable: false },
   { name: 'event.rsvp', category: 'engagement', description: 'RSVP created (props.eventId).', clientEmittable: false },
+  { name: 'event.claimed', category: 'lifecycle', description: 'An organizer claimed a posted event with its claim link (no props). GA4 key event event_claimed.', clientEmittable: false },
+  { name: 'walkthrough.booked', category: 'lifecycle', description: 'A free Frequency walkthrough was booked (props.guest). GA4 key event walkthrough_booked.', clientEmittable: false },
   { name: 'practice.adopted', category: 'engagement', description: 'A practice was adopted (props.practiceId).', clientEmittable: false },
 
   // ── QR platform (server-authoritative; the /q resolver + actions) ────────────

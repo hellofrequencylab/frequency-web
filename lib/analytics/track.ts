@@ -139,14 +139,20 @@ export async function track(
     }
     return recorded
   }
+  // ANALYTICS-CLEANUP (12-09): a caller that read the visitor's own `_ga` cookies (an RSVP, a walkthrough
+  // booking, an event claim) joins that browser session, so the key event keeps its ad / search source.
+  // Without this the mirror minted a random client id and every RSVP landed as a sourceless new user.
+  const browser = opts.gaIdentity && /^\d+\.\d+$/.test(opts.gaIdentity.clientId) &&
+    (opts.gaIdentity.sessionId === null || /^\d{8,}$/.test(opts.gaIdentity.sessionId)) ? opts.gaIdentity : null
   void mirrorToGa(
     event,
     gaParams,
     actorProfileId,
-    typeof ga_client_id === 'string' ? ga_client_id : null,
+    typeof ga_client_id === 'string' ? ga_client_id : browser?.clientId ?? null,
     // Only validated checkout browser metadata can join a purchase to its original session.
     event === 'commerce.purchase' && typeof ga_client_id === 'string' && /^\d+\.\d+$/.test(ga_client_id) &&
-      typeof ga_session_id === 'string' && /^\d{8,}$/.test(ga_session_id) ? ga_session_id : null,
+      typeof ga_session_id === 'string' && /^\d{8,}$/.test(ga_session_id) ? ga_session_id
+      : typeof ga_client_id !== 'string' ? browser?.sessionId ?? null : null,
   )
   return recorded
 }
