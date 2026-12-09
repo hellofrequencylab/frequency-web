@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3302",
+  "title": "A Circle page says 'Just getting started' instead of a tiny member count",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/[slug]/(circle)/layout.tsx",
+    "ref": "Owner card 2026-12-09: Host and next meetup instead of a tiny count; live signed-in check 18:01Z found the Circle page still printing '1 member'."
+  },
+  "detail": "Live, signed in, 2026-12-09: /circles/mindless-carlsbad printed '1 member · In Person · Carlsbad' under the title and a bare '1' beside 'Who's here', while both indexes already say 'Just getting started' under 5 members (ADR-2010). Fix: the Circle page reads the same floor (SMALL_COUNT_FLOOR); under it the header line says 'Just getting started' and the side panel drops the number (faces, open seats and the Host line stay). At 5 or more it prints the count as before. Expected lift: a new Circle no longer advertises that it is nearly empty, so more visitors ask to join.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3302.mjs",
+    "evidence": "Failed on main before the change: the header printed '1 member'. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

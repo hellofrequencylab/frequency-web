@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation'
+import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import Link from 'next/link'
 import { Settings } from 'lucide-react'
 import { getCachedUser, getMyProfileId } from '@/lib/auth'
@@ -368,7 +369,7 @@ export default async function CircleDetailLayout({
       coverLogo={coverArt.logo ? { src: coverArt.logo, alt: spaceDisplayName ?? '' } : null}
       name={circle.name}
       subline={[
-        `${circle.member_count} ${circle.member_count === 1 ? 'member' : 'members'}`,
+        circle.member_count >= SMALL_COUNT_FLOOR ? `${circle.member_count} members` : 'Just getting started',
         typeLabel,
         place,
       ]

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { richParagraphs } from '@/lib/page-editor/richtext'
 import type { CSSProperties, ReactNode } from 'react'
 import '@/app/themes/active/members-b'
@@ -232,7 +233,7 @@ export function FqCircleShell({
           <div className="panel stack">
             <div className="fqc-side-head">
               <span className="k">Who&apos;s here</span>
-              <span className="t2">{memberCount}</span>
+              {memberCount >= SMALL_COUNT_FLOOR && <span className="t2">{memberCount}</span>}
             </div>
             {faces.length > 0 && (
               <span className="faces">
