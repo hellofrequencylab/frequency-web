@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3362",
+  "title": "The Meld design system and its Program kit pictures have a place to land before the export arrives",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/rules.json",
+    "ref": "Owner 2026-12-09 22:55Z: Get the theme kit system ready to load the meld design system and templates in."
+  },
+  "detail": "Claude Design is making Meld's design system, Season 2 kit and site from the handoff (https://claude.ai/artifact/HFrETG4ZYTRhjHws317HKa). Before this, nothing in the repo knew Meld as a theme, and the Program kit had image slots only for cover, mark and flyer, each a pasted https URL with no upload. Now: docs/design-systems/meld/ holds rules that map every expected export file to its target (tokens lib/theme/meld.ts, skin components/sites/meld-css.ts, site kit lib/sites/kits/meld-variants.ts, emails lib/theme/meld-kit-email.ts, Spotlight components/spotlight/meld-kit-layouts.tsx, Space page lib/spotlight/meld-space-page.ts) and the Program kit pictures byte for byte to public/programs/meld/, a hidden draft manifest with every role missing, and an empty snapshot; the Program kit gains table card, session post image and lesson card slots (every Program); an image slot uploads straight in; DESIGN-SYSTEM-INTAKE.md says how a Program's export goes in, with Meld's standing rules (no set day, time or length; RSVP is the main action; no prices). Theme registration and the build wait for the export, so nothing visual was invented. Expected lift: the Meld kit goes from export to live in one intake pass instead of a survey first.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3362.mjs",
+    "evidence": "Failed on main: no Meld intake folder, no table card, session post or lesson card slot, no upload on kit image slots, no Program section in the intake procedure. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

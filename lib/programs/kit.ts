@@ -2,7 +2,8 @@
 //
 // One template for every Program. A slot nobody has written shows its filler: a bracketed prompt with
 // the Program's name dropped in, so a brand new Program reads as a complete, fill-in-the-blanks kit on
-// day one. What staff write lives in `program_kit_items` (one row per Program and slot); this file is
+// day one. An image slot holds an uploaded picture's URL or its address on the site (`https://frequencylocal.com/programs/<program>/flyer.png`)
+// for a picture that came in with the Program's design system (docs/DESIGN-SYSTEM-INTAKE.md). What staff write lives in `program_kit_items` (one row per Program and slot); this file is
 // the only place the slots themselves are defined. PURE: no I/O here.
 
 type KitSlotKind = 'text' | 'image' | 'link'
@@ -62,6 +63,9 @@ export const PROGRAM_KIT: readonly KitGroupDef[] = [
       { key: 'weekly_reminder', label: 'Weekly reminder', kind: 'text', filler: '[The reminder that goes out the day before each {program} session.]' },
       { key: 'social_post', label: 'Social post', kind: 'text', filler: '[One post a host can share to fill their first {program} session.]' },
       { key: 'flyer', label: 'Flyer image', kind: 'image', filler: '[A flyer for {program} a venue can print or post.]' },
+      { key: 'table_card', label: 'Table card', kind: 'image', filler: '[A card for the table with the {program} session flow and ground rules. It must print in black and white.]' },
+      { key: 'session_post', label: 'Session post image', kind: 'image', filler: '[A square picture a host posts to invite people to the next {program} session.]' },
+      { key: 'lesson_card', label: 'Lesson card', kind: 'image', filler: '[A card that carries one {program} lesson, made to share after a session.]' },
       { key: 'venue_pitch', label: 'Venue pitch', kind: 'text', filler: '[A short note asking a venue to host {program}, and what they get from it.]' },
     ],
   },
