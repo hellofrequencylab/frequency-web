@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1961",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-09",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/frequ-co-short-host.mjs"
+    },
+    "title": "Serve short links on frequ.co and mint new short links there"
+  },
+  "append": {
+    "detail": "\n\nfrequ.co replaces freq.ie (owner 2026-12-09; freq.ie could not be registered). frequ.co + www.frequ.co added to the Vercel project; GoDaddy A @ 216.150.1.1 and CNAME www d4bc968f91cd136b.vercel-dns-017.com. set 2026-12-09. frequ.co/<slug> redirects to /q/<slug> and frequ.co/s/<code> to /s/<code> on frequencylocal.com, so scan logging, the bot filter and cookies run unchanged; bare host goes to frequencylocal.com. New dynamic-code and share links are minted on frequ.co in production; old /q and /s links keep working."
+  }
+}

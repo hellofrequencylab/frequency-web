@@ -5,6 +5,7 @@
 // cookie-setting. A foreign QR is reported, never followed.
 
 import { safeNextPath } from '@/lib/auth/safe-next'
+import { isShortLinkHost, shortLinkAppPath } from '@/lib/sites/host'
 
 type ScanResolution =
   | { ok: true; path: string }
@@ -38,6 +39,11 @@ export function resolveScannedText(raw: string, currentHost: string): ScanResolu
   }
 
   const host = url.host.toLowerCase()
+  // A frequ.co short link (LIVE-1961) is ours too: open the Frequency path it stands for.
+  if (isShortLinkHost(host)) {
+    const path = shortLinkAppPath(url.pathname)
+    return path ? { ok: true, path: `${path}${url.search}` } : { ok: false, reason: 'unreadable' }
+  }
   if (host === currentHost.toLowerCase() || HOME_HOSTS.has(host)) {
     return { ok: true, path: `${url.pathname}${url.search}` }
   }

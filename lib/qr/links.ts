@@ -8,6 +8,7 @@
 // reprint. That indirection is the whole point of routing scans through us.
 
 import { SITE_URL } from '@/lib/site'
+import { SHORT_LINK_HOST, SHORT_LINK_ORIGIN } from '@/lib/sites/host'
 
 /** Absolute URL a physical-node QR/NFC encodes — the capture landing page
  *  (`app/(main)/n/[nodeId]`) that runs the verified earn pipeline. The signed code
@@ -26,17 +27,25 @@ export function connectUrl(handle: string): string {
   return `${SITE_URL}/people/${handle}`
 }
 
-/** Absolute short link a managed dynamic code encodes — the retargetable resolver
- *  (`app/q/[slug]`) that logs the scan then redirects to the code's destination. */
-export function shortLinkUrl(slug: string): string {
-  return `${SITE_URL}/q/${slug}`
+/** True when this deployment is production Frequency, the only one the short domain answers for. A
+ *  preview or a local run keeps `<its origin>/q/<slug>`, so a link made there opens there. */
+function onProductionOrigin(): boolean {
+  return SITE_URL === 'https://frequencylocal.com'
 }
 
-/** True when `text` is one of our own links (absolute apex URL or a root-relative
- *  path). The QR endpoint refuses anything else, so it can't be used as an open
+/** Absolute short link a managed dynamic code encodes — the retargetable resolver
+ *  (`app/q/[slug]`) that logs the scan then redirects to the code's destination. In production it is
+ *  `https://frequ.co/<slug>` (LIVE-1961), which hops to `/q/<slug>` on Frequency; every older
+ *  `frequencylocal.com/q/<slug>` link keeps working. */
+export function shortLinkUrl(slug: string): string {
+  return onProductionOrigin() ? `${SHORT_LINK_ORIGIN}/${slug}` : `${SITE_URL}/q/${slug}`
+}
+
+/** True when `text` is one of our own links (absolute apex URL, a frequ.co short link, or a
+ *  root-relative path). The QR endpoint refuses anything else, so it can't be used as an open
  *  generator for arbitrary third-party content. */
 export function isSiteLink(text: string): boolean {
-  return text.startsWith('/') || text.startsWith(`${SITE_URL}/`)
+  return text.startsWith('/') || text.startsWith(`${SITE_URL}/`) || text.startsWith(`https://${SHORT_LINK_HOST}/`)
 }
 
 /** Resolve a same-site `text` (absolute or root-relative) to an absolute URL. */

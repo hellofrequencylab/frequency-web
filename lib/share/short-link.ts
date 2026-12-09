@@ -1,4 +1,5 @@
 import { publicUrlFor, SAFE_FALLBACK } from '@/lib/qr/public-url'
+import { SHORT_LINK_ORIGIN } from '@/lib/sites/host'
 
 // SHORT SHARE LINKS (LIVE-1960). The pure half: which pages may get a short link, and what the link looks
 // like. The database half is lib/share/short-link-store.ts. A short link is only ever a door to a PUBLIC
@@ -26,9 +27,12 @@ export function shortenablePath(input: string): string | null {
   return safe
 }
 
-/** The short link for a slug, on `origin` (no trailing slash). PURE. */
+/** The short link for a slug. Made on production Frequency it is `https://frequ.co/s/<slug>` (LIVE-1961),
+ *  which hops to `/s/<slug>` on Frequency; anywhere else (a preview, a local run) it stays on `origin`
+ *  (no trailing slash), so it opens where it was made. PURE. */
 export function shortLinkFor(origin: string, slug: string): string {
-  return `${origin.replace(/\/$/, '')}/s/${slug}`
+  const base = origin.replace(/\/$/, '')
+  return base === 'https://frequencylocal.com' ? `${SHORT_LINK_ORIGIN}/s/${slug}` : `${base}/s/${slug}`
 }
 
 /** True for a slug shape the resolver will look up. Keeps junk out of the database call. PURE. */
