@@ -93,12 +93,12 @@ export function renderMemberComeback(input: RenderInput): Rendered {
   const first = firstWord(input.displayName)
   const hey = first ? `Hey ${first},` : 'Hey,'
   const shown = events.slice(0, step === 'd1' ? 3 : 2)
-  const subject = step === 'd1' ? 'What’s on near you this week' : 'One thing worth showing up for'
+  const subject = step === 'd1' ? 'What’s happening near you this week' : 'One thing worth showing up for'
   const lead =
     step === 'd1'
       ? 'Glad you’re here. The easiest way in is one small thing: pick something on this week, tap Going, and we’ll remind you the day before.'
       : 'Still finding your way around? Here’s what’s coming up near you. Showing up once is the whole trick.'
-  const cta = step === 'd1' ? { label: 'See what’s on this week', href: `${baseUrl}/events` } : { label: 'Pick one thing', href: `${baseUrl}/feed` }
+  const cta = step === 'd1' ? { label: 'See what’s happening this week', href: `${baseUrl}/events` } : { label: 'Pick one thing', href: `${baseUrl}/feed` }
   const preheader = step === 'd1' ? 'A few gatherings near you this week.' : 'One small gathering near you.'
 
   const rows = shown.map((e) => emailRow(escapeHtml(e.title), `${escapeHtml(whenLine(e.startsAt))}${e.where ? ` · ${escapeHtml(e.where)}` : ''}`, e.url)).join('')
