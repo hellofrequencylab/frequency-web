@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3317",
+  "title": "The Market listing page shows Reviews after Questions, in the design's content order",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(public)/market/[id]/page.tsx",
+    "ref": "Marketplace redesign export README, listing page content column (About, Details, Delivery, Questions, Reviews, More from the seller). Shop rebuild follow-up 2026-12-09."
+  },
+  "detail": "Premise tested 2026-12-09: /market/<id> passed ProductReviews through the template's footer slot, which renders above Questions, so Reviews came before Questions against the design. The listing template gains a reviews slot placed between Questions and More from the seller; the Market listing passes its Reviews there (a Journey product still shows them inside its sales page). No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3317.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on fc68665a (no reviews slot; Reviews in the footer). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
