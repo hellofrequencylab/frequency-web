@@ -34,11 +34,32 @@ export function standardPageDocument(name: string, slug: string): { rows: Row[] 
       one('r5', { type: 'memberships', content: { eyebrow: 'On Frequency', title: 'Find us *locally*', body: `${who} lives on Frequency. Follow it to hear when new times open, join a membership, and meet the people around it.`, ctaLabel: 'Join', note: 'Join opens secure checkout. You can cancel any time.' } }),
       one('r6', { type: 'faq', content: { eyebrow: 'Questions', title: 'Good to *know*' } }),
       one('r7', { type: 'contactForm', content: { eyebrow: 'Get in touch', title: 'Send a message', body: 'Not sure where to start? Tell us a little about what you are looking for and we will write back.', messageLabel: "What's bringing you here?", submitLabel: 'Send message', successMessage: 'Thank you. Your message is in, and we will reply soon.', optInLabel: 'Email me now and then when something new opens' } }),
-      one('r8', { type: 'accentBeat', content: { title: 'When you are *ready*', body: 'One clear next step. Invite people to book a time with you.', buttonLabel: 'Book a time', buttonUrl: `/spaces/${slug}/book` } }),
+      // A new Space takes no bookings yet, and its Book page then shows only "No membership tiers yet", so the closing call
+      // opens Contact, which always answers (LIVE-3342). The owner points it at Book once they take bookings.
+      one('r8', { type: 'accentBeat', content: { title: 'When you are *ready*', body: 'One clear next step. Invite people to get in touch with you.', buttonLabel: 'Get in touch', buttonUrl: `/spaces/${slug}/contact` } }),
       { id: 'r9', columns: 2, title: 'Contact and details', headerOn: true, cells: [
         [{ type: 'contact', style: { background: false }, content: { eyebrow: 'Contact and hours' } }],
         [{ type: 'business', style: { background: false }, content: { eyebrow: 'Find us online' } }],
       ] },
     ],
   }
+}
+
+/** The owner's own line in the page's first words (LIVE-3342). A Space born from the builder already has a tagline (the
+ *  one sentence they wrote about what they offer); the opening block says it instead of telling them what to write, so a
+ *  stranger's first read of the page is theirs. Works on the stored node document (rows of cells of nodes), leaves every
+ *  other block alone, and returns the layout untouched when there is no line or no opening text block. PURE. */
+export function withOwnerWords<T>(layout: T, name: string, line: string | null | undefined): T {
+  const words = (line ?? '').replace(/\s+/g, ' ').trim()
+  if (!words || !layout || typeof layout !== 'object') return layout
+  const rows = (layout as { rows?: unknown }).rows
+  if (!Array.isArray(rows) || rows.length === 0) return layout
+  const first = rows[0] as { cells?: unknown }
+  const cell = Array.isArray(first?.cells) && Array.isArray(first.cells[0]) ? (first.cells[0] as unknown[])[0] : null
+  if (!cell || typeof cell !== 'object' || (cell as { type?: unknown }).type !== 'editorial') return layout
+  const who = (name || 'this Space').trim()
+  const node = cell as { content?: Record<string, unknown> }
+  const filled = { ...node, content: { ...(node.content ?? {}), eyebrow: 'What we offer', title: `Welcome to *${who}*`, body: words } }
+  const cells = [[filled, ...(first.cells as unknown[][])[0]!.slice(1)], ...(first.cells as unknown[][]).slice(1)]
+  return { ...(layout as object), rows: [{ ...first, cells }, ...rows.slice(1)] } as T
 }

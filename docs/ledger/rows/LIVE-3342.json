@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3342",
+  "title": "A Space made from Launch Your Business is born with the owner's line, town and handle",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/launch/spotlight-io.ts",
+    "ref": "12-minute launch deep dive 2026-12-09: test Space launch-audit-studio checked in the database and as a stranger at 1280 and 390"
+  },
+  "detail": "The builder asks for the business name, one sentence on what they offer, the host's name, email, phone, where they work and photos, says 'This fills in your contact section and Spotlight', and previews a site headed by their sentence. The Space it made had tagline, about and city all empty. Its own page (indexed) opened with 'Say who Launch Audit Studio is for ... Edit this block to make it yours', the launch checklist asked for the tagline and about again, and the page's closing 'Book a time' opened the Book page, which for a Space with no bookings shows 'No membership tiers yet'. The carry (handle, town, phone, photo picks) was read only from the browser hold cookie, so a sign-in on another device or a cleared cookie made the handle from the name ('launch-audit-studio' where the builder had promised 'launchauditstudio').\n\nFIX. createSpace takes the owner's tagline and city and writes them on the insert ('Online' and the like store no city). The launch passes the Spotlight line (prefilled from the builder sentence) and the builder town. The Spotlight and Review publishes fall back to the launch's own saved builder draft (space_launch.steps.wizardResume) for the carry, the hold still winning while it lasts. The standard Space page (LIVE-3133) opens with their line ('What we offer', 'Welcome to <name>') when the Space has one; every other block is unchanged. Its closing call is now 'Get in touch' to the Space's Contact page, which always answers; the owner points it at Book once they take bookings. Tests: lib/spaces/standard-page.owner-words.test.ts, lib/spaces/page-blocks.test.ts (the LIVE-3133 /book pin moved to /contact with this change).\n\nNOT DONE HERE: the builder's photo picks (theme photo slots) are still not applied as the Space cover and logo, and phone and host name still do not reach the Space's contact details.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3342-builder-answers-reach-space.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
