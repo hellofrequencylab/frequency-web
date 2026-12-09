@@ -1,5 +1,18 @@
 import { formatDateMedium } from '@/lib/format-date'
-import { Receipt, Wallet, Landmark, RotateCcw, CreditCard } from 'lucide-react'
+import Link from 'next/link'
+import { Receipt, Wallet, Landmark, RotateCcw, CreditCard, SearchX, Gift } from 'lucide-react'
+import { UnderlineTabs } from '@/components/ui/underline-tabs'
+import { buttonClasses } from '@/components/ui/button'
+import {
+  ORDERS_VIEW_LABEL,
+  applyOrdersQuery,
+  ordersCounts,
+  ordersHref,
+  readOrdersQuery,
+  type OrdersQuery,
+  type OrdersView,
+} from '@/lib/commerce/orders-view'
+import { OrdersSearch } from './orders-search'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StatCard } from '@/components/ui/stat-card'
 import { listSpaceOrders, readCompleteSpaceEarnings, sellerNames, type CommerceOrder } from '@/lib/commerce/orders'
@@ -64,6 +77,20 @@ const STATUS_LABEL: Record<string, string> = {
   failed: 'Failed',
 }
 
+/** The gift card desk behind a "Redeem a gift card" button. Renders nothing when there is no desk (a staff preview). */
+function GiftCardFold({ children }: { children: React.ReactNode }) {
+  if (!children) return null
+  return (
+    <details data-gift-card-desk className="group sm:relative sm:shrink-0">
+      <summary className={`${buttonClasses('secondary', 'md')} list-none cursor-pointer`}>
+        <Gift className="h-4 w-4" aria-hidden />
+        <span className="ml-1.5">Redeem a gift card</span>
+      </summary>
+      <div className="mt-2 sm:absolute sm:right-0 sm:z-20 sm:w-[28rem]">{children}</div>
+    </details>
+  )
+}
+
 const KIND_LABEL: Record<SpaceSale['kind'], string> = { ticket: 'Ticket', donation: 'Donation', order: 'Order' }
 
 type Row = { at: string; order: CommerceOrder; sale?: undefined } | { at: string; sale: SpaceSale; order?: undefined }
@@ -73,12 +100,15 @@ export async function OrdersTab({
   slug,
   readOnly = false,
   canRefund = false,
+  query = readOrdersQuery({}),
 }: {
   spaceId: string
   slug: string
   readOnly?: boolean
   /** The viewer is the owner or a Space admin, so each sale that stands carries a Refund door. */
   canRefund?: boolean
+  /** The tab, search and URL state (LIVE-3306): All, Needs shipping, Refunded. */
+  query?: OrdersQuery
 }) {
   const [orders, sales, earnings] = await Promise.all([
     listSpaceOrders(spaceId, { limit: 50 }),
@@ -88,14 +118,30 @@ export async function OrdersTab({
   const buyerNames = await sellerNames(
     orders.filter((o) => o.buyerProfileId).map((o) => ({ kind: 'profile', profileId: o.buyerProfileId, spaceId: null })),
   )
-  const rows: Row[] = [
+  const allRows: Row[] = [
     ...orders.map((o) => ({ at: o.paidAt ?? o.createdAt, order: o })),
     ...sales.map((s) => ({ at: s.at, sale: s })),
   ]
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     .slice(0, 50)
+  const buyerOf = (o: CommerceOrder) =>
+    (o.buyerProfileId && buyerNames.get(`profile:${o.buyerProfileId}`)) || o.guestEmail || 'Guest'
+  const facts = (r: Row) =>
+    r.sale
+      ? { title: r.sale.title, buyer: r.sale.buyer ?? 'Guest', status: r.sale.status, needsFulfilment: false, fulfillmentStatus: null }
+      : {
+          title: r.order.items.map((i) => i.title).join(' '),
+          buyer: buyerOf(r.order),
+          status: r.order.status,
+          needsFulfilment: r.order.needsFulfilment,
+          fulfillmentStatus: r.order.fulfillmentStatus,
+        }
+  const counts = ordersCounts(allRows.map(facts))
+  const rows = applyOrdersQuery(allRows, facts, query)
+  const base = `/spaces/${slug}/settings/shop`
+  const views: OrdersView[] = ['all', 'ship', 'refunded']
 
-  if (rows.length === 0) {
+  if (allRows.length === 0) {
     return (
       <div className="mt-4">
         <EmptyState
@@ -111,7 +157,7 @@ export async function OrdersTab({
   return (
     <div className="mt-4 space-y-4">
       {/* The card fee is its own line once it passes through (LIVE-2422, ADR-1978); before the date it is 0 and hidden. */}
-      <div className={`grid gap-3 ${earnings?.cardFeeCents ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+      <div className={`grid gap-3 ${earnings?.cardFeeCents ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
         <StatCard bordered size="sm" label="Net earned" value={earnings ? usd(earnings.netCents) : 'Unavailable'} icon={Wallet} />
         <StatCard bordered size="sm" label="Finder’s fee" value={earnings ? usd(earnings.feeCents) : 'Unavailable'} icon={Landmark} />
         {earnings?.cardFeeCents ? (
@@ -120,9 +166,30 @@ export async function OrdersTab({
         <StatCard bordered size="sm" label="Refunded" value={earnings ? usd(earnings.refundedCents) : 'Unavailable'} icon={RotateCcw} />
       </div>
 
-      {/* The gift card desk (SCAN-1464): look a code up and take value off it by hand. No orders, no codes. */}
-      {!readOnly && <GiftCardDesk slug={slug} />}
+      <UnderlineTabs
+        label="Order views"
+        activeHref={ordersHref(base, query)}
+        tabs={views.map((v) => ({ href: ordersHref(base, query, { view: v }), label: ORDERS_VIEW_LABEL[v], count: counts[v] }))}
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <OrdersSearch base={base} query={query} />
+        {/* The gift card desk (SCAN-1464), folded behind one button: most visits are not a redemption. */}
+        <GiftCardFold>{!readOnly && <GiftCardDesk slug={slug} />}</GiftCardFold>
+      </div>
 
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          variant="no-results"
+          title={query.view === 'ship' && !query.q ? 'Nothing to ship.' : 'Nothing matches.'}
+          description={query.view === 'ship' && !query.q ? 'Every order with something to send has gone out.' : 'Try another word, or show all orders.'}
+          action={
+            <Link href={ordersHref(base, { view: 'all', q: '' })} className={buttonClasses('secondary', 'sm')}>
+              Show all orders
+            </Link>
+          }
+        />
+      ) : (
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
         {rows.map((r) =>
           r.sale ? (
@@ -182,6 +249,7 @@ export async function OrdersTab({
           ),
         )}
       </ul>
+      )}
       <p className="text-meta text-muted">
         Sales to your own people carry no Frequency fee. A buyer Frequency introduced carries a one-time finder’s fee on their first order only.
       </p>

@@ -23,6 +23,7 @@ import Link from 'next/link'
 import { CalendarClock, Plus } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
 import { readCatalogQuery } from '@/lib/commerce/catalog-view'
+import { readOrdersQuery } from '@/lib/commerce/orders-view'
 
 // THE BUSINESS-SPACE SHOP CONSOLE (ADR-596). One DashboardTemplate page, three tabs (Catalog / Orders /
 // Storefront), that REPLACES /settings/services. Mirrors the CRM board triad: this page owns the route +
@@ -145,7 +146,15 @@ export default async function SpaceShopConsolePage({
             query={readCatalogQuery(sp)}
           />
         )}
-        {activeTab === 'orders' && <OrdersTab spaceId={space.id} slug={slug} readOnly={readOnly} canRefund={canManage && caps.role === 'admin'} />}
+        {activeTab === 'orders' && (
+          <OrdersTab
+            spaceId={space.id}
+            slug={slug}
+            readOnly={readOnly}
+            canRefund={canManage && caps.role === 'admin'}
+            query={readOrdersQuery(sp)}
+          />
+        )}
         {activeTab === 'storefront' && (
           <StorefrontTab slug={slug} spaceId={space.id} preferences={space.preferences} readOnly={readOnly} />
         )}
