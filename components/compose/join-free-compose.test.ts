@@ -30,13 +30,15 @@ describe('LIVE-409: compose paths do not CrewGate a signed-in member', () => {
     expect(src).not.toContain('reason="create-practice"')
   })
 
-  it('Starter Claim and Remix still name the verb Remix (NAMING.md)', () => {
+  // Owner, 2026-12-09 (LIVE-3281): the button says what it does. It read 'Remix' with a "Claim this
+  // circle" tooltip, which is insider language at the moment a first-time Host is deciding.
+  it('Starter Claim and the card button both say Start this Circle (NAMING.md)', () => {
     const claim = readFileSync(join(root, 'components/circles/starter-claim.tsx'), 'utf8')
     const remix = readFileSync(join(root, 'components/circles/builder/remix-button.tsx'), 'utf8')
-    expect(claim).toContain("'Remix'")
-    expect(remix).toContain("'Remix'")
-    expect(claim).toContain('Claim this circle, or make it your own.')
-    expect(remix).toContain('Claim this circle, or make it your own.')
+    expect(claim).toContain("'Start this Circle'")
+    expect(remix).toContain("'Start this Circle'")
+    expect(stripComments(claim)).not.toMatch(/Remix|blueprint|Claim this circle/)
+    expect(stripComments(remix).replace(/remixTemplateAction|RemixButton|remix\b/g, '')).not.toMatch(/Remix|Claim this circle/)
   })
 
   it('a Chapter is still a Circle: Start a Chapter still calls startChapterAction', () => {

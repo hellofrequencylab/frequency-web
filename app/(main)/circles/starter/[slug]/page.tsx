@@ -1,34 +1,34 @@
 import { notFound } from 'next/navigation'
-import { MapPin, Users, Repeat, MessagesSquare, Calendar, Handshake } from 'lucide-react'
+import Link from 'next/link'
+import { MapPin, Users, Handshake } from 'lucide-react'
 import { DetailTemplate, PageHero } from '@/components/templates'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StarterBadge } from '@/components/ui/starter-badge'
 import { StarterClaim } from '@/components/circles/starter-claim'
 import { TemplateHeaderArt } from '@/components/circles/template-art'
 import { getTemplateBySlug, templatesEnabled } from '@/lib/circles/templates-data'
-import { canCreate } from '@/lib/core/load-capabilities'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
-import { PILLAR_SLUGS, type PillarSlug } from '@/lib/pillars'
+import { CopyInvite } from '@/components/circles/copy-invite'
+import { START_STEPS, starterKit } from '@/lib/circles/starter-kit'
 import { pageContentMetadata } from '@/lib/page-content'
 
-// The Starter Circle preview (decision: virtual, claim-able circles surfaced near
-// the viewer). A Starter is NOT a row in `circles` — this page reads the staff
-// blueprint (`circle_templates`) by slug and presents it like a circle anyone can
-// claim. Claiming remixes it into a private draft the member owns (StarterClaim).
-// Gated by the master flag, exactly like the gallery and the directory injection.
+// The Starter Circle page. A Starter is NOT a row in `circles`: this page reads the staff
+// template (`circle_templates`) by slug. Starting it copies the plan into a private draft the
+// member owns (StarterClaim). Gated by the master flag, like the gallery and the ideas row.
+//
+// ONE KIT, SAME SHAPE FOR ALL TWELVE (LIVE-3281, owner 2026-12-09: "a much more cohesive thing for
+// anybody new to come in and feel comfortable starting their circle ... make sure every part of the
+// process is clear"). In order: what it is, who it is for, the four steps of starting, the first
+// meetup as three beats, what you need, an invite to copy, three ground rules, ways to make it
+// yours. The page asks a first-time Host for ONE meetup, same time, most weeks. It no longer shows
+// the four-Pillar grid, a second weekly meetup or the group thread, and it never says Remix or
+// blueprint (docs/NAMING.md). The kit text lives on the template (lib/circles/starter-kit.ts).
 export const dynamic = 'force-dynamic'
-
-const PILLAR_LABELS: Record<PillarSlug, string> = {
-  mind: 'Mind',
-  body: 'Body',
-  spirit: 'Spirit',
-  expression: 'Expression',
-}
 
 export function generateMetadata() {
   return pageContentMetadata('/circles', {
     title: 'Starter Circle',
-    description: 'A staff-made circle blueprint you can claim and make your own.',
+    description: 'A ready-made plan for a Circle: a first meetup, what you need and an invite to send.',
   })
 }
 
@@ -46,6 +46,7 @@ export default async function StarterCirclePreview({
   if (!t || !t.isActive || t.ownerSpaceId) notFound()
 
   const lead = t.about || t.identity || t.oneLiner
+  const kit = starterKit(t.callouts)
 
   // THE COVER RESOLVES LIKE EVERY OTHER ENTITY PAGE (PROG-P5, ADR-1498). A staff-uploaded
   // photo is the blueprint's own cover, so it is rung 1 of the detail ladder; the header element
@@ -85,9 +86,6 @@ export default async function StarterCirclePreview({
         <span className="flex items-center gap-1.5">
           <StarterBadge />
           <span className="inline-flex items-center gap-1 rounded-pill bg-surface-elevated px-2 py-0.5 text-2xs font-medium text-muted">
-            {PILLAR_LABELS[t.primaryPillar]}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-pill bg-surface-elevated px-2 py-0.5 text-2xs font-medium text-muted">
             <MapPin className="h-3 w-3" aria-hidden /> In person
           </span>
         </span>
@@ -95,7 +93,7 @@ export default async function StarterCirclePreview({
       subtitle={t.oneLiner}
     >
       <div className="mx-auto max-w-3xl">
-        <StarterClaim templateId={t.id} canCreate={await canCreate('circle.create')} />
+        <StarterClaim templateId={t.id} />
 
         {lead && <p className="text-body leading-relaxed text-text">{lead}</p>}
 
@@ -106,99 +104,105 @@ export default async function StarterCirclePreview({
           </section>
         )}
 
-        {/* What's inside — the one primary lean, carrying all four Pillars. */}
-        {PILLAR_SLUGS.some((p) => t.pillarsInside[p]) && (
+        <section className="mt-8">
+          <SectionHeader title="How starting works" />
+          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {START_STEPS.map((step, i) => (
+              <li key={step.title} className="flex items-start gap-3 rounded-card border border-border bg-surface p-4">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-pill bg-primary-bg text-body-sm font-semibold text-primary-strong">
+                  {i + 1}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-body-sm font-semibold text-text">{step.title}</p>
+                  <p className="mt-0.5 text-body-sm leading-relaxed text-muted">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {(kit.firstMeetup.length > 0 || t.meetup.text) && (
           <section className="mt-8">
-            <SectionHeader title="What's inside" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {PILLAR_SLUGS.filter((p) => t.pillarsInside[p]).map((p) => {
-                const primary = p === t.primaryPillar
-                return (
-                  <div
-                    key={p}
-                    className={`rounded-xl border p-4 ${
-                      primary ? 'border-primary-bg bg-primary-bg/30' : 'border-border bg-surface'
-                    }`}
-                  >
-                    <p className="eyebrow text-subtle">
-                      {PILLAR_LABELS[p]}
-                      {primary && <span className="ml-1.5 text-primary-strong">· leads</span>}
-                    </p>
-                    <p className="mt-1 text-body-sm leading-relaxed text-text">{t.pillarsInside[p]}</p>
-                  </div>
-                )
-              })}
+            <SectionHeader title="Your first meetup" />
+            {t.meetup.text && (
+              <p className="mb-3 text-body-sm leading-relaxed text-muted">
+                {t.meetup.text}
+                {t.meetup.length ? <span className="text-subtle"> · {t.meetup.length}</span> : null}
+              </p>
+            )}
+            <div className="space-y-3">
+              {kit.firstMeetup.map((beat) => (
+                <div key={beat.label || beat.body} className="rounded-card border border-border bg-surface p-4">
+                  {beat.label && <p className="eyebrow text-subtle">{beat.label}</p>}
+                  <p className="mt-1 text-body-sm leading-relaxed text-text">{beat.body}</p>
+                </div>
+              ))}
             </div>
           </section>
         )}
 
-        {/* The rhythm — two standing beats and a Thread. */}
-        <section className="mt-8">
-          <SectionHeader title="The rhythm" />
-          <div className="space-y-3">
-            {t.meetup.text && (
-              <RhythmRow icon={<Repeat className="h-4 w-4" aria-hidden />} label="Circle Meetup">
-                {t.meetup.text}
-                {t.meetup.length ? <span className="text-subtle"> · {t.meetup.length}</span> : null}
-              </RhythmRow>
-            )}
-            {t.gathering.text && (
-              <RhythmRow icon={<Calendar className="h-4 w-4" aria-hidden />} label="Weekend Gathering">
-                {t.gathering.text}
-              </RhythmRow>
-            )}
-            {t.thread && (
-              <RhythmRow icon={<MessagesSquare className="h-4 w-4" aria-hidden />} label="The Thread">
-                {t.thread}
-              </RhythmRow>
-            )}
-          </div>
-        </section>
-
-        {/* Agreements + size. */}
-        {(t.agreements.length > 0 || t.sizeLabel) && (
+        {(kit.need || t.sizeLabel) && (
           <section className="mt-8">
-            <SectionHeader title="How we keep it good" />
+            <SectionHeader title="What you need" />
+            {kit.need && <p className="text-body-sm leading-relaxed text-muted">{kit.need}</p>}
             {t.sizeLabel && (
-              <p className="mb-3 inline-flex items-center gap-1.5 rounded-pill bg-surface-elevated px-3 py-1 text-body-sm text-muted">
-                <Users className="h-3.5 w-3.5" aria-hidden /> {t.sizeLabel}
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-pill bg-surface-elevated px-3 py-1 text-body-sm text-muted">
+                <Users className="h-3.5 w-3.5" aria-hidden /> Works best with {t.sizeLabel} people. Three is enough to start.
               </p>
-            )}
-            {t.agreements.length > 0 && (
-              <ul className="space-y-2">
-                {t.agreements.map((a, i) => (
-                  <li key={i} className="flex items-start gap-2 text-body-sm leading-relaxed text-muted">
-                    <Handshake className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" aria-hidden />
-                    {a}
-                  </li>
-                ))}
-              </ul>
             )}
           </section>
         )}
+
+        {kit.invite && (
+          <section className="mt-8">
+            <SectionHeader title="The invite" />
+            <p className="mb-3 text-body-sm leading-relaxed text-muted">
+              Send this to three people you would like to see more often. Fill in the day, time and place.
+            </p>
+            <CopyInvite text={kit.invite} />
+          </section>
+        )}
+
+        {t.agreements.length > 0 && (
+          <section className="mt-8">
+            <SectionHeader title="Three ground rules" />
+            <p className="mb-3 text-body-sm leading-relaxed text-muted">Say them out loud at the first meetup. That is all it takes.</p>
+            <ul className="space-y-2">
+              {t.agreements.map((a, i) => (
+                <li key={i} className="flex items-start gap-2 text-body-sm leading-relaxed text-muted">
+                  <Handshake className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" aria-hidden />
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {t.remixOptions.length > 0 && (
+          <section className="mt-8">
+            <SectionHeader title="Make it yours" />
+            <p className="mb-3 text-body-sm leading-relaxed text-muted">The plan is a starting point. Some ways people bend it:</p>
+            <ul className="flex flex-wrap gap-2">
+              {t.remixOptions.map((o, i) => (
+                <li key={i} className="rounded-pill bg-surface-elevated px-3 py-1 text-body-sm text-muted">
+                  {o}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="mt-10">
+          <StarterClaim templateId={t.id} />
+        </div>
+        <p className="mt-4 text-body-sm text-muted">
+          Want the longer version first?{' '}
+          <Link href="/help/leading/how-to-start-a-circle" className="font-semibold text-primary-strong hover:underline">
+            Read how to start a Circle
+          </Link>
+          .
+        </p>
       </div>
     </DetailTemplate>
-  )
-}
-
-function RhythmRow({
-  icon,
-  label,
-  children,
-}: {
-  icon: React.ReactNode
-  label: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-card border border-border bg-surface p-4">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-surface-elevated text-primary-strong">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-body-sm font-semibold text-text">{label}</p>
-        <p className="mt-0.5 text-body-sm leading-relaxed text-muted">{children}</p>
-      </div>
-    </div>
   )
 }

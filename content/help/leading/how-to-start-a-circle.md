@@ -4,11 +4,11 @@ description: Pick one thing, set a standing time, recruit a co-host, and run a s
 category: leading
 order: 1
 published: 2026-06-23
-updated: 2026-11-18
+updated: 2026-12-09
 audience: host
 role: host
 featureKeys: [circles, events]
-keywords: [create a group, new circle, become a host, hosting, first meetup, hand off, unlisted, who can join]
+keywords: [create a group, new circle, become a host, hosting, first meetup, hand off, unlisted, who can join, starter circle, book club, run club, invite]
 status: published
 ---
 
@@ -30,7 +30,7 @@ Three things, and none of them is charisma:
 2. Pick a way in:
    - **Answer a few questions.** Say what it is about, who it is for, and how it meets. Vera organizes your words for review, then you tap **Create the draft**.
    - **Start from scratch.** A blank Circle. You write every field yourself.
-   - **Start from a Starter Circle.** Remix a staff-made blueprint, then make it yours.
+   - **Start from a Starter Circle.** Pick a ready-made plan, then make it yours. See the next section.
    - Already have an outline? Drop in a file or paste it on the same screen.
 3. You land in the Circle builder with a **private draft**. Only you can see it. Fill in the name, the About, how it meets, the rhythm, and the agreements. Name it plainly, so people know what they are walking into.
 4. Tap **Publish**. Now it is live.
@@ -40,6 +40,28 @@ Three things, and none of them is charisma:
 You are now a **Host**. The role is earned by doing this, never bought.
 
 Your free membership includes hosting a Circle of your own. To host more, join **Crew**, which has room for several. Any member can **join** as many Circles as they like.
+
+## Start from a Starter Circle
+
+Not sure what to host? There are twelve ready-made plans: Book Club, Money Club, Game Night, Run Club, Hiking Club, MoFlow (our movement program), Mindless (our meditation program), Real Talk Circle, Supper Club, Makers Night, Music Jam and Writing Group.
+
+**Where to find it:** open **Circles** and look for **Need an idea?**, or go to **Starter Circles**.
+
+Every one comes with the same kit:
+
+- **Your first meetup.** How to open, the main thing, and how to close.
+- **What you need.** A place, and the two or three things to bring.
+- **The invite.** A short message to copy and send.
+- **Three ground rules.** Say them out loud at the first meetup.
+
+Starting one takes four steps:
+
+1. **Pick an idea.** Open the one you like and tap **Start this Circle**.
+2. **Make it yours.** You get a private draft. Give it your name, day, time and place. Your starting kit stays at the top of the builder while you work.
+3. **Invite three people.** Copy the invite and send it. Three is enough to begin.
+4. **Hold your first meetup.** Follow the plan, then pick the next date before everyone leaves.
+
+The plan is a starting point. Change anything.
 
 ## Pick your Channels
 
