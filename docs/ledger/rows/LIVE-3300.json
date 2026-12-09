@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3300",
+  "title": "The joining steps on a public Circle page fit their headings on one or two lines",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/site-discover.css",
+    "ref": "Live check 2026-12-09 after LIVE-3298, on the owner's Circles overhaul ask."
+  },
+  "detail": "Live at 1280 (frequencylocal.com/discover/circles/heart-on-fire) the three 'How joining works' headings used the kit block heading size (22 to 30px) inside cards about 190px wide, so '2. Say hi to the Host.' ran to three lines and the row looked cramped. Fix: the step headings carry their own 18px size. Checked in the fixture render at 390, 1280, 1440, 1920 and 2000. Expected lift: small; the steps read at a glance.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3300.mjs",
+    "evidence": "Failed on main before the change (no step heading size). Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
