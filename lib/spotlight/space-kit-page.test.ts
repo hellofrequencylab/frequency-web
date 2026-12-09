@@ -4,6 +4,7 @@ import { asSpotlightLook, spaceLayoutId, spaceLooksFor } from './layouts'
 import { nextSpotlightPreferences, readSpaceSpotlight } from '@/lib/spaces/spotlight'
 import { servicesKitSpotlightContent } from './services-kit-content'
 import { templeKitSpotlightContent } from './temple-kit-content'
+import { houseKitSpotlightContent } from './house-kit-content'
 
 const base = { slug: 'dan', name: 'Dan', tagline: 'Alchemy' }
 
@@ -57,3 +58,25 @@ describe('a Space Spotlight never links to the root site (2026-11-30 audit)', ()
     expect(spotlightPage(servicesKitSpotlightContent('general', { name: 'Dan', sample: true }), '/book')).toBe('/book')
   })
 })
+
+describe('overlaySpaceOnKit with what the Space has', () => {
+  // Jack Up the Vibe, 2026-12-09: no services, events, reviews or Circles, so every kit door but Contact opened an empty page.
+  const empty = { ...spaceFactsFromGrid(base, {}), has: { book: false, events: false, reviews: false, circles: false } }
+  it('drops a door to an empty page and sends the Book call to Contact', () => {
+    const c = overlaySpaceOnKit(houseKitSpotlightContent('jack-up-the-vibe', { sample: false }), empty)
+    expect(c.doors.map((d) => d.href)).toEqual(['/spaces/dan/contact'])
+    expect(c.cta).toEqual({ label: 'Get in touch', href: '/spaces/dan/contact' })
+    expect(c.featured.href).toBe('/spaces/dan/contact')
+    expect(c.featured.cta).toBe('Send a message')
+    expect(c.pages?.['/book']).toBe('/spaces/dan/contact')
+  })
+  it('keeps every door when the pages have something, and when nothing is known', () => {
+    const full = { ...spaceFactsFromGrid(base, {}), has: { book: true, events: true, reviews: true, circles: true } }
+    const known = overlaySpaceOnKit(houseKitSpotlightContent('jack-up-the-vibe', { sample: false }), full)
+    const unknown = overlaySpaceOnKit(houseKitSpotlightContent('jack-up-the-vibe', { sample: false }), spaceFactsFromGrid(base, {}))
+    expect(known.doors).toEqual(unknown.doors)
+    expect(known.doors.map((d) => d.href)).toContain('/spaces/dan/events')
+    expect(known.cta.href).toBe('/spaces/dan/book')
+  })
+})
+

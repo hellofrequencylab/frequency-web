@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3293",
+  "title": "A themed Space Spotlight only opens pages that have something on them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/space-kit-page.ts",
+    "ref": "Daniel 2026-12-09 17:23Z: \"Do a double pass at the Copper Armory and Jack up the Vibe themes. Make sure they are fully implemented with every block wired in.\" + 17:23Z \"Check every theme connection with the CRM, messaging, events, products, etc.\""
+  },
+  "detail": "Second pass on the two private themes, walked as a stranger on production. Jack Up the Vibe's Spotlight (house kit layouts) drew the kit's sample doors: Book a session, What's happening, Read reviews, Find your people and Find us. Jack has no services, events, reviews or Circles, so four of five opened an empty page (his Book page fell back to 'No membership tiers yet'). Copper Armory's Spotlight Link cards offered Book with no services. overlaySpaceOnKit now takes what the Space has (getSpaceSectionPresence: booking, events, reviews, circles, the same request-cached read the Space page makes): a door to an empty page is dropped, and with no bookings the kit's Book call, its featured booking card and the layouts' fixed Book buttons open Contact in plain words. Unknown presence (a kit sample) keeps every door. Link cards: Book shows only while the Space takes bookings (a service or an open window, siteTakesBookings), and a product only while its public Market page serves (market_published or the Shop tab published); before this Copper's ring card would have opened a 404.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3293.mjs"
+  },
+  "wave": "W7"
+}
