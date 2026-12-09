@@ -14,7 +14,7 @@ import { SITE_URL } from '@/lib/site'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getLaunchForOwner } from './store'
 
-export type CarriedPictureKind = 'cover' | 'logo' | 'profile'
+type CarriedPictureKind = 'cover' | 'logo' | 'profile'
 const MAX_BYTES = 5 * 1024 * 1024
 const BUCKET = 'event-media'
 
@@ -32,7 +32,7 @@ type Db = {
 }
 
 /** A cover the builder set from the kit (one of our own photos), which the visitor's own cover may replace. */
-export function isKitCover(url: unknown): boolean {
+function isKitCover(url: unknown): boolean {
   return typeof url !== 'string' || url === '' || url.startsWith(`${SITE_URL}/`)
 }
 
