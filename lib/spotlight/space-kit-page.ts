@@ -29,6 +29,8 @@ export interface SpaceSpotlightFacts {
   slug: string
   name: string
   tagline: string | null
+  /** The Space's town (spaces.city), for the hero's small line. Absent or blank leaves that line empty. */
+  place?: string | null
   /** `https://host` on a website host, empty on the app. */
   appOrigin?: string
   /** The owner's Links block, as saved. */
@@ -48,7 +50,7 @@ export type SpotlightPresence = Partial<Record<'book' | 'events' | 'reviews' | '
 
 /** The facts a Space's saved Spotlight blocks hold: the Links and the Button. `content` is the grid's bag per block id. */
 export function spaceFactsFromGrid(
-  base: Pick<SpaceSpotlightFacts, 'slug' | 'name' | 'tagline' | 'appOrigin'>,
+  base: Pick<SpaceSpotlightFacts, 'slug' | 'name' | 'tagline' | 'appOrigin' | 'place'>,
   content: unknown,
 ): SpaceSpotlightFacts {
   const bag = (id: string) => (content as Record<string, Record<string, unknown>> | undefined)?.[id]
@@ -68,6 +70,8 @@ export function spaceFactsFromGrid(
 
 interface KitDoor { title: string; meta: string; href: string; style?: DoorStyle }
 interface KitContentShape {
+  /** Most kits open on a hero; its words are the kit's own (an instruction or a sample business), never the Space's. */
+  hero?: { eyebrow: string; title: string; em: string; body?: string }
   name: string
   descriptor: string
   cta: { label: string; href: string }
@@ -94,6 +98,25 @@ function linkMeta(url: string): string {
     return `${u.hostname.replace(/^www\./, '')}${u.pathname === '/' ? '' : u.pathname}`
   } catch {
     return url
+  }
+}
+
+/** The longest line the hero sets as its big title; a longer one goes in the hero's body under the Space's name. */
+const HERO_TITLE_MAX = 48
+
+/** The hero in the Space's own words (LIVE-3343): its line as the title (or its name, with a long line beneath), its town
+ *  as the small line, and none of the kit's words. A live Spotlight with no links showed every stranger the kit's
+ *  template hero ("Your street · Your City", "Say what happens here and who it is for.") or a kit's sample business
+ *  ("Good work, done right."). PURE. */
+export function spaceHero<H extends { eyebrow: string; title: string; em: string; body?: string }>(hero: H, facts: Pick<SpaceSpotlightFacts, 'name' | 'tagline' | 'place'>): H {
+  const line = (facts.tagline ?? '').replace(/\s+/g, ' ').trim()
+  const short = line.length > 0 && line.length <= HERO_TITLE_MAX
+  return {
+    ...hero,
+    eyebrow: (facts.place ?? '').trim(),
+    title: short ? line : facts.name,
+    em: '',
+    ...('body' in hero ? { body: short ? '' : line } : {}),
   }
 }
 
@@ -129,6 +152,7 @@ export function overlaySpaceOnKit<C extends KitContentShape>(content: C, facts: 
     : { ...content.featured, href: spacePage(facts, content.featured.href) ?? home }
   return {
     ...content,
+    ...(content.hero ? { hero: spaceHero(content.hero, facts) } : {}),
     name: facts.name,
     descriptor: facts.tagline ?? '',
     cta,

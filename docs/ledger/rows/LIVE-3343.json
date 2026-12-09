@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3343",
+  "title": "A live themed Spotlight hero says the Space's own line, never the kit's template or sample words",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/space-kit-page.ts",
+    "ref": "12-minute launch deep dive 2026-12-09: /spaces/launch-audit-studio/spotlight as a stranger at 390"
+  },
+  "detail": "Right after 'Publish my Spotlight', the public Spotlight of a new Space on New World (the default look) opened with the kit's template hero: 'YOUR STREET \u00b7 YOUR CITY', 'Say what happens here and who it is for.', a 'Get in touch' button, then the kit doors 'Plans' and 'Find us'. The name and the line the person had just published sat in a strip at the bottom. The overlay that lays a Space's facts over a kit (overlaySpaceOnKit, and the Mindless and CyberWitch Space pages) replaced the name, descriptor, buttons and doors but never the hero, so every kit's live Spotlight showed that kit's own hero words: New World's instructions, Services' 'Good work, done right.', and so on.\n\nFIX. spaceHero (pure): the Space's line as the hero title (up to 48 characters; a longer line goes in the hero body under the Space's name), its town (spaces.city) as the small line, and no kit words. overlaySpaceOnKit applies it whenever the kit has a hero; the Mindless and CyberWitch Space pages apply it too. Tests: lib/spotlight/space-kit-page.hero.test.ts.\n\nNOT DONE HERE: the kit doors with no Links block still include 'Plans' (the Memberships page), which says 'No membership tiers yet' on a new Space; the presence check covers Book, Events, Reviews and Circles only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3343-spotlight-hero-own-words.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
