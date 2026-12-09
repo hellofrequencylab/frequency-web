@@ -30,6 +30,9 @@ import { PostPhoto } from './post-photo'
 // (lib/feed/frequency-home.ts). Neither is drawn when its source is empty. The Journey Run card is the
 // member's own active Journey (lib/member-progress.ts).
 
+/** The Feed shows the last month of posts; the Story lens and /search keep the whole record. */
+const FRESH_DAYS = 30
+
 export type FeedSort = 'recent' | 'relevant' | 'nearby' | 'story' | 'popular'
 
 export interface JourneyRun {
@@ -150,58 +153,53 @@ export async function FeedStream({
     )
   }
 
-  // GROUPED, NOT FLAT (LIVE-1082). The stream used to interleave everything into one scroll, which is
-  // where the Feed fell off. It is now three short shelves that each say where the posts come from, a
-  // "Worth a look" band for the non-post cards, and the rest behind a native Show more. Each shelf is
-  // capped, and an empty one says so and points at the next step.
+  // GROUPED, NOT FLAT (LIVE-1082), AND FINITE (feed rethink 2026-12-09). Three short shelves that each say
+  // where the posts come from, plus a "Worth a look" band for the non-post cards. Only the last 30 days
+  // (a pinned post stays), an empty shelf does not render, and there is no Show more: the Feed ends at the
+  // caught-up card instead of growing a longer scroll. The whole record lives on the Story lens and /search.
+  const cutoff = Date.now() - FRESH_DAYS * 86_400_000
+  const fresh = rest.filter((p) => Date.parse(p.created_at) >= cutoff)
   const inCircle = (p: FeedRow) => !!p.scope_id && mine.has(p.scope_id)
-  const fromCircles = rest.filter(inCircle)
-  const fromPeople = rest.filter((p) => !inCircle(p) && people.has(p.author.id))
-  const elsewhere = rest.filter((p) => !inCircle(p) && !people.has(p.author.id))
+  const fromCircles = fresh.filter(inCircle).slice(0, 3)
+  const fromPeople = fresh.filter((p) => !inCircle(p) && people.has(p.author.id)).slice(0, 3)
+  const elsewhere = fresh.filter((p) => !inCircle(p) && !people.has(p.author.id)).slice(0, 4)
   const extras = [
     milestone && <MilestoneItem key="milestone" m={milestone} showWhy={showWhy} />,
-    journey && <JourneyRunItem key="journey" journey={journey} />,
+    // A Journey earns a card only when a lesson is open to start: a 0% "No lesson open yet" is a dead end.
+    journey?.nextLesson && <JourneyRunItem key="journey" journey={journey} />,
     classifieds.length >= 2 && <ClassifiedsItem key="classifieds" tiles={classifieds} />,
     dispatch && <DispatchItemRow key="dispatch" d={dispatch} />,
   ].filter(Boolean)
-  const lead = elsewhere.slice(0, 4)
-  const more = [...fromCircles.slice(3), ...fromPeople.slice(3), ...elsewhere.slice(4)]
+
+  if (pinned.length + fromCircles.length + fromPeople.length + elsewhere.length + extras.length === 0) {
+    return (
+      <SystemNotice
+        icon="circle"
+        title="Quiet this month."
+        body="Join a Circle to see what it is up to, or share a moment of your own."
+        actions={[
+          { href: '/circles', label: 'Find a Circle', primary: true },
+          { href: '/feed#compose', label: 'Share a moment' },
+        ]}
+      />
+    )
+  }
 
   return (
     <div data-visual-mask="feed-stream" className="fa-groups">
       {pinned.map(render)}
-      <StreamShelf title="From your Circles" note={mine.size > 0 ? 'The groups you belong to' : undefined} href="/circles" hrefLabel="Your Circles">
-        {fromCircles.length > 0 ? (
-          fromCircles.slice(0, 3).map(render)
-        ) : (
-          <SystemNotice
-            icon="circle"
-            title={mine.size > 0 ? 'Your Circles are quiet right now.' : 'You are not in a Circle yet.'}
-            body={mine.size > 0 ? 'Start the conversation: share something with them.' : 'Join one and what it shares lands here.'}
-            actions={mine.size > 0 ? [{ href: '/feed#compose', label: 'Share a moment', primary: true }] : [{ href: '/circles', label: 'Find a Circle', primary: true }]}
-          />
-        )}
-      </StreamShelf>
-      <StreamShelf title="From your people" note="People you are connected to" href="/network/friends" hrefLabel="Your people">
-        {fromPeople.length > 0 ? (
-          fromPeople.slice(0, 3).map(render)
-        ) : (
-          <SystemNotice
-            icon="contacts"
-            title="Nothing from your people yet."
-            body="Connect with a few members and their moments show up here."
-            actions={[{ href: '/network', label: 'Find people', primary: true }]}
-          />
-        )}
-      </StreamShelf>
-      {extras.length > 0 && <StreamShelf title="Worth a look">{extras}</StreamShelf>}
-      {lead.length > 0 && <StreamShelf title="Around the community">{lead.map(render)}</StreamShelf>}
-      {more.length > 0 && (
-        <details className="fqm-more fa-more-posts">
-          <summary className="btn sm">Show {more.length} more {more.length === 1 ? 'post' : 'posts'}</summary>
-          {more.map(render)}
-        </details>
+      {fromCircles.length > 0 && (
+        <StreamShelf title="From your Circles" note="The groups you belong to" href="/circles" hrefLabel="Your Circles">
+          {fromCircles.map(render)}
+        </StreamShelf>
       )}
+      {fromPeople.length > 0 && (
+        <StreamShelf title="From your people" note="People you are connected to" href="/network/friends" hrefLabel="Your people">
+          {fromPeople.map(render)}
+        </StreamShelf>
+      )}
+      {extras.length > 0 && <StreamShelf title="Worth a look">{extras}</StreamShelf>}
+      {elsewhere.length > 0 && <StreamShelf title="Around the community">{elsewhere.map(render)}</StreamShelf>}
     </div>
   )
 }

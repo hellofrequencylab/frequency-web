@@ -28,14 +28,25 @@ export interface StandingPractice {
   done: boolean
 }
 
-const BOX_KEY = 'fq-streak-box-v2' // v2 (2026-10-13): the box leads the Feed and opens expanded
+// THE DAILY CHECK-IN (owner 2026-12-09, feed rethink). The box opens in full at the top on the member's
+// first visit of the day and folds to one small line once they have checked in (a practice logged today),
+// for the rest of that day. A fold or open the member makes by hand holds for the day it was made and the
+// check-in state it was made in, so logging a practice still folds a box they opened. Stored as
+// `<local date>:<open 1|0>:<logged 1|0>` under fq-checkin-v1; anything else falls back to the default.
+const BOX_KEY = 'fq-checkin-v1'
 const boxSubs = new Set<() => void>()
-function readBox(): boolean {
+function localDay(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+function readBox(fallback: boolean, logged: boolean): boolean {
   try {
-    return localStorage.getItem(BOX_KEY) !== '0'
+    const [day, open, was] = (localStorage.getItem(BOX_KEY) ?? '').split(':')
+    if (day === localDay() && was === (logged ? '1' : '0')) return open === '1'
   } catch {
-    return true
+    /* storage blocked: the default stands */
   }
+  return fallback
 }
 function subscribeBox(f: () => void) {
   boxSubs.add(f)
@@ -43,9 +54,9 @@ function subscribeBox(f: () => void) {
     boxSubs.delete(f)
   }
 }
-function setBox(open: boolean) {
+function setBox(open: boolean, logged: boolean) {
   try {
-    localStorage.setItem(BOX_KEY, open ? '1' : '0')
+    localStorage.setItem(BOX_KEY, `${localDay()}:${open ? '1' : '0'}:${logged ? '1' : '0'}`)
   } catch {
     /* not persisted; the fold still holds until the next render from storage */
   }
@@ -96,7 +107,10 @@ function useCountUp(target: number): number {
 
 export function Standing(props: StandingProps & { afterStats?: React.ReactNode }) {
   const [stat, setStat] = useState<Stat>('streak')
-  const boxOpen = useSyncExternalStore(subscribeBox, readBox, () => true)
+  // Open by default until today's check-in is done. A member with no streak and no practice yet starts on
+  // the small line, so a first-week Feed still opens on "Pick one thing this week" (LIVE-3270).
+  const defaultOpen = !props.loggedToday && (props.streak > 0 || props.practices.length > 0)
+  const boxOpen = useSyncExternalStore(subscribeBox, () => readBox(defaultOpen, props.loggedToday), () => defaultOpen)
   const streak = useCountUp(props.streak)
   const zaps = useCountUp(props.zaps)
   const gems = useCountUp(props.gems)
@@ -123,7 +137,7 @@ export function Standing(props: StandingProps & { afterStats?: React.ReactNode }
 
   return (
     <>
-      <div className="fa-stats-composition"><div className="fa-stats">
+      {boxOpen && <div className="fa-stats-composition"><div className="fa-stats">
         {stats.map((s) => (
           <button key={s.k} type="button" className="fa-stat" aria-pressed={stat === s.k} onClick={() => setStat(s.k)}>
             {s.k === 'rank' ? (
@@ -140,7 +154,7 @@ export function Standing(props: StandingProps & { afterStats?: React.ReactNode }
           </button>
         ))}
       </div>
-      {props.afterStats}</div>
+      {props.afterStats}</div>}
       <div className="fa-glass fa-standing-panel" data-open={boxOpen ? '' : undefined}>
         <button
           type="button"
@@ -149,7 +163,7 @@ export function Standing(props: StandingProps & { afterStats?: React.ReactNode }
           aria-controls="fa-standing-body"
           aria-label={boxOpen ? 'Fold your standing away' : 'Open your standing'}
           title={boxOpen ? 'Collapse' : 'Expand'}
-          onClick={() => setBox(!boxOpen)}
+          onClick={() => setBox(!boxOpen, props.loggedToday)}
         >
           <FqIcon name="chevron" />
         </button>
@@ -161,6 +175,11 @@ export function Standing(props: StandingProps & { afterStats?: React.ReactNode }
             <span className="fa-folded-t">
               <b>{props.streak > 0 ? 'Keep it going' : 'Start a streak'}</b>
               <small>{hint}</small>
+              <small className="fa-folded-score">
+                <Link href="/crew">
+                  {props.zaps.toLocaleString('en-US')} Zaps · {props.gems.toLocaleString('en-US')} Gems · {props.rankLabel}
+                </Link>
+              </small>
             </span>
             {next && (
               <AdoptedPracticeStart practiceId={next.id} title={next.title} className="fa-tuneout">
