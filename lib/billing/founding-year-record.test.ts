@@ -6,12 +6,28 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
   writes: [] as { op: 'insert' | 'update'; row: Record<string, unknown> }[],
+  // LIVE-3254: the course seat a Founding Year comes with, on its own tables.
+  seated: null as Record<string, unknown> | null,
+  enrolls: [] as Record<string, unknown>[],
 }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
-    from: () => ({
+    from: (t: string) =>
+      t === 'spaces'
+        ? { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { owner_profile_id: 'owner-1' }, error: null }) }) }) }
+        : t === 'journey_plans'
+          ? { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { id: 'boc-plan' }, error: null }) }) }) }
+          : t === 'journey_enrollments'
+            ? {
+                select: () => ({ eq: () => ({ eq: () => ({ is: () => ({ maybeSingle: () => Promise.resolve({ data: h.seated, error: null }) }) }) }) }),
+                insert: (row: Record<string, unknown>) => {
+                  h.enrolls.push(row)
+                  return Promise.resolve({ error: null })
+                },
+              }
+            : {
       select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: h.existing, error: null }) }) }),
       update: (row: Record<string, unknown>) => ({
         eq: () => {
@@ -23,7 +39,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         h.writes.push({ op: 'insert', row })
         return Promise.resolve({ error: null })
       },
-    }),
+    },
   }),
 }))
 
@@ -44,6 +60,8 @@ const session = (over: Partial<Stripe.Checkout.Session> = {}) =>
 beforeEach(() => {
   h.existing = null
   h.writes.length = 0
+  h.seated = null
+  h.enrolls.length = 0
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -80,5 +98,27 @@ describe('recordFoundingYearFromSession', () => {
     await recordFoundingYearFromSession(session())
     expect(h.writes[0]!.op).toBe('update')
     expect((h.writes[0]!.row.meta as Record<string, unknown>).source).toBe('owner_grant')
+  })
+
+  it('enrols the Space owner in The Business of Community when paid by December 31 (LIVE-3254)', async () => {
+    expect(await recordFoundingYearFromSession(session())).toBe(true)
+    expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
+  })
+
+  it('gives no course seat for a Founding Year paid after December 31, or to someone already seated', async () => {
+    await recordFoundingYearFromSession(session({ created: Date.parse('2027-01-02T18:00:00Z') / 1000 }))
+    expect(h.enrolls).toHaveLength(0)
+    h.existing = null
+    h.writes.length = 0
+    h.seated = { id: 'e1' }
+    await recordFoundingYearFromSession(session())
+    expect(h.enrolls).toHaveLength(0)
+  })
+
+  it('retries the course seat on a redelivery without rewriting the Founder row', async () => {
+    h.existing = { id: 'f1', meta: { founding_year: { session_id: 'cs_fy', paid_at: '2026-12-01T18:00:00.000Z' } } }
+    await recordFoundingYearFromSession(session())
+    expect(h.writes).toHaveLength(0)
+    expect(h.enrolls).toHaveLength(1)
   })
 })
