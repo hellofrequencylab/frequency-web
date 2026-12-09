@@ -40,7 +40,8 @@ if (!v.found.some((i) => i.id === 'sp-live' && i.found)) bad.push('a done item l
 if (!v.todo.some((i) => i.id === 'c-first')) bad.push('the first event is not a check-off item')
 if (!getStartedView(build(true)).complete) bad.push('everything done does not read as complete')
 
-const rail = readFileSync('components/frequency/members/shell/right-rail.tsx', 'utf8')
+// The rail's after-Publish list is one line that opens to the same box (SetupLine in rail-you.tsx, LIVE-3281).
+const rail = readFileSync('components/frequency/members/shell/right-rail.tsx', 'utf8') + readFileSync('components/frequency/members/shell/rail-you.tsx', 'utf8')
 const feed = readFileSync('components/frequency/members/feed/feed-body.tsx', 'utf8')
 if (!/loadPostPublishList\(profileId\)/.test(rail) || !/LaunchGetStartedBox/.test(rail)) bad.push('the rail does not read the one list after Publish')
 if (!/launchGetStartedCounts/.test(rail)) bad.push('the micro rail draws its own numbers')

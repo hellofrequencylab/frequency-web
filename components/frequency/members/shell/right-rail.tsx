@@ -43,7 +43,6 @@ import { buildGoals, plannedDays, weekPlanCount } from '@/lib/feed/frequency-rai
 import { loadLocalBoard, loadPeopleToKnow, loadRailOnboarding, loadYourWeek } from '@/lib/feed/frequency-rail'
 import { launchOwnsNextSteps } from '@/lib/launch/box'
 import { launchGetStartedCounts, loadPostPublishList } from '@/lib/launch/get-started-io'
-import { LaunchGetStartedBox } from '@/components/launch/launch-get-started'
 import { getInitials } from '@/lib/utils'
 import { loadAnonPublicEvents } from '@/lib/feed/anon-feed'
 import { BETA_CTA_HREF } from '@/lib/site'
@@ -52,6 +51,7 @@ import { avatarBg } from './avatar'
 import { GetStarted } from './get-started'
 import { RailEventsMap } from './rail-events-map'
 import { RailStats } from './rail-stats'
+import { HomeBasePanel, SetupLine, TuneFeedPanel } from './rail-you'
 import { ReportBugButton } from './report-bug-button'
 
 type Stats = Promise<DockData | null>
@@ -78,18 +78,30 @@ function Face({ url, name, size }: { url: string | null; name: string; size: num
 async function GetStartedPanel({ profileId }: { profileId: string }) {
   if (await launchOwnsNextSteps()) return null // the launch box is the list while a launch runs (VLS-11)
   // Once the Spotlight is published the list is the launch overview's own to-do (one list, one set of numbers).
+  // After Publish it is one line that opens to the launch overview's own list (SetupLine, rail-you.tsx): the
+  // 28-step box at the top of every member page buried the member's week (feed rethink 2026-12-09).
   const published = await loadPostPublishList(profileId)
-  if (published) return <LaunchGetStartedBox sections={published} />
+  if (published) return <SetupLine profileId={profileId} />
   const steps = await loadRailOnboarding(profileId)
   return steps ? <GetStarted steps={steps} /> : null
 }
 
 // ── Your week ───────────────────────────────────────────────────────────────────────────────────
 
-async function YourWeekPanel({ profileId, stats }: { profileId: string; stats: Stats }) {
+async function YourWeekPanel({ profileId, stats, empty }: { profileId: string; stats: Stats; empty?: boolean }) {
   const d = await stats
   const days = plannedDays(await loadYourWeek(profileId, d?.today ?? null))
-  if (days.length === 0) return null // nothing planned: no panel, not seven empty rows
+  // Nothing planned: never seven empty rows. The rail's copy (`empty`) is one line with a way in; the phone copy
+  // renders nothing, since the Feed above it already offers this week's picks.
+  if (days.length === 0) {
+    if (!empty) return null
+    return (
+      <Link href="/events" className="fqm-rp fqm-week-empty" data-visual-mask="rail-panel">
+        <b>Your week</b>
+        <small>Nothing planned yet. See what is on this week.</small>
+      </Link>
+    )
+  }
   const count = days.reduce((c, day) => c + day.items.length, 0)
   return (
     <section className="fqm-rp" aria-label="Your week" data-visual-mask="rail-panel">
@@ -220,33 +232,42 @@ async function PeoplePanel({ profileId }: { profileId: string }) {
 // ── The open rail ───────────────────────────────────────────────────────────────────────────────
 
 export function FrequencyRightRail({ profileId, role, pathname, stats }: FrequencyRightRailProps) {
+  // THE "YOU" LAYER (owner 2026-12-09, feed rethink): your week, where you are, your game, your setup, your
+  // people and how the Feed is tuned, in that order. The Feed's centre column keeps plans and people only.
+  const onFeed = pathname === '/feed'
   return (
     <div className="fqm-r-stack">
       <Suspense fallback={null}>
-        <GetStartedPanel profileId={profileId} />
+        <YourWeekPanel profileId={profileId} stats={stats} empty />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HomeBasePanel />
       </Suspense>
       {/* The viewer's own standing: stood down on a Space's owner console (`data-rail-member`, SCAN-909).
-          The Feed leads with its own stats box (owner, 2026-10-13), so the rail's copy stands down there. */}
+          The Feed leads with its own daily check-in (stats and today's practices), so both stand down there. */}
       <div data-rail-member="">
-        {pathname !== '/feed' && (
+        {!onFeed && (
           <Suspense fallback={null}>
             <RailStats profileId={profileId} stats={stats} withActivity={pathname !== '/practices'} />
           </Suspense>
         )}
-        <Suspense fallback={null}>
-          <GoalsPanel profileId={profileId} stats={stats} />
-        </Suspense>
+        {!onFeed && (
+          <Suspense fallback={null}>
+            <GoalsPanel profileId={profileId} stats={stats} />
+          </Suspense>
+        )}
       </div>
       <Suspense fallback={null}>
-        <YourWeekPanel profileId={profileId} stats={stats} />
+        <GetStartedPanel profileId={profileId} />
       </Suspense>
       <RailEventsMap />
       <Suspense fallback={null}>
-        <BoardPanel profileId={profileId} />
-      </Suspense>
-      <Suspense fallback={null}>
         <PeoplePanel profileId={profileId} />
       </Suspense>
+      <Suspense fallback={null}>
+        <BoardPanel profileId={profileId} />
+      </Suspense>
+      {onFeed && <TuneFeedPanel />}
       {/* The platform's own panels, kept and restyled (.fqm-legacy in members-shell.css). The page
           panels keep the DAWN rail's one stable boundary (see the note in PagePanels). */}
       <div className="fqm-legacy">
