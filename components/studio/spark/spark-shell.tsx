@@ -84,6 +84,12 @@ export interface SparkShellProps {
    * autosave are unchanged. Defaults to the standard column every other Spark uses.
    */
   bare?: boolean
+  /**
+   * Hide the progress bar on a screen that is a CHOICE rather than a step (a first screen whose
+   * options lead to paths of different lengths, or straight out of the Spark). Counting it as
+   * "Step 1 of 3" tells a member who is about to leave by another door that two steps remain.
+   */
+  hideProgress?: boolean
   children: ReactNode
 }
 
@@ -106,6 +112,7 @@ export function SparkShell({
   exits,
   draftScopeKey,
   bare,
+  hideProgress,
   children,
 }: SparkShellProps) {
   // Move focus to the top of each step as it mounts, so keyboard and screen-reader users land on
@@ -172,7 +179,7 @@ export function SparkShell({
         />
       )}
 
-      {!bare && <WizardProgress current={step} total={totalSteps} label={stepLabel} />}
+      {!bare && !hideProgress && <WizardProgress current={step} total={totalSteps} label={stepLabel} />}
       <SparkDraftCue saveState={draft.saveState} restored={draft.restored} />
 
       <div
@@ -181,7 +188,7 @@ export function SparkShell({
         tabIndex={-1}
         role="group"
         aria-label={stepLabel ? `Step ${step} of ${totalSteps}: ${stepLabel}` : `Step ${step} of ${totalSteps}`}
-        className={`${bare ? '' : 'mt-7 '}animate-[slideUp_0.35s_ease-out] outline-none motion-reduce:animate-none`}
+        className={`${bare || hideProgress ? '' : 'mt-7 '}animate-[slideUp_0.35s_ease-out] outline-none motion-reduce:animate-none`}
       >
         <p className={FREQUENCY ? 'k mb-3' : 'eyebrow mb-1.5 text-primary-strong'}>{eyebrow}</p>
         {headingLevel === 1 ? (

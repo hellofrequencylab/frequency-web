@@ -2,11 +2,12 @@ import { redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
 import { canCreate } from '@/lib/core/load-capabilities'
 import { CircleWizard } from '@/components/circles/builder/circle-wizard'
+import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-data'
 
-// Start a Circle (Stage 4, decision #8). A signed-in member lands in the four-entry
-// wizard: start from a Starter Circle, upload an outline, answer a few questions, or
-// start from scratch. Nothing persists until a path commits a draft, at which point
-// the wizard routes into the full-page builder at /circles/[slug]/edit.
+// Start a Circle. A signed-in member lands on one choice: pick a Starter Circle (a ready
+// plan with a photo), or bring their own idea (describe it for Vera, or open a blank one).
+// Nothing persists until a path commits a draft, at which point the wizard routes into the
+// full-page builder at /circles/[slug]/edit.
 export const dynamic = 'force-dynamic'
 
 export default async function NewCirclePage() {
@@ -18,5 +19,17 @@ export default async function NewCirclePage() {
   // `circle_host` in feature-meters.ts and enforced where the circle goes live, never here.
   if (!(await canCreate('circle.create'))) redirect('/circles')
 
-  return <CircleWizard />
+  // The Starter ideas the first screen leads with. A read that fails or a switched-off gallery
+  // leaves the list empty, and the screen then offers only the two own-idea doors.
+  const starters = (await templatesEnabled())
+    ? (await getActiveTemplates()).map((t) => ({
+        slug: t.slug,
+        name: t.name,
+        card: t.card,
+        imageUrl: t.imageUrl,
+        primaryPillar: t.primaryPillar,
+      }))
+    : []
+
+  return <CircleWizard starters={starters} />
 }
