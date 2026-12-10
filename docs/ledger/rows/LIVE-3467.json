@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3467",
+  "title": "Event and series builders say posting is always free, not free during the beta",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/feature-studio.tsx",
+    "ref": "Owner 2026-12-10 16:23Z: \"It says free to post during beta, but events are always free to post. They only have to pay if they are taking tickets.\""
+  },
+  "detail": "VERIFIED on main (2026-12-10): /post-your-event and /start-a-series showed \"Free during the beta\" in the builder kicker and the sign-in fine print (newSpacePlanLine, the new-Space line), and their \"Does it cost anything?\" answer read openSpaceLine (\"Open it by January 31 and it stays free\"). That reads as if posting an event costs money after the beta. It never does: joining, Circles and events are always free, and Business is only for selling tickets.\n\nFIX. lib/core/launch-dates.ts POST_EVENT_COST = 'Always free to post' (not on the beta clock). The feature builder shows it for the event and series builders (kicker, and 'Always free to post. No card.' under the sign-in step); the other builders keep newSpacePlanLine. Both cost answers now say posting is always free, and so is joining, and Business is only for selling.\n\nSCOPE: the /post-your-event cost answer (post-your-event.tsx) is left to the Post Your Event redesign thread, which owns that page; the shared builder kicker and fine print here already cover it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3467-events-always-free.mjs",
+    "evidence": "Fails on main (kicker and cost answer read the beta-dated Space lines). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
