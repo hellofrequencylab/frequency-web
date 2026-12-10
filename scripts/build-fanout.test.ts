@@ -283,8 +283,10 @@ describe('every path read out of public/ is a literal, so the tracer never globs
     // The Stage redesign moved every card's layout, and with it the mark read, into
     // lib/og/stage-card.tsx. The event card and the event claim route now only map strings onto it,
     // so the shared layout module took their place here.
+    // SCAN-1612 moved the Space card's layout (and its placeholder read) into lib/og/space-card.tsx so the
+    // profile root and every page of a Space draw one card; the route now only calls it.
     const CARDS = [
-      'app/(public)/spaces/[slug]/opengraph-image.tsx',
+      'lib/og/space-card.tsx',
       'lib/og/claim-card.tsx',
     ]
     for (const path of CARDS) {
