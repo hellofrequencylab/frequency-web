@@ -1,20 +1,20 @@
 'use client'
 
-// THE EVENT PAGE PREVIEW (owner 2026-12-10: "I want the event to look like an event on Frequency", then "Make it look
-// like an events' page"). Post Your Event and Start a Series fill in the real public event page as people type: the same
-// layout component the share URL renders (FqPublicEventHero, in the member event page's shape: cover, title, facts, RSVP,
-// then About and Where beside the Join box), the same members kit sheets, and the real guest RSVP box, made inert. Only
-// the browser bar, the drawn site header and the static trail around it are the builder's own. A picked builder cover
-// (LIVE-3482) fills the cover as it will live.
+// THE EVENT PAGE PREVIEW (owner 2026-12-10: "I want the event to look like an event on Frequency"). Post Your Event and
+// Start a Series fill in the real public event page as people type: the same hero component the share URL renders
+// (FqPublicEventHero), the same members kit sheets, the same date chip and date line helpers, and the real guest RSVP
+// box, made inert. Nothing here is a mock of the page; only the browser bar around it and the "pick a cover" hint on the
+// empty poster are the builder's own. A picked builder cover (LIVE-3482) fills the poster and backdrop as it will live.
 //
-// The page is drawn at its real width (1180 on a laptop, a phone's width below 860) and scaled to fit the column.
-// Styles: feature-studio.css (fb-evp-*); the page's own look comes from members-b.css.
+// The page is drawn at its real width (1040 on a laptop, a phone's width below 860) and scaled to fit the column, so
+// the poster sits beside the facts exactly as guests will see it. Styles: feature-studio.css (fb-evp-*), the page's
+// own look comes from members-b.css untouched.
 import { useEffect, useRef, useState } from 'react'
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/members-b'
 import { FqPublicEventHero } from '@/components/frequency/members/event/public-event-hero'
 import { GuestRsvpForm } from '@/components/events/guest-rsvp-form'
-import { eventDateBadge, slugify } from '@/lib/utils'
+import { eventDateBadge, formatEventDateTime, slugify } from '@/lib/utils'
 import { DEFAULT_EVENT_COVER, eventCoverSrc } from '@/lib/feature-builder/covers'
 
 const DAY_NAMES: Record<string, string> = { MO: 'Monday', TU: 'Tuesday', WE: 'Wednesday', TH: 'Thursday', FR: 'Friday', SA: 'Saturday', SU: 'Sunday' }
@@ -56,6 +56,7 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay, co
   const name = title.trim()
   // No pick yet: the first cover stands in, the same one the finish posts with (DEFAULT_EVENT_COVER).
   const coverSrc = eventCoverSrc(cover || DEFAULT_EVENT_COVER)
+  const coverStyle = coverSrc ? { backgroundImage: `url('${coverSrc}')` } : undefined
   const where = place.trim()
   const about = line.trim()
   const iso = startsAt(date, time)
@@ -63,11 +64,10 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay, co
   const at = clock12(time)
   const series = repeatDay !== undefined
   const weekly = series ? DAY_NAMES[repeatDay] : undefined
-  // The date line and the time line, as the real page writes them: "Thursday, December 17, 2026" and "6:30 PM".
-  const dateLine = series
-    ? weekly ? `Every ${weekly}` : ''
-    : iso ? new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''
-  const timeLine = at
+  const dayOnly = iso ? new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''
+  const when = series
+    ? weekly ? `Every ${weekly}${at ? ` at ${at}` : ''}` : ''
+    : iso ? (at ? formatEventDateTime(iso) : dayOnly) : ''
   const online = /^online$/i.test(where)
   const slug = name ? slugify(name).slice(0, 40) || 'your-event' : series ? 'your-series' : 'your-event'
   const ghost = (text: string) => <span className="fb-evp-ghost">{text}</span>
@@ -112,55 +112,54 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay, co
               </>
             )}
           </div>
-          <div data-kit="members" className="fqm-public fb-evp">
-            <div className="wrap fqm-pev-wrap">
+          <div data-kit="members" className="fqm-public fqm-pe fb-evp">
+            <div className="fqm-pe-backdrop" style={coverStyle} aria-hidden />
+            <div className="wrap fqm-pe-wrap">
+              <span className="meta fqm-back">← Back to Events</span>
               <FqPublicEventHero
-                breadcrumb={
-                  <nav className="fb-evp-trail">
-                    <span>Events</span>
-                    <span aria-hidden>›</span>
-                    <b>{name || (series ? 'Your series' : 'Your event')}</b>
-                  </nav>
-                }
-                cover={{ src: coverSrc, focus: null, alt: '', dateDay: chip ? String(chip.day) : '--', dateMonth: chip?.month ?? 'Date' }}
+                cover={coverStyle}
                 modeLabel={online ? 'Online' : 'In person'}
-                online={online}
-                kicker={series ? 'Gathering · Weekly' : 'Gathering'}
+                kicker={series ? 'Weekly · Gathering' : 'Gathering'}
                 title={name || ghost(series ? 'Your series name' : 'Your event name')}
                 titleAs="p"
-                when={{ date: dateLine || ghost(series ? 'Which day' : 'When it happens'), time: timeLine || undefined }}
-                where={{ name: where || ghost('Where it happens') }}
-                host="you"
+                dateChip={chip ?? { month: 'DATE', day: '--' }}
+                whenLine={when || ghost(series ? 'Which day, and what time' : 'When it happens')}
+                where={where || ghost('Where it happens')}
+                host={{ name: 'you', href: '#' }}
                 going={null}
-                rsvpHref="#"
-                main={
-                  <>
-                    <section className="panel stack">
-                      <span className="h2">About</span>
-                      <p className="body fqm-pre">{about || ghost('One line about what to expect.')}</p>
-                    </section>
-                    {!online && (
-                      <section className="panel stack">
-                        <span className="h2">Where</span>
-                        <span className="body">{where || ghost('Where it happens')}</span>
-                      </section>
-                    )}
-                  </>
-                }
-                side={
-                  <>
-                    <div className="panel stack fqm-pev-join">
-                      <span className="h3">Save your seat</span>
-                      <GuestRsvpForm eventId="preview" />
-                    </div>
-                    <div className="panel stack">
-                      <span className="k">Host</span>
-                      <span className="t1">You</span>
-                      <span className="t2">Meet the regulars before you go.</span>
-                    </div>
-                  </>
+                join={
+                  <div className="panel stack fqm-pe-join">
+                    <span className="h3">Save your seat</span>
+                    <GuestRsvpForm eventId="preview" />
+                  </div>
                 }
               />
+              <div className="ap-cols sec">
+                <div className="stack fqm-secs">
+                  <section className="panel stack">
+                    <span className="h2">About</span>
+                    <p className="body fqm-pre">{about || ghost('One line about what to expect.')}</p>
+                  </section>
+                  <section className="panel stack">
+                    <span className="h2">Where</span>
+                    <span className="body">{where || ghost('Where it happens')}</span>
+                  </section>
+                </div>
+                <aside className="side">
+                  <div className="panel stack">
+                    <span className="k">Host</span>
+                    <span className="t1">You</span>
+                    <span className="t2">Meet the regulars before you go.</span>
+                  </div>
+                  <div className="panel stack">
+                    <span className="k">New to Frequency?</span>
+                    <span className="t2">
+                      Frequency is where people near you meet in person, again and again. RSVP as a guest, and the
+                      confirmation email has a link to make your account. Your RSVP or ticket comes with you.
+                    </span>
+                  </div>
+                </aside>
+              </div>
             </div>
           </div>
         </div>

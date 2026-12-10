@@ -18,8 +18,7 @@ assert.ok(/const EVENT_COVERS/.test(covers) && /export const EVENT_COVER_OPTIONS
 assert.equal((draft.match(/key: 'cover', max: \d+, shape: 'cover'/g) ?? []).length, 2, 'event and series drafts do not both keep a shape-checked cover')
 assert.ok(/shape === 'cover'/.test(draft), 'the cover field is not checked against the covers list')
 for (const s of studios) assert.ok(/key: 'cover'/.test(s) && /EVENT_COVER_OPTIONS/.test(s), 'a builder does not ask for a cover')
-// LIVE-3484 retired the poster and backdrop for the member page's wide cover: the pick now rides the cover's src.
-assert.ok(/eventCoverSrc\(cover \|\| DEFAULT_EVENT_COVER\)/.test(preview) && /cover=\{\{ src: coverSrc/.test(preview), 'the preview cover ignores the pick')
+assert.ok(/cover=\{coverStyle\}/.test(preview) && /fqm-pe-backdrop" style=\{coverStyle\}/.test(preview), 'the preview poster ignores the pick')
 assert.ok(/export async function copyBuilderCover/.test(store) && /from\('event-media'\)\.upload/.test(store), 'no per-event copy of the cover')
 assert.ok(/copyBuilderCover\(/.test(apply) && /fd\.set\('coverImagePath'/.test(apply), 'the finish does not hand the cover to createEvent')
 const venue = read('components/frequency/site/pages/feature-builder/venue-field.tsx')
