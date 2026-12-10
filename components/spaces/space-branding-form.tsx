@@ -17,6 +17,7 @@ import { updateSpaceProfile } from '@/lib/spaces/profile-settings'
 import { SPACE_THEMES, type SpaceThemeId } from '@/lib/theme/space-themes'
 import { SITE_LOOK_OPTIONS, THEME_LOOK, themesForSpace, siteLook, type SiteLookKey, type SiteStyle } from '@/lib/theme/site-style'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { DEFAULT_SPACE_LOOK, SPACE_LOOKS, THEME_SPACE_LOOK, spaceLookRegister, type SpaceLookId } from '@/lib/theme/space-looks'
 import { suggestTaglineAction } from '@/app/(main)/spaces/copilot-actions'
 import type { CoverScrim, LogoBackdrop } from '@/app/(main)/spaces/[slug]/manage/layout/preferences'
 import {
@@ -85,6 +86,8 @@ export function SpaceBrandingForm({
   defaultCtaLabel,
   pageTheme,
   siteStyle,
+  spaceLook = null,
+  themeLook = DEFAULT_SPACE_LOOK,
   heroHeight = COVER_HEIGHT_DEFAULT,
   heroButtonOrientation = 'row',
   readOnly = false,
@@ -108,6 +111,10 @@ export function SpaceBrandingForm({
   pageTheme: SpaceThemeId
   /** The site style (ADR-1726): theme, sync and the Space page's own fonts. */
   siteStyle?: SiteStyle
+  /** The Space page look the owner picked (ADR-2019), or null when the page follows its theme's. */
+  spaceLook?: SpaceLookId | null
+  /** The look the Space's saved theme maps to (server-resolved, so a Theme Kit pick counts too). */
+  themeLook?: SpaceLookId
   /** The hero cover height + button orientation (item 5, edited here now, not in the page builder). */
   heroHeight?: HeroHeight
   heroButtonOrientation?: HeroButtonOrientation
@@ -207,6 +214,16 @@ export function SpaceBrandingForm({
     setSeenStyle(siteStyle)
     setStyle(initialStyle)
   }
+
+  // SPACE PAGE LOOK (ADR-2019): one of four looks, optimistic like the rest. Null follows the theme, and a
+  // theme switch here moves the matched look with it.
+  const [look, setLook] = useState<SpaceLookId | null>(spaceLook)
+  const [seenLook, setSeenLook] = useState<SpaceLookId | null>(spaceLook)
+  if (spaceLook !== seenLook) {
+    setSeenLook(spaceLook)
+    setLook(spaceLook)
+  }
+  const matchedLook: SpaceLookId = style.theme === initialStyle.theme ? themeLook : THEME_SPACE_LOOK[style.theme]
 
   // HERO LOOK (item 5) — height + button orientation, moved here from the page builder. Optimistic, each
   // saves the moment it is picked via setSpaceHeroLook (which never touches the header CTA).
@@ -675,6 +692,21 @@ export function SpaceBrandingForm({
               }}
             />
           </div>
+          {/* SPACE PAGE LOOK (ADR-2019): four looks for the Space page, each matching a family of themes.
+              Picking the theme's own look stores nothing, so a later theme switch brings that theme's look. */}
+          <div className="space-y-2">
+            <p className={labelClasses}>Space page look</p>
+            <SpaceLookPicker
+              value={look ?? matchedLook}
+              matched={matchedLook}
+              disabled={readOnly || pending}
+              onPick={(id) => {
+                const stored = id === matchedLook ? null : id
+                setLook(stored)
+                run(() => updateSpaceProfile(spaceId, { spaceLook: stored }))
+              }}
+            />
+          </div>
           {/* GLOBAL STYLES (ADR-1728): corners, spacing, header and footer, over the theme. Picking the
               theme's own value stores nothing, so a later theme switch brings that theme's default. */}
           <div className="space-y-3">
@@ -743,6 +775,50 @@ export function SpaceBrandingForm({
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Saving…
         </p>
       )}
+    </div>
+  )
+}
+
+/** The four Space page looks as preview cards. Each swatch wears its look's Frequency register and faces, so
+ *  the card shows the ground and the headline voice the page will take. */
+function SpaceLookPicker({ value, matched, disabled, onPick }: { value: SpaceLookId; matched: SpaceLookId; disabled: boolean; onPick: (id: SpaceLookId) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {SPACE_LOOKS.map((l) => {
+        const active = value === l.id
+        return (
+          <button
+            key={l.id}
+            type="button"
+            disabled={disabled || active}
+            onClick={() => onPick(l.id)}
+            aria-pressed={active}
+            className={choiceTileClasses(active, 'flex flex-col gap-2 rounded-control p-2 text-left disabled:cursor-default disabled:opacity-100')}
+          >
+            <span
+              {...spaceLookRegister(l.id)}
+              data-space-theme={l.fonts}
+              aria-hidden
+              className={cn(
+                'flex h-14 items-end justify-between border border-border px-2.5 pb-2 text-text',
+                l.id === 'bright' && 'rounded-card bg-surface',
+                l.id === 'warm' && 'rounded-t-full rounded-b-card bg-surface-elevated',
+                l.id === 'night' && 'rounded-control bg-canvas',
+                l.id === 'bold' && 'rounded-none bg-canvas',
+              )}
+            >
+              <span className={cn('font-display text-display-card leading-none text-text', l.id === 'bold' && 'uppercase')}>Aa</span>
+              <span className={cn('h-3 w-7 bg-primary', l.id === 'bold' ? 'rounded-none' : l.id === 'night' ? 'rounded-control' : 'rounded-full')} />
+            </span>
+            <span className="flex items-center gap-1.5 text-body-sm font-semibold text-text">
+              {l.label}
+              {active && <Check className="h-3.5 w-3.5 text-primary" aria-hidden />}
+            </span>
+            <span className="text-meta text-muted">{l.description}</span>
+            {l.id === matched && <span className="text-2xs font-medium text-primary-strong">Matches your theme</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -602,6 +602,9 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
   **Not "Page style"** (retired label). The old Anton set, once labelled "Bold", folded into Default (id `frequency`);
   a stored `bold` reads as Default. Internal: `preferences.theme` holds the website's font set
   (lib/theme/space-themes.ts).
+- **Space page look** (ADR-2019) = one of four looks a Space page wears: **Bright**, **Warm**, **Night**, **Bold**.
+  Each theme maps to one ("Matches your theme"); the owner can pick another. Member-facing copy: "Space page look".
+  **Not "core style"** and **not "Page style"** in copy. Internal: `preferences.spaceLook` (lib/theme/space-looks.ts).
 - **Use the same style on my Space page** = the sync toggle: on (the default), the Space page follows the
   website; off, the Space page keeps its own fonts. The website always leads.
 
