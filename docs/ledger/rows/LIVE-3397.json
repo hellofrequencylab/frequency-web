@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3397",
+  "title": "The Meld Space page's cover and Start a Circle picture are calmer",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/programs/meld/venue-wide.png",
+    "ref": "Owner 2026-12-10 01:57Z: \"that hero image is crazy. bring that back in a bit. The vector image with the door has a huge weird door. Fix that\""
+  },
+  "detail": "The Space cover drew the export's arches edge to edge, and the Start a Circle card cropped the export's venue drawing so its door filled the card. The cover now keeps the same art at 60% size, centred, on the Meld cream; the venue drawing is framed whole on sand at 1200x630 with its door at 70% (same floor line, same mark). Pictures only: no theme or style change. Expected lift: a calmer, friendlier first look on the Meld Space page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3397.mjs",
+    "evidence": "Failed on main: no venue-wide.png. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
