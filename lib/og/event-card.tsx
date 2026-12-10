@@ -66,3 +66,16 @@ export async function eventCardResponse(input: EventCardInput): Promise<Response
     coverFocus: input.coverFocus,
   })
 }
+
+/**
+ * The card's when-line: "Thu, Dec 10 · 6:30 PM", or "Next Thu, Dec 10 · 6:30 PM" for a series (SCAN-1611).
+ * `starts_at` holds Pacific wall-clock time as UTC parts, so it is formatted IN UTC: formatting it in
+ * Pacific would shift every time by the offset. PURE.
+ */
+export function eventCardWhen(startsAt: string, opts: { next?: boolean } = {}): string | null {
+  const d = new Date(startsAt)
+  if (Number.isNaN(d.getTime())) return null
+  const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+  return `${opts.next ? 'Next ' : ''}${day} · ${time}`
+}

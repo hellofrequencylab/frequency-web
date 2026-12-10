@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1611",
+  "title": "Event share cards say the date and the time, and a weekly series shows its next date, not its first",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(public)/events/[slug]/opengraph-image.tsx",
+    "ref": "Share card crawl of 2026-12-10: 132 event cards printed the date with no time, and the series anchor /events/tg-thrive-on-thursday-2026-10-15 shared 'Thursday, October 15, 2026', its first meeting, while the page lists Dec 10 onward. The host card for @frequency read '100 upcoming events' because public_organizer_events returns at most 100 rows."
+  },
+  "detail": "The card formatted starts_at with toLocaleDateString and no zone or time. Fix: eventCardWhen prints 'Thu, Dec 10 \u00b7 6:30 PM' read in UTC parts (starts_at holds the Pacific wall clock as UTC parts, the lib/utils rule), a series anchor reads its next upcoming date through loadSeriesDates ('Next Thu, Dec 10 \u00b7 6:30 PM') and its badge says how often it meets through repeatChipLabel ('Thursdays'). The host card says '100+' at the row cap. Expected lift: a shared event link answers 'when' at a glance, and a recurring class never previews as over.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1611.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
