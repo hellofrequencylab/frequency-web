@@ -16,7 +16,7 @@ for (const kind of ['ga.traffic_spike', 'ga.key_event_drop', 'ga.bot_share', 'ad
   if (!rules.includes(`'${kind}'`)) bad.push(`rules.ts has no ${kind} rule`)
 }
 const google = read('lib/site-watch/google.ts')
-if (!google.includes('analyticsdata.googleapis.com') || !google.includes('searchAnalytics/query')) bad.push('google.ts does not read GA4 and Search Console')
+if (!/googleJson\(`https:\/\/analyticsdata\.googleapis\.com\/v1beta\//.test(google) || !google.includes('searchAnalytics/query')) bad.push('google.ts does not read GA4 and Search Console')
 if (!/method: 'PUT'/.test(google)) bad.push('google.ts cannot resubmit the sitemap')
 if (!readdirSync('supabase/migrations').some((f) => /_site_watch\.sql$/.test(f))) bad.push('no site_watch migration')
 if (!read('lib/ai/vera/admin-lookups.ts').includes('site_health')) bad.push('Vera cannot answer site_health')

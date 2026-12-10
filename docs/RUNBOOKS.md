@@ -995,6 +995,8 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 
 **Gate before turning it on.** The reporting service account (`GA4_REPORTING_CREDENTIALS_JSON`, `frequency-analytics@frequency-web.iam.gserviceaccount.com`) is Viewer on GA4 property 539919559 and a Full user on Search Console `sc-domain:frequencylocal.com` (both set 2026-12-09), and the migration `site_watch` is applied. Run `?dry=1` first: it reads and evaluates without writing, fixing or emailing, and lists any source that failed. Then set `SITE_WATCH_ENABLED` to `1` and redeploy.
 
+**Google sign-in without a key (HYG-262).** Production holds no `GA4_REPORTING_CREDENTIALS_JSON`. Site Watch then exchanges the deployment's Vercel OIDC token through `GCP_WORKLOAD_IDENTITY_PROVIDER` (the outreach pool, EMAIL-115) and calls `generateAccessToken` for `GA4_REPORTING_SERVICE_ACCOUNT` (default `frequency-analytics@frequency-web.iam.gserviceaccount.com`). For that to work, the reporting account grants **Service Account Token Creator** to the production principal `principal://iam.googleapis.com/projects/<pool project number>/locations/global/workloadIdentityPools/vercel/subject/owner:hellofrequencylab-5611s-projects:project:frequency-web:environment:production`, and its project has the Analytics Data API and Search Console API on. Until then the run records `watch.source:ga` and `watch.source:gsc` findings with the refusal status.
+
 **Reading it.** The cron logs `cron.site_watch` with `findings`, `newFindings`, `resolved`, `fixes` and the sources that failed. A failed source is itself a finding ("Site Watch could not read GA4 and Ads"), and the findings from that source are held, not resolved.
 
 **Turn it off.** Unset the flag. The cron returns `skipped`.

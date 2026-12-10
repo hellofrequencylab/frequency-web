@@ -184,7 +184,7 @@ export function digestText(alert: Finding[], total: number): string {
 async function notifyTeam(db: Db, alert: Finding[], total: number): Promise<number> {
   let sent = 0
   try {
-    const { data: ops } = await db.from('profiles').select('id, auth_user_id').eq('web_role', 'admin')
+    const { data: ops } = await db.from('profiles').select('id, auth_user_id').in('web_role', ['admin', 'janitor'])
     for (const p of (ops ?? []) as Array<{ id: string; auth_user_id: string | null }>) {
       if (!p.auth_user_id) continue
       const { data } = await db.auth.admin.getUserById(p.auth_user_id)

@@ -1,0 +1,19 @@
+{
+  "id": "HYG-262",
+  "title": "Site Watch signs in to GA4 and Search Console without a key, and its digest reaches the staff team",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/site-watch/google.ts",
+    "ref": "First Site Watch run 2026-12-10 12:30 UTC: sources ga + gsc 'credentials unavailable', notified 0"
+  },
+  "detail": "Production holds no GA4_REPORTING_CREDENTIALS_JSON, so the first run read neither GA4 nor Search Console, and it emailed nobody because it selected web_role 'admin' while the team is 'janitor'.\n\nFIX. google.ts falls back to keyless federation when no reporting key is set: the Vercel OIDC token is exchanged at Google STS through GCP_WORKLOAD_IDENTITY_PROVIDER (the EMAIL-115 pool), then iamcredentials generateAccessToken mints a one-scope token for the reporting service account (GA4_REPORTING_SERVICE_ACCOUNT, default frequency-analytics@frequency-web). The sitemap resubmit uses the same path. Recipients are web_role admin or janitor, as owner-brief and dispute-notify select. Activation: Token Creator on the reporting account for the production federated principal, Analytics Data + Search Console APIs on in its project.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-262-site-watch-keyless.mjs"
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

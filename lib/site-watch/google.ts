@@ -7,6 +7,7 @@ import 'server-only'
 // "ping" for a sitemap Google stopped reading or reported errors on.
 
 import { getGoogleReportingAccessToken } from '@/lib/analytics/google-auth'
+import { envStringOrNull } from '@/lib/env/string'
 import type { GaDay, Signals } from './rules'
 
 const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
@@ -15,6 +16,56 @@ const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters'
 const DEFAULT_PROPERTY = '539919559'
 const SEARCH_CONSOLE_SITE = 'sc-domain:frequencylocal.com'
 const SITEMAP_URL = 'https://frequencylocal.com/sitemap.xml'
+
+// KEYLESS SIGN-IN (HYG-262). Production holds no GA4 key file, so when GA4_REPORTING_CREDENTIALS_JSON is unset the
+// same Vercel-to-Google federation the outreach inboxes use (GCP_WORKLOAD_IDENTITY_PROVIDER, EMAIL-115) mints a
+// short-lived token for the reporting service account: STS exchange of this deployment's OIDC token, then
+// iamcredentials generateAccessToken with the one scope asked for. The service account grants Token Creator to
+// the production deployment's federated principal only.
+const STS_URL = 'https://sts.googleapis.com/v1/token'
+const DEFAULT_REPORTING_SA = 'frequency-analytics@frequency-web.iam.gserviceaccount.com'
+const keylessCache = new Map<string, { token: string; until: number }>()
+
+function vercelOidcToken(): string | null {
+  const ctx = (globalThis as { [k: symbol]: { get?: () => { headers?: Record<string, string | undefined> } } | undefined })[
+    Symbol.for('@vercel/request-context')
+  ]
+  return ctx?.get?.()?.headers?.['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || null
+}
+
+async function keylessToken(scope: string): Promise<string> {
+  const cached = keylessCache.get(scope)
+  if (cached && cached.until > Date.now() + 60_000) return cached.token
+  const provider = envStringOrNull('GCP_WORKLOAD_IDENTITY_PROVIDER')?.trim()
+  if (!provider) throw new Error('no reporting credential and no keyless provider')
+  const subject = vercelOidcToken()
+  if (!subject) throw new Error('keyless: no Vercel OIDC token')
+  const sts = await fetch(STS_URL, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, cache: 'no-store', signal: AbortSignal.timeout(15_000),
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', audience: provider,
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+      requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+      subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', subject_token: subject,
+    }).toString(),
+  })
+  const fed = (await sts.json().catch(() => null)) as { access_token?: string } | null
+  if (!sts.ok || !fed?.access_token) throw new Error(`keyless: federation refused (${sts.status})`)
+  const sa = envStringOrNull('GA4_REPORTING_SERVICE_ACCOUNT')?.trim() || DEFAULT_REPORTING_SA
+  const res = await fetch(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(sa)}:generateAccessToken`, {
+    method: 'POST', headers: { authorization: `Bearer ${fed.access_token}`, 'content-type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({ scope: [scope], lifetime: '3600s' }),
+  })
+  const json = (await res.json().catch(() => null)) as { accessToken?: string; expireTime?: string } | null
+  if (!res.ok || !json?.accessToken) throw new Error(`keyless: token for the reporting account refused (${res.status})`)
+  keylessCache.set(scope, { token: json.accessToken, until: json.expireTime ? Date.parse(json.expireTime) : Date.now() + 3_000_000 })
+  return json.accessToken
+}
+
+/** A token for one scope: the reporting key when one is configured, else keyless federation. Throws a reason. */
+async function googleToken(scope: string): Promise<string> {
+  return (await getGoogleReportingAccessToken({ scope })) ?? keylessToken(scope)
+}
 
 function propertyId(): string {
   const v = process.env.GA4_REPORTING_PROPERTY_ID?.trim()
@@ -51,8 +102,7 @@ const dim = (r: GaRow, i: number) => r.dimensionValues?.[i]?.value ?? ''
 const met = (r: GaRow, i: number) => Number(r.metricValues?.[i]?.value ?? 0) || 0
 
 export async function readGa(): Promise<Signals['ga']> {
-  const token = await getGoogleReportingAccessToken({ scope: GA_SCOPE })
-  if (!token) throw new Error('GA4 credentials unavailable')
+  const token = await googleToken(GA_SCOPE)
   const range = (startDate: string, endDate = 'yesterday') => [{ startDate, endDate }]
   const [dayRows, cityRows, costRows, campaignKeyRows, last7Rows, prior21Rows] = await Promise.all([
     runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'keyEvents' }], limit: 40 }),
@@ -79,8 +129,7 @@ export async function readGa(): Promise<Signals['ga']> {
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 
 export async function readSearchConsole(now: Date = new Date()): Promise<Signals['gsc']> {
-  const token = await getGoogleReportingAccessToken({ scope: GSC_SCOPE })
-  if (!token) throw new Error('Search Console credentials unavailable')
+  const token = await googleToken(GSC_SCOPE)
   const site = encodeURIComponent(SEARCH_CONSOLE_SITE)
   // Search Console data lags about two days; read 31 days ending 2 days ago.
   const end = new Date(now.getTime() - 2 * 86_400_000)
@@ -100,9 +149,8 @@ export async function readSearchConsole(now: Date = new Date()): Promise<Signals
 /** Resubmit a sitemap (Search Console's own "ping"). Only our own sitemap URL is ever sent. */
 export async function resubmitSitemap(path: string = SITEMAP_URL): Promise<boolean> {
   if (!/^https:\/\/frequencylocal\.com\/[a-z0-9/_.-]*sitemap[a-z0-9/_.-]*\.xml$/i.test(path)) return false
-  const token = await getGoogleReportingAccessToken({ scope: GSC_SCOPE })
-  if (!token) return false
   try {
+    const token = await googleToken(GSC_SCOPE)
     await googleJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SEARCH_CONSOLE_SITE)}/sitemaps/${encodeURIComponent(path)}`, token, { method: 'PUT' })
     return true
   } catch {
