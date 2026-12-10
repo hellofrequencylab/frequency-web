@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3437",
+  "title": "The Travel theme page is in the sitemap like every other public theme page",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/sitemap.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Make sure every function is working and every theme kit has all of it's parts.\""
+  },
+  "detail": "Found by the 12-10 theme kit parts audit. /themes/travel went public with LIVE-3245 and got its full feature page in LIVE-3260, but app/sitemap.ts never listed it (every other public theme page is there). Added. Not changed (follow-up): Travel is still not in the /themes gallery showcase (kit-showcase/data.ts THEMES, KIT_THEMES, the gallery render test), which needs device shots per accent.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3437.mjs",
+    "evidence": "Failed on main: no /themes/travel entry. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
