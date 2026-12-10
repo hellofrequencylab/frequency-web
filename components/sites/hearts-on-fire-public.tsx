@@ -1,6 +1,7 @@
 import { mayWearTheme } from '@/lib/theme/site-style'
 import { loadMensworkLive, type MwCircle, type MwEvent } from '@/lib/sites/menswork-data'
 import { appOrigin } from '@/lib/sites/host'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { HOF_TOKENS_CSS } from '@/lib/theme/hearts-on-fire-tokens-css'
 import { HOF_KIT_CSS } from './hearts-on-fire-kit-css'
 import { HofBehaviour } from './hearts-on-fire-behaviour'
@@ -43,7 +44,7 @@ const MODULE_STARTS: readonly [string, string, 'winter' | 'spring' | 'summer' | 
 ]
 /** Today's module and season, on the Pacific calendar (the program's own). */
 export function hofModuleFor(now: Date): { module: string; season: 'winter' | 'spring' | 'summer' | 'fall' } {
-  const md = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' }).format(now)
+  const md = new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ, month: '2-digit', day: '2-digit' }).format(now)
   let cur: (typeof MODULE_STARTS)[number] = MODULE_STARTS[MODULE_STARTS.length - 1]
   for (const m of MODULE_STARTS) if (md >= m[0]) cur = m
   return { module: cur[1], season: cur[2] }
@@ -99,7 +100,7 @@ export function hofPageHtml(kit: HofKit, { page, slug, siteBase, origin, contact
     calendar: `${spaceUrl}/calendar`, space: spaceUrl, contact: contactHref, rsvp: `${spaceUrl}/events`, visit: at('circles'),
   }
   const resolve = (html: string) => html.replace(/href="hof:([a-z-]+)"/g, (_, d: string) => `href="${esc(doors[d] ?? doors.home)}"`)
-  const mod = module as (typeof kit.HOF_MODULES)[number]
+  const mod = module as (typeof kit.HOF_SIGNS)[number]
 
   let main = kit.HOF_PAGES[page].html
   if (page === 'home') main = main.replace('<!--hof:season-->', fillSlot(kit.HOF_SEASON[mod], 'next-day', next ? SHORT.format(new Date(next.startsAt)) : null))

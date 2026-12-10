@@ -3,8 +3,8 @@
 
 export const HOF_PAGE_SLUGS = ["home","program","the-year","circles","desert-retreat","about"] as const
 export type HofPage = (typeof HOF_PAGE_SLUGS)[number]
-export const HOF_MODULES = ["capricorn","aquarius","pisces","aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius"] as const
-export type HofModule = (typeof HOF_MODULES)[number]
+export const HOF_SIGNS = ["capricorn","aquarius","pisces","aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius"] as const
+export type HofModule = (typeof HOF_SIGNS)[number]
 
 /** The page frame (the export's Shell root), opened; the server closes it. */
 export const HOF_FRAME = "<div style=\"min-height: 100vh; background: var(--hf-depth-page,var(--hf-bg-page)); color: var(--hf-text-primary); display: flex; flex-direction: column;\">"
