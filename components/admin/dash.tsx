@@ -242,25 +242,38 @@ export function MiniStat({
   value,
   label,
   tone = 'neutral',
+  href,
 }: {
   value: React.ReactNode
   label: string
   tone?: 'good' | 'bad' | 'neutral'
+  /** The filtered list this number counts. A number that stands for a list opens that list (LIVE-3442). */
+  href?: string
 }) {
   if (FREQUENCY) {
-    return (
-      <div className="adp-dash-stat">
+    const body = (
+      <>
         <p className={`num adp-dash-num${tone === 'neutral' ? '' : ` adp-${tone}`}`}>{value}</p>
         <p className="t2">{label}</p>
-      </div>
+      </>
+    )
+    return href ? (
+      <Link href={href} className="adp-dash-stat rounded-control transition-opacity hover:opacity-80">{body}</Link>
+    ) : (
+      <div className="adp-dash-stat">{body}</div>
     )
   }
   const valueTone = tone === 'good' ? 'text-success' : tone === 'bad' ? 'text-danger' : 'text-text'
-  return (
-    <div className="min-w-0">
+  const inner = (
+    <>
       <p className={`text-page-title font-bold leading-none tabular-nums ${valueTone}`}>{value}</p>
       <p className="mt-1.5 truncate text-meta font-medium text-muted">{label}</p>
-    </div>
+    </>
+  )
+  return href ? (
+    <Link href={href} className="block min-w-0 rounded-control transition-opacity hover:opacity-80">{inner}</Link>
+  ) : (
+    <div className="min-w-0">{inner}</div>
   )
 }
 

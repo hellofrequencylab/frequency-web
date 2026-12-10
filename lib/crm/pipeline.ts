@@ -156,12 +156,24 @@ export async function getActivities(dealId: string, spaceId?: string): Promise<C
 // Count of open CRM tasks (not done, not snoozed). Optional spaceId scopes the
 // count to one Space (absent = the global admin count, unchanged).
 // Tasks live in crm_tasks (HYG-251); a Plan to-do is counted on its Plan, not here.
-export async function countOpenTasks(spaceId?: string): Promise<number> {
-  const { count } = await scopeBySpace(
+// `dueThroughToday` (LIVE-3442) counts only the ones due today or overdue, the same day cut Today's "Do now"
+// uses (the due date's day against today's Pacific day), so a "Follow-ups due" number matches the list it
+// opens instead of counting next week's calls too.
+export async function countOpenTasks(spaceId?: string, opts: { dueThroughToday?: boolean; now?: Date } = {}): Promise<number> {
+  let q = scopeBySpace(
     db().from('crm_tasks').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     spaceId,
   ).is('plan_id', null)
+  if (opts.dueThroughToday) q = q.lt('due_at', dueCutoff(opts.now ?? new Date()))
+  const { count } = await q
   return count ?? 0
+}
+
+/** The first instant after today's Pacific day, as the UTC midnight Today's due-day cut compares against. */
+function dueCutoff(now: Date): string {
+  const next = new Date(`${dayInZone(now, HOME_TZ)}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return next.toISOString()
 }
 
 // How many contacts a Space's CRM lane holds — the real number behind the `space_crm` usage meter,

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3442",
+  "title": "Admin dashboard numbers open the list they count, and Follow-ups due counts only what is due",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/widgets/growth/pipeline-area.tsx",
+    "ref": "Owner 2026-12-10 14:26Z on /admin/growth: \"I need to be able to click on stuff like follow ups do to get to them.\" 14:29Z: \"Why is it telling me 4 when there at 2\"."
+  },
+  "detail": "The admin dashboards (Growth, Community, Operations, the Overview) drew counts as plain text, so a number like '4 Follow-ups due' or '285 Open deals' led nowhere. MiniStat now takes an href (both the Frequency admin kit and the fallback markup, existing classes only, no theme CSS touched) and every count that stands for a list links to it: deals to the Deals board, follow-ups to /admin/today?who=followups (a new Today filter: every open CRM to-do with no Plan, anyone's), tickets to /admin/support, reports to Moderation, campaigns, segments, sequences, contacts, circles, channels, events, hubs, nexuses, dispatches, members, catalog, Vera and audit numbers to their pages. A Needs attention headline links to the same place as its action. 'Follow-ups due' counted every open follow-up including next week's calls (4 when 2 were due); countOpenTasks takes dueThroughToday, the same day cut as Today's Do now, and the Growth Pipeline uses it. The Pipeline deal numbers now read Frequency's own deals, the ones the Deals board shows.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3442.mjs",
+    "evidence": "Failed on main: MiniStat had no href, no Pipeline number linked, no follow-ups filter, the count had no due cut. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

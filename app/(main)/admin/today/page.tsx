@@ -23,7 +23,9 @@ const firstOf = (v: string | string[] | undefined): string | undefined => (Array
 export default async function ConsoleTodayPage({ searchParams }: { searchParams: Promise<{ who?: string | string[] }> }) {
   const { profileId } = await requireAdmin('admin')
   const query = await searchParams
-  const who: NeedsYouWho = firstOf(query.who) === 'everyone' ? 'everyone' : 'mine'
+  // ?who=followups is the list the Growth dashboard's "Follow-ups due" number opens (LIVE-3442).
+  const rawWho = firstOf(query.who)
+  const who: NeedsYouWho = rawWho === 'everyone' || rawWho === 'followups' ? rawWho : 'mine'
 
   const me = await getCachedViewerProfile()
   const viewer = { id: profileId, name: me?.display_name ?? 'You', avatarUrl: me?.avatar_url ?? null }
@@ -44,10 +46,11 @@ export default async function ConsoleTodayPage({ searchParams }: { searchParams:
       <div className="flex flex-col gap-6">
         <SegmentedLinks
           label="Whose to-dos"
-          activeHref={who === 'everyone' ? `${base}?who=everyone` : base}
+          activeHref={who === 'mine' ? base : `${base}?who=${who}`}
           links={[
             { href: base, label: 'Mine' },
             { href: `${base}?who=everyone`, label: 'Everyone' },
+            { href: `${base}?who=followups`, label: 'Follow-ups' },
           ]}
         />
         <TodayBoard

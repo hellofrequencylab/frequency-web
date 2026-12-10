@@ -114,20 +114,20 @@ export async function CommunityStructure() {
       <TileGrid>
         <Tile label="Network" span={3}>
           <MiniGrid>
-            <MiniStat value={d.circles.toLocaleString()} label="Active circles" />
-            <MiniStat value={d.channels.toLocaleString()} label="Channels" />
-            <MiniStat value={d.events.toLocaleString()} label="Upcoming events" />
-            <MiniStat value={d.hubs.toLocaleString()} label="Hubs" />
-            <MiniStat value={d.nexuses.toLocaleString()} label="Nexuses" />
-            <MiniStat value={d.dispatches.toLocaleString()} label="Dispatches" />
+            <MiniStat value={d.circles.toLocaleString()} label="Active circles" href="/admin/circles" />
+            <MiniStat value={d.channels.toLocaleString()} label="Channels" href="/admin/channels" />
+            <MiniStat value={d.events.toLocaleString()} label="Upcoming events" href="/admin/events" />
+            <MiniStat value={d.hubs.toLocaleString()} label="Hubs" href="/admin/hubs" />
+            <MiniStat value={d.nexuses.toLocaleString()} label="Nexuses" href="/admin/nexuses" />
+            <MiniStat value={d.dispatches.toLocaleString()} label="Dispatches" href="/admin/dispatches" />
           </MiniGrid>
         </Tile>
         <Tile label="People">
           <MiniGrid>
-            <MiniStat value={d.totalMembers.toLocaleString()} label="Members" />
+            <MiniStat value={d.totalMembers.toLocaleString()} label="Members" href="/admin/members" />
             <MiniStat value={d.inCircles.toLocaleString()} label="In circles" />
             <MiniStat value={d.team.toLocaleString()} label="Team members" />
-            <MiniStat value={d.events.toLocaleString()} label="Upcoming events" />
+            <MiniStat value={d.events.toLocaleString()} label="Upcoming events" href="/admin/events" />
           </MiniGrid>
         </Tile>
         <GraphTile
