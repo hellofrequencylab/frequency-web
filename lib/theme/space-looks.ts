@@ -74,11 +74,11 @@ export const THEME_SPACE_LOOK: Record<SiteThemeId, SpaceLookId> = {
   'daniel-tyack': 'bold',
 }
 
-export function isSpaceLookId(v: unknown): v is SpaceLookId {
+function isSpaceLookId(v: unknown): v is SpaceLookId {
   return SPACE_LOOKS.some((l) => l.id === v)
 }
 
-export function spaceLookDef(id: SpaceLookId): SpaceLookDef {
+function spaceLookDef(id: SpaceLookId): SpaceLookDef {
   return SPACE_LOOKS.find((l) => l.id === id) ?? SPACE_LOOKS[0]
 }
 
