@@ -27,7 +27,10 @@ function ledgerClient(): SupabaseClient {
   return createAdminClient() as unknown as SupabaseClient
 }
 
-/** The members (of those passed) who still need their personal welcome: everyone with no welcome row. */
+/** The one-member audience a Message Member (or welcome) email to this member is stored under. */
+const directSegment = (profileId: string) => `profiles:${profileId}`
+
+/** The members (of those passed) who still need their personal welcome: no welcome row, and no direct message sent. */
 export async function welcomePendingFor(profileIds: readonly string[]): Promise<Set<string>> {
   const candidates = [...new Set(profileIds)].filter(Boolean)
   if (candidates.length === 0) return new Set()
@@ -46,6 +49,17 @@ export async function welcomePendingFor(profileIds: readonly string[]): Promise<
         return new Set()
       }
       for (const r of (data as { dedupe_key: string }[] | null) ?? []) welcomed.add(r.dedupe_key)
+      // A direct message counts as the welcome (LIVE-3443, owner 2026-12-10: "I just messaged Sandra. That should
+      // turn off her Say Hi"). A sent Message Member email to that one member is a `profiles:<id>` campaign, so
+      // one more batched read clears every member staff already wrote to, past sends included. Fail quiet: a
+      // miss here only leaves the glow on, as before.
+      const ids = candidates.slice(i, i + CHUNK)
+      const { data: sent } = await admin
+        .from('campaigns')
+        .select('segment')
+        .not('sent_at', 'is', null)
+        .in('segment', ids.map(directSegment))
+      for (const r of (sent as { segment: string }[] | null) ?? []) welcomed.add(welcomeDedupeKey(r.segment.slice('profiles:'.length)))
     }
     return new Set(candidates.filter((id) => isWelcomePending(welcomed.has(welcomeDedupeKey(id)))))
   } catch (err) {
