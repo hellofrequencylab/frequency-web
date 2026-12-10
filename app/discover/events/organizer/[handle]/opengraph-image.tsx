@@ -56,6 +56,9 @@ async function readOrganizer(
   }
 }
 
+/** The row limit public_organizer_events applies. */
+const ORGANIZER_ROW_CAP = 100
+
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params
   const organizer = await readOrganizer(handle)
@@ -63,8 +66,11 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const name = organizer?.displayName ?? 'Hosts'
   const isFallback = !organizer
   const count = organizer?.upcoming ?? 0
+  // SCAN-1611: public_organizer_events returns at most 100 rows, so a busy host read "100 upcoming
+  // events" exactly (the frequency organizer card, 2026-12-10). At the cap the count says "100+".
+  const shown = count >= ORGANIZER_ROW_CAP ? `${ORGANIZER_ROW_CAP}+` : String(count)
   const chip =
-    organizer && count > 0 ? `${count} upcoming ${count === 1 ? 'event' : 'events'}` : null
+    organizer && count > 0 ? `${shown} upcoming ${count === 1 ? 'event' : 'events'}` : null
 
   return stageCardResponse({
     kicker: 'Host',

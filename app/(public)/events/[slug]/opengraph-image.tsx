@@ -4,7 +4,10 @@ import { resolveEventHeroUrl } from '@/lib/events/hero-url'
 import { publicVisibleLocation } from '@/lib/events/visible-location'
 import { readEventCoverFocus } from '@/lib/events/cover-focus'
 import type { EventDetailsWithMedia } from '@/lib/events/details-media'
-import { eventCardResponse } from '@/lib/og/event-card'
+import { eventCardResponse, eventCardWhen } from '@/lib/og/event-card'
+import { repeatChipLabel, repeatFor } from '@/lib/events/repeat-rule'
+import { isSeriesAnchor } from '@/lib/events/series'
+import { loadSeriesDates } from '@/lib/events/series-dates'
 import { stageCardResponse } from '@/lib/og/stage-card'
 import { OG_CONTENT_TYPE } from '@/lib/og/content-type'
 import { SITE_NAME } from '@/lib/site'
@@ -57,8 +60,13 @@ function neutralCard() {
 }
 
 type Row = {
+  id: string
   title: string | null
   starts_at: string | null
+  /** Series columns (SCAN-1611): an anchor's stored start is its FIRST meeting, so it names the next one. */
+  recurrence_type: string | null
+  recurrence_rule: string | null
+  parent_event_id: string | null
   attendance_mode: string | null
   is_cancelled: boolean | null
   // The VISIBILITY gate. The admin read below bypasses RLS, so these are the only thing standing
@@ -98,7 +106,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { data } = await admin
     .from('events')
     .select(
-      'title, starts_at, attendance_mode, is_cancelled, visibility, status, removed_at, hide_address, location, venue_name, street, city, region, cover_image_path, poster_path, details, theme, host:profiles!host_id ( display_name, handle ), host_space:spaces!host_space_id ( name, brand_name, status )',
+      'id, title, starts_at, recurrence_type, recurrence_rule, parent_event_id, attendance_mode, is_cancelled, visibility, status, removed_at, hide_address, location, venue_name, street, city, region, cover_image_path, poster_path, details, theme, host:profiles!host_id ( display_name, handle ), host_space:spaces!host_space_id ( name, brand_name, status )',
     )
     .eq('slug', slug)
     .maybeSingle()
@@ -141,14 +149,18 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   }
 
   const title = ev?.title?.trim() || `An event on ${SITE_NAME}`
-  const when = ev?.starts_at
-    ? new Date(ev.starts_at).toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
+  // SCAN-1611: the date AND the time, read as the wall clock it is (starts_at holds Pacific wall-clock
+  // time as UTC parts, so it is formatted in UTC, the same rule as lib/utils formatEventDate). It used to
+  // print the date alone, and a series anchor printed its FIRST meeting, months past, because that is the
+  // row's stored start. An anchor now names the next upcoming date, and says how often it meets.
+  const anchor = isSeriesAnchor({ id: ev.id, starts_at: ev.starts_at, recurrence_type: ev.recurrence_type, parent_event_id: ev.parent_event_id })
+  const next = anchor
+    ? (await loadSeriesDates({ eventId: ev.id, parentEventId: null, recurrenceType: ev.recurrence_type, limit: 1 }))[0]?.startsAt ?? null
     : null
+  const startsAt = next ?? ev.starts_at
+  const when = startsAt ? eventCardWhen(startsAt, { next: !!next }) : null
+  // "Thursdays", "Every 2 weeks", "Third Thursday": the rule's own short label, read from the anchor.
+  const cadence = anchor ? repeatChipLabel(repeatFor(ev), ev.starts_at) : null
   // ⚠️ NEVER `ev.location` directly — that is the host's free-text line and it routinely carries the
   // street. `publicVisibleLocation` is the ONE rule (SCAN-209) and it collapses to the city line when
   // the host set `hide_address`. This card cannot prove the reader is attending, so it never gets the
@@ -176,7 +188,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     when,
     where,
     hostLine: hostName ? `Hosted by ${hostName}` : null,
-    chip,
+    // An ongoing series says so in the badge, unless a mode or cancelled chip has more to say.
+    chip: chip ?? cadence,
     isCancelled: Boolean(ev?.is_cancelled),
     coverUrl: heroUrl,
     coverFocus: readEventCoverFocus(ev?.theme),
