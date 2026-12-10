@@ -99,7 +99,8 @@ for (const [id, look] of Object.entries(LOOKS)) {
       // A colour the door only inherited stays inherited (the preview frame sets none); a link keeps its own pointer.
       const fix = PROPS.filter((k) => k !== 'cursor' && want.getPropertyValue(k) !== got.getPropertyValue(k))
         .map((k) => `${k}: ${k === 'color' && !el.style.color ? 'inherit' : want.getPropertyValue(k)};`)
-      if (el.tagName === 'BUTTON') fix.push(`border-style: ${want.borderTopStyle}; border-width: ${want.borderTopWidth}; border-color: ${want.borderTopColor};`)
+      // A button's own border is already in its style; only a browser-drawn one is written out.
+      if (el.tagName === 'BUTTON' && !/(^|;)\s*border\s*:/.test(el.getAttribute('style') ?? '')) fix.push(`border-style: ${want.borderTopStyle}; border-width: ${want.borderTopWidth}; border-color: ${want.borderTopColor};`)
       a.setAttribute('style', `${a.getAttribute('style') ?? ''} ${fix.join(' ')}`.trim())
       el.remove()
     }
