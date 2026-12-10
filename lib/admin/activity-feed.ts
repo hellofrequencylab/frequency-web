@@ -48,6 +48,8 @@ export type ActivityIcon =
 export interface ActivityLink {
   label: string
   href: string | null
+  /** The profile id behind a person link, so bulk writes can be told apart from member actions. */
+  id?: string
 }
 
 export interface ActivityItem {
@@ -116,6 +118,26 @@ export function snippetOf(body: string | null | undefined, max = 90): string | n
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat
 }
 
+/**
+ * Mark rows that a script or a SQL batch wrote, not the person named on them. One person cannot
+ * join three Circles in the same microsecond: rows of one kind for one actor sharing an exact
+ * timestamp came from one transaction (a staff fix, an import, a bulk move), so each gets the
+ * "Bulk change" note. Sales are never marked: a paid checkout is a real sale whoever wrote it. PURE.
+ */
+export function markBulkWrites(items: ActivityItem[]): ActivityItem[] {
+  const counts = new Map<string, number>()
+  const key = (i: ActivityItem) => (i.actor?.id ? `${i.icon}|${i.actor.id}|${i.at}` : null)
+  for (const i of items) {
+    const k = key(i)
+    if (k) counts.set(k, (counts.get(k) ?? 0) + 1)
+  }
+  return items.map((i) => {
+    const k = key(i)
+    if (i.kind === 'sale' || !k || (counts.get(k) ?? 0) < 2) return i
+    return { ...i, note: i.note ? `${i.note}, bulk change` : 'Bulk change' }
+  })
+}
+
 /** Newest first, a stable tiebreak, at most `limit`, optionally one kind. PURE. */
 export function mergeActivity(items: ActivityItem[], filter: ActivityKind | null, limit: number): ActivityItem[] {
   return items
@@ -140,7 +162,7 @@ type Lookups = {
 
 function personLink(l: Lookups, id: string | null, fallback?: string | null): ActivityLink | null {
   const p = id ? l.people.get(id) : undefined
-  if (p) return { label: p.name, href: p.handle ? `/people/${p.handle}` : null }
+  if (p) return { label: p.name, href: p.handle ? `/people/${p.handle}` : null, id: id ?? undefined }
   return fallback ? { label: fallback, href: null } : id ? { label: 'A member', href: null } : null
 }
 function spaceLink(l: Lookups, id: string | null): ActivityLink | null {
@@ -203,7 +225,7 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
   ] = await Promise.all([
     read('profiles', () => db.from('profiles').select('id, display_name, handle, created_at').eq('is_system', false).gte('created_at', since).order('created_at', { ascending: false }).limit(PER_SOURCE)),
     read('event_rsvps', () => db.from('event_rsvps').select('id, event_id, profile_id, guest_name, plus_ones, created_at').eq('status', 'going').gte('created_at', since).order('created_at', { ascending: false }).limit(PER_SOURCE)),
-    read('memberships', () => db.from('memberships').select('id, circle_id, profile_id, joined_at').gte('joined_at', since).order('joined_at', { ascending: false }).limit(PER_SOURCE)),
+    read('memberships', () => db.from('memberships').select('id, circle_id, profile_id, volunteer_role, joined_at').gte('joined_at', since).order('joined_at', { ascending: false }).limit(PER_SOURCE)),
     read('space_follows', () => db.from('space_follows').select('id, space_id, follower_profile_id, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(PER_SOURCE)),
     read('posts', () => db.from('posts').select('id, author_id, parent_id, body, post_type, scope_circle_id, scope_event_id, scope_space_id, created_at').is('hidden_at', null).neq('post_type', 'system').gte('created_at', since).order('created_at', { ascending: false }).limit(PER_SOURCE)),
     read('spaces', () => db.from('spaces').select('id, name, slug, owner_profile_id, plan, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(PER_SOURCE)),
@@ -420,7 +442,7 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
     })
   }
   for (const r of joins) {
-    push({ id: `join:${r.id}`, at: String(r.joined_at), kind: 'people', icon: 'join', actor: personLink(L, str(r.profile_id)), verb: 'joined the Circle', subject: circleLink(L, str(r.circle_id)) })
+    push({ id: `join:${r.id}`, at: String(r.joined_at), kind: 'people', icon: 'join', actor: personLink(L, str(r.profile_id)), verb: r.volunteer_role === 'host' ? 'became host of the Circle' : 'joined the Circle', subject: circleLink(L, str(r.circle_id)) })
   }
   for (const r of follows) {
     push({ id: `follow:${r.id}`, at: String(r.created_at), kind: 'people', icon: 'follow', actor: personLink(L, str(r.follower_profile_id)), verb: 'followed', subject: spaceLink(L, str(r.space_id)) })
@@ -436,5 +458,5 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
     })
   }
 
-  return { items: mergeActivity(items, opts.filter, opts.limit ?? 300), unreadable, since }
+  return { items: mergeActivity(markBulkWrites(items), opts.filter, opts.limit ?? 300), unreadable, since }
 }
