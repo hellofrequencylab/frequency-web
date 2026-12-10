@@ -1,4 +1,4 @@
-// THE FIVE HOUSE PROGRAMS, SET UP THE SAME WAY (owner 2026-12-09: "Core programs are the seed and where we
+// THE HOUSE PROGRAMS, SET UP THE SAME WAY (owner 2026-12-09: "Core programs are the seed and where we
 // teach from, program circles are led by community members").
 //
 // Every house Program has the same five parts, and this file names them so a page can link them:
@@ -31,6 +31,8 @@ export const HOUSE_PROGRAMS: readonly HouseProgram[] = [
   { name: 'Meld', channelSlug: 'meld-community-cowork', spaceSlug: 'meld', homeCircleSlug: 'meld', starterSlug: 'meld', kind: 'coworking' },
   { name: 'Wildheart', channelSlug: 'wildheart', spaceSlug: 'wildheart', homeCircleSlug: 'wildheart-primary-circle', starterSlug: 'wildheart', kind: 'women’s' },
   { name: 'Hearts on Fire', channelSlug: 'hearts-on-fire', spaceSlug: 'heart-on-fire', homeCircleSlug: 'heart-on-fire', starterSlug: 'hearts-on-fire', kind: 'men’s' },
+  // Added 2026-12-10 (owner card: Frequency's, like Meld). Its home Circle moved off Royal Temple.
+  { name: 'Celestial Table', channelSlug: 'celestial-table', spaceSlug: 'celestial-table', homeCircleSlug: 'celestial-table', starterSlug: 'celestial-table', kind: 'seasonal feast' },
 ]
 
 /** Starter slugs retired on 2026-12-09 when each Program got one Starter: an old link forwards to the new one. */

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3461",
+  "title": "The Celestial Table is a Frequency house Program with its own Space, home Circle and Starter",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/programs/house-programs.ts",
+    "ref": "Owner 2026-12-10 15:28Z: do we have a Celestial Table circle? That's supposed to be a program. Card 15:30Z: Frequency, like Meld."
+  },
+  "detail": "Found 2026-12-10: The Celestial Table was a draft, unlisted Circle on Royal Temple, set up under @frequency in September; the 12-09 Royal Temple handover made Meghan its host. No Program row, Starter, kit or to-do, though Frequency's How it works page already lists it with the house Programs. Owner ruled it Frequency's, the Meld way. Data (prod, backups ops_backup.*_20261210_celestial, SQL /mnt/project-files/house-programs/2026-12-10-celestial-table.sql): new Space celestial-table under @frequency, the Circle and its 12 pencilled feast dates moved there, @frequency hosts, the Circle is active and listed with no set dates, a listed Starter, a Frequency-run Program row (category food), a draft kit and the standard to-do list. Code: lib/programs/house-programs.ts names it (shown as Celestial Table so Start a Celestial Table Circle reads right) and lib/circles/kind.ts sorts its Space as House. Expected lift: a sixth house Program members can start where they live.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3461.mjs",
+    "evidence": "Failed on main before the change (not a house Program, Space sorted as Business). Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
