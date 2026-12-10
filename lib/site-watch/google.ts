@@ -88,12 +88,16 @@ async function googleJson(url: string, token: string, init: RequestInit = {}): P
 
 type GaRow = { dimensionValues?: Array<{ value?: string }>; metricValues?: Array<{ value?: string }> }
 
-async function runReport(token: string, body: Record<string, unknown>): Promise<GaRow[]> {
+// The hostName filter keeps referral spam off the traffic reports. Two kinds of report must skip it (HYG-263):
+// Ads cost (advertiser metrics are incompatible with hostName, so the filtered report always came back empty)
+// and key events (server-side events such as sign_up and event_rsvp arrive by Measurement Protocol with no page,
+// so they carry no hostName and the filter dropped every one).
+async function runReport(token: string, body: Record<string, unknown>, opts: { allHosts?: boolean } = {}): Promise<GaRow[]> {
   const json = await googleJson(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, token, {
     method: 'POST',
     body: JSON.stringify({
       ...body,
-      dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname() } } },
+      ...(opts.allHosts ? {} : { dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname() } } } }),
     }),
   }) as { rows?: GaRow[] }
   return json.rows ?? []
@@ -104,16 +108,19 @@ const met = (r: GaRow, i: number) => Number(r.metricValues?.[i]?.value ?? 0) || 
 export async function readGa(): Promise<Signals['ga']> {
   const token = await googleToken(GA_SCOPE)
   const range = (startDate: string, endDate = 'yesterday') => [{ startDate, endDate }]
-  const [dayRows, cityRows, costRows, campaignKeyRows, last7Rows, prior21Rows] = await Promise.all([
-    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'keyEvents' }], limit: 40 }),
+  const all = { allHosts: true }
+  const [dayRows, dayKeyRows, cityRows, costRows, campaignKeyRows, last7Rows, prior21Rows] = await Promise.all([
+    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }], limit: 40 }),
+    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'keyEvents' }], limit: 40 }, all),
     runReport(token, { dateRanges: range('yesterday'), dimensions: [{ name: 'city' }], metrics: [{ name: 'activeUsers' }, { name: 'engagedSessions' }], limit: 200 }),
     // Ads cost needs the Ads link (live since 2026-12). A property without it answers no rows, not an error.
-    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'advertiserAdCost' }, { name: 'advertiserAdClicks' }], limit: 50 }).catch(() => [] as GaRow[]),
-    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }).catch(() => [] as GaRow[]),
-    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }),
-    runReport(token, { dateRanges: range('28daysAgo', '8daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }),
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'advertiserAdCost' }, { name: 'advertiserAdClicks' }], limit: 50 }, all).catch(() => [] as GaRow[]),
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'sessionGoogleAdsCampaignName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }, all).catch(() => [] as GaRow[]),
+    runReport(token, { dateRanges: range('7daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }, all),
+    runReport(token, { dateRanges: range('28daysAgo', '8daysAgo'), dimensions: [{ name: 'eventName' }], metrics: [{ name: 'keyEvents' }], limit: 50 }, all),
   ])
-  const days: GaDay[] = dayRows.map((r) => ({ date: dim(r, 0), sessions: met(r, 0), engagedSessions: met(r, 1), keyEvents: met(r, 2) }))
+  const keysByDay = new Map(dayKeyRows.map((r) => [dim(r, 0), met(r, 0)]))
+  const days: GaDay[] = dayRows.map((r) => ({ date: dim(r, 0), sessions: met(r, 0), engagedSessions: met(r, 1), keyEvents: keysByDay.get(dim(r, 0)) ?? 0 }))
   const cities = cityRows.map((r) => ({ city: dim(r, 0), users: met(r, 0), engagedSessions: met(r, 1) }))
   const keysByCampaign = new Map(campaignKeyRows.map((r) => [dim(r, 0), met(r, 0)]))
   const ads = costRows

@@ -81,13 +81,19 @@ function gaRules(ga: NonNullable<Signals['ga']>, out: Finding[]) {
       out.push({ fingerprint: 'ga:no-data', kind: 'ga.no_data', severity: 'critical', title: 'GA4 recorded no sessions yesterday', detail: `Usually about ${Math.round(base)} a day. The Google tag may be broken or blocked; check the live site for the gtag request.`, evidence: { date: last.date, baseline: base } })
     } else if (base > 0 && last.sessions >= Math.max(50, base * 3)) {
       const engagedRate = last.sessions ? last.engagedSessions / last.sessions : 0
+      // Judge the spike against the site's own engagement, not a fixed 10%: real visitors here engage about a
+      // third of the time, so a spike engaging at under half that rate is mostly crawlers (HYG-263).
+      const priorSessions = sum(prior.map((d) => d.sessions))
+      const baseRate = priorSessions ? sum(prior.map((d) => d.engagedSessions)) / priorSessions : 0
+      const botShaped = engagedRate < Math.max(0.1, baseRate / 2)
+      const extraEngaged = Math.max(0, last.engagedSessions - Math.round(base * baseRate))
       out.push({
-        fingerprint: `ga:spike:${last.date}`, kind: 'ga.traffic_spike', severity: engagedRate < 0.1 ? 'info' : 'warn',
+        fingerprint: `ga:spike:${last.date}`, kind: 'ga.traffic_spike', severity: botShaped ? 'info' : 'warn',
         title: `Traffic spike: ${last.sessions} sessions yesterday (usual ${Math.round(base)})`,
-        detail: engagedRate < 0.1
-          ? `Only ${pct(engagedRate)} of them engaged, which is the bot pattern. Read GA4 numbers with the datacenter towns filtered out.`
-          : `${pct(engagedRate)} engaged, so this looks like real people. Find the source in GA4 Acquisition.`,
-        evidence: { date: last.date, sessions: last.sessions, engagedSessions: last.engagedSessions, baseline: base },
+        detail: botShaped
+          ? `Only ${pct(engagedRate)} engaged (usually ${pct(baseRate)}), so most of it is crawlers; about ${extraEngaged} more real visits than a normal day.`
+          : `${pct(engagedRate)} engaged (usually ${pct(baseRate)}), so this looks like real people. Find the source in GA4 Acquisition.`,
+        evidence: { date: last.date, sessions: last.sessions, engagedSessions: last.engagedSessions, baseline: base, baselineEngagedRate: baseRate },
       })
     }
   }

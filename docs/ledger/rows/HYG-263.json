@@ -1,0 +1,19 @@
+{
+  "id": "HYG-263",
+  "title": "Site Watch reads Ads cost and server key events, and tells a crawler spike from real visitors",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/site-watch/google.ts",
+    "ref": "First full Site Watch read 2026-12-10 16:02 UTC: keyEvents 0 for 15 days, ads [], 161-session spike at 14% engaged emailed as 'real people'"
+  },
+  "detail": "Every GA4 report carried a hostName filter. Advertiser metrics (advertiserAdCost) are incompatible with hostName, so the Ads cost report always came back empty and ads.no_conversions could never fire; server-side key events (sign_up, generate_lead, event_rsvp, purchase) arrive by Measurement Protocol with no page, so the filter dropped every one and key-event drop alerts read zeros. The spike rule called anything over 10% engaged real people, while this site's own norm is about a third.\n\nFIX. runReport takes allHosts; the Ads cost, Ads key events, per-day key events and key events by name skip the filter (sessions and cities keep it). The spike rule compares engagement with the prior 14 days' own engaged rate: under half of it is crawler-shaped (info), with the extra real visits counted.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-263-site-watch-ga-reads.mjs"
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

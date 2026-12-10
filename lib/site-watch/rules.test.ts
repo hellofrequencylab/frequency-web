@@ -13,6 +13,9 @@ describe('site watch rules', () => {
     const real = evaluate(ga([...base, day(15, 200, 120)]), NOW).find((f) => f.kind === 'ga.traffic_spike')
     expect(real?.severity).toBe('warn')
     expect(evaluate(ga([...base, day(15, 40)]), NOW).some((f) => f.kind === 'ga.traffic_spike')).toBe(false)
+    // 2026-12-09 shape: 161 sessions at 14% engaged against a ~35% norm is crawler traffic, not a real wave.
+    const normal = Array.from({ length: 14 }, (_, i) => day(i + 1, 33, 11))
+    expect(evaluate(ga([...normal, day(15, 161, 22)]), NOW).find((f) => f.kind === 'ga.traffic_spike')?.severity).toBe('info')
   })
 
   it('calls a zero day critical only when the site normally has traffic', () => {
