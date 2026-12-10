@@ -31,6 +31,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   nocturne: { theme: 'midnight', slug: 'nocturne' },
   honey: { theme: 'free-human', slug: 'free-human' },
   mindless: { theme: 'mindless', slug: 'mindless' },
+  travel: { theme: 'travel', slug: 'travel' },
 }
 
 export function themeShowcaseLinks(): ShowcaseLinks {
