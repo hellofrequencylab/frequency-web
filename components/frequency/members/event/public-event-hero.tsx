@@ -20,8 +20,7 @@ export function FqPublicEventHero({
   where,
   host,
   going,
-  joinHeading,
-  joinBox,
+  join,
   posterExtra,
 }: {
   /** The poster's background (the cover image and its focus), or undefined for the plain poster. */
@@ -42,8 +41,8 @@ export function FqPublicEventHero({
   host: { name: string; href: string } | null
   /** Confirmed going seats, or null when the count could not be read. */
   going: number | null
-  joinHeading: string
-  joinBox: ReactNode
+  /** The join panel (heading and box). The share page's carries the #rsvp anchor; the builder preview's carries none. */
+  join: ReactNode
   /** Anything extra on the poster (the builder preview's "add a photo" hint). */
   posterExtra?: ReactNode
 }) {
@@ -94,10 +93,7 @@ export function FqPublicEventHero({
             </span>
           </div>
         )}
-        <div className="panel stack fqm-pe-join" id="rsvp">
-          <span className="h3">{joinHeading}</span>
-          {joinBox}
-        </div>
+        {join}
       </div>
     </div>
   )

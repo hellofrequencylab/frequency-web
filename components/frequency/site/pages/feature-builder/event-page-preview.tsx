@@ -107,8 +107,12 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay }: 
                 where={where || ghost('Where it happens')}
                 host={{ name: 'you', href: '#' }}
                 going={null}
-                joinHeading="Save your seat"
-                joinBox={<GuestRsvpForm eventId="preview" />}
+                join={
+                  <div className="panel stack fqm-pe-join">
+                    <span className="h3">Save your seat</span>
+                    <GuestRsvpForm eventId="preview" />
+                  </div>
+                }
                 posterExtra={
                   <span className="fb-evp-photo"><FqIcon name="photo" size={18} />Add a cover photo after you post</span>
                 }

@@ -110,8 +110,12 @@ export function FqPublicEventBody({
           where={where}
           host={host}
           going={going}
-          joinHeading={joinHeading}
-          joinBox={joinBox}
+          join={
+            <div className="panel stack fqm-pe-join" id="rsvp">
+              <span className="h3">{joinHeading}</span>
+              {joinBox}
+            </div>
+          }
         />
 
         <div className="ap-cols sec">
