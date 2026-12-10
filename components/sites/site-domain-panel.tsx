@@ -87,6 +87,8 @@ export function SiteDomainPanel({
   }
 
   const live = status ? status.attached && status.verified && status.dnsReady && status.secure : false
+  // LIVE-3396: the hosting checks pass but the domain's home page does not answer yet.
+  const notServing = live && activated && status?.serving === false
   // DNS is done and only the certificate is left: Vercel issues it on its own once it sees the new
   // records, and until then a browser warns on the domain. Say so, so nobody thinks it is broken.
   const securing = status ? status.attached && status.verified && status.dnsReady && !status.secure : false
@@ -213,6 +215,8 @@ export function SiteDomainPanel({
               <Badge tone="neutral">Status not checked here</Badge>
             ) : live && !activated ? (
               <Badge tone="warning">Switching on</Badge>
+            ) : notServing ? (
+              <Badge tone="warning">Not loading yet</Badge>
             ) : live ? (
               <Badge tone="success">Live</Badge>
             ) : securing ? (
@@ -232,6 +236,13 @@ export function SiteDomainPanel({
           )}
 
           {status.problem && <p className="text-body-sm text-warning">{status.problem}</p>}
+
+          {notServing && (
+            <p className="text-body-sm text-warning">
+              Everything is connected, but {status.domain} is not showing your website yet. Make sure your website is
+              published, then press Check again. If it still does not load, contact support.
+            </p>
+          )}
 
           {securing && (
             <p className="text-body-sm text-muted">
@@ -316,7 +327,7 @@ export function SiteDomainPanel({
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            {live ? (
+            {live && !notServing ? (
               <a
                 href={`https://${status.domain}`}
                 target="_blank"

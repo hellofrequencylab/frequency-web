@@ -47,6 +47,8 @@ export interface DomainStatus {
   provider?: string | null
   /** The domain's DNS is already Vercel's, so no records are needed. */
   providerIsVercel?: boolean
+  /** Asked only once the domain is active: its home page answers with the website (LIVE-3396). */
+  serving?: boolean
 }
 
 export interface VercelConfig {

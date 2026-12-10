@@ -29,6 +29,7 @@ import { generateOfferPage } from '@/lib/page-editor/templates/space-offer'
 import { OFFER_PAGE_LABEL, OFFER_PAGE_SLUG, firstOfferSeed } from '@/lib/launch/offer-page'
 import { parseSiteDomain } from '@/lib/sites/domain'
 import { refreshSite } from '@/lib/sites/site-cache'
+import { siteDomainServes } from '@/lib/sites/domain-serving'
 import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 import { siteSubdomainHost } from '@/lib/sites/host'
 import { briefError, log } from '@/lib/log'
@@ -586,6 +587,18 @@ export async function checkSiteDomain(slug: string): Promise<ActionResult<Domain
     revalidatePath(`/spaces/${slug}`, 'layout')
     revalidatePath('/sitemap.xml')
     if (vercelDomainsConfigured()) await attachChapterHosts(auth.spaceId)
+  }
+  // LIVE-3396: an active, ready domain is Live only when its home page answers. A "not found" left in the
+  // cache from before the switch is expired once more and asked again.
+  const active = candidate && candidate !== auth.domain ? siteDomainReady(status) : domain === auth.domain
+  if (active && siteDomainReady(status) && vercelDomainsConfigured()) {
+    let serving = await siteDomainServes(domain)
+    if (!serving) {
+      revalidatePath(`/hosted/${domain}`, 'layout')
+      revalidatePath(`/hosted/${domain}`)
+      serving = await siteDomainServes(domain)
+    }
+    status = { ...status, serving }
   }
   revalidatePath(`/spaces/${slug}/manage/layout`)
   return ok({ domain, ...status })

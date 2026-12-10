@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3396",
+  "title": "The domain card says Live only when the domain actually shows the website",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/site-domain-panel.tsx",
+    "ref": "Owner 2026-12-10 01:28Z: the Meld Domain and DNS card said meldco.work was Live with all four steps done while meldco.work showed \"This page isn't here.\""
+  },
+  "detail": "The card's Live badge read only the four hosting checks (attached, verified, DNS, https). meldco.work passed all four while its home page served a \"not found\" cached before the domain was switched on (inner pages already served the Meld site). The card now also asks the active domain's home page, the way a visitor's browser would (lib/sites/domain-serving.ts). If it does not answer, Check again expires the site's cache and asks once more; if it still fails the badge reads \"Not loading yet\" with a plain next step and a Check again button, never Live. The check runs only once the domain is active, so it can never cache a \"not found\" itself. Expected lift: an owner is never told a broken domain is live.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3396.mjs",
+    "evidence": "Failed on main: Live from the four checks alone. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
