@@ -44,3 +44,69 @@ export function rootBookingRedirect(query: Record<string, string | string[] | un
   const qs = out.toString()
   return `/spaces/${bookingSlug}/book${qs ? `?${qs}` : ''}`
 }
+
+// LONGER WALKTHROUGHS (BOOK-033, owner 2026-12-10): "Keep it advertised as 15 minute, but have a little toggle
+// selector for other times." /walkthrough stays the 15-minute overview by default; a small toggle opens a 30-minute
+// walkthrough or a 90-minute onboarding. Each length is its own service on the hq Space (the booking engine slices
+// open times by a service's duration), with the same host, video link and Zoom provider as the 15-minute one. All
+// three are the walkthrough for every follow-on rule (confirm at booking, Deal, drip stop, follow-ups, no-show note):
+// callers compare `walkthroughServiceId(id)` against CREATOR_CALL_SERVICE_ID.
+export type WalkthroughLength = 15 | 30 | 90
+
+export interface WalkthroughOption {
+  minutes: WalkthroughLength
+  serviceId: string
+  /** The toggle's words (owner's own names). */
+  label: string
+  /** The page heading for this length. Non-breaking hyphen keeps "15-minute" on one line. */
+  title: string
+  lede: string
+  /** What we'll cover, three short lines. */
+  cover: readonly string[]
+}
+
+export const WALKTHROUGH_OPTIONS: readonly WalkthroughOption[] = [
+  {
+    minutes: 15,
+    serviceId: CREATOR_CALL_SERVICE_ID,
+    label: '15 Minute Overview',
+    title: 'Book a 15‑minute Frequency overview.',
+    lede: "A quick video tour of Frequency. We'll set up your page with you and answer anything you're wondering about.",
+    cover: ['A quick look around Frequency', 'Your page, started together', 'Your questions, answered'],
+  },
+  {
+    minutes: 30,
+    serviceId: '867475c5-f8c8-4e2a-8a33-20f538da7cac',
+    label: '30 Minute Walkthrough',
+    title: 'Book a 30‑minute Frequency walkthrough.',
+    lede: "A proper walk through Frequency, shaped around what you run. We'll set up your page together and sketch out your first few steps.",
+    cover: ['A tour shaped around your work', 'Your page, set up together', 'Your first steps, mapped out'],
+  },
+  {
+    minutes: 90,
+    serviceId: 'b6510bb3-8b56-4082-beac-7c1c4916cb85',
+    label: '90 Minute Onboarding',
+    title: 'Book a 90‑minute Frequency onboarding.',
+    lede: "A working session to get you set up. We'll build your Space alongside you, from your page to booking and your first event.",
+    cover: ['Your Space, built together', 'Your page, booking and first event', 'A simple plan for your first few weeks'],
+  },
+]
+
+/** Every walkthrough service id, 15 minutes first. */
+export const WALKTHROUGH_SERVICE_IDS: readonly string[] = WALKTHROUGH_OPTIONS.map((o) => o.serviceId)
+
+/** CREATOR_CALL_SERVICE_ID for any walkthrough length, the id itself otherwise. Pure. */
+export function walkthroughServiceId<T extends string | null | undefined>(id: T): T | string {
+  return id && WALKTHROUGH_SERVICE_IDS.includes(id) ? CREATOR_CALL_SERVICE_ID : id
+}
+
+/** The option a `?length=` value names; anything else is the advertised 15 minutes. Pure. */
+export function walkthroughOption(raw: string | string[] | undefined | null): WalkthroughOption {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return WALKTHROUGH_OPTIONS.find((o) => String(o.minutes) === value) ?? WALKTHROUGH_OPTIONS[0]
+}
+
+/** The option a service id belongs to, or null when it is not a walkthrough. Pure. */
+export function walkthroughOptionForService(id: string | null | undefined): WalkthroughOption | null {
+  return WALKTHROUGH_OPTIONS.find((o) => o.serviceId === id) ?? null
+}

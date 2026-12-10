@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { enqueue } from '@/lib/queue/outbox'
 import { envFlag } from '@/lib/env/string'
 import { getRootSpaceId } from '@/lib/crm/import/store'
-import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_URL, WALKTHROUGH_SERVICE_IDS, walkthroughServiceId } from '@/lib/events/creator-call'
 import { log } from '@/lib/log'
 import {
   FOUNDER_FROM_NAME,
@@ -68,7 +68,7 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 /** Queue the nudge for a walkthrough hold, 20 minutes out, inside the 30-minute hold. Any other service is ignored. Never throws. */
 export async function scheduleWalkthroughNudge(input: { bookingId: string; serviceTypeId: string | null }): Promise<void> {
   try {
-    if (!walkthroughFollowupsOn() || input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return
+    if (!walkthroughFollowupsOn() || walkthroughServiceId(input.serviceTypeId) !== CREATOR_CALL_SERVICE_ID) return
     await enqueue(
       WALKTHROUGH_NUDGE_KIND,
       { bookingId: input.bookingId },
@@ -100,7 +100,7 @@ export async function scheduleWalkthroughMissedForContact(contactId: string | nu
     const email = typeof c?.email === 'string' ? c.email.trim() : ''
     const nowIso = new Date().toISOString()
     const latest = async (col: 'guest_email' | 'member_profile_id', v: string) => {
-      let q = db().from('space_bookings').select('id, starts_at').eq('service_type_id', CREATOR_CALL_SERVICE_ID).eq('status', 'confirmed')
+      let q = db().from('space_bookings').select('id, starts_at').in('service_type_id', [...WALKTHROUGH_SERVICE_IDS]).eq('status', 'confirmed')
       q = col === 'guest_email' ? q.ilike(col, escapeLike(v)) : q.eq(col, v)
       const { data } = await q.lte('starts_at', nowIso).order('starts_at', { ascending: false }).limit(1)
       return data?.[0] ?? null
@@ -130,7 +130,7 @@ async function runFollowup(kind: WalkthroughFollowupKind, payload: Record<string
   if (!bookingId || !walkthroughFollowupsOn()) return
   try {
     const { data: b } = await db().from('space_bookings').select(BOOKING_COLS).eq('id', bookingId).maybeSingle()
-    if (!b || b.service_type_id !== CREATOR_CALL_SERVICE_ID) return
+    if (!b || walkthroughServiceId(b.service_type_id) !== CREATOR_CALL_SERVICE_ID) return
 
     const spaceId = await getRootSpaceId()
     if (!spaceId) return
@@ -152,7 +152,7 @@ async function runFollowup(kind: WalkthroughFollowupKind, payload: Record<string
       const { data: others } = await db()
         .from('space_bookings')
         .select(BOOKING_COLS)
-        .eq('service_type_id', CREATOR_CALL_SERVICE_ID)
+        .in('service_type_id', [...WALKTHROUGH_SERVICE_IDS])
         .ilike('guest_email', escapeLike(email))
         .limit(20)
       skip = walkthroughNudgeSkip({ hold: facts(b), others: (others ?? []).map(facts) })
