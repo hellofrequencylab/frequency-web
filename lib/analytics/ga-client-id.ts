@@ -65,7 +65,7 @@ export async function readGaIdentity(): Promise<{ clientId: string; sessionId: s
 }
 
 /** Stripe / auth metadata key for the GA4 session id that pairs with `ga_client_id`. */
-export const GA_SESSION_ID_META = 'ga_session_id'
+const GA_SESSION_ID_META = 'ga_session_id'
 
 /**
  * Session metadata fragment. Empty when there is no readable `_ga` cookie.
@@ -85,7 +85,7 @@ export async function checkoutGaMetadata(): Promise<Record<string, string>> {
  * (the browser that carried the ad click or the group-post link). Empty when there is no readable `_ga`
  * cookie or analytics consent is off. Supabase writes `data` on a new account only.
  */
-export async function signupGaMetadata(): Promise<Record<string, string>> {
+async function signupGaMetadata(): Promise<Record<string, string>> {
   return checkoutGaMetadata()
 }
 
