@@ -37,5 +37,13 @@ export async function GET(req: NextRequest) {
     context: { eventId: row.event_id, kind: 'made_it', seat: kind, self_reported: true },
   }).catch(() => {})
 
-  return NextResponse.redirect(ev?.slug ? new URL(`/events/${ev.slug}?made_it=1`, url) : home)
+  if (!ev?.slug) return NextResponse.redirect(home)
+  // LIVE-3434: a GUEST seat (no profile) has just told us they came, the most willing moment there is to
+  // ask them in, and the event page they used to land on is a static "this event has ended" page that
+  // reads no query. So a guest goes to the join door, which brings them back to this event once they are
+  // in; a member keeps the event page.
+  if (!row.profile_id) {
+    return NextResponse.redirect(new URL(`/join?next=${encodeURIComponent(`/events/${ev.slug}`)}`, url))
+  }
+  return NextResponse.redirect(new URL(`/events/${ev.slug}?made_it=1`, url))
 }

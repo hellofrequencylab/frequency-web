@@ -15,7 +15,7 @@ import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
 import type { CircleKind } from '@/lib/circles/kind'
 import { homeCircleHref, starterHref, type CircleProgram } from '@/lib/programs/house-programs'
-import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE } from '@/lib/site'
+import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE, betaJoinHrefFor } from '@/lib/site'
 import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import {
@@ -360,7 +360,7 @@ export function FrequencyCircle({
                 ? 'This Circle is just getting started, which makes now a good time to show up. Sign up to ask for a place, and message the Host with any question before you come.'
                 : 'Sign up to ask for a place, and message the Host with any question before you come.'}
             </p>
-            <Link className="btn fq-iri-btn" href={BETA_CTA_HREF}>
+            <Link className="btn fq-iri-btn" href={betaJoinHrefFor(`/circles/${circle.slug ?? circle.id}`)}>
               Join this Circle
             </Link>
             <Link className="btn btn-ghost" href="/discover/circles">

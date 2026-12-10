@@ -42,7 +42,7 @@ import { FqSpaceChrome } from '@/components/frequency/members/space/space-chrome
 import { FqSpaceFacts } from '@/components/frequency/members/space/space-facts'
 import { FounderMark } from '@/components/frequency/members/space/founder-mark'
 import { readPublicSpaceFacts } from '@/lib/spaces/public-facts'
-import { BETA_CTA_HREF, BETA_CTA_LABEL } from '@/lib/site'
+import { BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 
 // ── THE NETWORKED ENTITY PROFILE CHROME (ENTITY-SPACES-BUILD §A.4 / §B.1) ────────────────────────
 // This is the profile's ONE cohesive header for every public tab (Facebook/LinkedIn business-page
@@ -292,7 +292,7 @@ export default async function SpaceProfileChromeLayout({
             <FqSpaceFacts
               facts={facts}
               brandName={brandName}
-              joinHref={BETA_CTA_HREF}
+              joinHref={betaJoinHrefFor(base)}
               joinLabel={BETA_CTA_LABEL}
               calendarHref={tabs.find((t) => t.href === `${base}/calendar`)?.href ?? null}
             />

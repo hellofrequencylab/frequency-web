@@ -110,6 +110,7 @@ export async function loadHomeEvents(args: {
       .select(EVENT_COLS)
       .eq('status', 'published')
       .eq('is_cancelled', false)
+      .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
       .gte('starts_at', from)
       .lte('starts_at', until)
 

@@ -366,6 +366,7 @@ async function getUpcomingSafeEvents(
       .eq('visibility', 'public')
       .eq('status', 'published')
       .eq('is_cancelled', false)
+      .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
       .gte('starts_at', floor)
       .order('starts_at', { ascending: true })
       // NOT seriesFetchLimit: this cap is GLOBAL (the community's whole upcoming public set), not a
