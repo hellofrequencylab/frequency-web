@@ -408,9 +408,9 @@
     },
     "app/cards/opengraph-image/[...key]/route.tsx": {
       "verdict": "public",
-      "reason": "SCAN-1612: the share card for a page of a Space or a funnel page, fetched by link previewers with no session. Takes only path parts, each checked against a lowercase slug pattern before use. A Space card goes through spaceCardResponse, the same read and the same privacy gate as the profile root's card (a private, missing or inactive Space draws the neutral card with no name, cover or logo); a page card reads a fixed in-code table. No session, no caller identity, no write; an unknown key draws the general Frequency card.",
+      "reason": "SCAN-1612: the share card for a page of a Space or a funnel page, fetched by link previewers with no session. Takes only path parts, each checked against a lowercase slug pattern before use. A Space card goes through spaceCardResponse, the same read and the same privacy gate as the profile root's card (a private, missing or inactive Space draws the neutral card with no name, cover or logo); a page card reads a fixed in-code table. No session, no caller identity, no write; an unknown key draws the general Frequency card. SCAN-1613 adds topic, for, city, vs and course kinds: each reads the same public loader its page reads (anon topical channel read, in-code funnel and comparison registries, the privacy-safe city hub read with city-level facts only, the public course loader) and draws the general card when that returns nothing.",
       "checked": "2026-12-10",
-      "digest": "b9e9b1defb47222e"
+      "digest": "9c1942fa52f7da95"
     }
   }
 }

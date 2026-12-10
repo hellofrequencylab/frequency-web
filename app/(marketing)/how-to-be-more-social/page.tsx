@@ -5,6 +5,7 @@
 // Seeker cluster (CONTENT-VOICE §7a). Answer-first, relational register only,
 // no health claims, no personality-fixing promises.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import type { Data } from '@/lib/page-editor/types'
 import { BlockRender } from '@/lib/page-editor/block-render'
 import { BlockDocJsonLd } from '@/lib/page-editor/block-seo'
@@ -56,12 +57,12 @@ export function generateMetadata(): Metadata {
       title: OG_TITLE,
       description: OG_DESCRIPTION,
       url: PATH,
-      images: [{ url: IMAGES[0] }],
+      images: shareCardImages('page/how-to-be-more-social'),
     },
     // Metadata merges per TOP-LEVEL KEY: a page that sets only `openGraph` inherits the root
     // `twitter` block verbatim, so the X/Slack card read generic site copy while the OG tags
     // were correct. Mirror the page's own share copy.
-    twitter: { card: 'summary_large_image', title: OG_TITLE, description: OG_DESCRIPTION },
+    twitter: { card: 'summary_large_image', images: twitterCardImages('page/how-to-be-more-social'), title: OG_TITLE, description: OG_DESCRIPTION },
   }
 }
 

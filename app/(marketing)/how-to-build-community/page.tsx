@@ -3,6 +3,7 @@
 // community space — this one page absorbed the two retired builder guides.
 // Answer-first, relational register, no health claims.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import type { Data } from '@/lib/page-editor/types'
 import { BlockRender } from '@/lib/page-editor/block-render'
 import { BlockDocJsonLd } from '@/lib/page-editor/block-seo'
@@ -49,11 +50,11 @@ export function generateMetadata(): Metadata {
       title: OG_TITLE,
       description: OG_DESCRIPTION,
       url: PATH,
-      images: [{ url: IMAGES[0] }],
+      images: shareCardImages('page/how-to-build-community'),
     },
     // Metadata merges per TOP-LEVEL KEY: setting only `openGraph` inherits the root `twitter`
     // block verbatim, so the X/Slack card served generic site copy. Mirror this page's own.
-    twitter: { card: 'summary_large_image', title: OG_TITLE, description: OG_DESCRIPTION },
+    twitter: { card: 'summary_large_image', images: twitterCardImages('page/how-to-build-community'), title: OG_TITLE, description: OG_DESCRIPTION },
   }
 }
 

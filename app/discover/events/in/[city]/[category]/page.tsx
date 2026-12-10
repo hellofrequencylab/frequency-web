@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, cityEventListSchema } from '@/lib/jsonld'
 import { meetsIndexFloor } from '@/lib/seo/index-floor'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import {
   getCategoryBySlug,
   getCityCategoryHub,
@@ -50,6 +51,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const description = `${count} upcoming ${count === 1 ? cat.nounSingular : cat.noun} in ${hub.city} on ${SITE_NAME}. Public pages show the city only; the exact venue is shared with members who RSVP.`
   const path = `/discover/events/in/${hub.citySlug}/${cat.slug}`
   const ogTitle = `${title} · ${SITE_NAME}`
+  const cardKey = `city/${hub.citySlug}/${cat.slug}`
 
   return {
     title,
@@ -58,8 +60,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     // THE LOCAL INDEX FLOOR (LIVE-807): a city × practice page with fewer than 3 upcoming Events
     // renders for the visitor but is not indexed, the same rule app/sitemap.ts reads.
     ...(meetsIndexFloor({ upcomingEvents: count }) ? {} : { robots: { index: false, follow: true } }),
-    openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: ogTitle, description, url: path },
-    twitter: { card: 'summary_large_image', title: ogTitle, description },
+    openGraph: { ...OG_SITE, images: shareCardImages(cardKey, title), title: ogTitle, description, url: path },
+    twitter: { card: 'summary_large_image', title: ogTitle, description, images: twitterCardImages(cardKey) },
   }
 }
 

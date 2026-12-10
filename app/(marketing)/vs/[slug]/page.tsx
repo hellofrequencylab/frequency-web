@@ -4,6 +4,7 @@
 // JSON-LD. Voice + naming locked (CONTENT-VOICE, NAMING): plain, honest, no em
 // dashes, no health claims, the skeptic test. We never knock the other tool.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
 import { articleSchema, faqSchema, breadcrumbSchema } from '@/lib/jsonld'
@@ -51,12 +52,13 @@ export async function generateMetadata({
       description: copy.description,
       url: canonical,
       type: 'article',
-      images: [{ url: HERO_IMAGE }],
+      images: shareCardImages(`vs/${slug}`, copy.ogTitle),
     },
     twitter: {
       card: 'summary_large_image',
       title: `${copy.ogTitle} · ${SITE_NAME}`,
       description: copy.description,
+      images: twitterCardImages(`vs/${slug}`),
     },
   }
 }

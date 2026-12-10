@@ -2,9 +2,10 @@
 // (GE11-1). Public marketing chrome, real canonical, breadcrumb + ItemList
 // JSON-LD. Voice locked: plain, honest, no em dashes.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME, SITE_URL } from '@/lib/site'
+import { OG_SITE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { COMPARISONS, comparisonPath } from '@/lib/marketing/comparisons'
 import { FrequencyCompareIndex } from '@/components/frequency/site/pages/funnel/frequency-compare'
 
@@ -22,14 +23,14 @@ export function generateMetadata(): Metadata {
     alternates: { canonical },
     openGraph: {
       ...OG_SITE,
-      images: ROOT_OG_IMAGES,
+      images: shareCardImages('page/vs'),
       title: `${TITLE} · ${SITE_NAME}`,
       description: DESCRIPTION,
       url: canonical,
       type: 'website',
     },
     twitter: {
-      card: 'summary_large_image',
+      card: 'summary_large_image', images: twitterCardImages('page/vs'),
       title: `${TITLE} · ${SITE_NAME}`,
       description: DESCRIPTION,
     },

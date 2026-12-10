@@ -6,6 +6,8 @@ import { columnImageUrl } from '@/lib/library/column-image'
 import { loadPageSettings } from '@/lib/page-settings/store'
 import { resolveContentCascade } from '@/lib/layout/content-cascade'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { pageCardKey } from '@/lib/og/page-cards'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 // Operator-editable page content, keyed by route (ADR-180/182). A coded page reads
 // this and falls back to its hardcoded default when nothing is set, so editing is
@@ -130,7 +132,10 @@ export async function pageContentMetadata(
   // and re-emit it. loadPageSettings is request-cached, shared with the layout's own read.
   // With none of those, the ROOT card: these routes have no segment card, and a block without
   // `images` ships no og:image at all (SCAN-798).
+  // A page with its own drawn card (SCAN-1612, lib/og/page-cards.ts) shows it ahead of a raw header
+  // photo: an operator's dedicated social image still wins.
   const settings = await loadPageSettings(route)
+  const cardKey = settings?.og_image_url ? null : pageCardKey(route)
   const ogImage = settings?.og_image_url ?? settings?.header_image_url ?? heroImage ?? null
   return {
     title,
@@ -142,8 +147,14 @@ export async function pageContentMetadata(
     alternates: { canonical: route },
     // og:url names the same clean path as the canonical (PERF-014: the 2026-11-19 crawl found /events
     // with no og:url), so a share of a filtered view still credits the one page.
-    openGraph: { ...OG_SITE, title, description, url: route, images: ogImage ? [{ url: ogImage }] : ROOT_OG_IMAGES },
-    // twitter.images inherits openGraph.images (postProcessMetadata), so only the card type is set.
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: {
+      ...OG_SITE,
+      title,
+      description,
+      url: route,
+      images: cardKey ? shareCardImages(cardKey, title) : ogImage ? [{ url: ogImage }] : ROOT_OG_IMAGES,
+    },
+    // twitter.images inherits openGraph.images (postProcessMetadata) when unset; a drawn card names it.
+    twitter: { card: 'summary_large_image', title, description, ...(cardKey ? { images: twitterCardImages(cardKey) } : {}) },
   }
 }

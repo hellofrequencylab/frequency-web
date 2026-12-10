@@ -160,6 +160,125 @@ export const PAGE_CARDS = {
     cta: 'Start free',
     photo: `${P}/boc-circle-dusk.jpg`,
   },
+  courses: {
+    kicker: 'Creator Lab',
+    title: 'Free training for people who gather others',
+    line: 'Live workshops and short courses on the business and craft of hosting.',
+    cta: 'Start free',
+    photo: `${P}/boc-writing-cushions.jpg`,
+  },
+  'courses-business-of-community': {
+    kicker: 'Course',
+    title: 'The Business of Community 101',
+    line: 'A four-week live workshop for anyone who gathers people.',
+    cta: 'Join',
+    photo: `${P}/boc-circle-dusk.jpg`,
+  },
+  vs: {
+    kicker: 'Compare',
+    title: 'Frequency vs the tools you know',
+    line: 'Side by side with Meetup, Eventbrite, Partiful and the rest.',
+    cta: 'Compare',
+    photo: `${S}/community-dinner.jpg`,
+  },
+  loneliness: {
+    kicker: 'Guide',
+    title: 'High-functioning loneliness, explained',
+    line: 'Feeling lonely around other people, and what actually helps.',
+    cta: 'Read',
+    photo: `${S}/sunset-surf.jpg`,
+  },
+  'friendship-as-an-adult': {
+    kicker: 'Guide',
+    title: 'How to make friends as an adult',
+    line: 'Why it got hard, and the simple habit that makes it easy again.',
+    cta: 'Read',
+    photo: `${S}/group-of-friends.jpg`,
+  },
+  'how-to-build-community': {
+    kicker: 'Guide',
+    title: 'How to build community',
+    line: 'Start small, meet often, and give people a reason to come back.',
+    cta: 'Read',
+    photo: `${S}/community-1.jpg`,
+  },
+  'how-to-start-a-circle': {
+    kicker: 'Guide',
+    title: 'How to start a Circle',
+    line: 'Pick a thing to do, a time and a place. Then keep showing up.',
+    cta: 'Read',
+    photo: `${S}/meditation-circle-outdoor.jpg`,
+  },
+  'how-to-be-more-social': {
+    kicker: 'Guide',
+    title: 'How to be more social',
+    line: 'Start with something to do. The talking takes care of itself.',
+    cta: 'Read',
+    photo: `${S}/outdoor-group.jpg`,
+  },
+  discover: {
+    kicker: 'Discover',
+    title: 'What is happening in North County',
+    line: 'Circles, events, practices and the places that host them.',
+    cta: 'Explore',
+    photo: `${P}/gathering-06.jpg`,
+  },
+  'discover-circles': {
+    kicker: 'Circles',
+    title: 'Groups that keep meeting',
+    line: 'Find a Circle near you in North County San Diego. Free to join.',
+    cta: 'Find one',
+    photo: `${P}/boc-small-circle.jpg`,
+  },
+  'discover-events': {
+    kicker: 'Events',
+    title: 'Things to do this week',
+    line: 'Classes, circles and gatherings across North County San Diego.',
+    cta: 'See events',
+    photo: `${P}/day-park-yoga.jpg`,
+  },
+  events: {
+    kicker: 'Events',
+    title: 'Things to do this week',
+    line: 'Classes, circles and gatherings across North County San Diego.',
+    cta: 'See events',
+    photo: `${P}/day-park-yoga.jpg`,
+  },
+  'discover-journeys': {
+    kicker: 'Journeys',
+    title: 'Practices that change a week',
+    line: 'Short guided Journeys you can start today, free.',
+    cta: 'Start one',
+    photo: `${P}/boc-lawn-rest.jpg`,
+  },
+  'discover-topics': {
+    kicker: 'Channels',
+    title: 'Find your thing',
+    line: 'Movement, spirit, creativity, health and more, each with its own Circles.',
+    cta: 'Explore',
+    photo: `${P}/day-beach-hoop.jpg`,
+  },
+  'discover-practices': {
+    kicker: 'Practices',
+    title: 'A few calm minutes a day',
+    line: 'Small practices for body, mind, spirit and expression.',
+    cta: 'Try one',
+    photo: `${S}/meditation-circle.jpg`,
+  },
+  'discover-spaces': {
+    kicker: 'Spaces',
+    title: 'Businesses and nonprofits near you',
+    line: 'Studios, healers, venues and groups that host in North County.',
+    cta: 'Explore',
+    photo: `${P}/boc-garden-rugs.jpg`,
+  },
+  'discover-cities': {
+    kicker: 'Cities',
+    title: 'Find your people by city',
+    line: 'Encinitas, Carlsbad, Oceanside, San Diego and around.',
+    cta: 'Pick a city',
+    photo: `${S}/sunset.jpg`,
+  },
 } as const satisfies Record<string, PageCard>
 
 type PageCardSlug = keyof typeof PAGE_CARDS
@@ -168,9 +287,9 @@ export function isPageCardSlug(slug: string): slug is PageCardSlug {
   return Object.prototype.hasOwnProperty.call(PAGE_CARDS, slug)
 }
 
-/** The card key for a page path ("/post-your-event" -> "page/post-your-event"), or null when the page
- *  has no card of its own and keeps the general Frequency card. */
+/** The card key for a page path ("/post-your-event" -> "page/post-your-event", "/discover/events" ->
+ *  "page/discover-events"), or null when the page has no card of its own and keeps the general card. */
 export function pageCardKey(path: string): string | null {
-  const slug = path.replace(/^\/+|\/+$/g, '')
+  const slug = path.replace(/^\/+|\/+$/g, '').replace(/\//g, '-')
   return isPageCardSlug(slug) ? `page/${slug}` : null
 }
