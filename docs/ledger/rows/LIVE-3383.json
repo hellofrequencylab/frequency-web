@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3383",
+  "title": "The Meld website serves the design export's six pages, with live events and Circles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/rules.json",
+    "ref": "Owner 2026-12-09 23:14Z: \"Build out every element, including the space with header and logo. Provision the website.\" 23:25Z: \"Build everything out\""
+  },
+  "detail": "Third pass of the Meld build. scripts/meld-port-pages.mjs renders the export's page templates (Home, Ways to meet, About, Find a Circle, Join, Host) and its Header, Announce and Footer in jsdom with the export's own bundle.js, then writes the markup to components/sites/meld-pages.ts. Every `#` link becomes a `meld:<door>` chosen by its words, which meld-public.tsx resolves to the site page, the Meld Starter, sign-in, contact, privacy or terms. Sections the export filled with sample people, places, prices, timetables and reviews are cut; the gatherings and Circle finder become slots filled from the live Space, and the gatherings section drops when nothing is scheduled. Forms become door links (nothing posts nowhere). Meld shows no set day, time or length (owner 2026-12-09): an event row shows its date and 'Your host shares the time'. SitePage routes the six addresses to MeldPublicPage when the Space `meld` wears the theme; a small client island runs the export's header menu and scroll states. Expected lift: meld.frequencylocal.com (and meldco.work) open on the real Meld site instead of the generic block render.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3383.mjs",
+    "evidence": "Failed on main: no Meld pages existed and SitePage had no Meld route. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}
