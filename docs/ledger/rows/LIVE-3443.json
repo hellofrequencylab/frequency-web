@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3443",
+  "title": "A direct message clears the Say hi welcome, and CRM names open the member's profile",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/welcome-io.ts",
+    "ref": "Owner 2026-12-10 14:51Z on /admin/crm: \"I jsut messaged Sandra. That should turn off her Say Hi function. Also, I need to be able to click a link to get to a user's profile\"."
+  },
+  "detail": "The personal welcome glow (LIVE-2340) only cleared when the welcome went out through Say hi, so a Message Member email to the same person left 'Say hi' and 'has not had a personal welcome yet' showing (Sandra Zatezalo, messaged 14:50Z). welcomePendingFor now also reads sent one-member campaigns (segment `profiles:<id>`, sent_at set), so every member staff already wrote to directly, past sends included, stops glowing, and sendMemberMessageAction refreshes /admin/crm after a send. The CRM pane's photo, name and handle link to /people/<handle>; on CRM roster rows the name and photo open the profile on a pointer press, the same mark pattern as Say hi (keyboard users use the pane link).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3443.mjs",
+    "evidence": "Failed on main: no campaigns read in welcomePendingFor, no roster refresh, no profile links. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

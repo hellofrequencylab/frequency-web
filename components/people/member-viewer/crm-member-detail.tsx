@@ -297,10 +297,16 @@ export function CrmMemberDetailPane({
     <div className="@container flex flex-col gap-4">
       {/* (a) Compact profile card: identity + ALL contact info + role chips. */}
       <div className="flex items-start gap-4">
-        <Avatar detail={detail} />
+        {/* The name and photo open the member's profile (LIVE-3443, owner 2026-12-10: "I need to be able to
+            click a link to get to a user's profile"). */}
+        <Link href={`/people/${detail.handle}`} aria-label={`Open ${detail.displayName}'s profile`} className="shrink-0 rounded-pill transition-opacity hover:opacity-90">
+          <Avatar detail={detail} />
+        </Link>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lead font-bold text-text">{detail.displayName}</h2>
-          <p className="truncate text-body-sm text-subtle">@{detail.handle}</p>
+          <h2 className="truncate text-lead font-bold text-text">
+            <Link href={`/people/${detail.handle}`} className="hover:underline">{detail.displayName}</Link>
+          </h2>
+          <Link href={`/people/${detail.handle}`} className="block truncate text-body-sm text-subtle hover:underline">@{detail.handle}</Link>
           {detail.roles && detail.roles.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {detail.roles.map((r) => (

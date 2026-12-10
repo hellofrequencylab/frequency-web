@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { ArrowLeft, Building2, LayoutGrid, List as ListIcon, Search, X } from 'lucide-react'
 import { PersonCard } from '@/components/cards/person-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -12,6 +13,7 @@ import { getInitials, cn } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import {
   applyQuery,
+  profileHrefFor,
   type MemberDetail,
   type MemberQuery,
   type MemberSummary,
@@ -675,6 +677,17 @@ function ListRow({
   /** The personal welcome (LIVE-2340): set when this member still glows; opens the welcome pop-up. */
   onWelcome?: (member: MemberSummary) => void
 }) {
+  const router = useRouter()
+  // CRM rows (LIVE-3443): the name and photo open the member's profile. Like the Say hi mark, they sit inside the
+  // row's option, so they are marks a pointer press follows without selecting the row; keyboard users reach the
+  // same profile through the linked name atop the member's pane.
+  const openProfile = rich
+    ? (e: React.MouseEvent) => {
+        e.stopPropagation()
+        e.preventDefault()
+        router.push(profileHrefFor(member))
+      }
+    : undefined
   return (
     <li role="presentation">
       <button
@@ -688,7 +701,11 @@ function ListRow({
           selected && 'bg-primary-bg/40',
         )}
       >
-        <div className="relative shrink-0">
+        <div
+          className={cn('relative shrink-0', rich && 'cursor-pointer transition-opacity hover:opacity-90')}
+          onClick={openProfile}
+          title={rich ? `Open ${member.displayName}'s profile` : undefined}
+        >
           {member.avatarUrl ? (
             <Image
               src={avatarSrc(member.avatarUrl)}
@@ -718,7 +735,11 @@ function ListRow({
         <div className="min-w-0 flex-1">
           {rich ? (
             <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-body-sm font-bold text-text">{member.displayName}</p>
+              <p className="min-w-0 flex-1 truncate text-body-sm font-bold text-text">
+                <span onClick={openProfile} title={`Open ${member.displayName}'s profile`} className="cursor-pointer hover:underline">
+                  {member.displayName}
+                </span>
+              </p>
               <MemberTags member={member} />
             </div>
           ) : (
