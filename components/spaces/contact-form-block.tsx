@@ -201,17 +201,20 @@ export function ContactFormBlock({
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={preview || status === 'loading'}
-          className={
-            house
-              ? 'hs-btn hs-btn-primary disabled:opacity-60'
-              : buttonClasses('primary', 'lg')
-          }
-        >
-          {status === 'loading' ? 'Sending…' : sendLabel}
-        </button>
+        {/* The send button sits on its own row (LIVE-3386): inline beside the consent checkbox it crowded the label. */}
+        <div data-contact-send-row>
+          <button
+            type="submit"
+            disabled={preview || status === 'loading'}
+            className={
+              house
+                ? 'hs-btn hs-btn-primary disabled:opacity-60'
+                : buttonClasses('primary', 'lg')
+            }
+          >
+            {status === 'loading' ? 'Sending…' : sendLabel}
+          </button>
+        </div>
       </form>
     </div>
   )
