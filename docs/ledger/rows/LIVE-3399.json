@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3399",
+  "title": "Hearts on Fire is a private theme on the Hearts on Fire Space, with the export's tokens, faces and element sheet",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/hearts-on-fire.ts",
+    "ref": "Owner 2026-12-10 02:43Z, with the Hearts on Fire Design System export: \"Let's do it\" and \"Get every line of code locked in\""
+  },
+  "detail": "First pass of the Hearts on Fire build, the Meld way (LIVE-3381). The theme id `hearts-on-fire` (editor `HeartsOnFire`) is private: offered only to the Space `heart-on-fire` (PRIVATE_THEME_SITES), never on a public picker. scripts/hof-port-css.mjs ports the export's tokens/{colors,typography,spacing,shape,patterns,depth}.css and tokens/base.css plus the website's own <style> mechanically: every export token gains the `--hf-` prefix, :root/html/body become [data-house-theme=\"hearts-on-fire\"], [data-season] stays a season switch, and the three faces read the export's own files first under names of their own (\"HoF Display\", \"HoF Body\", \"HoF Mono\") so no platform face of the same family can win, then the next/font variable for the editor. components/sites/hearts-on-fire-css.ts re-points the Services role sheet at those tokens so native blocks wear charcoal, teal and the season (square corners, the small chamfer on actions, condensed uppercase display, mono labels). Registered everywhere the Meld theme is: Mega Themes and surfaces (flat palette for mail and Spotlight), editor theme list, contract seed and block-contract map, schema2 dials (night only), manifest, presentation defaults from the export's kit presentation.json, preview tokens and imagery, theme audit. The in-app /spaces page is untouched: the theme styles the website only (owner 2026-12-10, 'NEVER modify the core Frequency theme').",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3399.mjs",
+    "evidence": "Failed on main: no Hearts on Fire theme was registered and no Hearts on Fire token sheet existed. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
