@@ -808,6 +808,7 @@ components/widgets/quest/quest-leaderboard.tsx
 components/widgets/quest/quest-tasks.tsx
 lib/account.ts
 lib/achievements.ts
+lib/admin/activity-feed.ts
 lib/admin/audit.ts
 lib/admin/content-signals.ts
 lib/admin/guard.ts

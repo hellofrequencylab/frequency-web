@@ -3,6 +3,7 @@
 // that 404s at routing (and gets the prebuilt, nonce-less not-found page) keeps today's policy (SCAN-1596).
 export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin$",
+  "^/admin/activity$",
   "^/admin/appearance$",
   "^/admin/appearance/[^/]+$",
   "^/admin/appearance/conformance$",
