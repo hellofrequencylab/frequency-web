@@ -205,7 +205,7 @@ export function SuiteHeader({
   const audienceSwitch = useCalendarAudienceSwitch()
   return (
     <header className="cal-head">
-      <IconButton label="Open the sidebar" variant="tinted" className="cal-rail-btn" onClick={onRail}>
+      <IconButton label="Open the sidebar" variant="bordered" className="cal-rail-btn" onClick={onRail}>
         <FqIcon name="filter" size={16} />
       </IconButton>
       <div className="cal-titlebox">{title}</div>
@@ -241,11 +241,11 @@ export function SuiteHeader({
       </div>
       <div className="cal-acts">
         {teamRoomHref && (
-          <IconLink label="Team room" variant="tinted" href={teamRoomHref}>
+          <IconLink label="Team room" variant="bordered" href={teamRoomHref}>
             <FqIcon name="message" size={16} />
           </IconLink>
         )}
-        <IconButton label="Calendar settings" variant="tinted" onClick={onSettings}>
+        <IconButton label="Calendar settings" variant="bordered" onClick={onSettings}>
           <FqIcon name="settings" size={16} />
         </IconButton>
         <SuiteFullscreenToggle />
