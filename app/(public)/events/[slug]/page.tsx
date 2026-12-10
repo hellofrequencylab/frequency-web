@@ -13,6 +13,8 @@ import { PublicJoinDoorBox, publicJoinHeading } from '@/components/events/public
 import { FqPublicEventBody } from '@/components/frequency/members/event/public-event-body'
 import { OG_SITE, SITE_NAME, BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 import { formatEventDate, eventDateBadge } from '@/lib/utils'
+import { formatTimeShort } from '@/lib/format-date'
+import { zoneAbbrev } from '@/lib/time/zone'
 import { JsonLd } from '@/components/json-ld'
 import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
 import { missingPageMetadata } from '@/lib/seo/not-found-metadata'
@@ -162,19 +164,13 @@ export default async function PublicEventPage({
     />
     </>
   )
-  const whereLine = (
-    <>
-      {where.line ?? 'Location shared with guests who RSVP'}
-      {where.mapsHref ? (
-        <>
-          {' · '}
-          <a href={where.mapsHref} target="_blank" rel="noopener noreferrer">
-            Get directions
-          </a>
-        </>
-      ) : null}
-    </>
-  )
+  // The where facts in the member page's shape: the venue, then its address, then Directions. A
+  // hidden address shows the city and says the exact place comes with the RSVP.
+  const [whereName, ...whereRest] = (where.line ?? '').split(' · ')
+  const whereFacts = where.exact
+    ? { name: whereName, sub: whereRest.join(' · ') || null, mapsHref: where.mapsHref }
+    : { name: where.line ?? 'Location shared with guests who RSVP', sub: 'Exact address shared after you RSVP', mapsHref: null }
+  const zone = enrichment?.time_zone ?? seo.timeZone
   const joinBox = joined ? <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} /> : null
   const signUpCard = (
     <SignInCta
@@ -203,9 +199,11 @@ export default async function PublicEventPage({
     <FqPublicEventBody
       structuredData={structuredData}
       heroUrl={enrichment?.cover_url ?? null}
+      slug={event.slug}
       heroFocus={enrichment?.cover_focus ?? null}
       modeLabel={mode === 'online' ? 'Online' : mode === 'hybrid' ? 'Hybrid' : 'In person'}
-      kicker={[event.circle_name, kind].filter(Boolean).join(' · ')}
+      online={mode === 'online'}
+      kicker={[kind, event.circle_name].filter(Boolean).join(' · ')}
       title={event.title}
       status={
         enrichment?.is_cancelled ? (
@@ -215,9 +213,18 @@ export default async function PublicEventPage({
         ) : null
       }
       dateChip={eventDateBadge(event.starts_at)}
-      whenLine={formatEventDateTime(event.starts_at)}
-      where={whereLine}
+      when={{
+        date: new Date(event.starts_at).toLocaleDateString('en-US', {
+          weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+        }),
+        time: [
+          `${formatTimeShort(event.starts_at, 'UTC')}${event.ends_at ? ` to ${formatTimeShort(event.ends_at, 'UTC')}` : ''}`,
+          zoneAbbrev(event.starts_at, zone),
+        ].filter(Boolean).join(' '),
+      }}
+      where={whereFacts}
       going={joined?.going ?? null}
+      canJoin={!hasEnded && !enrichment?.is_cancelled}
       joinHeading={joined ? publicJoinHeading(joined.door) : 'Join this event'}
       joinBox={joinBox ?? signUpCard}
       joinHref={betaJoinHrefFor(`/events/${event.slug}`)}
