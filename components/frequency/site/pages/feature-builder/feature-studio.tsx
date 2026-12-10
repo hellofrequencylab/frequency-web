@@ -27,7 +27,7 @@ import { DRAFT_FIELDS, cleanDraft, type FeatureDraft } from '@/lib/feature-build
 import { fillEmpty, knownFromDrafts, seedFor } from '@/lib/feature-builder/carry'
 import { clockView, readClock, startClock, stopClock, type ClockState } from '@/lib/feature-builder/clock'
 import { formatClock } from '@/lib/launch/clock'
-import { newSpacePlanLine } from '@/lib/core/launch-dates'
+import { POST_EVENT_COST, newSpacePlanLine } from '@/lib/core/launch-dates'
 import '../create-space/create-space.css'
 import './feature-studio.css'
 
@@ -89,6 +89,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** The wall clock, read only from handlers and effects. */
 const wallClock = () => Date.now()
 const draftKey = (f: FeatureId) => `fq-fb-draft-${f}`
+
+/** The builders that post an event or a weekly series: always free to post, beta or not (owner 2026-12-10). */
+function postsEvents(feature: FeatureId): boolean {
+  return feature === 'event' || feature === 'series'
+}
 
 function readStored(feature: FeatureId): FeatureDraft | null {
   try {
@@ -224,7 +229,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
             card and the thing it makes sit side by side, so the first field is above the fold on a laptop. */}
         <header className="fb-head">
           <div className="fb-head-row">
-            <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>{feature === 'spotlight' ? 'Free' : newSpacePlanLine()}</b></span>
+            <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>{feature === 'spotlight' ? 'Free' : postsEvents(feature) ? POST_EVENT_COST : newSpacePlanLine()}</b></span>
             <div className={`fb-clock fb-clock-${view.state}`} role="timer" aria-live="off" aria-label={view.aria}>
               <svg viewBox="0 0 36 36" className="fb-ring" aria-hidden="true">
                 <circle cx="18" cy="18" r="15.5" className="fb-ring-bg" />
@@ -309,8 +314,8 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
                 {note ? <p className="cs-alert" role="alert">{note}</p> : null}
                 <div className="cs-foot cs-foot-between">
                   <button type="button" className="cs-later" onClick={goBack}>Back</button>
-                  {/* A Spotlight is free for anyone; the other builders make a Space, which comes with Crew after the beta (LIVE-2903). */}
-                  {!signedIn ? <span className="cs-fine">{feature === 'spotlight' ? 'Free. No card.' : `${newSpacePlanLine()}.`}</span> : null}
+                  {/* A Spotlight is free for anyone, and so is posting an event or a series (owner 2026-12-10); the other builders make a Space, which comes with Crew after the beta (LIVE-2903). */}
+                  {!signedIn ? <span className="cs-fine">{feature === 'spotlight' ? 'Free. No card.' : postsEvents(feature) ? `${POST_EVENT_COST}. No card.` : `${newSpacePlanLine()}.`}</span> : null}
                 </div>
               </div>
             ) : null}
