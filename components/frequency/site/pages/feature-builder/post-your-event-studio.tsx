@@ -1,12 +1,12 @@
 'use client'
 
 // /post-your-event, the builder (LIVE-3003, owner 2026-12-02). One event in three quick steps: what it is and where,
-// when, and one line. At the finish it is posted through createEvent on the person's Space, made quietly behind it
+// a save (their email, so the draft is kept and they can post now or later), when, and one line. At the finish it is posted through createEvent on the person's Space, made quietly behind it
 // when they have none, so first outreach to a local host ends on a real event page they can share. Three minutes on
 // the clock. Start a Series is the weekly twin; Launch Your Business is offered after, never asked for.
 import type { ReactNode } from 'react'
 import type { FeatureDraft } from '@/lib/feature-builder/draft'
-import { EventCardPreview } from './event-card-preview'
+import { EventPagePreview } from './event-page-preview'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
@@ -25,6 +25,16 @@ const STEPS: readonly StudioStep[] = [
     ],
   },
   {
+    // Owner 2026-12-10: "Make sure they know they can save their event draft / post later. Don't let them bounce
+    // without getting their email." Second, once they have something worth keeping; members skip it.
+    id: 'save',
+    label: 'Save',
+    title: <>Save your <em>draft.</em></>,
+    sub: 'Add your email and your event is saved. Post it in a minute, or finish later from the link we send you.',
+    fields: [],
+    save: true,
+  },
+  {
     id: 'when',
     label: 'When',
     title: <>When is <em>it?</em></>,
@@ -36,7 +46,7 @@ const STEPS: readonly StudioStep[] = [
   },
   {
     id: 'line',
-    label: 'Line',
+    label: 'Details',
     title: <>Say what it&apos;s like in <em>one line.</em></>,
     sub: 'It sits under the name on your event page. You can skip it.',
     fields: [{
@@ -50,7 +60,7 @@ const STEPS: readonly StudioStep[] = [
   },
 ]
 
-export function PostYourEventStudio({ signedIn, done, error, next }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode }) {
+export function PostYourEventStudio({ signedIn, done, error, next, seed }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode; seed?: Partial<FeatureDraft> }) {
   return (
     <FeatureStudio
       feature="event"
@@ -60,12 +70,14 @@ export function PostYourEventStudio({ signedIn, done, error, next }: { signedIn:
         sub: POST_EVENT_SUB,
         publishLabel: 'Post my event',
         claimLine: 'Sign in with Google or your email and your event goes live straight away. No Space yet? We set one up to hold it.',
+        saveLine: 'Save a draft, post later',
       }}
       signedIn={signedIn}
       done={done}
       error={error}
-      preview={(d: FeatureDraft) => <EventCardPreview title={d.title ?? ''} place={d.place ?? ''} line={d.line ?? ''} time={d.time ?? ''} date={d.date || null} />}
+      preview={(d: FeatureDraft) => <EventPagePreview title={d.title ?? ''} place={d.place ?? ''} line={d.line ?? ''} time={d.time ?? ''} date={d.date || null} />}
       next={next}
+      seed={seed}
     />
   )
 }

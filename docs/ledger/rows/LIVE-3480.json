@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3480",
+  "title": "Post Your Event previews the real event page and saves the draft by email, with a prompt before leaving",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/post-your-event-studio.tsx",
+    "ref": "Owner 2026-12-10 16:24Z: \"This page is super weak. I want the event to look like an event on frequency. Improve the overall design and make this seamless. Make sure they know they can save their event draft / post later. Don't let them bounce without gettign their email.\""
+  },
+  "detail": "VERIFIED on main (2026-12-10): /post-your-event (the local-groups-dec link) previewed a hand-drawn event card (event-card-preview.tsx) that looked nothing like a Frequency event page, never said a draft could be kept, and asked for an email only at the very end, so anyone who left before the last step left nothing. Its cost answer read the beta Space line.\n\nFIX. (1) The public event page's hero (poster, date chip, facts, Save your seat box) is now one component, FqPublicEventHero, rendered by the share page and by the builder preview; the preview draws the real page at its real width inside a browser frame, scaled to fit, under the members kit and the root Commons tokens, with the real GuestRsvpForm made inert. Start a Series uses it too. (2) A Save step (second, after What) asks for the email: 'Save and keep going' calls saveFeatureDraftForLater, which opens a feature_funnel signup lead through capture_signup_lead (first-touch attribution and utm intact, step 1 so the generic recovery note skips it) and keeps the draft, half typed, in feature_drafts for the come-back reminders. Members skip it. (3) Every build step offers 'Not ready to post? Save it and finish later'; a leave prompt opens once per tab when a visitor with a typed draft and no saved email heads for the tab bar (laptop) or comes back after switching away (phone). (4) A reminder link for a half-typed draft opens the builder refilled (?resume=1) instead of an empty one. (5) 'Save a draft, post later' pill beside the clock; the cost answer says posting is always free and Business is only for selling tickets.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3480-post-event-page-preview-and-save.mjs",
+    "evidence": "Fails on main (no shared hero, mock card preview, no save step or leave prompt). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

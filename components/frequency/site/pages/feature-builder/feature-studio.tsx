@@ -19,7 +19,8 @@ import { FqIcon } from '@/components/frequency/icon'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { Input, Textarea } from '@/components/ui/field'
-import { claimFeatureWithEmail, claimFeatureWithGoogle, finishSignedIn } from '@/lib/feature-builder/actions'
+import { claimFeatureWithEmail, claimFeatureWithGoogle, finishSignedIn, saveFeatureDraftForLater } from '@/lib/feature-builder/actions'
+import { Dialog } from '@/components/ui/dialog'
 import { FEATURE_SIGNAL_URL, type FeatureSignal } from '@/lib/feature-builder/signal'
 import { visitorKeyFrom } from '@/lib/create-space/signal'
 import { feature as featureEntry, type FeatureId } from '@/lib/feature-builder/catalog'
@@ -52,6 +53,9 @@ export interface StudioStep {
   title: ReactNode
   sub?: string
   fields: readonly StudioField[]
+  /** A save step (owner 2026-12-10): the visitor's email, which keeps the draft so they can post now or later. Signed-in
+   *  members never see it; their account already holds the work. */
+  save?: boolean
 }
 
 export interface StudioCopy {
@@ -62,6 +66,8 @@ export interface StudioCopy {
   publishLabel: string
   /** What the hand-over says will happen once they are signed in. */
   claimLine: string
+  /** The save promise beside the clock ("Save a draft, post later"). Only builders with a save step pass it. */
+  saveLine?: string
 }
 
 export interface StudioDone {
@@ -89,6 +95,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** The wall clock, read only from handlers and effects. */
 const wallClock = () => Date.now()
 const draftKey = (f: FeatureId) => `fq-fb-draft-${f}`
+/** The address this browser saved the draft under, so a visitor who comes back is not asked twice. */
+const savedKey = (f: FeatureId) => `fq-fb-saved-${f}`
+/** The leave prompt shows once per tab. */
+const askedKey = (f: FeatureId) => `fq-fb-asked-${f}`
 
 /** The builders that post an event or a weekly series: always free to post, beta or not (owner 2026-12-10). */
 function postsEvents(feature: FeatureId): boolean {
@@ -104,8 +114,9 @@ function readStored(feature: FeatureId): FeatureDraft | null {
   }
 }
 
-export function FeatureStudio({ feature, steps, copy, signedIn, done, error, preview, next, seed }: Props) {
+export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, error, preview, next, seed }: Props) {
   const entry = featureEntry(feature)
+  const steps = signedIn ? allSteps.filter((s) => !s.save) : allSteps
   const budgetMs = entry.minutes * 60_000
   const [draft, setDraft] = useState<FeatureDraft>(() => ({ ...cleanDraft(feature, {}), ...cleanSeed(feature, seed) }))
   const [step, setStep] = useState(0)
@@ -118,6 +129,13 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
   const [botRound, setBotRound] = useState(0)
   const [note, setNote] = useState<string | null>(error === 'save' ? 'We could not save that. Try again.' : error === 'draft' ? 'We lost part of that. Check the steps and try again.' : null)
   const [liveHref, setLiveHref] = useState<string | null>(done?.liveHref ?? null)
+  // THE SAVE (owner 2026-12-10). savedTo is the address the draft is kept under, once given (the save step or the
+  // leave prompt). The prompt opens when someone with a half-typed draft and no saved address heads for the door.
+  const [savedTo, setSavedTo] = useState<string | null>(null)
+  const [ask, setAsk] = useState<null | 'leaving' | 'later'>(null)
+  const [askEmail, setAskEmail] = useState('')
+  const [askNote, setAskNote] = useState<string | null>(null)
+  const [askDone, setAskDone] = useState(false)
   const [pending, start] = useTransition()
   const restored = useRef(false)
   /** The tab's own key for the funnel signals (lib/feature-builder/signal.ts): minted on the first signal, never a cookie. */
@@ -138,16 +156,22 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
     restored.current = true
     const stored = readStored(feature)
     const c = readClock(feature)
-    // Restoring browser-only state after hydration is the one setState an effect is for here.
+    // Restoring browser-only state after hydration is what this effect is for (the draft, the saved address, the clock).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (stored && !done) setDraft((d) => ({ ...d, ...Object.fromEntries(Object.entries(stored).filter(([, v]) => v)) }))
     // LIVE-3122: nothing saved for this builder yet, so what the other builders already hold (a Spotlight's name and
     // line) fills the fields still empty. A member's profile seed came from the server and is already in place.
     else if (!done) setDraft((d) => fillEmpty(d, seedFor(feature, knownFromDrafts((f) => (f === feature ? null : readStored(f))))))
+    if (!done && !signedIn) {
+      try {
+        const kept = window.localStorage.getItem(savedKey(feature))
+        if (kept && EMAIL.test(kept)) { setSavedTo(kept); setEmail(kept); setAskEmail(kept) }
+      } catch { /* nothing kept */ }
+    }
     setClock(done ? stopClock(feature) : c)
     setNow(wallClock())
-    if (done) { try { window.localStorage.removeItem(draftKey(feature)) } catch { /* nothing kept */ } }
-  }, [feature, done])
+    if (done) { try { window.localStorage.removeItem(draftKey(feature)); window.localStorage.removeItem(savedKey(feature)) } catch { /* nothing kept */ } }
+  }, [feature, done, signedIn])
 
   // The clock ticks only while it runs.
   useEffect(() => {
@@ -160,7 +184,38 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
   const current = steps[step]
   const fieldsOf = (s: StudioStep) => s.fields.map((f) => f.key)
   const required = new Set(DRAFT_FIELDS[feature].filter((f) => f.required).map((f) => f.key))
-  const stepReady = (s: StudioStep) => fieldsOf(s).every((k) => !required.has(k) || (draft[k] ?? '').trim().length > 0)
+  const stepReady = (s: StudioStep) => s.save ? EMAIL.test(email.trim()) : fieldsOf(s).every((k) => !required.has(k) || (draft[k] ?? '').trim().length > 0)
+  const typed = Object.values(draft).some((v) => (v ?? '').trim().length > 0)
+
+  // THE LEAVE PROMPT (owner 2026-12-10: "Don't let them bounce without getting their email"). Once something is typed
+  // and no address is saved, the first move toward leaving opens the save prompt: the pointer heading for the tab bar
+  // on a laptop, or coming back to the tab after switching away on a phone. Once per tab, never for a member.
+  const askable = !signedIn && !savedTo && typed && (phase === 'build' || phase === 'claim') && steps.some((s) => s.save)
+  useEffect(() => {
+    if (!askable) return
+    try { if (window.sessionStorage.getItem(askedKey(feature)) === '1') return } catch { /* no storage: still ask once */ }
+    let fired = false
+    const fire = () => {
+      if (fired) return
+      fired = true
+      try { window.sessionStorage.setItem(askedKey(feature), '1') } catch { /* private mode */ }
+      setAskNote(null)
+      setAskDone(false)
+      setAsk('leaving')
+    }
+    const onOut = (e: MouseEvent) => { if (!e.relatedTarget && e.clientY <= 0) fire() }
+    let hiddenAt = 0
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+      if (hiddenAt && Date.now() - hiddenAt > 1500) fire()
+    }
+    document.addEventListener('mouseout', onOut)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('mouseout', onOut)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [askable, feature])
   const doneSteps = steps.filter((s, i) => i < step || (phase !== 'build' && stepReady(s))).length
 
   const edit = (key: string, value: string) => {
@@ -176,11 +231,25 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
     })
   }
   const focusCard = () => window.setTimeout(() => cardRef.current?.querySelector<HTMLElement>('input,textarea,button')?.focus({ preventScroll: true }), 60)
-  const goNext = () => {
-    setNote(null)
+  const advance = () => {
     if (step < steps.length - 1) { setStep(step + 1); focusCard(); return }
     setPhase('claim')
     focusCard()
+  }
+  const goNext = () => {
+    setNote(null)
+    if (current?.save) {
+      if (!EMAIL.test(email.trim())) { setNote('Enter a full email address.'); return }
+      start(async () => {
+        const res = await keepDraft(email)
+        if (!res.ok) { setNote(res.error); return }
+        advance()
+      })
+      return
+    }
+    // Once saved, each step keeps the server copy current, so a reminder link opens what they last typed.
+    if (savedTo && !signedIn) void keepDraft(savedTo).catch(() => null)
+    advance()
   }
   const goBack = () => {
     setNote(null)
@@ -194,6 +263,32 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
     for (const [k, v] of Object.entries(extra)) fd.set(k, v)
     return fd
   }
+  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch { return '' } }
+  /** Keep the draft under an address (lib/feature-builder/actions.ts saveFeatureDraftForLater): the signup lead and the
+   *  server copy the come-back reminders read. Remembered in this browser so nobody is asked twice. */
+  const keepDraft = async (address: string) => {
+    const res = await saveFeatureDraftForLater(form({ email: address.trim(), tz: zone() }))
+    if (res.ok) {
+      setSavedTo(res.email)
+      setEmail(res.email)
+      setAskEmail(res.email)
+      try { window.localStorage.setItem(savedKey(feature), res.email); window.sessionStorage.setItem(askedKey(feature), '1') } catch { /* private mode */ }
+    }
+    return res
+  }
+  const openAsk = (why: 'leaving' | 'later') => {
+    setAskNote(null)
+    setAskDone(false)
+    if (!askEmail && email) setAskEmail(email)
+    setAsk(why)
+  }
+  const saveFromAsk = () => start(async () => {
+    setAskNote(null)
+    if (!EMAIL.test(askEmail.trim())) { setAskNote('Enter a full email address.'); return }
+    const res = await keepDraft(askEmail)
+    if (!res.ok) { setAskNote(res.error); return }
+    setAskDone(true)
+  })
   const finish = () => start(async () => {
     setNote(null)
     const res = await finishSignedIn(form())
@@ -238,6 +333,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
               <span className="fb-clock-t">{view.state === 'ready' ? `Beat ${formatClock(budgetMs)}` : view.label}</span>
               <span className="fb-clock-k">{view.caption}</span>
             </div>
+            {copy.saveLine && !signedIn && phase !== 'done' ? <span className="fb-save-pill"><FqIcon name="check" size={12} />{copy.saveLine}</span> : null}
           </div>
           <h1 id="fb-h1" className="cs-h1 fb-h1">
             {phase === 'done' ? <>Your {entry.made} is <em className="fq-iri-text">{entry.doneWord}.</em></> : <>{copy.headline} <em className="fq-iri-text">in {entry.minutes} minutes.</em></>}
@@ -254,12 +350,12 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
             {steps.map((s, i) => (
               <li key={s.id} className="fb-step" data-state={phase === 'done' || i < doneSteps ? 'done' : phase === 'build' && i === step ? 'now' : 'off'} aria-current={phase === 'build' && i === step ? 'step' : undefined}>
                 <span className="fb-step-bar" aria-hidden="true" />
-                <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' || i < doneSteps ? <FqIcon name="check" size={10} /> : i + 1}</span>{s.label}</span>
+                <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' || i < doneSteps ? <FqIcon name="check" size={10} /> : i + 1}</span><span className="fb-step-t">{s.label}</span></span>
               </li>
             ))}
             <li className="fb-step" data-state={phase === 'done' ? 'done' : phase === 'build' ? 'off' : 'now'} aria-current={phase === 'claim' || phase === 'sent' ? 'step' : undefined}>
               <span className="fb-step-bar" aria-hidden="true" />
-              <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' ? <FqIcon name="check" size={10} /> : steps.length + 1}</span>{entry.doneWord === 'live' ? 'Go live' : 'Save it'}</span>
+              <span className="fb-step-l"><span className="fb-step-dot">{phase === 'done' ? <FqIcon name="check" size={10} /> : steps.length + 1}</span><span className="fb-step-t">{entry.doneWord === 'live' ? 'Go live' : 'Save it'}</span></span>
             </li>
           </ol>
 
@@ -273,13 +369,33 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
                 {current.fields.map((f) => (
                   <Field key={f.key} field={f} max={DRAFT_FIELDS[feature].find((d) => d.key === f.key)?.max} value={draft[f.key] ?? ''} onChange={(v) => edit(f.key, v)} />
                 ))}
+                {current.save ? (
+                  <>
+                    <div className="cs-field fb-field">
+                      <label htmlFor="fb-save-email"><span>Your email</span></label>
+                      <Input variant="seamless" id="fb-save-email" aria-label="Your email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && stepReady(current)) goNext() }} placeholder="you@example.com" autoComplete="email" inputMode="email" />
+                    </div>
+                    <ul className="fb-save-list">
+                      <li><FqIcon name="check" size={14} />Post it now, or come back and post it later</li>
+                      <li><FqIcon name="check" size={14} />We email you a link back to your draft</li>
+                      <li><FqIcon name="check" size={14} />Private until you post. No password, no spam</li>
+                    </ul>
+                  </>
+                ) : null}
                 {note ? <p className="cs-alert" role="alert">{note}</p> : null}
                 <div className={step > 0 ? 'cs-foot cs-foot-between' : 'cs-foot'}>
                   {step > 0 ? <button type="button" className="cs-later" onClick={goBack}>Back</button> : null}
-                  <button type="button" className="cs-next" disabled={!stepReady(current)} onClick={goNext}>
-                    {step < steps.length - 1 ? 'Next' : 'Almost there'} <FqIcon name="arrow" />
+                  <button type="button" className="cs-next" disabled={!stepReady(current) || pending} onClick={goNext}>
+                    {current.save ? (pending ? 'Saving...' : 'Save and keep going') : step < steps.length - 1 ? 'Next' : 'Almost there'} <FqIcon name="arrow" />
                   </button>
                 </div>
+                {!signedIn && steps.some((x) => x.save) ? (
+                  savedTo ? (
+                    <p className="fb-saved" role="status"><FqIcon name="check" size={14} />Draft saved to <b>{savedTo}</b>. Post it now or come back any time.</p>
+                  ) : !current.save ? (
+                    <button type="button" className="fb-later-link" onClick={() => openAsk('later')}>Not ready to post? Save it and finish later</button>
+                  ) : null
+                ) : null}
               </div>
             ) : null}
 
@@ -312,6 +428,7 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
                   </>
                 )}
                 {note ? <p className="cs-alert" role="alert">{note}</p> : null}
+                {!signedIn && savedTo ? <p className="fb-saved"><FqIcon name="check" size={14} />Not posting today? It is saved to <b>{savedTo}</b> and we will send you a link back.</p> : null}
                 <div className="cs-foot cs-foot-between">
                   <button type="button" className="cs-later" onClick={goBack}>Back</button>
                   {/* A Spotlight is free for anyone, and so is posting an event or a series (owner 2026-12-10); the other builders make a Space, which comes with Crew after the beta (LIVE-2903). */}
@@ -345,9 +462,38 @@ export function FeatureStudio({ feature, steps, copy, signedIn, done, error, pre
         <div className="fb-preview" aria-label={`Preview of your ${entry.made}`}>
           <div className="fb-glow" aria-hidden="true" />
           {preview(draft)}
-          <span className="fb-draft-badge"><span className="cs-dot" />{phase === 'done' ? 'Live' : 'Draft, only you can see this'}</span>
+          <span className="fb-draft-badge"><span className="cs-dot" />{phase === 'done' ? 'Live' : savedTo ? 'Draft saved. Only you can see it' : 'Draft, only you can see this'}</span>
         </div>
       </div>
+
+      <Dialog open={ask !== null} onClose={() => setAsk(null)} ariaLabelledBy="fb-ask-h" align="center" className="max-w-md">
+        <div className="cs-card fb-card fb-ask">
+          {askDone ? (
+            <>
+              <div className="cs-card-head">
+                <span className="cs-card-eyebrow">Saved</span>
+                <h2 id="fb-ask-h" className="cs-card-h">Your {entry.made} is <em>safe.</em></h2>
+                <p className="cs-fine">It is saved to <b>{savedTo}</b>, and we will email you a link back to it. Post it now, or whenever you are ready.</p>
+              </div>
+              <button type="button" className="cs-next fb-wide" onClick={() => setAsk(null)}>Keep going <FqIcon name="arrow" /></button>
+            </>
+          ) : (
+            <>
+              <div className="cs-card-head">
+                <h2 id="fb-ask-h" className="cs-card-h">{ask === 'leaving' ? <>Don&apos;t lose your <em>{entry.made}.</em></> : <>Save it and <em>post later.</em></>}</h2>
+                <p className="cs-fine">Add your email and your draft is saved. We send you a link back, so you can finish and post it whenever you are ready. Private until then.</p>
+              </div>
+              <label className="cs-field">
+                <span>Your email</span>
+                <Input variant="seamless" aria-label="Your email" type="email" value={askEmail} onChange={(e) => setAskEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveFromAsk() }} placeholder="you@example.com" autoComplete="email" inputMode="email" autoFocus />
+              </label>
+              {askNote ? <p className="cs-alert" role="alert">{askNote}</p> : null}
+              <button type="button" className="cs-next fb-wide" disabled={pending} onClick={saveFromAsk}>{pending ? 'Saving...' : 'Save my draft'} <FqIcon name="arrow" /></button>
+              <button type="button" className="cs-later fb-ask-stay" onClick={() => setAsk(null)}>Keep editing</button>
+            </>
+          )}
+        </div>
+      </Dialog>
     </section>
   )
 }
