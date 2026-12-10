@@ -85,6 +85,7 @@ export async function MeldPublicPage({ space, page, siteBase, contactHref }: { s
   const html = `${resolve(MELD_ANNOUNCE)}${header}<main>${resolve(main)}</main>${resolve(MELD_FOOTER)}`
   return <div className={MELD_FONT_CLASS}>
     <link rel="preload" href="/sites/meld/fonts/BricolageGrotesque-800.woff2" as="font" type="font/woff2" crossOrigin="" />
+    <link rel="preload" href="/sites/meld/fonts/HankenGrotesk-400.woff2" as="font" type="font/woff2" crossOrigin="" />
     <style>{`${MELD_FACES}${MELD_TOKENS_CSS}${MELD_FACE_TOKENS}${MELD_KIT_CSS}[data-house-theme="meld"].m-page{overflow-x:clip}`}</style>
     <div className="m-root m-page" data-house-theme="meld" dangerouslySetInnerHTML={{ __html: html }} />
     <MeldHeaderBehaviour />
