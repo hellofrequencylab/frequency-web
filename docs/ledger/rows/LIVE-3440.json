@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3440",
+  "title": "Members can pick Travel for their Spotlight",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/theme.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Make sure ... every theme kit has all of it's parts.\" Owner approved the recommended follow-ups 03:58Z."
+  },
+  "detail": "Found by the 12-10 theme kit parts audit. Travel went public on 12-08 (LIVE-3245) but THEME_PRESETS had no travel entry, so the Spotlight editor offered no Travel look and applyMegaTheme('travel') wrote no Spotlight (megaThemeSurfaces('travel').spotlightPreset was null, pinned in apply-mega-theme.test.ts and mega-surfaces.test.ts as if Travel were private). Travel is now a preset read from TRAVEL_SURFACE (Paper and sea ground, sea accent, soft cards; grotesk + sans stand in for Funnel Display/Sans). The six Travel layouts stay Space-only (they draw a Space's trips; travel-kit: stays in MORE_PRIVATE_LAYOUT_PREFIXES), so the preset carries no layout, like Bold and Wildheart. Both test pins now treat Travel as public.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3440.mjs",
+    "evidence": "Failed on main: no travel entry in THEME_PRESETS. Passes now; mega-surfaces.test.ts checks the preset validates and sits on the Travel canvas."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
