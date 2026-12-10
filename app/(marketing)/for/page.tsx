@@ -3,8 +3,9 @@ import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema } from '@/lib/jsonld'
 import { loadPricingInput } from '@/lib/pricing/pricing-input'
 import { getFunnelConfig, funnelSlugs } from '@/lib/marketing/funnel-config'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
 import { FrequencyForIndex } from '@/components/frequency/site/pages/funnel/frequency-for-index'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 // The index of the operator doors (six core niches and seven profiles), so /for is a real page. It sits in the (marketing) group, so it
 // wears the standard site header and footer (the doors themselves stay chrome-free, ADR-591). A Frequency
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/for' },
-  openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: TITLE, description: DESCRIPTION, url: '/for', type: 'website' },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
+  openGraph: { ...OG_SITE, images: shareCardImages('page/for'), title: TITLE, description: DESCRIPTION, url: '/for', type: 'website' },
+  twitter: { card: 'summary_large_image', images: twitterCardImages('page/for'), title: TITLE, description: DESCRIPTION },
 }
 
 export default async function ForIndexPage() {

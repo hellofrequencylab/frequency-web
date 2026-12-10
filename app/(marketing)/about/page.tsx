@@ -10,7 +10,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getLiveData } from '@/lib/page-editor/live-data'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 export const revalidate = 3600
 
@@ -31,7 +32,7 @@ export function generateMetadata(): Metadata {
     alternates: { canonical: '/about' },
     openGraph: {
       ...OG_SITE,
-      images: ROOT_OG_IMAGES,
+      images: shareCardImages('page/about'),
       title: 'About Frequency',
       description: 'The story behind Frequency and a place for community groups to share local Circles, classes and events. Read about the idea and the people behind it.',
       url: '/about',
@@ -40,6 +41,7 @@ export function generateMetadata(): Metadata {
     // `twitter` block verbatim and posts the generic site card. Mirror the page's own OG values.
     twitter: {
       card: 'summary_large_image',
+      images: twitterCardImages('page/about'),
       title: 'About Frequency',
       description: 'The story behind Frequency and a place for community groups to share local Circles, classes and events. Read about the idea and the people behind it.',
     },

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1612",
+  "title": "Every page of a Space and every funnel page gets its own share card, not the general Frequency card",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/profile-metadata.ts",
+    "ref": "Share card crawl of all 534 sitemap URLs as facebookexternalhit, 2026-12-10: 126 pages named the general card /opengraph-image.jpg, among them 112 Space pages (Book, Calendar, Memberships, Shop, Contact, custom pages) and the funnel pages (Post Your Event, Launch Your Business, Free Spotlight, Create a Space, pricing, walkthrough); /spaces/hq/events shipped no og:image at all."
+  },
+  "detail": "Space pages live in the (main) route group, so the profile root's card file never reached them, and spaceProfileMetadata pinned ROOT_OG_IMAGES on every tab. Fix: one card route, app/cards/opengraph-image/[...key]/route.tsx (one function carries the rasteriser, so no page inherits sharp), draws space/<slug>/<page> through lib/og/space-card.tsx (the same card as the profile root, with the page name as its kicker and button) and page/<slug> from lib/og/page-cards.ts (the page's own promise over a brand photo). Pages name it through the leaf lib/og/share-card-url.ts for OpenGraph and X alike. The folded /spaces/<slug>/events now carries the Calendar card. Expected lift: a shared Book, Calendar or Post Your Event link previews as that page, which is the click a stranger decides on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1612.mjs",
+    "evidence": "Failed on main before the change (12 gaps). Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, faqSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_URL } from '@/lib/site'
+import { OG_SITE, SITE_URL } from '@/lib/site'
 import {
   NORTH_COUNTY_DESCRIPTION,
   NORTH_COUNTY_PATH,
@@ -10,6 +10,7 @@ import {
   northCountyFaq,
 } from '@/lib/marketing/north-county'
 import { FrequencyNorthCounty } from '@/components/frequency/site/pages/north-county/frequency-north-county'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 // The always-indexable local page (SCAN-1209). Static copy, so it needs no revalidate window; the sitemap
 // lists it regardless of the density floor that keeps the per-town pages noindex on opening day.
@@ -19,13 +20,13 @@ export const metadata: Metadata = {
   alternates: { canonical: NORTH_COUNTY_PATH },
   openGraph: {
     ...OG_SITE,
-    images: ROOT_OG_IMAGES,
+    images: shareCardImages('page/north-county-san-diego'),
     title: NORTH_COUNTY_TITLE,
     description: NORTH_COUNTY_DESCRIPTION,
     url: NORTH_COUNTY_PATH,
     type: 'website',
   },
-  twitter: { card: 'summary_large_image', title: NORTH_COUNTY_TITLE, description: NORTH_COUNTY_DESCRIPTION },
+  twitter: { card: 'summary_large_image', images: twitterCardImages('page/north-county-san-diego'), title: NORTH_COUNTY_TITLE, description: NORTH_COUNTY_DESCRIPTION },
 }
 
 export default function NorthCountyPage() {

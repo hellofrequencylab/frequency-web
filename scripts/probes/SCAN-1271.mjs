@@ -8,8 +8,9 @@ if (!/empty\?: boolean/.test(meta)) bad.push('a tab cannot say it is empty (no `
 if (!/SITEMAP_GATED_SEGMENTS/.test(meta) || !/listNetworkedSpaceProfileTabs/.test(meta))
   bad.push('the metadata does not ask the sitemap reader whether a gated tab is advertised')
 if (!/thin \? \{ robots: \{ index: false, follow: true \} \}/.test(meta)) bad.push('a thin tab is not marked noindex, follow')
-if (!/tabImages = tab \? \{ images: ROOT_OG_IMAGES \}/.test(meta)) bad.push('a Space tab carries no share image')
-if (!/twitter: \{[^\n]*\.\.\.tabImages/.test(meta)) bad.push('the twitter card of a Space tab carries no image')
+// SCAN-1612 (2026-12-10): a tab's image is now the Space's OWN card for that page, not the root card.
+if (!/ogImages = tab \? \{ images: shareCardImages\(cardKey/.test(meta)) bad.push('a Space tab carries no share image')
+if (!/twitter: \{[^\n]*\.\.\.xImages/.test(meta) || !/xImages = tab \? \{ images: twitterCardImages\(cardKey\)/.test(meta)) bad.push('the twitter card of a Space tab carries no image')
 if (!/empty: await nothingPublished\(slug\)/.test(program)) bad.push('the Program tab does not report an empty program')
 if (bad.length) {
   console.error('SCAN-1271: ' + bad.join('; '))

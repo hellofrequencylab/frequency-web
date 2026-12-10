@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import { permanentRedirect } from 'next/navigation'
+import { spaceProfileMetadata } from '@/lib/spaces/profile-metadata'
+import { CALENDAR_NAME } from '@/lib/calendar/name'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CALENDAR AND EVENTS ARE ONE PAGE (LIVE-520, owner ask: "Calendar & Events should be all one
@@ -22,6 +25,14 @@ import { permanentRedirect } from 'next/navigation'
 // `permanentRedirect` (308) rather than `redirect` (307): the fold is a product decision, not a
 // temporary detour, so a crawler or a client that caches it is right to.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// SCAN-1612: the redirect below runs inside the (profile) layout's stream, so a link previewer gets a 200
+// before it lands. Without metadata of its own that 200 carried no share card at all (measured on
+// /spaces/hq/events, 2026-12-10). It now names the Calendar page and its card.
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  return spaceProfileMetadata(slug, { segment: 'calendar', label: CALENDAR_NAME })
+}
 
 export default async function SpaceEventsFoldedIntoCalendar({
   params,

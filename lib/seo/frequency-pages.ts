@@ -15,6 +15,8 @@
 import type { Metadata } from 'next'
 import { breadcrumbSchema, webPageSchema } from '@/lib/jsonld'
 import { CATEGORY_LINE, FOUNDING_PLACE, OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { pageCardKey } from '@/lib/og/page-cards'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 export interface FrequencyPageSeo {
   /** Canonical path. */
@@ -271,8 +273,16 @@ export const FREQUENCY_PAGE_SEO = {
 } as const satisfies Record<string, FrequencyPageSeo>
 
 /** The page's Metadata under Frequency: title, description, canonical, OpenGraph and X card, all from
- *  the one entry so they cannot disagree. The share image is the root card (no new OG route). */
+ *  the one entry so they cannot disagree. The share image is the page's own card where it has one. */
 export function frequencyPageMetadata(seo: FrequencyPageSeo): Metadata {
+  // A page's own image (a theme card) wins; then the page's own drawn card (SCAN-1612); then the root.
+  const cardKey = seo.shareImage ? null : pageCardKey(seo.path)
+  const ogImages = seo.shareImage
+    ? [{ url: seo.shareImage, width: 1200, height: 630, alt: seo.shareTitle }]
+    : cardKey
+      ? shareCardImages(cardKey, seo.shareTitle)
+      : ROOT_OG_IMAGES
+  const xImages = seo.shareImage ? [seo.shareImage] : cardKey ? twitterCardImages(cardKey) : null
   return {
     // The home title is the whole brand line, so it opts out of the "%s · Frequency" template.
     title: seo.path === '/' ? { absolute: seo.title } : seo.title,
@@ -280,7 +290,7 @@ export function frequencyPageMetadata(seo: FrequencyPageSeo): Metadata {
     alternates: { canonical: seo.path },
     openGraph: {
       ...OG_SITE,
-      images: seo.shareImage ? [{ url: seo.shareImage, width: 1200, height: 630, alt: seo.shareTitle }] : ROOT_OG_IMAGES,
+      images: ogImages,
       title: seo.shareTitle,
       description: seo.description,
       url: seo.path,
@@ -290,7 +300,7 @@ export function frequencyPageMetadata(seo: FrequencyPageSeo): Metadata {
       card: 'summary_large_image',
       title: seo.shareTitle,
       description: seo.description,
-      ...(seo.shareImage ? { images: [seo.shareImage] } : {}),
+      ...(xImages ? { images: xImages } : {}),
     },
   }
 }
