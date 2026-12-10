@@ -133,11 +133,32 @@ const fixWords = (s) => s
   .replace(/Rosa(['’])s Thursday coworking/g, 'Coworking time')
   .replace(/Circles meet in homes, businesses and public spaces\./g, 'Circles can meet in homes, businesses and public spaces.').replace(/help each other out, every week\./g, 'help each other out.').replace(/met every week, on purpose,/g, 'kept meeting, on purpose,')
 
+// LIVE-3398: the export draws its galleries; the first two frames of "Real rooms, real work." carry Meld's real photos.
+const PHOTOS = [
+  { src: '/programs/meld/photo-kitchen.webp', alt: 'Four people working on laptops at a long kitchen table', caption: 'Coworking time' },
+  { src: '/programs/meld/photo-writing.webp', alt: 'Four people writing in notebooks at a cafe window table', caption: 'Heads down, side by side' },
+]
+const placePhotos = (root) => {
+  for (const g of [...root.querySelectorAll('section[data-role="gallery"]')]) {
+    const frames = [...g.querySelectorAll('[data-part="item"] [data-part="media"]')]
+    PHOTOS.forEach((ph, i) => {
+      const f = frames[i]
+      if (!f) return
+      f.classList.remove('m-illus'); f.removeAttribute('data-illus'); f.setAttribute('data-photo', '')
+      const img = f.querySelector('img')
+      img.setAttribute('src', ph.src); img.setAttribute('alt', ph.alt)
+      const cap = f.closest('[data-part="item"]').querySelector('[data-part="caption"]')
+      if (cap) cap.textContent = ph.caption
+    })
+  }
+}
+
 const out = { pages: {} }
 for (const [slug, p] of Object.entries(PAGES)) {
   const doc = render(p.src)
   const root = doc.querySelector('.m-root')
   clean(doc, root, slug)
+  placePhotos(root)
   const main = root.querySelector('main')
   if (slug === 'home') {
     out.announce = root.querySelector('.m-announce')?.outerHTML ?? ''
