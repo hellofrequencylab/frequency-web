@@ -7,7 +7,8 @@ import 'server-only'
 //   saveFeatureDraft          the draft under the address and builder: one open row per (address, feature), updated
 //                             in place by a second claim. False on any failure (the hold cookie still carries the
 //                             draft in the same browser, so a failed save never stops the claim).
-//   readOpenFeatureDraft      the open draft for the signed-in session's own address and a builder, or null.
+//   readOpenFeatureDraft      the open draft for the signed-in session's own address and a builder, or null (a half
+//                             typed one only with { partial: true }, for the builder page to refill).
 //   markFeatureDraftFinished  the draft became the real feature, so the reminders stop. Idempotent.
 //   unsubscribeFeatureDrafts  no more reminders for the address a reminder's signed link carries.
 //
@@ -91,13 +92,16 @@ export async function saveFeatureDraft(input: SaveFeatureDraftInput): Promise<bo
 
 /** The open draft an address has for a builder, or null. The finish route asks this for the SIGNED-IN session's own
  *  address only, so a draft is only ever saved into the account of the person whose address it was claimed under. */
-export async function readOpenFeatureDraft(email: string, feature: FeatureId): Promise<FeatureDraft | null> {
+export async function readOpenFeatureDraft(email: string, feature: FeatureId, opts: { partial?: boolean } = {}): Promise<FeatureDraft | null> {
   const address = email.trim().toLowerCase()
   if (!address) return null
   try {
     const { data } = await createAdminClient().from(TABLE).select('draft').eq('email', address).eq('feature', feature).is('finished_at', null).maybeSingle()
     if (!data) return null
     const draft = cleanDraft(feature, data.draft)
+    // A draft saved part way (saveFeatureDraftForLater) is only read back as such when the caller asks: the builder
+    // page refills its fields from it; the finish route only ever saves a whole one.
+    if (opts.partial) return Object.values(draft).some((v) => v) ? draft : null
     return missingField(feature, draft) ? null : draft
   } catch {
     return null

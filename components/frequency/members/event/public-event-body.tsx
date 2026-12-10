@@ -2,9 +2,9 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/members-b'
-import { FqIcon } from '@/components/frequency/icon'
 import { FqEventMap } from './event-map'
 import { PublicEventChat } from './public-event-chat'
+import { FqPublicEventHero } from './public-event-hero'
 
 // THE PUBLIC EVENT PAGE, FREQUENCY BODY, for the signed-out share URL /events/<slug>. The member page draws
 // the same reference through FqEventBody; this twin exists because that body's panels read the request (the
@@ -99,56 +99,20 @@ export function FqPublicEventBody({
           ← Back to Events
         </Link>
 
-        <section className="fqm-pe-hero">
-          <div className="ph fqm-pe-poster fq-iri-rim" style={cover}>
-            <span className="tag glass">{modeLabel}</span>
-            <span className="fqm-pe-date" aria-hidden>
-              <small>{dateChip.month}</small>
-              <b>{dateChip.day}</b>
-            </span>
-          </div>
-
-          <div className="fqm-pe-info">
-            <span className="k">{kicker}</span>
-            {/* header-ok: the hero IS this page's header (the Event.html reference), so it owns the h1. */}
-            <h1 className="h1">{title}</h1>
-            {status}
-            <ul className="fqm-pe-facts">
-              <li>
-                <FqIcon name="clock" />
-                <span>{whenLine}</span>
-              </li>
-              <li>
-                <FqIcon name="pin" />
-                <span>{where}</span>
-              </li>
-              {host && (
-                <li>
-                  <FqIcon name="event" />
-                  <span>
-                    Hosted by <Link href={host.href}>{host.name}</Link>
-                  </span>
-                </li>
-              )}
-            </ul>
-            {going != null && going > 0 && (
-              <div className="fqm-pe-going">
-                <span className="fqm-pe-dots" aria-hidden>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span>
-                  <b>{going}</b> {going === 1 ? 'person is' : 'people are'} going
-                </span>
-              </div>
-            )}
-            <div className="panel stack fqm-pe-join" id="rsvp">
-              <span className="h3">{joinHeading}</span>
-              {joinBox}
-            </div>
-          </div>
-        </section>
+        <FqPublicEventHero
+          cover={cover}
+          modeLabel={modeLabel}
+          kicker={kicker}
+          title={title}
+          status={status}
+          dateChip={dateChip}
+          whenLine={whenLine}
+          where={where}
+          host={host}
+          going={going}
+          joinHeading={joinHeading}
+          joinBox={joinBox}
+        />
 
         <div className="ap-cols sec">
           <div className="stack fqm-secs">

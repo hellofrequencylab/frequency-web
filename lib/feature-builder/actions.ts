@@ -10,11 +10,12 @@ import { signInWithGoogle, sendSignupLink } from '@/app/sign-in/actions'
 import { getMyProfileId } from '@/lib/auth'
 import { BOT_CHECK_FIELD, botCheckToken } from '@/lib/auth/bot-check'
 import { feature as featureEntry, finishHref, isFeatureId, type FeatureId } from './catalog'
-import { parseDraft } from './draft'
+import { cleanDraft, parseDraft } from './draft'
 import { applyFeature } from './apply'
 import { writeFeatureHold } from './hold'
 import { saveFeatureDraft } from './draft-io'
 import { track } from '@/lib/analytics/track'
+import { captureLead } from '@/app/join/(induction)/lead-actions'
 
 const LOST = 'We could not read that. Check the steps above and try again.'
 
@@ -74,4 +75,34 @@ export async function claimFeatureWithGoogle(formData: FormData): Promise<void> 
   const send = new FormData()
   send.set('next', finishHref(got.feature))
   await signInWithGoogle(send)
+}
+
+/** "Save my draft" (owner 2026-12-10: "Make sure they know they can save their event draft / post later. Don't let them
+ *  bounce without getting their email"). The address a visitor gives part way through a builder, or in the leave
+ *  prompt: it opens their signup lead (capture_signup_lead, source feature_funnel, with the first-touch attribution the
+ *  proxy stamped, so a local-groups link stays credited) and keeps the draft under it, even half typed, so the come-back
+ *  reminders (lib/feature-builder/draft-recovery-io.ts) can bring them back to finish. No link is sent and nothing goes
+ *  live: the finish is still the sign-in at the end. Step 1 on the lead keeps it out of the generic "finish setting up
+ *  your account" note (lib/crm/signup-lead-recovery.ts needs step 2), so the draft reminders are the only follow-up. */
+// authz-ok: public by design, it is the builder's own save. The lead write is capture_signup_lead through the session client (an anon SECURITY DEFINER function, throttled per IP inside captureLead); the draft row is written only once that capture succeeded, under the address the visitor typed, and is read back only for a signed-in session with that same address.
+export async function saveFeatureDraftForLater(formData: FormData): Promise<ClaimResult> {
+  const email = String(formData.get('email') ?? '').trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { ok: false, error: 'Enter a full email address.' }
+  const f = formData.get('feature')
+  if (!isFeatureId(f)) return { ok: false, error: LOST }
+  const text = formData.get('draft')
+  let raw: unknown = {}
+  try { raw = typeof text === 'string' && text.length <= 12_000 ? JSON.parse(text) : {} } catch { raw = {} }
+  const draft = cleanDraft(f, raw)
+  const lead = await captureLead({
+    email,
+    step: 1,
+    source: 'feature_funnel',
+    payload: { feature: f, saved_draft: true, title: draft.title ?? draft.name ?? '', place: draft.place ?? '', date: draft.date ?? '' },
+  })
+  if (!lead.ok) return { ok: false, error: 'We could not save that just now. Try again in a minute.' }
+  const tz = formData.get('tz')
+  await saveFeatureDraft({ feature: f, email, draft, tz: typeof tz === 'string' ? tz : null })
+  await track('featurebuilder.saved', { feature: f }).catch(() => false)
+  return { ok: true, email }
 }

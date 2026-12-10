@@ -38,7 +38,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const email = await sessionEmail()
   const held = hold && hold.feature === feature ? hold.draft : null
   const draft = held ?? (email ? await readOpenFeatureDraft(email, feature) : null)
-  if (!draft) return NextResponse.redirect(new URL(page, request.url))
+  if (!draft) {
+    // A draft saved part way (the builder's "Save my draft") opens the builder with what they typed, to finish there.
+    const partial = !held && email ? await readOpenFeatureDraft(email, feature, { partial: true }) : null
+    return NextResponse.redirect(new URL(partial ? `${page}?resume=1` : page, request.url))
+  }
   const result = await applyFeature(profileId, feature, draft)
   if (!result.ok) return NextResponse.redirect(new URL(`${page}?e=save`, request.url))
   if (held) await clearFeatureHold()

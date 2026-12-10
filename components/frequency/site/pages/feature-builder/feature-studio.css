@@ -28,6 +28,20 @@
 .fb-h1 em{white-space:nowrap}
 .fb-sub{font-size:clamp(15px,1.05vw,16.5px);max-width:68ch}
 
+/* The save (owner 2026-12-10): the promise beside the clock, the save step's list, the saved line and the way out. */
+.fb-save-pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px 0 11px;border-radius:999px;background:color-mix(in oklab,var(--fq-accent-2) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fq-accent-2) 40%,transparent);font:600 12.5px/1 var(--fq-font-sans);color:var(--fq-text-strong);white-space:nowrap}
+.fb-save-pill svg{color:var(--fq-accent-2)}
+.fb-save-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font:500 13.5px/1.35 var(--fq-font-sans);color:var(--fq-text-body)}
+.fb-save-list li{display:flex;align-items:flex-start;gap:9px}
+.fb-save-list svg{flex:none;margin-top:2px;color:var(--fq-accent-2)}
+.fb-saved{margin:0;display:flex;align-items:flex-start;gap:8px;font:500 13px/1.45 var(--fq-font-sans);color:var(--fq-text-body);overflow-wrap:anywhere}
+.fb-saved svg{flex:none;margin-top:2px;color:var(--fq-accent-2)}
+.fb-saved b{color:var(--fq-text-strong);font-weight:600}
+.fb-later-link{align-self:center;border:0;background:none;padding:4px 0;font:500 13.5px/1.3 var(--fq-font-sans);color:var(--fq-text-muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fb-later-link:hover{color:var(--fq-text-strong)}
+.fb-ask{gap:16px;animation:none}
+.fb-ask-stay{align-self:center}
+
 /* The stepper: one segment per step across the card's width, the label under it. Filled when done, lit when now. */
 .fb-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--fb-n,4),minmax(0,1fr));gap:8px}
 .fb-step{display:flex;flex-direction:column;gap:9px;min-width:0;color:var(--fq-text-muted);transition:color .3s}
@@ -119,16 +133,21 @@
 .fb-mail-p{margin:0;font:400 14.5px/1.55 var(--fq-font-sans);color:var(--fq-text-body);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 .fb-mail-foot{margin-top:6px;font:400 11.5px/1 var(--fq-font-sans);color:var(--fq-text-muted)}
 
-/* The event card preview (Post Your Event, Start a Series): a date tile beside the name, then when and where. */
-.fb-event-cover{height:96px}
-.fb-event-body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:12px}
-.fb-event-top{display:flex;align-items:center;gap:16px;min-width:0}
-.fb-event-top>div{min-width:0;display:flex;flex-direction:column;gap:6px}
-.fb-event-date{flex:none;width:64px;height:68px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--fq-pa);color:var(--fq-bg-canvas)}
-.fb-event-date small{font:600 11px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase}
-.fb-event-date b{font:700 26px/1 var(--fq-font-display)}
-.fb-event-meta{display:flex;flex-direction:column;gap:8px;font:500 13.5px/1.3 var(--fq-font-sans);color:var(--fq-text-body)}
-.fb-event-meta span{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+/* The event page preview (Post Your Event, Start a Series): the real public event page (FqPublicEventHero under the
+   members kit, members-b.css), drawn at its own width and scaled into a browser window by event-page-preview.tsx.
+   Only the frame, the scale and the empty-state hints are styled here; the page itself is never restyled. */
+.fb-evp-window{width:100%;max-width:720px}
+/* The real event page wears the Commons room (light, or Thermal at night: the root's own tokens), while this builder
+   sits on the dark Stage. So the root's values are kept under --fb-day-* where they are defined, and the preview window
+   puts them back: the page inside reads exactly the tokens it reads on /events/<slug>. No value is typed here. */
+:root[data-design="frequency"]{--fb-day-accent-2:var(--fq-accent-2);--fb-day-accent-soft:var(--fq-accent-soft);--fb-day-accent:var(--fq-accent);--fb-day-action-glow:var(--fq-action-glow);--fb-day-action-primary-hover:var(--fq-action-primary-hover);--fb-day-action-primary-text:var(--fq-action-primary-text);--fb-day-action-primary:var(--fq-action-primary);--fb-day-bg-canvas:var(--fq-bg-canvas);--fb-day-bg-sunken:var(--fq-bg-sunken);--fb-day-border-hair:var(--fq-border-hair);--fb-day-border-strong:var(--fq-border-strong);--fb-day-focus-ring:var(--fq-focus-ring);--fb-day-live-soft:var(--fq-live-soft);--fb-day-live:var(--fq-live);--fb-day-logo-filter:var(--fq-logo-filter);--fb-day-presence-soft:var(--fq-presence-soft);--fb-day-presence:var(--fq-presence);--fb-day-reward-soft:var(--fq-reward-soft);--fb-day-reward:var(--fq-reward);--fb-day-surface-card:var(--fq-surface-card);--fb-day-surface-glass:var(--fq-surface-glass);--fb-day-surface-raised:var(--fq-surface-raised);--fb-day-text-body:var(--fq-text-body);--fb-day-text-faint:var(--fq-text-faint);--fb-day-text-link-hover:var(--fq-text-link-hover);--fb-day-text-link:var(--fq-text-link);--fb-day-text-muted:var(--fq-text-muted);--fb-day-text-on-accent:var(--fq-text-on-accent);--fb-day-text-strong:var(--fq-text-strong)}
+.fb-evp-window{--fq-accent-2:var(--fb-day-accent-2);--fq-accent-soft:var(--fb-day-accent-soft);--fq-accent:var(--fb-day-accent);--fq-action-glow:var(--fb-day-action-glow);--fq-action-primary-hover:var(--fb-day-action-primary-hover);--fq-action-primary-text:var(--fb-day-action-primary-text);--fq-action-primary:var(--fb-day-action-primary);--fq-bg-canvas:var(--fb-day-bg-canvas);--fq-bg-sunken:var(--fb-day-bg-sunken);--fq-border-hair:var(--fb-day-border-hair);--fq-border-strong:var(--fb-day-border-strong);--fq-focus-ring:var(--fb-day-focus-ring);--fq-live-soft:var(--fb-day-live-soft);--fq-live:var(--fb-day-live);--fq-logo-filter:var(--fb-day-logo-filter);--fq-presence-soft:var(--fb-day-presence-soft);--fq-presence:var(--fb-day-presence);--fq-reward-soft:var(--fb-day-reward-soft);--fq-reward:var(--fb-day-reward);--fq-surface-card:var(--fb-day-surface-card);--fq-surface-glass:var(--fb-day-surface-glass);--fq-surface-raised:var(--fb-day-surface-raised);--fq-text-body:var(--fb-day-text-body);--fq-text-faint:var(--fb-day-text-faint);--fq-text-link-hover:var(--fb-day-text-link-hover);--fq-text-link:var(--fb-day-text-link);--fq-text-muted:var(--fb-day-text-muted);--fq-text-on-accent:var(--fb-day-text-on-accent);--fq-text-strong:var(--fb-day-text-strong);color-scheme:light dark}
+.fb-evp-frame{position:relative;height:clamp(320px,34vw,560px);overflow:hidden;background:var(--fq-bg-canvas)}
+.fb-evp-scale{transform-origin:0 0;pointer-events:none;user-select:none}
+.fb-evp .fqm-back{display:inline-block}
+.fb-evp-ghost{opacity:.5}
+.fb-evp-photo{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:70%;font:500 17px/1.35 var(--fq-font-sans);color:var(--fq-text-on-accent);opacity:.7;text-align:center}
+.fb-evp-photo svg{width:28px;height:28px}
 
 /* What's next. */
 .fb-next{display:flex;flex-direction:column;gap:12px}
@@ -153,13 +172,21 @@
 .fb-ladder-card span{font:400 14px/1.45 var(--fq-font-sans);color:var(--fq-text-body)}
 .fb-ladder-card i{margin-top:auto;font:600 12.5px/1 var(--fq-font-sans);font-style:normal;color:var(--fq-accent-2)}
 
-.fb-hero a:focus-visible,.fb-hero button:focus-visible,.fb-ladder-card:focus-visible{outline:2px solid var(--fq-accent-2);outline-offset:3px}
+.fb-hero a:focus-visible,.fb-hero button:focus-visible,.fb-ask button:focus-visible,.fb-ladder-card:focus-visible{outline:2px solid var(--fq-accent-2);outline-offset:3px}
 
 @media (max-width:900px){
   .fb-grid{grid-template-columns:minmax(0,1fr)}
   .fb-kicker{height:auto;min-height:32px;flex-wrap:wrap;row-gap:5px;padding:5px 6px 5px 12px;border-radius:18px;font-size:11px;letter-spacing:.08em}
   .fb-preview{position:relative;top:auto}
   .fb-phone{width:min(260px,64vw)}
+}
+/* Five steps on a phone: the current step keeps its name, the others show their number. */
+@media (max-width:520px){
+  .fb-steps{display:flex}
+  .fb-step{flex:1 1 0}
+  .fb-step[data-state="now"]{flex:2.4 1 0}
+  .fb-step:not([data-state="now"]) .fb-step-t{display:none}
+  .fb-step-t{overflow:hidden;text-overflow:ellipsis}
 }
 @media (prefers-reduced-motion:reduce){
   .fb-ring-fg,.fb-ladder-card,.fb-step-dot,.fb-step-bar{transition:none}

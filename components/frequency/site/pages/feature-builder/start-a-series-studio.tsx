@@ -6,7 +6,7 @@
 // Space, made quietly behind it when they have none. Four minutes on the clock. Post Your Event is the one-off twin.
 import type { ReactNode } from 'react'
 import { nextSeriesStart, type FeatureDraft } from '@/lib/feature-builder/draft'
-import { EventCardPreview } from './event-card-preview'
+import { EventPagePreview } from './event-page-preview'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
@@ -66,7 +66,7 @@ function SeriesPreview({ draft }: { draft: FeatureDraft }) {
   // The first date is only worked out once a day is picked (a choice, after the page has loaded), so the server and
   // the browser never disagree about today.
   const next = day ? nextSeriesStart(day, time || '23:59', new Date()) : null
-  return <EventCardPreview title={draft.title ?? ''} place={draft.place ?? ''} line={draft.line ?? ''} time={time} date={next ? next.slice(0, 10) : null} repeatDay={day} />
+  return <EventPagePreview title={draft.title ?? ''} place={draft.place ?? ''} line={draft.line ?? ''} time={time} date={next ? next.slice(0, 10) : null} repeatDay={day} />
 }
 
 export function StartASeriesStudio({ signedIn, done, error, next }: { signedIn: boolean; done: StudioDone | null; error: 'save' | 'draft' | null; next: ReactNode }) {
