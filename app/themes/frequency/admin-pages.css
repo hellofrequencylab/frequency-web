@@ -963,6 +963,20 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-suite .cal-inbox-more { margin: 2px 0 0 4px; padding: 4px 6px; border-radius: 6px; font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); color: var(--fq-text-muted); }
 .cal-suite .cal-inbox-more:hover { background: var(--fq-track); color: var(--fq-text-strong); }
 
+/* On a phone (owner 2026-12-10 follow-up). A seventh of 390px fits about five letters, so the month chip drops its
+   time and spends the cell on the title, broken anywhere rather than cut to "12:...". The Agenda's text takes its
+   own line so the kind pill and a partner chip wrap under it instead of crushing the title to one letter. */
+@container calmain (max-width: 560px) {
+  .cal-suite .cal-chip { padding: 2px 3px; border-radius: 5px; }
+  .cal-suite .cal-chip-time, .cal-suite .cal-chip-m { display: none; }
+  .cal-suite .cal-chip:not([data-band]) .cal-chip-t { -webkit-line-clamp: 3; line-clamp: 3; word-break: break-all; line-height: 1.2; }
+  .cal-suite .cal-chip[data-kind="todo"] { gap: 3px; padding-inline: 2px; }
+  .cal-suite .cal-chip-check { width: 9px; height: 9px; }
+  .cal-suite .cal-arow { flex-wrap: wrap; row-gap: 6px; }
+  .cal-suite .cal-arow .cal-atext { flex: 1 1 calc(100% - 24px); }
+  .cal-suite .cal-arow .cal-pill { margin-left: 18px; }
+}
+
 /* Contacts: the Workspace / Table switch sits between the health numbers and the view it picks. */
 [data-design="frequency"] [data-kit="admin"] .adp .chips.adp-views{margin:var(--fq-space-7) 0 20px}
 
