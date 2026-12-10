@@ -5,6 +5,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { HOF_TOKENS_CSS } from '@/lib/theme/hearts-on-fire-tokens-css'
 import { HOF_KIT_CSS } from './hearts-on-fire-kit-css'
 import { HofBehaviour } from './hearts-on-fire-behaviour'
+import { HOF_FACES } from './hearts-on-fire-faces'
 
 // THE PUBLIC HEARTS ON FIRE SITE. SitePage hands a page here when the Space wears the private `hearts-on-fire` theme and
 // may (mayWearTheme), and the address is one of the six kit pages. The pages are the export's own screens, drawn by the
@@ -134,13 +135,6 @@ export async function HofPublicPage({ space, page, siteBase, contactHref }: { sp
   </div>
 }
 
-// The export loads its three faces from Google Fonts (tokens/fonts.css). These are the same files Google serves for that
-// request (latin), byte for byte, under names of their own so no other face of the family name can win the match.
-const HOF_FACES = [
-  ['HoF Display', 'SofiaSansExtraCondensed-600-800', '600 800'],
-  ['HoF Body', 'Barlow-400', '400'], ['HoF Body', 'Barlow-500', '500'], ['HoF Body', 'Barlow-600', '600'], ['HoF Body', 'Barlow-700', '700'],
-  ['HoF Mono', 'IBMPlexMono-400', '400'], ['HoF Mono', 'IBMPlexMono-500', '500'], ['HoF Mono', 'IBMPlexMono-600', '600'],
-].map(([family, file, weight]) => `@font-face{font-family:"${family}";src:url(/sites/hearts-on-fire/fonts/${file}.woff2) format("woff2");font-weight:${weight};font-style:normal;font-display:swap}`).join('')
 
 // The page sits inside Frequency's site frame: headings take their section's colour (the app-wide heading colour never
 // wins on the export's dark ground), and nothing scrolls sideways.
