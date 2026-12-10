@@ -696,3 +696,31 @@ export async function listEventsForSpace(
     return []
   }
 }
+
+/** Copy a builder cover (LIVE-3482, lib/feature-builder/covers.ts) into the event-media bucket under the poster's own
+ *  prefix, and answer the storage path createEvent takes as coverImagePath. Each event gets its OWN copy, because the
+ *  gallery editor deletes the bytes of a photo it drops; a shared file would vanish from every other event. The photo
+ *  is read from the site's own public folder over HTTP (public/ is not in a server function's bundle). FAIL-SAFE: any
+ *  miss answers null and the event posts with the plain poster, never fails. */
+export async function copyBuilderCover(coverSrc: string, ownerId: string): Promise<string | null> {
+  if (!/^\/images\/starter-circles\/[a-z-]+\.jpg$/.test(coverSrc) || !ownerId) return null
+  try {
+    const origin =
+      process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : process.env.NEXT_PUBLIC_APP_URL || 'https://frequencylocal.com'
+    const res = await fetch(new URL(coverSrc, origin), { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+    if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/jpeg')) return null
+    const bytes = new Uint8Array(await res.arrayBuffer())
+    if (bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024) return null
+    const path = `${ownerId}/covers/${crypto.randomUUID()}.jpg`
+    const { error } = await createAdminClient().storage.from('event-media').upload(path, bytes, { contentType: 'image/jpeg', upsert: false })
+    if (error) {
+      console.error('[copyBuilderCover] event-media upload failed', { message: error.message, coverSrc })
+      return null
+    }
+    return path
+  } catch {
+    return null
+  }
+}

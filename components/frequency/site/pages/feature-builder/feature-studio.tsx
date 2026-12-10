@@ -31,15 +31,16 @@ import { formatClock } from '@/lib/launch/clock'
 import { POST_EVENT_COST, newSpacePlanLine } from '@/lib/core/launch-dates'
 import '../create-space/create-space.css'
 import './feature-studio.css'
+import { VenueField } from './venue-field'
 
 export interface StudioField {
   key: string
   label: string
   placeholder?: string
   hint?: string
-  kind?: 'input' | 'textarea' | 'url' | 'email' | 'choice' | 'date' | 'time'
-  /** For a choice: the options, one tap each. */
-  options?: readonly { value: string; label: string; hint?: string }[]
+  kind?: 'input' | 'textarea' | 'url' | 'email' | 'choice' | 'date' | 'time' | 'venue'
+  /** For a choice: the options, one tap each. An option with an image shows as a photo tile (the event covers). */
+  options?: readonly { value: string; label: string; hint?: string; image?: string }[]
   rows?: number
   /** Tap-to-fill starters shown under the field. */
   examples?: readonly string[]
@@ -510,13 +511,16 @@ function Field({ field, max, value, onChange }: { field: StudioField; max: numbe
     <div className="cs-field fb-field">
       <label htmlFor={field.kind === 'choice' ? undefined : id} id={`${id}-l`}><span>{field.label}{field.hint ? <i> {field.hint}</i> : null}</span></label>
       {field.kind === 'choice' ? (
-        <div className="fb-choices" role="radiogroup" aria-labelledby={`${id}-l`}>
+        <div className={field.options?.some((o) => o.image) ? 'fb-choices fb-choices-img' : 'fb-choices'} role="radiogroup" aria-labelledby={`${id}-l`}>
           {(field.options ?? []).map((o) => (
-            <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className="fb-choice" onClick={() => onChange(o.value)}>
+            <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={o.image ? 'fb-choice fb-choice-img' : 'fb-choice'} onClick={() => onChange(value === o.value && o.image ? '' : o.value)}>
+              {o.image ? <span className="fb-choice-ph" style={{ backgroundImage: `url(${o.image})` }} aria-hidden="true" /> : null}
               <b>{o.label}</b>{o.hint ? <span>{o.hint}</span> : null}
             </button>
           ))}
         </div>
+      ) : field.kind === 'venue' ? (
+        <VenueField id={id} label={field.label} value={value} placeholder={field.placeholder} max={max} onChange={onChange} />
       ) : field.kind === 'textarea' ? (
         <Textarea variant="seamless" id={id} aria-label={field.label} className="cs-offer" rows={field.rows ?? 3} value={value} placeholder={field.placeholder} maxLength={max} onChange={(e) => onChange(e.target.value)} />
       ) : (
