@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1615",
+  "title": "The Space type hubs (Businesses, Non Profits) get their own share card",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/discover/spaces/[type]/page.tsx",
+    "ref": "Production re-crawl 2026-12-10 after SCAN-1613: /discover/spaces/business still named the general /opengraph-image.jpg card (ROOT_OG_IMAGES)."
+  },
+  "detail": "Two page cards in lib/og/page-cards.ts (discover-spaces-business, discover-spaces-nonprofit) with the hub's own title and blurb over a photo; the hub names page/discover-spaces-<type> for OpenGraph and X. Expected lift: a shared directory link previews as that directory.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1615.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
