@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { CYBERWITCH_KIT_INDEX, DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, MINDLESS_KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, NEW_WORLD_KIT_INDEX, SERVICES_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { FREE_HUMAN_PROFILE_KIT_INDEX } from '@/lib/sites/kits/free-human-profile-index'
 import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche, SiteKit } from '@/lib/sites/kits/types'
 import { k } from './skin'
@@ -15,8 +16,24 @@ const MODES: { mode: KitApplyMode; label: string; help: string }[] = [
 /** The starter kits offered for a theme (every kit when none is named). The earlier Temple's kits (Royal Temple's) are
  *  offered nowhere, so they never list; the Temple Theme Kit lists its thirteen. The kit for the door this Space came in
  *  through (its saved niche) leads the list; the rest keep their order. */
+// The themes whose kits live in their own index rather than KIT_INDEX. New World (the default look), Services, CyberWitch,
+// Mindless and Honey (FreeHuman) had loaders for every kit but were never listed here, so their Theme tab showed no starter
+// kits at all (LIVE-3436).
+type KitRow = { id: string; niche: KitNiche; theme: SiteKit['theme']; label: string; description: string }
+const OWN_INDEX: Partial<Record<string, readonly KitRow[]>> = {
+  Designer: [...KIT_INDEX, ...DESIGNER_PROFILE_KIT_INDEX],
+  NetworkKit: NETWORK_KIT_PROFILE_KIT_INDEX,
+  TempleKit: TEMPLE_KIT_PROFILE_KIT_INDEX,
+  Travel: TRAVEL_KIT_INDEX,
+  NewWorld: NEW_WORLD_KIT_INDEX as readonly KitRow[],
+  Services: SERVICES_KIT_INDEX,
+  CyberWitch: CYBERWITCH_KIT_INDEX as readonly KitRow[],
+  Mindless: MINDLESS_KIT_INDEX as readonly KitRow[],
+  FreeHuman: FREE_HUMAN_PROFILE_KIT_INDEX,
+}
+
 export function starterKits(theme?: SiteKit['theme'], suggestedNiche?: KitNiche | null) {
-  return (theme === 'Designer' ? [...KIT_INDEX, ...DESIGNER_PROFILE_KIT_INDEX] : theme === 'NetworkKit' ? NETWORK_KIT_PROFILE_KIT_INDEX : theme === 'TempleKit' ? TEMPLE_KIT_PROFILE_KIT_INDEX : theme === 'Travel' ? TRAVEL_KIT_INDEX : KIT_INDEX).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
+  return ((theme && OWN_INDEX[theme]) || KIT_INDEX).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
 }
 
 /** The Theme tab's starter kits. A kit is a starting point written into the draft once: it is one undo step,
