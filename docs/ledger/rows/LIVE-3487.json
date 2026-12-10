@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3487",
+  "title": "The Celestial Table is a private theme on the Celestial Table Space, with the export's tokens, faces, seasonal accent and element sheet",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/celestial-table.ts",
+    "ref": "Owner 2026-12-10 22:10Z, with The Celestial Table Design System export: \"Build this into the frequency theme kits\""
+  },
+  "detail": "First pass of The Celestial Table build, the Meld and Hearts on Fire way (LIVE-3381, LIVE-3399). The theme id `celestial-table` (editor `CelestialTable`) is private: offered only to the Space `celestial-table` (PRIVATE_THEME_SITES), never on a public picker. scripts/ct-port-css.mjs ports the export's tokens.css (Parchment and Night) and components/bundle.css (the Theme Kit contract binding, all 22 role blocks, the masthead and mini bar, the seasonal accent, Spotlight, the Space page and the mail panels) mechanically: every export token gains the `--cel-` prefix, :root/html/body become [data-house-theme=\"celestial-table\"], [data-theme] and [data-season] stay switches on the root and inside it, and the three faces read the export's own files first under names of their own (\"CT Fraunces\", \"CT Outfit\", \"CT Marcellus\"; the files land with the site pass), then the next/font variable for the editor. The accent follows the season: the export binds `--c-accent` from [data-season]. components/sites/celestial-table-css.ts re-points the Services role sheet at the contract names so native blocks wear parchment, gilt and the season (soft serif display with a gilt italic second phrase, Outfit labels, pill buttons, candle shadows). Registered everywhere the Hearts on Fire theme is: Mega Themes and surfaces (flat Parchment palette for mail and Spotlight), editor theme list and labels, canvas skin, editor fonts for the celestial-table Space only, contract seed and block-contract map, schema2 dials (Parchment default), manifest, presentation defaults from the export's theme.manifest.json, preview tokens, imagery (four of the export's photographs) and accents, theme audit. The in-app /spaces page is untouched: the theme styles the website only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3487.mjs",
+    "evidence": "Failed on main: no Celestial Table theme was registered, offered or private. Passes now."
+  },
+  "closed": "2026-12-10"
+}

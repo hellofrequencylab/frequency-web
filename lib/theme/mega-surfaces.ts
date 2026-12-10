@@ -30,6 +30,7 @@ import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_SURFACE } from '@/lib/theme/travel'
 import { MELD_SURFACE } from '@/lib/theme/meld'
 import { HOF_SURFACE } from '@/lib/theme/hearts-on-fire'
+import { CT_SURFACE } from '@/lib/theme/celestial-table'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
 import { palette } from '@/lib/theme/palette'
@@ -97,4 +98,5 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   travel: TRAVEL_SURFACE,
   meld: MELD_SURFACE,
   'hearts-on-fire': HOF_SURFACE,
+  'celestial-table': CT_SURFACE,
 }

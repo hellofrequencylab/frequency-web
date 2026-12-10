@@ -45,6 +45,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   Travel: ['tv-display', 'tv-body', 'tv-body'],
   Meld: ['meld-display', 'meld-sans', 'meld-sans'],
   HeartsOnFire: ['hof-display', 'hof-body', 'hof-mono'],
+  CelestialTable: ['ct-display', 'ct-display', 'ct-sans'],
 }
 
 export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | null, date = new Date()): CSSProperties {
