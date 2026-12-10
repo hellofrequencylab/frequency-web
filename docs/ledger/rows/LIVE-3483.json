@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3483",
+  "title": "Post Your Event and Start a Series refuse a Where that is not a place",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/feature-builder/draft.ts",
+    "ref": "Owner 2026-12-10 18:06Z screenshot: the builder took \"1\" as the event's Where and the preview printed it as the address."
+  },
+  "detail": "VERIFIED on main (2026-12-10): Where kept any non-blank text, so \"1\" passed every step and would post as the event's location (geocoding then fails and the page shows \"1\").\n\nFIX. The place field gains a 'place' shape in lib/feature-builder/draft.ts: Online, or three or more characters with a letter in them; anything else empties, so it reads as missing at the finish. The builder checks the same shape on Next and says 'Pick a place from the list, type an address, or choose Online.' instead of moving on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3483-builder-where-is-a-place.mjs",
+    "evidence": "Fails on main (place has no shape, Next never checks it). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

@@ -248,6 +248,10 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
       })
       return
     }
+    // A typed value its field's shape refuses ("1" for Where) stops here with a line to fix it, not at the finish.
+    const clean = cleanDraft(feature, draft)
+    const refused = current ? fieldsOf(current).find((k) => (draft[k] ?? '').trim() && !clean[k]) : undefined
+    if (refused) { setNote(refused === 'place' ? 'Pick a place from the list, type an address, or choose Online.' : 'Check that field and try again.'); return }
     // Once saved, each step keeps the server copy current, so a reminder link opens what they last typed.
     if (savedTo && !signedIn) void keepDraft(savedTo).catch(() => null)
     advance()

@@ -9,6 +9,10 @@ describe('the event and series builders (LIVE-3003)', () => {
     expect(cleanDraft('event', { date: '14/01/2027', time: '24:00' })).toMatchObject({ date: '', time: '' })
     expect(cleanDraft('series', { day: 'we' }).day).toBe('WE')
     expect(cleanDraft('series', { day: 'Wednesday' }).day).toBe('')
+    // LIVE-3483: Where takes Online or a real place, never "1".
+    expect(cleanDraft('event', { place: '1' }).place).toBe('')
+    expect(cleanDraft('event', { place: 'online' }).place).toBe('online')
+    expect(cleanDraft('series', { place: 'Moonlight Beach' }).place).toBe('Moonlight Beach')
     // LIVE-3482: a cover is one of the builder covers or nothing; a path or a stranger's id never survives.
     expect(cleanDraft('event', { cover: 'the-table' }).cover).toBe('the-table')
     expect(cleanDraft('series', { cover: '../../etc/passwd' }).cover).toBe('')
