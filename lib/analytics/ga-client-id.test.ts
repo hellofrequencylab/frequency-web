@@ -56,3 +56,16 @@ describe('parseGaSessionId', () => {
     expect(parseGaSessionId('nope')).toBeNull()
   })
 })
+
+describe('gaIdentityFromMetadata (TRAFFIC-READ: signup attribution across browsers)', () => {
+  it('reads a stamped client + session id', async () => {
+    const { gaIdentityFromMetadata } = await import('./ga-client-id')
+    expect(gaIdentityFromMetadata({ ga_client_id: '123.456', ga_session_id: '1695123456' })).toEqual({ clientId: '123.456', sessionId: '1695123456' })
+  })
+  it('refuses malformed or missing values', async () => {
+    const { gaIdentityFromMetadata } = await import('./ga-client-id')
+    expect(gaIdentityFromMetadata({ ga_client_id: 'profile-uuid' })).toBeNull()
+    expect(gaIdentityFromMetadata(null)).toBeNull()
+    expect(gaIdentityFromMetadata({ ga_client_id: '1.2', ga_session_id: 'x' })).toEqual({ clientId: '1.2', sessionId: null })
+  })
+})

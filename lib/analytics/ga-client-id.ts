@@ -64,8 +64,52 @@ export async function readGaIdentity(): Promise<{ clientId: string; sessionId: s
   }
 }
 
-/** Session metadata fragment. Empty when there is no readable `_ga` cookie. */
+/** Stripe / auth metadata key for the GA4 session id that pairs with `ga_client_id`. */
+const GA_SESSION_ID_META = 'ga_session_id'
+
+/**
+ * Session metadata fragment. Empty when there is no readable `_ga` cookie.
+ * TRAFFIC-READ (12-10): the session id rides too. Without it the webhook's purchase joined the right
+ * browser but no session, so GA4 filed Jack's Founding Year as "Unassigned" instead of its real source.
+ */
 export async function checkoutGaMetadata(): Promise<Record<string, string>> {
   const identity = await readGaIdentity()
-  return identity ? { [GA_CLIENT_ID_META]: identity.clientId } : {}
+  if (!identity) return {}
+  return identity.sessionId
+    ? { [GA_CLIENT_ID_META]: identity.clientId, [GA_SESSION_ID_META]: identity.sessionId }
+    : { [GA_CLIENT_ID_META]: identity.clientId }
+}
+
+/**
+ * The GA identity to stamp on a NEW account's auth metadata at the moment the visitor types their email
+ * (the browser that carried the ad click or the group-post link). Empty when there is no readable `_ga`
+ * cookie or analytics consent is off. Supabase writes `data` on a new account only.
+ */
+async function signupGaMetadata(): Promise<Record<string, string>> {
+  return checkoutGaMetadata()
+}
+
+/**
+ * Merge the visitor's GA identity into a signup send's auth options (`options.data`), keeping any data the
+ * caller already set. Returns the options untouched when there is no readable `_ga` cookie or consent is off.
+ */
+export async function withSignupGa<T extends { data?: Record<string, unknown> }>(options: T): Promise<T> {
+  const ga = await signupGaMetadata()
+  if (Object.keys(ga).length === 0) return options
+  return { ...options, data: { ...(options.data ?? {}), ...ga } } as T
+}
+
+/**
+ * The GA identity stamped on the account when the email was typed (see signupGaMetadata). The sign-in seams
+ * use it when the link's own request has no `_ga` cookie: a magic link opened in a mail app's webview used to
+ * send `sign_up` as a fresh, sourceless client ("Unassigned" in GA4, invisible to Google Ads). Shapes are
+ * re-validated here, never trusted from metadata.
+ */
+export function gaIdentityFromMetadata(
+  meta: Record<string, unknown> | null | undefined,
+): { clientId: string; sessionId: string | null } | null {
+  const clientId = meta?.[GA_CLIENT_ID_META]
+  if (typeof clientId !== 'string' || !/^\d+\.\d+$/.test(clientId)) return null
+  const sessionId = meta?.[GA_SESSION_ID_META]
+  return { clientId, sessionId: typeof sessionId === 'string' && /^\d{8,}$/.test(sessionId) ? sessionId : null }
 }

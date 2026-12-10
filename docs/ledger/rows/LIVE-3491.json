@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3491",
+  "title": "Server-side purchases and sign-ups join the visitor's GA4 session, so they stop landing as Unassigned",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "wave": "W7",
+  "source": {
+    "file": "lib/analytics/ga-client-id.ts",
+    "ref": "Owner 2026-12-10 23:20Z after the Dec 6-10 traffic read: \"Let's build this out and implement the changes\""
+  },
+  "detail": "The Dec 6-10 read found 6 of 7 GA4 key events, and all $441 of revenue (a Founding Year bought 12-07), filed as Unassigned, and Google Ads showing every imported conversion as Awaiting conversions. Two causes. (1) checkoutGaMetadata stamped ga_client_id but never ga_session_id, so the webhook's purchase joined the browser but no session (the purchase mirror already reads ga_session_id; nothing wrote it). (2) sign_up read the _ga cookie on the auth callback request, and a magic link opened in a mail app's webview has none, so the mirror minted a sourceless user. Fix: checkout metadata carries ga_session_id; every signup send (magic link, /join entry, password) stamps the visitor's GA identity on the new account's auth metadata (only when consent allows, Supabase writes it on a new account only); the callback and finishSignIn use the live cookie first and fall back to that stamped, re-validated identity. sign_up stays once per account (stable idempotency key).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3491.mjs",
+    "evidence": "Failed on main with all five checks (no session id in checkout metadata, no stamped identity, neither sign-in seam falls back). Passes on this branch."
+  },
+  "closed": "2026-12-10"
+}

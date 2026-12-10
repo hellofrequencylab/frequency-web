@@ -130,7 +130,7 @@ describe('real request policy and identity boundaries share browser/account/real
   it('retains the actual client/session identity only after a signed-in member passes all policy checks', async () => {
     state.user = { id: 'real-auth' }
     expect(await readGaIdentity()).toEqual({ clientId: '123.456', sessionId: '1695123456' })
-    expect(await checkoutGaMetadata()).toEqual({ ga_client_id: '123.456' })
+    expect(await checkoutGaMetadata()).toEqual({ ga_client_id: '123.456', ga_session_id: '1695123456' })
     expect(state.profileFilters.every(([field, value]) => field === 'auth_user_id' && value === 'real-auth')).toBe(true)
     expect(state.teamFilters.every(([field, value]) => field === 'profile_id' && value === 'actual-profile')).toBe(true)
   })
