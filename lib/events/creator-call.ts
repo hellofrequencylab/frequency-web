@@ -51,7 +51,7 @@ export function rootBookingRedirect(query: Record<string, string | string[] | un
 // open times by a service's duration), with the same host, video link and Zoom provider as the 15-minute one. All
 // three are the walkthrough for every follow-on rule (confirm at booking, Deal, drip stop, follow-ups, no-show note):
 // callers compare `walkthroughServiceId(id)` against CREATOR_CALL_SERVICE_ID.
-export type WalkthroughLength = 15 | 30 | 90
+type WalkthroughLength = 15 | 30 | 90
 
 export interface WalkthroughOption {
   minutes: WalkthroughLength
@@ -96,8 +96,9 @@ export const WALKTHROUGH_OPTIONS: readonly WalkthroughOption[] = [
 export const WALKTHROUGH_SERVICE_IDS: readonly string[] = WALKTHROUGH_OPTIONS.map((o) => o.serviceId)
 
 /** CREATOR_CALL_SERVICE_ID for any walkthrough length, the id itself otherwise. Pure. */
-export function walkthroughServiceId<T extends string | null | undefined>(id: T): T | string {
-  return id && WALKTHROUGH_SERVICE_IDS.includes(id) ? CREATOR_CALL_SERVICE_ID : id
+export function walkthroughServiceId(id: unknown): string | null {
+  if (typeof id !== 'string' || !id) return null
+  return WALKTHROUGH_SERVICE_IDS.includes(id) ? CREATOR_CALL_SERVICE_ID : id
 }
 
 /** The option a `?length=` value names; anything else is the advertised 15 minutes. Pure. */

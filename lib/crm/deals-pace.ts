@@ -10,6 +10,7 @@ import { type DealsPace, foundingSince } from './deals-pace-core'
 type Rows = { data: Record<string, unknown>[] | null; count?: number | null }
 type Q = {
   eq: (k: string, v: string) => Q
+  in: (k: string, v: string[]) => Q
   gte: (k: string, v: string) => Q
   like: (k: string, v: string) => Q
   not: (k: string, op: string, v: null) => Q

@@ -40,6 +40,7 @@ type Row = Record<string, unknown>
 type Q = {
   select: (c: string) => Q
   eq: (k: string, v: string) => Q
+  in: (k: string, v: string[]) => Q
   ilike: (k: string, v: string) => Q
   lte: (k: string, v: string) => Q
   order: (k: string, o: { ascending: boolean }) => Q

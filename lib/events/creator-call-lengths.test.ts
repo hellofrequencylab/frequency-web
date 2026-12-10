@@ -34,6 +34,7 @@ describe('walkthrough lengths', () => {
     for (const id of WALKTHROUGH_SERVICE_IDS) expect(walkthroughServiceId(id)).toBe(CREATOR_CALL_SERVICE_ID)
     expect(walkthroughServiceId('other-service')).toBe('other-service')
     expect(walkthroughServiceId(null)).toBeNull()
+    expect(walkthroughServiceId(42)).toBeNull()
     expect(walkthroughOptionForService(WALKTHROUGH_SERVICE_IDS[2])?.minutes).toBe(90)
     expect(walkthroughOptionForService('other')).toBeNull()
   })
