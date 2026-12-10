@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { RememberKit } from '@/components/frequency/site/pages/themes/remember-kit'
 import { JsonLd } from '@/components/json-ld'
 import { frequencyPageJsonLd, frequencyPageMetadata, type FrequencyPageSeo } from '@/lib/seo/frequency-pages'
+import { themeShareImage } from '@/lib/themes/share-cards'
 import { FrequencyThemeFeature } from '@/components/frequency/site/pages/themes/frequency-theme-feature'
 
 export const revalidate = 3600
@@ -23,6 +24,7 @@ const SEO: FrequencyPageSeo = {
     { name: 'Themes', path: '/themes' },
     { name: 'CyberWitch', path: '/themes/cyberwitch' },
   ],
+  shareImage: themeShareImage('cyberwitch'),
 }
 
 export const metadata: Metadata = frequencyPageMetadata(SEO)
