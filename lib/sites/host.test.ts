@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   APP_HOST_PATTERN,
+  appOrigin,
+  requestAppOrigin,
   RESERVED_SITE_SUBDOMAINS,
   SITE_BASE_DOMAIN,
   chapterHostParts,
@@ -38,6 +40,25 @@ describe('isAppHost', () => {
 
   it("treats a Space's own domain as a site", () => {
     expect(isAppHost('danieltyack.com')).toBe(false)
+  })
+})
+
+describe('a frequ.co link opened by a link-preview fetcher (SCAN-1616)', () => {
+  it('answers the code route on frequ.co for a fetcher: one hop to the page', () => {
+    expect(routeSiteHost('frequ.co', '/post-your-event', '', new Set(), { linkPreview: true })).toEqual({
+      kind: 'rewrite',
+      pathname: '/q/post-your-event',
+    })
+    expect(routeSiteHost('frequ.co', '/s/abc123', '', new Set(), { linkPreview: true })).toEqual({ kind: 'rewrite', pathname: '/s/abc123' })
+  })
+
+  it('still sends a person to the app origin first', () => {
+    expect(routeSiteHost('frequ.co', '/post-your-event', '?x=1')).toMatchObject({ kind: 'redirect', permanent: false })
+  })
+
+  it('builds a code redirect on the app origin, never back on frequ.co', () => {
+    expect(requestAppOrigin('https://frequ.co/q/post-your-event')).toBe(appOrigin())
+    expect(requestAppOrigin('https://frequencylocal.com/q/x')).toBe('https://frequencylocal.com')
   })
 })
 

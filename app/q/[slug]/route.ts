@@ -1,3 +1,4 @@
+import { requestAppOrigin } from '@/lib/sites/host'
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -49,7 +50,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const admin = createAdminClient()
-  const origin = new URL(request.url).origin
+  const origin = requestAppOrigin(request.url)
   const to = (path: string) => NextResponse.redirect(new URL(path, origin))
   const unavailable = to('/code-unavailable')
 
