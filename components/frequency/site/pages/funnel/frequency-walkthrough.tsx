@@ -11,7 +11,14 @@ import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { BookingMember } from '@/modules/booking'
 import { readPublicBookingSetup } from '@/lib/spaces/booking'
-import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import {
+  CREATOR_CALL_BOOKING_SLUG,
+  CREATOR_CALL_PATH,
+  CREATOR_CALL_SERVICE_ID,
+  CREATOR_CALL_SPACE_SLUG,
+  WALKTHROUGH_OPTIONS,
+  type WalkthroughOption,
+} from '@/lib/events/creator-call'
 import '@/app/themes/active/site-funnel'
 
 // The host, linked to his member profile (owner 2026-12-03: Feargal removed; danieltyack is the service's
@@ -35,18 +42,35 @@ async function walkthroughSpace(viewerProfileId: string | null) {
   return null
 }
 
-async function WalkthroughBooking({ startsAt }: { startsAt: string | null }) {
+async function WalkthroughBooking({ startsAt, option }: { startsAt: string | null; option: WalkthroughOption }) {
   const space = await walkthroughSpace(await getMyProfileId())
   if (!space) return <p className="fwk-empty">Booking is paused for a moment. Reply to our email and we&apos;ll send you times.</p>
-  return (
-    <BookingMember
-      spaceId={space.id}
-      slug={space.slug}
-      ownerProfileId={space.ownerProfileId}
-      startsAt={startsAt}
-      only={{ serviceId: CREATOR_CALL_SERVICE_ID }}
-    />
-  )
+  // BOOK-033: a longer length books its own service (the engine slices times by its duration). A length whose
+  // service is missing or paused falls back to the 15-minute overview rather than an empty card.
+  const setup = option.serviceId === CREATOR_CALL_SERVICE_ID ? null : await readPublicBookingSetup(space.id).catch(() => null)
+  const longer = setup?.services.some((s) => s.id === option.serviceId) ? option.serviceId : null
+  if (!longer) {
+    return (
+      <BookingMember
+        spaceId={space.id}
+        slug={space.slug}
+        ownerProfileId={space.ownerProfileId}
+        startsAt={option.serviceId === CREATOR_CALL_SERVICE_ID ? startsAt : null}
+        only={{ serviceId: CREATOR_CALL_SERVICE_ID }}
+      />
+    )
+  }
+  return <BookingMember spaceId={space.id} slug={space.slug} ownerProfileId={space.ownerProfileId} startsAt={startsAt} only={{ serviceId: longer }} />
+}
+
+/** The `?length=` link for one option, carrying the visit's other query values (utm_*), never `at` (a time
+ *  offered for one length is not a time for another). 15 minutes is the bare page. */
+function lengthHref(option: WalkthroughOption, carry: Record<string, string>): string {
+  const out = new URLSearchParams()
+  for (const [k, v] of Object.entries(carry)) if (k !== 'at' && k !== 'length') out.set(k, v)
+  if (option.minutes !== 15) out.set('length', String(option.minutes))
+  const qs = out.toString()
+  return qs ? `${CREATOR_CALL_PATH}?${qs}` : CREATOR_CALL_PATH
 }
 
 /** `signedIn` picks the booking card's palette to match the surface the layout chose: the app's dark tokens on
@@ -55,7 +79,19 @@ async function WalkthroughBooking({ startsAt }: { startsAt: string | null }) {
  *  LAYOUT (owner 2026-12-02, "make this page look good"): a compact header (label, a heading sized to two lines,
  *  the promise and the facts), then the booking card full width below it, and the team as small avatars under the card (owner: not at the top), so the picker has room
  *  for its details | month | times columns instead of being squeezed into half the page. */
-export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { startsAt?: string | null; signedIn?: boolean }) {
+export function FrequencyWalkthrough({
+  startsAt = null,
+  signedIn = false,
+  option = WALKTHROUGH_OPTIONS[0],
+  carry = {},
+}: {
+  startsAt?: string | null
+  signedIn?: boolean
+  /** BOOK-033: the length picked with the toggle (15 by default, the advertised one). */
+  option?: WalkthroughOption
+  /** The visit's other query values, kept on the toggle's links. */
+  carry?: Record<string, string>
+}) {
   return (
     <section className="fwk" data-screen-label="01 Walkthrough">
       <div className="fq-aura" style={{ '--fq-aura-opacity': 0.18 } as React.CSSProperties} aria-hidden="true" />
@@ -65,21 +101,41 @@ export function FrequencyWalkthrough({ startsAt = null, signedIn = false }: { st
             <div className="label">
               <b>Frequency walkthrough</b>
             </div>
-            <h1 className="fwk-title">Book a 15&#8209;minute Frequency walkthrough.</h1>
-            <p className="fwk-lede">
-              A quick video tour of Frequency. We&apos;ll set up your page with you and answer anything you&apos;re
-              wondering about.
-            </p>
+            <h1 className="fwk-title">{option.title}</h1>
+            <p className="fwk-lede">{option.lede}</p>
             <ul className="fwk-facts">
-              <li>15 minutes</li>
+              <li>{option.minutes} minutes</li>
               <li>Video call</li>
               <li>Link in your confirmation</li>
             </ul>
+            <div className="fwk-cover">
+              <p className="fwk-cover-label">What we&apos;ll cover</p>
+              <ul>
+                {option.cover.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+            <nav className="fwk-len" aria-label="Walkthrough length">
+              <span className="fwk-len-label">{option.minutes === 15 ? 'Want more time?' : 'Session length'}</span>
+              <span className="fwk-len-seg">
+                {WALKTHROUGH_OPTIONS.map((o) => (
+                  <a
+                    key={o.minutes}
+                    href={lengthHref(o, carry)}
+                    aria-current={o.minutes === option.minutes ? 'page' : undefined}
+                    className="fwk-len-opt"
+                  >
+                    {o.label}
+                  </a>
+                ))}
+              </span>
+            </nav>
           </div>
         </header>
         <div className={`fwk-book ${signedIn ? 'theme-light-lock' : 'dark'}`} data-kit="members" data-screen-label="02 Book">
           <Suspense fallback={<p className="fwk-empty">Loading times</p>}>
-            <WalkthroughBooking startsAt={startsAt} />
+            <WalkthroughBooking key={option.minutes} startsAt={startsAt} option={option} />
           </Suspense>
         </div>
         <div className="fwk-team" aria-label="Who runs the walkthrough">

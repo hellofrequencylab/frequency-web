@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
-import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_PATH, CREATOR_CALL_SERVICE_ID, ROOT_SPACE_SLUG, rootBookingRedirect } from '@/lib/events/creator-call'
+import { CREATOR_CALL_BOOKING_SLUG, CREATOR_CALL_PATH, CREATOR_CALL_SERVICE_ID, ROOT_SPACE_SLUG, rootBookingRedirect, walkthroughOptionForService } from '@/lib/events/creator-call'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -29,12 +29,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 /** /walkthrough with the query a walkthrough Book link carried, minus `service` (the page books that one only). */
-function walkthroughRedirect(query: Record<string, string | string[] | undefined>): string {
+function walkthroughRedirect(query: Record<string, string | string[] | undefined>, length: number = 15): string {
   const out = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
-    if (key === 'service' || value === undefined) continue
+    if (key === 'service' || key === 'length' || value === undefined) continue
     for (const v of Array.isArray(value) ? value : [value]) out.append(key, v)
   }
+  if (length !== 15) out.set('length', String(length))
   const qs = out.toString()
   return qs ? `${CREATOR_CALL_PATH}?${qs}` : CREATOR_CALL_PATH
 }
@@ -69,6 +70,9 @@ export default async function SpaceActionPage({
   // THE WALKTHROUGH PAGE (LIVE-3027, owner 2026-12-02): every Book link to the walkthrough service, on the root
   // Space (the first founder links) or on hq, opens Daniel's /walkthrough page, with ?at and utm_* carried over.
   if (serviceId === CREATOR_CALL_SERVICE_ID) redirect(walkthroughRedirect(query))
+  // BOOK-033: the 30 and 90 minute walkthroughs open the same page on their length.
+  const longer = walkthroughOptionForService(serviceId)
+  if (longer) redirect(walkthroughRedirect(query, longer.minutes))
   // LIVE-3015: the root Space is a blank platform row, never a booking page. Anything else sent to its Book tab
   // lands on the branded Frequency Space with its query intact.
   if (slug === ROOT_SPACE_SLUG) redirect(rootBookingRedirect(query, CREATOR_CALL_BOOKING_SLUG))

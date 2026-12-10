@@ -4,7 +4,7 @@ import { getRootSpaceId } from '@/lib/crm/import/store'
 import { captureLead } from '@/lib/crm/lead-capture'
 import { createDealForCapturedLead } from '@/lib/crm/lead-deal'
 import { resolveOwner } from '@/lib/crm/lead-notify'
-import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG, walkthroughServiceId } from '@/lib/events/creator-call'
 import { stopDripEnrollments } from '@/lib/spaces/drip-enroll'
 import {
   CREATOR_CALL_TODO_PREFIX,
@@ -132,7 +132,9 @@ export async function onCreatorCallHeld(input: {
 }): Promise<{ dealId: string | null }> {
   const out = { dealId: null as string | null }
   try {
-    if (input.serviceTypeId !== CREATOR_CALL_SERVICE_ID) return out
+    // BOOK-033: the 30 and 90 minute walkthroughs are the walkthrough here too.
+    const serviceTypeId = walkthroughServiceId(input.serviceTypeId)
+    if (serviceTypeId !== CREATOR_CALL_SERVICE_ID) return out
     const spaceId = await getRootSpaceId()
     if (!spaceId) return out
     // LIVE-2938: picking a time is a yes, so the founder outreach drip stops now, not only once they confirm
@@ -179,7 +181,7 @@ export async function onCreatorCallBooked(bookingId: string): Promise<{ dealId: 
       .select('id, service_type_id, member_profile_id, guest_name, guest_email, starts_at, host_profile_id')
       .eq('id', bookingId)
       .maybeSingle()
-    if (!b || b.service_type_id !== CREATOR_CALL_SERVICE_ID) return out
+    if (!b || walkthroughServiceId(b.service_type_id) !== CREATOR_CALL_SERVICE_ID) return out
     // ANALYTICS-CLEANUP (12-09): the walkthrough is the main host conversion, so it is its own GA4 key event.
     // One per booking (a move re-runs this seam), joined to the booker's browser session when the cookie is readable.
     await import('@/lib/analytics/track')

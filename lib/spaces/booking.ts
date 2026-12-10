@@ -35,7 +35,7 @@ import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
 import { payoutsLive } from '@/lib/billing/connect'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { recordSpaceMemberActivity } from '@/lib/crm/interactions'
-import { CREATOR_CALL_SERVICE_ID } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SERVICE_ID, walkthroughServiceId } from '@/lib/events/creator-call'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
 import { chargeablePrice, syncServiceProducts } from '@/lib/spaces/service-product-sync'
@@ -2405,7 +2405,7 @@ export type GuestBookingPlaced = { confirmed: boolean }
 
 /** Frequency's own walkthrough confirms at booking (LIVE-3274); every other service holds for the email. */
 function confirmsAtBooking(serviceTypeId: string | null): boolean {
-  return serviceTypeId === CREATOR_CALL_SERVICE_ID
+  return serviceTypeId === CREATOR_CALL_SERVICE_ID || walkthroughServiceId(serviceTypeId) === CREATOR_CALL_SERVICE_ID
 }
 
 /** A url-safe, hard-to-guess one-time confirm secret (the claim-token convention, lib/spaces/claim.ts). */
@@ -3165,8 +3165,8 @@ export async function markBookingNoShow(bookingId: string): Promise<ActionResult
   })
   // LIVE-2938: a missed walkthrough gets a same-day note with the link to pick another time (switch-gated).
   if (row.service_type_id) {
-    const { CREATOR_CALL_SERVICE_ID } = await import('@/lib/events/creator-call')
-    if (row.service_type_id === CREATOR_CALL_SERVICE_ID) {
+    const { CREATOR_CALL_SERVICE_ID, walkthroughServiceId: asWalkthrough } = await import('@/lib/events/creator-call')
+    if (asWalkthrough(row.service_type_id) === CREATOR_CALL_SERVICE_ID) {
       const { scheduleWalkthroughMissed } = await import('@/lib/crm/walkthrough-followups')
       await scheduleWalkthroughMissed(bookingId)
     }
