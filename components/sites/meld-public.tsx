@@ -48,6 +48,16 @@ function circlesHtml(circles: MwCircle[], origin: string, start: string): string
   return `<ul data-part="list" style="gap:12px">${cards.join('')}</ul>`
 }
 
+// LIVE-3395: the export's own font files (public/sites/meld/fonts, byte for byte). Under the shared family names the
+// platform's variable Bricolage won the match, so display lines set narrower than the export and wrapped differently.
+// Own family names make the page draw with exactly the faces the export ships.
+const MELD_FACES = [
+  ['Meld Display', 'BricolageGrotesque-600', 600, 'normal'], ['Meld Display', 'BricolageGrotesque-800', 800, 'normal'],
+  ['Meld Sans', 'HankenGrotesk-400', 400, 'normal'], ['Meld Sans', 'HankenGrotesk-400italic', 400, 'italic'],
+  ['Meld Sans', 'HankenGrotesk-600', 600, 'normal'], ['Meld Sans', 'HankenGrotesk-700', 700, 'normal'],
+].map(([family, file, weight, style]) => `@font-face{font-family:"${family}";src:url(/sites/meld/fonts/${file}.woff2) format("woff2");font-weight:${weight};font-style:${style};font-display:swap}`).join('')
+const MELD_FACE_TOKENS = '[data-house-theme="meld"]{--ml-font-display:"Meld Display","Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;--ml-font-sans:"Meld Sans","Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}'
+
 const dropSection = (html: string, slot: string) => html.replace(new RegExp(`<section[^>]*data-meld-slot="${slot}"[\\s\\S]*?</section>`, 'g'), '')
 
 export async function MeldPublicPage({ space, page, siteBase, contactHref }: { space: { id: string; slug: string }; page: MeldPage; siteBase: string; contactHref: string }) {
@@ -74,7 +84,8 @@ export async function MeldPublicPage({ space, page, siteBase, contactHref }: { s
     .replace('</header>', `${resolve(MELD_MENU).replace('<nav class="m-menu"', '<nav class="m-menu" hidden')}</header>`)
   const html = `${resolve(MELD_ANNOUNCE)}${header}<main>${resolve(main)}</main>${resolve(MELD_FOOTER)}`
   return <div className={MELD_FONT_CLASS}>
-    <style>{`${MELD_TOKENS_CSS}${MELD_KIT_CSS}[data-house-theme="meld"].m-page{overflow-x:clip}`}</style>
+    <link rel="preload" href="/sites/meld/fonts/BricolageGrotesque-800.woff2" as="font" type="font/woff2" crossOrigin="" />
+    <style>{`${MELD_FACES}${MELD_TOKENS_CSS}${MELD_FACE_TOKENS}${MELD_KIT_CSS}[data-house-theme="meld"].m-page{overflow-x:clip}`}</style>
     <div className="m-root m-page" data-house-theme="meld" dangerouslySetInnerHTML={{ __html: html }} />
     <MeldHeaderBehaviour />
   </div>
