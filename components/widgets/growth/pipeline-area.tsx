@@ -3,6 +3,12 @@ import { DashArea, TileGrid, Tile, GraphTile, MiniStat, MiniGrid } from '@/compo
 import { WeekBars, weeklyBuckets } from '@/components/admin/spark-charts'
 import { AttentionList, type AttentionItem } from '@/components/admin/attention-list'
 import { getDeals, computeMetrics, countOpenTasks, formatMoney } from '@/lib/crm/pipeline'
+import { loadRootSpaceId } from '@/lib/spaces/store'
+
+// Every number here opens the list it counts (LIVE-3442): the deal numbers open the Deals board (the same
+// root-Space deals it shows, so the two agree), and the follow-ups open Today filtered to CRM follow-ups.
+const DEALS_HREF = '/admin/crm/pipeline'
+const FOLLOW_UPS_HREF = '/admin/today?who=followups'
 
 // Growth layout module (LP7): "Pipeline" — open deals, their value, and the follow-ups due so nothing
 // stalls. Self-fetching RSC; the page owns the marketing-staff gate, so this never re-gates. Fail-safe:
@@ -18,7 +24,9 @@ const EMPTY: PipelineData = { metrics: computeMetrics([], 0), dealSeries: [] }
 
 async function load(): Promise<PipelineData> {
   try {
-    const [deals, tasksDue] = await Promise.all([getDeals(), countOpenTasks()])
+    // Frequency's own deals, the ones the Deals board shows; a miss on the root id reads every deal as before.
+    const rootId = (await loadRootSpaceId().catch(() => null)) ?? undefined
+    const [deals, tasksDue] = await Promise.all([getDeals(rootId), countOpenTasks(undefined, { dueThroughToday: true })])
     return {
       metrics: computeMetrics(deals, tasksDue),
       dealSeries: weeklyBuckets(
@@ -43,7 +51,7 @@ export async function GrowthPipeline() {
       severity: metrics.tasksDue > 5 ? 'risk' : 'watch',
       title: `${metrics.tasksDue} follow-up${metrics.tasksDue === 1 ? '' : 's'} due`,
       finding: 'Open CRM tasks waiting so deals do not stall.',
-      action: { label: 'Open CRM', href: '/admin/crm/contacts' },
+      action: { label: 'Open follow-ups', href: FOLLOW_UPS_HREF },
     })
   }
 
@@ -58,13 +66,14 @@ export async function GrowthPipeline() {
       <TileGrid>
         <Tile label="Pipeline">
           <MiniGrid>
-            <MiniStat value={metrics.openCount.toLocaleString()} label="Open deals" />
-            <MiniStat value={formatMoney(metrics.openValue)} label="Open value" />
-            <MiniStat value={metrics.winRatePct === null ? '—' : `${metrics.winRatePct}%`} label="Win rate" />
+            <MiniStat value={metrics.openCount.toLocaleString()} label="Open deals" href={DEALS_HREF} />
+            <MiniStat value={formatMoney(metrics.openValue)} label="Open value" href={DEALS_HREF} />
+            <MiniStat value={metrics.winRatePct === null ? '—' : `${metrics.winRatePct}%`} label="Win rate" href={DEALS_HREF} />
             <MiniStat
               value={metrics.tasksDue.toLocaleString()}
               label="Follow-ups due"
               tone={metrics.tasksDue > 0 ? 'bad' : 'neutral'}
+              href={FOLLOW_UPS_HREF}
             />
           </MiniGrid>
         </Tile>

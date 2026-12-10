@@ -37,14 +37,15 @@ export async function GrowthExpansion() {
       <TileGrid>
         <Tile label="Density signal">
           <MiniGrid>
-            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities tracked" />
+            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities tracked" href="/admin/insights?tab=expansion" />
             <MiniStat
               value={density.ready.length.toLocaleString()}
               label="Labs ready"
               tone={density.ready.length > 0 ? 'good' : 'neutral'}
+              href="/admin/insights?tab=expansion"
             />
-            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" />
-            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" />
+            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" href="/admin/insights?tab=expansion" />
+            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" href="/admin/insights?tab=expansion" />
           </MiniGrid>
         </Tile>
         {topSignal && (

@@ -103,10 +103,10 @@ export async function CommunityTrustSafety() {
         )}
         <Tile label="The queue" span={3} caption="Each number opens its filtered queue.">
           <MiniGrid>
-            <MiniStat value={reportsOpen.toLocaleString()} label="Open reports" tone={reportsOpen > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={openTickets.toLocaleString()} label="Open tickets" tone={openTickets > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={verifyQueue.toLocaleString()} label="Verify queue" tone={verifyQueue > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={recentModeration.toLocaleString()} label="Mod actions · 7d" />
+            <MiniStat value={reportsOpen.toLocaleString()} label="Open reports" tone={reportsOpen > 0 ? 'bad' : 'neutral'} href="/admin/moderation" />
+            <MiniStat value={openTickets.toLocaleString()} label="Open tickets" tone={openTickets > 0 ? 'bad' : 'neutral'} href="/admin/support" />
+            <MiniStat value={verifyQueue.toLocaleString()} label="Verify queue" tone={verifyQueue > 0 ? 'bad' : 'neutral'} href="/admin/personas" />
+            <MiniStat value={recentModeration.toLocaleString()} label="Mod actions · 7d" href="/admin/audit" />
           </MiniGrid>
         </Tile>
       </TileGrid>

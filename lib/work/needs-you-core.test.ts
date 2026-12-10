@@ -136,6 +136,15 @@ describe('buildNeedsYou', () => {
     expect(model.counts.waiting).toBe(0)
   })
 
+  it('lists only CRM follow-ups (no Plan), anyone’s, and no decisions under Follow-ups (LIVE-3442)', () => {
+    const model = buildNeedsYou(data, 'me', 'followups')
+    const all = model.sections.flatMap((s) => s.rows)
+    expect(all.length).toBeGreaterThan(0)
+    expect(all.every((r) => r.kind === 'todo' && r.parent?.kind !== 'plan')).toBe(true)
+    expect(all.map((r) => r.id)).toEqual(expect.arrayContaining(['soon', 'free-deal']))
+    expect(model.sections.find((s) => s.key === 'decide')!.rows).toEqual([])
+  })
+
   it('links a Plan to-do to its Plan drawer and a deal to-do to its deal, and only a Plan to-do can be claimed', () => {
     const model = buildNeedsYou(data, 'me', 'everyone')
     const all = model.sections.flatMap((s) => s.rows)

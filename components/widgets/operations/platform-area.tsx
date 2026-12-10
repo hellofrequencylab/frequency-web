@@ -48,8 +48,8 @@ export async function OperationsPlatform() {
       <TileGrid>
         <Tile label="Infrastructure">
           <MiniGrid>
-            <MiniStat value={pages.toLocaleString()} label="Pages" />
-            <MiniStat value={auditEntries.toLocaleString()} label="Audit · 7d" />
+            <MiniStat value={pages.toLocaleString()} label="Pages" href="/pages" />
+            <MiniStat value={auditEntries.toLocaleString()} label="Audit · 7d" href="/admin/audit" />
           </MiniGrid>
         </Tile>
       </TileGrid>

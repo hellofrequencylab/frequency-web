@@ -110,10 +110,10 @@ export async function GrowthFunnel() {
         </div>
         <Tile label="Campaigns & audiences">
           <MiniGrid>
-            <MiniStat value={d.campaigns.toLocaleString()} label="Campaigns" />
-            <MiniStat value={d.segments.toLocaleString()} label="Segments" />
-            <MiniStat value={d.sequences.toLocaleString()} label="Active sequences" />
-            <MiniStat value={d.contacts.toLocaleString()} label="Contacts" />
+            <MiniStat value={d.campaigns.toLocaleString()} label="Campaigns" href="/admin/crm/marketing" />
+            <MiniStat value={d.segments.toLocaleString()} label="Segments" href="/admin/segments" />
+            <MiniStat value={d.sequences.toLocaleString()} label="Active sequences" href="/admin/marketing/nurture" />
+            <MiniStat value={d.contacts.toLocaleString()} label="Contacts" href="/admin/crm/contacts" />
           </MiniGrid>
         </Tile>
         <Tile

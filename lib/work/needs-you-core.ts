@@ -37,7 +37,14 @@ import { isProjectOverdue as projectOverdue } from '@/lib/calendar/project-statu
 /** A Pencil ending within this many days is a decision to make now. */
 const PENCIL_SOON_DAYS = 7
 
-export type NeedsYouWho = 'mine' | 'everyone'
+export type NeedsYouWho = 'mine' | 'everyone' | 'followups'
+
+/** FOLLOW-UPS (LIVE-3442): every open CRM to-do (a deal's or a contact's, never a Plan's), whoever has it,
+ *  and nothing else. It is the list the Growth dashboard's "Follow-ups due" number counts (countOpenTasks:
+ *  open crm_tasks with no Plan), so that number opens on exactly its rows. Decisions, projects and tags stay out. */
+function isFollowUp(task: { planId?: string | null }): boolean {
+  return !task.planId
+}
 
 /** The seven buckets a row is sorted into. The counts name each one. */
 type NeedsYouBucket = 'overdue' | 'today' | 'tagged' | 'waiting' | 'unscheduled' | 'decide' | 'soon'
@@ -449,10 +456,11 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
   const people = input.people ?? {}
   let unclaimed = 0
 
+  const followUps = who === 'followups'
   for (const s of input.spaces) {
-    rows.decide.push(...spaceDecisions(s))
-    for (const r of projectRows(s, viewerId, who)) rows[r.decision === 'project-overdue' ? 'overdue' : 'decide'].push(r)
-    for (const t of tagRows(s, people)) {
+    if (!followUps) rows.decide.push(...spaceDecisions(s))
+    if (!followUps) for (const r of projectRows(s, viewerId, who)) rows[r.decision === 'project-overdue' ? 'overdue' : 'decide'].push(r)
+    if (!followUps) for (const t of tagRows(s, people)) {
       if (seenTag.has(t.id)) continue
       seenTag.add(t.id)
       rows.tagged.push(t)
@@ -461,6 +469,7 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
     const planOwner = new Map(s.plans.map((p) => [p.id, p.ownerProfileId]))
     for (const t of s.tasks) {
       if (t.status !== 'open' || seen.has(t.id)) continue
+      if (followUps && !isFollowUp(t)) continue
       // A to-do on a project that is archived (or gone) left with its project. Only a to-do shared in from
       // another Space's project may name a project this Space does not hold.
       if (t.planId && !planTitle.has(t.planId) && !t.sharedFrom) continue
@@ -488,7 +497,7 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
         space: s.space,
       }
       if (!t.assigneeProfileId) unclaimed += 1
-      if (who === 'everyone' || todo.mine) rows[dueSection(due, s.today)].push(todo)
+      if (who !== 'mine' || todo.mine) rows[dueSection(due, s.today)].push(todo)
       else if (t.assigneeProfileId && viewerId && (t.createdBy === viewerId || (t.planId && planOwner.get(t.planId) === viewerId))) rows.waiting.push(todo)
     }
   }
