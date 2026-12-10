@@ -5,9 +5,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { GUIDANCE_SOURCES } from '@/lib/ai/discovery-guidance-watch'
 import { markGuidanceReviewed } from '@/lib/ai/discovery-guidance-store'
+import { resolveGuidanceFinding } from '@/lib/site-watch/run'
 
 export async function markGuidanceReviewedAction(formData: FormData): Promise<void> {
   await requireAdmin('janitor')
@@ -15,7 +15,6 @@ export async function markGuidanceReviewedAction(formData: FormData): Promise<vo
   if (!GUIDANCE_SOURCES.some((source) => source.id === id)) return
   await markGuidanceReviewed(id)
   // The next morning's run would resolve it; close it now so the page reflects the click.
-  const db = createAdminClient() as unknown as { from: (t: string) => { update: (row: Record<string, unknown>) => { eq: (c: string, v: string) => PromiseLike<unknown> } } }
-  await db.from('site_watch_findings').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('fingerprint', `guidance:review:${id}`)
+  await resolveGuidanceFinding(id)
   revalidatePath('/admin/site-watch')
 }

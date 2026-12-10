@@ -244,3 +244,8 @@ export async function readSiteWatch(db: Db = createAdminClient()): Promise<{ fin
   const findings = ((rows ?? []) as SiteWatchFindingView[]).sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3))
   return { findings, lastRun: (runs ?? [])[0] ?? null }
 }
+
+/** HYG-264: close a guidance.review finding as soon as staff mark the page reviewed (the next run would too). */
+export async function resolveGuidanceFinding(id: string, db: Db = createAdminClient()): Promise<void> {
+  await table(db, 'site_watch_findings').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('fingerprint', `guidance:review:${id}`)
+}
