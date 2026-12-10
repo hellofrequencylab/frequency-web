@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3445",
+  "title": "On a phone the Space calendar month shows event titles, not cut-off times, and Agenda rows wrap their pills",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/admin-pages.css",
+    "ref": "Follow-up to LIVE-3404 (owner 2026-12-10 14:21Z, \"Find 10 ways to improve readability and usability in the calendar\"), found in the 390px check of the merged change"
+  },
+  "detail": "At 390px a month column is about 50px, so a chip printed \"12:... Wo...\" and told you nothing. Under a 560px calendar (container query on calmain) the chip hides its time and caption, breaks the title anywhere over up to three lines, and tightens its padding and to-do ring. In the Agenda a to-do row with a kind pill, a partner Space chip and an avatar crushed its title to one letter per line; the row's text now takes its own line and the pills wrap under it. Calendar-only rules; no theme token changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3445.mjs",
+    "evidence": "Failed on main (no phone rules for the calendar month). Passes now; checked live at 390px by injecting the same rules into the production page."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
