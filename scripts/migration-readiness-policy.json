@@ -9930,6 +9930,56 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6154,
+      "expiresAt": "2026-12-17T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349200000_feature_drafts_event_series.sql",
+          "sha256": "1b4dd48fadd3a35a65d4c220cc79e2517251b72c17680a21f1efd3ebb6bbd2bc"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-3481.json",
+          "status": "added",
+          "sha256": "b8be70e9314cf9bdcdeaf5d539748472c9dd73f21d56c49384c302b0b758e2ee",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3481-feature-drafts-take-events.mjs",
+          "status": "added",
+          "sha256": "60aa2ff2ae6ec33d8a61f9361eb7c00a0f1348f85240b3c78c5d4ca4e07b109a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349200000_feature_drafts_event_series.sql",
+          "status": "added",
+          "sha256": "1b4dd48fadd3a35a65d4c220cc79e2517251b72c17680a21f1efd3ebb6bbd2bc",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/feature_drafts.test.sql",
+          "status": "modified",
+          "sha256": "76ff58c03c86fde03a516d070f2e9f9bf6fded50a1899b0e7c5eeb27cc6a73a1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
