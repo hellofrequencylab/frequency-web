@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3398",
+  "title": "Meld shows its real photos on the website and the Space page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/meld-port-pages.mjs",
+    "ref": "Owner 2026-12-10: \"Add real images from the systems\"; chose \"You send real Meld photos\" and sent Kitchen Meld + Writing Group (02:04Z)"
+  },
+  "detail": "The Meld export ships drawings only. The owner's two photos are now webp in public/programs/meld (photo-kitchen 1344x896, photo-writing 1456x816, photo-kitchen-wide 1344x403 for the Space cover). The port puts them in the first two frames of every \"Real rooms, real work.\" gallery on the website (Home and About), with plain alt text; the drawings stay everywhere else. The Space page, Circle, Starter and kit point at the same files as data. Pictures and words only: no theme or style change. Expected lift: real people on the first look, which the design handoff's evidence (NN/g, real people over drawings) favours.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3398.mjs",
+    "evidence": "Failed on main: no photo-*.webp and no photo in the galleries. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
