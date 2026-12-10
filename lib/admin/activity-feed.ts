@@ -20,6 +20,8 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { hostingSpaceId } from '@/lib/events/belonging'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 
 export type ActivityKind = 'sale' | 'content' | 'people'
 
@@ -66,15 +68,15 @@ export interface ActivityItem {
   note: string | null
 }
 
-export interface ActivityFeed {
+interface ActivityFeed {
   items: ActivityItem[]
   unreadable: string[]
   since: string
 }
 
 /** The windows the page offers, in days. */
-export const ACTIVITY_WINDOWS = [1, 7, 30] as const
-export type ActivityWindow = (typeof ACTIVITY_WINDOWS)[number]
+const ACTIVITY_WINDOWS = [1, 7, 30] as const
+type ActivityWindow = (typeof ACTIVITY_WINDOWS)[number]
 
 /** Parse ?days= into one of the offered windows (default 7). PURE. */
 export function activityWindow(raw: string | null | undefined): ActivityWindow {
@@ -162,6 +164,9 @@ function courseLink(l: Lookups, id: string | null): ActivityLink | null {
 export async function loadActivityFeed(opts: { days: ActivityWindow; filter: ActivityKind | null; limit?: number }): Promise<ActivityFeed> {
   const db: SupabaseClient = createAdminClient()
   const since = new Date(Date.now() - opts.days * 24 * 60 * 60 * 1000).toISOString()
+  const rootSpaceId = await loadRootSpaceId().catch(() => null)
+  // The Space that hosts an event, root excluded (LIVE-075: every event inherits the root tenant).
+  const eventSpace = (r: Row) => hostingSpaceId({ hostSpaceId: str(r.host_space_id), spaceId: str(r.space_id) }, rootSpaceId)
   const unreadable: string[] = []
 
   async function read(name: string, run: () => PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> {
@@ -223,7 +228,7 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
   for (const r of posts) { add(ids.people, r.author_id); add(ids.circles, r.scope_circle_id); add(ids.events, r.scope_event_id); add(ids.spaces, r.scope_space_id) }
   for (const r of spaces) add(ids.people, r.owner_profile_id)
   for (const r of circles) { add(ids.people, r.host_id); add(ids.spaces, r.space_id) }
-  for (const r of events) { add(ids.people, r.posted_by_profile_id ?? r.host_id); add(ids.spaces, r.host_space_id ?? r.space_id) }
+  for (const r of events) { add(ids.people, r.posted_by_profile_id ?? r.host_id); add(ids.spaces, eventSpace(r)) }
   for (const r of products) { add(ids.people, r.owner_profile_id); add(ids.spaces, r.owner_space_id) }
   for (const r of courses) { add(ids.people, r.author_id); add(ids.spaces, r.space_id) }
   for (const r of enrollments) { add(ids.people, r.profile_id); add(ids.courses, r.plan_id) }
@@ -272,6 +277,8 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
   for (const r of cRows) lookups.circles.set(String(r.id), { name: str(r.name) ?? 'A Circle', slug: String(r.slug) })
   for (const r of jRows) lookups.courses.set(String(r.id), { title: str(r.title) ?? 'A course', slug: String(r.slug) })
 
+  // The root tenant is stamped on content by default and names nothing a person chose, so it is never a "where".
+  if (rootSpaceId) lookups.spaces.delete(rootSpaceId)
   const L = lookups
   const items: ActivityItem[] = []
   const push = (i: Omit<ActivityItem, 'where' | 'amountCents' | 'note'> & Partial<ActivityItem>) =>
@@ -371,7 +378,7 @@ export async function loadActivityFeed(opts: { days: ActivityWindow; filter: Act
     push({
       id: `event:${r.id}`, at: String(r.created_at), kind: 'content', icon: 'event',
       actor: personLink(L, str(r.posted_by_profile_id ?? r.host_id)), verb: 'posted the event', subject: eventLink(L, String(r.id)),
-      where: spaceLink(L, str(r.host_space_id ?? r.space_id)),
+      where: spaceLink(L, eventSpace(r)),
       note: r.source === 'poster_scan' ? 'Seeded' : r.status && r.status !== 'published' ? String(r.status).charAt(0).toUpperCase() + String(r.status).slice(1) : r.visibility && r.visibility !== 'public' ? String(r.visibility).charAt(0).toUpperCase() + String(r.visibility).slice(1) : null,
     })
   }
