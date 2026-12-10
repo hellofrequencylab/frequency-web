@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3485",
+  "title": "The Post Your Event preview draws the member event page, not the public poster page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/event-page-preview.tsx",
+    "ref": "Owner 2026-12-10 18:46Z, with a screenshot of a signed-in event page: \"This is what the evnet should look like\". The public event page itself stays as it was (LIVE-3484 reverted)."
+  },
+  "detail": "VERIFIED on main (2026-12-10): the Post Your Event and Start a Series preview drew the public share page's dark poster-and-backdrop hero.\n\nFIX. The preview alone now draws the member event page in the light core look inside the browser frame: the app bar (wordmark, Feed / Community / The Quest / You, search, Zap) and left menu, the trail, the wide cover with its In person pill (FqEventCover), GATHERING and the title, the date and place lines with Directions (FqEventFact), the Starts in countdown beside them (the member .fqm-evh-cd markup, counted from the draft's date), RSVP and Share, then the description, Activity with its composer and the map card on the left, and RSVP (the real guest form, inert) and Event Details (date, time, series, Add to calendar, Google) on the right. A phone puts the RSVP column first. The real public and member event pages are untouched. LIVE-3480's and LIVE-3482's probe lines that pinned the poster preview now read the new shape.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3485-builder-preview-member-event-page.mjs",
+    "evidence": "Fails on main (the preview draws FqPublicEventHero, no countdown, no Event Details). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

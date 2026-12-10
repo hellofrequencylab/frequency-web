@@ -157,14 +157,55 @@
 .fb-evp-window{--fq-accent-2:var(--fb-day-accent-2);--fq-accent-soft:var(--fb-day-accent-soft);--fq-accent:var(--fb-day-accent);--fq-action-glow:var(--fb-day-action-glow);--fq-action-primary-hover:var(--fb-day-action-primary-hover);--fq-action-primary-text:var(--fb-day-action-primary-text);--fq-action-primary:var(--fb-day-action-primary);--fq-bg-canvas:var(--fb-day-bg-canvas);--fq-bg-sunken:var(--fb-day-bg-sunken);--fq-border-hair:var(--fb-day-border-hair);--fq-border-strong:var(--fb-day-border-strong);--fq-focus-ring:var(--fb-day-focus-ring);--fq-live-soft:var(--fb-day-live-soft);--fq-live:var(--fb-day-live);--fq-logo-filter:var(--fb-day-logo-filter);--fq-presence-soft:var(--fb-day-presence-soft);--fq-presence:var(--fb-day-presence);--fq-reward-soft:var(--fb-day-reward-soft);--fq-reward:var(--fb-day-reward);--fq-surface-card:var(--fb-day-surface-card);--fq-surface-glass:var(--fb-day-surface-glass);--fq-surface-raised:var(--fb-day-surface-raised);--fq-text-body:var(--fb-day-text-body);--fq-text-faint:var(--fb-day-text-faint);--fq-text-link-hover:var(--fb-day-text-link-hover);--fq-text-link:var(--fb-day-text-link);--fq-text-muted:var(--fb-day-text-muted);--fq-text-on-accent:var(--fb-day-text-on-accent);--fq-text-strong:var(--fb-day-text-strong);color-scheme:light dark}
 .fb-evp-frame{position:relative;height:clamp(320px,34vw,560px);overflow:hidden;background:var(--fq-bg-canvas)}
 .fb-evp-scale{transform-origin:0 0;pointer-events:none;user-select:none}
-.fb-evp .fqm-back{display:inline-block}
 .fb-evp-ghost{opacity:.5}
-.fb-evp-head{display:flex;align-items:center;gap:34px;padding:18px 40px;background:var(--fq-bg-canvas);color:var(--fq-text-strong);font:500 17px/1 var(--fq-font-sans)}
+/* The member event page, drawn (owner 2026-12-10: "This is what the event should look like"): the light app bar, the
+   left menu, then the event column in the member page's shape. The header pieces wear members-b.css (.fqm-evh-*). */
+.fb-evp-app{background:var(--fq-bg-canvas);color:var(--fq-text-body);font:400 16px/1.5 var(--fq-font-sans)}
+.fb-evp-bar{display:flex;align-items:center;gap:28px;padding:16px 40px}
+.fb-evp-bar .fb-evp-logo{width:220px}
+.fb-evp-menu{display:flex;gap:10px;font:500 15px/1 var(--fq-font-sans);color:var(--fq-text-body)}
+.fb-evp-menu>span{padding:12px 16px;border-radius:999px}
+.fb-evp-menu>span.on{background:var(--fq-iridescent-sweep);background-size:220% 100%;color:var(--fq-ink)}
+.fb-evp-search{display:inline-flex;align-items:center;gap:10px;margin-left:auto;width:230px;padding:12px 16px;border-radius:999px;background:var(--fq-surface-raised);color:var(--fq-text-muted);font-size:15px}
+.fb-evp-zap{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:var(--fq-iridescent-sweep);background-size:220% 100%;color:var(--fq-ink);font-weight:600}
+.fb-evp-app.is-phone .fb-evp-bar{padding:14px 18px}
+.fb-evp-app.is-phone .fb-evp-zap{margin-left:auto}
+.fb-evp-app svg{width:16px;height:16px}
+.fb-evp-body{display:flex;gap:30px;padding:10px 40px 48px}
+.fb-evp-app.is-phone .fb-evp-body{padding:6px 18px 32px}
+.fb-evp-nav{display:flex;flex-direction:column;gap:22px;width:230px;flex:none;font-size:15px;color:var(--fq-text-strong)}
+.fb-evp-create{margin-bottom:24px;padding:14px;border-radius:999px;background:var(--fq-accent);color:var(--fq-text-on-accent);text-align:center;font-weight:600}
+.fb-evp-main{flex:1;min-width:0}
+.fb-evp-trail{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;color:var(--fq-text-muted)}
+.fb-evp-trail b{font-weight:500;color:var(--fq-text-strong)}
+.fb-evp-cover{position:relative;margin-bottom:20px}
+.fb-evp-mode{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:6px;background:color-mix(in oklab,var(--fq-surface-card) 86%,transparent);color:var(--fq-text-strong)}
+.fb-evp .fb-evp-kicker{display:block;margin:0 0 6px}
+.fb-evp .fb-evp-title{margin:0;font-size:var(--fq-text-h2);line-height:1.08;letter-spacing:-.04em;text-wrap:balance}
+.fb-evp-app.is-phone .fb-evp-title{font-size:var(--fq-text-h3)}
+.fb-evp .fqm-evh-act{display:flex;gap:12px;padding-top:24px}
+.fb-evp-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;margin-top:36px;align-items:start}
+.fb-evp-app.is-phone .fb-evp-cols{grid-template-columns:1fr}
+.fb-evp-app.is-phone .fb-evp-cols>.fb-evp-col:last-child{order:-1}
+.fb-evp .fb-evp-id{margin-top:16px}
+.fb-evp-app.is-phone .fb-evp-id .event-identity-aside{flex-basis:100%}
+.fb-evp-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.fb-evp-about{margin:0;white-space:pre-line}
+.fb-evp-act{display:flex;flex-direction:column;gap:12px}
+.fb-evp-compose{display:flex;flex-direction:column;gap:28px;padding:16px}
+.fb-evp-post{align-self:flex-end;padding:6px 14px;border-radius:999px;background:var(--fq-accent-soft);color:var(--fq-text-muted);font-size:14px}
+.fb-evp-map{display:flex;flex-direction:column;gap:14px;padding:16px}
+.fb-evp-map-addr{display:inline-flex;align-items:center;gap:8px;color:var(--fq-text-strong)}
+.fb-evp-map-art::after{content:"";position:absolute;left:52%;top:40%;width:14px;height:14px;border-radius:50%;background:var(--fq-accent);box-shadow:0 0 0 3px var(--fq-surface-card)}
+.fb-evp-map-art{position:relative;height:260px;border-radius:16px;background:linear-gradient(90deg,color-mix(in oklab,var(--fq-accent) 18%,var(--fq-bg-sunken)) 0 32%,var(--fq-bg-sunken) 32%)}
+.fb-evp-rsvp{padding:18px}
+.fb-evp-details{display:flex;flex-direction:column;gap:14px;padding:18px}
+.fb-evp-details-h{display:inline-flex;align-items:center;gap:8px;font:600 17px/1.2 var(--fq-font-display);color:var(--fq-text-strong)}
+.fb-evp-details dl{display:grid;grid-template-columns:70px 1fr;gap:8px 12px;margin:0}
+.fb-evp-details dt{font:600 12px/1.6 var(--fq-font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--fq-text-muted)}
+.fb-evp-details dd{margin:0;font-weight:500;color:var(--fq-text-strong)}
+.fb-evp-cal{display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--fq-border-hair)}
 .fb-evp-logo{width:190px;aspect-ratio:1920/389;flex:none;background:var(--fq-iridescent-sweep);background-size:220% 100%;-webkit-mask:url(/brand/frequency/frequency-wordmark.png) left center/contain no-repeat;mask:url(/brand/frequency/frequency-wordmark.png) left center/contain no-repeat}
-.fb-evp-nav{display:flex;gap:28px;flex:1}
-.fb-evp-acts{display:flex;align-items:center;gap:22px}
-.fb-evp-acts-phone{margin-left:auto}
-.fb-evp-menu{padding:12px 20px;border-radius:999px;background:color-mix(in oklab,var(--fq-text-strong) 10%,transparent);font-weight:600}
 
 /* What's next. */
 .fb-next{display:flex;flex-direction:column;gap:12px}
