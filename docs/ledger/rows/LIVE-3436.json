@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3436",
+  "title": "The website editor offers starter kits on New World, Services, CyberWitch, Mindless and Honey",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/kit-library.tsx",
+    "ref": "Owner 2026-12-10 03:53Z: \"Make sure every function is working and every theme kit has all of it's parts.\""
+  },
+  "detail": "Found by the 12-10 theme kit parts audit. starterKits() only branched for Designer, NetworkKit, TempleKit and Travel; every other theme fell back to KIT_INDEX, which holds no New World, Services, CyberWitch, Mindless or Honey (FreeHuman) kit, so on those five public themes (New World is the default look for new Spaces) the editor's Theme tab showed no starter kits and KitLibrary returned null. Every kit already had a loader in lib/sites/kits/registry.ts and a light index (NEW_WORLD_KIT_INDEX, SERVICES_KIT_INDEX, CYBERWITCH_KIT_INDEX, MINDLESS_KIT_INDEX, FREE_HUMAN_PROFILE_KIT_INDEX); registry.ts even said New World's would list 'once the theme is offered' (LIVE-2056). starterKits now reads one per-theme index map. Not changed: the *-general profile kits of Bold, Wildheart, Nocturne and Designer (PROFILE_KIT_INDEX) are still not listed in the editor.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3436.mjs",
+    "evidence": "Failed on main: the five themes had no entry in starterKits. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

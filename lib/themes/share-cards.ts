@@ -37,6 +37,9 @@ export const THEME_SHARE_CARDS: readonly ThemeShareCard[] = [
   card('mindless', 'Mindless', 'Warm ink, bone and one paint. Unwind your mind.', '/sites/mindless/photos/hero-pink.jpg'),
   // Travel wears the design export's own pictures (LIVE-3245).
   card('travel', 'Travel', 'Paper and sea by day, dusk at the water by night.', '/sites/travel/photos/cove.webp'),
+  // Services and CyberWitch were the two public theme pages with no card of their own (LIVE-3438).
+  card('services', 'Services', 'Good work, done right. Booked in a tap.', '/sites/services/hero-squeegee.webp'),
+  card('cyberwitch', 'CyberWitch', 'Concrete, chain-link and one neon light.', '/sites/cyberwitch/photos/hero-hex.jpg'),
 ]
 
 /** The share image for a theme's page, or undefined when it has none (the page keeps the root card). */

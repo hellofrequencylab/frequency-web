@@ -322,6 +322,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${SITE_URL}/themes/mindless`, changeFrequency: "monthly", priority: 0.5 },
           // /themes/free-human (LIVE-2430): the Honey theme's feature page.
           { url: `${SITE_URL}/themes/free-human`, changeFrequency: "monthly", priority: 0.5 },
+          // /themes/travel (LIVE-3245, LIVE-3260): the Travel theme's feature page, public since Travel joined the pickers (LIVE-3437).
+          { url: `${SITE_URL}/themes/travel`, changeFrequency: "monthly", priority: 0.5 },
           // /themes/[theme] (LIVE-1514): the other six themes' kit pages.
           // /themes/network (LIVE-1751): the Network Theme Kit's feature page.
           { url: `${SITE_URL}/themes/network`, changeFrequency: "monthly", priority: 0.5 },
