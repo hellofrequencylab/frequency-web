@@ -52,6 +52,9 @@ import type { CopperArmoryKitLayoutId, TravelKitLayoutId } from '@/lib/spotlight
 import { TravelKitSpotlightLayout } from '@/components/spotlight/travel-kit-layouts'
 import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
+import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
+import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
+import type { MeldKitLayoutId } from '@/lib/spotlight/layouts'
 
 // THE THEMED SPACE SPOTLIGHT. One component draws a Space's Spotlight on any theme that has whole-page layouts (New World,
 // Services, Network, Designer, Temple, Free Human, CyberWitch, Mindless, the private Copper Armory and Travel), in the look the owner picked in the console (default: the
@@ -86,7 +89,7 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; presence?: SpotlightPresence }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; presence?: SpotlightPresence }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
@@ -119,6 +122,15 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     if (facts.button) drop = new Set(['links', 'button'])
     body = wrap(COPPER_ARMORY_FONT_CLASS, <CopperArmoryKitSpotlightLayout layout={layout as CopperArmoryKitLayoutId} content={c} />, false)
+  } else if (theme === 'meld') {
+    // The private Meld theme (LIVE-3384): the export's own six looks. The doors are Meld's (Find a Circle, Start one, Ask
+    // the room), so the owner's Links and Button keep their own blocks below; the website is the doors' home when it is live.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = meldSpacePage(space, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, meldEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <MeldKitSpotlightLayout layout={layout as MeldKitLayoutId} content={c} />, false)
   } else if (theme === 'travel') {
     // Travel (LIVE-3233): the doors are the feature map's, one per function the Space has on, so the owner's Links and Button
     // keep their own blocks below. Null while the theme is held back from the Space.
