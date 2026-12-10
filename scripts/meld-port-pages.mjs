@@ -138,7 +138,7 @@ const PHOTOS = [
   { src: '/programs/meld/photo-kitchen.webp', alt: 'Four people working on laptops at a long kitchen table', caption: 'Coworking time' },
   { src: '/programs/meld/photo-writing.webp', alt: 'Four people writing in notebooks at a cafe window table', caption: 'Heads down, side by side' },
 ]
-const usePhotos = (root) => {
+const placePhotos = (root) => {
   for (const g of [...root.querySelectorAll('section[data-role="gallery"]')]) {
     const frames = [...g.querySelectorAll('[data-part="item"] [data-part="media"]')]
     PHOTOS.forEach((ph, i) => {
@@ -158,7 +158,7 @@ for (const [slug, p] of Object.entries(PAGES)) {
   const doc = render(p.src)
   const root = doc.querySelector('.m-root')
   clean(doc, root, slug)
-  usePhotos(root)
+  placePhotos(root)
   const main = root.querySelector('main')
   if (slug === 'home') {
     out.announce = root.querySelector('.m-announce')?.outerHTML ?? ''
