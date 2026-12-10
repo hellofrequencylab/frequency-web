@@ -272,6 +272,20 @@ export const PAGE_CARDS = {
     cta: 'Explore',
     photo: `${P}/boc-garden-rugs.jpg`,
   },
+  'discover-spaces-business': {
+    kicker: 'Spaces',
+    title: 'Businesses on Frequency',
+    line: 'Studios, gyms, practitioners and brands with classes and memberships.',
+    cta: 'Explore',
+    photo: `${S}/lab-storefront.jpg`,
+  },
+  'discover-spaces-nonprofit': {
+    kicker: 'Spaces',
+    title: 'Non Profits on Frequency',
+    line: 'Mission-driven groups raising support and running programs.',
+    cta: 'Explore',
+    photo: `${P}/boc-group-hug.jpg`,
+  },
   'discover-cities': {
     kicker: 'Cities',
     title: 'Find your people by city',

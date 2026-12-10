@@ -33,6 +33,7 @@ const space = loadProbeModule('app/discover/spaces/[type]/page.tsx', {
   ...shared, '@/lib/spaces/discovery': { listNetworkedSpaces: async () => spaces },
   '@/components/spaces/space-type': { DIRECTORY_TYPES: [], spaceTypeLabel: () => 'Business' },
   '@/components/frequency/site/pages/discover/spaces': { FrequencySpaceTypeHub: noop },
+  '@/lib/og/share-card-url': loadProbeModule('lib/og/share-card-url.ts', { '@/lib/site': site }),
 })
 const cityParams = { params: Promise.resolve({ citySlug: 'vista' }) }
 const spaceParams = { params: Promise.resolve({ type: 'business' }) }

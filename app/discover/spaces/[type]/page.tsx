@@ -4,7 +4,8 @@ import { listNetworkedSpaces } from '@/lib/spaces/discovery'
 import { DIRECTORY_TYPES, spaceTypeLabel } from '@/components/spaces/space-type'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, spaceListSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME, SITE_URL } from '@/lib/site'
+import { OG_SITE, SITE_NAME, SITE_URL } from '@/lib/site'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { FrequencySpaceTypeHub } from '@/components/frequency/site/pages/discover/spaces'
 
 export const revalidate = 3600
@@ -43,8 +44,8 @@ export async function generateMetadata({
     alternates: { canonical },
     // Guard the index signal: a hub with too few Spaces should not be advertised as a landing page.
     ...(spaces.length >= HUB_MIN_INDEX ? {} : { robots: { index: false, follow: true } }),
-    openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title, description, url: canonical, type: 'website' },
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: { ...OG_SITE, images: shareCardImages(`page/discover-spaces-${type}`, title), title, description, url: canonical, type: 'website' },
+    twitter: { card: 'summary_large_image', title, description, images: twitterCardImages(`page/discover-spaces-${type}`) },
   }
 }
 
