@@ -1,7 +1,7 @@
 import { siteThemeStylesheet } from './site-theme-stylesheet'
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { readSitePageStyle, servicesDials, siteRootDials, siteLook, siteDials, siteLookOverrides, siteTheme } from '@/lib/theme/site-style'
+import { readSitePageStyle, servicesDials, siteRootDials, siteLook, siteDials, siteLookOverrides } from '@/lib/theme/site-style'
 import { themeEditor } from '@/lib/themes/editor-dials'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -184,9 +184,10 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const description = kitMeta?.description || websitePage?.seo.description.trim() || siteDescription(space, brandName, page.slug)
   const siteBase = siteBaseUrl(space.slug, await boundSiteDomain(space), appOrigin())
   const canonical = sitePageUrl(siteBase, page.slug)
-  // LIVE-870: a Menswork website on its own host shares its designed card (app/hosted/[host]/opengraph-image),
-  // the logo, name and headline over the cover. Others share the cover photo, else the logo.
-  const card = (publishedWebsiteSnapshot(space.preferences)?.theme === 'Menswork' || (!publishedWebsiteSnapshot(space.preferences) && siteTheme(space.preferences) === 'bold')) && /^https:\/\/[^/]+$/.test(siteBase) ? `${siteBase}/opengraph-image` : null
+  // LIVE-870 + SCAN-1614: a website on its own host shares its designed card (app/hosted/[host]/opengraph-image),
+  // the logo, name and headline over the cover (Menswork in its own look, every other theme the neutral
+  // website card). A site served under a Frequency path shares the cover photo, else the logo.
+  const card = /^https:\/\/[^/]+$/.test(siteBase) ? `${siteBase}/opengraph-image` : null
   const shareImage = card ?? (space.coverImageUrl || space.brandLogoUrl || null)
   const images = shareImage ? [card ? { url: card, width: 1200, height: 630, alt: brandName } : { url: shareImage, alt: brandName }] : undefined
   return {

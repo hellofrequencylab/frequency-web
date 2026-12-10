@@ -45,6 +45,7 @@ vi.mock('@/lib/spaces/website', () => ({ readWebsitePublished: (prefs: Record<st
 vi.mock('@/lib/theme/space-themes', () => ({ parseSpaceTheme: () => 'bold' }))
 vi.mock('@/lib/og/remote-image', () => ({ fetchRemoteImage: routeMocks.image }))
 vi.mock('@/lib/og/load-menswork-fonts', () => ({ loadMensworkFonts: async () => ({ display: new ArrayBuffer(0), body: new ArrayBuffer(0) }) }))
+vi.mock('@/lib/og/load-stage-fonts', () => ({ loadStageFonts: async () => [] }))
 vi.mock('@/lib/og/deliver', () => ({ cardResponse: (element: ReactElement) => new Response(renderToStaticMarkup(element)) }))
 import { GET } from '@/app/hosted/[host]/opengraph-image/route'
 const published = { theme: 'Menswork', chrome: { name: 'Published website name' }, brand: { logo: 'https://images.example/published.png' }, pages: [{ slug: 'home', label: 'Home', doc: { root: {}, content: [] }, seo: { title: '', description: '' }, comments: [] }] }
@@ -62,4 +63,19 @@ it('serves the published Menswork theme and logo independently from Space and pr
   const hidden = await GET(new Request('https://site.example/opengraph-image'), { params: Promise.resolve({ host: 'site.example' }) })
   expect(hidden.status).toBe(404)
   expect(routeMocks.image).not.toHaveBeenCalled()
+})
+
+// SCAN-1614: every other published website draws the neutral website card, its own brand and domain with no
+// Frequency mark, instead of 404ing and leaving its pages on a raw cover photo.
+it('serves every other published website its own neutral card', async () => {
+  routeMocks.image.mockReset().mockResolvedValue(null)
+  const other = { ...published, theme: 'Travel' }
+  routeMocks.preferences = { siteStyle: { theme: 'travel' }, websitePublished: true, websiteEditor: { published: other, draft: other } }
+  const response = await GET(new Request('https://site.example/opengraph-image'), { params: Promise.resolve({ host: 'www.site.example' }) })
+  expect(response.status).toBe(200)
+  const html = await response.text()
+  expect(html).toContain('Published website name')
+  expect(html).toContain('Original heading')
+  expect(html).toContain('site.example')
+  expect(html).not.toMatch(/frequency/i)
 })
