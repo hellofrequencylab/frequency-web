@@ -20,13 +20,14 @@ import { getPublishedPage, latestDay } from '@/lib/page-editor/data'
 import { isWellFormed } from '@/lib/page-editor/templates/well-formed'
 import { getLiveData } from '@/lib/page-editor/live-data'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
 import { FRONT_PLANS, FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
 import { pricingFaqFront } from './pricing-faq'
 import { founderSeatsLeft, foundingYearOpen } from '@/lib/billing/founding-year'
 import { founderSeatsTaken } from '@/lib/billing/founder-seats'
 import { pacificDay } from '@/lib/core/launch-dates'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 // EVERY figure on this page is READ, never written. Prices, the yearly deal, the trial length, the
 // per-tier take-rate, the add-on and seat amounts, and every cell of the comparison grid come from
@@ -109,7 +110,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: '/pricing' },
     openGraph: {
       ...OG_SITE,
-      images: ROOT_OG_IMAGES,
+      images: shareCardImages('page/pricing'),
       title: 'Frequency pricing: your own people are always free',
       description,
       url: '/pricing',
@@ -117,6 +118,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
+      images: twitterCardImages('page/pricing'),
       title: 'Frequency pricing: your own people are always free',
       description,
     },

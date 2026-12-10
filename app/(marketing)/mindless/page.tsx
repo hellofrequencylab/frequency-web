@@ -5,10 +5,11 @@
 // step for the visitor who wants to breathe with other people: Join Crew to /pricing, with free as a quiet
 // text link, from the kit's PaidCloser. No price is typed here; /pricing reads the catalog. No wellness outcome is promised.
 import type { Metadata } from 'next'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
 import { FnColumn, FnHero } from '@/components/frequency/site/pages/funnel/parts'
 import { FrequencyMindlessTimer } from '@/components/frequency/site/pages/funnel/mindless-timer'
 import { PaidCloser } from '@/components/frequency/site/pages/shared/paid-closer'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 const PATH = '/mindless'
 const TITLE = 'A 5-minute breathing timer, no account needed'
@@ -22,8 +23,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PATH },
-  openGraph: { ...OG_SITE, title: `${TITLE} · Frequency`, description: DESCRIPTION, url: PATH, images: ROOT_OG_IMAGES },
-  twitter: { card: 'summary_large_image', title: `${TITLE} · Frequency`, description: DESCRIPTION },
+  openGraph: { ...OG_SITE, title: `${TITLE} · Frequency`, description: DESCRIPTION, url: PATH, images: shareCardImages('page/mindless') },
+  twitter: { card: 'summary_large_image', images: twitterCardImages('page/mindless'), title: `${TITLE} · Frequency`, description: DESCRIPTION },
 }
 
 export default function MindlessPublicPage() {

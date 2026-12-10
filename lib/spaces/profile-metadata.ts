@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import { getSpaceBySlug, getSpaceVisibility } from '@/lib/spaces/store'
 import { readTagline } from '@/lib/spaces/tagline'
 import { spaceTypeLabel } from '@/components/spaces/space-type'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { HOME_SLUG } from '@/lib/spaces/profile-pages'
 import { profileCanonicalSite, resolveProfileSiteCanonical } from '@/lib/sites/profile-canonical'
 
@@ -150,14 +151,17 @@ export async function spaceProfileMetadata(
   const twinDescription = siteCanonical && !tab?.describe && tagline ? snippet(tagline) : null
   const pageDescription = twinDescription ?? description
 
-  // A tab has no share card of its own: the per-Space card is a file under the profile ROOT's
-  // segment, and declaring `openGraph` here drops the site card the root layout would have lent
-  // (SCAN-798). Measured 2026-11-19: 331 tab pages shipped no og:image at all. The root keeps
-  // `images` unset so its own card still attaches (LIVE-141).
-  const tabImages = tab ? { images: ROOT_OG_IMAGES } : {}
+  // A tab is in a different route group from the profile ROOT, so the root's file card never reaches
+  // it, and declaring `openGraph` here drops even the site card (SCAN-798: 331 tab pages once shipped no
+  // og:image). It names the Space's own card with the page's label (SCAN-1612: 112 sitemap pages showed
+  // the general Frequency card instead). The root keeps `images` unset so its own card still attaches
+  // (LIVE-141).
+  const cardKey = `space/${space.slug}/${(tab?.segment ?? '').replace(/^-\//, '')}`
+  const ogImages = tab ? { images: shareCardImages(cardKey, `${tab.label} · ${brandName}`) } : {}
+  const xImages = tab ? { images: twitterCardImages(cardKey) } : {}
   const openGraph = siteCanonical
-    ? { ...OG_SITE, siteName: brandName, title: tabTitle, description: pageDescription, url: canonical, type: 'profile' as const, ...tabImages }
-    : { ...OG_SITE, title: ogTitle, description, url: canonical, type: 'profile' as const, ...tabImages }
+    ? { ...OG_SITE, siteName: brandName, title: tabTitle, description: pageDescription, url: canonical, type: 'profile' as const, ...ogImages }
+    : { ...OG_SITE, title: ogTitle, description, url: canonical, type: 'profile' as const, ...ogImages }
 
   // PRIVATE: never index or follow, and no OG card (unchanged contract, no leak). The canonical
   // now rides along because it names the URL the crawler already asked for, and because leaving it
@@ -192,6 +196,6 @@ export async function spaceProfileMetadata(
     alternates: { canonical },
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     openGraph,
-    twitter: { card: 'summary_large_image', title: openGraph.title, description: pageDescription, ...tabImages },
+    twitter: { card: 'summary_large_image', title: openGraph.title, description: pageDescription, ...xImages },
   }
 }

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { FrequencyWalkthrough } from '@/components/frequency/site/pages/funnel/frequency-walkthrough'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
 import { getMyProfileId } from '@/lib/auth'
 import { walkthroughOption } from '@/lib/events/creator-call'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 
 // THE WALKTHROUGH PAGE (owner 2026-12-02): a plain Frequency site page where every outreach booking link lands.
 // It belongs to no member profile or Space account: it only uses the booking engine underneath. The old Space
@@ -15,8 +16,8 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: '/walkthrough' },
   robots: { index: false, follow: true },
-  openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: TITLE, description: DESCRIPTION, url: '/walkthrough' },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
+  openGraph: { ...OG_SITE, images: shareCardImages('page/walkthrough'), title: TITLE, description: DESCRIPTION, url: '/walkthrough' },
+  twitter: { card: 'summary_large_image', images: twitterCardImages('page/walkthrough'), title: TITLE, description: DESCRIPTION },
 }
 
 /** BOOK-022: `?at=<instant>` preselects one open time a message offered. Only a full UTC instant passes. */
