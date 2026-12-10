@@ -36,6 +36,7 @@ import {
 import { SITE_CRAWLER_FILES, parseAppHosts, routeSiteHost, subdomainAttributionHop, subdomainSiteRedirect } from '@/lib/sites/host'
 import { lookupLiveSiteDomain } from '@/lib/sites/live-domain-lookup'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
+import { isAutomatedRequest } from '@/lib/http/bot-ua'
 import { refuseAdminActionWithoutAal2 } from '@/lib/auth/mfa-policy'
 import { nonceCspFor, type NonceCsp } from '@/lib/security/csp-nonce'
 import { guardEventRequest } from '@/lib/security/event-scrape-guard'
@@ -122,6 +123,7 @@ export async function proxy(request: NextRequest) {
   // change can be checked before production. Previews sit behind Vercel's login.
   const site = routeSiteHost(request.headers.get('host'), pathname, request.nextUrl.search, APP_HOSTS, {
     previewHosted: process.env.VERCEL_ENV === 'preview',
+    linkPreview: isAutomatedRequest(request),
   })
   if (site.kind === 'redirect') return NextResponse.redirect(site.location, site.permanent ? 308 : 307)
   // The internal site route asked for directly on Frequency's host (never a second copy of a site), or a

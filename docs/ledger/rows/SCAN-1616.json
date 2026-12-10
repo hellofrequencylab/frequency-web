@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1616",
+  "title": "A frequ.co link shows its preview in WhatsApp: one hop to the page for link-preview fetchers",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/host.ts",
+    "ref": "Daniel 2026-12-10: frequ.co/post-your-event shows no preview in WhatsApp. The page, its og tags and the 94 KB JPEG card all answer the WhatsApp UA with 200; the link itself was two cross-origin 307 hops (frequ.co -> /q/<slug> -> page)."
+  },
+  "detail": "proxy.ts passes isAutomatedRequest(request) to routeSiteHost; on frequ.co a fetcher gets a rewrite to /q/<slug> (or /s/<code>) instead of a redirect, so its only hop is the code route's redirect to the page. The /q and /s routes build that redirect on requestAppOrigin (app origin on frequ.co) so it cannot point back at frequ.co. People still hop to the app origin first (scan log, cookies). Expected lift: frequ.co links unfurl in WhatsApp and other chat apps.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1616.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

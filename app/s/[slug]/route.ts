@@ -1,3 +1,4 @@
+import { requestAppOrigin } from '@/lib/sites/host'
 import { NextResponse } from 'next/server'
 import { publicShareUrl } from '@/lib/qr/public-url'
 import { isPreviewFetcher, isShareSlug, shortenablePath } from '@/lib/share/short-link'
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic'
 // anyone off-site or to a private page. No visitor data is read or stored.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const origin = new URL(request.url).origin
+  const origin = requestAppOrigin(request.url)
   const gone = NextResponse.redirect(new URL('/code-unavailable', origin))
   if (!isShareSlug(slug)) return gone
 
