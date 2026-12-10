@@ -5,6 +5,8 @@ vi.mock('@/lib/auth', () => ({ getCallerProfile: m.profile }))
 vi.mock('@/lib/spaces/store', () => ({ getVisibleSpaceBySlug: m.space, stageSpaceDomain: m.stage, activateSpaceDomain: m.activate }))
 vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities: m.caps, spaceCanUseFullWebsite: () => true, spaceHasEntitlement: () => true }))
 vi.mock('@/lib/sites/site-cache', () => ({ refreshSite: m.refresh }))
+// LIVE-3396: the home-page check is network IO; these tests cover activation, so the domain answers.
+vi.mock('@/lib/sites/domain-serving', () => ({ siteDomainServes: async () => true }))
 vi.mock('@/lib/sites/chapter-hosts', () => ({ attachChapterHosts: vi.fn() }))
 vi.mock('@/lib/sites/vercel-domains', () => ({ siteDomainStatus: m.status, vercelDomainsConfigured: () => true, addSiteDomain: m.add, removeSiteDomain: m.detach }))
 vi.mock('@/lib/pricing/gates', () => ({ featureAllowed: async () => true }))
