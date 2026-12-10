@@ -24,7 +24,6 @@ const OWN_INDEX: Partial<Record<string, readonly KitRow[]>> = {
   Designer: [...KIT_INDEX, ...DESIGNER_PROFILE_KIT_INDEX],
   NetworkKit: NETWORK_KIT_PROFILE_KIT_INDEX,
   TempleKit: TEMPLE_KIT_PROFILE_KIT_INDEX,
-  Travel: TRAVEL_KIT_INDEX,
   NewWorld: NEW_WORLD_KIT_INDEX as readonly KitRow[],
   Services: SERVICES_KIT_INDEX,
   CyberWitch: CYBERWITCH_KIT_INDEX as readonly KitRow[],
@@ -33,7 +32,7 @@ const OWN_INDEX: Partial<Record<string, readonly KitRow[]>> = {
 }
 
 export function starterKits(theme?: SiteKit['theme'], suggestedNiche?: KitNiche | null) {
-  return ((theme && OWN_INDEX[theme]) || KIT_INDEX).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
+  return (theme === 'Travel' ? TRAVEL_KIT_INDEX : ((theme && OWN_INDEX[theme]) || KIT_INDEX)).filter((kit) => (!theme || kit.theme === theme) && kit.theme !== 'Temple').sort((a, b) => Number(b.niche === suggestedNiche) - Number(a.niche === suggestedNiche))
 }
 
 /** The Theme tab's starter kits. A kit is a starting point written into the draft once: it is one undo step,
