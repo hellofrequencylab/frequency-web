@@ -365,6 +365,9 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     } else if (theme === 'Meld') {
       // The private Meld skin (LIVE-3381): native blocks in cream, clay and sea, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('meld') ?? '') })
+    } else if (theme === 'HeartsOnFire') {
+      // The private Hearts on Fire skin: native blocks in charcoal, teal and the season, scoped to this canvas root.
+      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('hearts-on-fire') ?? '') })
     } else if (theme === 'CopperArmory') {
       // The private Conscious Copper Armory skin (LIVE-3170): native blocks in the forge, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('copper-armory') ?? '') })

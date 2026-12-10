@@ -87,6 +87,12 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'meld')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('Meld')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'meld')).toMatchObject({ skin: null, offered: false })
+    expect(mayWearTheme('hearts-on-fire', 'heart-on-fire', 'new-world')).toBe(true)
+    expect(mayWearTheme('hearts-on-fire', 'someone-else', 'new-world')).toBe(false)
+    expect(themesForSpace('heart-on-fire').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'hearts-on-fire'])
+    expect(themesForSpace('someone-else').some((t) => t.id === 'hearts-on-fire')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('HeartsOnFire')).toBe(false)
+    expect(AUDIT_THEMES.find((t) => t.id === 'hearts-on-fire')).toMatchObject({ skin: null, offered: false })
     // Travel was held back while its kit was built (LIVE-3230) and is offered to every Space since LIVE-3245.
     expect(themesForSpace('someone-else').some((t) => t.id === 'travel')).toBe(true)
     expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(true)
