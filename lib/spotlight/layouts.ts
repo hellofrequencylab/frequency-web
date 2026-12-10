@@ -24,10 +24,12 @@ export type TravelKitLayoutId = `travel-kit:${LayoutName}`
 export type MeldKitLayoutId = `meld-kit:${LayoutName}`
 /** The private Hearts on Fire theme's own six (LIVE-3403, components/spotlight/hearts-on-fire-kit-layouts.tsx), from the design export's Spotlight. */
 export type HofKitLayoutId = `hearts-on-fire-kit:${LayoutName}`
+/** The private Celestial Table theme's own six (components/spotlight/celestial-table-kit-layouts.tsx), from the design export's Spotlight. */
+export type CelestialTableKitLayoutId = `celestial-table-kit:${LayoutName}`
 /** Bold, Wildheart and Nocturne share one layout set (LIVE-2357, components/spotlight/house-kit-layouts.tsx), each in its own tokens.
  *  The private Aiden Tyack theme wears it too (LIVE-2515): it has no Spotlight preset, so only its own Space's Spotlight reaches it. */
 type HouseKitLayoutId = `bold-kit:${LayoutName}` | `wildheart-kit:${LayoutName}` | `nocturne-kit:${LayoutName}` | `aiden-tyack-kit:${LayoutName}` | `jack-up-the-vibe-kit:${LayoutName}`
-export type SpotlightLayoutId = NetworkKitLayoutId | DesignerKitLayoutId | TempleKitLayoutId | FreeHumanLayoutId | NewWorldKitLayoutId | ServicesKitLayoutId | CyberWitchKitLayoutId | MindlessKitLayoutId | HouseKitLayoutId | CopperArmoryKitLayoutId | TravelKitLayoutId | MeldKitLayoutId | HofKitLayoutId
+export type SpotlightLayoutId = NetworkKitLayoutId | DesignerKitLayoutId | TempleKitLayoutId | FreeHumanLayoutId | NewWorldKitLayoutId | ServicesKitLayoutId | CyberWitchKitLayoutId | MindlessKitLayoutId | HouseKitLayoutId | CopperArmoryKitLayoutId | TravelKitLayoutId | MeldKitLayoutId | HofKitLayoutId | CelestialTableKitLayoutId
 
 interface SpotlightLayoutInfo {
   id: SpotlightLayoutId
@@ -70,6 +72,7 @@ const SPOTLIGHT_LAYOUTS_BY_THEME: Record<string, readonly SpotlightLayoutInfo[]>
   travel: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `travel-kit:${n}` as TravelKitLayoutId, label, blurb })),
   meld: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `meld-kit:${n}` as MeldKitLayoutId, label, blurb })),
   'hearts-on-fire': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `hearts-on-fire-kit:${n}` as HofKitLayoutId, label, blurb })),
+  'celestial-table': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `celestial-table-kit:${n}` as CelestialTableKitLayoutId, label, blurb })),
 }
 
 /** Layouts of a PRIVATE theme (lib/theme/site-style.ts RETIRED_FROM_PICKERS): drawn only for the Space that wears the theme, through
@@ -77,7 +80,7 @@ const SPOTLIGHT_LAYOUTS_BY_THEME: Record<string, readonly SpotlightLayoutInfo[]>
 const PRIVATE_LAYOUT_PREFIXES = ['aiden-tyack-kit:'] as const
 /** The private Conscious Copper Armory (LIVE-3172) and Jack Up the Vibe (LIVE-3165) themes' layouts, kept out of member Spotlights the same way.
  *  Travel's (LIVE-3233) sit here too: the theme is public (LIVE-3245) but its layouts are drawn for a Space, never a member Spotlight. */
-const MORE_PRIVATE_LAYOUT_PREFIXES = ['copper-armory-kit:', 'jack-up-the-vibe-kit:', 'travel-kit:', 'meld-kit:', 'hearts-on-fire-kit:'] as const
+const MORE_PRIVATE_LAYOUT_PREFIXES = ['copper-armory-kit:', 'jack-up-the-vibe-kit:', 'travel-kit:', 'meld-kit:', 'hearts-on-fire-kit:', 'celestial-table-kit:'] as const
 const ALL_IDS: ReadonlySet<string> = new Set(
   Object.values(SPOTLIGHT_LAYOUTS_BY_THEME).flatMap((l) => l.map((i) => i.id)).filter((id) => ![...PRIVATE_LAYOUT_PREFIXES, ...MORE_PRIVATE_LAYOUT_PREFIXES].some((p) => id.startsWith(p))),
 )
@@ -147,6 +150,11 @@ export function isHofKitLayout(id: SpotlightLayoutId): id is HofKitLayoutId {
   return id.startsWith('hearts-on-fire-kit:')
 }
 
+/** True for a layout the private Celestial Table theme draws (components/spotlight/celestial-table-kit-layouts.tsx). */
+export function isCelestialTableKitLayout(id: SpotlightLayoutId): id is CelestialTableKitLayoutId {
+  return id.startsWith('celestial-table-kit:')
+}
+
 /** True for a layout the Travel theme draws (components/spotlight/travel-kit-layouts.tsx). */
 export function isTravelKitLayout(id: SpotlightLayoutId): id is TravelKitLayoutId {
   return id.startsWith('travel-kit:')
@@ -168,7 +176,7 @@ export function asSpotlightLook(v: unknown): SpotlightLook | null {
 const SPACE_THEME_LAYOUT_KEY: Record<string, string> = {
   'new-world': 'new-world', services: 'services', cyberwitch: 'cyberwitch', mindless: 'mindless', designer: 'designer-kit',
   'temple-kit': 'temple-kit', 'free-human': 'free-human', 'network-kit': 'network-kit', bold: 'bold', wildheart: 'wildheart', midnight: 'midnight',
-  'aiden-tyack': 'aiden-tyack', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', 'hearts-on-fire': 'hearts-on-fire',
+  'aiden-tyack': 'aiden-tyack', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', 'hearts-on-fire': 'hearts-on-fire', 'celestial-table': 'celestial-table',
 }
 /** The themes whose Space Spotlight wears a layout only once the owner has stored a look. */
 export const HOUSE_KIT_OPT_IN: ReadonlySet<string> = new Set(['bold', 'wildheart', 'midnight'])

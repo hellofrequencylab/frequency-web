@@ -54,7 +54,10 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
 import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
-import type { MeldKitLayoutId, HofKitLayoutId } from '@/lib/spotlight/layouts'
+import type { MeldKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId } from '@/lib/spotlight/layouts'
+import { CelestialTableKitSpotlightLayout } from '@/components/spotlight/celestial-table-kit-layouts'
+import { ctSpacePage } from '@/lib/spotlight/ct-space-page'
+import type { MwEvent } from '@/lib/sites/menswork-data'
 import { HofKitSpotlightLayout } from '@/components/spotlight/hearts-on-fire-kit-layouts'
 import { hofSpacePage, type HofSpotlightEvent } from '@/lib/spotlight/hof-space-page'
 
@@ -91,7 +94,7 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, hofEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; hofEvents?: HofSpotlightEvent[]; presence?: SpotlightPresence }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, hofEvents, ctEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; hofEvents?: HofSpotlightEvent[]; ctEvents?: MwEvent[]; presence?: SpotlightPresence }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
@@ -142,6 +145,15 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     drop = new Set()
     body = wrap(undefined, <HofKitSpotlightLayout layout={layout as HofKitLayoutId} content={c} />, false)
+  } else if (theme === 'celestial-table') {
+    // The private Celestial Table theme: the export's own looks, with the next live feast. The doors are the Program's (a seat,
+    // the feasts, Join the year, Host, Moon notes), so the owner's Links and Button keep their own blocks below.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = ctSpacePage(space, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, ctEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <CelestialTableKitSpotlightLayout layout={layout as CelestialTableKitLayoutId} content={c} />, false)
   } else if (theme === 'travel') {
     // Travel (LIVE-3233): the doors are the feature map's, one per function the Space has on, so the owner's Links and Button
     // keep their own blocks below. Null while the theme is held back from the Space.
