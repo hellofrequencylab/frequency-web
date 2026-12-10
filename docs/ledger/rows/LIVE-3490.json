@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3490",
+  "title": "The Celestial Table Space's Spotlight wears the design export's own phone looks, with the next live feast",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/celestial-table-kit-layouts.tsx",
+    "ref": "Owner 2026-12-10 22:10Z, with The Celestial Table Design System export: \"Build this into the frequency theme kits\""
+  },
+  "detail": "Fourth pass of The Celestial Table build (LIVE-3487 to LIVE-3489), the Hearts on Fire way (LIVE-3403). scripts/ct-port-spotlight.mjs reads the export's Spotlight template and saves Stack, Card wall, Story, Calendar first and Profile into components/spotlight/celestial-table-spotlight-kit.ts with their icons drawn in; Shop front draws Stack (the export's shop is a sample). The tab bar's labels become links. The next-feast words become fields filled from the Space's live calendar through the shared lib/sites/celestial-table-next.ts (name, date never a time, place, days to go; its season is the look's accent); Calendar first's sample rows become one row template filled with the real feasts, and says the next feasts are being set when there are none. Doors (lib/spotlight/ct-space-page.ts): a seat opens the next live event, the feasts, the evening and the questions open the website's sections when it is live, Join the year the memberships page, Host the Starter, Moon notes the Space page. The six layouts are private (MORE_PRIVATE_LAYOUT_PREFIXES) and drawn for the celestial-table Space only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3490.mjs",
+    "evidence": "Failed on main: the theme had no Spotlight looks. Passes now; components/spotlight/celestial-table-kit-layouts.test.ts covers the fields, doors and the empty calendar."
+  },
+  "closed": "2026-12-10"
+}

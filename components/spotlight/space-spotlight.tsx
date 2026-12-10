@@ -95,6 +95,10 @@ export async function SpaceSpotlight({
     const hofEvents: HofSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'hearts-on-fire'
       ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, town: null })) ?? []
       : undefined
+    // The Celestial Table's looks read its next live feast and Calendar first its real feasts.
+    const ctEvents = readSiteStyle(space.preferences).theme === 'celestial-table'
+      ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events ?? []
+      : undefined
     // Which of the Space's pages have something on them, so a kit door never opens an empty Book, Events, Reviews or
     // Circles page (2026-12-09 theme pass). The same request-cached read the Space page makes; a failed read keeps every door.
     // Plans counts too (LIVE-3348): a new Space's "Plans" door opened an empty memberships page.
@@ -106,7 +110,7 @@ export async function SpaceSpotlight({
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">
-          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} presence={presence} />
+          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} ctEvents={ctEvents} presence={presence} />
         </div>
       </SpotlightAccent>
     )

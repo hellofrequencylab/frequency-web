@@ -2,7 +2,10 @@ import { mayWearTheme } from '@/lib/theme/site-style'
 import { loadMensworkLive, type MwEvent } from '@/lib/sites/menswork-data'
 import { appOrigin } from '@/lib/sites/host'
 import { CT_TOKENS_CSS } from '@/lib/theme/celestial-table-tokens-css'
-import { celestialTableSky, type CtFeast } from '@/lib/sites/celestial-table-sky'
+import { celestialTableSky } from '@/lib/sites/celestial-table-sky'
+import { ctFeastName, ctNextFeast, firstSentences, splitName, type CtSeason as Season, type NextFeast } from '@/lib/sites/celestial-table-next'
+
+export { ctFeastName, ctNextFeast }
 import { CT_KIT_CSS } from './celestial-table-kit-css'
 import { CT_FACES } from './celestial-table-faces'
 import { CelestialTableBehaviour } from './celestial-table-behaviour'
@@ -37,11 +40,8 @@ export function ctMeta(page: CtPage): { title: string; description: string } {
   return TITLES[page]
 }
 
-type Season = CtFeast['season']
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-// Stored starts are the wall clock written as UTC parts (lib/time/zone.ts), so they are read back in UTC. The export writes
-// "Sat, Dec 19".
-const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+// Stored starts are the wall clock written as UTC parts (lib/time/zone.ts), so they are read back in UTC.
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
 const SEASON_NAME: Record<Season, string> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' }
 /** The export's season photographs and their own descriptions (the Website template's gallery and arches). */
@@ -50,53 +50,6 @@ const SEASON_PHOTO: Record<Season, [string, string]> = {
   spring: ['/sites/celestial-table/photos/spring-garden.jpg', 'Friends at a garden lunch with wildflowers in jars'],
   summer: ['/sites/celestial-table/photos/summer-sunset.jpg', 'A long table in a field at sunset'],
   autumn: ['/sites/celestial-table/photos/autumn-laughter.jpg', 'A woman laughing at an autumn harvest table'],
-}
-/** The season a date falls in, on the export's own grouping of its feasts (Imbolc opens spring; Samhain closes autumn). */
-function seasonOf(day: Date): Season {
-  const m = day.getUTCMonth()
-  return m === 11 || m === 0 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'
-}
-/** "The Celestial Table: Winter Solstice (Yule)" -> "Winter Solstice". */
-export function ctFeastName(title: string): string {
-  return title.replace(/^the celestial table\s*[:·–—-]\s*/i, '').replace(/\s*\([^)]*\)\s*$/, '').trim()
-}
-function feastFor(name: string): CtFeast | null {
-  const n = name.toLowerCase()
-  return celestialTableSky.FEASTS.find((f) => f.name.toLowerCase() === n || f.old?.toLowerCase() === n) ?? null
-}
-const firstSentences = (s: string, max = 260) => {
-  const t = s.replace(/\s+/g, ' ').trim()
-  if (t.length <= max) return t
-  const cut = t.slice(0, max)
-  const stop = cut.lastIndexOf('. ')
-  return stop > 80 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`
-}
-
-interface NextFeast {
-  name: string
-  feast: CtFeast | null
-  event: MwEvent | null
-  season: Season
-  date: string
-}
-
-/** The next feast: the Space's next live event, read against the export's feast list; else the export's next feast, undated. */
-export function ctNextFeast(events: MwEvent[], now: Date): NextFeast | null {
-  const next = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
-  if (next) {
-    const name = ctFeastName(next.title)
-    const feast = feastFor(name)
-    const at = new Date(next.startsAt)
-    return { name, feast, event: next, season: feast?.season ?? seasonOf(at), date: DAY.format(at) }
-  }
-  const nf = celestialTableSky.nextFeast(now)
-  return nf ? { name: nf.feast.name, feast: nf.feast, event: null, season: nf.feast.season, date: 'Date to come' } : null
-}
-
-/** "Winter Solstice" -> ["Winter", "Solstice"]: the export sets the last word in the gilt italic. */
-const splitName = (name: string): [string, string] => {
-  const i = name.lastIndexOf(' ')
-  return i < 0 ? ['', name] : [name.slice(0, i), name.slice(i + 1)]
 }
 /** "The longest night, and the light returning." -> "the longest night, and the light returning" (the export's voice line). */
 const voiceOf = (s: string) => s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '')
