@@ -14,7 +14,7 @@ const apply = read('lib/feature-builder/apply.ts')
 const store = read('lib/events/store.ts')
 const studios = ['post-your-event-studio.tsx', 'start-a-series-studio.tsx'].map((f) => read(`components/frequency/site/pages/feature-builder/${f}`))
 
-assert.ok(/export const EVENT_COVERS/.test(covers) && /export function eventCoverSrc/.test(covers), 'no builder covers list')
+assert.ok(/const EVENT_COVERS/.test(covers) && /export const EVENT_COVER_OPTIONS/.test(covers) && /export function eventCoverSrc/.test(covers), 'no builder covers list')
 assert.equal((draft.match(/key: 'cover', max: \d+, shape: 'cover'/g) ?? []).length, 2, 'event and series drafts do not both keep a shape-checked cover')
 assert.ok(/shape === 'cover'/.test(draft), 'the cover field is not checked against the covers list')
 for (const s of studios) assert.ok(/key: 'cover'/.test(s) && /EVENT_COVER_OPTIONS/.test(s), 'a builder does not ask for a cover')

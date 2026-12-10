@@ -3,12 +3,12 @@
 // copies the picked one into the event's own storage, so a later edit or delete never touches a shared file.
 // PURE and client-safe.
 
-export interface EventCover {
+interface EventCover {
   id: string
   label: string
 }
 
-export const EVENT_COVERS: readonly EventCover[] = [
+const EVENT_COVERS: readonly EventCover[] = [
   { id: 'the-table', label: 'Dinner' },
   { id: 'still', label: 'Sit together' },
   { id: 'sound', label: 'Music' },
