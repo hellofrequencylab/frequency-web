@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3384",
+  "title": "The Space calendar wears one calm palette: a neutral sheet and one accent for today and the selection",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/admin-pages.css",
+    "ref": "Owner 2026-12-10 00:07Z on /spaces/meld/calendar: \"This calendar color scheme is filthy\""
+  },
+  "detail": "The shared Space calendar (Space Calendar tab and console) layered a beige glass wash on every day cell and the month sheet, a peach or lavender season gradient on each month band with a serif script line, a sky-gradient today number and Add row, a lavender today outline, and ringed (tinted) tool buttons. It now reads five tokens set on .cal-suite: --cal-surface (the theme's raised surface), --cal-line (the hairline), --cal-out (a light sunken step for days outside the month), --cal-accent (the Space's accent, else the theme's --fq-accent) and --cal-accent-text (its AA step; the bright step at night). Today is a filled number on that accent with a faint cell tint, the selection and drop rings use the same accent, month bands are a neutral sticky band with the season in a muted sans line, day cells get hairline column rules, the rail and Add row are an outlined sheet like Follow and Manage, and the header's tool buttons are the bordered IconButton. Kind colours (Event, Pencil, Busy, To-do, Plan bars) are unchanged. A Space style restyles the calendar by setting tokens. Expected lift: the calendar stops reading as broken on every Space, which is the first thing a host opens after launch.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3384.mjs",
+    "evidence": "Failed on main (season tint, lavender today ring, iridescent today fill, glass day cells, serif month line, tinted buttons). Passes now. Previewed signed in on /spaces/meld/calendar at 390, 1280, 1440, 1920 and 2000, light and dark."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

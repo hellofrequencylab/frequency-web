@@ -6,7 +6,6 @@ import type { AstroMarker } from '@/lib/calendar/astro-markers'
 import { notesForDay, type DayNote } from '@/lib/calendar/day-notes'
 import { itemChip, todoChip, type ChipModel } from '@/lib/calendar/planner/chip'
 import { dayItems, isInvitePending, itemPartnerId } from '@/lib/calendar/planner/day-items'
-import { SEASON_WASH } from '@/lib/calendar/planner/kinds'
 import { monthName, monthSky, monthsBetween, shiftMonth, skyOnDay } from '@/lib/calendar/planner/month'
 import { MonthGridWeekdays, monthGridWeeks } from '@/components/calendar/month-grid'
 import type { PlannerData } from '@/lib/calendar/planner/types'
@@ -73,7 +72,8 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
   const year = ym.slice(0, 4)
   return (
     <section className="cal-mblock" data-ym={ym} aria-label={`${monthName(ym)} ${year}`}>
-      <header className="cal-mhead" style={{ background: `${SEASON_WASH[info.season]}, var(--surface-glass)` }}>
+      {/* A quiet neutral band (owner 2026-12-09): the season reads in the label, not in a tint. */}
+      <header className="cal-mhead">
         <div className="cal-mhead-main">
           <h3 className="cal-mname">
             {monthName(ym)} <span className="cal-myear">{year}</span>
