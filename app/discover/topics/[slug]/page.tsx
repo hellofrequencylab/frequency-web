@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { notFound } from 'next/navigation'
 import {
   getTopicalChannels,
@@ -6,7 +7,7 @@ import {
   getPublicCirclesByChannel,
 } from '@/lib/discover'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { JsonLd } from '@/components/json-ld'
 import { missingPageMetadata } from '@/lib/seo/not-found-metadata'
 import { circleListSchema, breadcrumbSchema } from '@/lib/jsonld'
@@ -45,7 +46,7 @@ export async function generateMetadata({
     alternates: { canonical: `/discover/topics/${channel.slug}` },
     openGraph: {
       ...OG_SITE,
-      images: ROOT_OG_IMAGES,
+      images: shareCardImages(`topic/${channel.slug}`, channel.name),
       title: `${title} · ${SITE_NAME}`,
       description,
       url: `/discover/topics/${channel.slug}`,
@@ -54,6 +55,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title: `${title} · ${SITE_NAME}`,
       description,
+      images: twitterCardImages(`topic/${channel.slug}`),
     },
   }
 }

@@ -75,6 +75,7 @@ if (mode === 'freshness') {
     '@/components/json-ld': { JsonLd }, '@/lib/jsonld': schemas, '@/lib/site': site,
     '@/lib/marketing/comparisons': comparisons, '@/lib/theme/design': { SITE_DESIGN: 'frequency' },
     '@/components/frequency/site/pages/funnel/frequency-compare': { FrequencyCompare: noop },
+    '@/lib/og/share-card-url': cards['@/lib/og/share-card-url'],
   })
   const compareSchema = findNode(await compareRoute.default({ params: Promise.resolve({ slug: comparison.slug }) }), JsonLd).props.data.find(value => value['@type'] === 'Article')
   assert.equal(compareSchema.dateModified, '2099-12-31')

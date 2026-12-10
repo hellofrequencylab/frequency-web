@@ -6,6 +6,7 @@
 // page as its canonical. Schema here: Course (one per course, the node Google's Course list and Course info
 // results read) and the breadcrumb; FAQPage comes from the body's questions.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema } from '@/lib/jsonld'
@@ -40,9 +41,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description,
       url: view.path,
       type: 'website',
-      ...(view.image ? { images: [{ url: view.image }] } : {}),
+      images: shareCardImages(`course/${slug}`, view.title),
     },
-    twitter: { card: 'summary_large_image', title: `${title} · ${SITE_NAME}`, description },
+    twitter: { card: 'summary_large_image', title: `${title} · ${SITE_NAME}`, description, images: twitterCardImages(`course/${slug}`) },
   }
 }
 

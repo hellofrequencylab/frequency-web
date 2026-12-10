@@ -15,6 +15,7 @@
 // ⚠️ Do NOT add a coded section to this file. scripts/render-path-bodies.txt records
 // `business-of-community 0` and check:render-path matches it exactly. New structure belongs in a block.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
 import type { Data } from '@/lib/page-editor/types'
 import { BlockRender } from '@/lib/page-editor/block-render'
@@ -53,10 +54,10 @@ export function generateMetadata(): Metadata {
       description: DESCRIPTION,
       url: PATH,
       type: 'website',
-      images: [{ url: IMAGE }],
+      images: shareCardImages('page/courses-business-of-community'),
     },
     // Metadata merges per top-level key: set twitter too, or the card serves the root's generic copy.
-    twitter: { card: 'summary_large_image', title: `${COURSE_NAME} · ${SITE_NAME}`, description: DESCRIPTION },
+    twitter: { card: 'summary_large_image', images: twitterCardImages('page/courses-business-of-community'), title: `${COURSE_NAME} · ${SITE_NAME}`, description: DESCRIPTION },
   }
 }
 

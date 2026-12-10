@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { getPublicEvents, getPublicCounts } from '@/lib/discover'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, eventListSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
 import { getCityCategoryHubs } from './_data'
 import { FrequencyDiscoverEvents } from '@/components/frequency/site/pages/discover/frequency-discover-events'
@@ -14,13 +15,13 @@ export const metadata: Metadata = {
   alternates: { canonical: '/discover/events' },
   openGraph: {
     ...OG_SITE,
-    images: ROOT_OG_IMAGES,
+    images: shareCardImages('page/discover-events'),
     title: `Things to do in North County San Diego this week · ${SITE_NAME}`,
     description: 'Things to do in North County San Diego this week: community events and local gatherings. Check the date, the town and how to take part before you go.',
     url: '/discover/events',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary_large_image', images: twitterCardImages('page/discover-events'),
     title: `Things to do in North County San Diego this week · ${SITE_NAME}`,
     description: 'Things to do in North County San Diego this week: community events and local gatherings. Check the date, the town and how to take part before you go.',
   },

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1613",
+  "title": "Topics, /for doors, city hubs, comparisons, courses, guides and the Discover indexes each get their own share card",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/cards/opengraph-image/[...key]/route.tsx",
+    "ref": "Share card crawl of all 534 sitemap URLs as facebookexternalhit, 2026-12-10: 14 topics, 9 /for doors, 9 city x practice hubs and 8 Discover indexes previewed as the general card; /vs pages, /courses pages, the Business of Community page and 5 guides shipped a raw photo at the wrong size (1600x1200, 1086x724) with no title on it; /events shipped its storage hero photo."
+  },
+  "detail": "The SCAN-1612 card route gains topic, for, city, vs and course kinds, each read through the same loader its page reads (topic name, description and cover; the door's eyebrow, headline and keyword line over its own photo; the hub's practice, town and live count over an event cover; the comparison title; the course title, summary and cover). Guides, course and comparison indexes, the Discover indexes and /events get page cards from lib/og/page-cards.ts; pageContentMetadata prefers a drawn page card over a raw header photo, and an operator's dedicated social image still wins. Every page names the same card for X. Expected lift: a shared topic, door, town page or guide previews as that page instead of a generic logo or an unlabelled photo.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1613.mjs",
+    "evidence": "Failed on main before the change (every kind and page missing). Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

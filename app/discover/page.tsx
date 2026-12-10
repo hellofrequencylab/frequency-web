@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import {
   getTopicalChannels,
   getPublicCircles,
@@ -7,7 +8,7 @@ import {
   getPublicCounts,
   getPublicCityClusters,
 } from '@/lib/discover'
-import { FOUNDING_PLACE, OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { FOUNDING_PLACE, OG_SITE, SITE_NAME } from '@/lib/site'
 import { JsonLd } from '@/components/json-ld'
 import {
   breadcrumbSchema,
@@ -50,14 +51,14 @@ export const metadata: Metadata = {
   alternates: { canonical: '/discover' },
   openGraph: {
     ...OG_SITE,
-    images: ROOT_OG_IMAGES,
+    images: shareCardImages('page/discover'),
     title: `Discover the community in ${FOUNDING_PLACE} · ${SITE_NAME}`,
     description:
       'Browse local circles, real-world events, and channels across the Frequency community.',
     url: '/discover',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary_large_image', images: twitterCardImages('page/discover'),
     title: `Discover the community in ${FOUNDING_PLACE} · ${SITE_NAME}`,
     description:
       'Browse local circles, real-world events, and channels across the Frequency community.',

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { JsonLd } from '@/components/json-ld'
 import { spaceListSchema, breadcrumbSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { listNetworkedSpacesPage, normalizeSpaceSort } from '@/lib/spaces/discovery'
 import { normalizePerPage, normalizePage } from '@/components/spaces/directory-view'
 import { resolveMarketHero } from '@/lib/layout/index-hero'
@@ -26,8 +27,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/discover/spaces' },
-  openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: `${TITLE} · ${SITE_NAME}`, description: DESCRIPTION, url: '/discover/spaces', type: 'website' },
-  twitter: { card: 'summary_large_image', title: `${TITLE} · ${SITE_NAME}`, description: DESCRIPTION },
+  openGraph: { ...OG_SITE, images: shareCardImages('page/discover-spaces'), title: `${TITLE} · ${SITE_NAME}`, description: DESCRIPTION, url: '/discover/spaces', type: 'website' },
+  twitter: { card: 'summary_large_image', images: twitterCardImages('page/discover-spaces'), title: `${TITLE} · ${SITE_NAME}`, description: DESCRIPTION },
 }
 
 // Revalidate hourly — the network of listed Spaces changes often enough to keep fresh, rarely enough that we

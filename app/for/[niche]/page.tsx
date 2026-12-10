@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, faqSchema, productSchema } from '@/lib/jsonld'
 import { loadPricingInput } from '@/lib/pricing/pricing-input'
 import { getFunnelConfig, funnelSlugs } from '@/lib/marketing/funnel-config'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
 import { NicheDoor } from '@/components/frequency/site/pages/funnel/niche/niche-door'
 import { getWhatsOn } from '@/components/frequency/site/pages/shared/data'
 import { ROUTES as SITE_PATHS } from '@/lib/frequency/site-nav'
@@ -36,8 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<{ niche: st
     title: pageTitle,
     description,
     alternates: { canonical: path },
-    openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: ogTitle, description, url: path, type: 'website' },
-    twitter: { card: 'summary_large_image', title: ogTitle, description },
+    openGraph: { ...OG_SITE, images: shareCardImages(`for/${niche}`, hero.h1), title: ogTitle, description, url: path, type: 'website' },
+    twitter: { card: 'summary_large_image', title: ogTitle, description, images: twitterCardImages(`for/${niche}`) },
   }
 }
 

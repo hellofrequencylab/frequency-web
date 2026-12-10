@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { getPublicCircles } from '@/lib/discover'
 import { loadCirclePulse } from '@/lib/circles/index-pulse'
 import { honestCircleOrder } from '@/lib/circles/index-order'
@@ -7,7 +8,7 @@ import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-da
 import { getPublicCircleKinds } from '@/lib/circles/public-kinds'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleListSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { FrequencyCircles } from '@/components/frequency/site/pages/discover/circles'
 
 export const metadata: Metadata = {
@@ -17,13 +18,13 @@ export const metadata: Metadata = {
   alternates: { canonical: '/discover/circles' },
   openGraph: {
     ...OG_SITE,
-    images: ROOT_OG_IMAGES,
+    images: shareCardImages('page/discover-circles'),
     title: `Community groups in North County San Diego · ${SITE_NAME}`,
     description: 'Community groups in North County San Diego that meet around a shared activity. Check each Circle for meeting times, the town and how to join.',
     url: '/discover/circles',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary_large_image', images: twitterCardImages('page/discover-circles'),
     title: `Community groups in North County San Diego · ${SITE_NAME}`,
     description: 'Community groups in North County San Diego that meet around a shared activity. Check each Circle for meeting times, the town and how to join.',
   },

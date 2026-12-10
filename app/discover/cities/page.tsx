@@ -5,11 +5,12 @@
 // to the one town page. Real canonical, breadcrumb + ItemList JSON-LD (the ranked
 // cities). Voice locked: plain, no em dashes.
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { listDensityCities } from './_data'
 import { listDiscoverCities } from './_towns'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME, SITE_URL } from '@/lib/site'
+import { OG_SITE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { FrequencyCitiesIndex } from '@/components/frequency/site/pages/discover/frequency-discover-places'
 
 export const revalidate = 3600
@@ -26,14 +27,14 @@ export function generateMetadata(): Metadata {
     alternates: { canonical },
     openGraph: {
       ...OG_SITE,
-      images: ROOT_OG_IMAGES,
+      images: shareCardImages('page/discover-cities'),
       title: `${TITLE} · ${SITE_NAME}`,
       description: DESCRIPTION,
       url: canonical,
       type: 'website',
     },
     twitter: {
-      card: 'summary_large_image',
+      card: 'summary_large_image', images: twitterCardImages('page/discover-cities'),
       title: `${TITLE} · ${SITE_NAME}`,
       description: DESCRIPTION,
     },

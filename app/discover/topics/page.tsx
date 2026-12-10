@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { getChannelsWithTopics, getPublicCounts, getPublicEvents } from '@/lib/discover'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, topicListSchema } from '@/lib/jsonld'
-import { OG_SITE, ROOT_OG_IMAGES, SITE_NAME } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { FrequencyTopics } from '@/components/frequency/site/pages/discover/topics'
 
 export const metadata: Metadata = {
@@ -12,13 +13,13 @@ export const metadata: Metadata = {
   alternates: { canonical: '/discover/topics' },
   openGraph: {
     ...OG_SITE,
-    images: ROOT_OG_IMAGES,
+    images: shareCardImages('page/discover-topics'),
     title: `Channels · ${SITE_NAME}`,
     description: 'Browse the Channels neighbors gather around on Frequency.',
     url: '/discover/topics',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary_large_image', images: twitterCardImages('page/discover-topics'),
     title: `Channels · ${SITE_NAME}`,
     description: 'Browse the Channels neighbors gather around on Frequency.',
   },

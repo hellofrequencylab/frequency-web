@@ -9,7 +9,8 @@ import { breadcrumbSchema } from '@/lib/jsonld'
 import { loadCoursePage } from '@/lib/courses/course-page'
 import { firstPart } from '@/lib/courses/first-part'
 import { LIBRARY_NAME } from '@/lib/courses/tracks'
-import { OG_SITE, SITE_NAME, SITE_OG_IMAGE as OG_IMAGE } from '@/lib/site'
+import { OG_SITE, SITE_NAME } from '@/lib/site'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { FrequencyCourseWeek } from '@/components/frequency/site/pages/courses/course-week'
 
 export const revalidate = 3600
@@ -26,8 +27,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { ...OG_SITE, title: `${title} · ${SITE_NAME}`, description, url: path, type: 'article', images: [{ url: page.view.image || OG_IMAGE }] },
-    twitter: { card: 'summary_large_image', title: `${title} · ${SITE_NAME}`, description },
+    openGraph: { ...OG_SITE, title: `${title} · ${SITE_NAME}`, description, url: path, type: 'article', images: shareCardImages(`course/${slug}`, page.view.title) },
+    twitter: { card: 'summary_large_image', title: `${title} · ${SITE_NAME}`, description, images: twitterCardImages(`course/${slug}`) },
   }
 }
 
