@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3481",
+  "title": "Post Your Event and Start a Series drafts are kept on the server, so the save and the reminders work",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270346590000_feature_drafts.sql",
+    "ref": "Found 2026-12-10 testing LIVE-3480 live: a 'Save your draft' on /post-your-event wrote the signup lead (feature_funnel, utm intact) but no feature_drafts row."
+  },
+  "detail": "VERIFIED on production (2026-12-10): feature_drafts.feature_drafts_feature_check allows only spotlight, space, website and email, and the table holds 0 rows. Every event and series draft (the LIVE-3003 'Email me a link' claim and the LIVE-3480 save step) was refused at the insert, silently (saveFeatureDraft returns false and the claim goes on), so no event draft could be finished on another device and no come-back reminder could ever be sent for one.\n\nFIX. Migration 20270349200000_feature_drafts_event_series widens the check to the catalog's six builders (adds event, series), additive and idempotent. pgTAP proves an event and a series draft insert.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3481-feature-drafts-take-events.mjs",
+    "evidence": "Fails on main (the check lists four builders). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
