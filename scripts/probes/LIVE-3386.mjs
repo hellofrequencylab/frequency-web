@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-3384 (owner 2026-12-09: "This calendar color scheme is filthy"). Pins the consequence: the shared Space calendar
+// LIVE-3386 (owner 2026-12-09: "This calendar color scheme is filthy"). Pins the consequence: the shared Space calendar
 // paints from one token palette (a neutral sheet, a hairline, a sunken out-of-month step and ONE accent that is the
 // Space's own or the theme's --fq-accent), so a Space style restyles it by tokens. No season tint on the month band,
 // no lavender works hue or iridescent fill as the today/selection mark, no glass wash on the grid, and the header's
@@ -30,7 +30,7 @@ for (const f of ['suite-header.tsx', 'suite-fullscreen.tsx']) {
 }
 
 if (bad.length) {
-  console.error(`LIVE-3384 FAIL\n  ${bad.join('\n  ')}`)
+  console.error(`LIVE-3386 FAIL\n  ${bad.join('\n  ')}`)
   process.exit(1)
 }
-console.log('LIVE-3384 ok: the Space calendar paints from one token palette with one accent')
+console.log('LIVE-3386 ok: the Space calendar paints from one token palette with one accent')
