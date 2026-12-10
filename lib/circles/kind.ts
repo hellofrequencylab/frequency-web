@@ -23,7 +23,7 @@ export type CircleKind = 'frequency' | 'community' | 'business'
 export const FREQUENCY_PRIMARY_SLUGS: readonly string[] = ['meld-royal-temple', 'wildheart-primary-circle']
 
 /** The Spaces that ARE Frequency's house programs. Every Circle they own is a House Circle. */
-export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart', 'meld']
+export const HOUSE_PROGRAM_SPACE_SLUGS: readonly string[] = ['mindless', 'moflow', 'heart-on-fire', 'wildheart', 'meld', 'celestial-table']
 
 /** Frequency's own Space (`hq`) holds program rooms only: Business Hours, the Business of Community
  *  cohorts, the Creator Lab cohorts. They come with something a member bought or joined and are linked
