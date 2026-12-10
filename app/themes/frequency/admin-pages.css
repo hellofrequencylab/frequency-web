@@ -920,6 +920,49 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-suite[data-rail="open"] .cal-rail, .cal-suite[data-details="open"] .cal-details { animation: none; }
 }
 
+/* ── READABILITY, ROUND THREE (owner 2026-12-10: "This looks gross"). Calendar-only rules on the calendar's own
+   classes; no theme token changes. Events read as one block of time and title, to-dos as a list beside
+   them, projects as a quiet line, and the rail stops crowding the month. Later rules here win. */
+/* 1-2. One block per event: the time leads the title, no "EVENT" caption under it. */
+.cal-suite .cal-chip { align-items: flex-start; padding: 3px 6px; border-radius: 7px; }
+.cal-suite .cal-chip-t { font: 500 var(--fq-text-meta)/1.3 var(--fq-font-sans); color: inherit; }
+.cal-suite .cal-chip-time { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; white-space: nowrap; }
+.cal-suite .cal-chip-m { font: 500 11px/1.25 var(--fq-font-sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.75; margin-top: 1px; }
+/* 3. A to-do is a check ring and a line of text, not a second kind of card. Overdue turns the ring red. */
+.cal-suite .cal-chip[data-kind="todo"] { gap: 6px; padding-inline: 4px; }
+.cal-suite .cal-chip[data-kind="todo"]:hover { background: var(--fq-track) !important; }
+.cal-suite .cal-chip[data-kind="todo"] .cal-chip-t { font-weight: 500; color: var(--fq-text-body); }
+.cal-suite .cal-chip-check { flex: none; width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fq-reward); }
+.cal-suite .cal-chip-check[data-done] { background: var(--fq-reward); }
+.cal-suite .cal-chip[data-overdue] .cal-chip-check { box-shadow: inset 0 0 0 1.5px var(--fq-danger); background: color-mix(in oklab, var(--fq-danger) 14%, transparent); }
+.cal-suite .cal-chip[data-overdue] .cal-chip-t { color: var(--fq-text-strong); }
+/* 4-5. Four chips a day, and the overflow is a plain "3 more" link that reads as one. */
+.cal-suite .cal-day .cal-more { align-self: stretch; text-align: left; padding: 2px 6px; border-radius: 6px; font: 600 var(--fq-text-meta)/1.3 var(--fq-font-sans); color: var(--fq-text-muted); }
+.cal-suite .cal-day .cal-more:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+/* 6. A project is a thin quiet line over its weeks, not a second month header. After its first row the title
+   steps back, so a month-long project does not shout on every week. */
+.cal-suite { --cal-pbar-h: 20px; }
+.cal-suite .cal-pbar { padding: 1px 8px; font-weight: 500; border-top-width: 0; border-bottom-width: 0; border-right-width: 0; }
+.cal-suite .cal-pbar:not([data-starts]) .cal-pbar-t { color: var(--fq-text-muted); }
+/* 7. Weekends carry a faint step, so a week scans as five and two. */
+.cal-suite .cal-day[data-weekend]:not([data-today]):not([data-out]) { background: color-mix(in oklab, var(--fq-bg-sunken) 22%, var(--cal-surface)); }
+/* 8. Today is a ringed cell, findable from across the room. */
+.cal-suite .cal-day[data-today] { box-shadow: inset 0 0 0 1.5px var(--cal-select); }
+.cal-suite .cal-day + .cal-day[data-today] { box-shadow: inset 0 0 0 1.5px var(--cal-select); }
+/* 9. The rail's "Waiting on you" is one tidy line: the dot beside the words, the link under them. */
+.cal-suite .cal-rail-title .cal-needs { display: grid; grid-template-columns: 9px minmax(0, 1fr); align-items: baseline; gap: 2px 8px; padding: 8px 4px 0; }
+.cal-suite .cal-rail-title .cal-needs .cal-dot { align-self: center; }
+.cal-suite .cal-rail-title .cal-needs-go { grid-column: 2; justify-self: start; }
+/* 10. "No date yet" is a short list of check rows with a count, folded after four. */
+.cal-suite .cal-inbox { gap: 2px; }
+.cal-suite .cal-inchip { width: 100%; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: var(--fq-radius-s); background: none; box-shadow: none; font-size: var(--fq-text-meta); line-height: 1.35; color: var(--fq-text-body); }
+.cal-suite .cal-inchip:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+.cal-suite .cal-inchip[data-selected] { box-shadow: inset 0 0 0 1.5px var(--cal-select); }
+.cal-suite .cal-inchip .cal-chip-check { margin-top: 1px; }
+.cal-suite .cal-rail-h .cal-count { margin-left: 6px; letter-spacing: 0; }
+.cal-suite .cal-inbox-more { margin: 2px 0 0 4px; padding: 4px 6px; border-radius: 6px; font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); color: var(--fq-text-muted); }
+.cal-suite .cal-inbox-more:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+
 /* Contacts: the Workspace / Table switch sits between the health numbers and the view it picks. */
 [data-design="frequency"] [data-kit="admin"] .adp .chips.adp-views{margin:var(--fq-space-7) 0 20px}
 

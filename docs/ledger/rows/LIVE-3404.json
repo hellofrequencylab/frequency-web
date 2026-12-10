@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3404",
+  "title": "The Space calendar month reads as time and title: no EVENT caption, to-dos as check rows, four chips a day, quieter project bars and a tidier rail",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/suite-chip.tsx",
+    "ref": "Owner 2026-12-10 14:21Z, with a screenshot of /spaces/frequency/settings/calendar: \"Find 10 ways to improve readability and usability in the calendar. This looks gross.\""
+  },
+  "detail": "Ten readability changes on the shared calendar suite (every Space Calendar tab and the console), built on LIVE-3387's one palette. 1) An Event chip drops the repeated EVENT caption; Pencil, Busy and Planning keep their word. 2) The time leads the title on one line (bold, tabular), so a chip is one block, not a title over an uppercase caption. 3) A to-do is a check ring and a line of text with no filled card, so events and tasks stop reading as the same thing; an overdue to-do turns its ring red instead of a loose dot. 4) A day shows four chips, not three. 5) A lone +1 more never hides one chip; the overflow reads 'N more' as a full-width link. 6) A project bar is a thin line with a start tick, and after its first row its title steps back to muted so a month-long project does not shout on every week. 7) Weekends carry a faint step. 8) Today is a ringed cell. 9) The rail's Waiting on you line keeps its dot beside the words. 10) No date yet shows a count and folds after four, as check rows instead of big pills. Calendar-only rules on the calendar's own classes in admin-pages.css; no --fq theme token changes and nothing on the core theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3404.mjs",
+    "evidence": "Failed on main with 13 findings (EVENT caption, caption time, no to-do ring, three chips, +1 more, no weekend or today ring, loud project bars, stranded dot, unfolded list). Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
