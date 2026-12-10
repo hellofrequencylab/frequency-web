@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3299",
+  "title": "Jack Up the Vibe's footer fits a phone",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/sites/jack-up-the-vibe-css.ts",
+    "ref": "Daniel 2026-12-09 17:23Z: \"Do a double pass at the Copper Armory and Jack up the Vibe themes. Make sure they are fully implemented with every block wired in.\""
+  },
+  "detail": "Width pass on jack-up-the-vibe.frequencylocal.com at 390, 1280, 1440, 1920 and 2000 (Home, About, Frozen Water, Ask, Contact): no page scrolls sideways and no picture is broken, but at 390 the footer's two rows (.hs-footer-top, .hs-footer) measured 438px wide on a 390px screen. They were box-sizing content-box with max-width the container, so the 24px gutters were added on top of the full width: the right gutter was lost and the divider line ran off the edge. Both rows are now border-box with max-width container plus both gutters, so a wide screen keeps the same 1080px content column and a phone keeps its gutters.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3299.mjs"
+  },
+  "wave": "W7"
+}

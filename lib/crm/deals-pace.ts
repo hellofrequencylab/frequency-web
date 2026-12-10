@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { CREATOR_CALL_SERVICE_ID } from '@/lib/events/creator-call'
+import { WALKTHROUGH_SERVICE_IDS } from '@/lib/events/creator-call'
 import { type DealsPace, foundingSince } from './deals-pace-core'
 
 // THE DEALS PACE LINE, THE READS (LIVE-2722). Counts only, for Frequency's own Projects page.
@@ -10,6 +10,7 @@ import { type DealsPace, foundingSince } from './deals-pace-core'
 type Rows = { data: Record<string, unknown>[] | null; count?: number | null }
 type Q = {
   eq: (k: string, v: string) => Q
+  in: (k: string, v: string[]) => Q
   gte: (k: string, v: string) => Q
   like: (k: string, v: string) => Q
   not: (k: string, op: string, v: null) => Q
@@ -26,7 +27,8 @@ export async function loadDealsPace(rootSpaceId: string, now = new Date()): Prom
       db
         .from('space_bookings')
         .select('id', { count: 'exact', head: true })
-        .eq('service_type_id', CREATOR_CALL_SERVICE_ID)
+        // Every walkthrough length counts as a creator call: CREATOR_CALL_SERVICE_ID and the 30/90 minute ones (BOOK-033).
+        .in('service_type_id', [...WALKTHROUGH_SERVICE_IDS])
         .gte('created_at', weekAgo),
       // One "Send ... the Founding Year link" to-do is left per held call (LIVE-2692).
       db

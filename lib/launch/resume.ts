@@ -34,3 +34,9 @@ export function resumeView(l: LaunchSnapshot, now: Date): ResumeView {
   const made = LAUNCH_STEP_IDS.filter((id) => l.steps[id]?.status === 'published').map((id) => launchStep(id).label)
   return { kind: 'step', step, label: launchStep(step).label, href: l.resume?.phase === 'builder' && !l.spaceId ? '/launch-your-business?new=1' : launchStepHref(step), savedAgo: agoLabel(l.updatedAt, now), made }
 }
+
+/** A Launch Your Business draft that was handed over (Save on the builder) and has no Space yet: the next move is the
+ *  Spotlight step's Publish, which makes the Space from it. A stopped or finished launch is not one. PURE. */
+export function handedOverDraft(l: Pick<LaunchSnapshot, 'resume' | 'spaceId' | 'cancelledAt' | 'completedAt'>): boolean {
+  return l.resume?.phase === 'launch' && !!l.resume.draft && !l.spaceId && !l.cancelledAt && !l.completedAt
+}

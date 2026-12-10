@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3284",
+  "title": "Every Starter Circle is the same clear kit: plain name, four steps, a first meetup, what you need, an invite to copy",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/starter/[slug]/page.tsx",
+    "ref": "Owner 2026-12-09 16:17Z: go through all Starter Circles, make them one cohesive thing a newcomer feels comfortable starting, clear direct names, every part of the process clear, inspiring and easy to use."
+  },
+  "detail": "Audit 2026-12-09: 6 of 12 Starter names did not say what the group does (Compound, Sound, Still, Pickup, The Deep End, The Table); 0 of 12 had a cover; the start banner said Remix and blueprint; the page asked a first-time Host for two weekly meetups plus a thread and showed a four-Pillar grid; nothing told a Host what to do at the first meetup, what to bring or what to say to invite people; gallery cards linked to a dead anchor. Fix: the 12 templates renamed and rewritten in production (data, backup ops_backup.circle_templates_20261209_kit, slugs unchanged) with three launch notes each (What you need, Your first meetup, The invite); the Starter page draws the kit and the four steps; the button reads Start this Circle (NAMING.md updated); the kit follows the Host into the builder; the help article covers it. Owner 16:28Z: the movement Starter is named MoFlow and the meditation Starter Mindless, after the two Frequency programs (names and copy only; no Chapter is linked, per the 12-01 ruling). Covers wait on the owner's images. Expected lift: more members who open a Starter go on to start one, because the three scary questions (what do we do, what do I bring, what do I say) are answered on the page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3284.mjs",
+    "evidence": "Failed on main before the change: no kit sections, a Remix button, no builder panel. Passes now. Production: 12 Starters carry three launch notes each."
+  },
+  "wave": "W7",
+  "closed": "2026-12-09"
+}

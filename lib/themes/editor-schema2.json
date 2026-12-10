@@ -530,5 +530,39 @@
       "hero": "fixed",
       "accent": "fixed"
     }
+  },
+  "meld": {
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "hearts-on-fire": {
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "night"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
   }
 }

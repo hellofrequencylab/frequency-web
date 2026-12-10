@@ -6,10 +6,12 @@ import { listMembershipTiers } from '@/lib/spaces/memberships'
 import { readProfileData } from '@/lib/spaces/profile-data'
 import { formatDuration } from '@/lib/sites/house-theme'
 import { appOrigin } from '@/lib/sites/host'
+import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
+import { readStorefrontConfig } from '@/lib/spaces/storefront'
 import { COPPER_ARMORY_FONT_CLASS } from './copper-armory-fonts'
 import { COPPER_ARMORY_KIT_CSS } from './copper-armory-css'
 import { CopperArmorySite, type CcaEvent, type CcaGroup, type CcaLibraryItem, type CcaLink, type CcaPlan, type CcaProduct, type CcaService } from './copper-armory-site'
-import { CCA_PLACE, COPPER_ARMORY_FEATURE_PAGES, COPPER_ARMORY_PAGES, type CopperArmoryPage } from './copper-armory-pages'
+import { CCA_PLACE, COPPER_ARMORY_FEATURE_PAGES, COPPER_ARMORY_PAGES, copperArmoryHref, type CopperArmoryPage } from './copper-armory-pages'
 
 // THE PUBLIC CONSCIOUS COPPER ARMORY SITE, SERVER HALF (LIVE-3171). SitePage hands a page here when the Space wears the
 // private `copper-armory` theme and may (mayWearTheme), and the address is one of the kit's pages. A feature page
@@ -40,12 +42,19 @@ export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle,
   cta: CcaLink | null
 }) {
   const origin = appOrigin()
-  const [catalog, live, booking, tiers] = await Promise.all([
+  const [catalog, live, booking, tiers, payments] = await Promise.all([
     listPublicSpaceCatalog(space.id),
     loadMensworkLive(space.id, { events: true, circles: true, journeys: true }),
     readSiteBooking(space.id),
     listMembershipTiers(space.id),
+    // The same gate the Market page reads (app/(public)/market/[id]): a piece pays by card only where that page offers Buy.
+    spacePaymentsVerdict(space.id, { also: 'space_storefront' }).catch(() => null),
   ])
+  // A piece's own Frequency page serves only while it is in the Market or the Shop tab is published, and it takes a card
+  // only while the Space clears the payments gate. Anything else is claimed through the contact door (2026-12-09 pass: the
+  // ring's Pay button opened a 404 on a Free Space).
+  const shopOpen = readStorefrontConfig(space.preferences).published
+  const cardsOk = payments?.ok === true
   const products: CcaProduct[] = catalog.map((p) => ({
     id: p.id,
     name: p.title,
@@ -55,6 +64,7 @@ export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle,
     images: p.images.filter((src) => /^https?:\/\//.test(src) || src.startsWith('/')),
     stock: p.stock,
     href: `${origin}/market/${p.id}`,
+    payable: cardsOk && (p.marketPublished || shopOpen),
   }))
   const events: CcaEvent[] = live.events
     .slice()
@@ -102,7 +112,8 @@ export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle,
       library={library}
       services={services}
       bookHref={booking.takesBookings ? `${origin}/spaces/${space.slug}/book` : null}
-      cta={cta}
+      // The site's default header call is "Become a member"; with no plans it would open a Space page with nothing to join.
+      cta={plans.length === 0 && cta && /member/i.test(cta.label) ? { label: 'Shop the Armory', href: copperArmoryHref(siteBase, 'home', 'armory') } : cta}
       join={{ label: 'Join', href: `${origin}/spaces/${space.slug}` }}
       contact={{ place: profile.address?.trim() || CCA_PLACE, email: profile.email?.trim() || null, phone: profile.phone?.trim() || null, hours: profile.hours?.trim() || null }}
     />

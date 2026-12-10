@@ -10,7 +10,7 @@ import { WILDHEART_FONT_CLASS } from '@/components/sites/wildheart-fonts'
 import { MIDNIGHT_FONT_CLASS } from '@/components/sites/midnight-fonts'
 import { AIDEN_TYACK_FONT_CLASS } from '@/components/sites/aiden-tyack-fonts'
 import { JUV_FONT_CLASS } from '@/components/sites/jack-up-the-vibe-fonts'
-import { overlaySpaceOnKit, spaceFactsFromGrid, type SpaceSpotlightFacts } from '@/lib/spotlight/space-kit-page'
+import { overlaySpaceOnKit, spaceFactsFromGrid, type SpaceSpotlightFacts, type SpotlightPresence } from '@/lib/spotlight/space-kit-page'
 import { presetForAccent } from '@/lib/spotlight/space-accent'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 import { NewWorldKitSpotlightLayout } from '@/components/spotlight/new-world-kit-layouts'
@@ -52,6 +52,11 @@ import type { CopperArmoryKitLayoutId, TravelKitLayoutId } from '@/lib/spotlight
 import { TravelKitSpotlightLayout } from '@/components/spotlight/travel-kit-layouts'
 import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
+import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
+import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
+import type { MeldKitLayoutId, HofKitLayoutId } from '@/lib/spotlight/layouts'
+import { HofKitSpotlightLayout } from '@/components/spotlight/hearts-on-fire-kit-layouts'
+import { hofSpacePage, type HofSpotlightEvent } from '@/lib/spotlight/hof-space-page'
 
 // THE THEMED SPACE SPOTLIGHT. One component draws a Space's Spotlight on any theme that has whole-page layouts (New World,
 // Services, Network, Designer, Temple, Free Human, CyberWitch, Mindless, the private Copper Armory and Travel), in the look the owner picked in the console (default: the
@@ -86,13 +91,13 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, hofEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; hofEvents?: HofSpotlightEvent[]; presence?: SpotlightPresence }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
   if (!layout) return null
   const name = space.brandName?.trim() || space.name
-  const facts: SpaceSpotlightFacts = spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin }, saved.content)
+  const facts: SpaceSpotlightFacts = { ...spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin, place: space.city ?? null }, saved.content), ...(presence ? { has: presence } : {}) }
   const portrait = space.brandLogoUrl ?? undefined
   const cover = space.coverImageUrl ?? undefined
   const photo = cover ?? portrait
@@ -119,6 +124,24 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     if (facts.button) drop = new Set(['links', 'button'])
     body = wrap(COPPER_ARMORY_FONT_CLASS, <CopperArmoryKitSpotlightLayout layout={layout as CopperArmoryKitLayoutId} content={c} />, false)
+  } else if (theme === 'meld') {
+    // The private Meld theme (LIVE-3384): the export's own six looks. The doors are Meld's (Find a Circle, Start one, Ask
+    // the room), so the owner's Links and Button keep their own blocks below; the website is the doors' home when it is live.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = meldSpacePage(space, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, meldEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <MeldKitSpotlightLayout layout={layout as MeldKitLayoutId} content={c} />, false)
+  } else if (theme === 'hearts-on-fire') {
+    // The private Hearts on Fire theme (LIVE-3403): the export's own looks. The doors are the Program's (the calendar, the
+    // Circles, the year, Start one, Ask), so the owner's Links and Button keep their own blocks below.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = hofSpacePage(space, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, hofEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <HofKitSpotlightLayout layout={layout as HofKitLayoutId} content={c} />, false)
   } else if (theme === 'travel') {
     // Travel (LIVE-3233): the doors are the feature map's, one per function the Space has on, so the owner's Links and Button
     // keep their own blocks below. Null while the theme is held back from the Space.

@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3301",
+  "title": "Copper Armory's Spotlight draws each door once",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/copper-armory-space-page.ts",
+    "ref": "Daniel 2026-12-09 17:23Z: \"Do a double pass at the Copper Armory and Jack up the Vibe themes. Make sure they are fully implemented with every block wired in.\""
+  },
+  "detail": "Walking frequencylocal.com/spaces/consciouscopperarmory/spotlight as a stranger: with no Links saved, the main button and the first door were both Shop the Armory to the website. The doors now open Our ethos (the site's About page, or the Space page without a website) and Ask a question (Contact). Owner Links still replace both, as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3301.mjs"
+  },
+  "wave": "W7"
+}

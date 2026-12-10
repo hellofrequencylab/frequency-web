@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1592",
+  "title": "The space-drips stall alarm stops paging when every due step was deliberately scheduled for later",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/cron/space-drips/route.ts",
+    "ref": "Vercel runtime errors: 5 'cron.space-drips.stalled' 2026-12-04..2026-12-09; the 12-09 16:05Z and 16:10Z passes show due 2 and 4, held 2 and 4, sent 0, inside the Tue to Thu send window."
+  },
+  "detail": "Personal outreach steps wait on purpose for the send rules: once a day per person, the Space or inbox daily cap, the 72h spacing from any other email, and the lane's own window. Inside the window those waits counted as a stall, so the alarm fired on correct behavior and buried real stalls. Fix: the runner marks rule-scheduled waits and reports them as deferred; the alarm counts deferred as handled. Fault waits (unreadable ledger, inbox fault, Space suspended) still count as a stall. Expected lift: a stall alert means a real stall again.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1592.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

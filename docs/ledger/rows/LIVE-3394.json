@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3394",
+  "title": "The Meld site keeps the export's Home gallery and Find \"Where we meet\" map",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/meld-port-pages.mjs",
+    "ref": "Owner 2026-12-10 00:12Z: \"This is NOT the site from the design system. Double check every line of code and image.\" 00:40Z: \"Dig\""
+  },
+  "detail": "A section-by-section diff of the live Meld site against the export found two sections the port cut that hold no sample people, events or products: the Home gallery (\"Real rooms, real work.\", the export's own drawings) and Find's \"Where we meet\" (North County towns and map). Both are back. The gallery's one sample caption (a named host on a weekday) reads \"Coworking time\" and the towns read as where Circles can meet. Sections built on sample people, quotes, products, dated agendas or set weekdays stay cut. Expected lift: Home and Find match the export more closely.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3394.mjs",
+    "evidence": "Failed on main: both sections cut. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

@@ -21,7 +21,7 @@ export function SuiteFullscreenToggle() {
     <IconButton
       ref={attachButton}
       label={full ? 'Exit fullscreen' : 'Fullscreen'}
-      variant="tinted"
+      variant="bordered"
       onClick={toggle}
       aria-pressed={full}
       data-suite-fullscreen-toggle

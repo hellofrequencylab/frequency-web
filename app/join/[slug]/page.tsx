@@ -137,7 +137,7 @@ export default async function JoinPage({ params }: Props) {
     .select(`
       id, max_uses, used_count, expires_at, is_active,
       circle:circles!circle_id (
-        id, name, about, type, status, member_count, member_cap,
+        id, slug, name, about, type, status, member_count, member_cap,
         hub:hubs!hub_id ( name )
       )
     `)
@@ -150,6 +150,7 @@ export default async function JoinPage({ params }: Props) {
 
   const circle = link.circle as unknown as {
     id: string
+    slug: string | null
     name: string
     about: string | null
     type: string
@@ -208,8 +209,8 @@ export default async function JoinPage({ params }: Props) {
               <>
                 <p>You’re already a member of this circle.</p>
                 <div className="ctas">
-                  <Link className="btn fq-iri-btn" href="/circles">
-                    Go to Circles →
+                  <Link className="btn fq-iri-btn" href={`/circles/${circle.slug ?? circle.id}`}>
+                    Go to your Circle →
                   </Link>
                 </div>
               </>
@@ -260,10 +261,10 @@ export default async function JoinPage({ params }: Props) {
                     You&apos;re already a member of this circle.
                   </p>
                   <Link
-                    href="/circles"
+                    href={`/circles/${circle.slug ?? circle.id}`}
                     className="block w-full rounded-xl bg-primary px-4 py-3 text-body-sm font-semibold text-on-primary text-center hover:bg-primary-hover transition-colors"
                   >
-                    Go to Circles →
+                    Go to your Circle →
                   </Link>
                 </div>
               ) : user ? (

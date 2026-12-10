@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "id": "hearts-on-fire",
+  "legacyIds": {
+    "editor": "HeartsOnFire",
+    "site": "hearts-on-fire"
+  },
+  "offered": false,
+  "site": {
+    "label": "Hearts on Fire",
+    "description": "Charcoal, teal and the season: one 60 degree chamfer, condensed uppercase headlines and mono labels. Night only.",
+    "defaultFonts": "modern"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "HeartsOnFire"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "night"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "hearts-on-fire",
+        "names"
+      ]
+    }
+  }
+}

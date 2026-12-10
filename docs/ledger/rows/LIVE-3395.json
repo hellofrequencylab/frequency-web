@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3395",
+  "title": "The Meld site draws with the export's own font files, so headlines set and wrap like the design",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/meld-public.tsx",
+    "ref": "Owner 2026-12-10 00:12Z: \"Double check every line of code and image. Make sure the full theme kit is installed and working.\" 00:40Z: \"Dig\""
+  },
+  "detail": "Measured against the export at 1920, the Home headline set \"Work beside / your people.\" where the export sets \"Work / beside your / people.\": same size, weight and box, different face. The page asked for \"Bricolage Grotesque\", and the platform's own variable Bricolage under that name won the match over the Meld weights. The export's six font files now ship byte for byte in public/sites/meld/fonts under the family names Meld Display and Meld Sans, and the Meld page points its type tokens at them. Checked: the Home headline's line widths now equal the export's (263, 573, 356 px). Expected lift: every Meld headline and paragraph sets like the design.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3395.mjs",
+    "evidence": "Failed on main: no font files, shared family names. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

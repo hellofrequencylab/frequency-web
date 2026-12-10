@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3403",
+  "title": "The Hearts on Fire Space's Spotlight wears the design export's own phone layouts",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/hearts-on-fire-kit-layouts.tsx",
+    "ref": "Owner 2026-12-10 02:43Z, with the Hearts on Fire Design System export: \"Get every line of code locked in\"; 04:01Z approved every recommended step"
+  },
+  "detail": "Fifth pass of the Hearts on Fire build, the Meld way (LIVE-3384). scripts/hof-port-spotlight.mjs draws the export's Spotlight (kit/kit-surfaces.jsx) in a browser at 390 and saves the Stack, Card wall, Story and Calendar first looks line for line into components/spotlight/hearts-on-fire-spotlight-kit.ts (Shop front and Profile draw the Stack: the export's are a sample shop and a sample host). The sample doors become Hearts on Fire's real ones (What's happening, Find a circle, The program year, Start a circle, Ask a question, Visit a Circle Night), the made-up counts, prices, dates, cadence, handle and the drawn QR are cut, and Calendar first keeps the export's row as a template filled from the Space's real upcoming gatherings, by date only; with none it says so and points to the Circles. lib/spotlight/hof-space-page.ts resolves the doors (website pages when the site is live, the Starter, the home Circle), and the six layouts are private to the Space `heart-on-fire`. The page wears the export's tokens and faces inside its own [data-house-theme] scope: the core Frequency theme is untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3403.mjs",
+    "evidence": "Failed on main: the Hearts on Fire Space's Spotlight drew no export layout. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

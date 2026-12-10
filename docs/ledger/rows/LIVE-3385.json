@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3385",
+  "title": "The Meld Space's mail wears the design export's eleven kit letters",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/rules.json",
+    "ref": "Owner 2026-12-09 23:25Z: \"Build everything out\""
+  },
+  "detail": "Fifth pass of the Meld build. lib/theme/meld-kit-email.ts draws the export's KitEmails template email-safe: sand page, the lockup (the export's SVG rendered to public/programs/meld/lockup.png, since mail drops SVG) with the kind label, one tinted panel (sea, sun, clay or white) with eyebrow, heading, soft line, date chip or labelled rows, quote and one clay pill, then the footer line. Eleven letters: confirm, reminder, welcome, review, receipt, post, event, order, member, letter, inquiry. The design's sample people are not defaults; no letter prints a set time (a gathering shows its date and 'Your host shares the time') or a price (receipts and orders say Free). The email catalog shows all eleven, and the website's contact and signup receipts (lib/crm/contact-ack-themed.ts) wear Meld's Welcome and Inquiry. Expected lift: a Meld visitor's first email matches the site they just used.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3385.mjs",
+    "evidence": "Failed on main: no Meld letters existed. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

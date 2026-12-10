@@ -171,6 +171,9 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'channels', href: '/admin/channels', label: 'Channels', desc: 'Topical and event channels.', icon: 'Radio', min: 'host', staffDomain: 'community',
     world: 'community', worldLabel: 'Channels', worldOrder: 4,
     adminNav: { section: 'community', heading: 'Spaces & groups' } },
+  { id: 'program-library', href: '/admin/program-library', label: 'Program Library', desc: 'The back end of every Program: kit, Chapters and to-do list.', icon: 'Layers', min: 'host', staffDomain: 'community',
+    world: 'community', worldLabel: 'Program Library', worldOrder: 11,
+    adminNav: { section: 'community', heading: 'Spaces & groups' } },
   { id: 'members', href: '/admin/members', label: 'Members', desc: 'The platform census: every member, subscriber, and beta account.', icon: 'Users', min: 'janitor', staffDomain: 'members',
     world: 'community', worldLabel: 'Members', worldOrder: 5,
     adminNav: { section: 'community', heading: 'People' } },
@@ -199,6 +202,10 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // across the Frequency Space and every Space the viewer runs, from the one needs-you model the Space
   // console's Today reads. /admin/work sends here.
   { id: 'today', href: '/admin/today', label: 'Today', desc: 'What needs you across Frequency and every Space you run.', icon: 'Sun', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
+  // ACTIVITY (LIVE-3450, owner 2026-12-10): everything happening on the site, newest first, with sales and new
+  // content highlighted and every row linking to the thing it is about.
+  { id: 'activity', href: '/admin/activity', label: 'Activity', desc: 'Everything happening on the site: sales, new content, sign-ups, RSVPs and joins.', icon: 'Activity', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   // CALENDAR AND PLANS (owner 2026-11-30: "The main Frequency console should have a full calendar + project
   // management"): the Frequency root Space's own calendar and Plans, opened from the Admin console.
@@ -551,7 +558,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/community', label: 'Community', min: 'host', staffDomain: 'community',
     groups: [
-      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
+      { heading: 'Spaces & groups', leaves: [{ leaf: 'circles', family: 'Circles', tab: 'Circles' }, { leaf: 'circle-templates', tabOf: 'circles', tab: 'Templates' }, { leaf: 'channels' }, { leaf: 'program-library' }, { leaf: 'hubs' }, { leaf: 'nexuses' }] },
       { heading: 'Activity', leaves: [{ leaf: 'events' }, { leaf: 'dispatches' }, { leaf: 'import' }] },
       { heading: 'Trust & safety', leaves: [{ leaf: 'moderation' }] },
     ],
@@ -593,7 +600,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
-      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
+      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },

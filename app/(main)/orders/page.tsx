@@ -20,6 +20,8 @@ import type { FulfillmentStatus } from '@/lib/commerce/types'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
 import { orderIsMessageable } from '@/lib/commerce/order-message'
 import { OrderMessageButton } from '@/components/marketplace/order-message-button'
+import { OrderReviewButton } from '@/components/marketplace/order-review-button'
+import { myReviewsFor } from '@/lib/commerce/reviews'
 
 // My Orders — a member's purchase history across Makers + Shop. Checkout's success_url
 // lands here. Connect-only verticals (General / Housing) never create orders. An order that needs
@@ -95,12 +97,15 @@ function OrderCard({
   dispute,
   names,
   messaging,
+  reviews,
 }: {
   order: CommerceOrder
   dispute: CommerceDispute | null
   names: Map<string, string>
   /** Order messages are on (the cart switch, DEF-ETSY P6). */
   messaging: boolean
+  /** The buyer's own reviews by product id, so a reviewed line reads "Edit your review" (LIVE-3316). */
+  reviews: Map<string, { rating: number; body: string }>
 }) {
   const when = formatDateMedium(order.createdAt)
   // A dispute makes sense on a completed purchase, not a failed / cancelled checkout.
@@ -149,12 +154,17 @@ function OrderCard({
           {g.label && <p className="mk-order-from">From {g.label}</p>}
           <ul className="mk-order-lines">
             {g.items.map((it) => (
-              <li key={it.id}>
+              <li key={it.id} className="flex-wrap">
                 <span>
                   {it.title}
                   {it.qty > 1 && <span className="mk-order-qty"> × {it.qty}</span>}
                 </span>
                 <span>{usd(it.subtotalCents, order.currency)}</span>
+                {disputable && it.productId && (
+                  <span className="basis-full">
+                    <OrderReviewButton productId={it.productId} title={it.title} mine={reviews.get(it.productId) ?? null} />
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -211,12 +221,14 @@ export default async function OrdersPage({
   }
   const orders = await listOrdersForBuyer(profileId)
   const messaging = cartEnabled()
-  const [disputes, names, tickets] = await Promise.all([
+  const [disputes, names, tickets, reviews] = await Promise.all([
     disputesForOrders(orders.map((o) => o.id)),
     // Seller names only for split orders, the one card that labels its lines by seller.
     sellerNames(orders.filter((o) => o.fundsFlow === 'separate').flatMap((o) => o.items.flatMap((it) => (it.seller ? [it.seller] : [])))),
     // Event tickets live in event_tickets, not commerce_orders (SCAN-884), so they are read beside them.
     listMyEventTickets(profileId),
+    // The buyer's own reviews of what they bought, so each line offers "Edit your review" (LIVE-3316).
+    myReviewsFor(profileId, orders.flatMap((o) => o.items.flatMap((it) => (it.productId ? [it.productId] : [])))),
   ])
 
   const count = orders.length + tickets.length
@@ -264,7 +276,7 @@ export default async function OrdersPage({
         <section className="mk-orders" aria-label="Orders">
           {tickets.length > 0 ? <h2 className="mk-orders-h">Orders</h2> : null}
           {orders.map((o) => (
-            <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} />
+            <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} reviews={reviews} />
           ))}
         </section>
       )}

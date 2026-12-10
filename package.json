@@ -131,7 +131,8 @@
     "seed:demo-space": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/seed-demo-space.mts",
     "seed:wildheart": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/seed-wildheart.mts",
     "seed:frequency-hosts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/seed-frequency-hosts.mts",
-    "check:node-document-safety": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-node-document-safety.mjs"
+    "check:node-document-safety": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-node-document-safety.mjs",
+    "gen:member-routes": "node scripts/gen-member-routes.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -215,7 +216,9 @@
       "vite@>=8.0.0 <8.1.6": "8.1.6",
       "fast-uri@>=3.0.0 <3.1.9": "3.1.9",
       "glob@>=9.0.0 <=14.0.1": ">=14.0.2",
-      "minimatch@>=7.0.0 <11.0.1": ">=11.0.1"
+      "minimatch@>=7.0.0 <11.0.1": ">=11.0.1",
+      "cross-spawn@>=7.0.0 <7.1.1": ">=7.1.1 <8",
+      "terser@>=5.0.0 <5.51.3": ">=5.51.3 <6"
     }
   }
 }

@@ -69,3 +69,8 @@ export async function getUploads(): Promise<Partial<Record<UploadKind, Blob>>> {
   }
   return out
 }
+
+/** Forget one picture once it has reached the new Space (components/launch/carried-pictures.tsx). */
+export async function clearUpload(kind: UploadKind): Promise<void> {
+  await run('readwrite', (s) => s.delete(kind))
+}

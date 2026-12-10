@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1594",
+  "title": "The Shop drops a server action nothing calls since the Market switch moved to the bulk action",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/shop-actions.ts",
+    "ref": "Meta scan 2026-12-09 of #6093: git grep finds only the definition."
+  },
+  "detail": "setSpaceListingMarketPublishedAction lost its last caller when #6093 routed the In-the-Market switch through bulkSpaceCatalogAction. An unused exported server action is still a reachable POST endpoint. Fix: delete it. Expected lift: one less attack surface and one less path to keep in step.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1594.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

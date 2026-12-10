@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3384",
+  "title": "The Meld Space's Spotlight wears the design export's six looks, and the Space and Program kit have the export's pictures",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/rules.json",
+    "ref": "Owner 2026-12-09 23:14Z: \"Build out every element, including the space with header and logo.\" 23:25Z: \"Build everything out\""
+  },
+  "detail": "Fourth pass of the Meld build. scripts/meld-port-spotlight.mjs renders the export's Spotlight template (six phone layouts) with the export's bundle.js in jsdom and writes the markup to components/spotlight/meld-spotlight-kit.ts. Doors (and the Shop front ways in and the bottom bar) become `meld:<door>` by their words; lib/spotlight/meld-space-page.ts resolves them to the website's pages (Find a Circle, Ways to meet, Join, Host), the Meld Starter and the Meld Channel. Calendar first is filled only with the Space's real upcoming gatherings, by date, and says so when there are none; the export's sample dates and its sample host (the Profile look, which draws the Stack) are never published. The layouts are private (MORE_PRIVATE_LAYOUT_PREFIXES), drawn only for the Space `meld`. public/programs/meld/ holds the export's own pictures rendered from its templates: the avatar mark, a Space cover, the share card, the US letter flyer and the join post, for the Space header and the Program kit slots. Expected lift: the Meld link-in-bio and Space header match the site instead of the generic block page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3384.mjs",
+    "evidence": "Failed on main: no Meld Spotlight existed and no Meld pictures were served. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

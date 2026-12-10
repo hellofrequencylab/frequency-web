@@ -426,6 +426,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
     .eq('visibility', 'public')
     .eq('status', 'published')
     .eq('is_cancelled', false)
+    .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
     .gte('starts_at', listableFrom)
   // The ceiling is applied only when there IS one; uncapped omits the bound (see listUntil).
   if (listUntil) publicQuery = publicQuery.lte('starts_at', listUntil)
@@ -505,6 +506,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
           // client bypasses RLS, so this status gate (which the migration assumes) is on us.
           .eq('status', 'published')
           .eq('is_cancelled', false)
+          .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
           .gte('starts_at', listableFrom)
         // The ceiling is applied only when there IS one; uncapped omits the bound (see listUntil).
         if (listUntil) circleQuery = circleQuery.lte('starts_at', listUntil)
@@ -533,6 +535,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
           .or(`host_id.eq.${myProfileId},posted_by_profile_id.eq.${myProfileId}`)
           .eq('status', 'published')
           .eq('is_cancelled', false)
+          .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
           // Community-scoped only: a viewer's SPACE events (scope_type 'standalone') must NOT leak
           // into the community events index — those live on the space, not here (ADR-254).
           .in('scope_type', ['circle', 'public'])

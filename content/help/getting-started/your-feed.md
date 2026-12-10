@@ -5,10 +5,10 @@ category: getting-started
 order: 10
 group: Day to day
 published: 2026-06-03
-updated: 2026-11-18
+updated: 2026-12-09
 audience: member
 featureKeys: [feed]
-keywords: [home, timeline, nearby, resonance, sort posts, empty feed, quiet feed, caught up]
+keywords: [home, timeline, nearby, daily check-in, streak, empty feed, quiet feed, caught up]
 status: published
 ---
 
@@ -20,27 +20,17 @@ Tap the Frequency logo, or **Feed** in the header. On a phone, **Feed** is the f
 
 ## Read it from the top
 
-The feed runs in this order:
+The feed is this week's plan, not a stream. It runs in this order, and a section with nothing for you does not show:
 
-1. **A greeting**, with the date and your area, and a **Search the Feed** box for finding a post.
-2. **Get started**, while you still have setup steps left. On a wide screen it sits at the top of the right column instead. See [Your first week](/help/getting-started/your-first-week).
-3. **Your shortcuts**: your Circles (or the Spaces you run), Events, Messages, and Practices.
-4. **Up next for you**: one pick for something to go to.
-5. **Needs you**, when something is waiting on an answer from you.
+1. **A greeting**, with the date and your area.
+2. **Your daily check-in**: your streak, your practices and your week. It opens in full the first time you visit each day and folds to one small line once you have logged a practice. Tap it to open it again.
+3. **Up next for you**: one pick for something to go to, with Going, Maybe and Can't go. In your first week it is called **Pick one thing this week** and sits right under the greeting.
+4. **Near you**: three things on soon, and a link to the rest of the week.
+5. **Your people's plans** and **Needs you**, when there is something in them.
 6. **Find your people**: Circles to look at, shown near the top until you have joined a few.
-7. **The box where you post**, then the posts themselves.
+7. **The last month of posts** from your Circles, your people and around the community, then the box where you post.
 
-On a wide screen, the right column carries your stats and streaks, **Your week**, **Today's goals**, **People to know**, and **Coming up**. On a phone the same panels sit in the feed.
-
-## Choose a lens
-
-Tabs above the posts change the order:
-
-- **Nearby** shows the closest activity. When your area is quiet, it widens on its own. It uses your approximate area, never your exact address, and it only appears once you have set a home base.
-- **Resonance** is the default. It blends what is near you, who you resonate with, and what is fresh.
-- **Recent** is the plain newest-first stream.
-- **Popular** sorts by what people are reacting to and talking about most.
-- **Story** is a record of what the community lived, not a scroll to consume. Your own captured moments collect in [your journal](/journal).
+On a wide screen, the right column carries **Your week**, your **Home base**, **People to know**, and **Your feed**, where you tune what the feed shows. Your stats and today's practices sit at the top of the feed itself. On a phone the same panels sit in the feed. To find an older post, use [Search](/search).
 
 ## Reach the end
 

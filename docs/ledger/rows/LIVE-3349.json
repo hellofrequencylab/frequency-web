@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3349",
+  "title": "Get paid tells a free Space that selling opens on the Business plan, not once payouts are on",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/payments/payments-body.tsx",
+    "ref": "12-minute launch deep dive 2026-12-09, follow-ups"
+  },
+  "detail": "12-minute launch deep dive 2026-12-09. The launch's Get paid step opens the Space's payments page, whose money paths listed memberships, bookings, shop orders and tickets as 'Ready once payouts are on' for a free Space. A free Space sells nothing (ADR-1709): payouts alone never open them.\n\nFIX. loadMoneyPaths asks the plan first (spaceCanTakePayments, and spaceMayTakeDonations for donations). A path the plan does not sell reads 'Opens on the Business plan' (donations: 'Opens with a Crew membership'); the console economy page reads 'Opens on a paid plan'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3349-get-paid-plan-honest.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

@@ -1105,3 +1105,25 @@ html:has([data-design="frequency"] [data-kit="members"]),html[data-design="frequ
   [data-design="frequency"] [data-kit="members"] .ap-launch .ap-launch-l{display:none}
   [data-design="frequency"] [data-kit="members"] .ap-launch{padding:0 6px;margin-right:6px}
 }
+
+/* THE RAIL'S "YOU" LAYER (feed rethink 2026-12-09, rail-you.tsx): Home base, Your feed, the one-line setup, and
+   the one-line empty week. Tokens only. */
+[data-design="frequency"] [data-kit="members"] .fqm-you-row{display:flex;align-items:center;gap:12px}
+[data-design="frequency"] [data-kit="members"] .fqm-you-row>svg,[data-design="frequency"] [data-kit="members"] .fqm-you-link svg{width:18px;height:18px;flex:none;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .fqm-you-row .fqm-grow{display:flex;flex-direction:column;gap:3px;min-width:0}
+[data-design="frequency"] [data-kit="members"] .fqm-you-row .fqm-grow span{font:500 var(--fq-text-body-s)/1.2 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-you-row small,[data-design="frequency"] [data-kit="members"] .fqm-week-empty small,[data-design="frequency"] [data-kit="members"] .fqm-setup small{font:400 var(--fq-text-meta)/1.3 var(--fq-font-sans);color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .fqm-you{gap:12px}
+[data-design="frequency"] [data-kit="members"] .fqm-you-link{display:flex;align-items:center;gap:12px;font:400 var(--fq-text-body-s)/1.2 var(--fq-font-sans);color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="members"] .fqm-you-link:hover{color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-week-empty{gap:4px;color:inherit}
+[data-design="frequency"] [data-kit="members"] .fqm-week-empty b{font:500 15px/1.15 var(--fq-font-display);letter-spacing:-.03em;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-setup{gap:0}
+[data-design="frequency"] [data-kit="members"] .fqm-setup>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+[data-design="frequency"] [data-kit="members"] .fqm-setup>summary::-webkit-details-marker{display:none}
+[data-design="frequency"] [data-kit="members"] .fqm-setup>summary .fqm-grow{display:flex;flex-direction:column;gap:3px;min-width:0}
+[data-design="frequency"] [data-kit="members"] .fqm-setup>summary b{font:500 15px/1.15 var(--fq-font-display);letter-spacing:-.03em;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-setup>summary svg{width:16px;height:16px;flex:none;color:var(--fq-text-muted);transition:transform var(--fq-dur-fast) var(--fq-ease-out)}
+[data-design="frequency"] [data-kit="members"] .fqm-setup[open]>summary svg{transform:rotate(180deg)}
+[data-design="frequency"] [data-kit="members"] .fqm-setup-ring{width:30px;height:30px;flex:none;border-radius:50%;background:conic-gradient(var(--fq-accent) var(--p),var(--fqm-white-90) 0)}
+[data-design="frequency"] [data-kit="members"] .fqm-setup .fqm-setup-box{margin-top:16px;padding:0;background:none;box-shadow:none}

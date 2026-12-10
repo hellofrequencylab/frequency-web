@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3450",
+  "title": "The admin console has an activity feed with sales and new content highlighted",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/activity/page.tsx",
+    "ref": "Owner 2026-12-10 14:30Z: \"I want an admin activity feed that show's what's going on with site activity. Highlight any sales and new content creation.\""
+  },
+  "detail": "No one place showed what was happening on the site: engagement_events is an analytics stream that misses most member actions, the audit log is staff actions only, and each area had its own list. /admin/activity (Platform, beside Today) reads the tables that are the truth for each kind of thing inside a 24-hour, 7-day or 30-day window and merges them newest first, grouped by Pacific day. Sales: event_tickets (succeeded), commerce_orders (paid), space_donations (succeeded), and the webhook's commerce.purchase conversion for every other paid Checkout Session (a Space plan sale is matched to its Space by last_plan_event_at). New content: Spaces, Circles, events (series roots, not removed), products, courses, posts and replies, website and Spotlight publishes. People: sign-ups, RSVPs (going), Circle joins, Space follows, course enrollments, bookings. Sales rows sit on the success tint with a Sale badge and the amount; new content on the primary tint with a New badge. Every person, Space, Circle, event, product, course and post links to its page; a payment links to /admin/payments by its Stripe id. Fail-soft per source (an unreadable source is named on the page). No persona, practice or wellness data is read.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3450.mjs",
+    "evidence": "Failed on main: no /admin/activity page or feed reader. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

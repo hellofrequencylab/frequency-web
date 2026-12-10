@@ -227,6 +227,7 @@ pricing_settings                     internal
 pricing_stripe_prices                internal
 profile_personas                     authenticated
 profiles                             authenticated
+program_kit_items                    internal
 push_devices                         authenticated
 push_subscriptions                   authenticated
 qr_codes                             authenticated
@@ -476,3 +477,7 @@ profile_sender_aliases  internal
 
 # LIVE-3145: old Space handles (rename_space_slug); service role only, the migration revokes anon and authenticated.
 space_slug_history  internal
+
+# HYG-260: Site Watch findings and runs; service role only, the migration revokes anon and authenticated.
+site_watch_findings  internal
+site_watch_runs  internal

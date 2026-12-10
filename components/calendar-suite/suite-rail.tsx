@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { addDays, lastDay } from '@/lib/calendar/planner/days'
 import { KINDS } from '@/lib/calendar/planner/kinds'
@@ -23,6 +23,9 @@ const LAYER_LOOK: Record<PlannerLayer, { style: CSSProperties; icon: string }> =
   busy: { style: { background: KINDS.private.bg, border: '1px solid var(--border-strong)' }, icon: 'var(--text-body)' },
   todos: { style: { background: KINDS.todo.bg, border: KINDS.todo.bd }, icon: 'var(--reward)' },
 }
+
+/** Undated to-dos the rail lists before "Show all". */
+const INBOX_FOLD = 4
 
 function MiniMonth({
   ym,
@@ -117,6 +120,10 @@ export function SuiteRail({
     return out
   }, [data.items])
   const inbox = data.tasks.filter((t) => !t.done && !t.due)
+  // The undated list folds to its first few (owner 2026-12-10): twelve big pills pushed the Show list
+  // and the small month out of view. The rest are one press away.
+  const [allInbox, setAllInbox] = useState(false)
+  const inboxShown = allInbox ? inbox : inbox.slice(0, INBOX_FOLD)
 
   return (
     <div className="cal-rail-in">
@@ -166,9 +173,11 @@ export function SuiteRail({
       {/* Only when something is waiting for a date: an empty section only said so (owner 2026-11-30 polish). */}
       {inbox.length > 0 ? (
         <section id="cal-inbox" aria-label="No date yet">
-          <h3 className="cal-caps cal-rail-h">No date yet</h3>
+          <h3 className="cal-caps cal-rail-h">
+            No date yet <span className="cal-count">{inbox.length}</span>
+          </h3>
           <ul className="cal-plain cal-inbox">
-            {inbox.map((t) => (
+            {inboxShown.map((t) => (
               <li key={t.id}>
                 <button
                   type="button"
@@ -177,12 +186,17 @@ export function SuiteRail({
                   onClick={() => onSelect({ kind: 'todo', id: t.id })}
                   {...dnd.dragProps('todo', t.id)}
                 >
-                  <FqIcon name="sun" size={14} />
+                  <span className="cal-chip-check" aria-hidden />
                   <span className="cal-inchip-t">{t.title}</span>
                 </button>
               </li>
             ))}
           </ul>
+          {inbox.length > INBOX_FOLD ? (
+            <button type="button" className="cal-more cal-inbox-more" aria-expanded={allInbox} onClick={() => setAllInbox((v) => !v)}>
+              {allInbox ? 'Show fewer' : `Show all ${inbox.length}`}
+            </button>
+          ) : null}
         </section>
       ) : null}
     </div>

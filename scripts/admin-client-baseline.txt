@@ -10,6 +10,7 @@
 #   lib/feed/frequency-home.ts, lib/feed/frequency-rail.ts: friends' RSVPs/streaks and Circle-mates' standing (profiles RLS is in-region only), as DAWN lib/feed/feed-people.ts and the crew leaderboard read them.
 #   lib/journeys/friends-on-journey.ts: accepted friends (blocks dropped) enrolled in one Journey, cross-user enrolment rows RLS does not serve; as DAWN lib/feed/feed-people.ts names friends.
 #   lib/profile/in-person.ts: count-only check-in/met/tenure numbers on a profile, the stats DAWN app/(main)/people/[handle]/page.tsx reads; practice counts owner-only.
+# LIVE-3346: lib/launch/carried-pictures-io.ts writes the builder's own cover/logo onto the Space the caller's own launch made (owner re-checked: space.ownerProfileId === caller) and their own avatar only while empty. The same posture as app/(main)/spaces/[slug]/manage/layout/actions.ts setSpaceImages: gate first, then the service-role column write.
 # ADR-1743: lib/events/public-venue.ts reads one PUBLIC published event's venue columns (revoked from anon by SCAN-209) for its JSON-LD, drops every venue column on the server when hide_address is not explicitly false, and writes nothing.
 # SCAN-1563: lib/events/host-person.ts reads display_name and handle of one event's host profile (profiles RLS is in-region only; the ISR public event page has no session) to name the Person organizer/performer in that public event's JSON-LD. It never names the platform house account, links the handle only when public_organizer_events lists it, and writes nothing.
 # SCAN-867: lib/events/public-join-door.ts reads one public event's tiers, capacity and booking window for the signed-out RSVP and ticket forms on the ISR share page (a session client would void the cache). It writes nothing and returns only what the member page already shows a signed-out visitor.
@@ -477,6 +478,8 @@
 # LIVE-3052: lib/spaces/drip-held.ts lists and fixes a Space's drip enrollments the email check held, as lib/spaces/drip-enroll.ts writes them; every call takes a Space id its caller gated (requireAutomationEditor, or the automation page's manage gate) and binds every read and write to that space_id. No member session owns these rows.
 # EMAIL-107/108: lib/comms/outreach-mailboxes.ts reads and counts the Google Workspace outreach inboxes (outreach_mailboxes, no policies, service role only) for the drip runner and the outreach-replies cron, both crons with no session; it also finds the conversation a Gmail reply belongs to by the Gmail thread id on comms_messages. It never returns a row to a member.
 # LIVE-3271: lib/lifecycle/member-comeback-io.ts runs from the lifecycle-triggers cron (no session): it reads new members' profiles and their own Going RSVPs, claims cron_run_markers (service role only) and mails through the one send gate, as lib/this-week-reads.ts does for the Thursday list. It never returns a row to a member.
+# Program Library (owner 2026-12-09): lib/programs/library-data.ts is the requireAdmin staff back end for every Program, cross-Space by design (Programs, their Chapters, kit rows in the service-only program_kit_items, and each Program's Plan and tasks on the Space that runs it).
+# HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -805,6 +808,7 @@ components/widgets/quest/quest-leaderboard.tsx
 components/widgets/quest/quest-tasks.tsx
 lib/account.ts
 lib/achievements.ts
+lib/admin/activity-feed.ts
 lib/admin/audit.ts
 lib/admin/content-signals.ts
 lib/admin/guard.ts
@@ -1174,6 +1178,7 @@ lib/journeys/runs.ts
 lib/journeys/sell-gate.ts
 lib/journeys/tier-gate.ts
 lib/keystone/store.ts
+lib/launch/carried-pictures-io.ts
 lib/launch/comeback-io.ts
 lib/launch/launched-io.ts
 lib/layout/chrome-sources.ts
@@ -1300,6 +1305,7 @@ lib/profile/in-person.ts
 lib/profile/profile-theme-actions.ts
 lib/profiles/account-email.ts
 lib/profiles/public-profile.ts
+lib/programs/library-data.ts
 lib/push-devices.ts
 lib/push-native.ts
 lib/push.ts
@@ -1433,3 +1439,5 @@ lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts
+lib/site-watch/collect.ts
+lib/site-watch/run.ts

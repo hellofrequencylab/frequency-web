@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3381",
+  "title": "Meld is a private theme on the Meld Space, with the export's tokens, fonts and component sheet",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/meld/rules.json",
+    "ref": "Owner 2026-12-09 23:14Z: \"Build out every element, including the space with header and logo. Provision the website.\" 23:25Z: \"Build everything out\""
+  },
+  "detail": "Second pass of the Meld build. The theme id `meld` (editor `Meld`) is registered the Copper Armory way: private, offered only to the Space `meld` (PRIVATE_THEME_SITES), never on a public picker. scripts/meld-port-css.mjs ports the export's tokens.css and components/bundle.css mechanically: every export token gains the `--ml-` prefix (so nothing collides with Frequency's --radius-xl or --space-* on a shared control), :root/html/body become [data-house-theme=\"meld\"], [data-theme=dusk|print] works on the root or inside it, @font-face is dropped for next/font (Bricolage Grotesque 600/800, Hanken Grotesk 400/600/700 and italic, components/sites/meld-fonts.ts), and two broken fragments of the export (a stray `}}` on the type classes, an orphan rug declaration list) are repaired the way a browser reads them. The editor skin (components/sites/meld-css.ts) is the token sheet, the Services role blocks re-pointed at Meld, Meld's element rules and the ported kit sheet. Presentation defaults come from the export's own theme.manifest.json. The design-system check now finds every Meld token equal to the export (tokenMap -- to --ml-), so the baseline shrank by the token and built-file gaps. Expected lift: the kit pages, Spotlight, Space page and emails that follow draw on real Meld tokens instead of approximations.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3381.mjs",
+    "evidence": "Failed on main: no Meld theme was registered and no Meld sheet existed. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

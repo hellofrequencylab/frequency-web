@@ -13,7 +13,11 @@ import { readSpaceSpotlight, spaceSpotlightGrid, spotlightSiteGrid } from '@/lib
 import { markSpotlightRender } from '@/lib/spaces/spotlight-site'
 import { spotlightWearsTheme, ThemedSpaceSpotlight } from '@/components/spotlight/themed-space-spotlight'
 import { travelSpaceLive } from '@/components/spotlight/travel-kit-layouts'
-import { getSpaceContentData } from '@/lib/spaces/content-data'
+import { loadMensworkLive } from '@/lib/sites/menswork-data'
+import type { MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
+import type { HofSpotlightEvent } from '@/lib/spotlight/hof-space-page'
+import { getSpaceContentData, getSpaceSectionPresence } from '@/lib/spaces/content-data'
+import { spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 
@@ -83,10 +87,26 @@ export async function SpaceSpotlight({
     // Travel draws the Space's own trips, team and doors (LIVE-3233), so it alone reads the Space's live rows here: the same
     // request-cached read the Space page makes.
     const travelLive = readSiteStyle(space.preferences).theme === 'travel' ? travelSpaceLive(await getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), appOrigin ?? '', new Date()) : null
+    // Meld's Calendar first draws the Space's real upcoming gatherings (LIVE-3384); a failed read draws the empty calendar.
+    const meldEvents: MeldSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'meld'
+      ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, town: null })) ?? []
+      : undefined
+    // Hearts on Fire's Calendar first does the same (LIVE-3403).
+    const hofEvents: HofSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'hearts-on-fire'
+      ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, town: null })) ?? []
+      : undefined
+    // Which of the Space's pages have something on them, so a kit door never opens an empty Book, Events, Reviews or
+    // Circles page (2026-12-09 theme pass). The same request-cached read the Space page makes; a failed read keeps every door.
+    // Plans counts too (LIVE-3348): a new Space's "Plans" door opened an empty memberships page.
+    const [present, plans] = await Promise.all([
+      getSpaceSectionPresence(space.id, space.slug).catch(() => null),
+      spaceHasActiveMembershipTiers(space.id).catch(() => null),
+    ])
+    const presence = present ? { book: present.booking, events: present.events, reviews: present.reviews, circles: present.circles, ...(plans === null ? {} : { memberships: plans }) } : undefined
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">
-          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} />
+          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} presence={presence} />
         </div>
       </SpotlightAccent>
     )

@@ -310,10 +310,10 @@ async function ProgramsArea({ practiceSeries }: { practiceSeries: number[] }) {
       <TileGrid>
         <Tile label="The catalog">
           <MiniGrid>
-            <MiniStat value={totalPractices.toLocaleString()} label="Practices" />
-            <MiniStat value={(journeysC.count ?? 0).toLocaleString()} label="Journeys" />
-            <MiniStat value={(challengesC.count ?? 0).toLocaleString()} label="Challenges" />
-            <MiniStat value={(storeC.count ?? 0).toLocaleString()} label="Store items" />
+            <MiniStat value={totalPractices.toLocaleString()} label="Practices" href="/admin/content/practices" />
+            <MiniStat value={(journeysC.count ?? 0).toLocaleString()} label="Journeys" href="/admin/content/journeys" />
+            <MiniStat value={(challengesC.count ?? 0).toLocaleString()} label="Challenges" href="/admin/content/challenges" />
+            <MiniStat value={(storeC.count ?? 0).toLocaleString()} label="Store items" href="/admin/store" />
             <MiniStat value={(adoptionsC.count ?? 0).toLocaleString()} label="Adoptions" />
             <MiniStat value={(featuredC.count ?? 0).toLocaleString()} label="Featured" />
           </MiniGrid>
@@ -410,20 +410,20 @@ async function CommunityArea({
         </GraphTile>
         <Tile label="Network">
           <MiniGrid>
-            <MiniStat value={(nexusesC.count ?? 0).toLocaleString()} label="Nexuses" />
-            <MiniStat value={(hubsC.count ?? 0).toLocaleString()} label="Hubs" />
-            <MiniStat value={circlesCount.toLocaleString()} label="Circles" />
-            <MiniStat value={broadcasts.toLocaleString()} label="Dispatches" />
+            <MiniStat value={(nexusesC.count ?? 0).toLocaleString()} label="Nexuses" href="/admin/nexuses" />
+            <MiniStat value={(hubsC.count ?? 0).toLocaleString()} label="Hubs" href="/admin/hubs" />
+            <MiniStat value={circlesCount.toLocaleString()} label="Circles" href="/admin/circles" />
+            <MiniStat value={broadcasts.toLocaleString()} label="Dispatches" href="/admin/dispatches" />
           </MiniGrid>
         </Tile>
         <Tile label="People & safety">
           <MiniGrid>
-            <MiniStat value={membersCount.toLocaleString()} label="Members" />
+            <MiniStat value={membersCount.toLocaleString()} label="Members" href="/admin/members" />
             <MiniStat value={wam.toLocaleString()} label="Active · 7d" />
             <MiniStat value={joinedThisMonth.toLocaleString()} label="New · 30d" />
-            <MiniStat value={upcomingEvents.toLocaleString()} label="Events ahead" />
-            <MiniStat value={reports.toLocaleString()} label="Open reports" tone={reports > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={tickets.toLocaleString()} label="Open tickets" tone={tickets > 0 ? 'bad' : 'neutral'} />
+            <MiniStat value={upcomingEvents.toLocaleString()} label="Events ahead" href="/admin/events" />
+            <MiniStat value={reports.toLocaleString()} label="Open reports" tone={reports > 0 ? 'bad' : 'neutral'} href="/admin/moderation" />
+            <MiniStat value={tickets.toLocaleString()} label="Open tickets" tone={tickets > 0 ? 'bad' : 'neutral'} href="/admin/support" />
           </MiniGrid>
         </Tile>
         <Tile label="Circles by fill" span={2} caption="Fullest first, where capacity pressure is building.">
@@ -487,20 +487,20 @@ async function GrowthArea() {
             <MiniStat value={(views?.actors ?? 0).toLocaleString()} label="Visitors" />
             <MiniStat value={(features?.events ?? 0).toLocaleString()} label="Feature uses" />
             <MiniStat value={(new7dC.count ?? 0).toLocaleString()} label="New · 7d" />
-            <MiniStat value={(crmC.count ?? 0).toLocaleString()} label="CRM deals" />
+            <MiniStat value={(crmC.count ?? 0).toLocaleString()} label="CRM deals" href="/admin/crm/pipeline" />
           </MiniGrid>
         </Tile>
         <Tile label="Expansion">
           <MiniGrid>
-            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities" />
+            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities" href="/admin/insights?tab=expansion" />
             <MiniStat
               value={density.ready.length.toLocaleString()}
               label="Labs ready"
               tone={density.ready.length > 0 ? 'good' : 'neutral'}
             />
             <MiniStat value={(outpostsC.count ?? 0).toLocaleString()} label="Outposts" />
-            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" />
-            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" />
+            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" href="/admin/insights?tab=expansion" />
+            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" href="/admin/insights?tab=expansion" />
           </MiniGrid>
         </Tile>
         <Tile label="Top pages" caption="last 7 days">
@@ -569,17 +569,17 @@ async function OperationsArea() {
         </GraphTile>
         <Tile label="Assistant">
           <MiniGrid>
-            <MiniStat value={total.toLocaleString()} label="Questions · 7d" />
+            <MiniStat value={total.toLocaleString()} label="Questions · 7d" href="/admin/vera-ai?tab=ai" />
             <MiniStat value={answeredRate === null ? '—' : `${answeredRate}%`} label="Answered" />
             <MiniStat value={deflectedRate === null ? '—' : `${deflectedRate}%`} label="Deflected" tone={deflectedRate !== null && deflectedRate > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={deflected.toLocaleString()} label="Help gaps" tone={deflected > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={(pendingActions.count ?? 0).toLocaleString()} label="Studio prompts" />
+            <MiniStat value={deflected.toLocaleString()} label="Help gaps" tone={deflected > 0 ? 'bad' : 'neutral'} href="/admin/vera-ai?tab=help-gaps" />
+            <MiniStat value={(pendingActions.count ?? 0).toLocaleString()} label="Studio prompts" href="/admin/vera-ai?tab=studio" />
           </MiniGrid>
         </Tile>
         <Tile label="System">
           <MiniGrid>
             <MiniStat value={ai ? 'On' : 'Off'} label="AI platform" tone={ai ? 'good' : 'bad'} />
-            <MiniStat value={(auditC.count ?? 0).toLocaleString()} label="Audit · 7d" />
+            <MiniStat value={(auditC.count ?? 0).toLocaleString()} label="Audit · 7d" href="/admin/audit" />
           </MiniGrid>
         </Tile>
       </TileGrid>

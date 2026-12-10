@@ -1,0 +1,552 @@
+{
+  "theme": "meld",
+  "repoThemeId": "meld",
+  "note": "The Meld Design System (Claude Design export 'Meld-Core-Design.zip', 03-design-system/, 2026-12-09; live https://claude.ai/artifact/WvXCAxSL7p3uAuFwGZnRHc). A private house Program theme worn only by the meld Space. The site is the Copper Armory pattern: kit pages draw the export's own markup with its bundle.css ported and scoped, live data from the Space. The program-kit rule stays for later kit pictures. Meld has no set day, time or length (owner 2026-12-09 19:08Z: 'Meld time should not be set.').",
+  "tokenSources": [
+    "MELD_TOKENS_CSS"
+  ],
+  "baseline": "docs/design-systems/meld/baseline.json",
+  "tokenMap": [{"from": "--", "to": "--ml-"}],
+  "copyRulings": [],
+  "rules": [
+    {
+      "glob": "program-kit/**",
+      "kind": "asset",
+      "target": "public/programs/meld/{base}",
+      "reason": "Program kit pictures, when an export ships them in program-kit/."
+    },
+    {
+      "glob": "assets/Logos/*.svg",
+      "kind": "asset",
+      "target": "public/sites/meld/logos/{base}",
+      "reason": "The lockups, marks, avatars, wordmarks and the QR, byte for byte."
+    },
+    {
+      "glob": "assets/Illustrations/*.svg",
+      "kind": "asset",
+      "target": "public/sites/meld/illustrations/{base}",
+      "reason": "The five scenes, transparent; the frame tint behind them sets the mood."
+    },
+    {
+      "glob": "assets/Icons/meld-icons.svg",
+      "kind": "asset",
+      "target": "public/sites/meld/icons/meld-icons.svg",
+      "reason": "The sprite every Meld icon is drawn from (<use href>)."
+    },
+    {
+      "glob": "assets/Icons/*.svg",
+      "kind": "reference",
+      "reason": "Each icon is a <symbol> of the same name in meld-icons.svg, which ships byte for byte."
+    },
+    {
+      "glob": "assets/*/README.md",
+      "kind": "reference",
+      "reason": "Asset group notes."
+    },
+    {
+      "glob": "fonts/*",
+      "kind": "built",
+      "target": "components/sites/meld-fonts.ts",
+      "reason": "Bricolage Grotesque 600/800 and Hanken Grotesk 400/400 italic/600/700 self-hosted through next/font, loaded only where a page wears Meld."
+    },
+    {
+      "glob": "tokens.css",
+      "kind": "tokens",
+      "reason": "Day, Dusk and Print tokens plus the scale, as MELD_TOKENS_CSS in lib/theme/meld.ts, scoped to [data-house-theme=\"meld\"]."
+    },
+    {
+      "glob": "tokens.json",
+      "kind": "built",
+      "target": "lib/theme/meld.ts",
+      "reason": "The source tokens.css is generated from; carried by MELD_TOKENS_CSS."
+    },
+    {
+      "glob": "theme.manifest.json",
+      "kind": "built",
+      "target": "docs/design-systems/meld/theme.manifest.json",
+      "reason": "The design's manifest, adopted as the intake manifest (status hidden)."
+    },
+    {
+      "glob": "components/bundle.css",
+      "kind": "built",
+      "target": "components/sites/meld-css.ts",
+      "reason": "The whole stylesheet, ported by scripts/meld-port-css.mjs and scoped to the Meld root (never retyped)."
+    },
+    {
+      "glob": "components/bundle.js",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "Meld.icon, logo, sticker, illus and hydrate as server components; headerOnScroll as a client island in meld-chrome."
+    },
+    {
+      "glob": "components/index.d.ts",
+      "kind": "reference",
+      "reason": "Types for the design system's own bundle."
+    },
+    {
+      "glob": "components/ThemeContract/*",
+      "kind": "built",
+      "target": "lib/theme/meld.ts",
+      "reason": "The 45 contract names bound to Meld."
+    },
+    {
+      "glob": "components/HomePage/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/PageWays/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/PageAbout/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/PageFind/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/PageJoin/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/PageHost/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-site.tsx",
+        "components/sites/meld-sections.tsx",
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "A starter page: its words are the kit's words."
+    },
+    {
+      "glob": "components/Header/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "Site chrome, every variant."
+    },
+    {
+      "glob": "components/Footer/preview.html",
+      "kind": "copy",
+      "targets": [
+        "components/sites/meld-chrome.tsx",
+        "components/sites/meld-parts.tsx"
+      ],
+      "reason": "Site chrome, every variant."
+    },
+    {
+      "glob": "components/SectionHero/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionFigures/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionOurStory/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionSteps/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionOfferings/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionGatherings/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionMembership/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionChapters/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionYourFirstVisit/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionSaveASpot/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionProof/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionLibrary/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionPeople/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionGallery/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionQuestions/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionClosingCall/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionLetter/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionContact/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionWhereWeMeet/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionToolsBehindIt/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionStatement/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/SectionShop/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-sections.tsx",
+      "reason": "A Theme Kit role section in every variant; sample words stay samples."
+    },
+    {
+      "glob": "components/AskCard/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/AtTheTable/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/BuildTeamCard/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Button/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/CircleCard/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/CircleWhere/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/EmptyState/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Forms/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/GatheringCard/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/HelpPassed/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/HostCard/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/HostGuide/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Manifesto/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Milestones/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/PopKit/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/RSVP/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Rings/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Icons/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Illustration/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/Logo/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-parts.tsx",
+      "reason": "A Meld component."
+    },
+    {
+      "glob": "components/PageTown/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageTownOpening/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageCircle/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageGuides/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageGuide/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageReport/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/PageAudience/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/TemplatesPhone/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/SearchParts/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/AudienceHeroes/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/SiteBadge/preview.html",
+      "kind": "built",
+      "target": "components/sites/meld-search.tsx",
+      "reason": "The search templates (towns, Circles, guides, reports, audiences)."
+    },
+    {
+      "glob": "components/Spotlight/preview.html",
+      "kind": "built",
+      "target": "components/spotlight/meld-kit-layouts.tsx",
+      "reason": "The six Spotlight layouts."
+    },
+    {
+      "glob": "components/SpacePage/preview.html",
+      "kind": "built",
+      "target": "lib/spotlight/meld-space-page.ts",
+      "reason": "The Meld Space on Frequency's frame."
+    },
+    {
+      "glob": "components/KitEmails/preview.html",
+      "kind": "built",
+      "target": "lib/theme/meld-kit-email.ts",
+      "reason": "The eleven kit emails."
+    },
+    {
+      "glob": "components/Flyer/preview.html",
+      "kind": "built",
+      "target": "public/sites/meld/kit/flyer.png",
+      "reason": "Rendered from the design's own page; set on the Meld Program kit slot."
+    },
+    {
+      "glob": "components/SocialPost/preview.html",
+      "kind": "built",
+      "target": "public/sites/meld/kit/session-post.png",
+      "reason": "Rendered from the design's own page; set on the Meld Program kit slot."
+    },
+    {
+      "glob": "components/ShareCard/preview.html",
+      "kind": "built",
+      "target": "public/sites/meld/kit/share.png",
+      "reason": "Rendered from the design's own page; set on the Meld Program kit slot."
+    },
+    {
+      "glob": "components/Cover/preview.html",
+      "kind": "built",
+      "target": "public/sites/meld/kit/cover.png",
+      "reason": "Rendered from the design's own page; set on the Meld Program kit slot."
+    },
+    {
+      "glob": "components/*/README.md",
+      "kind": "reference",
+      "reason": "Component guidelines."
+    },
+    {
+      "glob": "README.md",
+      "kind": "reference",
+      "reason": "The brand book."
+    },
+    {
+      "glob": "design-system.json",
+      "kind": "reference",
+      "reason": "The design system's own index."
+    }
+  ]
+}

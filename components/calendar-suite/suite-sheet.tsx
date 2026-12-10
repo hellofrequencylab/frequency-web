@@ -37,7 +37,7 @@ export function SuiteSheet({
             <h2 className="cal-sheet-title">{title}</h2>
             {line ? <p className="cal-serif">{line}</p> : null}
           </div>
-          <IconButton label="Close" variant="tinted" onClick={onClose}>
+          <IconButton label="Close" variant="plain" onClick={onClose}>
             <FqIcon name="close" size={16} />
           </IconButton>
         </header>

@@ -40,6 +40,7 @@ export function FqListingDetail({
   myProfileId,
   children,
   footer,
+  reviews,
   contactNote,
   ownerControls,
   claimToken,
@@ -62,6 +63,8 @@ export function FqListingDetail({
   myProfileId: string | null
   children?: React.ReactNode
   footer?: React.ReactNode
+  /** Buyer reviews, placed after Questions as the design orders them (LIVE-3317). */
+  reviews?: React.ReactNode
   contactNote?: React.ReactNode
   ownerControls?: React.ReactNode
   claimToken?: string | null
@@ -213,8 +216,10 @@ export function FqListingDetail({
             canModerate={canModerate}
             myProfileId={myProfileId}
             isOwner={view.isOwner}
+            bare
           />
         </FqListingSection>
+        {reviews}
         {more && <FqListingSection title={more.title}>{more.body}</FqListingSection>}
         <div className="mk-foot">
           {report}

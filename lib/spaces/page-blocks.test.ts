@@ -9,6 +9,8 @@ vi.mock('./store', () => ({
 }))
 const flags = vi.hoisted(() => ({ nodes: false }))
 vi.mock('@/lib/platform-flags', () => ({ renderPathEnabled: async () => flags.nodes }))
+const tagline = vi.hoisted(() => ({ value: null as string | null }))
+vi.mock('./tagline', () => ({ readTagline: async () => tagline.value }))
 vi.mock('@/lib/log', () => ({ log: { info: () => undefined, warn: () => undefined, error: (e: string) => { errors.push(e) } } }))
 
 import { birthPageRows, ensureSpacePageBlocks, hasPageBlocks, isBareBirthSeed } from './page-blocks'
@@ -55,7 +57,19 @@ describe('a new Space page, born with its blocks (LIVE-3126)', () => {
     const rows = resolveNodeRows(space.prefs.profileLayout as never, 'space')
     const types = rows.flatMap((r) => r.cells.flat().map((n) => n.type))
     expect(types).toEqual(['editorial', 'cardGrid', 'offerings', 'booking', 'zigzag', 'features', 'memberships', 'faq', 'contactForm', 'accentBeat', 'contact', 'business'])
-    expect(JSON.stringify(space.prefs.profileLayout)).toContain('/spaces/s/book')
+    // The closing call opens Contact: a new Space has no bookings yet (LIVE-3342).
+    expect(JSON.stringify(space.prefs.profileLayout)).toContain('/spaces/s/contact')
+  })
+
+  it('opens the standard page with the owner\'s own line when the Space was born with one (LIVE-3342)', async () => {
+    flags.nodes = true
+    tagline.value = 'Weekly breathwork classes in Encinitas.'
+    expect(await ensureSpacePageBlocks('space-1')).toBe(true)
+    tagline.value = null
+    const rows = resolveNodeRows(space.prefs.profileLayout as never, 'space')
+    const opening = JSON.stringify(rows[0])
+    expect(opening).toContain('Weekly breathwork classes in Encinitas.')
+    expect(opening).not.toContain('Edit this block')
   })
 
   it('upgrades a page still holding only the bare birth seed, and nothing an owner touched (LIVE-3133)', async () => {

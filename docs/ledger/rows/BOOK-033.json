@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-033",
+  "title": "The walkthrough page offers a 30 minute walkthrough and a 90 minute onboarding beside the advertised 15 minute overview",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/frequency-walkthrough.tsx",
+    "ref": "Owner 2026-12-10 14:41Z: \"Make it possible to select 30 and 90 minute blocks. Keep it advertized as 15 minute, but have a little toggle selector for other times. Make sure the content changes for each. 15 Minute Overview / 30 Minute Walkthrough / 90 Minute Onboarding\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. /walkthrough booked only the 15 minute service; the booking engine slices open times by a service's duration, so a longer length needs its own service. DATA (production, no migration, like any service an owner adds in settings): two services on the hq Space, 'Frequency 30 minute walkthrough' (867475c5-f8c8-4e2a-8a33-20f538da7cac) and 'Frequency 90 minute onboarding' (b6510bb3-8b56-4082-beac-7c1c4916cb85), copying the 15 minute one's host mode, video link and Zoom provider, with Daniel Tyack as host; the 15 minute service is renamed 'Frequency 15 minute overview'. BUILT: WALKTHROUGH_OPTIONS in lib/events/creator-call.ts holds each length's label, heading, lede and three 'What we'll cover' lines. The page still opens on the 15 minute overview (metadata and outreach links unchanged); a small 'Want more time?' toggle under the facts links to ?length=30 or ?length=90 (utm_* carried, ?at dropped), and the heading, lede, facts, cover list and booking card follow the pick. A length whose service is missing falls back to 15. Book links to a longer service redirect to /walkthrough?length=N. Every length is the walkthrough for its follow-on rules through walkthroughServiceId: confirm at booking, the creator Deal and drip stop, the hold nudge and missed note, and the deals pace and funnel scorecard counts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-033.mjs",
+    "checked": "2026-12-10",
+    "evidence": "Fails on main (no options, no toggle). Passes after; vitest lib/events/creator-call, lib/crm creator-deal/walkthrough/deals-pace, lib/spaces/booking + automation, components/spaces/booking passed (200)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

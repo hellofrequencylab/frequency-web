@@ -133,7 +133,9 @@ export async function PaymentsBody({ slug }: { slug: string }) {
 
 /** BAND 2. Reads the platform switch + the OWNER's Stripe flags once and threads them, rather than
  *  letting each row re-derive the same two facts (five redundant flag reads on one render). */
-export type MoneyPathState = 'live' | 'needs_payouts' | 'turned_off' | 'not_live'
+/** `needs_plan` (LIVE-3349): the Space's plan does not sell this (a free Space sells nothing; selling starts at Business,
+ *  ADR-1709), so "ready once payouts are on" would promise something payouts alone never unlock. */
+export type MoneyPathState = 'live' | 'needs_payouts' | 'needs_plan' | 'turned_off' | 'not_live'
 
 /** Each money path and the state this page can prove for it (the platform switch, the OWNER's Stripe
  *  flags read once, and the per-space feature gate). Shared with the Frequency Economy body. */
@@ -143,17 +145,21 @@ export async function loadMoneyPaths(
   staffViewing: boolean,
 ): Promise<{ channel: PayoutChannel; word: string; state: MoneyPathState }[]> {
   const ownerId = space.ownerProfileId ?? null
-  const [live, owner, caps] = await Promise.all([
+  const [live, owner, caps, sells, gifts] = await Promise.all([
     payoutsLive(),
     ownerId ? getConnectStatus(ownerId) : Promise.resolve(null),
     getSpaceCapabilities(space, viewerProfileId),
+    spaceCanTakePayments(space.id, { plan: space.plan ?? null }).catch(() => true),
+    spaceMayTakeDonations(space.id, { plan: space.plan ?? null }).catch(() => true),
   ])
   const payoutsReady = Boolean(owner?.ready)
   return PATHS.map(({ channel, fn }) => {
     const on = staffViewing || spaceFunctionAccess(space, fn, caps.role)
-    // The three states this page can prove. Anything finer (is a paid tier defined, is the shop
+    // What the plan allows comes first: donations follow their own rule, everything else needs a selling plan.
+    const planSells = channel === 'donations' ? gifts : sells
+    // The states this page can prove. Anything finer (is a paid tier defined, is the shop
     // published) belongs to that tool's own settings surface, which is one click away.
-    const state: MoneyPathState = !live ? 'not_live' : !on ? 'turned_off' : payoutsReady ? 'live' : 'needs_payouts'
+    const state: MoneyPathState = !live ? 'not_live' : !on ? 'turned_off' : !planSells ? 'needs_plan' : payoutsReady ? 'live' : 'needs_payouts'
     return { channel, word: PAYOUT_CHANNEL_WORDS[channel].noun, state }
   })
 }
@@ -186,6 +192,8 @@ async function PathsBand({
                   <Minus className="h-4 w-4 text-subtle" aria-hidden />
                   {state === 'needs_payouts'
                     ? 'Ready once payouts are on'
+                    : state === 'needs_plan'
+                      ? channel === 'donations' ? 'Opens with a Crew membership' : 'Opens on the Business plan'
                     : state === 'turned_off'
                       ? 'Turned off in your settings'
                       : 'Waiting on payments going live'}

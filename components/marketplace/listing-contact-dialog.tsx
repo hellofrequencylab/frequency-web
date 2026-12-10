@@ -22,6 +22,7 @@ import { formatPriceCents } from '@/lib/commerce/types'
 import { openDockThread } from '@/lib/messages/dock-open'
 import { Input, Textarea } from '@/components/ui/field'
 import { capsLabel } from '@/components/ui/caps-label'
+import { useViewer } from '@/components/layout/viewer-chrome'
 import { Button, buttonClasses } from '@/components/ui/button'
 
 // Cents to a plain USD label, e.g. 29900 -> "$299", 29950 -> "$299.50". Whole dollars drop the cents.
@@ -44,6 +45,7 @@ export function ListingContactDialog({
   sellerName,
   triggerLabel,
   viewerSignedIn,
+  prefill,
   canOffer,
   highestOfferCents,
   revalidatePath,
@@ -54,6 +56,8 @@ export function ListingContactDialog({
   sellerName: string
   triggerLabel: string
   viewerSignedIn: boolean
+  /** The message box starts with this (design §4: "Hi <First name>, is this still available?"). */
+  prefill?: string
   /** False when the viewer is the owner or the listing has no reachable seller — hides the offer field. */
   canOffer: boolean
   highestOfferCents: number | null
@@ -61,8 +65,11 @@ export function ListingContactDialog({
   /** The template styles the trigger; falls back to a sensible primary button when omitted. */
   triggerClassName?: string
 }): React.ReactNode {
+  // An ISR listing renders signed out; the viewer chrome hydrates who is here (the action is the wall).
+  const viewer = useViewer()
+  const signedIn = viewerSignedIn || viewer.signedIn
   const [open, setOpen] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(prefill ?? '')
   const [offer, setOffer] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ conversationId: string } | null>(null)
@@ -147,7 +154,7 @@ export function ListingContactDialog({
                 </Button>
               </div>
             </div>
-          ) : !viewerSignedIn ? (
+          ) : !signedIn ? (
             <div className="space-y-4">
               <h2 className="text-body font-semibold text-text">Contact {sellerName}</h2>
               <p className="text-body-sm text-muted">Sign in to contact the seller.</p>

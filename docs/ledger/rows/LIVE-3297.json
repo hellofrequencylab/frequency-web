@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3297",
+  "title": "The Space Shop console becomes a sortable list with bulk actions and a full-page item editor",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx",
+    "ref": "Shop admin rebuild 2026-12-09 (https://claude.ai/artifact/Bzkw22qbk6Miow9nz1GuDN), PR 1. Owner: 'This page is trash... easy product sorting, editing, simple controls.' Owner picked 'Its own full page' for the editor and 'Same list, filter by type' for services. Row layout follows the Marketplace redesign export (README section 7)."
+  },
+  "detail": "Premise tested 2026-12-09: the Catalog on /spaces/<slug>/settings/shop drew every item as an open edit card with no search, type filter, sort or bulk action; the upgrade prompt was a full card above the list; a listing just set Live kept serving a cached 404 on /market/<id> for up to an hour (ISR, revalidate 3600). Now: All/Live/Hidden/Archived tabs with counts (archived out of All), search by name or tag, a type filter, a sort, row cards with inline Status and an In the Market switch, a select-all bulk bar (publish, hide, Market on/off, archive, delete with confirm), every item opens on settings/shop/items/<id> (and items/new) with a two-column editor and a sticky save bar, the upgrade prompt is one line, and every status, Market, edit or delete revalidates /market/<id>. No SQL.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3297.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on 92e05f8c (no helper, tabs, toolbar, bulk bar, bulk action, listing refresh, item pages or save bar). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

@@ -9,6 +9,7 @@ import { appOrigin, siteSubdomainHost } from '@/lib/sites/host'
 import { readSiteHero, readWebsitePublished } from '@/lib/spaces/website'
 import { readSiteDomainCandidate } from '@/lib/sites/domain-setup'
 import { siteDomainStatus } from '@/lib/sites/vercel-domains'
+import { siteDomainServes } from '@/lib/sites/domain-serving'
 import { domainPurchaseOpen } from '@/lib/sites/domain-purchase'
 import { SiteDomainPanel } from './site-domain-panel'
 import { WebsitePublishControls } from './website-publish-controls'
@@ -86,7 +87,12 @@ type SpaceDomainInput = { slug: string; plan?: string | null; domain: string | n
 
 async function readDomainStatus(space: SpaceDomainInput) {
   const setupDomain = readSiteDomainCandidate(space.preferences) ?? space.domain
-  return setupDomain ? { domain: setupDomain, ...(await siteDomainStatus(setupDomain)) } : null
+  if (!setupDomain) return null
+  const status = await siteDomainStatus(setupDomain)
+  // LIVE-3396: the active domain is Live only when its home page answers (lib/sites/domain-serving.ts).
+  const ready = status.attached && status.verified && status.dnsReady && status.secure && !status.unchecked
+  const serving = ready && setupDomain === space.domain ? await siteDomainServes(setupDomain) : undefined
+  return { domain: setupDomain, ...status, ...(serving === undefined ? {} : { serving }) }
 }
 
 /** DOMAIN AND DNS: its own card on Profile & Settings, right under the website card (anchor `#domain`).

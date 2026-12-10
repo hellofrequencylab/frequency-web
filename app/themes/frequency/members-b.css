@@ -402,3 +402,18 @@
 [data-design="frequency"] [data-kit="members"] .fqm-lst .row.wrap{max-width:none;margin:0;padding:0;flex-wrap:wrap;justify-content:flex-start}
 [data-design="frequency"] [data-kit="members"] .fqm-ev-in .btn{align-self:flex-start}
 [data-design="frequency"] [data-kit="members"] .fqm-buy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+
+/* Circles index, stripped to the core (SCAN-1582): the "What's a Circle?" disclosure and the Start a
+   Circle tile that leads the one list. The disclosure is native: its pill hides once it is open. */
+[data-design="frequency"] [data-kit="members"] .fqm-what{margin:0 0 28px}
+[data-design="frequency"] [data-kit="members"] .fqm-what>summary{display:inline-flex;cursor:pointer;list-style:none}
+[data-design="frequency"] [data-kit="members"] .fqm-what>summary::-webkit-details-marker{display:none}
+[data-design="frequency"] [data-kit="members"] .fqm-what[open]>summary{margin-bottom:12px}
+[data-design="frequency"] [data-kit="members"] .fqm-what-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 28px}
+[data-design="frequency"] [data-kit="members"] .fqm-what-n{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="members"] .fqm-start{justify-content:center;background:var(--fq-pa-soft);box-shadow:inset 0 0 0 1.5px var(--fq-border-hair);min-height:220px}
+[data-design="frequency"] [data-kit="members"] .fqm-start .fqm-card-b{gap:10px;align-items:flex-start}
+[data-design="frequency"] [data-kit="members"] .fqm-start .k{margin:0}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-n{margin:-6px 0 18px;max-width:64ch}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-go{margin-top:4px;font-weight:600;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-idea-go::after{content:" \2192"}

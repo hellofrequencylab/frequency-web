@@ -121,7 +121,7 @@ export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelecti
           <h2 className="cal-dtitle-bar">Details</h2>
           {record.last ? <span className="cal-serif cal-dlast">{record.last}</span> : null}
         </div>
-        <IconButton label="Close details" variant="tinted" onClick={onClose}>
+        <IconButton label="Close details" variant="plain" onClick={onClose}>
           <FqIcon name="close" size={16} />
         </IconButton>
       </header>

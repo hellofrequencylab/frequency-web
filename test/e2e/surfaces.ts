@@ -1297,6 +1297,12 @@ export const VISUAL_MASK_SITES: readonly {
   },
   {
     value: 'rail-panel',
+    file: 'components/frequency/members/shell/rail-you.tsx',
+    kind: 'live',
+    why: 'The member’s own rail panels (LIVE-3281): Home base prints their town and radius, the Space setup line prints their done count and next step, both readings of their rows.',
+  },
+  {
+    value: 'rail-panel',
     file: 'components/sidebar/community-panel.tsx',
     kind: 'live',
     why: 'The community board, which took the rail slot when the practice board went back to the top of /feed (ADR-1362): the next gathering in the member’s Circles with its date chip and location, and the newest posts in their Spaces with authors and relative times, are every one of them a reading.',

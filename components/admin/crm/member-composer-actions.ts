@@ -18,7 +18,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { approverGate, writerGate } from '@/lib/outbound/guard'
 import { resolveSegment } from '@/lib/studio/campaigns'
 import { sendNowAction } from '@/app/(main)/admin/email-studio/send-actions'
-import { ok, fail, type ActionResult } from '@/lib/action-result'
+import { revalidatePath } from 'next/cache'
+import { ok, fail, isError, type ActionResult } from '@/lib/action-result'
 
 // A hard cap so a composed audience (a Circle plus a set of individuals) can never resolve an unbounded
 // list in one send. Matches the spirit of the ad-hoc id cap in lib/studio/campaigns.
@@ -125,5 +126,9 @@ export async function sendMemberMessageAction(
   if (error) return fail('Could not set the recipients for this message. Try again.')
 
   // Hand off to the existing gated campaign send with the composed audience now on the row.
-  return sendNowAction(campaignId)
+  const sent = await sendNowAction(campaignId)
+  // A direct message counts as the personal welcome (LIVE-3443): the roster reads sent `profiles:` campaigns, so
+  // refresh it and the Say hi glow clears without a reload.
+  if (!isError(sent)) revalidatePath('/admin/crm')
+  return sent
 }

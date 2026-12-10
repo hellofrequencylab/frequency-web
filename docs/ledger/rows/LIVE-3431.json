@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3431",
+  "title": "A signed-out visitor on a members-only page is sent to sign in and then on to that page, never bounced to the home page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/layout.tsx",
+    "ref": "Owner 2026-12-10 03:53Z: \"Do an ultra deep user path scan... Make sure all funnels and sales paths work. Fix any missed connections.\""
+  },
+  "detail": "Found by the 12-10 user path scan (stranger crawl of 213 public links + code trace). The (main) layout's signed-out fallback was a bare redirect to `/`. Live 12-10: /spaces/<slug>/settings/billing, /spaces/<slug>/manage/spotlight and /launch/step/website all 307 to the home page signed out, and the visitor feed's Marketplace button (/marketplace, /market) plus /orders, /codes, /inbox, /site-map did the same. That hit owners hardest: the launch welcome (lib/launch/launched-email.ts), the owner booking request (lib/spaces/booking-notify.ts), trial ending, subscription receipt, ticket sale and order receipt emails all link into the console, and an owner opening one on a phone they are not signed in on got the home page with no explanation. /spaces/<slug>/manage was matched as a public Space tab and then 404ed in the page. Fix: the fallback redirects to /sign-in?next=<path> (sign-in already re-validates next and the callback honours it), and `manage` joins settings/edit as a members-only Space tab. Public twins (Circles, Journeys, Practices, Channels, Partners) still win first.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3431.mjs",
+    "evidence": "Failed on main: the layout ended `if (twin) redirect(twin); redirect('/')` and treated /spaces/<slug>/manage as public. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

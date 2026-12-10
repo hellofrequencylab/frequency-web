@@ -139,14 +139,20 @@ export async function track(
     }
     return recorded
   }
+  // ANALYTICS-CLEANUP (12-09): a caller that read the visitor's own `_ga` cookies (an RSVP, a walkthrough
+  // booking, an event claim) joins that browser session, so the key event keeps its ad / search source.
+  // Without this the mirror minted a random client id and every RSVP landed as a sourceless new user.
+  const browser = opts.gaIdentity && /^\d+\.\d+$/.test(opts.gaIdentity.clientId) &&
+    (opts.gaIdentity.sessionId === null || /^\d{8,}$/.test(opts.gaIdentity.sessionId)) ? opts.gaIdentity : null
   void mirrorToGa(
     event,
     gaParams,
     actorProfileId,
-    typeof ga_client_id === 'string' ? ga_client_id : null,
+    typeof ga_client_id === 'string' ? ga_client_id : browser?.clientId ?? null,
     // Only validated checkout browser metadata can join a purchase to its original session.
     event === 'commerce.purchase' && typeof ga_client_id === 'string' && /^\d+\.\d+$/.test(ga_client_id) &&
-      typeof ga_session_id === 'string' && /^\d{8,}$/.test(ga_session_id) ? ga_session_id : null,
+      typeof ga_session_id === 'string' && /^\d{8,}$/.test(ga_session_id) ? ga_session_id
+      : typeof ga_client_id !== 'string' ? browser?.sessionId ?? null : null,
   )
   return recorded
 }
@@ -159,6 +165,11 @@ async function mirrorToGa(
   sessionId: string | null = null,
 ): Promise<void> {
   if (!gaServerEnabled()) return
+  // HYG-261: an anonymous event with no browser `_ga` identity has nobody to attach to. sendGa4Event would
+  // mint a random client id, so every such event became a brand-new, sourceless GA4 "user" (1,534 phantom
+  // users from qr_scanned alone, Dec 1-9 2026, against 276 real active users). The first-party ledger
+  // above already counted it; Google gets only events that belong to a person or a browser.
+  if (!actorProfileId && !clientId) return
   if (actorProfileId && !(await hasConsent(actorProfileId, 'analytics'))) return
   // LIVE-810: the ledger keeps the full bag; Google gets the pixel-safe one (no persona,
   // archetype, topic or Journey/Circle slug). Anonymous events skip the consent read above,

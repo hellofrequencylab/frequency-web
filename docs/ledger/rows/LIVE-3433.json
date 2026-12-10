@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3433",
+  "title": "A guest who RSVPs on a QR invite is sent on to the event page, not the home page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/rsvp-form.tsx",
+    "ref": "Owner 2026-12-10 03:53Z: \"Do an ultra deep user path scan... Make sure all funnels and sales paths work. Fix any missed connections.\""
+  },
+  "detail": "Found by the 12-10 user path scan. /rsvp/<token> (the signed QR invite) ended on 'You're on the list' with one button, 'See what Frequency is', linking to `/`. The guest who just said yes had no event link, no calendar file and no join door. The page now reads the event's slug and visibility; when a stranger may open it (public or unlisted) the done button is 'See the event' -> /events/<slug>, whose page carries the date, the calendar file and the join door back to the event (LIVE-3432). Private or circle-only events keep the home link. Not changed: captureEventGuest still sends no confirmation email (the guest RSVP flow does); follow-up if QR invites get use.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3433.mjs",
+    "evidence": "Failed on main: the done state linked to '/' only. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

@@ -111,6 +111,30 @@ export async function getMyProductReview(
   }
 }
 
+/** The viewer's own reviews of these products, keyed by product id (LIVE-3316): the buyer's Orders page
+ *  shows "Edit your review" with their stars on a line they already reviewed. One query. Fail-safe to empty. */
+export async function myReviewsFor(
+  viewerId: string | null,
+  productIds: string[],
+): Promise<Map<string, { rating: number; body: string }>> {
+  const out = new Map<string, { rating: number; body: string }>()
+  const ids = [...new Set(productIds.filter(Boolean))]
+  if (!viewerId || ids.length === 0) return out
+  try {
+    const { data } = await db()
+      .from('commerce_reviews')
+      .select('product_id, rating, body')
+      .in('product_id', ids)
+      .eq('reviewer_profile_id', viewerId)
+    for (const row of (data ?? []) as Record<string, unknown>[]) {
+      out.set(String(row.product_id), { rating: Number(row.rating) || 0, body: typeof row.body === 'string' ? row.body : '' })
+    }
+  } catch {
+    // fail-safe: the button reads "Leave a review" and the upsert still finds the existing row
+  }
+  return out
+}
+
 export interface ProductRating {
   average: number
   count: number

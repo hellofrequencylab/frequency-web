@@ -40,6 +40,7 @@ export function ProductReviews({
   signedIn,
   canReview,
   canModerate,
+  variant = 'block',
 }: {
   productId: string
   productTitle: string
@@ -48,6 +49,10 @@ export function ProductReviews({
   signedIn: boolean
   canReview: boolean
   canModerate: boolean
+  /** `listing` (the Market listing page, design §4): its own "Reviews" section only once rated, no
+   *  empty note, no sign-in nag, and the form folded behind "Bought this? Leave a review", since only
+   *  buyers can review (LIVE-697) and an open form before purchase only ever fails. */
+  variant?: 'block' | 'listing'
 }) {
   const viewer = useViewer()
   const isSignedIn = viewer.signedIn || signedIn
@@ -57,6 +62,18 @@ export function ProductReviews({
   const hydrateFromViewer = !signedIn && !canReview
   const allowReview = isSignedIn && (canReview || (hydrateFromViewer && viewer.signedIn))
   const allowModerate = canModerate || isStaff(viewer.webRole)
+
+  if (variant === 'listing') {
+    return (
+      <ListingReviews
+        productId={productId}
+        reviews={reviews}
+        myReview={myReview}
+        allowReview={allowReview}
+        allowModerate={allowModerate}
+      />
+    )
+  }
 
   return (
     <div className="mt-6 space-y-5">
@@ -119,9 +136,71 @@ export function ProductReviews({
   )
 }
 
+/** The Market listing's review block (design §4 "Reviews (when rated)"). Nothing at all when unrated
+ *  and nobody signed in; a single quiet fold for a signed-in viewer who may have bought it. */
+function ListingReviews({
+  productId,
+  reviews,
+  myReview,
+  allowReview,
+  allowModerate,
+}: {
+  productId: string
+  reviews: ProductReviewsData
+  myReview: { rating: number; body: string } | null
+  allowReview: boolean
+  allowModerate: boolean
+}) {
+  const [writing, setWriting] = useState(false)
+  if (reviews.count === 0 && !allowReview) return null
+  const fold = allowReview ? (
+    writing ? (
+      <ReviewForm productId={productId} initial={myReview} />
+    ) : (
+      <p className="mk-smeta">
+        Bought this?{' '}
+        <button type="button" className="font-semibold text-text underline" onClick={() => setWriting(true)}>
+          Leave a review
+        </button>
+      </p>
+    )
+  ) : null
+  if (reviews.count === 0) return <div className="mk-lsec">{fold}</div>
+  return (
+    <section className="mk-lsec">
+      <h2 className="mk-lsec-t">Reviews</h2>
+      <p className="mk-smeta">
+        <span className="font-semibold text-text">{`★ ${(reviews.average ?? 0).toFixed(1)}`}</span>
+        {` from ${reviews.count} buyer${reviews.count === 1 ? '' : 's'}. Only people who bought can review.`}
+      </p>
+      <ul className="mt-4 space-y-3">
+        {reviews.latest.map((r) => (
+          <li key={r.id} className="space-y-1.5 rounded-card border border-border bg-surface p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-body-sm font-semibold text-text">
+                {r.author?.displayName ?? 'Member'}
+                {r.verifiedPurchase && (
+                  <span className="inline-flex items-center gap-1 text-success" title="Verified purchase">
+                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+                    <span className="text-2xs font-semibold">Verified purchase</span>
+                  </span>
+                )}
+              </span>
+              <Stars value={r.rating} />
+            </div>
+            {r.body && <p className="whitespace-pre-wrap text-body-sm leading-relaxed text-muted">{r.body}</p>}
+            {allowModerate && <HideButton id={r.id} />}
+          </li>
+        ))}
+      </ul>
+      {fold && <div className="mt-4">{fold}</div>}
+    </section>
+  )
+}
+
 /** The star-rating + body form. Upserts through submitProductReviewAction; prefilled with the
  *  member's existing review so they revise rather than duplicate. */
-function ReviewForm({ productId, initial }: { productId: string; initial: { rating: number; body: string } | null }) {
+export function ReviewForm({ productId, initial }: { productId: string; initial: { rating: number; body: string } | null }) {
   const [rating, setRating] = useState(initial?.rating ?? 0)
   const [hover, setHover] = useState(0)
   const [body, setBody] = useState(initial?.body ?? '')

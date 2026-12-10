@@ -17,7 +17,7 @@ const OPTIONS: { value: GuestRsvpStatus; label: string }[] = [
   { value: 'declined', label: 'Can’t make it' },
 ]
 
-export function FrequencyRsvpForm({ token }: { token: string }) {
+export function FrequencyRsvpForm({ token, eventHref = null }: { token: string; eventHref?: string | null }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -45,7 +45,9 @@ export function FrequencyRsvpForm({ token }: { token: string }) {
         tone="success"
         icon="check"
         title="You’re on the list."
-        action={{ href: '/', label: 'See what Frequency is' }}
+        // LIVE-3433: the guest who just said yes goes on to the event itself (its page carries the date, the
+        // calendar file and the join door back to this event), not to the home page.
+        action={eventHref ? { href: eventHref, label: 'See the event' } : { href: '/', label: 'See what Frequency is' }}
       >
         The host has your RSVP. They’ll be in touch with the details.
       </FnOutcome>

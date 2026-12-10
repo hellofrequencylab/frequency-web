@@ -92,6 +92,19 @@ export interface CreateSpaceInput {
   action?: string | null
   feel?: string | null
   site?: string | null
+  /** The one line the owner wrote about what they offer (the Launch Your Business offer, the Spotlight's line). Born as
+   *  the Space's tagline, so the Space page, its Spotlight hero and its listing say it from the first minute instead of
+   *  sample words. Trimmed and clipped; blank stores nothing. */
+  tagline?: string | null
+  /** Where they work, as typed in the builder ("Encinitas"). Born as the Space's city; "Online" stores nothing. */
+  city?: string | null
+  /** The cover picture they picked in the builder, as an absolute https URL of one of our own kit photos (LIVE-3346).
+   *  Born as the Space's cover; anything that is not an https URL stores nothing. */
+  coverImageUrl?: string | null
+  /** The public phone they typed for the contact section (LIVE-3347). Born as the Space's Business Info phone. */
+  phone?: string | null
+  /** The host's name as they typed it (LIVE-3347). Kept on the Space so its page can introduce them. */
+  hostName?: string | null
 }
 
 // `spaces` isn't in the generated DB types yet (ADR-246) — reach it through an untyped `from`
@@ -228,6 +241,14 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
 
   // The source answer (LIVE-808), clipped like the signup one (meta.beta.heard_about). Blank = skipped.
   const heardAbout = (input.heardAbout ?? '').trim().slice(0, 120)
+  // The owner's own words from the builder (LIVE-3342): the line they wrote and the town they typed. Never sample text.
+  const tagline = (input.tagline ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
+  const cityTyped = (input.city ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const city = cityTyped && !/^(online|remote|virtual|anywhere)$/i.test(cityTyped) ? cityTyped : ''
+  // The builder's picture and contact answers (LIVE-3346, LIVE-3347): a kit cover, a public phone, the host's name.
+  const coverImageUrl = typeof input.coverImageUrl === 'string' && /^https:\/\/\S{1,500}$/.test(input.coverImageUrl) ? input.coverImageUrl : ''
+  const phone = typeof input.phone === 'string' && /^[\d\s+()-]{3,30}$/.test(input.phone.trim()) ? input.phone.trim() : ''
+  const hostName = (input.hostName ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
   // The plan the wizard was opened for (a HINT, never a grant): kept on the Space so the setup walk
   // can end on its billing page. Free is the default and stores nothing.
   const planIntent = planWantsBilling(input.plan) ? parsePlanHint(input.plan) : null
@@ -240,6 +261,9 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
     ...(intents.length ? { startingIntents: intents } : {}),
     ...birth.preferences,
     ...(heardAbout ? { heardAbout } : {}),
+    // The phone joins the kind the birth seeded (both live in profileData), never replacing it.
+    ...(phone ? { profileData: { ...((birth.preferences as { profileData?: Record<string, unknown> }).profileData ?? {}), phone } } : {}),
+    ...(hostName ? { hostName } : {}),
   }
 
   // Insert the Space. status active, plan free, the seeded tool config, the default DAWN skin,
@@ -285,6 +309,9 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
             owner_profile_id: profileId,
             brand_name: brandName,
             mode_variant: modeVariant,
+            ...(tagline ? { tagline } : {}),
+            ...(city ? { city } : {}),
+            ...(coverImageUrl ? { cover_image_url: coverImageUrl } : {}),
             // The ADR-887 KIND seed and the LIVE-808 source answer (see above); omitted entirely when
             // there is nothing to seed so an unseeded Space keeps a bare row exactly as today.
             ...(Object.keys(seedPreferences).length ? { preferences: seedPreferences } : {}),
@@ -392,6 +419,17 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // never publishes a website: a website goes live only when one is launched on purpose. Logged by the guard on a miss.
   const { ensureSpacePageBlocks } = await import('@/lib/spaces/page-blocks')
   await ensureSpacePageBlocks(spaceId)
+
+  // A networked Space belongs in the public directory from its first minute (LIVE-3350). /discover/spaces is cached
+  // for an hour (ISR), so a Space launched at 9:00 was missing from it until about 10:00. Drop that cache now.
+  if (visibility === 'network') {
+    try {
+      revalidatePath('/discover/spaces', 'layout')
+      revalidatePath('/spaces')
+    } catch {
+      /* best-effort: the hourly refresh still lists it */
+    }
+  }
 
   // Success: hand the owner to SETUP, then to HOSTING (ADR-1733 amending LIVE-261). This landed
   // on `/manage` until 2026-09-09, the console's command center (revenue, pipeline, contacts), and

@@ -6,7 +6,6 @@ import type { AstroMarker } from '@/lib/calendar/astro-markers'
 import { notesForDay, type DayNote } from '@/lib/calendar/day-notes'
 import { itemChip, todoChip, type ChipModel } from '@/lib/calendar/planner/chip'
 import { dayItems, isInvitePending, itemPartnerId } from '@/lib/calendar/planner/day-items'
-import { SEASON_WASH } from '@/lib/calendar/planner/kinds'
 import { monthName, monthSky, monthsBetween, shiftMonth, skyOnDay } from '@/lib/calendar/planner/month'
 import { MonthGridWeekdays, monthGridWeeks } from '@/components/calendar/month-grid'
 import type { PlannerData } from '@/lib/calendar/planner/types'
@@ -29,8 +28,9 @@ const EXTEND_BY = 6
 const EXTEND_NEAR = 900
 /** A block counts as the one in view once its top passes the window's top by this much. */
 const TITLE_SYNC = 60
-/** Chips a day shows before "+N more". */
-const DAY_CHIPS = 3
+/** Chips a day shows before "N more". Four fit now that a chip is one block of time and title, not a
+ *  title over an "EVENT · 12P" caption (owner 2026-12-10). */
+const DAY_CHIPS = 4
 
 export interface MonthScrollRequest {
   ym: string
@@ -73,7 +73,8 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
   const year = ym.slice(0, 4)
   return (
     <section className="cal-mblock" data-ym={ym} aria-label={`${monthName(ym)} ${year}`}>
-      <header className="cal-mhead" style={{ background: `${SEASON_WASH[info.season]}, var(--surface-glass)` }}>
+      {/* A quiet neutral band (owner 2026-12-09): the season reads in the label, not in a tint. */}
+      <header className="cal-mhead">
         <div className="cal-mhead-main">
           <h3 className="cal-mname">
             {monthName(ym)} <span className="cal-myear">{year}</span>
@@ -104,7 +105,10 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
             </div>
           ) : null}
           {week.map(({ date: day, inMonth }) => {
-            if (!inMonth) return <div className="cal-day" data-out key={day} aria-hidden />
+            // Saturday and Sunday carry a faint step so a week scans as five and two.
+            const dow = new Date(`${day}T12:00:00Z`).getUTCDay()
+            const weekend = dow === 0 || dow === 6 || undefined
+            if (!inMonth) return <div className="cal-day" data-out data-weekend={weekend} key={day} aria-hidden />
             const { items, todos } = dayItems(data, day)
             const live = items.filter((i) => i.kind !== 'cancelled')
             const called = items.filter((i) => i.kind === 'cancelled')
@@ -115,7 +119,8 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
               })),
               ...todos.map((t) => ({ model: todoChip(t), partner: null })),
             ]
-            const shown = chips.slice(0, DAY_CHIPS)
+            // A "+1 more" hid one chip behind a button the same size as the chip: the last one shows instead.
+            const shown = chips.length === DAY_CHIPS + 1 ? chips : chips.slice(0, DAY_CHIPS)
             const more = chips.length - shown.length
             const mark = skyOnDay(day, sky)
             const note = notesForDay(notes, day)[0]
@@ -125,6 +130,7 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
                 key={day}
                 data-today={day === ctx.today || undefined}
                 data-past={day < ctx.today || undefined}
+                data-weekend={weekend}
                 {...dnd.targetProps(() => ({ zone: 'day', day }))}
                 onClick={
                   onQuick
@@ -154,7 +160,7 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
                 ))}
                 {more > 0 ? (
                   <button type="button" className="cal-more" onClick={() => onMore(day)}>
-                    +{more} more
+                    {more} more
                   </button>
                 ) : null}
                 {called.length > 0 ? (

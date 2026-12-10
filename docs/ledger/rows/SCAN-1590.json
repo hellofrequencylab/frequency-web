@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1590",
+  "title": "The Circles index orders by real meetups again instead of failing its events read on a column visitors cannot see",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/index-pulse.ts",
+    "ref": "Vercel runtime errors 2026-12-09 17:06Z to 20:13Z: 13 '[circle-pulse] read failed ... permission denied for table events' (42501) on /circles, /discover/circles and Circle pages, anon and authenticated."
+  },
+  "detail": "SCAN-1582 (#6082) added loadCirclePulse, which selects events.location through the viewer's or the anon client. anon and authenticated hold column-level SELECT on events and location is not granted (SEC-049 anti-scraping), so the whole read failed and the index fell back to nearest and newest on every load. Fix: the pulse reads only time and ownership columns. Expected lift: the default Circles order leads with the Circles that actually meet, as SCAN-1582 intended, and the error stream is clean.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1590.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

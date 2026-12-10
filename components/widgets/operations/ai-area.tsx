@@ -97,15 +97,15 @@ export async function OperationsAi() {
         <Tile label="Assistant">
           <MiniGrid>
             <MiniStat value={aiOn ? 'On' : 'Off'} label="AI platform" tone={aiOn ? 'good' : 'bad'} />
-            <MiniStat value={total.toLocaleString()} label="Questions · 7d" />
+            <MiniStat value={total.toLocaleString()} label="Questions · 7d" href="/admin/vera-ai?tab=ai" />
             <MiniStat value={answeredRate === null ? '—' : `${answeredRate}%`} label="Answered" />
             <MiniStat
               value={deflectedRate === null ? '—' : `${deflectedRate}%`}
               label="Deflected"
               tone={deflectedRate !== null && deflectedRate > 0 ? 'bad' : 'neutral'}
             />
-            <MiniStat value={gaps.toLocaleString()} label="Help gaps · 7d" tone={gaps > 0 ? 'bad' : 'neutral'} />
-            <MiniStat value={actionsPending.toLocaleString()} label="Studio prompts" tone={actionsPending > 0 ? 'bad' : 'neutral'} />
+            <MiniStat value={gaps.toLocaleString()} label="Help gaps · 7d" tone={gaps > 0 ? 'bad' : 'neutral'} href="/admin/vera-ai?tab=help-gaps" />
+            <MiniStat value={actionsPending.toLocaleString()} label="Studio prompts" tone={actionsPending > 0 ? 'bad' : 'neutral'} href="/admin/vera-ai?tab=studio" />
           </MiniGrid>
         </Tile>
         <GraphTile label="Vera questions / wk" value={total.toLocaleString()} caption={`${VOLUME_WEEKS} weeks · current highlighted`}>

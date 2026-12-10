@@ -37,20 +37,22 @@ export async function generateMetadata({
   const description =
     channel.description ??
     `Explore ${channel.name} circles and community across Frequency.`
+  // SCAN-1597: the topic page's own title, never the bare name a Space or Circle of the same name also uses.
+  const title = `${channel.name}: Circles and events`
   return {
-    title: channel.name,
+    title,
     description,
     alternates: { canonical: `/discover/topics/${channel.slug}` },
     openGraph: {
       ...OG_SITE,
       images: ROOT_OG_IMAGES,
-      title: `${channel.name} · ${SITE_NAME}`,
+      title: `${title} · ${SITE_NAME}`,
       description,
       url: `/discover/topics/${channel.slug}`,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${channel.name} · ${SITE_NAME}`,
+      title: `${title} · ${SITE_NAME}`,
       description,
     },
   }

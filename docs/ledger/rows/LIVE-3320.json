@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3320",
+  "title": "A Program Library gives staff one back end for every Program: a shared kit with filler, Chapters and a to-do list",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/program-library/page.tsx",
+    "ref": "Owner 2026-12-09 on the Meld strategy (https://claude.ai/artifact/GZxEzA87ra6XbL6RTntdTM): 'establish a program library for admin to manage the back end of any program ... All assets should have filler spots and the entire thing should be a template for any program.'"
+  },
+  "detail": "Premise tested 2026-12-09: the five house Programs (topical_channels with a blueprint) had no admin home. /admin/programs is the Quest content dashboard, the blueprint editor holds only Circle fields, and no Program had a to-do list (space_plan_id null on all five). Now: Console, Community, Program Library lists every Program with who runs it, Chapters, kit slots ready and open to-dos; each Program page shows the shared kit template (20 slots in 6 groups, each showing a filler prompt with the Program's name until written, draft or ready once written), a link to its blueprint, its Chapters, and its to-do list (the linked Space Plan and its tasks) with Start the to-do list (a Plan with the standard launch list on the Space that runs it, the Frequency Space for house Programs). Kit text lives in the new service-only table program_kit_items (migration 20270348960000).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3320.mjs",
+    "checked": "2026-12-09",
+    "evidence": "Fails on ce52acc2 (no kit template, table, data layer, pages or menu leaf). Passes after."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

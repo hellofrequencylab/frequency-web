@@ -17,7 +17,10 @@ import type { SpaceCreateRefusal } from '@/lib/pricing/space-limits'
 import { getSpaceById, getSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { recordLaunchEvent } from './events'
 import type { LaunchSnapshot } from './state'
-import type { LaunchCarry } from './carry'
+import { readCarry, type LaunchCarry } from './carry'
+import { holdFor } from '@/lib/create-space/handoff'
+import { carriedCoverUrl } from './carry-pictures'
+import { SITE_URL } from '@/lib/site'
 import { handleCandidate, publishedSpotlightPreferences, type SpotlightAnswers } from './spotlight-step'
 import { attachSpace, markStepPublished } from './store'
 
@@ -44,7 +47,12 @@ export async function makeSpace(profileId: string, input: CreateSpaceInput): Pro
  *  name, or the one a visitor claimed on /create-a-space (`carry`); a taken one is retried with a suffix. The Theme Kit
  *  and the accent they picked dress the new Space (the accent becomes its brand colour, which the Space page, this
  *  Spotlight and the website all wear). Returns the Space's handle, or the line to show. */
-export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, carry: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
+export async function publishSpotlightStep(profileId: string, launch: LaunchSnapshot, answers: SpotlightAnswers, held: LaunchCarry = {}): Promise<{ slug: string } | { error: string } | SpaceCreateRefusal> {
+  // What the launch's own saved builder draft carries (LIVE-3342): the handle they claimed, their town, phone, photo picks
+  // and host name. The browser hold says the same while it lasts, and wins; the draft is the copy that survives a sign-in
+  // on another device or a cleared cookie, so the Space is still made from what they built. Both publish buttons come here.
+  const draft = launch.resume?.draft
+  const carry: LaunchCarry = { ...(draft && draft.name.trim() ? readCarry(holdFor(draft).answers.spotlight) : {}), ...held }
   let space = launch.spaceId ? await getSpaceById(launch.spaceId) : null
 
   if (!space) {
@@ -55,7 +63,7 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
     const plan = await planIntentCarry()
     let last = 'We could not make your Space. Try again.'
     for (let attempt = 0; attempt < HANDLE_TRIES && !space; attempt++) {
-      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), ...plan })
+      const made = await makeSpace(profileId, { type: mode?.type ?? 'business', ...(mode ? { modeVariant: mode.variant } : {}), name: answers.name, slug: handleCandidate(answers.name, attempt, carry.handle), niche: seed?.niche ?? launch.niche, intents: launch.resume?.goals ?? launch.intents, theme: carry.theme, accent: kitAccentFill(carry.theme, carry.accent), tagline: answers.line || carry.line, city: carry.where, coverImageUrl: carriedCoverUrl(carry, SITE_URL), phone: carry.phone, hostName: carry.host, ...plan })
       if ('error' in made) {
         last = made.error
         if ('href' in made) return made
@@ -64,6 +72,8 @@ export async function publishSpotlightStep(profileId: string, launch: LaunchSnap
       }
       space = await getSpaceById(made.spaceId)
       if (space) await attachSpace(launch, space.id)
+      // The new Space reaches Frequency's own Deals (LIVE-3344): a deal for the owner and a to-do to say hi. Best-effort.
+      if (space) await (await import('@/lib/crm/creator-deal')).onSpaceLaunched({ profileId, spaceName: space.brandName || space.name, spaceSlug: space.slug }).catch(() => {})
     }
     if (!space) return { error: last }
   }

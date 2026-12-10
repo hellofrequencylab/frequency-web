@@ -335,6 +335,7 @@ function nearestPublicEvent(admin: AdminClient) {
     .eq('visibility', 'public')
     .eq('scope_type', 'public')
     .eq('is_cancelled', false)
+    .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
     .gte('starts_at', upcomingEventFloor())
     .order('starts_at', { ascending: true })
     .limit(1)

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3344",
+  "title": "A self-serve Space launch shows up in Deals with a to-do to say hi",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/creator-deal.ts",
+    "ref": "12-minute launch deep dive 2026-12-09: the test launch left a root contact but no deal (crm_deals sources in 30 days: flowweb, found_event, business_card, owner_added, lead_contact_form, creator_call)"
+  },
+  "detail": "A member who finished Launch Your Business and published got a root-Space contact and nothing else on Frequency's pipeline. Deals are how Daniel works leads (FlowWeb, cards, found events, walkthrough calls), so the warmest lead there is, someone who just built their business page, never showed up there, and a FlowWeb lead who launched on their own left their deal where it was.\n\nFIX. onSpaceLaunched (lib/crm/creator-deal.ts), called by the launch once publishSpotlightStep has made the Space: the owner's root contact's open deal is reused, or one opens held by the walkthrough host (Daniel) at the first stage with source space_launch, titled '<Space> (launched by <name>)'; the holder gets one 'Say hi to <name>, who just launched <Space>' to-do for the next morning, Pacific, once per deal. Nothing is sent to the member. Best-effort: the Space never waits on it. Tests: lib/crm/creator-deal.space-launch.test.ts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3344-space-launch-deal.mjs"
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

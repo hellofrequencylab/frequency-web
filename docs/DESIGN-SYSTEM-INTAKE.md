@@ -63,3 +63,27 @@ A file no rule claims fails the run. That is the whole point: nobody can miss a 
 - **Site renders** are anonymous and cacheable; never the cookie Supabase client.
 - **Copy** follows `docs/marketing/voice-and-language-guide.md`. Where the design's words and the voice guide disagree,
   the voice guide wins and the difference is written down in the row.
+
+## A Program's design system (Meld first)
+
+A house Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire; `lib/programs/house-programs.ts`) gets two
+things from its design system: a theme (site, Spotlight, Space accent, emails) and the pictures of its Program kit
+(the image slots in the Program Library, `/admin/program-library/<slug>`, defined in `lib/programs/kit.ts`). Meld's
+folder `docs/design-systems/meld/` was set up before its export arrived (LIVE-3362): the rules already name every
+target, the manifest is scaffolded `hidden`, and the snapshot is empty, so nothing fails until the files land.
+
+When the zip arrives:
+
+1. Unzip into an empty folder outside the repo. Run `node scripts/ds-intake.mjs --theme meld --ds <folder>`. Every
+   file the rules do not claim is listed; add a rule for each (first match wins), then re-run with `--write`.
+2. Copy the kit pictures byte for byte to `public/programs/meld/` (the `asset` rules name the file). Two files with
+   the same name in different folders collide there: rename one and point its rule at the new name.
+3. Set each Program kit image slot to its picture's address,
+   `https://frequencylocal.com/programs/meld/<file>`, once the pull request that adds it has deployed. Or upload it
+   straight into the slot on the Program Library page. The slots: cover, mark, flyer, table card, session post image
+   and lesson card. Host training stays a link to the Journey.
+4. Build the theme in pull requests under the 40-file gate, in the order Travel used: registration (private, theme
+   id `meld`), site kit, Spotlight, emails, release. Each one removes its ids from `baseline.json`.
+5. Meld rules that stay on: no set day, time or length anywhere (owner, 2026-12-09); the main action is RSVP to the
+   next session; no prices; no "Midnight"; no violet #5B3FD0. A design sentence that breaks one goes under
+   `copyRulings` with the owner's words.

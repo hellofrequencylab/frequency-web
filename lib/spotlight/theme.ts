@@ -105,7 +105,7 @@ export const EMPTY_THEME: SpotlightTheme = {
 }
 
 /** A Spotlight preset read from a Mega Theme's flat token set. */
-function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
+function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
   const s = MEGA_SURFACES[id]!
   return {
     accent: s.accent.accent.toLowerCase(), surface: s.raised.toLowerCase(), text: s.text.toLowerCase(), font, card,
@@ -170,6 +170,9 @@ export const THEME_PRESETS: { id: string; label: string; theme: SpotlightTheme }
   // Mindless (lib/theme/mindless.ts): warm ink and bone, one Yellow accent, soft raised cards, starting on its own Stack layout. Rubik Wet Paint and Archivo load on websites
   // only, so the nearest allowlisted faces stand in.
   { id: 'mindless', label: 'Mindless', theme: { ...surfacePreset('mindless', { heading: 'display', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }), layout: 'mindless-kit:stack', kit: 'general' } },
+  // Travel (lib/theme/travel.ts, LIVE-3440): Paper and sea, one sea accent, soft cards. Funnel Display and Funnel Sans load on websites only,
+  // so the nearest allowlisted faces stand in. No layout: the six Travel layouts draw a Space's trips (LIVE-3233) and stay Space-only.
+  { id: 'travel', label: 'Travel', theme: surfacePreset('travel', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }) },
   {
     id: 'mono', label: 'Mono',
     theme: { accent: '#111111', surface: '#ffffff', text: '#111111', font: { heading: 'sans', body: 'sans' }, card: { radius: 'sm', shadow: 'none', style: 'solid' }, header: { show: true, height: 160, focusY: 50 },

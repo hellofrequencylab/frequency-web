@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1596",
+  "title": "A 404 under a member route keeps its scripts under the strict nonce policy",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/not-found.tsx",
+    "ref": "Vercel csp.violation reports 2026-12-09 19:58Z, policy nonce, enforce: every inline and chunk script on /spaces/launch-audit-studio/manage/calendar-sync blocked; reproduced on /spaces/hq/manage/calendar-sync (404, strict header with a nonce, 51 scripts, 0 nonced)."
+  },
+  "detail": "With CSP_NONCE_ENFORCE on, the proxy sends the strict policy on member paths by pattern, before it knows the URL will 404. The unmatched URL renders the prebuilt static not-found page, which has no nonce, so the page loads with no client script (search, menus and the theme toggle dead; plain links still work). Fix: the nonce rule also requires the path to match a real app/(main) page (lib/security/member-routes.generated.ts, written by `pnpm gen:member-routes` and held to the tree by csp-nonce-routes.test.ts), so a URL that 404s at routing keeps today's policy and its static not-found page runs. A per-request not-found page was rejected: it would bring back the signed-out 307 the (main) catch-all closes. Expected lift: a mistyped member link still lands on a working page with search and navigation.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1596.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-09"
+}

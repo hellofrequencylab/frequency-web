@@ -960,12 +960,13 @@ Phase-6 zero-hits grep carves them out:
 - **Starter Circle**: the member-facing name for one of the staff-authored Circle
   blueprints (3 per Pillar) a leader adopts and runs. Operator surfaces call the
   same records **Circle Templates**. One concept, two audiences.
-- **Remix** (the verb): adopting a Starter Circle, or claiming a sample Circle,
-  into your own. The button reads **Remix**; the subtitle/tooltip reads "Claim
-  this circle, or make it your own." Remixing creates a private DRAFT you own;
-  publishing makes a completely original live Circle (no template badge, no link
-  back). A template's **Remix it** field lists the variations, the ways to remix
-  it, so the verb and the field agree.
+- **Start this Circle** (the button, owner 2026-12-09): adopting a Starter Circle
+  into your own. Member-facing copy says "Start this Circle" and "make it yours";
+  it never says Remix, blueprint or claim. Starting creates a private DRAFT you
+  own; publishing makes a completely original live Circle (no template badge, no
+  link back). **Remix** stays the internal name (remixTemplateAction, RemixButton,
+  the operator-side "Remix it" field that lists variations) and the legacy
+  sample-Circle surface.
 - **Make it yours**: the friendly gloss for Remix (also the practice-template
   phrase). The modal heading. Not a separate action.
 - **Claim**: kept only inside the Remix subtitle ("Claim this circle..."); no

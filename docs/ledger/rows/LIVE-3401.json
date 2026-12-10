@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3401",
+  "title": "The Hearts on Fire website serves the design export's six screens, with the live Circles and next night, and a phone layout",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/hearts-on-fire-pages.ts",
+    "ref": "Owner 2026-12-10 02:43Z, with the Hearts on Fire Design System export: \"Get every line of code locked in\""
+  },
+  "detail": "Third pass of the Hearts on Fire build. The export draws its website as React screens with every style inline, so scripts/hof-port-pages.mjs runs those screens in a real browser exactly as the export's index.html does and saves what they draw: Home, The Program, The Year, Circles, Desert Retreat, About, the header, footer and season strip, in components/sites/hearts-on-fire-pages.ts. Date-led parts (the strip, Home's This season) are saved once per module with the clock frozen; local states (the five PULSE beats, the Year's four seasons) once per state, swapped in by a small client island. Every click that changes screens becomes a link to the site page; Calendar, RSVP and member doors go to the Space. Cut per the owner's rules: the sample member chip, the dated course and Circle Night schedule, cadence and lengths (every other week, three hours, Tuesdays), set retreat dates, the sample circles (the Circles list is filled from the Space's live Circles), and the 'Executive overview' handoff link; the next-night slots show the next live event's date (never a time) or the export's own TBC. A shorthand-with-var serialization loss is repaired from React's own style objects. The export is desktop only (no media rule), so the port measures each element at 1280 and marks the ones a phone needs to reshape; one 760px rule stacks wide grids and rows, halves narrow ones and steps the display sizes down. At 1280, 1440, 1920 and 2000 Home, The Program, Desert Retreat and About match the export's height to the pixel; The Year and Circles differ only where dated sessions and sample circles were cut. SitePage routes the six addresses to HofPublicPage when the Space `heart-on-fire` wears the theme. Not ported: the Progress screen (a signed-in member's sample data) and the Calendar template (a dated schedule; the Space calendar is linked instead).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3401.mjs",
+    "evidence": "Failed on main: no Hearts on Fire pages existed and SitePage had no Hearts on Fire route. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

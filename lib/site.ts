@@ -208,6 +208,13 @@ export const MARKETING_NAV: NavLink[] = marketingFooterLinks().map((node) => ({
 export const BETA_CTA_LABEL = "Find your Circle";
 export const BETA_CTA_HREF = "/join";
 
+/** The join door for a visitor who pressed Join ON a specific thing (a Circle, a Space, an event): the
+ *  same /join, carrying `next` so the new member lands back on that thing instead of a bare Feed
+ *  (LIVE-3432). /join re-validates `next` as a same-origin in-app path, so a bad value only drops it. */
+export function betaJoinHrefFor(path: string): string {
+  return path.startsWith('/') && !path.startsWith('//') ? `${BETA_CTA_HREF}?next=${encodeURIComponent(path)}` : BETA_CTA_HREF
+}
+
 // ── THE OPERATOR CALL TO ACTION ──────────────────────────────────────────────
 // The rest of the approved set (ADR-1197, owner ruling 2026-09-04, re-worded by the owner ruling of
 // 2026-10-14). A site can carry more than one verb; what it cannot carry is five for one entrance,

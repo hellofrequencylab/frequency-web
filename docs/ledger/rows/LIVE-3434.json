@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3434",
+  "title": "A guest who taps 'Yes, I made it' lands on the join door that brings them back to the event",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/api/events/made-it/route.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Do an ultra deep user path scan... Make sure all funnels and sales paths work. Fix any missed connections.\""
+  },
+  "detail": "Found by the 12-10 user path scan. The day-after 'Did you make it?' note (LIVE-803) redirected every Yes to /events/<slug>?made_it=1, but nothing reads made_it and the signed-out event page is a cached static page that says the event has ended, so the most willing guest there is got no thanks and no next step. A guest seat (no profile) now goes to /join?next=/events/<slug>; members keep the event page. 12-10 prod: made_it notes are going out (8 in 14 days) and 0 guests have joined.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3434.mjs",
+    "evidence": "Failed on main: every Yes redirected to /events/<slug>?made_it=1. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

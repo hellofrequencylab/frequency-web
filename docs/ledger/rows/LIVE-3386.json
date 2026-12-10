@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3386",
+  "title": "The contact form's send button sits on its own row instead of crowding the consent checkbox",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/contact-form-block.tsx",
+    "ref": "Owner 2026-12-10 00:05Z on the Meld Space page: \"Find 10 ways you can clean this up and improve on the layout.\" 00:06Z: \"do all of that\""
+  },
+  "detail": "The Space page contact form put the inline send button on the same line as the consent checkbox, so the button pressed against the label. The button now sits in its own row under the checkbox on every Space page and site that uses the block. Expected lift: a cleaner, easier-to-tap form ending on every Space contact form.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3386.mjs",
+    "evidence": "Failed on main: the button followed the checkbox inline. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

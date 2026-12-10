@@ -7,7 +7,7 @@ import { setRsvpStatus } from '@/app/(main)/events/actions'
 import { fqToast } from '../shared/toast'
 import { FqAvatar, phStyle } from '../shared/avatar'
 import { SystemNotice } from '../shared/system-notice'
-import { distanceLabel, firstSlotWith, friendsLine, type HomeIntent, type HomeSlot, type RankedHomeEvent } from '@/lib/feed/home-rank'
+import { distanceLabel, firstSlotWith, friendsLine, type HomeSlot, type RankedHomeEvent } from '@/lib/feed/home-rank'
 import type { HomePlan } from '@/lib/feed/frequency-home'
 
 // UP NEXT, NEAR YOU and YOUR PEOPLE'S PLANS: one island because one piece of state drives all three
@@ -15,14 +15,6 @@ import type { HomePlan } from '@/lib/feed/frequency-home'
 // (setRsvpStatus), and a refusal rolls the button back and says so: a paid or closed event answers
 // on its own page, so the toast points there instead of lighting a Going nobody holds.
 
-const INTENTS: [HomeIntent | 'all', string][] = [
-  ['all', 'Anything'],
-  ['move', 'Move'],
-  ['sit', 'Sit'],
-  ['social', 'Social'],
-  ['learn', 'Learn'],
-  ['give', 'Give back'],
-]
 const SLOTS: [HomeSlot, string][] = [
   ['now', 'Now'],
   // Everything later today, whatever the hour: a 9am class is not "Tonight" (LIVE-FEED-DAYTIME). Each card says its part of the day.
@@ -30,7 +22,9 @@ const SLOTS: [HomeSlot, string][] = [
   ['tomorrow', 'Tomorrow'],
   ['week', 'This week'],
 ]
-const RADII = [1, 5, 15] as const
+// Near you shows the first three that fit; the rest are one tap away on /events (feed rethink 2026-12-09:
+// three picks, not thirteen filter controls).
+const NEAR_SHOWN = 3
 
 /** The Caught up card's "Find something for tonight" reaches in here through this event. */
 export const NEAR_EVENT = 'fq:near-tonight'
@@ -57,7 +51,6 @@ export function FeedPlanner({
   const [status, setStatus] = useState<Record<string, Status>>(() => Object.fromEntries(events.map((e) => [e.id, e.myStatus])))
   const [pick, setPick] = useState(0)
   const [heroDone, setHeroDone] = useState(false)
-  const [intent, setIntent] = useState<HomeIntent | 'all'>('all')
   const [radius, setRadius] = useState<number>(5)
   // Open on the first tab that has something within the radius: "Now" is only what is live or starts
   // within two hours, so it is often empty while the week is full (LIVE-1161).
@@ -73,7 +66,6 @@ export function FeedPlanner({
   useEffect(() => {
     const on = () => {
       setSlot('tonight')
-      setIntent('all')
       const el = nearRef.current
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: still ? 'auto' : 'smooth' })
@@ -128,8 +120,8 @@ export function FeedPlanner({
   }
 
   const fits = (e: RankedHomeEvent) => e.distanceMi == null ? !!e.myCircleName || !hasHome : e.distanceMi <= radius
-  const near = events.filter((e) => e.slot === slot && (intent === 'all' || e.intent === intent) && fits(e) && status[e.id] !== 'not_going')
-  const nextSlot = near.length === 0 ? firstSlotWith((s) => events.some((e) => e.slot === s && (intent === 'all' || e.intent === intent) && fits(e) && status[e.id] !== 'not_going'), slot) : null
+  const near = events.filter((e) => e.slot === slot && fits(e) && status[e.id] !== 'not_going')
+  const nextSlot = near.length === 0 ? firstSlotWith((s) => events.some((e) => e.slot === s && fits(e) && status[e.id] !== 'not_going'), slot) : null
   const withFriends = near.filter((e) => e.friends.length > 0).length
   // The live count; an empty result says so in the body ("Nothing that fits within N mi."), not twice.
   const resultLine = `${near.length} ${near.length === 1 ? 'thing' : 'things'}${withFriends ? ` · ${withFriends} with friends` : ''}`
@@ -248,13 +240,6 @@ export function FeedPlanner({
         </span>
         {near.length > 0 && <span className="fa-f13">{resultLine}</span>}
       </div>
-      <div className="chips fa-intents" role="group" aria-label="What you’re up for">
-        {INTENTS.map(([k, label]) => (
-          <button key={k} type="button" className={intent === k ? 'chip on' : 'chip'} aria-pressed={intent === k} onClick={() => setIntent(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
       <div className="fa-filters">
         <div className="tabs" role="group" aria-label="When">
           {SLOTS.map(([k, label]) => (
@@ -263,19 +248,9 @@ export function FeedPlanner({
             </button>
           ))}
         </div>
-        {hasHome && (
-          <div className="fa-radius" role="group" aria-label="How far">
-            <FqIcon name="pin" />
-            {RADII.map((r) => (
-              <button key={r} type="button" aria-pressed={radius === r} onClick={() => setRadius(r)}>
-                {r} mi
-              </button>
-            ))}
-          </div>
-        )}
       </div>
       <div className="list fa-near">
-        {near.map((e) => {
+        {near.slice(0, NEAR_SHOWN).map((e) => {
           const going = status[e.id] === 'going'
           return (
             <div key={e.id}>
@@ -309,6 +284,11 @@ export function FeedPlanner({
           )
         })}
       </div>
+      {near.length > 0 && (
+        <Link href="/events" className="fa-link fa-near-all">
+          {near.length > NEAR_SHOWN ? `See all ${near.length}, and the rest of the week` : 'See the rest of the week'}
+        </Link>
+      )}
       {near.length === 0 && (
         <SystemNotice
           icon="pin"
@@ -332,19 +312,13 @@ export function FeedPlanner({
         </button>
       )}
 
+      {/* Your people's plans shows only when someone has one (feed rethink 2026-12-09: no empty boxes). */}
+      {plans.length > 0 && (
       <>
           <div className="fa-sh">
             <span className="fa-h18">Your people’s plans</span>
             <span className="fa-f13">This week</span>
           </div>
-          {plans.length === 0 && (
-            <SystemNotice
-              icon="contacts"
-              title="None of your people have plans yet this week."
-              body="Connect with a few people and what they are going to shows up here."
-              actions={[{ href: '/network/friends', label: 'Find people', primary: true }, { href: '/events', label: 'Browse events' }]}
-            />
-          )}
           <div className="fa-plans">
             {plans.map((p) => {
               const going = status[p.eventId] === 'going'
@@ -370,6 +344,7 @@ export function FeedPlanner({
             })}
           </div>
         </>
+      )}
     </>
   )
 }

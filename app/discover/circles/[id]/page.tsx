@@ -6,6 +6,9 @@ import { getPublicCircle, getPublicCircles } from '@/lib/discover'
 import { localSearchTitle, searchDescription } from '@/lib/discover-search-copy'
 import { retiredSpaceCircleHome } from '@/lib/circles/retired-space-circle'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
+import { loadCirclePulse } from '@/lib/circles/index-pulse'
+import { meetupWhen } from '@/lib/circles/meetup-when'
+import { loadCircleProgram } from '@/lib/programs/circle-program'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, circleSchema } from '@/lib/jsonld'
@@ -44,7 +47,9 @@ export async function generateMetadata({
   if (!result) return { title: 'Circle not found' }
   const { circle, listed } = result
 
-  const title = localSearchTitle(circle.name, circle.type === 'online' ? null : circle.city)
+  // SCAN-1597: the page says it is a Circle, so its title never matches the Program or Space of the same name.
+  const named = /\bcircle\b/i.test(circle.name) ? circle.name : `${circle.name} Circle`
+  const title = localSearchTitle(named, circle.type === 'online' ? null : circle.city)
   const description = searchDescription(
     circle.about,
     `Explore ${title}, a Frequency Circle. See what the group is about and how to join.`,
@@ -97,6 +102,12 @@ export default async function CirclePage({
   // DETAIL_HERO_DEFAULTS is the only thing that can give this page a band. An operator who sets a
   // header image on /discover/circles in Settings replaces it for every public Circle at once.
   const hero = await resolveDetailHero(`/discover/circles/${circle.slug ?? circle.id}`)
+  // The next PUBLIC meetup, if one is on the calendar. The read fails safe to nothing.
+  const now = new Date()
+  const nextAt = (await loadCirclePulse('public', [circle.id], now)).get(circle.id)?.nextAt
+  const next = nextAt ? meetupWhen(nextAt, now) : null
+  // The house Program this Circle belongs to, if any: the page then offers "Start a [Program] Circle".
+  const program = await loadCircleProgram(createPublicClient() as never, circle.id)
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
@@ -110,7 +121,7 @@ export default async function CirclePage({
   return (
     <>
       {listed && <JsonLd data={schema} />}
-      <FrequencyCircle circle={circle} image={hero.coverImage} />
+      <FrequencyCircle circle={circle} image={hero.coverImage} next={next} program={program} />
     </>
   )
 }

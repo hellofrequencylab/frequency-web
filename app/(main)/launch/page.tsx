@@ -9,7 +9,7 @@ import { launchSystemEnabled } from '@/lib/launch/enabled'
 import { flowView } from '@/lib/launch/flow'
 import { recordLaunchEvent } from '@/lib/launch/events'
 import { readPendingLaunch } from '@/lib/launch/pending-io'
-import { resumeView } from '@/lib/launch/resume'
+import { handedOverDraft, resumeView } from '@/lib/launch/resume'
 import { completeLaunch, getLaunchForOwner, startLaunch } from '@/lib/launch/store'
 import { sendLaunchedWelcome } from '@/lib/launch/launched-io'
 import { launchStepHref } from '@/lib/launch/steps'
@@ -20,6 +20,8 @@ import { LaunchClockSlot } from '@/components/launch/launch-clock-slot'
 import { LaunchIntent } from '@/components/launch/launch-intent'
 import { showIntent } from '@/lib/launch/intent'
 import { PublishedNote } from '@/components/launch/published-note'
+import { CarriedPictures } from '@/components/launch/carried-pictures'
+import { launchUploadKinds } from '@/lib/launch/carry-pictures'
 import { wentLive } from '@/lib/launch/review'
 import { loadInventory } from '@/lib/launch/inventory-io'
 import { launchedByInventory, overviewProgress } from '@/lib/launch/overview'
@@ -55,6 +57,9 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
   // Set up before the launch knew their Space: take it, so the page shows what they have, ticked (LIVE-2392).
   launch = await withOwnedSpace(launch, profileId)
   if (launch.resume?.phase === 'builder' && !launch.spaceId && !launch.cancelledAt && !launch.completedAt) redirect('/launch-your-business?new=1')
+  // A finished Launch Your Business draft (handed over, no Space yet) goes straight to Publish, never the pick-one hub:
+  // that hub asked them to choose a builder again, right after the twelve minutes they just spent (2026-12-09 walk).
+  if (handedOverDraft(launch)) redirect(inFlowHref(launchStepHref('spotlight')))
   const view = resumeView(launch, new Date())
   const justPublished = published === '1'
   const spotlightRef = launch.steps.spotlight?.status === 'published' ? launch.steps.spotlight.ref : undefined
@@ -99,9 +104,12 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
       await sendLaunchedWelcome(launch, { slug: inventory.space.slug, name: inventory.space.name })
     }
     const who = (known?.displayName ?? '').trim().split(/\s+/)[0] || 'friend'
+    // The builder's own pictures (LIVE-3346) ride to the new Space after a Review publish too.
+    const carriedKinds = justPublished ? launchUploadKinds(launch) : []
     return (
       <FocusTemplate title={justPublished ? 'Published' : 'Your launch'} description={justPublished ? 'Here is everything, ticked as it went live.' : `You stopped at ${view.label}. Saved ${view.savedAgo}.`} width="narrow">
         <div style={{ display: 'grid', gap: 20 }}>
+          {carriedKinds.length ? <CarriedPictures kinds={carriedKinds} /> : null}
           <LaunchClockSlot launchId={launch.id} ownerId={profileId} stages={progress.sections.map((s) => s.title)} stagesDone={progress.sections.filter((s) => s.state === 'done').length} done={progress.done} total={progress.total} />
           {justPublished ? <PublishedNote who={who} spotlightHref={spotlightRef ? `/spaces/${encodeURIComponent(spotlightRef)}/spotlight` : null} wentLive={wentLive(inventory.sections)} /> : null}
           {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}

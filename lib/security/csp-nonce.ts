@@ -52,6 +52,7 @@ import { INSTALL_CAPTURE_SCRIPT } from '@/lib/pwa/install-capture'
 import { POPOVER_DISMISS_SCRIPT } from '@/lib/ui/popover-dismiss'
 import { SIDE_PREPAINT_SCRIPT } from '@/lib/ui/side-prepaint'
 import { analyticsHeadScript } from '@/lib/consent/analytics-head'
+import { MEMBER_ROUTE_PATTERNS } from './member-routes.generated'
 
 const CSP_NONCE_REPORT_ONLY_FLAG = 'CSP_NONCE_REPORT_ONLY'
 const CSP_NONCE_ENFORCE_FLAG = 'CSP_NONCE_ENFORCE'
@@ -97,13 +98,34 @@ const SHARED_SEGMENT_RULES: Record<string, RegExp> = {
   store: /^\/store$/,
 }
 
+// A REAL PAGE, NOT JUST A MEMBER-SHAPED PATH (SCAN-1596). The rules above match by prefix, so a mistyped
+// /spaces/<slug>/manage/whatever was sent the strict policy too. Nothing renders it: the (main) catch-all
+// closes its params, Next answers 404 at routing with the PREBUILT not-found page, and that page carries
+// no nonce, so every one of its scripts was blocked (measured on production 2026-12-09: 51 scripts, 0
+// nonced). The path must also match one of the member app's own routes, generated from app/(main).
+const MEMBER_ROUTES_BY_FIRST = (() => {
+  const map = new Map<string, RegExp[]>()
+  for (const source of MEMBER_ROUTE_PATTERNS) {
+    const head = /^\^\/([^/[(\\$]+)(?=\/|\$)/.exec(source)?.[1] ?? '*'
+    const list = map.get(head) ?? []
+    list.push(new RegExp(source))
+    map.set(head, list)
+  }
+  return map
+})()
+
+function matchesMemberRoute(path: string, first: string): boolean {
+  const own = MEMBER_ROUTES_BY_FIRST.get(first)
+  if (own?.some((re) => re.test(path))) return true
+  return (MEMBER_ROUTES_BY_FIRST.get('*') ?? []).some((re) => re.test(path))
+}
+
 /** True when `renderPath` (the path the app renders, after any proxy rewrite) is a member-app page. */
 export function isNonceRoute(renderPath: string): boolean {
   const path = renderPath.length > 1 ? renderPath.replace(/\/+$/, '') : renderPath
   const first = path.split('/')[1] ?? ''
-  if (MEMBER_SEGMENTS.has(first)) return true
-  const rule = SHARED_SEGMENT_RULES[first]
-  return rule ? rule.test(path) : false
+  const shaped = MEMBER_SEGMENTS.has(first) || (SHARED_SEGMENT_RULES[first]?.test(path) ?? false)
+  return shaped && matchesMemberRoute(path, first)
 }
 
 // ── THE POLICY ───────────────────────────────────────────────────────────────────────────────

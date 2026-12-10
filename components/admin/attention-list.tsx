@@ -30,7 +30,12 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
         <li key={i.id} className="flex items-start gap-3">
           <SeverityChip severity={i.severity} />
           <div className="min-w-0 flex-1 text-body-sm leading-snug">
-            <span className="font-semibold text-text">{i.title}</span>
+            {/* The headline is the count, so it opens the same list its action does (LIVE-3442). */}
+            {i.action ? (
+              <Link href={i.action.href} className="font-semibold text-text hover:underline">{i.title}</Link>
+            ) : (
+              <span className="font-semibold text-text">{i.title}</span>
+            )}
             {i.finding && <span className="text-muted"> {i.finding}</span>}
           </div>
           {i.action && (

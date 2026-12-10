@@ -54,7 +54,7 @@ import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { getCachedUser } from '@/lib/auth'
-import { CREATOR_CALL_SERVICE_ID, CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { CREATOR_CALL_SPACE_SLUG, WALKTHROUGH_SERVICE_IDS } from '@/lib/events/creator-call'
 import { buildFunnelScorecard, scorecardSince, type FunnelScorecard } from '@/lib/funnels/scorecard'
 import { FOUNDER_DAILY_CAP, FOUNDER_FROM_NAME, founderSequenceSeeds } from '@/lib/crm/founder-outreach-copy'
 import {
@@ -1487,7 +1487,7 @@ export async function loadFunnelScorecard(now: Date = new Date()): Promise<Funne
     readAll(table('profiles').select('created_at').gte('created_at', since)),
     readAll(table('event_rsvps').select('created_at, profile_id, guest_email').gte('created_at', since)),
     readAll(table('lifecycle_send_log').select('sent_at').eq('kind', 'this_week').gte('sent_at', since)),
-    readAll(table('space_bookings').select('created_at, status').eq('service_type_id', CREATOR_CALL_SERVICE_ID).gte('created_at', since)),
+    readAll(table('space_bookings').select('created_at, status').in('service_type_id', [...WALKTHROUGH_SERVICE_IDS]).gte('created_at', since)),
     readAll(table('events').select('claimed_at').gte('claimed_at', since)),
   ])
 

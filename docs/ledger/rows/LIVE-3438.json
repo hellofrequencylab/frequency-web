@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3438",
+  "title": "Services and CyberWitch theme pages share with their own theme cards",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/share-cards.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Make sure every function is working and every theme kit has all of it's parts.\""
+  },
+  "detail": "Found by the 12-10 theme kit parts audit. Every public /themes page has a Stage share card (LIVE-2114) except Services and CyberWitch, which fell back to the root card. Added both to THEME_SHARE_CARDS (covers: public/sites/services/hero-squeegee.webp and public/sites/cyberwitch/photos/hero-hex.jpg), rendered them with scripts/render/theme-share-cards.render.tsx (the other ten cards came out byte-identical), and set shareImage on both pages.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3438.mjs",
+    "evidence": "Failed on main: no card entries, no files, no shareImage. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

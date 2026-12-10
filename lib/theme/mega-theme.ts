@@ -71,6 +71,10 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },
   // Travel (LIVE-3230): the trips, retreats and hosted-group theme. Held on the owner's Space until its website kit lands, then offered to every Space.
   { id: 'travel', editor: 'Travel', site: 'travel' },
+  // PRIVATE to the `meld` Space (LIVE-3381). Its website pages are the export's own kit (components/sites/meld-site.tsx).
+  { id: 'meld', editor: 'Meld', site: 'meld' },
+  // PRIVATE to the `heart-on-fire` Space (owner 2026-12-10). Its website pages are the export's own screens (components/sites/hearts-on-fire-public.tsx).
+  { id: 'hearts-on-fire', editor: 'HeartsOnFire', site: 'hearts-on-fire' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

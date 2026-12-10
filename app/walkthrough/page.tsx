@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { FrequencyWalkthrough } from '@/components/frequency/site/pages/funnel/frequency-walkthrough'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 import { getMyProfileId } from '@/lib/auth'
+import { walkthroughOption } from '@/lib/events/creator-call'
 
 // THE WALKTHROUGH PAGE (owner 2026-12-02): a plain Frequency site page where every outreach booking link lands.
 // It belongs to no member profile or Space account: it only uses the booking engine underneath. The old Space
@@ -26,7 +27,25 @@ function startsAtParam(raw: string | string[] | undefined): string | null {
   return Number.isNaN(at.getTime()) ? null : at.toISOString()
 }
 
-export default async function WalkthroughPage({ searchParams }: { searchParams: Promise<{ at?: string | string[] }> }) {
-  const [{ at }, profileId] = await Promise.all([searchParams, getMyProfileId()])
-  return <FrequencyWalkthrough startsAt={startsAtParam(at)} signedIn={!!profileId} />
+/** The visit's utm_* values (short, plain), kept on the length toggle's links so attribution survives a switch. */
+function carryParams(query: Record<string, string | string[] | undefined>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, raw] of Object.entries(query)) {
+    const v = Array.isArray(raw) ? raw[0] : raw
+    if (/^utm_[a-z]{1,16}$/.test(k) && v && v.length <= 120) out[k] = v
+  }
+  return out
+}
+
+// BOOK-033 (owner 2026-12-10): still advertised as 15 minutes; `?length=30|90` is the toggle's longer walkthrough.
+export default async function WalkthroughPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [query, profileId] = await Promise.all([searchParams, getMyProfileId()])
+  return (
+    <FrequencyWalkthrough
+      startsAt={startsAtParam(query.at)}
+      signedIn={!!profileId}
+      option={walkthroughOption(query.length)}
+      carry={carryParams(query)}
+    />
+  )
 }

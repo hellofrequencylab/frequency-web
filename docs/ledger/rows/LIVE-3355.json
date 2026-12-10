@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3355",
+  "title": "Any member can start a Circle of a Frequency Program, and every Program page and Circle page says so",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/programs/house-programs.ts",
+    "ref": "Owner 2026-12-09 21:47Z: Let's survey all the Frequency Programs and make sure we have them all set up the same. The idea is for anybody to be able to start one of the core programs as with their own circle. Core programs are the seed and where we teach from, program circles are led by community members."
+  },
+  "detail": "Survey 2026-12-09 (prod + code): the five house Programs were set up five ways. Only Mindless and MoFlow had a Starter a member could find; Meld, Wildheart and Hearts on Fire had thin program-only blueprints with no kit; Mindless and MoFlow pointed at thin blueprints while their real Starters (still, pickup) sat apart; home Circles had five naming styles (\"Hearts on Fire Primary Circle\", \"MoFlow Encinitas\") and two were still forming; only Meld had a kit and a to-do list; no page told a member they could start a Circle of a Program, and the Program page's Start a Chapter stamped the new Circle in as a Chapter, against the owner's rule that Chapters are linked by hand. Data fixed in prod the same day (backups ops_backup.*_20261209_programs, SQL in /mnt/project-files/house-programs/): each Program row points at one Starter that is listed in the gallery; Meld, Wildheart and Hearts on Fire got the full Starter kit; home Circles carry the Program name and are active; every Program has a kit (drafts) and a to-do list in the Program Library. Code: lib/programs/house-programs.ts names each Program's Space, home Circle and Starter; the member and public Circle pages say which Program a Circle belongs to (home, or a member's Circle started from the Starter) and offer Start a [Program] Circle; the Program page starts from the Starter instead of stamping a Chapter; the Starter gallery leads with a Frequency Programs group; a Program Starter names its home Circle. Expected lift: members who meet a Program can start one where they live, which is the only way Programs grow past Daniel.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3355.mjs",
+    "evidence": "Failed on main before the change: no Program line on Circle pages, no Program Starter link on the Program page, no Programs group in the gallery. Passes now."
+  },
+  "closed": "2026-12-09",
+  "wave": "W7"
+}

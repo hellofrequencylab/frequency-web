@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3432",
+  "title": "Pressing Join on a Circle, Space or event brings the new member back to that thing after sign-up",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/site.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Do an ultra deep user path scan... Make sure all funnels and sales paths work. Fix any missed connections.\""
+  },
+  "detail": "Found by the 12-10 user path scan. Every Join button on a public detail page used the bare BETA_CTA_HREF (/join): Join this Circle (components/frequency/site/pages/discover/circles.tsx), the public Space page and the signed-out Space profile, and the public event page's sign-up card and join link. /join already honours ?next= through /join/complete, so a new member finished on /feed with the Circle, Space or event they clicked gone. New helper betaJoinHrefFor(path) in lib/site.ts carries next on all five. Also: a member redeeming a Circle invite they already belong to now goes to that Circle (app/join/[slug]/page.tsx), not the /circles index. 12-10 prod context: 17 sign-ups in 30 days, 0 RSVPs and 0 Circle joins from them; the people who joined did open events and Circles first.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3432.mjs",
+    "evidence": "Failed on main: no betaJoinHrefFor, all five Join buttons pointed at a bare /join, and the invite page linked /circles. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

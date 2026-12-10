@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3390",
+  "title": "Space pages wear the core Frequency theme only: the four Space page looks were reverted",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/space-page.css",
+    "ref": "Owner 2026-12-10 01:57Z on /spaces/meld after #6124: \"NEVER modify the core theme\""
+  },
+  "detail": "PR #6124 added four Space page looks (Bright, Warm, Night, Bold) mapped from each website theme, which re-pointed the core Frequency type, surfaces, corners and ground on the in-app Space page (Meld rendered Warm). The owner rejected it: the core theme is never modified. Reverted in full (looks module, theme map, picker, CSS, chrome prop). No preferences.spaceLook values were stored in production. Lesson: a Space page never changes the core Frequency theme, whatever its website theme (ADR-1906 stands).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3390.mjs",
+    "evidence": "Failed on main after #6124 (looks module and CSS present). Passes after the revert."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
