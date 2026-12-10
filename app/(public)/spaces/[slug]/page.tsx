@@ -25,7 +25,7 @@ import { listMembershipTiers } from '@/lib/spaces/memberships'
 import { SpaceFrontDoor } from '@/components/spaces/space-front-door'
 import { FeaturedCheckin } from '@/components/spaces/featured-checkin'
 import { CardholderPerkNote } from '@/components/spaces/cardholder-perk-note'
-import { BETA_CTA_HREF, BETA_CTA_LABEL } from '@/lib/site'
+import { BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 import { FqSpaceChrome } from '@/components/frequency/members/space/space-chrome'
 import { foundingBadgeForSpace } from '@/lib/founding/status'
 import { FounderMark } from '@/components/frequency/members/space/founder-mark'
@@ -243,7 +243,7 @@ export default async function PublicSpacePage({
             title={`Want to know ${brandName}?`}
             body="Sign in free to follow this Space, see what's happening, and be a face the host recognizes."
             action={BETA_CTA_LABEL}
-            href={BETA_CTA_HREF}
+            href={betaJoinHrefFor(`/spaces/${slug}`)}
           />
         </div>
       )}

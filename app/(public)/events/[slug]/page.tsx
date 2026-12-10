@@ -11,7 +11,7 @@ import { SignInCta } from '@/components/discover/cards'
 import { loadPublicJoinDoor } from '@/lib/events/public-join-door'
 import { PublicJoinDoorBox, publicJoinHeading } from '@/components/events/public-join-door'
 import { FqPublicEventBody } from '@/components/frequency/members/event/public-event-body'
-import { OG_SITE, SITE_NAME, BETA_CTA_HREF, BETA_CTA_LABEL } from '@/lib/site'
+import { OG_SITE, SITE_NAME, BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 import { formatEventDate, eventDateBadge } from '@/lib/utils'
 import { JsonLd } from '@/components/json-ld'
 import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
@@ -187,7 +187,7 @@ export default async function PublicEventPage({
             : "RSVP and you're expected: see who else is coming, get the exact venue, and let the host know to save you a seat."
       }
       action={BETA_CTA_LABEL}
-      href={BETA_CTA_HREF}
+      href={betaJoinHrefFor(`/events/${event.slug}`)}
     />
   )
   const host =
@@ -220,7 +220,7 @@ export default async function PublicEventPage({
       going={joined?.going ?? null}
       joinHeading={joined ? publicJoinHeading(joined.door) : 'Join this event'}
       joinBox={joinBox ?? signUpCard}
-      joinHref={BETA_CTA_HREF}
+      joinHref={betaJoinHrefFor(`/events/${event.slug}`)}
       venuePoint={
         venue.venue?.lat != null && venue.venue?.lng != null ? { lat: venue.venue.lat, lng: venue.venue.lng } : null
       }
