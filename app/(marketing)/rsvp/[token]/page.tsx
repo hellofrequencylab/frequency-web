@@ -41,6 +41,8 @@ interface InvitePublic {
   eventWhen: string | null
   eventLocation: string | null
   cancelled: boolean
+  /** The public event page, when a stranger may open it (public or unlisted); else null (LIVE-3433). */
+  eventHref: string | null
 }
 
 async function loadInvite(token: string): Promise<InvitePublic | null> {
@@ -51,14 +53,14 @@ async function loadInvite(token: string): Promise<InvitePublic | null> {
   const [{ data: event }, { data: inviter }] = await Promise.all([
     admin
       .from('events')
-      .select('title, starts_at, ends_at, location, is_cancelled')
+      .select('title, slug, visibility, starts_at, ends_at, location, is_cancelled')
       .eq('id', invite.eventId)
       .maybeSingle(),
     admin.from('profiles').select('display_name, is_active, is_system').eq('id', invite.inviterProfileId).maybeSingle(),
   ])
   if (!event) return null
 
-  const ev = event as { title: string; starts_at: string; ends_at: string | null; location: string | null; is_cancelled: boolean | null }
+  const ev = event as { title: string; slug: string | null; visibility: string | null; starts_at: string; ends_at: string | null; location: string | null; is_cancelled: boolean | null }
   const inv = inviter as { display_name: string | null; is_active: boolean | null; is_system: boolean | null } | null
 
   return {
@@ -73,6 +75,7 @@ async function loadInvite(token: string): Promise<InvitePublic | null> {
     })(),
     eventLocation: ev.location,
     cancelled: ev.is_cancelled === true,
+    eventHref: ev.slug && (ev.visibility === 'public' || ev.visibility === 'unlisted') ? `/events/${ev.slug}` : null,
   }
 }
 
@@ -112,7 +115,7 @@ async function RsvpInvite({ params }: { params: Promise<{ token: string }> }) {
         meta={invite.eventLocation ?? undefined}
       />
       <FnColumn label="02 RSVP">
-        <FrequencyRsvpForm token={token} />
+        <FrequencyRsvpForm token={token} eventHref={invite.eventHref} />
       </FnColumn>
     </>
   )
