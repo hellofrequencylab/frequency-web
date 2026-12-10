@@ -30,12 +30,13 @@ function calendarHtml(c: MeldSpotlightContent): string {
 }
 
 export function meldSpotlightHtml(look: keyof typeof MELD_SPOTLIGHT, c: MeldSpotlightContent): string {
-  return MELD_SPOTLIGHT[look]
+  const html = MELD_SPOTLIGHT[look]
     .replace(/href="meld:([a-z]+)"/g, (_, d: string) => `href="${esc(c.doors[d] ?? c.doors.home)}"`)
     .replace('<!--meld:spcal-->', calendarHtml(c))
-    // The template's eyebrow promises "this week"; live dates may be further out, and an empty calendar has no time to share.
+    // The template's eyebrow promises "this week"; live dates may be further out.
     .replace('>Open this week<', '>Coming up<')
-    .replace(c.events.length ? /^$/ : '<p class="m-small m-muted">Your host shares the time when you save a spot.</p>', '')
+  // An empty calendar has no time to share.
+  return c.events.length ? html : html.replace('<p class="m-small m-muted">Your host shares the time when you save a spot.</p>', '')
 }
 
 export function MeldKitSpotlightLayout({ layout, content }: { layout: MeldKitLayoutId; content: MeldSpotlightContent }) {
