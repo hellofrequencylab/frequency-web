@@ -74,7 +74,8 @@ export async function MeldPublicPage({ space, page, siteBase, contactHref }: { s
     .replace('</header>', `${resolve(MELD_MENU).replace('<nav class="m-menu"', '<nav class="m-menu" hidden')}</header>`)
   const html = `${resolve(MELD_ANNOUNCE)}${header}<main>${resolve(main)}</main>${resolve(MELD_FOOTER)}`
   return <div className={MELD_FONT_CLASS}>
-    <style>{`${MELD_TOKENS_CSS}${MELD_KIT_CSS}[data-house-theme="meld"].m-page{overflow-x:clip}`}</style>
+    {/* LIVE-3393: headings inherit their section color, so the app-wide heading color never hides them on a dark band. */}
+    <style>{`${MELD_TOKENS_CSS}${MELD_KIT_CSS}[data-house-theme="meld"].m-page{overflow-x:clip}[data-house-theme="meld"] :is(h1,h2,h3,h4,h5,h6){color:inherit}`}</style>
     <div className="m-root m-page" data-house-theme="meld" dangerouslySetInnerHTML={{ __html: html }} />
     <MeldHeaderBehaviour />
   </div>
