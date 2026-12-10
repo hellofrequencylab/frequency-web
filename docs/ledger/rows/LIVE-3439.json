@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3439",
+  "title": "A Going on a QR invite seats the guest and sends the RSVP confirmation email",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/rsvp/[token]/actions.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Fix any missed connections.\" Owner approved the recommended follow-ups 03:58Z."
+  },
+  "detail": "Found by the 12-10 user path scan. submitEventGuest (the /rsvp/<token> QR invite form) wrote only event_guests, the inviter's network contact and a marketing lead. The guest read 'You're on the list' but got no email, held no event_rsvps seat (so no reminder, no host count, and claim_guest_rsvps had nothing to attach at sign-up). A Going now also calls capture_guest_rsvp on the session client (it refuses private, ticketed, past and cancelled events itself) and sendGuestRsvpReceipt, the same receipt the event page's guest form sends. Maybe and No stay on the guest list only. Both legs are best-effort and never change the reply, so anti-enumeration is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3439.mjs",
+    "evidence": "Failed on main: the action never called capture_guest_rsvp or sendGuestRsvpReceipt. Passes now; actions.test.ts pins seat + receipt on Going, nothing on Maybe/No."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

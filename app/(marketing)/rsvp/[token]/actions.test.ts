@@ -32,6 +32,13 @@ vi.mock('@/lib/events/guests', () => ({
   captureEventGuest: (input: Record<string, unknown>) => captureEventGuest(input),
 }))
 
+const rpc = vi.fn(async (_fn: string, _args: Record<string, unknown>) => ({ data: null, error: null as { message: string } | null }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc }) }))
+const sendGuestRsvpReceipt = vi.fn(async (_eventId: string, _email: string) => {})
+vi.mock('@/lib/events/guest-rsvp-email', () => ({
+  sendGuestRsvpReceipt: (eventId: string, email: string) => sendGuestRsvpReceipt(eventId, email),
+}))
+
 import { rateLimitOk } from '@/lib/rate-limit'
 import { submitEventGuest } from './actions'
 
@@ -90,5 +97,33 @@ describe('submitEventGuest, the write result (L5-14)', () => {
     captureEventGuest.mockResolvedValue({ ok: false, guestId: null, networkContactId: null, contactId: null })
     const res = await submitEventGuest(good)
     if (!res.ok) expect(res.error).not.toMatch(/[—–]/)
+  })
+})
+
+describe('submitEventGuest, the seat and the receipt (LIVE-3439)', () => {
+  it('a Going seats the guest and sends the guest RSVP receipt', async () => {
+    const res = await submitEventGuest(good)
+    expect(res).toEqual({ ok: true })
+    expect(rpc).toHaveBeenCalledWith('capture_guest_rsvp', expect.objectContaining({ p_event_id: 'event-1', p_email: 'sam@example.com', p_name: 'Sam' }))
+    expect(sendGuestRsvpReceipt).toHaveBeenCalledWith('event-1', 'sam@example.com')
+  })
+
+  it('a Maybe or a No stays on the guest list only', async () => {
+    await submitEventGuest({ ...good, rsvpStatus: 'maybe' })
+    await submitEventGuest({ ...good, rsvpStatus: 'declined' })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(sendGuestRsvpReceipt).not.toHaveBeenCalled()
+  })
+
+  it('a failed seat sends nothing and never changes the reply', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'nope' } })
+    expect(await submitEventGuest(good)).toEqual({ ok: true })
+    expect(sendGuestRsvpReceipt).not.toHaveBeenCalled()
+  })
+
+  it('a bad token seats nobody', async () => {
+    invite.value = null
+    await submitEventGuest(good)
+    expect(rpc).not.toHaveBeenCalled()
   })
 })

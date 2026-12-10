@@ -4,11 +4,18 @@ import { headers } from 'next/headers'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { verifyEventInviteToken } from '@/lib/qr/event-invite'
 import { captureEventGuest, type GuestRsvpStatus } from '@/lib/events/guests'
+import { createClient } from '@/lib/supabase/server'
+import { sendGuestRsvpReceipt } from '@/lib/events/guest-rsvp-email'
 
 export type RsvpResult = { ok: true } | { ok: false; error: string }
 
 /** The reply when the guest-list write did not happen. Plain, and about us rather than the reader. */
 const WRITE_FAILED: RsvpResult = { ok: false, error: 'We could not save your spot. Please try again.' }
+
+/** capture_guest_rsvp is live but not in the generated types (ADR-246), same handle as guest-rsvp-actions.ts. */
+type UntypedRpc = {
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>
+}
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const RSVP_STATUSES: GuestRsvpStatus[] = ['going', 'maybe', 'declined']
@@ -80,6 +87,28 @@ export async function submitEventGuest(input: {
       guestId = null
     }
     if (!guestId) return WRITE_FAILED
+
+    // LIVE-3439: a "Going" here used to land only on the inviter's guest list, so the guest got
+    // no confirmation email, held no seat (no reminder, nothing to claim at sign-up) and the
+    // host's count never moved. Seat them the same way the event page's guest form does
+    // (capture_guest_rsvp, on the session client, which refuses private, ticketed, past and
+    // cancelled events by itself) and send the same receipt. Best-effort: neither leg changes
+    // the reply, and the receipt sends nothing when no seat landed.
+    if (rsvpStatus === 'going') {
+      try {
+        const supabase = await createClient()
+        const { error } = await (supabase as unknown as UntypedRpc).rpc('capture_guest_rsvp', {
+          p_event_id: invite.eventId,
+          p_email: email,
+          p_name: displayName,
+          p_ticket_type_id: null,
+        })
+        if (error) console.error('[rsvp] capture_guest_rsvp failed', { eventId: invite.eventId, error: error.message })
+        else await sendGuestRsvpReceipt(invite.eventId, email)
+      } catch (e) {
+        console.error('[rsvp] guest seat or receipt failed', { eventId: invite.eventId, error: e instanceof Error ? e.message : String(e) })
+      }
+    }
   }
 
   return { ok: true }
