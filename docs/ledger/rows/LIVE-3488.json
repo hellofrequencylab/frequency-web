@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3488",
+  "title": "The Celestial Table website serves the design export's home and feast pages, with today's sky and the next live feast",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/celestial-table-public.tsx",
+    "ref": "Owner 2026-12-10 22:10Z, with The Celestial Table Design System export: \"Build this into the frequency theme kits\""
+  },
+  "detail": "Second pass of The Celestial Table build (after LIVE-3487), the Meld and Hearts on Fire way. scripts/ct-port-pages.mjs reads the export's Website template and writes components/sites/celestial-table-pages.ts: the printed masthead with its phone sheet, the mini bar, the footer, the phone bar, the home page and the feast page, icons drawn in with the export's own symbols. It also copies the export's bundle.js pure section (the feast list, the sun and moon positions, the moon phase, the moon disc, the wheel of the year) verbatim into lib/sites/celestial-table-sky.ts, typed at one door. components/sites/celestial-table-public.tsx draws today's sky on the server with that code and reads the next feast from the Space's live calendar: its name, date (never a time) and place fill the next-feast fields, and its season is the page's accent. The Winter Solstice keeps the export's own paragraphs; the other eleven read the export's feast list; an event the list does not name reads its own description and drops the questions. With nothing on the calendar the next feast is the export's next one with 'Date to come', and the phone's feast list shows live dates only. Doors: seats open the live event, calendar links the event's and the Space's .ics, Join the year the memberships page, hosting the Starter, the moon-notes form the Space page. components/sites/celestial-table-behaviour.tsx carries the export's browser half (phone sheet, mini bar, wax-in). public/sites/celestial-table holds the export's fonts, logos and ten photographs. SitePage routes `home` and `feast` to it when the Space celestial-table wears the theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3488.mjs",
+    "evidence": "Failed on main: no Celestial Table pages, sky or route existed. Passes now; components/sites/celestial-table-public.test.ts covers the fields, doors and fallbacks."
+  },
+  "closed": "2026-12-10"
+}

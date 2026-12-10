@@ -55,6 +55,7 @@ import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/c
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
+import { CelestialTablePublicPage, ctMeta, ctPageOf } from '@/components/sites/celestial-table-public'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { NETWORK_BLOCK_CSS, NETWORK_CSS, docHasNetworkBlocks } from '@/components/sites/network-css'
@@ -170,7 +171,9 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const meldPage = meldPageOf(kitTheme, space.slug, pageSlug)
   // The private Hearts on Fire kit names its own six pages (owner 2026-12-10).
   const hofPage = hofPageOf(kitTheme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : null
+  // The private Celestial Table kit names its own two pages: home and the next feast (owner 2026-12-10).
+  const ctPage = ctPageOf(kitTheme, space.slug, pageSlug)
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
   const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
@@ -361,6 +364,14 @@ export async function SitePage({
   if (hofPage) {
     const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
     return <HofPublicPage space={space} page={hofPage} siteBase={siteBase} contactHref={contactHref} />
+  }
+
+  // The private Celestial Table kit (owner 2026-12-10): the export's home and feast pages, with today's sky and the next
+  // live feast.
+  const ctPage = ctPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (ctPage) {
+    const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
+    return <CelestialTablePublicPage space={space} page={ctPage} siteBase={siteBase} contactHref={contactHref} />
   }
 
   const copperPage = copperArmoryPageOf(siteStyle.theme, space.slug, pageSlug)
