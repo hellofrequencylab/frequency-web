@@ -17,7 +17,6 @@
 import { envFlag } from '@/lib/env/string'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readSiteStyle, type SiteStyle } from '@/lib/theme/site-style'
-import { pickedSpaceLook, themeSpaceLook, type SpaceLookId } from '@/lib/theme/space-looks'
 import { getCallerProfile } from '@/lib/auth'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { ownerNodeLayout } from '@/lib/entity-blocks/node-seed'
@@ -212,10 +211,6 @@ interface SpaceBrandingData {
   pageTheme: SpaceThemeId
   /** The site style (ADR-1726): theme, website fonts, sync and the Space page's own fonts. */
   siteStyle: SiteStyle
-  /** The Space page look the owner picked (ADR-2019), or null when the page follows its theme's. */
-  spaceLook: SpaceLookId | null
-  /** The look the Space's theme maps to (lib/theme/space-looks.ts). */
-  themeLook: SpaceLookId
   readOnly: boolean
 }
 
@@ -243,8 +238,6 @@ function buildBrandingData(
     defaultCtaLabel: defaultPrimaryCtaLabel(space.type),
     pageTheme: parseSpaceTheme(space.preferences),
     siteStyle: readSiteStyle(space.preferences),
-    spaceLook: pickedSpaceLook(space.preferences),
-    themeLook: themeSpaceLook(space.preferences),
     readOnly: staffViewing || !canUseProfile,
   }
 }

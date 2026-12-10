@@ -39,8 +39,6 @@ import { isServiceListed } from '@/lib/spaces/profile-data'
 import { getSpaceReviews } from '@/lib/spaces/content-data'
 import { foundingBadgeForSpace } from '@/lib/founding/status'
 import { FqSpaceChrome } from '@/components/frequency/members/space/space-chrome'
-import { readSpaceLook, spaceLookAttrs } from '@/lib/theme/space-looks'
-import { memberSpaceFonts } from '@/lib/theme/site-style'
 import { FqSpaceFacts } from '@/components/frequency/members/space/space-facts'
 import { FounderMark } from '@/components/frequency/members/space/founder-mark'
 import { readPublicSpaceFacts } from '@/lib/spaces/public-facts'
@@ -289,7 +287,6 @@ export default async function SpaceProfileChromeLayout({
       {structuredData}
       <FqSpaceChrome
         public={signedOut}
-        look={spaceLookAttrs(readSpaceLook(space.preferences), memberSpaceFonts(space.preferences))}
         aside={
           facts ? (
             <FqSpaceFacts

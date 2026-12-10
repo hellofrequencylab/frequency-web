@@ -27,8 +27,6 @@ import { FeaturedCheckin } from '@/components/spaces/featured-checkin'
 import { CardholderPerkNote } from '@/components/spaces/cardholder-perk-note'
 import { BETA_CTA_HREF, BETA_CTA_LABEL } from '@/lib/site'
 import { FqSpaceChrome } from '@/components/frequency/members/space/space-chrome'
-import { readSpaceLook, spaceLookAttrs } from '@/lib/theme/space-looks'
-import { memberSpaceFonts } from '@/lib/theme/site-style'
 import { foundingBadgeForSpace } from '@/lib/founding/status'
 import { FounderMark } from '@/components/frequency/members/space/founder-mark'
 
@@ -258,7 +256,6 @@ export default async function PublicSpacePage({
       {structuredData}
       <FqSpaceChrome
         public
-        look={spaceLookAttrs(readSpaceLook(space.preferences), memberSpaceFonts(space.preferences))}
         back={{ href: '/discover/spaces', label: 'Spaces' }}
         coverImage={coverSrc}
         coverFocus={coverFocus}
