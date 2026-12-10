@@ -85,6 +85,7 @@ import { MINDLESS_EMAIL_TYPES, mindlessKitEmail, type MindlessKitEmailBrand } fr
 import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmailBrand } from '@/lib/theme/copper-armory-kit-email'
 import { MELD_EMAIL_TYPES, meldKitEmail, type MeldEmailBrand } from '@/lib/theme/meld-kit-email'
 import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/hearts-on-fire-kit-email'
+import { CT_EMAIL_TYPES, celestialTableKitEmail, type CtEmailBrand } from '@/lib/theme/celestial-table-kit-email'
 import QRCode from 'qrcode'
 import { TRAVEL_EMAIL_TYPES, travelKitEmail, type TravelEmailBrand } from '@/lib/theme/travel-kit-email'
 import { NEW_WORLD_EMAIL_TIDE, NEW_WORLD_EMAIL_TYPES, newWorldKitEmail, newWorldKitEmailFrom } from '@/lib/theme/new-world-kit-email'
@@ -345,6 +346,8 @@ const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
 // The private Meld theme's eleven letters (LIVE-3385), for the meld Space's own mail.
 // The private Hearts on Fire theme's eleven letters, for the heart-on-fire Space's own mail.
 const HOF_BRAND: HofEmailBrand = { name: 'Hearts on Fire', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://heart-on-fire.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+// The private Celestial Table theme's eleven letters, for the celestial-table Space's own mail.
+const CT_BRAND: CtEmailBrand = { name: 'The Celestial Table', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://celestialtable.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 const MELD_BRAND: MeldEmailBrand = { name: 'Meld', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://meld.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The Travel theme's eleven letters in Day and Night (LIVE-3232). The facts are the design export's own sample record
 // (ui_kits/site/data.js), handed in the way a send hands them in: the kit itself types no name, date, price or code.
@@ -504,5 +507,6 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),
+  ...CT_EMAIL_TYPES.map((type) => ({ id: `celestial-table-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialTableKitEmail(type, CT_BRAND) }) })),
   ...TRAVEL_EMAIL_TYPES.flatMap((type) => (['day', 'night'] as const).map((mode) => ({ id: `travel-${type}${mode === 'night' ? '-night' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...travelKitEmail(type, mode, TRAVEL_BRAND, TRAVEL_FACTS[type]) }) }))),
 ]
