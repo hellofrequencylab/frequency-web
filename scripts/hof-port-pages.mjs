@@ -51,6 +51,7 @@ const SOURCE_EDITS = [
   // The member path: no enrollment dates, weekdays or cadence.
   ['website/app/Shell.jsx', "['02','Enroll','Dec 8 – 31, once a year.','program']", "['02','Enroll','Join the Space and one circle.','program']"],
   ['website/app/Shell.jsx', "['03','Opening course','Eight Tuesdays, Jan – Feb.','program']", "['03','Opening course','Every member completes it.','program']"],
+  ['website/app/Shell.jsx', 'what each man takes into the next two weeks.', 'what each man takes into the weeks ahead.'],
   ['website/app/Shell.jsx', "['04','Practice','Daily practice, Circle Night every other week.','progress']", "['04','Practice','Daily practice and Circle Night.','progress']"],
   // Gathering dates the export pencils in.
   ["website/app/Shell.jsx", "gathering:['Winter Gathering','Sat Feb 6','Imbolc · pencilled in']", "gathering:['Winter Gathering','TBC','Imbolc · pencilled in']"],
