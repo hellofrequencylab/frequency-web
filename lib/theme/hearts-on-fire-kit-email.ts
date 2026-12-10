@@ -16,7 +16,7 @@
 // THEME FENCE: a private theme. Its letters belong to the `heart-on-fire` Space and reach it through the catalog and senders.
 
 export const HOF_EMAIL_TYPES = ['booking-confirmation', 'reminder', 'welcome', 'review-request', 'receipt', 'post', 'event', 'order', 'member', 'newsletter', 'inquiry'] as const
-export type HofEmailType = (typeof HOF_EMAIL_TYPES)[number]
+type HofEmailType = (typeof HOF_EMAIL_TYPES)[number]
 
 /** The export's kit HEX (kit/kit-surfaces.jsx), the same values as tokens/colors.css. */
 const E = {
@@ -37,10 +37,10 @@ export interface HofEmailBrand {
 }
 
 /** A labelled row: label, value, and an optional second line. */
-export type HofRow = [label: string, value: string, sub?: string]
+type HofRow = [label: string, value: string, sub?: string]
 
 /** The Space's own facts for a send. Every field is optional. */
-export interface HofEmailFacts {
+interface HofEmailFacts {
   subject?: string
   /** The two-tone heading: the first part in primary, the second in teal. */
   heading?: [string, string?]
@@ -77,7 +77,7 @@ const esc = (s: string): string => String(s).replace(/&/g, '&amp;').replace(/</g
 const href = (u: string | undefined): string => (u && /^(https:\/\/|mailto:)/i.test(u) ? esc(u) : '#')
 const hostOf = (u: string): string => { try { return new URL(u).host.replace(/^www\./, '') } catch { return u } }
 
-export interface HofEmail { subject: string; html: string; text: string }
+interface HofEmail { subject: string; html: string; text: string }
 
 export function hofKitEmail(type: HofEmailType, brand: HofEmailBrand, facts: HofEmailFacts = {}): HofEmail {
   const s = spec(type, brand.name)
