@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 import type { FeatureDraft } from '@/lib/feature-builder/draft'
 import { EventPagePreview } from './event-page-preview'
+import { EVENT_COVER_OPTIONS } from '@/lib/feature-builder/covers'
 import { FeatureStudio, type StudioDone, type StudioStep } from './feature-studio'
 
 /** The page's promise as one sentence (lib/seo/frequency-pages.ts pins it as the headline). */
@@ -21,7 +22,7 @@ const STEPS: readonly StudioStep[] = [
     sub: 'The name people see, and where it happens.',
     fields: [
       { key: 'title', label: 'Event name', placeholder: 'Full moon sound bath' },
-      { key: 'place', label: 'Where', hint: '(an address, a venue, or Online)', placeholder: 'Moonlight Beach, Encinitas', examples: ['Online'] },
+      { key: 'place', label: 'Where', hint: '(search a venue or address, or pick Online)', kind: 'venue', placeholder: 'Moonlight Beach, Encinitas', examples: ['Online'] },
     ],
   },
   {
@@ -47,8 +48,8 @@ const STEPS: readonly StudioStep[] = [
   {
     id: 'line',
     label: 'Details',
-    title: <>Say what it&apos;s like in <em>one line.</em></>,
-    sub: 'It sits under the name on your event page. You can skip it.',
+    title: <>Show what it&apos;s <em>like.</em></>,
+    sub: 'One line and a cover photo for your event page. Skip either one.',
     fields: [{
       key: 'line',
       label: 'One line',
@@ -56,6 +57,12 @@ const STEPS: readonly StudioStep[] = [
       rows: 2,
       placeholder: 'Bowls, blankets and a slow hour by the water. All welcome.',
       examples: ['All levels welcome. Bring a mat.', 'Come early for tea.', 'Kids welcome.'],
+    }, {
+      key: 'cover',
+      label: 'Cover photo',
+      hint: '(Dinner if you skip; add your own after you post)',
+      kind: 'choice',
+      options: EVENT_COVER_OPTIONS,
     }],
   },
 ]
@@ -75,7 +82,7 @@ export function PostYourEventStudio({ signedIn, done, error, next, seed }: { sig
       signedIn={signedIn}
       done={done}
       error={error}
-      preview={(d: FeatureDraft) => <EventPagePreview title={d.title ?? ''} place={d.place ?? ''} line={d.line ?? ''} time={d.time ?? ''} date={d.date || null} />}
+      preview={(d: FeatureDraft) => <EventPagePreview title={d.title ?? ''} place={d.place ?? ''} line={d.line ?? ''} time={d.time ?? ''} date={d.date || null} cover={d.cover} />}
       next={next}
       seed={seed}
     />

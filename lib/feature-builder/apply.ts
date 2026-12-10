@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { createEvent } from '@/app/(main)/events/actions'
 import { setMySpotlightEnabled, setSpotlightPublished } from '@/app/(main)/settings/profile/actions'
 import { formatRepeat, type RepeatWeekday } from '@/lib/events/repeat-rule'
+import { copyBuilderCover } from '@/lib/events/store'
 import { personalSpotlightHref } from '@/lib/launch/personal'
 import { loadStoredProfile, savePersonalSpotlight } from '@/lib/launch/personal-io'
 import { publishWebsiteWords } from '@/lib/launch/handoff-io'
@@ -22,6 +23,7 @@ import { getSpaceById, patchSpaceWords } from '@/lib/spaces/store'
 import { HOME_TZ } from '@/lib/time/zone'
 import type { Space } from '@/lib/spaces/types'
 import type { FeatureId } from './catalog'
+import { DEFAULT_EVENT_COVER, eventCoverSrc } from './covers'
 import { handleFrom, nextSeriesStart, spaceTypeFrom, websiteKitFrom, type FeatureDraft } from './draft'
 
 export type ApplyResult = { ok: true; liveHref: string | null } | { ok: false; error: string }
@@ -149,6 +151,11 @@ async function postEvent(profileId: string, draft: FeatureDraft, startsAt: strin
   fd.set('timeZone', HOME_TZ)
   if (/^online$/i.test(place)) fd.set('attendanceMode', 'online')
   if (recurrenceRule) fd.set('recurrenceRule', recurrenceRule)
+  // LIVE-3482: the picked builder cover (else the default one), copied onto this event's own storage. A failed copy
+  // posts the plain poster, never fails the post.
+  const coverSrc = eventCoverSrc(draft.cover || DEFAULT_EVENT_COVER)
+  const coverPath = coverSrc ? await copyBuilderCover(coverSrc, profileId) : null
+  if (coverPath) fd.set('coverImagePath', coverPath)
   const made = await createEvent(fd)
   if ('error' in made) return { ok: false, error: made.error }
   revalidatePath(`/spaces/${found.space.slug}`)

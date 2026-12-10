@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3482",
+  "title": "Post Your Event and Start a Series: a cover photo pick, a venue search for Where, and a preview that reads as the real Frequency page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/event-page-preview.tsx",
+    "ref": "Owner 2026-12-10 17:19Z on the live page: \"Getting better but needs improvement. 1. Make the input area a little less wide 2. Expand the preview area so it show's more of the event vertically. Make the browser window appear as an accurate Frequncy page. 3. Venu shoudl be an auto search\"; and (via coordinator) the cover photo picker follow-up to LIVE-3480."
+  },
+  "detail": "VERIFIED on main (2026-12-10): the event builders' real-page preview showed an empty poster ('Add a cover photo after you post'), and the posted event had no cover until the host found the editor, so every builder event went live as a blank card.\n\nFIX. (1) Cover. The Details step of both builders gains a Cover photo choice: twelve photo tiles (lib/feature-builder/covers.ts, the starter-Circle photos the site already serves). The draft keeps the pick as a `cover` field shape-checked against that list, so a path or a stranger's id never survives. The preview puts the pick on the poster and the backdrop exactly as the event page does. At the finish, postEvent copies the photo into event-media under the poster's own prefix (copyBuilderCover in lib/events/store.ts) and hands createEvent that path as coverImagePath; each event gets its own copy because the gallery editor deletes the bytes of a photo it drops. A failed copy posts the plain poster, never fails the post.\n\n(2) Where is a venue search: VenueField (feature-builder/venue-field.tsx) runs the event editor's own search (lib/geocode searchVenues -> /api/geocode/venues, Google Places first), biased to North County with no device-location prompt; a pick fills 'Name, street, city', and typed text or Online still saves. The route now answers a signed-out guest under a 20-a-minute per-IP limit plus a 600-an-hour shared ceiling (it refused them with 401, so the public builders could never search). (3) The preview reads as the share page a stranger lands on: the site header (wordmark, main menu, Log in, Get started; Menu on a phone) drawn above the page, the page at the real 1180 width, the Where panel and the Host and New to Frequency side cards under the hero, and a default cover (Dinner) on the poster and backdrop instead of the empty brown one; the finish posts with that default when nobody picks. The build column is narrower (0.8 to 1.2) so the preview is larger.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3482-event-builder-cover-picker.mjs",
+    "evidence": "Fails on main (no covers list, no venue search field, guest refused by the venue route, no site header in the preview). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
