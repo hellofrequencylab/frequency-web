@@ -12,7 +12,7 @@
 -- Runs via `supabase test db` (see supabase/tests/README.md), NOT under vitest.
 
 begin;
-select plan(19);
+select plan(21);
 
 -- ── 1. Posture ──────────────────────────────────────────────────────────────────────────────────
 
@@ -48,6 +48,14 @@ select throws_ok(
 select throws_ok(
   $q$insert into public.feature_drafts (feature, email) values ('store', 'store@test.local')$q$,
   '23514', null, 'an unknown builder is refused');
+-- LIVE-3481: the event and series builders keep their drafts too (Post Your Event, Start a Series).
+select lives_ok(
+  $q$insert into public.feature_drafts (feature, email, draft, tz)
+     values ('event', 'event@test.local', '{"title":"Sound bath","place":"Online"}'::jsonb, 'America/Los_Angeles')$q$,
+  'an event draft inserts, even half typed');
+select lives_ok(
+  $q$insert into public.feature_drafts (feature, email) values ('series', 'series@test.local')$q$,
+  'a series draft inserts');
 
 -- ── 3. One open draft per address and builder ───────────────────────────────────────────────────
 
