@@ -35,12 +35,13 @@ export function SuiteChip({
   dragProps?: Record<string, unknown>
 }) {
   const look = calendarLook(model.kind)
-  const done = model.kind === 'todo' && model.struck
-  const style: CSSProperties = {
-    background: done ? 'var(--bg-sunken)' : look.bg,
-    border: look.bd,
-    color: done ? 'var(--text-faint)' : look.fg,
-  }
+  const isTodo = model.kind === 'todo'
+  const done = isTodo && model.struck
+  // A to-do is a task, not a booking (owner 2026-12-10, "this looks gross"): no filled card, a round check
+  // ring and plain text, so the eye reads events as the shape of the day and to-dos as a list beside them.
+  const style: CSSProperties = isTodo
+    ? { background: 'transparent', border: '1px solid transparent', color: done ? 'var(--text-faint)' : 'var(--text-strong)' }
+    : { background: look.bg, border: look.bd, color: look.fg }
   if (model.band) {
     const r = (on: boolean) => (on ? '10px' : '3px')
     style.borderRadius = `${r(model.startsHere)} ${r(model.endsHere)} ${r(model.endsHere)} ${r(model.startsHere)}`
@@ -50,11 +51,12 @@ export function SuiteChip({
     if (!model.startsHere) style.borderLeftWidth = 0
     if (!model.endsHere) style.borderRightWidth = 0
   }
-  // A to-do says nothing in its meta line: its colour already names the kind, and a "TO-DO" caption on
-  // every chip only pushed the title into one cut-off line (owner 2026-11-30, readability pass).
+  // An Event says nothing about its kind: it is most of the month, so an "EVENT" caption on every chip was
+  // noise that pushed the title into one cut-off line (owner 2026-12-10). The rarer kinds (Pencil, Busy,
+  // Planning) keep their word so they still stand apart. A to-do's ring already names it.
   // The caption spells the kind out ("Private", not "PRIV"): a clipped word read as a typo.
-  const word = model.kind === 'todo' || !model.word ? '' : look.word
-  const meta = [model.option, word, model.time, ...model.flags].filter(Boolean).join(' · ')
+  const word = isTodo || model.kind === 'event' || !model.word ? '' : look.word
+  const meta = [model.option, word, ...model.flags].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -71,10 +73,14 @@ export function SuiteChip({
       onClick={() => onSelect(model.ref)}
       {...dragProps}
     >
-      {overdue ? <span className="cal-chip-due" aria-hidden /> : null}
+      {isTodo ? <span className="cal-chip-check" data-done={done || undefined} aria-hidden /> : null}
       <span className="cal-chip-text">
-        <span className="cal-chip-t">{model.title || ' '}</span>
-        <span className="cal-chip-m">{meta || ' '}</span>
+        {/* The time leads the title on one line, the way a day is read: when, then what. */}
+        <span className="cal-chip-t">
+          {model.time ? <span className="cal-chip-time">{model.time}</span> : null}
+          {model.title || ' '}
+        </span>
+        {meta ? <span className="cal-chip-m">{meta}</span> : null}
       </span>
       {partner ? <PartnerRing name={partner} /> : null}
     </button>
