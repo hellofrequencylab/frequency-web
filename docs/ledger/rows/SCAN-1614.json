@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1614",
+  "title": "Every published member website shares its own designed card on its own domain",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/hosted/[host]/opengraph-image/route.tsx",
+    "ref": "Share card scan 2026-12-10: only Menswork-theme websites drew a card (LIVE-870); every other published website's pages named the raw Space cover photo at whatever size it was uploaded, with no name on it, or only the logo, and /opengraph-image on the site's host 404'd."
+  },
+  "detail": "lib/og/website-card.tsx draws a neutral 1200x630 card in the site's own brand: the cover full-bleed under a scrim, the logo and name, the hero headline (or the name when there is none), a rule in the site's accent and the site's own domain. No Frequency mark or palette, so a website stands alone (ADR-1723) and the core Frequency theme is untouched. The host route draws it for every published non-Menswork site; Menswork keeps its own card. siteMetadata names the card on every page served on its own host, for OpenGraph and X. Expected lift: a shared member website previews as that business, with its name and domain, instead of a cropped photo.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1614.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
