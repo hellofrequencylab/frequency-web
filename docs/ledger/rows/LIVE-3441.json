@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3441",
+  "title": "The /themes gallery shows the Travel kit",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Make sure ... every theme kit has all of it's parts.\" Owner approved the recommended follow-ups 03:58Z."
+  },
+  "detail": "Found by the 12-10 theme kit parts audit. Travel went public 12-08 (LIVE-3245) and has its own page (/themes/travel, LIVE-3260), but the /themes gallery (kit-showcase) still drew eleven kits and no Travel, so a visitor browsing looks never met it. Added the Travel kit (THEMES entry, Space sample, SKIN and DECO in Travel's paper, ink, lagoon and coral, Funnel faces in KIT_FONT_SHEET, KIT_THEMES link to /themes/travel and the builder) and its showcase pictures, rendered from the same fixture pages as the theme page by the new scripts/render/travel-showcase-shots.mjs into public/themes-index/s/themes/travel/shots/lagoon-{site,spot,email}.webp plus phone copies. One accent (Lagoon, the Day look): Travel's other inks have no rendered pictures yet. test/themes-gallery.render.test.tsx now pins twelve kits.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3441.mjs",
+    "evidence": "Failed on main: no Travel in THEMES, KIT_THEMES, skins or shots. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

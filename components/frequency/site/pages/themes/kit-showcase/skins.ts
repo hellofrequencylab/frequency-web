@@ -86,7 +86,14 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   emF:"'Rubik Wet Paint',sans-serif",emStyle:'normal',eyeF:"800 11px/1 'Archivo',sans-serif",eyeTrack:'.2em',eyeColor:T,markText:'●',markW:'auto',markH:'auto',
   labelF:"800 10.5px/1.2 'Archivo',sans-serif",labelTrack:'.16em',btnBg:A,btnColor:'#1A1415',btnR:'999px',btnClip:'none',btnF:"800 14px/1 'Archivo',sans-serif",btnTrack:'.12em',btnCase:'uppercase',btnShadow:'4px 4px 0 #000',
   linkF:"800 12.5px/1 'Archivo',sans-serif",linkTrack:'.16em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.16,dev:'#000',
-  bdL:'10%',bdT:'4%',bdW:'80%',bdH:'92%',bdBg:'#231B1D',bdR:'18px',bdShadow:`inset 0 0 0 1px #3A2F31,6px 6px 0 ${A}55`})
+  bdL:'10%',bdT:'4%',bdW:'80%',bdH:'92%',bdBg:'#231B1D',bdR:'18px',bdShadow:`inset 0 0 0 1px #3A2F31,6px 6px 0 ${A}55`}),
+ // Travel (LIVE-3441): paper ground, ink type, the lagoon accent and the one coral action button, Funnel Display over Funnel Sans.
+ travel:(A:string,T:string)=>({bg:`radial-gradient(45% 55% at 80% 24%,rgba(255,252,247,.9),transparent 70%),radial-gradient(40% 50% at 8% 92%,${A}14,transparent 70%),linear-gradient(180deg,#FAF4EC,#F1E7DA)`,text:'#2A211C',body:'#43372F',muted:'#6B5D53',hair:'#E4D7C4',panel:'#FFFCF7',panelR:'16px',panelClip:'none',panelShadow:'0 18px 40px -30px rgba(67,55,47,.45)',
+  fd:"'Funnel Display',sans-serif",fdw:'600',fcase:'none',ftrack:'-0.035em',tsize:'clamp(46px,5vw,72px)',tlh:'.98',fv:"'Funnel Display',sans-serif",fvStyle:'normal',fvw:'500',tagSize:'23px',fb:"'Funnel Sans',sans-serif",numSize:'30px',
+  emF:"'Funnel Display',sans-serif",emStyle:'normal',emW:'600',eyeF:"600 11px/1 'Funnel Sans',sans-serif",eyeTrack:'.16em',eyeColor:T,markText:'·····',markW:'auto',markH:'auto',
+  labelF:"600 10.5px/1.2 'Funnel Sans',sans-serif",labelTrack:'.14em',btnBg:'#C8402A',btnColor:'#FFFFFF',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Funnel Sans',sans-serif",btnTrack:'.01em',btnCase:'none',btnShadow:'0 14px 28px -16px rgba(200,64,42,.65)',
+  linkF:"600 13px/1 'Funnel Sans',sans-serif",linkTrack:'.12em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(67,55,47,.45)',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F4ECE0',bdR:'28px',bdShadow:'inset 0 0 0 1px #E4D7C4'})
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -138,7 +145,11 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
  mindless:(A:string)=>({num:{c:'transparent',st:'1px rgba(244,237,228,.08)'},layers:[
   {s:'cloud',x:'2%',y:'-8%',w:'40%',h:'60%',bg:`radial-gradient(50% 50% at 50% 50%,${A}40,transparent 70%)`,rad:'42% 58% 63% 37% / 41% 44% 56% 59%',op:'.9'},
   {s:'full',x:'2%',y:'4%',w:'96%',h:'92%',bd:'1px solid #2E2527',rad:'18px'},
-  {s:'cloud',x:'6%',y:'78%',w:'90px',ar:'1',rad:'52% 48% 39% 61% / 55% 42% 58% 45%',bg:A,op:'.55',tf:'rotate(-12deg)'}]})
+  {s:'cloud',x:'6%',y:'78%',w:'90px',ar:'1',rad:'52% 48% 39% 61% / 55% 42% 58% 45%',bg:A,op:'.55',tf:'rotate(-12deg)'}]}),
+ travel:(A:string)=>({num:{c:'rgba(11,90,98,.06)',st:'0'},layers:[
+  {s:'text',x:'68%',y:'50%',w:'min(760px,56vw)',ar:'1',rad:'999px',bd:'1px dashed rgba(11,90,98,.16)',cen:1},
+  {s:'cloud',x:'5%',y:'8%',w:'84px',ar:'1',rad:'999px',bd:'1.5px solid rgba(200,64,42,.35)',sh:'inset 0 0 0 6px transparent,inset 0 0 0 7px rgba(200,64,42,.18)',tf:'rotate(-12deg)'},
+  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]})
 };
 export const resolveDeco=(id:string,A:string,a:Any,flip:boolean)=>{const D=DECO[id](A,a);const lay=D.layers.map((L: Any)=>{const fromLeft=L.s==='full'||(L.s==='text'&&!flip)||(L.s==='cloud'&&flip);const tf0=L.cen?(fromLeft?'translate(-50%,-50%)':'translate(50%,-50%)'):'';
   return {l:fromLeft?L.x:'auto',r:fromLeft?'auto':L.x,t:L.y,w:L.w,h:L.h||'auto',ar:L.ar||'auto',bg:L.bg||'none',bd:L.bd||'0 solid transparent',rad:L.rad||'0',sh:L.sh||'none',op:L.op||'1',tf:(tf0+' '+(L.tf||'')).trim()||'none',mask:L.mask||'none'}});
