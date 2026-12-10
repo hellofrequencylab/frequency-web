@@ -120,6 +120,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0',
     button: { bg: '#C8402A', ink: '#FFFFFF' },
   },
+  // Hearts on Fire (lib/theme/hearts-on-fire.ts, private): Sofia Sans Extra Condensed 800 caps over Barlow, IBM Plex Mono labels
+  // at .12em, square cards and photos, no shadow, and the teal action with charcoal text on every filled button.
+  'hearts-on-fire': {
+    display: "'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif", body: "'Barlow', system-ui, sans-serif",
+    weight: '800', textCase: 'uppercase', track: '.005em', label: '.12em',
+    btn: '0', card: '0', inner: '0', photo: '0', mat: '0',
+    shadow: () => 'none',
+    rule: '1px', ring: '0',
+    button: { bg: '#00A6C8', ink: '#111418' },
+  },
   // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
   // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
   meld: {

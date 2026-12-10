@@ -19,6 +19,7 @@ import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
 import { TRAVEL_SITE_SKIN_CSS, travelEditorCss } from './travel-css'
 import { meldEditorCss } from './meld-css'
+import { heartsOnFireEditorCss } from './hearts-on-fire-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { SITE_LOOK_CSS } from './site-look-css'
@@ -57,6 +58,7 @@ export function siteSkinCss(theme: SiteSkinName | undefined, look: Partial<SiteL
 export function privateEditorSkinCss(theme: string): string | null {
   if (theme === 'copper-armory') return HOUSE_CSS + copperArmoryEditorCss()
   if (theme === 'meld') return HOUSE_CSS + meldEditorCss()
+  if (theme === 'hearts-on-fire') return HOUSE_CSS + heartsOnFireEditorCss()
   if (theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + travelEditorCss()
   return theme === 'daniel-tyack' ? HOUSE_CSS + danielTyackEditorPreviewCss() : null
 }

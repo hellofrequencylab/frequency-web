@@ -44,6 +44,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   JackUpTheVibe: ['juv-heading', 'juv-body', 'juv-display'],
   Travel: ['tv-display', 'tv-body', 'tv-body'],
   Meld: ['meld-display', 'meld-sans', 'meld-sans'],
+  HeartsOnFire: ['hof-display', 'hof-body', 'hof-mono'],
 }
 
 export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | null, date = new Date()): CSSProperties {

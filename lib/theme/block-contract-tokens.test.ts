@@ -21,6 +21,8 @@ import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_CSS } from '@/components/sites/copper-armory-css'
 import { MELD_CSS } from '@/components/sites/meld-css'
 import { MELD_TOKEN_NAMES } from '@/lib/theme/meld'
+import { HOF_CSS } from '@/components/sites/hearts-on-fire-css'
+import { HOF_TOKEN_NAMES } from '@/lib/theme/hearts-on-fire'
 import { COPPER_ARMORY_TOKEN_NAMES } from '@/lib/theme/copper-armory'
 import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_CSS } from '@/components/sites/travel-css'
@@ -62,12 +64,13 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   'jack-up-the-vibe': { css: JUV_TOKENS_CSS, selector: '[data-house-theme="jack-up-the-vibe"]' },
   travel: { css: TRAVEL_CSS, selector: '[data-house-theme="travel"]' },
   meld: { css: MELD_CSS, selector: '[data-house-theme="meld"]' },
+  'hearts-on-fire': { css: HOF_CSS, selector: '[data-house-theme="hearts-on-fire"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', 'hearts-on-fire': 'HeartsOnFire',
 }
 
 type Decls = Map<string, string>
@@ -261,6 +264,12 @@ describe('core token contract (LIVE-1856)', () => {
     expect([...TRAVEL_TOKEN_NAMES].filter((name) => !declaredNames.has(name))).toEqual([])
     expect(TRAVEL_TOKEN_NAMES).toHaveLength(107)
     expect(TRAVEL_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
+  })
+  it('declares every Hearts on Fire design token under the private theme namespace, scoped off :root (owner 2026-12-10)', () => {
+    const declaredNames = new Set([...HOF_CSS.matchAll(/(--hf-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
+    expect(HOF_TOKEN_NAMES.filter((name) => name.startsWith('--hf-') && !declaredNames.has(name))).toEqual([])
+    expect(HOF_TOKEN_NAMES.length).toBeGreaterThanOrEqual(88)
+    expect(HOF_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
   })
   it('declares every Meld design token under the private theme namespace, scoped off :root (LIVE-3381)', () => {
     const declaredNames = new Set([...MELD_CSS.matchAll(/(--ml-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
