@@ -3,6 +3,7 @@ import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { copperArmoryKitEmail } from '@/lib/theme/copper-armory-kit-email'
 import { meldKitEmail } from '@/lib/theme/meld-kit-email'
 import { hofKitEmail } from '@/lib/theme/hearts-on-fire-kit-email'
+import { celestialTableKitEmail } from '@/lib/theme/celestial-table-kit-email'
 import { houseKitNoteEmail, houseKitWelcomeEmail } from '@/lib/theme/house-kit-email'
 import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 
@@ -72,6 +73,15 @@ export function themedContactAck(input: ThemedAckInput): EmailPayload | null {
       ? hofKitEmail('welcome', brand, { lead: `${hi}Three ways to start, in the order most men take them.`, ctaUrl: input.siteUrl })
       : hofKitEmail('inquiry', brand, { lead: `${hi}Here is what you sent. A host answers by email.`, quote })
     return { to: input.to, subject: mail.subject, html: mail.html, text: mail.text }
+  }
+
+  // The Celestial Table: the export's Welcome on a signup, its Inquiry on a message.
+  if (style.theme === 'celestial-table' && mayWearTheme('celestial-table', input.slug)) {
+    const brand = { name: input.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: input.siteUrl, unsubscribeUrl: input.unsubscribeUrl }
+    const mail = input.signup
+      ? celestialTableKitEmail('welcome', brand, { lead: `${hi}Twelve feasts a year, the same small table. Here is how the next one works.`, ctaUrl: input.siteUrl.includes('/spaces/') ? input.siteUrl : `${input.siteUrl.replace(/\/$/, '')}/feast` })
+      : celestialTableKitEmail('inquiry', brand, { lead: `${hi}A host replies within a few days.`, quote })
+    return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
   }
 
   if (style.theme === 'jack-up-the-vibe' && mayWearTheme('jack-up-the-vibe', input.slug)) {

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3489",
+  "title": "The Celestial Table Space's mail wears the design export's eleven letters",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/celestial-table-kit-email.ts",
+    "ref": "Owner 2026-12-10 22:10Z, with The Celestial Table Design System export: \"Build this into the frequency theme kits\""
+  },
+  "detail": "Third pass of The Celestial Table build (LIVE-3487, LIVE-3488), the Meld way (LIVE-3385). lib/theme/celestial-table-kit-email.ts draws the export's KitEmails template line for line (its .ct-em rules in components/bundle.css): parchment page, the open badge with the kind beside it over one hairline, one panel (the lighter card; the soft panel with the season's accent along its top; the moon-notes panel on the night band), eyebrow, heading with its italic accent phrase, muted line, date tile, rows or quote, and the season-accent pill. Email-safe: nested tables, inline styles, literal colours from tokens.css and the seasonal accent, the badge rendered to PNG (public/sites/celestial-table/logos/celestial-table-badge-open.png). The accent follows the season of the feast a send is about (winter by default); the moon-notes letter reads today's phase with the export's own sky code. Cut from the export: the sample guest (Ana), seat counts, receipt and order items, the sample place and dates. Wired into the email samples catalog and the contact acknowledgement (Welcome on a signup, Inquiry on a message).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3489.mjs",
+    "evidence": "Failed on main: the Celestial Table Space had no letters of its own. Passes now; all eleven rendered side by side against the export's KitEmails."
+  },
+  "closed": "2026-12-10"
+}
