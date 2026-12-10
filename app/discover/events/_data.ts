@@ -24,6 +24,7 @@
 // ADR-246 lint rule, we keep the TYPED public client and cast only the returned
 // payload to the explicit row shape — never the client itself.
 
+import { readEventCheckInEnabled } from '@/lib/events/checkin-enabled'
 import { createPublicClient } from '@/lib/supabase/public'
 import { listReadFailClosed, type PublicEvent } from '@/lib/discover'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
@@ -129,6 +130,9 @@ export type EventEnrichment = {
    *  Measured on production 2026-11-19: 212 of 256 public Event nodes named no organizer, because
    *  only a Circle host was ever published and most events are hosted by a Space. */
   host_space?: { slug: string; name: string }
+  /** The host's check-in switch (events.theme, readEventCheckInEnabled), so the public page's countdown shows only
+   *  when the member page's does. */
+  check_in_enabled?: boolean
 }
 
 export type EnrichedPublicEvent = PublicEvent & EventEnrichment
@@ -270,6 +274,7 @@ export async function getEventEnrichment(slug: string): Promise<EventEnrichment 
     cover_url: coverUrl,
     cover_focus: coverFocus,
     cover_aspect: coverUrl ? readEventCoverAspect(r.theme) : null,
+    check_in_enabled: readEventCheckInEnabled(r.theme),
     ...(tiers.length > 0
       ? { ticket_from_cents: ticketFromPriceCents(tiers), is_sold_out: ticketsSoldOut(tiers) }
       : {}),

@@ -6,14 +6,14 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "components/frequency/members/event/public-event-hero.tsx",
+    "file": "components/frequency/members/event/public-event-body.tsx",
     "ref": "Owner 2026-12-10 18:06Z on /post-your-event: \"That layout does not look like a Frequency event. Make it look like an events' page\"; decision card 18:10Z: \"Redesign the guest share page too\"."
   },
-  "detail": "REVERTED the same day. PR #6163 redrew the signed-out share page /events/<slug> and the Post Your Event preview in the member event page's shape. Owner, 2026-12-10 18:45Z: \"When did you re design the public event's page to look like shit!? WTF, it use to be perfect.\" The revert restores the share page exactly as it was (the event's own cover blurred as the backdrop, the poster with the date chip, the facts and Join box beside it). Do not redesign the public event page again without the owner's ask.",
+  "detail": "REVERTED the same day. PR #6163 redrew the signed-out share page /events/<slug> and the Post Your Event preview in the member event page's shape. Owner, 2026-12-10 18:45Z: \"When did you re design the public event's page to look like shit!? WTF, it use to be perfect.\" The revert restores the share page exactly as it was (the event's own cover blurred as the backdrop, the poster with the date chip, the facts and Join box beside it). Do not redesign the public event page again without the owner's ask.\n\nLATER THE SAME DAY (19:29Z): the owner picked \"Use the signed-in event page look\" for the guest page on a decision card. LIVE-3486 does that with the member page's own layout and pieces, not the #6163 drawing.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node -e \"const fs=require('fs');const b=fs.readFileSync('components/frequency/members/event/public-event-body.tsx','utf8');if(!b.includes('fqm-pe-backdrop')||b.includes('fqm-pev')){console.error('LIVE-3484: the public event page is not the restored backdrop and poster page');process.exit(1)}\"",
-    "evidence": "Passes once the revert of #6163 lands: the share page draws fqm-pe-backdrop again and no fqm-pev layout.",
+    "cmd": "node -e \"const fs=require('fs');const b=fs.readFileSync('components/frequency/members/event/public-event-body.tsx','utf8');if(b.includes('fqm-pev')){console.error('LIVE-3484: the reverted fqm-pev layout is back');process.exit(1)}\"",
+    "evidence": "Passes while the reverted #6163 layout (fqm-pev) stays out. The owner then chose the signed-in event page look for guests (LIVE-3486, decision card 2026-12-10 19:29Z), so the backdrop is no longer required.",
     "checked": "2026-12-10"
   },
   "wave": "W7",

@@ -13,5 +13,6 @@ assert.ok(/<FqEventCover/.test(preview) && /className="fqm-evh-cd"/.test(preview
 assert.ok(/Activity/.test(preview) && /Event Details/.test(preview) && /Add to calendar/.test(preview), 'the preview has no Activity or Event Details')
 assert.ok(/fb-evp-bar/.test(preview) && /APP_MENU/.test(preview), 'the preview has no app bar')
 assert.ok(!/FqPublicEventHero/.test(preview), 'the preview still draws the public poster hero')
-assert.ok(/fqm-pe-backdrop/.test(body), 'the public event page changed; it stays as it was')
+// LIVE-3486 (owner decision card 2026-12-10, "Use the signed-in event page look"): the public page now wears the same look.
+assert.ok(/<EventDetailTemplate/.test(body) && !/fqm-pe-backdrop/.test(body), 'the public event page is not in the signed-in event page look')
 console.log('LIVE-3485 ok')

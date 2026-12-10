@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3486",
+  "title": "The guest event page wears the signed-in event page's look",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/event/public-event-body.tsx",
+    "ref": "Owner 2026-12-10 18:46Z, with a screenshot of the signed-in event page: \"This is what the evnet should look like\"; 19:27Z on the dark guest page: \"WTF KEVIN?\"; decision card 19:29Z: \"Use the signed-in event page look\"."
+  },
+  "detail": "VERIFIED on main (2026-12-10): signed-out visitors to /events/<slug> saw the dark page (the cover blurred as the backdrop, a poster with the date chip, the facts and Save your seat beside it, SCAN-876), while members saw the light event page the owner pointed at.\n\nFIX. FqPublicEventBody now renders the member page's own layout (EventDetailTemplate, inside .fqm-evh and the .fqm-public-view members root) with the member header pieces: the trail, the wide cover with its In person pill (FqEventCover), the kicker and title, the date and place lines with Directions (FqEventFact), Hosted by, the series line with More dates (FqEventSeries), the Starts in clock (FqEventCountdown, signed-out gates), RSVP and Share. Below, the member page's two columns: the description, Activity (the composer opens the join prompt) and the map card on the left; the RSVP box (#rsvp, the same guest door) and Event Details with Add to calendar on the right, first on a phone. The page stays ISR with no request read; every privacy rule stays in page.tsx. The member event page is untouched. FqPublicEventHero is gone (no caller left). SCAN-876 and LIVE-3484's probes, and the lines of LIVE-3480's and LIVE-3485's probes that pinned the dark page, now read the new shape.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3486-guest-event-page-signed-in-look.mjs",
+    "evidence": "Fails on main (the body draws fqm-pe-backdrop and FqPublicEventHero). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}

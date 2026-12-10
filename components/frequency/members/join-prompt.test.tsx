@@ -48,7 +48,8 @@ describe('the shared Frequency membership prompt', () => {
 
   it('uses the same shell for event chat, retaining Not now, guest RSVP and the event login return', async () => {
     await act(async () => root.render(<PublicEventChat title="The gathering" joinHref="/join" going={3} />))
-    await act(async () => button('Say hi to the group').click())
+    // The event page's Activity composer (LIVE-3486: the guest page wears the signed-in event page's look).
+    await act(async () => container.querySelector<HTMLButtonElement>('section[aria-label="Event activity"] button')!.click())
     let dialog = container.querySelector('dialog')!
     expect(dialog.open).toBe(true)
     expect(dialog.className).toBe('fqm-join')
@@ -59,7 +60,8 @@ describe('the shared Frequency membership prompt', () => {
     await act(async () => button('Not now').click())
     expect(dialog.open).toBe(false)
     expect(document.body.style.overflow).toBe('')
-    await act(async () => button('Say hi to the group').click())
+    // The event page's Activity composer (LIVE-3486: the guest page wears the signed-in event page's look).
+    await act(async () => container.querySelector<HTMLButtonElement>('section[aria-label="Event activity"] button')!.click())
     dialog = container.querySelector('dialog')!
     await act(async () => (container.querySelector('a[href="#rsvp"]') as HTMLAnchorElement).click())
     expect(dialog.open).toBe(false)

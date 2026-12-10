@@ -12,7 +12,12 @@ import { loadPublicJoinDoor } from '@/lib/events/public-join-door'
 import { PublicJoinDoorBox, publicJoinHeading } from '@/components/events/public-join-door'
 import { FqPublicEventBody } from '@/components/frequency/members/event/public-event-body'
 import { OG_SITE, SITE_NAME, BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
-import { formatEventDate, eventDateBadge } from '@/lib/utils'
+import { formatEventDate } from '@/lib/utils'
+import { formatTimeShort } from '@/lib/format-date'
+import { buildGoogleCalendarUrl } from '@/components/events/add-to-calendar'
+import { eventInstant, zoneAbbrev } from '@/lib/time/zone'
+import { checkInWindowOpen } from '@/lib/events/checkin-window'
+import { ZAP_AMOUNTS } from '@/lib/zaps'
 import { JsonLd } from '@/components/json-ld'
 import { ScrapeTrapLink } from '@/components/events/scrape-trap-link'
 import { missingPageMetadata } from '@/lib/seo/not-found-metadata'
@@ -162,19 +167,6 @@ export default async function PublicEventPage({
     />
     </>
   )
-  const whereLine = (
-    <>
-      {where.line ?? 'Location shared with guests who RSVP'}
-      {where.mapsHref ? (
-        <>
-          {' · '}
-          <a href={where.mapsHref} target="_blank" rel="noopener noreferrer">
-            Get directions
-          </a>
-        </>
-      ) : null}
-    </>
-  )
   const joinBox = joined ? <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} /> : null
   const signUpCard = (
     <SignInCta
@@ -199,26 +191,69 @@ export default async function PublicEventPage({
   const mode = enrichment?.attendance_mode ?? 'in_person'
   const category = EVENT_CATEGORIES.find((c) => c.values.includes(enrichment?.category ?? 'gathering'))
   const kind = category ? category.nounSingular.charAt(0).toUpperCase() + category.nounSingular.slice(1) : 'Gathering'
+  // The member page's header facts, read the same way (event-member-page.tsx): the stored wall clock in UTC parts
+  // printed in UTC, the zone named once, and the countdown counted to the real instant (ADR-1150).
+  const zone = enrichment?.time_zone ?? seo.timeZone ?? null
+  const wall = (opts: Intl.DateTimeFormatOptions) => new Date(event.starts_at).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' })
+  const timeLine = `${formatTimeShort(event.starts_at, 'UTC')}${event.ends_at ? ` to ${formatTimeShort(event.ends_at, 'UTC')}` : ''} ${zoneAbbrev(event.starts_at, zone)}`.trim()
+  const startsAtMs = eventInstant(event.starts_at, zone)?.getTime() ?? null
+  const cancelled = !!enrichment?.is_cancelled
+  // The venue's own name and street only when the host left the address visible (the same flag publicPageWhere
+  // reads); otherwise the city alone and the hidden-address note, so a hidden venue never reaches the HTML.
+  const place = venue.hide_address === false && venue.venue?.name
+    ? {
+        name: venue.venue.name,
+        sub: [venue.venue.street, city].filter(Boolean).join(', ') || null,
+        mapsHref: where.mapsHref,
+      }
+    : where.exact
+      ? { name: where.line, sub: null, mapsHref: where.mapsHref }
+      : { name: where.line, sub: 'The exact venue is shared with guests who RSVP', mapsHref: null }
+  const isSeries = upcomingDates.some((date) => date !== null) || (event.recurrence_type ?? 'none') !== 'none' || !!event.parent_event_id
   const page = (
     <FqPublicEventBody
       structuredData={structuredData}
+      slug={event.slug}
       heroUrl={enrichment?.cover_url ?? null}
       heroFocus={enrichment?.cover_focus ?? null}
       modeLabel={mode === 'online' ? 'Online' : mode === 'hybrid' ? 'Hybrid' : 'In person'}
-      kicker={[event.circle_name, kind].filter(Boolean).join(' · ')}
+      online={mode === 'online'}
+      kicker={[kind, event.circle_name].filter(Boolean).join(' · ')}
       title={event.title}
       status={
-        enrichment?.is_cancelled ? (
+        cancelled ? (
           <span className="tag">This event was cancelled</span>
         ) : hasEnded ? (
           <span className="tag">This event has ended</span>
         ) : null
       }
-      dateChip={eventDateBadge(event.starts_at)}
-      whenLine={formatEventDateTime(event.starts_at)}
-      where={whereLine}
+      dateDay={wall({ day: 'numeric' })}
+      dateMonth={wall({ month: 'long' })}
+      dateLine={wall({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+      timeLine={timeLine}
+      place={place}
+      hostedBy={host}
+      seriesLine={isSeries ? 'Part of a recurring series' : null}
+      countdown={
+        cancelled || hasEnded
+          ? null
+          : {
+              eventId: event.id,
+              cancelled,
+              checkInEnabled: enrichment?.check_in_enabled ?? true,
+              startsAtMs,
+              endsAtMs: eventInstant(event.ends_at, zone)?.getTime() ?? null,
+              windowOpen: checkInWindowOpen(event.starts_at, event.ends_at, zone),
+              signedIn: false,
+              isGoing: false,
+              alreadyCheckedIn: false,
+              zaps: ZAP_AMOUNTS.event_attend,
+            }
+      }
+      ended={hasEnded}
+      cancelled={cancelled}
       going={joined?.going ?? null}
-      joinHeading={joined ? publicJoinHeading(joined.door) : 'Join this event'}
+      joinHeading={joined ? publicJoinHeading(joined.door) : 'RSVP'}
       joinBox={joinBox ?? signUpCard}
       joinHref={betaJoinHrefFor(`/events/${event.slug}`)}
       venuePoint={
@@ -228,8 +263,20 @@ export default async function PublicEventPage({
         event.description ??
         "A real-world gathering near you: a standing time, a handful of regulars, and a seat that gets noticed when it's empty."
       }
-      whereNote={where.exact ? null : 'The exact venue is shared with guests who RSVP.'}
-      host={host}
+      calendar={
+        cancelled || hasEnded
+          ? null
+          : {
+              icsHref: `/events/${event.slug}/event.ics`,
+              googleUrl: buildGoogleCalendarUrl({
+                title: event.title,
+                startsAt: event.starts_at,
+                endsAt: event.ends_at,
+                location: where.exact ? where.line : city,
+                timeZone: zone,
+              }),
+            }
+      }
       upcomingDates={upcomingDates.filter((date) => date !== null)}
     />
   )
