@@ -11,7 +11,8 @@ const routes = execSync("git ls-files 'app/**/opengraph-image.tsx' 'app/**/openg
   .toString().split('\n').filter(Boolean).filter((f) => !/\.test\./.test(f) && !f.startsWith('app/hosted/'))
 // The hosted-site card is the site's own design, not a Stage card, so it is out of scope. The Space
 // Spotlight card re-exports the Space card.
-const SHARED = ['eventCardResponse', 'listingCardResponse', 'claimCardResponse', '(public)/spaces/[slug]/opengraph-image']
+// SCAN-1612: the Space card body moved to lib/og/space-card.tsx (spaceCardResponse), which sets cta.
+const SHARED = ['eventCardResponse', 'listingCardResponse', 'claimCardResponse', 'spaceCardResponse', '(public)/spaces/[slug]/opengraph-image']
 const bad = routes.filter((f) => {
   const s = readFileSync(f, 'utf8')
   return !/\bcta\s*:/.test(s) && !SHARED.some((n) => s.includes(n))

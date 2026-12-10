@@ -15,11 +15,13 @@ const { BlockDocJsonLd } = loadProbeModule('lib/page-editor/block-seo.tsx', {
   'react/jsx-runtime': jsx, '@/components/json-ld': { JsonLd }, '@/lib/jsonld': schemas,
   '@/lib/library/asset-ref': loadProbeModule('lib/library/asset-ref.ts'), '@/lib/page-editor/richtext': richtext,
 })
-const frequency = loadProbeModule('lib/seo/frequency-pages.ts', { '@/lib/site': site, '@/lib/jsonld': schemas })
+// SCAN-1612: pages name their own drawn share card through these two leaf modules (real code, loaded here).
+const cards = { '@/lib/og/page-cards': loadProbeModule('lib/og/page-cards.ts'), '@/lib/og/share-card-url': loadProbeModule('lib/og/share-card-url.ts', { '@/lib/site': site }) }
+const frequency = loadProbeModule('lib/seo/frequency-pages.ts', { '@/lib/site': site, '@/lib/jsonld': schemas, ...cards })
 const document = { content: [{ type: 'Hero', props: { title: 'Document hero must not become the canonical headline', body: 'A synthetic published document.' } }], root: { props: {} } }
 let publishedAt = '2099-12-31T10:00:00Z'
 const dependencies = {
-  'react/jsx-runtime': jsx, '@/lib/site': site,
+  'react/jsx-runtime': jsx, '@/lib/site': site, ...cards,
   '@/lib/page-editor/block-render': { BlockRender: noop }, '@/lib/page-editor/block-seo': { BlockDocJsonLd },
   '@/lib/page-editor/config': { config: {} }, '@/components/json-ld': { JsonLd }, '@/lib/jsonld': schemas,
   '@/lib/page-editor/data': { getPublishedPage: async () => ({ doc: document, published_at: publishedAt }), latestDay: loadPureProbeExport('lib/page-editor/data.ts', 'latestDay') },
