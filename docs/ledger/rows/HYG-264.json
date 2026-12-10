@@ -1,0 +1,19 @@
+{
+  "id": "HYG-264",
+  "title": "Changed AI-search guidance pages show up in Site Watch and can be marked reviewed",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/discovery-guidance-watch.ts",
+    "ref": "Site Watch 2026-12-10: discovery-guidance-watch stale since Nov 30; manual run 16:09 UTC read all 3 pages fine, but all 3 were flagged reviewRequired in a settings row nobody reads"
+  },
+  "detail": "The weekly watch reads Google's AI features guide, Google's Search Console query docs and Bing's AI visibility post, and flags a page whose text changed. The flag only went to a log line, and nothing could clear it, so once set a later change could never be noticed. (The stale cron itself was the old Google URL, fixed by LIVE-3173 on 12-08; the 12-10 run succeeded.)\n\nFIX. Site Watch reads the flags as a source and raises an info finding per changed page with its link. /admin/site-watch shows Mark reviewed (janitor only), which accepts the current text as the new baseline and closes the finding.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-264-guidance-review.mjs"
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

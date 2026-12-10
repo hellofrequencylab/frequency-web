@@ -85,6 +85,15 @@ describe('site watch rules', () => {
     expect(evaluate({ email: { sent: 500, bounced: 2, complained: 0, delayed: 3 }, payments: { failed: 0, disputes: 0 }, queue: { lagMinutes: 0 }, signups: { last3d: 4, prior14d: 20 } }, NOW)).toEqual([])
   })
 
+  it('flags a changed AI-search guidance page for review (HYG-264)', () => {
+    const f = evaluate({ guidance: [
+      { id: 'google_ai_features', url: 'https://developers.google.com/x', reviewRequired: true, lastSuccess: '2026-12-10T16:09:32Z' },
+      { id: 'bing_ai_visibility', url: 'https://blogs.bing.com/y', reviewRequired: false, lastSuccess: '2026-12-10T16:09:33Z' },
+    ] }, NOW)
+    expect(f).toHaveLength(1)
+    expect(f[0]).toMatchObject({ fingerprint: 'guidance:review:google_ai_features', kind: 'guidance.review', severity: 'info' })
+  })
+
   it('takes the nearest-rank p75', () => {
     expect(p75([1, 2, 3, 4])).toBe(3)
     expect(p75([])).toBe(0)

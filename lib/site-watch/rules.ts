@@ -46,6 +46,8 @@ export interface Signals {
   signups?: { last3d: number; prior14d: number }
   qrDatacenter?: { scans: number; cities: string[] }
   probes?: Array<{ url: string; status: number; ms: number; missingHeaders: string[] }>
+  /** HYG-264: the official AI-search guidance pages the weekly discovery-guidance-watch reads. */
+  guidance?: Array<{ id: string; url: string; reviewRequired: boolean; lastSuccess: string | null }>
 }
 
 /** Towns that are, for this site's audience, datacenters: cloud regions and the crawler and mail-scanner
@@ -60,6 +62,12 @@ export function isDatacenterTown(city: string | null | undefined): boolean {
   if (!city) return false
   const c = city.trim().toLowerCase()
   return DATACENTER_TOWNS.some((t) => t.toLowerCase() === c)
+}
+
+const GUIDANCE_LABEL: Record<string, string> = {
+  google_ai_features: "Google's guide to AI features in Search",
+  google_search_analytics: "Google's Search Console query docs",
+  bing_ai_visibility: "Bing's AI visibility guide",
 }
 
 const median = (xs: number[]): number => {
@@ -176,6 +184,11 @@ export function evaluate(s: Signals, now: Date = new Date()): Finding[] {
   if (s.payments) {
     if (s.payments.disputes > 0) out.push({ fingerprint: 'stripe:disputes', kind: 'stripe.dispute', severity: 'critical', title: `${s.payments.disputes} payment dispute${s.payments.disputes === 1 ? '' : 's'} opened this week`, detail: 'Answer it in Stripe before the deadline.', evidence: { ...s.payments } })
     if (s.payments.failed > 0) out.push({ fingerprint: 'stripe:failed', kind: 'stripe.failed_payments', severity: 'warn', title: `${s.payments.failed} payment${s.payments.failed === 1 ? '' : 's'} failed this week`, detail: 'Stripe retries cards on its own schedule. Check Payments in Stripe for anyone who needs a nudge.', evidence: { ...s.payments } })
+  }
+  for (const g of s.guidance ?? []) {
+    // HYG-264: the watch only flags a changed page; until now nobody saw the flag, so it stayed set for good
+    // and a second change could never be noticed. Shown here with a Mark reviewed button on /admin/site-watch.
+    if (g.reviewRequired) out.push({ fingerprint: `guidance:review:${g.id}`, kind: 'guidance.review', severity: 'info', title: `${GUIDANCE_LABEL[g.id] ?? g.id} changed`, detail: `The page's text is different from the copy we last checked against. Read it for anything that changes how the site should show up in AI search, then mark it reviewed. ${g.url}`, evidence: { ...g } })
   }
   for (const c of s.crons ?? []) {
     if (c.state === 'stale') out.push({ fingerprint: `cron:stale:${c.job}`, kind: 'cron.stale', severity: c.job === 'indexnow' ? 'info' : 'warn', title: `The ${c.job} job has not succeeded on time`, detail: `Last success ${c.ageMin ?? '?'} min ago; it should run every ${c.windowMin ?? '?'} min. Check Vercel logs for the route.`, evidence: { ...c }, ...(c.job === 'indexnow' ? { autoFix: 'indexnow_ping' as const } : {}) })

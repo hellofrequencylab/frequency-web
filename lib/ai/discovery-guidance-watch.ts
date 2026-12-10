@@ -89,3 +89,13 @@ export async function runGuidanceWatch(deps: WatchDependencies) {
   }
   return { report, processed: report.length, remaining: GUIDANCE_SOURCES.length - report.length, errors: report.filter(item => item.status === 'unavailable').length }
 }
+
+/** HYG-264: a person read the changed page and accepts it as the new baseline. Pure; returns a copy.
+ *  Only a source that is flagged and has a fresh digest can be accepted, so a failed read never
+ *  becomes a baseline. Unknown ids are refused. */
+export function acceptGuidanceChange(state: GuidanceWatchState, id: string): GuidanceWatchState {
+  const current = state.sources[id]
+  if (!GUIDANCE_SOURCES.some(source => source.id === id) || !current) throw new Error('Unknown guidance source')
+  if (!current.reviewRequired || !current.latestDigest) return state
+  return { ...state, sources: { ...state.sources, [id]: { ...current, baselineDigest: current.latestDigest, reviewRequired: false } } }
+}
