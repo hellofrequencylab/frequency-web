@@ -134,6 +134,11 @@ export function isCopperArmoryKitLayout(id: SpotlightLayoutId): id is CopperArmo
   return id.startsWith('copper-armory-kit:')
 }
 
+/** True for a layout the private Meld theme draws (components/spotlight/meld-kit-layouts.tsx). */
+export function isMeldKitLayout(id: SpotlightLayoutId): id is MeldKitLayoutId {
+  return id.startsWith('meld-kit:')
+}
+
 /** True for a layout the Travel theme draws (components/spotlight/travel-kit-layouts.tsx). */
 export function isTravelKitLayout(id: SpotlightLayoutId): id is TravelKitLayoutId {
   return id.startsWith('travel-kit:')
