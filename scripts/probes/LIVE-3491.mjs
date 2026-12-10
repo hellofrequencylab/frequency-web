@@ -10,11 +10,11 @@ const bad = []
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 const ga = read('lib/analytics/ga-client-id.ts')
 if (!/\[GA_SESSION_ID_META\]: identity\.sessionId/.test(ga)) bad.push('checkout metadata drops the GA session id')
-if (!/export async function signInGaIdentity/.test(ga) || !/gaIdentityFromMetadata\(userMetadata\)/.test(ga)) bad.push('no stamped-identity fallback for sign-in')
+if (!/export async function withSignupGa/.test(ga) || !/export function gaIdentityFromMetadata/.test(ga)) bad.push('no stamped-identity helpers')
 const actions = read('app/sign-in/actions.ts')
-if ((actions.match(/\.\.\.\(await signupGaMetadata\(\)\)/g) ?? []).length < 3) bad.push('a signup send does not stamp the GA identity on the new account')
+if ((actions.match(/options: await withSignupGa\(\{/g) ?? []).length < 3) bad.push('a signup send does not stamp the GA identity on the new account')
 for (const p of ['app/auth/callback/route.ts', 'lib/auth/finish-sign-in.ts']) {
-  if (!read(p).includes('gaIdentity: await signInGaIdentity(user.user_metadata)')) bad.push(`${p} sign_up ignores the stamped identity`)
+  if (!read(p).includes('gaIdentity: (await readGaIdentity()) ?? gaIdentityFromMetadata(user.user_metadata)')) bad.push(`${p} sign_up ignores the stamped identity`)
 }
 
 if (bad.length) {

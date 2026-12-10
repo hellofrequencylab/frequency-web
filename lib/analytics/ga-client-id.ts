@@ -90,19 +90,21 @@ export async function signupGaMetadata(): Promise<Record<string, string>> {
 }
 
 /**
- * The sign-in seams' GA identity: this request's own cookies first, else the identity stamped on the
- * account when the email was typed. A magic link opened in a mail app's webview has no `_ga` cookie, so
- * `sign_up` used to mint a fresh client and land in GA4 as "Unassigned", which also kept Google Ads from
- * ever seeing a conversion. Shapes are re-validated here, never trusted from metadata.
+ * Merge the visitor's GA identity into a signup send's auth options (`options.data`), keeping any data the
+ * caller already set. Returns the options untouched when there is no readable `_ga` cookie or consent is off.
  */
-export async function signInGaIdentity(
-  userMetadata: Record<string, unknown> | null | undefined,
-): Promise<{ clientId: string; sessionId: string | null } | null> {
-  const live = await readGaIdentity()
-  if (live) return live
-  return gaIdentityFromMetadata(userMetadata)
+export async function withSignupGa<T extends { data?: Record<string, unknown> }>(options: T): Promise<T> {
+  const ga = await signupGaMetadata()
+  if (Object.keys(ga).length === 0) return options
+  return { ...options, data: { ...(options.data ?? {}), ...ga } } as T
 }
 
+/**
+ * The GA identity stamped on the account when the email was typed (see signupGaMetadata). The sign-in seams
+ * use it when the link's own request has no `_ga` cookie: a magic link opened in a mail app's webview used to
+ * send `sign_up` as a fresh, sourceless client ("Unassigned" in GA4, invisible to Google Ads). Shapes are
+ * re-validated here, never trusted from metadata.
+ */
 export function gaIdentityFromMetadata(
   meta: Record<string, unknown> | null | undefined,
 ): { clientId: string; sessionId: string | null } | null {

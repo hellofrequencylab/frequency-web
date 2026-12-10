@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // SEC-045: a password sign-in never visits /auth/callback, so it runs the same steps here.
 vi.mock('@/lib/analytics/track', () => ({ track: vi.fn(async () => {}) }))
-vi.mock('@/lib/analytics/ga-client-id', () => ({ readGaIdentity: vi.fn(async () => null), signInGaIdentity: vi.fn(async () => null) }))
+vi.mock('@/lib/analytics/ga-client-id', () => ({ readGaIdentity: vi.fn(async () => null), gaIdentityFromMetadata: vi.fn(() => null) }))
 const runGuestClaims = vi.fn(async () => null as string | null)
 const claimOrders = vi.fn(async () => null as string | null)
 vi.mock('@/lib/auth/post-sign-in', () => ({ runGuestClaims: (...a: unknown[]) => runGuestClaims(...(a as [])) }))

@@ -23,8 +23,8 @@ import { finishSignIn } from '@/lib/auth/finish-sign-in'
 import { safeNextPath } from '@/lib/auth/safe-next'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { botCheckMissing, botCheckToken } from '@/lib/auth/bot-check'
-// TRAFFIC-READ (12-10): the visitor's GA identity rides on the new account so a link opened elsewhere still attributes.
-import { signupGaMetadata } from '@/lib/analytics/ga-client-id'
+// LIVE-3491: the visitor's GA identity rides on the new account so a link opened elsewhere still attributes.
+import { withSignupGa } from '@/lib/analytics/ga-client-id'
 
 // Shared passwordless sign-in actions, used by /sign-in and by the beta induction's
 // cinematic welcome (app/join/(induction)/induction.tsx sign-in beat).
@@ -174,12 +174,12 @@ export async function signInWithMagicLink(formData: FormData) {
   if (formData.get('mode') === 'create') (await cookies()).delete({ name: NEW_ACCOUNT_EMAIL_COOKIE, path: '/sign-in' })
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: {
+    options: await withSignupGa({
       emailRedirectTo: await getCallbackUrl(),
       shouldCreateUser: !askFirst,
       captchaToken,
-      data: { ...(seq ? { funnel_seq: seq } : {}), ...(await signupGaMetadata()) },
-    },
+      ...(seq ? { data: { funnel_seq: seq } } : {}),
+    }),
   })
 
   if (error && askFirst && isNoAccountError(error)) {
@@ -234,7 +234,7 @@ export async function sendSignupLink(formData: FormData): Promise<{ ok: true } |
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: {
+    options: await withSignupGa({
       emailRedirectTo: await getCallbackUrl(),
       shouldCreateUser: true,
       captchaToken,
@@ -244,8 +244,8 @@ export async function sendSignupLink(formData: FormData): Promise<{ ok: true } |
       // send it to /join/complete anyway, where the finisher reads the answers back from the lead row.
       // Only the beta entry asks for /join/complete; the builders' sends stamp nothing. Supabase writes
       // `data` on a new account only, so a returning member's metadata is untouched.
-      data: { ...(next && isPendingInductionNext(next) ? { pending_induction: true } : {}), ...(await signupGaMetadata()) },
-    },
+      ...(next && isPendingInductionNext(next) ? { data: { pending_induction: true } } : {}),
+    }),
   })
   if (error) {
     if (isCaptchaError(error)) return { ok: false, error: SIGN_IN_ERRORS.bot }
@@ -453,11 +453,11 @@ export async function signUpWithPassword(formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
+    options: await withSignupGa({
       emailRedirectTo: await getCallbackUrl(),
       captchaToken,
-      data: { ...(seq ? { funnel_seq: seq } : {}), ...(await signupGaMetadata()) },
-    },
+      ...(seq ? { data: { funnel_seq: seq } } : {}),
+    }),
   })
   if (error) {
     if (isProviderThrottle(error)) bounce(back, 'rate', next)
