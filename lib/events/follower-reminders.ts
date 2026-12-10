@@ -276,6 +276,7 @@ async function processLead(
     .gte('starts_at', new Date(start - MAX_TZ_OFFSET_MS).toISOString())
     .lt('starts_at', new Date(end + MAX_TZ_OFFSET_MS).toISOString())
     .eq('is_cancelled', false)
+    .is('removed_at', null) // LIVE-3435: a removed event never lists (its page 404s)
     .eq('status', 'published')
     .eq('visibility', 'public')
     .not('space_id', 'is', null)

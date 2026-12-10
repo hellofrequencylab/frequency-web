@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3435",
+  "title": "A removed event never shows in the events listing, the feed, a Spotlight or a follower reminder",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/index-data.ts",
+    "ref": "Owner 2026-12-10 03:53Z: \"Do an ultra deep user path scan... Make sure all funnels and sales paths work. Fix any missed connections.\""
+  },
+  "detail": "Found live by the 12-10 stranger crawl: /events listed tg-woman-within-circle-2026-12-12 and its page 404ed. The row was removed 12-09 (removed_at set, is_cancelled false, a duplicate of the 9:00 series), and public_event_by_slug filters removed_at while the listing reads did not. 3 upcoming removed events in prod at 12-10 (2 public). Added .is('removed_at', null) to the three /events index reads, the public /discover/events read, the member feed home, the Spotlight upcoming list, the follower reminder read and the feed's next public event.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3435.mjs",
+    "evidence": "Failed on main: none of those reads filtered removed_at. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
