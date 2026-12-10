@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-122",
+  "title": "The Sunday digest is retired, so Thursday's \"This week in\" is the one weekly email",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/cron/weekly-digest/route.ts",
+    "ref": "Email status report 2026-12-10 (project thread Report on every email, campaign and FlowWeb sequence): owner chose \"Retire Sunday, keep Thursday\" 15:12Z"
+  },
+  "detail": "FOUND 2026-12-10. The Sunday digest last sent on Nov 29 (lifecycle_send_log weekly_digest, one recipient every week since W43). Nothing errored: its pool is Circle and Space members and owners (21 people), only the owner ever had anything to show, and EMAIL-097 makes Sunday skip anyone who got Thursday's \"This week in\". From Dec 3 the owner got Thursday's email, and from Dec 10 about 74 members do, so Sunday would reach nobody.\n\nRULING. The owner retired Sunday (decision card 2026-12-10 15:12Z) rather than send a second weekly email that repeats Thursday's list. No backfill.\n\nFIX. The route is behind WEEKLY_DIGEST_ENABLED (envFlag, blank in .env.example, gate in docs/RUNBOOKS.md \"Sunday digest\"). Off, it answers `skipped` before reading any member, claims nothing, sends nothing, and its heartbeat stays green. The cron entry and EMAIL-097's code stay, so turning it back on is one variable.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-122.mjs"
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

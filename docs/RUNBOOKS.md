@@ -894,6 +894,14 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 
 **What to read when it looks wrong.** `cron.calendar_holds` carries `released`, `warned`, `nudged`, `quiet` (muted, suppressed or already sent) and `failed`; `calendar.holds.release_failed` names the Plan and the step.
 
+## Sunday digest
+
+`WEEKLY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The owner retired the Sunday community digest on 2026-12-10 (EMAIL-122): once Thursday's "This week in" email (`/api/cron/this-week`) reached members, the Sunday one either repeated its event list or, under EMAIL-097, went to nobody. Thursday is the one weekly email. The `weekly-digest` cron still runs Sundays at 14:00 UTC; off, it answers `skipped`, logs `cron.weekly_digest.skipped`, claims nothing and sends nothing, and its heartbeat stays green.
+
+**Gate before turning it on.** **owner**: a new decision that members should get a second weekly email, and what it carries that Thursday's does not. Then set `WEEKLY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy. Nothing missed while off is backfilled.
+
+**Turn it off.** Unset.
+
 ## Morning digest
 
 `TODAY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The `today-digest` cron (`/api/cron/today-digest`, daily at 14:00 UTC, 6 AM Pacific) sends each teammate of an active Space (its owner, admins, moderators and editors) their own Today, Mine: Do now (overdue, due today, tags) and Decide, plus how many quiet project notes came in since yesterday. It reads the same model Today draws (`lib/work/needs-you-core.ts`) and composes in `lib/work/today-digest-core.ts`. Email goes through the send gate (consent and suppression) and the outbox; push rides `today.digest` in the notification registry (`lifecycle`). One a day per person, logged in `lifecycle_send_log` as `today_digest`, outside the member cap like the owner brief. Nothing in it means nothing is sent. While it is on, the calendar-holds overdue to-do push and its "Pencil ends tomorrow" warning both stand down (the digest's Decide section carries the Pencil), so there is one morning note. A Pencil that is released still tells its owner at once, because dates leave the calendar. Off, the route answers `skipped` and logs `cron.today_digest.skipped`.

@@ -1,6 +1,10 @@
 // LIVE-190 budget (ADR-1252): 2000 members per invocation; the cron_run_markers claim keeps a digest from sending twice in a week, but there is NO cursor: a cut-off run re-does the head (assemble + gate, one claim insert) on a re-fire. Recorded in the row.
 // The clock is CRON_TIME_BUDGET_MS from lib/cron/budget.ts; app/api/cron/budget.test.ts checks the
 // declaration is applied, not merely written down.
+// EMAIL-122 (owner 2026-12-10): RETIRED behind WEEKLY_DIGEST_ENABLED, off by default. Thursday's "This week in"
+// (app/api/cron/this-week) is the one weekly email; off, this route answers `skipped` and sends nothing.
+// Turning it back on: docs/RUNBOOKS.md "Sunday digest".
+//
 // Weekly community digest cron — runs Sundays at 14:00 UTC (~7am PT,
 // matches when most members are actually awake on their day off).
 //
@@ -29,6 +33,7 @@ import { assembleDigestForProfile, listProfileIdsForDigest } from '@/lib/digest'
 import { withoutRepeatedNearby } from '@/lib/digest-nearby'
 import { thisWeekDedupeKey } from '@/lib/this-week'
 import { rejectUnauthorizedCron } from '@/lib/cron-auth'
+import { envFlag } from '@/lib/env/string'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -96,6 +101,12 @@ function markers(): MarkerClient['from'] {
 async function handler(req: NextRequest) {
   const denied = rejectUnauthorizedCron(req)
   if (denied) return denied
+
+  // EMAIL-122: retired (owner 2026-12-10). Thursday's email is the weekly one; off sends nothing.
+  if (!envFlag('WEEKLY_DIGEST_ENABLED')) {
+    log.info('cron.weekly_digest.skipped', { reason: 'WEEKLY_DIGEST_ENABLED off' })
+    return NextResponse.json({ ok: true, skipped: 'retired' })
+  }
 
   const budget = cronBudget(2000)
   const { batch: profileIds, remaining: tail } = budget.take((await listProfileIdsForDigest()).slice().sort())

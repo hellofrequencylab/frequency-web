@@ -127,6 +127,8 @@ import { GET } from './route'
 const req = new Request('http://localhost/api/cron/weekly-digest') as unknown as NextRequest
 
 beforeEach(() => {
+  // EMAIL-122: the digest is retired behind WEEKLY_DIGEST_ENABLED; these tests pin the guarantees it keeps when on.
+  vi.stubEnv('WEEKLY_DIGEST_ENABLED', '1')
   state.profiles = []
   state.assembleThrows.clear()
   state.sendThrows.clear()
@@ -143,6 +145,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.useRealTimers()
 })
 
@@ -257,5 +260,17 @@ describe('GET /api/cron/weekly-digest, no repeat of Thursday (EMAIL-097)', () =>
     const res = await GET(req)
     expect(res.status).toBe(200)
     expect(state.digests).toEqual([{ profileId: 'p1', nearby: 1 }, { profileId: 'p2', nearby: 0 }])
+  })
+})
+
+describe('GET /api/cron/weekly-digest, retired by default (EMAIL-122)', () => {
+  it('sends nothing and claims nothing while WEEKLY_DIGEST_ENABLED is off', async () => {
+    vi.stubEnv('WEEKLY_DIGEST_ENABLED', '')
+    state.profiles = ['p1', 'p2']
+    const res = await GET(req)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, skipped: 'retired' })
+    expect(state.sends).toEqual([])
+    expect(state.claimInserts).toEqual([])
   })
 })
