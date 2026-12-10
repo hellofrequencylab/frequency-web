@@ -19,6 +19,7 @@ import { log, briefError } from '@/lib/log'
 import { evaluate, type Finding, type Signals } from './rules'
 import { readCrons, readEmail, readPayments, readQrDatacenter, readQueue, readRageClicks, readSignups, readVitals, runProbes } from './collect'
 import { readGa, readSearchConsole, resubmitSitemap } from './google'
+import { readGuidanceReview } from '@/lib/ai/discovery-guidance-store'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 type Db = ReturnType<typeof createAdminClient>
@@ -26,12 +27,12 @@ type Db = ReturnType<typeof createAdminClient>
 /** Which source each finding kind comes from, so a failed read never resolves that source's findings. */
 const SOURCE_OF_KIND: Array<[prefix: string, source: keyof Signals]> = [
   ['ga.', 'ga'], ['ads.', 'ga'], ['gsc.', 'gsc'], ['vitals.', 'vitals'], ['ux.', 'rageClicks'], ['email.', 'email'],
-  ['outreach.', 'outreach'], ['stripe.', 'payments'], ['cron.', 'crons'], ['queue.', 'queue'], ['signups.', 'signups'],
+  ['outreach.', 'outreach'], ['stripe.', 'payments'], ['cron.', 'crons'], ['queue.', 'queue'], ['signups.', 'signups'], ['guidance.', 'guidance'],
 ]
 const SOURCE_LABEL: Record<keyof Signals, string> = {
   ga: 'GA4 and Ads', gsc: 'Search Console', vitals: 'real-visitor page speed', rageClicks: 'rage clicks', email: 'email delivery',
   outreach: 'outreach inboxes', payments: 'Stripe payments', crons: 'cron health', queue: 'the job queue', signups: 'sign-ups',
-  qrDatacenter: 'code scans', probes: 'the live self-check',
+  qrDatacenter: 'code scans', probes: 'the live self-check', guidance: 'AI search guidance pages',
 }
 
 interface SiteWatchResult { sources: Record<string, string>; findings: number; newFindings: number; resolved: number; fixes: Array<{ action: string; ok: boolean }>; notified: number }
@@ -62,6 +63,7 @@ async function collect(db: Db, now: Date): Promise<{ signals: Signals; sources: 
     signups: () => readSignups(db, t),
     qrDatacenter: () => readQrDatacenter(db, t),
     probes: () => runProbes(BASE_URL),
+    guidance: () => readGuidanceReview(),
   }
   const signals: Signals = {}
   const sources: Record<string, string> = {}
@@ -228,17 +230,22 @@ export async function siteHealthSummary(db: Db = createAdminClient()): Promise<s
   return `${head} ${rows.length} open finding${rows.length === 1 ? '' : 's'}: ${lines.join('; ')}. Full list at /admin/site-watch.`
 }
 
-export interface SiteWatchFindingView { fingerprint: string; severity: 'info' | 'warn' | 'critical'; title: string; detail: string | null; status: string; first_seen_at: string; last_seen_at: string; seen_count: number; fix: { action?: string; ok?: boolean } | null }
+export interface SiteWatchFindingView { fingerprint: string; kind: string; severity: 'info' | 'warn' | 'critical'; title: string; detail: string | null; status: string; first_seen_at: string; last_seen_at: string; seen_count: number; fix: { action?: string; ok?: boolean } | null }
 
 /** The admin page's read: open and auto-fixed findings, worst first, plus the last run. */
 export async function readSiteWatch(db: Db = createAdminClient()): Promise<{ findings: SiteWatchFindingView[]; lastRun: { ran_at: string; sources: Record<string, string>; fixes: Array<{ action: string; ok: boolean }> } | null }> {
   const c = db as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
   const from = c.from.bind(c)
   const [{ data: rows }, { data: runs }] = await Promise.all([
-    from('site_watch_findings').select('fingerprint, severity, title, detail, status, first_seen_at, last_seen_at, seen_count, fix').in('status', ['open', 'fixed']).order('last_seen_at', { ascending: false }).limit(200),
+    from('site_watch_findings').select('fingerprint, kind, severity, title, detail, status, first_seen_at, last_seen_at, seen_count, fix').in('status', ['open', 'fixed']).order('last_seen_at', { ascending: false }).limit(200),
     from('site_watch_runs').select('ran_at, sources, fixes').order('ran_at', { ascending: false }).limit(1),
   ])
   const rank: Record<string, number> = { critical: 0, warn: 1, info: 2 }
   const findings = ((rows ?? []) as SiteWatchFindingView[]).sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3))
   return { findings, lastRun: (runs ?? [])[0] ?? null }
+}
+
+/** HYG-264: close a guidance.review finding as soon as staff mark the page reviewed (the next run would too). */
+export async function resolveGuidanceFinding(id: string, db: Db = createAdminClient()): Promise<void> {
+  await table(db, 'site_watch_findings').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('fingerprint', `guidance:review:${id}`)
 }

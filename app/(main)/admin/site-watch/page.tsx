@@ -7,6 +7,8 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { readSiteWatch, type SiteWatchFindingView } from '@/lib/site-watch/run'
+import { Button } from '@/components/ui/button'
+import { markGuidanceReviewedAction } from './actions'
 
 // Site Watch (OPS-SW-1): the daily read of GA4, Search Console, real-visitor speed, email delivery,
 // payments, crons and a live self-check, as one list of what drifted. Read-only. The nightly job
@@ -34,6 +36,12 @@ function FindingRow({ f }: { f: SiteWatchFindingView }) {
       {f.detail && <p className="mt-1 text-body-sm text-muted">{f.detail}</p>}
       {f.fix?.action && <p className="mt-1 text-body-sm text-muted">{f.fix.ok ? 'Done: ' : 'Tried and failed: '}{f.fix.action}.</p>}
       <p className="mt-1 text-meta text-muted">First seen {when(f.first_seen_at)} · last seen {when(f.last_seen_at)}</p>
+      {f.kind === 'guidance.review' && (
+        <form action={markGuidanceReviewedAction} className="mt-2">
+          <input type="hidden" name="id" value={f.fingerprint.slice('guidance:review:'.length)} />
+          <Button type="submit" variant="secondary" size="sm">Mark reviewed</Button>
+        </form>
+      )}
     </li>
   )
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GUIDANCE_SOURCES, guidanceDigest, parseGuidanceWatchState, runGuidanceWatch, type GuidanceWatchState } from './discovery-guidance-watch'
+import { acceptGuidanceChange, GUIDANCE_SOURCES, guidanceDigest, parseGuidanceWatchState, runGuidanceWatch, type GuidanceWatchState } from './discovery-guidance-watch'
 const at = new Date('2026-10-26T12:00:00Z')
 const html = (heading: string, extra = '') => `<main><h1>${heading}</h1><p>${'Official documented facts and details. '.repeat(10)}${extra}</p></main>`
 let state: GuidanceWatchState
@@ -62,5 +62,15 @@ describe('fixed public guidance watch', () => {
     expect(guidanceDigest(`<nav>Changed navigation</nav>${base}`,GUIDANCE_SOURCES[0].heading)).toBe(guidanceDigest(base,GUIDANCE_SOURCES[0].heading))
     expect(guidanceDigest(base.replace('</main>','<script>volatile</script></main>'),GUIDANCE_SOURCES[0].heading)).toBe(guidanceDigest(base,GUIDANCE_SOURCES[0].heading))
     expect(guidanceDigest(base,'Different article')).toBeNull()
+  })
+  it('accepts a reviewed change as the new baseline, and only a flagged one (HYG-264)', () => {
+    const a='a'.repeat(64), b='b'.repeat(64), t='2026-12-10T16:00:00.000Z'
+    const flagged: GuidanceWatchState={version:1,sources:{google_ai_features:{lastAttempt:t,lastSuccess:t,lastError:null,baselineDigest:a,latestDigest:b,reviewRequired:true}}}
+    const next=acceptGuidanceChange(flagged,'google_ai_features')
+    expect(next.sources.google_ai_features).toMatchObject({baselineDigest:b,latestDigest:b,reviewRequired:false})
+    expect(flagged.sources.google_ai_features.baselineDigest).toBe(a)
+    const quiet=acceptGuidanceChange(next,'google_ai_features')
+    expect(quiet).toBe(next)
+    expect(()=>acceptGuidanceChange(flagged,'nope')).toThrow()
   })
 })
