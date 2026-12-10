@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3393",
+  "title": "Meld site headings stay readable on the dark band sections",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/meld-public.tsx",
+    "ref": "Owner 2026-12-10 00:12Z on meld.frequencylocal.com: \"This is NOT the site from the design system. Double check every line of code and image.\""
+  },
+  "detail": "Compared line for line with the Meld export, the dark band headings (Home \"Better work happens at a shared table\", Ways \"Your people are closer than you think\", About \"Small rooms, wide reach\") drew in the app's dark heading color on a dark band, so they vanished. The app-wide rule [data-design=\"frequency\"] h1-h4 beat the export's inherited color. The Meld page now lets headings inherit their section color, as the export does. Expected lift: three section headlines readable again on the live Meld site.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3393.mjs",
+    "evidence": "Failed on main: no inherit rule, headings dark on dark. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}

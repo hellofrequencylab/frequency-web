@@ -36,7 +36,6 @@ const PAGES = {
 const SAMPLE = [
   { page: 'home', role: 'gatherings', act: 'slot', slot: 'events' },
   { page: 'home', role: 'chapters', act: 'slot', slot: 'circles' },
-  { page: 'home', role: 'gallery', act: 'cut' },
   { page: 'home', role: 'proof', act: 'cut' },
   { page: 'about', role: 'people', variant: 'grid', act: 'cut' },
   { page: 'ways', role: 'gatherings', act: 'slot', slot: 'events' },
@@ -44,7 +43,6 @@ const SAMPLE = [
   { page: 'find', role: 'chapters', variant: 'finder', act: 'slot', slot: 'circles' },
   { page: 'find', role: 'chapters', variant: 'timetable', act: 'cut' },
   { page: 'find', role: 'booking', act: 'cut' },
-  { page: 'find', role: 'locations', act: 'cut' },
   { page: 'join', role: 'shop', act: 'cut' },
   { page: 'host', role: 'proof', act: 'cut' },
 ]
@@ -129,7 +127,11 @@ function clean(doc, root, page) {
   for (const el of [...root.querySelectorAll('*')]) for (const at of [...el.attributes]) if (/^on/i.test(at.name)) el.removeAttribute(at.name)
 }
 
-const fixWords = (s) => s.replace(/help each other out, every week\./g, 'help each other out.').replace(/met every week, on purpose,/g, 'kept meeting, on purpose,')
+// LIVE-3394: the Home gallery and Find's "Where we meet" carry no sample person, date or place, so they stay; their two
+// sample lines lose the invented host and weekday, and the towns read as where Circles can meet, not where they do.
+const fixWords = (s) => s
+  .replace(/Rosa(['’])s Thursday coworking/g, 'Coworking time')
+  .replace(/Circles meet in homes, businesses and public spaces\./g, 'Circles can meet in homes, businesses and public spaces.').replace(/help each other out, every week\./g, 'help each other out.').replace(/met every week, on purpose,/g, 'kept meeting, on purpose,')
 
 const out = { pages: {} }
 for (const [slug, p] of Object.entries(PAGES)) {
