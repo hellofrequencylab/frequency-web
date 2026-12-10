@@ -2,7 +2,7 @@ import { FUNNELS } from '@/lib/funnels/definitions'
 import { encodeSignInHint, maskEmail } from '@/lib/auth/sign-in-hint'
 import { safeNextPath } from '@/lib/auth/safe-next'
 import { track } from '@/lib/analytics/track'
-import { readGaIdentity } from '@/lib/analytics/ga-client-id'
+import { signInGaIdentity } from '@/lib/analytics/ga-client-id'
 import { runGuestClaims } from '@/lib/auth/post-sign-in'
 import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
 import { pendingInductionLanding } from '@/lib/auth/pending-induction'
@@ -67,7 +67,7 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
       if (profile?.id) {
         await track('account.created', { source: 'password' }, profile.id, {
           idempotencyKey: `account.created:${profile.id}`,
-          gaIdentity: await readGaIdentity(),
+          gaIdentity: await signInGaIdentity(user.user_metadata),
         }).catch(() => {})
         seatLanding = await runGuestClaims(supabase, profile.id)
         orderLanding = await claimGuestOrdersOnSignIn(supabase as OrderSessionClient)

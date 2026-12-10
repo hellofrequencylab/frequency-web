@@ -23,6 +23,8 @@ import { finishSignIn } from '@/lib/auth/finish-sign-in'
 import { safeNextPath } from '@/lib/auth/safe-next'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { botCheckMissing, botCheckToken } from '@/lib/auth/bot-check'
+// TRAFFIC-READ (12-10): the visitor's GA identity rides on the new account so a link opened elsewhere still attributes.
+import { signupGaMetadata } from '@/lib/analytics/ga-client-id'
 
 // Shared passwordless sign-in actions, used by /sign-in and by the beta induction's
 // cinematic welcome (app/join/(induction)/induction.tsx sign-in beat).
@@ -176,7 +178,7 @@ export async function signInWithMagicLink(formData: FormData) {
       emailRedirectTo: await getCallbackUrl(),
       shouldCreateUser: !askFirst,
       captchaToken,
-      ...(seq ? { data: { funnel_seq: seq } } : {}),
+      data: { ...(seq ? { funnel_seq: seq } : {}), ...(await signupGaMetadata()) },
     },
   })
 
@@ -242,7 +244,7 @@ export async function sendSignupLink(formData: FormData): Promise<{ ok: true } |
       // send it to /join/complete anyway, where the finisher reads the answers back from the lead row.
       // Only the beta entry asks for /join/complete; the builders' sends stamp nothing. Supabase writes
       // `data` on a new account only, so a returning member's metadata is untouched.
-      ...(next && isPendingInductionNext(next) ? { data: { pending_induction: true } } : {}),
+      data: { ...(next && isPendingInductionNext(next) ? { pending_induction: true } : {}), ...(await signupGaMetadata()) },
     },
   })
   if (error) {
@@ -454,7 +456,7 @@ export async function signUpWithPassword(formData: FormData) {
     options: {
       emailRedirectTo: await getCallbackUrl(),
       captchaToken,
-      ...(seq ? { data: { funnel_seq: seq } } : {}),
+      data: { ...(seq ? { funnel_seq: seq } : {}), ...(await signupGaMetadata()) },
     },
   })
   if (error) {

@@ -64,8 +64,50 @@ export async function readGaIdentity(): Promise<{ clientId: string; sessionId: s
   }
 }
 
-/** Session metadata fragment. Empty when there is no readable `_ga` cookie. */
+/** Stripe / auth metadata key for the GA4 session id that pairs with `ga_client_id`. */
+export const GA_SESSION_ID_META = 'ga_session_id'
+
+/**
+ * Session metadata fragment. Empty when there is no readable `_ga` cookie.
+ * TRAFFIC-READ (12-10): the session id rides too. Without it the webhook's purchase joined the right
+ * browser but no session, so GA4 filed Jack's Founding Year as "Unassigned" instead of its real source.
+ */
 export async function checkoutGaMetadata(): Promise<Record<string, string>> {
   const identity = await readGaIdentity()
-  return identity ? { [GA_CLIENT_ID_META]: identity.clientId } : {}
+  if (!identity) return {}
+  return identity.sessionId
+    ? { [GA_CLIENT_ID_META]: identity.clientId, [GA_SESSION_ID_META]: identity.sessionId }
+    : { [GA_CLIENT_ID_META]: identity.clientId }
+}
+
+/**
+ * The GA identity to stamp on a NEW account's auth metadata at the moment the visitor types their email
+ * (the browser that carried the ad click or the group-post link). Empty when there is no readable `_ga`
+ * cookie or analytics consent is off. Supabase writes `data` on a new account only.
+ */
+export async function signupGaMetadata(): Promise<Record<string, string>> {
+  return checkoutGaMetadata()
+}
+
+/**
+ * The sign-in seams' GA identity: this request's own cookies first, else the identity stamped on the
+ * account when the email was typed. A magic link opened in a mail app's webview has no `_ga` cookie, so
+ * `sign_up` used to mint a fresh client and land in GA4 as "Unassigned", which also kept Google Ads from
+ * ever seeing a conversion. Shapes are re-validated here, never trusted from metadata.
+ */
+export async function signInGaIdentity(
+  userMetadata: Record<string, unknown> | null | undefined,
+): Promise<{ clientId: string; sessionId: string | null } | null> {
+  const live = await readGaIdentity()
+  if (live) return live
+  return gaIdentityFromMetadata(userMetadata)
+}
+
+export function gaIdentityFromMetadata(
+  meta: Record<string, unknown> | null | undefined,
+): { clientId: string; sessionId: string | null } | null {
+  const clientId = meta?.[GA_CLIENT_ID_META]
+  if (typeof clientId !== 'string' || !/^\d+\.\d+$/.test(clientId)) return null
+  const sessionId = meta?.[GA_SESSION_ID_META]
+  return { clientId, sessionId: typeof sessionId === 'string' && /^\d{8,}$/.test(sessionId) ? sessionId : null }
 }
