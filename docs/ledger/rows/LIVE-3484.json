@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3484",
+  "title": "The guest event page and the Post Your Event preview take the member event page's look",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/event/public-event-hero.tsx",
+    "ref": "Owner 2026-12-10 18:06Z on /post-your-event: \"That layout does not look like a Frequency event. Make it look like an events' page\"; decision card 18:10Z: \"Redesign the guest share page too\"."
+  },
+  "detail": "VERIFIED on main (2026-12-10): the signed-out share page /events/<slug> drew its own dark hero (the cover blurred under a night scrim, a portrait poster card beside light-on-dark facts), and the builder preview copied it, while the signed-in event page is EventDetailTemplate inside .fqm-evh: the trail, a wide cover, kicker and title, calm fact lines, one action row, then a 3 to 2 body with the Join box first in the side. Two different event pages.\n\nFIX. FqPublicEventHero (public-event-hero.tsx) is now that member DOM, class for class: Breadcrumbs, FqEventCover with the mode pill on its top right (the empty cover leads with the date), the kicker and h1, FqEventFact lines for when (date, then time and zone) and where (venue, address, Directions), the Hosted by byline, an RSVP action to #rsvp with the going count, then main (About, Upcoming dates, the event chat, Where with the map) and side (the Join box at #rsvp, Host, New to Frequency). members-b.css places it with .fqm-pev rules and reuses the member .fqm-evh header rules; on a phone the columns melt so the Join box comes right after the facts and the host notes go last. The page passes when and where as parts instead of one line; the cover stays a 1080 optimizer rendition with its preload (PERF-011). The Post Your Event and Start a Series preview renders the same component with the draft. The poster and scrim rules are removed. LIVE-3482's probe line for the old poster now reads the cover src.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3484-guest-event-page-member-look.mjs",
+    "evidence": "Fails on main (the shared layout draws no FqEventCover or fact lines; the poster and scrim hero is still drawn). Passes on this branch.",
+    "checked": "2026-12-10"
+  },
+  "wave": "W7",
+  "closed": "2026-12-10"
+}
