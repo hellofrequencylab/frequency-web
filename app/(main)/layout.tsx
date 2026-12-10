@@ -93,7 +93,9 @@ function isAnonSpaceProfile(p: string | null): boolean {
   if (!m) return false
   const [, slug, tab] = m
   if (SPACES_NON_PROFILE.has(slug)) return false
-  if (tab === 'settings' || tab === 'edit') return false
+  // The owner console (manage) is members-only too: a signed-out owner who opens a console link from an
+  // email must reach the sign-in bounce below, not the console page's own 404 (LIVE-3431).
+  if (tab === 'settings' || tab === 'edit' || tab === 'manage') return false
   return true
 }
 
@@ -280,7 +282,12 @@ export default async function MainLayout({
     // resolvePublicTwin returns null rather than throwing, and null keeps today's behaviour.
     const twin = await resolvePublicTwin(currentPath)
     if (twin) redirect(twin)
-    redirect('/')
+    // LIVE-3431: every other members-only page sends a signed-out visitor to sign in and then ON to the
+    // page they asked for. This used to be a bare redirect to the home page, so an owner opening a console
+    // link from a receipt, a booking request or the launch welcome on a phone (signed out there) landed on
+    // the home page with no idea why, and the visitor feed's Marketplace button did the same. Sign-in
+    // re-validates `next` as a same-origin path, so nothing new is trusted here.
+    redirect(currentPath ? `/sign-in?next=${encodeURIComponent(currentPath)}` : '/sign-in')
   }
 
   // The ONE viewer profiles read of the render (ADR-1244): the same React-cached row the
