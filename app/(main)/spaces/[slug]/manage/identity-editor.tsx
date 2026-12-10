@@ -119,8 +119,6 @@ export async function SpaceIdentityEditor({ slug }: { slug: string }) {
         defaultCtaLabel={branding.defaultCtaLabel}
         pageTheme={branding.pageTheme}
         siteStyle={branding.siteStyle}
-        spaceLook={branding.spaceLook}
-        themeLook={branding.themeLook}
         heroHeight={hero?.height as HeroHeight | undefined}
         heroButtonOrientation={hero?.buttonOrientation as HeroButtonOrientation | undefined}
         readOnly={branding.readOnly}

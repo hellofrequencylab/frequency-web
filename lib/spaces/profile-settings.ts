@@ -28,7 +28,6 @@ import { isSpaceThemeId, DEFAULT_SPACE_THEME, type SpaceThemeId } from '@/lib/th
 import { withMegaTheme } from '@/lib/theme/mega-theme'
 import { isSiteLookValue, isSiteThemeId, mayWearTheme, readSiteStyle, siteTheme, withSiteStyle, SITE_LOOK_OPTIONS, type SiteLookKey, type SiteStyle, type SiteThemeId } from '@/lib/theme/site-style'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { withSpaceLook } from '@/lib/theme/space-looks'
 
 /** The editable profile fields. Every field is optional on the wire; an empty string clears the
  *  column (null), a present string is validated before it is written. */
@@ -58,9 +57,6 @@ interface UpdateSpaceProfileInput {
    *  clears it, an unknown value is ignored, and a key left out is unchanged. Choosing here writes nothing else. */
   megaTheme?: string | null
   megaNiche?: string | null
-  /** The Space page look (lib/theme/space-looks.ts, ADR-2019). A look sets it; null, or the theme's own look,
-   *  clears it so the page follows its theme. An unknown value is ignored. */
-  spaceLook?: string | null
 }
 
 // `spaces` isn't in the generated DB types yet (ADR-246) — reach it through an untyped accessor.
@@ -171,8 +167,7 @@ export async function updateSpaceProfile(
   const touchesStyle =
     input.theme !== undefined || input.siteTheme !== undefined || input.styleSynced !== undefined || input.spaceFonts !== undefined || input.siteLook !== undefined
   const touchesMega = input.megaTheme !== undefined || input.megaNiche !== undefined
-  const touchesLook = input.spaceLook !== undefined
-  const touchesPrefs = touchesStyle || touchesMega || touchesLook || input.tagline !== undefined || input.brandName !== undefined
+  const touchesPrefs = touchesStyle || touchesMega || input.tagline !== undefined || input.brandName !== undefined
   if (touchesPrefs) {
     const prefs =
       space.preferences && typeof space.preferences === 'object' && !Array.isArray(space.preferences)
@@ -216,13 +211,6 @@ export async function updateSpaceProfile(
       const mega = withMegaTheme(prefs, { theme: input.megaTheme, niche: input.megaNiche })
       if ('megaTheme' in mega) prefs.megaTheme = mega.megaTheme
       else delete prefs.megaTheme
-    }
-
-    if (touchesLook) {
-      // Read after any theme change above, so a pick equal to the new theme's look stores nothing.
-      const looked = withSpaceLook(prefs, input.spaceLook ?? null)
-      if ('spaceLook' in looked) prefs.spaceLook = looked.spaceLook
-      else delete prefs.spaceLook
     }
 
     if (input.tagline !== undefined || input.brandName !== undefined) {

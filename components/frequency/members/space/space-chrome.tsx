@@ -49,7 +49,6 @@ export function FqSpaceChrome({
   notices,
   public: isPublic = false,
   aside,
-  look,
   children,
 }: {
   /** The way back to the directory (the share page's "Spaces" link); the member tree has breadcrumbs. */
@@ -88,10 +87,6 @@ export function FqSpaceChrome({
   public?: boolean
   /** The signed-out page's key facts (FqSpaceFacts): a band of cards under the full-width body. */
   aside?: ReactNode
-  /** The Space page look's attributes (lib/theme/space-looks.ts spaceLookAttrs, ADR-2019): Bright stamps none.
-   *  They sit on the page's own frame (the share page's kit root, or a frame inside the member column), never
-   *  on the AccentScope that also wraps the console. */
-  look?: Record<string, string>
   children: ReactNode
 }) {
   // THE COVER, ASKED FOR FIRST (2026-12-02 speed re-measure). Both sizes draw the cover as a CSS background,
@@ -199,14 +194,9 @@ export function FqSpaceChrome({
       )}
     </>
   )
-  const lookAttrs = look && Object.keys(look).length ? look : null
   return isPublic ? (
-    <div data-kit="members" className="fqs-public" {...lookAttrs}>
+    <div data-kit="members" className="fqs-public">
       <div className="wrap fqs-wrap">{body}</div>
-    </div>
-  ) : lookAttrs ? (
-    <div className="fqs-look" {...lookAttrs}>
-      {body}
     </div>
   ) : (
     body
