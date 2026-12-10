@@ -6,7 +6,7 @@
 .fb-hero{min-height:auto}
 /* The workbench (2026-12-03): a compact heading row across the top, then the step card and the live preview side by
    side, both starting at the same line, so the first field sits above the fold at 1280 and nothing floats. */
-.fb-grid{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:clamp(20px,3.2vh,40px) clamp(16px,4vw,64px) clamp(40px,6vh,72px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(24px,3.2vw,56px);row-gap:clamp(18px,2.6vh,28px);align-items:start}
+.fb-grid{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:clamp(20px,3.2vh,40px) clamp(16px,4vw,64px) clamp(40px,6vh,72px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:clamp(24px,3.2vw,56px);row-gap:clamp(18px,2.6vh,28px);align-items:start}
 .fb-head{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
 .fb-head-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fb-kicker{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--fq-surface-glass);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font:600 12px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--fq-text-strong)}
@@ -58,6 +58,14 @@
 .fb-card-slot{min-height:200px}
 .fb-card{gap:16px}
 .fb-field textarea{min-height:96px}
+.fb-venue{position:relative}
+.fb-venue-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;border-radius:14px;background:var(--fq-surface-raised);box-shadow:inset 0 0 0 1px var(--fq-border-strong),0 18px 40px -18px color-mix(in oklab,var(--fq-text-strong) 40%,transparent)}
+.fb-venue-list button{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--fq-text-strong);text-align:left;cursor:pointer}
+.fb-venue-list button svg{flex:none;margin-top:2px;color:var(--fq-accent-2)}
+.fb-venue-list li[aria-selected="true"] button,.fb-venue-list button:hover{background:color-mix(in oklab,var(--fq-text-strong) 7%,transparent)}
+.fb-venue-list span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fb-venue-list b{font:600 15px/1.25 var(--fq-font-sans)}
+.fb-venue-list i{font:400 13px/1.3 var(--fq-font-sans);font-style:normal;color:var(--fq-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-chips{margin-top:2px}
 .fb-wide{width:100%;justify-content:center}
 .fb-or{display:flex;align-items:center;gap:12px;font:500 12.5px/1 var(--fq-font-sans);color:var(--fq-text-muted)}
@@ -71,6 +79,11 @@
 .fb-choice span{font:400 13px/1.35 var(--fq-font-sans);color:var(--fq-text-muted)}
 .fb-choice:hover{background:color-mix(in oklab,var(--fq-text-strong) 4%,transparent)}
 .fb-choice[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--fq-accent-2),0 0 0 4px color-mix(in oklab,var(--fq-accent-2) 14%,transparent)}
+.fb-choices-img{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px}
+.fb-choice-img{padding:6px 6px 8px;gap:6px;align-items:stretch}
+.fb-choice-img b{font-size:13px;padding:0 2px}
+.fb-choice-ph{display:block;aspect-ratio:4/3;border-radius:9px;background-size:cover;background-position:center}
+@media (max-width:520px){.fb-choices-img{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fb-choice-img{padding:4px 4px 6px;border-radius:11px}.fb-choice-img b{font-size:12px}}
 
 /* The preview column. */
 .fb-preview{position:sticky;top:clamp(16px,12vh,96px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -136,7 +149,7 @@
 /* The event page preview (Post Your Event, Start a Series): the real public event page (FqPublicEventHero under the
    members kit, members-b.css), drawn at its own width and scaled into a browser window by event-page-preview.tsx.
    Only the frame, the scale and the empty-state hints are styled here; the page itself is never restyled. */
-.fb-evp-window{width:100%;max-width:720px}
+.fb-evp-window{width:100%;max-width:none}
 /* The real event page wears the Commons room (light, or Thermal at night: the root's own tokens), while this builder
    sits on the dark Stage. So the root's values are kept under --fb-day-* where they are defined, and the preview window
    puts them back: the page inside reads exactly the tokens it reads on /events/<slug>. No value is typed here. */
@@ -146,8 +159,12 @@
 .fb-evp-scale{transform-origin:0 0;pointer-events:none;user-select:none}
 .fb-evp .fqm-back{display:inline-block}
 .fb-evp-ghost{opacity:.5}
-.fb-evp-photo{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:70%;font:500 17px/1.35 var(--fq-font-sans);color:var(--fq-text-on-accent);opacity:.7;text-align:center}
-.fb-evp-photo svg{width:28px;height:28px}
+.fb-evp-head{display:flex;align-items:center;gap:34px;padding:18px 40px;background:var(--fq-bg-canvas);color:var(--fq-text-strong);font:500 17px/1 var(--fq-font-sans)}
+.fb-evp-logo{width:190px;aspect-ratio:1920/389;flex:none;background:var(--fq-iridescent-sweep);background-size:220% 100%;-webkit-mask:url(/brand/frequency/frequency-wordmark.png) left center/contain no-repeat;mask:url(/brand/frequency/frequency-wordmark.png) left center/contain no-repeat}
+.fb-evp-nav{display:flex;gap:28px;flex:1}
+.fb-evp-acts{display:flex;align-items:center;gap:22px}
+.fb-evp-acts-phone{margin-left:auto}
+.fb-evp-menu{padding:12px 20px;border-radius:999px;background:color-mix(in oklab,var(--fq-text-strong) 10%,transparent);font-weight:600}
 
 /* What's next. */
 .fb-next{display:flex;flex-direction:column;gap:12px}

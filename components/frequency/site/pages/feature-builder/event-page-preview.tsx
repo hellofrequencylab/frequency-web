@@ -3,8 +3,8 @@
 // THE EVENT PAGE PREVIEW (owner 2026-12-10: "I want the event to look like an event on Frequency"). Post Your Event and
 // Start a Series fill in the real public event page as people type: the same hero component the share URL renders
 // (FqPublicEventHero), the same members kit sheets, the same date chip and date line helpers, and the real guest RSVP
-// box, made inert. Nothing here is a mock of the page; only the browser bar around it and the "add a photo" hint on the
-// empty poster are the builder's own.
+// box, made inert. Nothing here is a mock of the page; only the browser bar around it and the "pick a cover" hint on the
+// empty poster are the builder's own. A picked builder cover (LIVE-3482) fills the poster and backdrop as it will live.
 //
 // The page is drawn at its real width (1040 on a laptop, a phone's width below 860) and scaled to fit the column, so
 // the poster sits beside the facts exactly as guests will see it. Styles: feature-studio.css (fb-evp-*), the page's
@@ -12,10 +12,10 @@
 import { useEffect, useRef, useState } from 'react'
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/members-b'
-import { FqIcon } from '@/components/frequency/icon'
 import { FqPublicEventHero } from '@/components/frequency/members/event/public-event-hero'
 import { GuestRsvpForm } from '@/components/events/guest-rsvp-form'
 import { eventDateBadge, formatEventDateTime, slugify } from '@/lib/utils'
+import { DEFAULT_EVENT_COVER, eventCoverSrc } from '@/lib/feature-builder/covers'
 
 const DAY_NAMES: Record<string, string> = { MO: 'Monday', TU: 'Tuesday', WE: 'Wednesday', TH: 'Thursday', FR: 'Friday', SA: 'Saturday', SU: 'Sunday' }
 
@@ -36,10 +36,12 @@ function startsAt(date: string | null, time: string): string | null {
 }
 
 /** The page's own width at this viewport: the laptop page, or the phone page below the members kit's 860 line. */
-const PAGE_WIDE = 1040
+const PAGE_WIDE = 1180
+/** The public header's main menu, in its order (components/frequency/site/shell/site-header.tsx). */
+const SITE_MENU = ['Feed', 'Discover', 'For Spaces', 'Business Spaces', 'Pricing', 'Help']
 const PAGE_PHONE = 400
 
-export function EventPagePreview({ title, place, line, time, date, repeatDay }: {
+export function EventPagePreview({ title, place, line, time, date, repeatDay, cover }: {
   title: string
   place: string
   line: string
@@ -48,8 +50,13 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay }: 
   date: string | null
   /** A series: the weekday code it repeats on. */
   repeatDay?: string
+  /** A builder cover id (lib/feature-builder/covers.ts): the poster and the backdrop wear it, as on the real page. */
+  cover?: string
 }) {
   const name = title.trim()
+  // No pick yet: the first cover stands in, the same one the finish posts with (DEFAULT_EVENT_COVER).
+  const coverSrc = eventCoverSrc(cover || DEFAULT_EVENT_COVER)
+  const coverStyle = coverSrc ? { backgroundImage: `url('${coverSrc}')` } : undefined
   const where = place.trim()
   const about = line.trim()
   const iso = startsAt(date, time)
@@ -92,12 +99,25 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay }: 
       <div className="fb-window-bar"><i /><i /><i /><span className="fb-window-url">frequencylocal.com/events/{slug}</span></div>
       <div ref={frameRef} className="fb-evp-frame" style={fit.height ? { height: fit.height } : undefined}>
         <div ref={pageRef} className="fb-evp-scale" style={{ width: fit.width, transform: `scale(${fit.scale})` }} inert>
+          {/* The site header as a stranger sees it on the share page: the wordmark, the main menu, Log in, Get started.
+              Drawn, not mounted: the live header carries ids, menus and listeners one page may only have once. */}
+          <div data-surface="stage" className="fb-evp-head">
+            <span className="fb-evp-logo" />
+            {fit.width === PAGE_PHONE ? (
+              <span className="fb-evp-acts fb-evp-acts-phone"><span className="fb-evp-menu">Menu</span></span>
+            ) : (
+              <>
+                <span className="fb-evp-nav">{SITE_MENU.map((m) => <span key={m}>{m}</span>)}</span>
+                <span className="fb-evp-acts"><span>Log in</span><span className="btn fq-iri-btn">Get started</span></span>
+              </>
+            )}
+          </div>
           <div data-kit="members" className="fqm-public fqm-pe fb-evp">
-            <div className="fqm-pe-backdrop" />
+            <div className="fqm-pe-backdrop" style={coverStyle} aria-hidden />
             <div className="wrap fqm-pe-wrap">
               <span className="meta fqm-back">← Back to Events</span>
               <FqPublicEventHero
-                cover={undefined}
+                cover={coverStyle}
                 modeLabel={online ? 'Online' : 'In person'}
                 kicker={series ? 'Weekly · Gathering' : 'Gathering'}
                 title={name || ghost(series ? 'Your series name' : 'Your event name')}
@@ -113,9 +133,6 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay }: 
                     <GuestRsvpForm eventId="preview" />
                   </div>
                 }
-                posterExtra={
-                  <span className="fb-evp-photo"><FqIcon name="photo" size={18} />Add a cover photo after you post</span>
-                }
               />
               <div className="ap-cols sec">
                 <div className="stack fqm-secs">
@@ -123,7 +140,25 @@ export function EventPagePreview({ title, place, line, time, date, repeatDay }: 
                     <span className="h2">About</span>
                     <p className="body fqm-pre">{about || ghost('One line about what to expect.')}</p>
                   </section>
+                  <section className="panel stack">
+                    <span className="h2">Where</span>
+                    <span className="body">{where || ghost('Where it happens')}</span>
+                  </section>
                 </div>
+                <aside className="side">
+                  <div className="panel stack">
+                    <span className="k">Host</span>
+                    <span className="t1">You</span>
+                    <span className="t2">Meet the regulars before you go.</span>
+                  </div>
+                  <div className="panel stack">
+                    <span className="k">New to Frequency?</span>
+                    <span className="t2">
+                      Frequency is where people near you meet in person, again and again. RSVP as a guest, and the
+                      confirmation email has a link to make your account. Your RSVP or ticket comes with you.
+                    </span>
+                  </div>
+                </aside>
               </div>
             </div>
           </div>

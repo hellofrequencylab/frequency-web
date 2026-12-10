@@ -8,6 +8,7 @@ import { slugify } from '@/lib/utils'
 import { NEW_SPACE_THEME, type MegaThemeId } from '@/lib/theme/mega-theme'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import type { FeatureId } from './catalog'
+import { eventCoverSrc } from './covers'
 
 interface DraftField {
   key: string
@@ -17,7 +18,7 @@ interface DraftField {
   url?: boolean
   /** A shaped field keeps only a value of its shape (a real YYYY-MM-DD date, a 24-hour HH:MM time, a weekday code);
    *  anything else is emptied, so a required one then reads as missing. */
-  shape?: 'date' | 'time' | 'day'
+  shape?: 'date' | 'time' | 'day' | 'cover'
 }
 
 export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = {
@@ -50,6 +51,8 @@ export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = 
     { key: 'time', max: 10, required: true, shape: 'time' },
     { key: 'place', max: 160, required: true },
     { key: 'line', max: 300 },
+    // LIVE-3482: one of the builder covers (lib/feature-builder/covers.ts), copied onto the event at the finish.
+    { key: 'cover', max: 40, shape: 'cover' },
   ],
   // LIVE-3003: a weekly event with no end, on one weekday at one time.
   series: [
@@ -58,6 +61,8 @@ export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = 
     { key: 'time', max: 10, required: true, shape: 'time' },
     { key: 'place', max: 160, required: true },
     { key: 'line', max: 300 },
+    // LIVE-3482: one of the builder covers (lib/feature-builder/covers.ts), copied onto the event at the finish.
+    { key: 'cover', max: 40, shape: 'cover' },
   ],
 }
 
@@ -91,6 +96,7 @@ function shaped(shape: DraftField['shape'], v: string): string {
   if (!shape || !v) return v
   if (shape === 'date') return isRealDate(v) ? v : ''
   if (shape === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : ''
+  if (shape === 'cover') return eventCoverSrc(v) ? v : ''
   const day = v.toUpperCase()
   return (SERIES_DAYS as readonly string[]).includes(day) ? day : ''
 }

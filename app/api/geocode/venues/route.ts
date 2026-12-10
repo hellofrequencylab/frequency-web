@@ -19,8 +19,8 @@ import { googlePlacesSearch } from '@/lib/events/google-places'
 // stable `placeId` (ADR-901) — so the caller can tell which backend answered and can
 // re-resolve a pick later (hours, photos, ratings) without a second search.
 //
-// Guarded two ways so we can't be used as an open geocoding proxy: an auth gate (the
-// editor caller is always a signed-in host) and a per-IP rate limit. The shared
+// Guarded so we can't be used as an open geocoding proxy: a per-IP rate limit for everyone, and for a
+// signed-out guest (the public event builders) a tighter per-IP limit plus one shared hourly ceiling. The shared
 // in-process serialiser keeps us within Nominatim's ~1 req/sec courtesy limit, and
 // `request.signal` cancels the upstream fetch when the client aborts a stale keystroke.
 
@@ -35,7 +35,15 @@ export async function GET(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json([], { status: 401 })
+  // A signed-out visitor reaches this from the public event builders (Post Your Event, Start a Series, LIVE-3482),
+  // where "Where" is a venue search before they have an account. They get a tighter per-IP limit and one shared
+  // hourly ceiling across every guest, so the route never becomes an open geocoding proxy.
+  if (!user) {
+    const guestOk =
+      (await rateLimitOk('geocode-venues-guest', clientIp(request), 20, '60 s')) &&
+      (await rateLimitOk('geocode-venues-guest-all', 'all', 600, '1 h'))
+    if (!guestOk) return tooMany()
+  }
 
   const lat = Number(searchParams.get('lat'))
   const lng = Number(searchParams.get('lng'))
