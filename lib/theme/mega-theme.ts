@@ -75,6 +75,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'meld', editor: 'Meld', site: 'meld' },
   // PRIVATE to the `heart-on-fire` Space (owner 2026-12-10). Its website pages are the export's own screens (components/sites/hearts-on-fire-public.tsx).
   { id: 'hearts-on-fire', editor: 'HeartsOnFire', site: 'hearts-on-fire' },
+  // PRIVATE to the `celestial-table` Space (owner 2026-12-10). Its website pages are the export's own kit (components/sites/celestial-table-public.tsx).
+  { id: 'celestial-table', editor: 'CelestialTable', site: 'celestial-table' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

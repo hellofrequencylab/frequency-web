@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'hearts-on-fire'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'hearts-on-fire' | 'celestial-table'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -256,6 +256,15 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     description: 'Charcoal, teal and the season: one 60 degree chamfer, condensed uppercase headlines and mono labels. Night only.',
     defaultFonts: 'modern',
   },
+  {
+    // THE CELESTIAL TABLE THEME (id `celestial-table`, lib/theme/celestial-table.ts): PRIVATE to the Space `celestial-table`,
+    // Frequency's house seasonal feast Program, from the owner's Claude Design export "The Celestial Table" (2026-12-10).
+    // Candlelit parchment, gilt, and one accent that follows the season; arched windows; Fraunces soft over Outfit.
+    id: 'celestial-table',
+    label: 'The Celestial Table',
+    description: 'Candlelit parchment and gilt, with one accent that follows the season: arched windows, a printed masthead and soft serif type.',
+    defaultFonts: 'classic',
+  },
 ]
 
 /** PRIVATE THEMES (owner ask 2026-11-22: "a private / custom theme feature... themes for different sites, that won't go in the
@@ -277,11 +286,12 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `copper-armory`, drawn for the Space `consciouscopperarmory` and its website (owner 2026-12-08: "Build this into the system as a theme for Conscious Copper Armory").
  *   · `meld`, drawn for the Space `meld` and meldco.work (owner 2026-12-09: "Build out every element, including the space with header and logo").
  *   · `hearts-on-fire`, drawn for the Space `heart-on-fire` (owner 2026-12-10: "Get every line of code locked in").
+ *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -294,6 +304,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'jack-up-the-vibe': ['jack-up-the-vibe'],
   meld: ['meld'],
   'hearts-on-fire': ['heart-on-fire'],
+  'celestial-table': ['celestial-table'],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -386,6 +397,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   travel: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   meld: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   'hearts-on-fire': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
+  'celestial-table': { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -426,7 +438,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'hearts-on-fire'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'hearts-on-fire' || v === 'celestial-table'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {

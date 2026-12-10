@@ -22,6 +22,7 @@ import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
 import { MELD_ACCENTS } from '@/lib/theme/meld'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
+import { CT_ACCENTS } from '@/lib/theme/celestial-table'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
@@ -217,6 +218,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/hearts-on-fire/photos/circle-fire-day.jpg', '/sites/hearts-on-fire/photos/conversation-bw.jpg', '/sites/hearts-on-fire/photos/ridgeline-dusk.jpg'], nav1: 'The program', cta2: 'Find a circle',
     covers: ['/sites/hearts-on-fire/photos/circle-fire-night.jpg', '/sites/hearts-on-fire/photos/desert-retreat.jpg'], portraits: ['/sites/hearts-on-fire/photos/daniel-tyack.jpg'],
   },
+  // Private: The Celestial Table export's own photographs (public/sites/celestial-table/photos).
+  'celestial-table': {
+    hero: '/sites/celestial-table/photos/solstice-table.jpg', heroPos: 'center', portrait: '/sites/celestial-table/photos/conversation-table.jpg', portraitPos: 'center 35%',
+    strip: ['/sites/celestial-table/photos/bread-pass.jpg', '/sites/celestial-table/photos/candles-table.jpg', '/sites/celestial-table/photos/conversation-table.jpg'], nav1: 'The feasts', cta2: 'Save a seat',
+    covers: ['/sites/celestial-table/photos/solstice-table.jpg', '/sites/celestial-table/photos/bread-pass.jpg'], portraits: ['/sites/celestial-table/photos/conversation-table.jpg'],
+  },
   // Private: Meld's own drawings (public/sites/meld/illustrations, the design export). Meld draws no photographs of people.
   meld: {
     hero: '/sites/meld/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/meld/logos/meld-avatar-sand.svg', portraitPos: 'center',
@@ -300,6 +307,7 @@ const distinctProfiles = <K extends string>(profiles: Record<K, { label: string;
 const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   meld: MELD_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'hearts-on-fire': HOF_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  'celestial-table': CT_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'daniel-tyack': [

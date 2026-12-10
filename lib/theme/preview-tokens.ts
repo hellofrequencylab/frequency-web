@@ -130,6 +130,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '1px', ring: '0',
     button: { bg: '#00A6C8', ink: '#111418' },
   },
+  // The Celestial Table (lib/theme/celestial-table.ts, private): Fraunces in its soft cut over Fraunces body, Outfit labels at
+  // .16em, rounded candle-lit cards and arched photos, the warm candle shadow, and the gilt action with light text.
+  'celestial-table': {
+    display: "'Fraunces', Georgia, 'Times New Roman', serif", body: "'Fraunces', Georgia, serif",
+    weight: '560', textCase: 'none', track: '-.02em', label: '.16em',
+    btn: '999px', card: '18px', inner: '12px', photo: '999px 999px 6px 6px', mat: '0',
+    shadow: () => '0 1px 1px rgba(74,52,18,.05),0 14px 34px -16px rgba(122,74,24,.30)',
+    rule: '0', ring: '0',
+    button: { bg: '#896119', ink: '#F5F0E5' },
+  },
   // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
   // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
   meld: {
