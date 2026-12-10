@@ -1,0 +1,13 @@
+{
+  "id": "SCAN-876",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const b=fs.readFileSync('components/frequency/members/event/public-event-body.tsx','utf8');const bad=[];if(!b.includes('<FqEventMap'))bad.push('no map');if(!b.includes('<PublicEventChat'))bad.push('no chat-to-join');if(!b.includes('id=\\\"rsvp\\\"'))bad.push('no RSVP anchor');if(!fs.existsSync('components/frequency/members/event/public-event-chat.tsx'))bad.push('chat component missing');if(bad.length){console.error('SCAN-876: '+bad.join('; '));process.exit(1)}\""
+    }
+  },
+  "append": {
+    "detail": "2026-12-10: the owner chose the signed-in event page look for the guest page (decision card, LIVE-3486). The blurred backdrop and poster are retired; the map, the chat-to-join (now drawn as the member Activity composer) and the #rsvp box stay, and the probe keeps those."
+  },
+  "wave": "W7"
+}

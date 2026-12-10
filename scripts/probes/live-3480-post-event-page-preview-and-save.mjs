@@ -12,9 +12,10 @@ const fb = 'components/frequency/site/pages/feature-builder/'
 const bad = []
 const need = (ok, msg) => { if (!ok) bad.push(msg) }
 
-const hero = read('components/frequency/members/event/public-event-hero.tsx')
-need(/export function FqPublicEventHero/.test(hero), 'no shared public event hero component')
-need(/<FqPublicEventHero/.test(read('components/frequency/members/event/public-event-body.tsx')), 'the share page does not render the shared hero')
+// LIVE-3486 (owner 2026-12-10 decision card, "Use the signed-in event page look"): the share page and the preview both
+// draw the member event page's cover (FqEventCover) and fact lines (FqEventFact).
+const body = read('components/frequency/members/event/public-event-body.tsx')
+need(/<FqEventCover/.test(body) && /<FqEventFact/.test(body), 'the share page does not draw the event page cover and facts')
 const preview = read(`${fb}event-page-preview.tsx`)
 // LIVE-3485 (owner 2026-12-10, "This is what the event should look like"): the preview draws the member event page with its cover and facts.
 need(/<FqEventCover/.test(preview) && /<FqEventFact/.test(preview) && /<GuestRsvpForm/.test(preview), 'the builder preview is not the event page with the real RSVP box')
