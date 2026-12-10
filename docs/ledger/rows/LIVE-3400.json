@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3400",
+  "title": "The Hearts on Fire website serves the design export's own faces, logos, photographs and icons",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/sites/hearts-on-fire/logo/Hearts-on-Fire-Logo.png",
+    "ref": "Owner 2026-12-10 02:43Z, with the Hearts on Fire Design System export: \"Get every line of code locked in\""
+  },
+  "detail": "Second pass of the Hearts on Fire build. public/sites/hearts-on-fire holds, byte for byte: the export's five logo PNGs (assets/logo) and the mark its bundle draws inline as base64 (logo/mark-82677473.png, written out so it does not ride inside every page); the eight photographs (assets/photos); the twelve lucide icons the website screens load from vendor/lucide; and the three faces. The export loads its faces from Google Fonts (tokens/fonts.css) and ships no files, so fonts/ holds exactly the latin woff2 files Google serves for the export's own request: Sofia Sans Extra Condensed 600-800 (one variable file), Barlow 400/500/600/700, IBM Plex Mono 400/500/600. The pages read them under names of their own (\"HoF Display\", \"HoF Body\", \"HoF Mono\", LIVE-3399), so no platform face of the same family can win (the Meld lesson, LIVE-3395).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3400.mjs",
+    "evidence": "Failed on main: public/sites/hearts-on-fire did not exist. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
