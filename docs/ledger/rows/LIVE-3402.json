@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3402",
+  "title": "The Hearts on Fire Space's mail wears the design export's eleven letters",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/hearts-on-fire-kit-email.ts",
+    "ref": "Owner 2026-12-10 02:43Z, with the Hearts on Fire Design System export: \"Get every line of code locked in\""
+  },
+  "detail": "Fourth pass of the Hearts on Fire build, the Meld way (LIVE-3385). lib/theme/hearts-on-fire-kit-email.ts is the export's own email generator (kit/kit-surfaces.jsx emailHTML, which also wrote kit/email/*.html) ported line for line: charcoal page, 600px surface card, wordmark and descriptor, the teal and fall rule, mono kicker, two-tone condensed heading, lead, card, rows or quote, one teal button with charcoal text, charcoal footer, every colour the export's literal hex. The export's sample facts (a member named Marco, dates, times, the Carlsbad address, prices, receipt and order numbers, cadence, a made-up quote) are cut: a send hands in the real facts, and the footer carries the Space's own postal line, site and unsubscribe link. The eleven letters join the email samples catalog, and the contact acknowledgement sends the Welcome on a signup and the Inquiry on a message when the Space `heart-on-fire` wears the theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3402.mjs",
+    "evidence": "Failed on main: no Hearts on Fire letters existed. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
