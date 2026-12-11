@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3635",
+  "title": "The /themes Designer and Nocturne swatches use the builder's colour names",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-11 22:18Z: \"Fix the 3 theme issues and any others you find.\""
+  },
+  "detail": "Found comparing every /themes card's accents with the Create a Space builder's (kitAccents): same hexes, all names matching, except three. Designer #6F7A3E read Moss on /themes and Olive in the builder, #4E6E71 Slate vs Sage, and Nocturne #FF8FD2 Rose vs Orchid (the builder's own Rose is #F2A0B8, so /themes named a different pink). FIX: the three /themes labels take the builder's names. Temple is left as is: the builder lists Temple's accents by audience profile (Coaches and healers, ...), a deliberate labelling.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3635.mjs",
+    "evidence": "Fails on main (Moss, Slate, Rose). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
