@@ -68,6 +68,7 @@ import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { getInitials } from '@/lib/utils'
 import { FOUNDING_PLACE } from '@/lib/site'
+import { FqIcon } from '@/components/frequency/icon'
 import type { SiteEvent } from '@/components/frequency/site/pages/shared/data'
 
 /** The key /join/complete's finalizer uploads the parked photo from (complete/finalizer.tsx). */
@@ -145,6 +146,7 @@ export function FrequencyJoin({
   destinationUrl,
   claimFor,
   whatsOn,
+  whatsOnWeek,
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -161,8 +163,10 @@ export function FrequencyJoin({
    *  on the event with Claim first. */
   claimFor?: string
   /** LIVE-3531: up to three upcoming public events, shown on step 1 of a bare /join so a visitor sees what
-   *  Frequency is before the name box. 10 of 10 frequ.co/signup taps left without an account (Dec 11). */
+   *  Frequency is. 10 of 10 frequ.co/signup taps left without an account (Dec 11). LIVE-3591: under the form. */
   whatsOn?: SiteEvent[]
+  /** LIVE-3591: upcoming events (one per series) in the next seven days, for the one line under the form. */
+  whatsOnWeek?: number
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -216,7 +220,7 @@ export function FrequencyJoin({
     const first = firstPaint.current
     firstPaint.current = false
     if (first && resumed) return
-    // On a phone the first paint does not grab focus: a keyboard over half the screen hides the events and
+    // On a phone the first paint does not grab focus: a keyboard over half the screen hides the card and
     // the Google button before the visitor has read a word (every frequ.co/signup tap was a phone).
     if (first && window.matchMedia('(pointer: coarse)').matches) return
     const id = focusNext.current ?? FIRST_CONTROL[step]
@@ -566,25 +570,6 @@ export function FrequencyJoin({
               </p>
             ) : null}
 
-            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
-              <div className="jb-sub" data-join-whats-on>
-                <p className="m-0">
-                  Free local gatherings across {FOUNDING_PLACE}. RSVP in one tap and get what&rsquo;s on every Thursday.
-                </p>
-                <ul className="jb-on">
-                  {whatsOn.slice(0, 3).map((e) => (
-                    <li key={e.id}>
-                      <Link href={e.href}>{e.title}</Link>
-                      <span>
-                        {e.when}
-                        {e.where ? ` · ${e.where}` : null}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
             {current.id === 'join' && googleOk && (
               <form action={signInWithGoogle} className="jb-google">
                 {destinationUrl && <input type="hidden" name="next" value={destinationUrl} />}
@@ -675,6 +660,32 @@ export function FrequencyJoin({
                 </p>
               </form>
             )}
+
+            {/* LIVE-3591: the proof sits UNDER the form, one line and three small chips. Above it, three event
+                cards pushed Google and "Join free" below the fold on a phone; the action comes first now. */}
+            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
+              <div className="jb-on" data-join-whats-on>
+                <p className="jb-on-line">
+                  Free local gatherings across {FOUNDING_PLACE}
+                  {!!whatsOnWeek && (
+                    <>
+                      , <b>{whatsOnWeek} this week</b>
+                    </>
+                  )}
+                  .
+                </p>
+                <ul className="jb-on-row">
+                  {whatsOn.slice(0, 3).map((e) => (
+                    <li key={e.id}>
+                      <Link href={e.href} aria-label={`${e.title}, ${e.when}`} title={`${e.title} · ${e.when}`}>
+                        <FqIcon name={e.icon} />
+                        <span>{e.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             {current.id === 'place' && (
               <form
