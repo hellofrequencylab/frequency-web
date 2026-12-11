@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3492",
+  "title": "The Jack Up the Vibe Design System is snapshotted in the repo and the theme is measured against it",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/design-systems/jack-up-the-vibe/rules.json",
+    "ref": "Owner 2026-12-10 16:02 PT dropped Jack_Up_the_Vibe_Design_System.zip: \"Make sure that lives in the repo\""
+  },
+  "detail": "The Jack Up the Vibe theme was built from its Claude Design export (LIVE-3163 tokens and skin, LIVE-3164 site kit, LIVE-3165 Spotlight and email, LIVE-3175 release) but the export itself never went through intake, so nothing in the repo could say which design files the theme answers to or catch drift when the design changes. Now docs/design-systems/jack-up-the-vibe holds the intake: rules.json claims all 227 export files (tokens checked, built files pointed at lib/theme/jack-up-the-vibe.ts, components/sites/jack-up-the-vibe-css.ts and -chrome.tsx, the site kit, the manifest, the presentation defaults, the Spotlight layouts and the house-kit emails; photos referenced because the site ships WebP derivatives; working uploads skipped), and inventory, tokens and copy are the snapshot from scripts/ds-intake.mjs --write. The design names its tokens without a prefix; the tokenMap renames them to the repo's --juv- names, and scripts/design-system.test.ts measures the Day block of JUV_TOKENS_CSS (the Night register is compared by the theme's own tests). Every token matches, so the baseline is empty. The raw export is not committed (the routine snapshots it; the folder holds the owner's working uploads). Expected lift: the next export of this design system lists exactly the files to rebuild instead of a re-survey.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3492.mjs",
+    "evidence": "Failed on main: no docs/design-systems/jack-up-the-vibe folder and the design-system test did not know the theme. Passes now."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
