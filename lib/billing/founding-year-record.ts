@@ -109,7 +109,8 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
 }
 
 /** THE COURSE COMES WITH IT (LIVE-3254). A Founding Year paid by December 31 includes The Business of
- *  Community (lib/courses/boc-offer.ts). Since LIVE-3253 the course is a paid Journey, so its free door is
+ *  Community (lib/courses/boc-offer.ts); paid in January it includes the recordings and a seat in the next live run
+ *  (owner card 2026-12-11, "Founding Year, two stages"), so a January buyer is seated the same way. Since LIVE-3253 the course is a paid Journey, so its free door is
  *  closed and nobody can join it by hand: the Space owner is enrolled here, at no charge, the moment the
  *  Founding Year is recorded. Paid after the bonus window, nothing happens. Idempotent (one solo seat per
  *  person, journey_enrollments_solo_uq) and NEVER THROWS: a missing seat is logged, never a webhook retry. */

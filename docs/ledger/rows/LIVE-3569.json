@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3569",
+  "title": "The /themes top collage shows New World's real Spotlight and email, in real presets",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/use-kit-showcase.ts",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. The device collage at the top of /themes still showed two design-file New World pictures (a \"Magenta\" Spotlight and a \"Sun\" email from s/accent/new-world-*), which are not New World presets (Tide, Signal, Bloom, Ember, Fern, lib/theme/new-world.ts), and their device dots wore Tide. FIX: the two devices show the theme's own renders (new-world/shots/bloom-spot, ember-email, LIVE-3562) with matching dots; the now-unread design pictures (24 in s/accent/new-world-*, 6 new-world/shots/general-*) are removed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3569.mjs",
+    "evidence": "Fails on main (the collage names new-world-magenta-spot and new-world-sun-email). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

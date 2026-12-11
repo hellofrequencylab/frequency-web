@@ -369,6 +369,7 @@
 [data-design="frequency"] [data-kit="site"] .jb-on-row a:hover{border-color:var(--fq-text-faint)}
 [data-design="frequency"] [data-kit="site"] .jb-on-row svg{width:14px;height:14px;flex:none;color:var(--fq-text-faint)}
 [data-design="frequency"] [data-kit="site"] .jb-on-row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+<<<<<<< HEAD
 /* LIVE-3592: the beta OFFER on a bare /join step 1. Phone: headline, then Google and the form, then what you get,
    live proof and why now. Desktop: the offer on the left, the form card on the right, one screen. */
 [data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "card" "body";gap:20px;align-content:start;justify-content:center;max-width:480px;margin:0 auto;padding:20px 16px 48px}
@@ -393,6 +394,8 @@
 [data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{grid-template-columns:minmax(0,1fr) 420px;grid-template-areas:"head card" "body card";column-gap:clamp(40px,6vw,88px);row-gap:28px;align-content:center;align-items:start;max-width:1120px;padding:48px 32px}
 [data-design="frequency"] [data-kit="site"] .jb-stage[data-offer] .jb-card{align-self:center}
 }
+=======
+>>>>>>> origin/main
 [data-design="frequency"] [data-kit="site"] .jb-google{display:flex;flex-direction:column;gap:14px;margin:0}
 [data-design="frequency"] [data-kit="site"] .jb-google .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;margin:0;font-size:var(--fq-text-body-size)}
 [data-design="frequency"] [data-kit="site"] .jb-google svg{width:20px;height:20px;flex:none}
