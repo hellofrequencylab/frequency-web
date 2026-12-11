@@ -8,7 +8,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { bocBonusLive, bocBonusStage } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
@@ -23,9 +23,10 @@ function foundingOffer(): string {
   const course = !bocBonusLive()
     ? ''
     : bocBonusStage() === 'live'
-      ? ', and paid by December 31 it includes The Business of Community course'
-      : ', and it includes The Business of Community course recordings and a seat in the next live run'
-  return `In a free 15-minute walkthrough, we'll set it up with you. When you're ready to sell, a Founding Year paid by ${BETA_ENDS_DAY_LABEL}, 2027 locks the Founding price${course}.`
+      ? ' Paid by December 31, it includes The Business of Community course.'
+      : ' It includes The Business of Community course recordings and a seat in the next live run.'
+  // LIVE-3641: the one plain Founding Year sentence (price, dates, refund) every closer says.
+  return `In a free 15-minute walkthrough, we'll set it up with you. ${FOUNDING_YEAR_PLAIN_LINE}${course}`
 }
 
 export function PaidStep({

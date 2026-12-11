@@ -1,4 +1,5 @@
 import { articleTemplate, type ArticleSpec } from '@/lib/page-editor/templates/article'
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { Data } from '@/lib/page-editor/types'
 
@@ -328,7 +329,7 @@ export const spec: ArticleSpec = {
   // The host's one paid step (owner 2026-12-02): Founding Year, to /pricing, which reads the catalog.
   close: {
     heading: 'Be the reason your people have somewhere to go.',
-    body: 'Business is for hosts who sell classes, tickets and memberships. Pay for your Founding Year while the beta runs to lock in the Founding price, and the Founding Member badge is yours for good.',
+    body: FOUNDING_YEAR_PLAIN_LINE,
     ctaLabel: 'See Founding Year pricing',
     ctaHref: '/pricing',
   },

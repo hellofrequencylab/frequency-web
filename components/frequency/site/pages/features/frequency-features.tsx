@@ -17,6 +17,7 @@
 // their pain, the plans note row is cut, and the closing band is the one paid step: Founding Year pricing at
 // /pricing, with free as a quiet link. No price is typed here: /pricing reads the catalog.
 
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import '@/app/themes/active/site-pages-a'
 import '@/app/themes/active/site-pages-b'
 import '@/app/themes/active/site-pages-showcase'
@@ -24,7 +25,6 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { FEATURE_FALLBACK, ROUTES } from '@/lib/frequency/site-nav'
 import { SITE } from '../shared/links'
 import { aura, photo, photoBg, photoImg } from '../shared/parts'
@@ -290,7 +290,7 @@ export function FrequencyFeatures() {
       <KeepGoing
         kicker="Founding Year"
         title="Get paid. Keep your people."
-        body={`Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`}
+        body={FOUNDING_YEAR_PLAIN_LINE}
         primary={{ href: SITE.pricing, label: 'See Founding Year pricing' }}
         quiet={{ href: SITE.createSpace, label: 'Or open your Space free' }}
       />

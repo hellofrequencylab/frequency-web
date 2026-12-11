@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 const bad = []
 const step = readFileSync('components/frequency/site/pages/feature-builder/paid-step.tsx', 'utf8')
 if (!/bocBonusLive\(\)/.test(step) || !/The Business of Community course/.test(step)) bad.push('the builder closer does not include the course by Dec 31')
-if (!/a Founding Year paid by/.test(step) || !/locks the Founding price/.test(step)) bad.push('the builder closer does not name the Founding Year and its lock')
+// LIVE-3641 (owner 2026-12-11, "pricing is clear"): the closer says the shared plain Founding Year line instead.
+if (!/FOUNDING_YEAR_PLAIN_LINE/.test(step)) bad.push('the builder closer does not name the Founding Year')
 if (/\$\d|\d+\s?%/.test(step)) bad.push('the builder closer types a price')
 const page = readFileSync('components/frequency/site/pages/pricing/frequency-pricing.tsx', 'utf8')
 if (/claimMonth/.test(page)) bad.push('/pricing still leads hosts to the monthly seat')

@@ -24,10 +24,10 @@
 // five kinds of Space are photo cards on a scroll-snap rail. Layout styles: .pa-show in
 // site-pages-showcase.css.
 
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import '@/app/themes/active/site-pages-a'
 import '@/app/themes/active/site-pages-showcase'
 import Link from 'next/link'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { getRankedSpaces } from '../shared/data'
 import { SITE } from '../shared/links'
@@ -38,7 +38,6 @@ import { aura, LocPill, photo, photoBg, photoImg, WhatsOnList } from '../shared/
 import { PhotoBgPreload } from '../shared/photo-bg-preload'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 
-const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 
 /** Each kind links to its door (SCAN-1017): under the Frequency design nothing else on the site reached
  *  the /for pages. Venues have no door of their own, so their card opens the Spaces directory. */
@@ -291,7 +290,7 @@ export async function FrequencySpaces() {
             Get paid. <em className="fq-iri-text">Keep your people.</em>
           </h2>
           <p style={{ color: 'var(--fq-text-body)', fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))', lineHeight: 1.55, maxWidth: '44ch', margin: '28px auto 0' }}>
-            Business is for teachers and hosts who sell classes, tickets and memberships. Pay for your Founding Year by {BETA_UNTIL} to lock in the Founding price, and the Founding Member badge is yours for good.
+            {FOUNDING_YEAR_PLAIN_LINE}
           </p>
           <div className="ctas">
             <Link className="btn fq-iri-btn" href={SITE.pricing}>
