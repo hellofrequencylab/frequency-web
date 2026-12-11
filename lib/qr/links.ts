@@ -41,6 +41,13 @@ export function shortLinkUrl(slug: string): string {
   return onProductionOrigin() ? `${SHORT_LINK_ORIGIN}/${slug}` : `${SITE_URL}/q/${slug}`
 }
 
+/** Absolute `/q/<slug>` link on the app origin, never frequ.co. An NFC tag written by CyberUnicorn
+ *  carries this: the CUSK firmware only writes frequencylocal.com /n/, /q/ or /c/ links, so a frequ.co
+ *  link is refused at the device ("not a Frequency /n/, /q/ or /c/ link"). */
+export function appShortLinkUrl(slug: string): string {
+  return `${SITE_URL}/q/${slug}`
+}
+
 /** True when `text` is one of our own links (absolute apex URL, a frequ.co short link, or a
  *  root-relative path). The QR endpoint refuses anything else, so it can't be used as an open
  *  generator for arbitrary third-party content. */
