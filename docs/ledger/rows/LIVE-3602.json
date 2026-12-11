@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3602",
+  "title": "/offer drops the Founder seat counter and the Founding Year help article states the year, setup, workshop and refund",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/offer/page.tsx",
+    "ref": "Owner cards 2026-12-11 (offer audit): \"Founding Year only, rest below\", \"Refund until your year starts\"; sweep after LIVE-3600/3601."
+  },
+  "detail": "After LIVE-3600 took the seat counter off /pricing, the signed-in /offer page still showed \"Seats taken by Founders: N of 150\", and the help article Founding Year and the beta named none of the new terms. FIX: /offer shows only this Space's own Founder seat, or a closed line once every seat is taken; content/help/spaces/beta-pricing.md lists the paid year (Feb 1 2027 to Jan 31 2028), the 15-minute setup call, the workshop in two stages and the full refund before Feb 1 2027.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3602.mjs",
+    "evidence": "Fails on main (/offer seat count, help silent on the terms). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
