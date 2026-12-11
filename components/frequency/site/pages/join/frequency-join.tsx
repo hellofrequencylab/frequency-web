@@ -147,10 +147,7 @@ export function FrequencyJoin({
   claimFor,
   whatsOn,
   whatsOnWeek,
-<<<<<<< HEAD
   activeCircles,
-=======
->>>>>>> origin/main
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -171,11 +168,8 @@ export function FrequencyJoin({
   whatsOn?: SiteEvent[]
   /** LIVE-3591: upcoming events (one per series) in the next seven days, for the one line under the form. */
   whatsOnWeek?: number
-<<<<<<< HEAD
   /** LIVE-3592: active Circles on the network, shown beside this week's count as proof. */
   activeCircles?: number
-=======
->>>>>>> origin/main
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -696,32 +690,6 @@ export function FrequencyJoin({
                 </p>
               </form>
             )}
-
-            {/* LIVE-3591: the proof sits UNDER the form, one line and three small chips. Above it, three event
-                cards pushed Google and "Join free" below the fold on a phone; the action comes first now. */}
-            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
-              <div className="jb-on" data-join-whats-on>
-                <p className="jb-on-line">
-                  Free local gatherings across {FOUNDING_PLACE}
-                  {!!whatsOnWeek && (
-                    <>
-                      , <b>{whatsOnWeek} this week</b>
-                    </>
-                  )}
-                  .
-                </p>
-                <ul className="jb-on-row">
-                  {whatsOn.slice(0, 3).map((e) => (
-                    <li key={e.id}>
-                      <Link href={e.href} aria-label={`${e.title}, ${e.when}`} title={`${e.title} · ${e.when}`}>
-                        <FqIcon name={e.icon} />
-                        <span>{e.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
 
             {current.id === 'place' && (
               <form

@@ -127,11 +127,8 @@ export default async function FunnelInductionPage({
     const resumed = !!parked?.displayName && !!parked.handle
     // LIVE-3531: three upcoming events, so a cold tap sees what it is joining. LIVE-3591: they sit under the
     // form as one line with this week's count, so Google and "Join free" stay above the fold on a phone.
-<<<<<<< HEAD
     // LIVE-3592: the live Circle count sits beside this week's count as the offer's proof.
     const circlesRead = getActiveCircleCount()
-=======
->>>>>>> origin/main
     const whatsOn = await getWhatsOn(3)
     const activeCircles = await circlesRead
     return (
@@ -139,10 +136,7 @@ export default async function FunnelInductionPage({
         <FrequencyJoin
           whatsOn={whatsOn.ok ? whatsOn.events : undefined}
           whatsOnWeek={whatsOn.ok ? whatsOn.thisWeek : undefined}
-<<<<<<< HEAD
           activeCircles={activeCircles ?? undefined}
-=======
->>>>>>> origin/main
           initialStep={resumed ? 2 : 1}
           initialName={parked?.displayName ?? ''}
           initialHandle={resumed ? parked!.handle : ''}
