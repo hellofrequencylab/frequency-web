@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3601",
+  "title": "/pricing comparison table gets a real Crew column: every tool, free Space limits",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner card 2026-12-11 (offer audit thread): \"Real Crew column, switch on\"; ADR-2006."
+  },
+  "detail": "The 12-11 offer audit found the /pricing comparison table's \"Crew\" column was the free Space column relabelled (GRID_COLUMNS { id: 'free', label: 'Crew' }), so it said Crew had no CRM, playbooks, reporting, website, team roles or Programs while the Crew card and ADR-2006 say a billed Crew owner's Space gets them. FIX: lib/pricing/pricing-grid.ts pricingCompareGrid adds a Crew Space column (plan free for every meter, gate and the payments line; entitlement cells read CREW_SPACE_ENTITLEMENT_KEYS; add-ons not sold; no trial, pay what you want). /pricing renders it and compares Crew, Business, Collective. spaceFeatureGrid is unchanged for its other readers. CREW_SPACE_TOOLS goes on in production in the same pass so the promise holds before the first Crew payment.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3601.mjs",
+    "evidence": "Fails on main (free column relabelled Crew). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

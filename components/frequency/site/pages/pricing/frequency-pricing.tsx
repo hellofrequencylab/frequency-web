@@ -587,10 +587,11 @@ function Cell({ kind, text, feat }: { kind: 'yes' | 'no' | 'value'; text: string
   return <td className={`c pb-v${f}`}>{text}</td>
 }
 
-/** The grid columns the page compares, in front-card order: a Space that comes with Crew (the free Space
- *  plan's column, named for the plan that opens it), Business and Collective. Every other column stays in
- *  the model for the add-on and Network sections; the page compares only what it sells up front. */
-const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'free', label: 'Crew' }, { id: 'business' }, { id: 'collective' }]
+/** The grid columns the page compares, in front-card order: Crew (its own column, the Space a billed
+ *  Crew owner runs: every tool, free Space limits, ADR-2006, LIVE-3601), Business and Collective. Every
+ *  other column stays in the model for the add-on and Network sections; the page compares only what it
+ *  sells up front. */
+const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'crew' }, { id: 'business' }, { id: 'collective' }]
 
 export function FrequencyPricing({
   members,
@@ -645,7 +646,7 @@ export function FrequencyPricing({
   const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
   const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
-  const colPrice = (id: string) => (id === 'free' ? byId.get('crew')?.monthly : byId.get(id)?.monthly)
+  const colPrice = (id: string) => byId.get(id)?.monthly
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
   const businessMonthly = business?.monthly ?? null

@@ -67,6 +67,7 @@ import { planTakesPayments } from './payments-plan'
 import { PLAN_STORY } from './plan-story'
 import {
   ADDON_ENTITLEMENT_KEYS,
+  CREW_SPACE_ENTITLEMENT_KEYS,
   SPACE_PLAN_LABEL,
   NETWORK_PLAN,
   networkCheckoutOpen,
@@ -467,6 +468,10 @@ interface GridColumn {
   label: string
   axis: GateAxis
   tier: string
+  /** The entitlement keys this column holds when they are NOT its plan's depth set. Only the Crew Space
+   *  column carries it (CREW_SPACE_ENTITLEMENT_KEYS): plan `free` for every meter and gate, plus the
+   *  leadership tools a billed Crew owner's Space gets (ADR-2006, LIVE-3601). */
+  keys?: readonly string[]
 }
 
 /** A whole comparison grid: its columns and its grouped rows. */
@@ -516,7 +521,7 @@ const NO: GridCell = { kind: 'no', text: 'Not included' }
 /** Resolve an ENTITLEMENT cell straight from the tier depth key sets (lib/pricing/plans.ts). PURE. */
 function entitlementCell(key: string, column: GridColumn): GridCell {
   if (column.axis !== 'plan') return NO
-  return planEntitlementKeys(column.tier as SpacePlan).includes(key) ? YES : NO
+  return (column.keys ?? planEntitlementKeys(column.tier as SpacePlan)).includes(key) ? YES : NO
 }
 
 /** Resolve a GATE cell from the real feature gate (lib/pricing/gates.ts), the CODE map with the
@@ -562,6 +567,8 @@ function isPaidColumn(column: GridColumn): boolean {
  *  catalog price, and Free reads "not available". */
 function addonCell(addon: AddonKey, column: GridColumn, input: PricingGridInput): GridCell {
   const keys = ADDON_ENTITLEMENT_KEYS[addon]
+  // A Crew Space keeps plan `free`, so no add-on is sold on it (LIVE-3601).
+  if (column.keys) return { kind: 'no', text: 'Not sold with Crew' }
   if (column.axis === 'plan') {
     const held = planEntitlementKeys(column.tier as SpacePlan)
     if (keys.every((k) => held.includes(k))) return YES
@@ -611,6 +618,8 @@ function resolveCell(source: RowSource, column: GridColumn, input: PricingGridIn
       return addonCell(source.addon, column, input)
     case 'trial': {
       const note = trialNote(input.values)
+      // Crew is pay what you want, so there is nothing to trial (LIVE-3601).
+      if (column.keys) return { kind: 'no', text: 'No trial, pay what you want' }
       if (!isPaidColumn(column) || column.axis !== 'plan') return { kind: 'value', text: 'Comes with Crew' }
       return note ? { kind: 'value', text: note.replace(/\.$/, '') } : NO
     }
@@ -1075,6 +1084,22 @@ function buildGrid(groups: GroupDef[], columns: GridColumn[], input: PricingGrid
  *  columns ARE the offerings, so the grid gains and loses a column with the advertised ladder. */
 export function spaceFeatureGrid(input: PricingGridInput): FeatureGrid {
   return buildGrid(SPACE_GROUPS, spaceOfferings(input).map(offeringColumn), input)
+}
+
+/** The Crew column of the /pricing comparison table (LIVE-3601, owner card 2026-12-11 "Real Crew
+ *  column, switch on"). A Space owned by a member who pays for Crew keeps plan `free`, so every meter,
+ *  gate and the payments line read the free Space, and its tools read CREW_SPACE_ENTITLEMENT_KEYS, the
+ *  Business depth minus selling and branding (ADR-2006). Before this the table relabelled the free
+ *  Space column "Crew", which said Crew had no CRM, email or Programs while the Crew card said it did. */
+function crewSpaceColumn(): GridColumn {
+  return { id: 'crew', label: ENTITLEMENT_LABEL.crew, axis: 'plan', tier: 'free', keys: CREW_SPACE_ENTITLEMENT_KEYS }
+}
+
+/** The /pricing comparison grid: the Space grid with the Crew Space column after Free. PURE. */
+export function pricingCompareGrid(input: PricingGridInput): FeatureGrid {
+  const columns = spaceOfferings(input).map(offeringColumn)
+  const at = columns.findIndex((c) => c.id === 'free') + 1
+  return buildGrid(SPACE_GROUPS, [...columns.slice(0, at), crewSpaceColumn(), ...columns.slice(at)], input)
 }
 
 /** The MEMBER comparison grid: two columns (Member, Crew), derived the same way on the personal
