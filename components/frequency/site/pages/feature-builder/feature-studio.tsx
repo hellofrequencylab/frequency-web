@@ -32,6 +32,7 @@ import { POST_EVENT_COST, newSpacePlanLine } from '@/lib/core/launch-dates'
 import '../create-space/create-space.css'
 import './feature-studio.css'
 import { VenueField } from './venue-field'
+import { ShareButton } from '@/components/discover/share-button'
 
 export interface StudioField {
   key: string
@@ -461,6 +462,16 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
                 <div className="cs-acts">
                   {liveHref ? <Link href={liveHref} className="cs-go" target="_blank" rel="noopener">Open my {entry.made} <FqIcon name="arrow" /></Link> : null}
                 </div>
+                {/* SEND IT TO PEOPLE (LIVE-3532). Hosts who posted from a local group put up 10 events and got 0 RSVPs
+                    (Dec 11): nobody they know was told. A posted event's first job is five people who would come. */}
+                {feature === 'event' && liveHref?.startsWith('/events/') ? (
+                  <div className="mt-4 grid justify-items-start gap-2" data-event-share-step>
+                    <p className="text-body-sm text-muted">
+                      Now send it to five people who&rsquo;d come. The link opens your event page, where they can RSVP.
+                    </p>
+                    <ShareButton path={liveHref} title={draft.title || 'An event on Frequency'} text={draft.title ? `Come to ${draft.title}` : undefined} label="Send it to people" />
+                  </div>
+                ) : null}
                 {next}
               </div>
             ) : null}
