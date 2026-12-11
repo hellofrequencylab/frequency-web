@@ -1,4 +1,4 @@
-// LIVE-3560: the /join beta box gets a visitor to an account in one tap. On 2026-12-11 frequ.co/signup had 12
+// LIVE-3580: the /join beta box gets a visitor to an account in one tap. On 2026-12-11 frequ.co/signup had 12
 // taps and 0 accounts; the one visitor who typed name, email and ZIP stopped on step 3, where the link was only
 // sent after a separate "Confirm and send my link", so she was never emailed. Now the step-1 button sends the link
 // and code, Google sits on top (hidden in webviews Google refuses), name and email show at once, and the bot
@@ -23,7 +23,7 @@ if (bot < 0 || bot < join.lastIndexOf('</section>')) fails.push('the bot check m
 if (!/pointer: coarse/.test(join)) fails.push('a phone gets the keyboard before reading the card')
 
 if (fails.length) {
-  console.error('LIVE-3560 FAIL\n- ' + fails.join('\n- '))
+  console.error('LIVE-3580 FAIL\n- ' + fails.join('\n- '))
   process.exit(1)
 }
-console.log('LIVE-3560 ok: /join sends the link from step 1, offers Google, shows both fields at once')
+console.log('LIVE-3580 ok: /join sends the link from step 1, offers Google, shows both fields at once')

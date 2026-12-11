@@ -27,12 +27,12 @@ const DESCRIPTION =
 // and the E-E-A-T proof (§8e). All three are on the page (the hero and the two
 // media beats) and all three are fed to the Article node below, so answer engines
 // still see the page as illustrated content.
-const IMAGES = ['/images/site/community-1.jpg', '/images/site/mens-group.jpg', '/images/site/community-dinner.jpg']
+const IMAGES = ['/images/site/meditation-circle-outdoor.jpg', '/images/site/mens-group.jpg', '/images/site/community-dinner.jpg']
 
 // The dates the coded article published under. Kept here rather than in the document
 // because they belong to the ROUTE's Article node, not to the words an operator edits.
 const PUBLISHED = '2026-06-24'
-const UPDATED = '2026-07-24'
+const UPDATED = '2026-12-11'
 
 // Share-card copy, shared by the OG and Twitter blocks below so the two can never drift.
 const OG_TITLE = 'How to start a Circle · Frequency'

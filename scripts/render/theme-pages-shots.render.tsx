@@ -26,6 +26,11 @@ const FH = (process.env.FH_PROFILE && process.env.FH_PROFILE in FREE_HUMAN_PROFI
 const ML = (process.env.ML_ACCENT && process.env.ML_ACCENT in MINDLESS_ACCENTS ? process.env.ML_ACCENT : 'yellow') as keyof typeof MINDLESS_ACCENTS
 
 const SERVICES_TIDE = SERVICES_ACCENTS.tide.accent
+// BOLD_ACCENT / WH_ACCENT=<hex> paint Bold or Wildheart in that owner accent, the way a live site does (siteRenderStyle:
+// mensworkAccentVars / wildheartAccentVars on the website, the Spotlight preset's accent, the email's brand accent), for the
+// /themes showcase's accent picker. Unset is the theme's own default (Bold's teal, Wildheart's violet), as a new Space starts.
+const BOLD_ACCENT = process.env.BOLD_ACCENT || null
+const WH_ACCENT = process.env.WH_ACCENT || null
 // CW_ACCENT=<absinthe|ice|blood|venom> renders CyberWitch in that neon (its own photos, accent and email fill), for the theme
 // page's accent picker; unset is Hex, the default pictures.
 const CW = (process.env.CW_ACCENT && process.env.CW_ACCENT in CYBERWITCH_ACCENTS ? process.env.CW_ACCENT : 'hex') as keyof typeof CYBERWITCH_ACCENTS
@@ -60,7 +65,7 @@ const pub = (html: string) => html.replace(/ loading="lazy"/g, '').replace(/(src
 
 type Skin = { theme: 'menswork' | 'wildheart' | 'services' | 'cyberwitch' | 'free-human' | 'mindless'; season: 'fall' } | null
 const THEMES: { ed: 'Menswork' | 'Wildheart' | 'Services' | 'CyberWitch' | 'FreeHuman' | 'Mindless'; id: string; mega: 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'free-human' | 'mindless'; kit: string; skin: Skin; photo: string; cover: string; accent: string }[] = [
-  { ed: 'Menswork', id: 'bold', mega: 'bold', kit: 'bold-coaches', skin: { theme: 'menswork', season: 'fall' }, photo: '/brand/frequency/photos/gathering-10.jpg', cover: '/brand/frequency/photos/gathering-12.jpg', accent: '#1F8A8A' },
+  { ed: 'Menswork', id: 'bold', mega: 'bold', kit: 'bold-coaches', skin: { theme: 'menswork', season: 'fall' }, photo: '/brand/frequency/photos/gathering-10.jpg', cover: '/brand/frequency/photos/gathering-12.jpg', accent: '#00A6C8' },
   { ed: 'Wildheart', id: 'wildheart', mega: 'wildheart', kit: 'wildheart-coaches', skin: { theme: 'wildheart', season: 'fall' }, photo: '/brand/wildheart/photos/huddle.jpg', cover: '/brand/wildheart/photos/sisters-shore.jpg', accent: '#6E4D96' },
   // Services: the General kit on Night, in its Tide starting accent (SERVICES_ACCENTS.tide).
   { ed: 'Services', id: 'services', mega: 'services', kit: 'services-general', skin: { theme: 'services', season: 'fall' }, photo: '/sites/services/hero-squeegee.webp', cover: '/sites/services/hero-squeegee.webp', accent: SERVICES_TIDE },
@@ -104,6 +109,8 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
   const { freeHumanAccentVars } = await import('@/lib/theme/free-human')
   const { MINDLESS_CSS } = await import('@/components/sites/mindless-css')
   const { mindlessAccentVars } = await import('@/lib/theme/mindless')
+  const { mensworkAccentVars } = await import('@/lib/theme/menswork')
+  const { wildheartAccentVars } = await import('@/lib/theme/wildheart')
   const { SpotlightShell: Shell } = await import('@/components/spotlight/spotlight-shell')
   const { THEME_PRESETS } = await import('@/lib/spotlight/theme')
   const { FqSpaceChrome } = await import('@/components/frequency/members/space/space-chrome')
@@ -154,10 +161,10 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
         body,
       ),
     )
-    const vars = Object.entries(websiteThemeVars(t.ed as never, t.mega === 'cyberwitch' || t.mega === 'free-human' || t.mega === 'mindless' ? t.accent : null, new Date('2026-10-15'))).map(([k, v]) => `${k}:${v}`).join(';').replace(/"/g, "'")
+    const vars = Object.entries(websiteThemeVars(t.ed as never, t.mega === 'cyberwitch' || t.mega === 'free-human' || t.mega === 'mindless' ? t.accent : t.mega === 'bold' ? BOLD_ACCENT : t.mega === 'wildheart' ? WH_ACCENT : null, new Date('2026-10-15'))).map(([k, v]) => `${k}:${v}`).join(';').replace(/"/g, "'")
     const skinCss = t.skin === null ? FREQUENCY_PAGE_CSS : t.skin.theme === 'wildheart' ? FREQUENCY_PAGE_CSS + WILDHEART_CSS : t.skin.theme === 'services' ? FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS : t.skin.theme === 'cyberwitch' ? FREQUENCY_PAGE_CSS + CYBERWITCH_CSS : t.skin.theme === 'free-human' ? FREQUENCY_PAGE_CSS + FREE_HUMAN_CSS : t.skin.theme === 'mindless' ? FREQUENCY_PAGE_CSS + MINDLESS_CSS : MENSWORK_CSS + MENSWORK_PAGE_CSS
     // Services draws the owner's accent from the accent scope above its skin, the way the live site does (AccentScope).
-    const accentVars = t.mega === 'services' ? Object.entries(servicesAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'free-human' ? Object.entries(freeHumanAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'mindless' ? Object.entries(mindlessAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'cyberwitch' ? Object.entries(cyberwitchAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : ''
+    const accentVars = t.mega === 'services' ? Object.entries(servicesAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'free-human' ? Object.entries(freeHumanAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'mindless' ? Object.entries(mindlessAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'cyberwitch' ? Object.entries(cyberwitchAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'bold' ? Object.entries(mensworkAccentVars(BOLD_ACCENT) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'wildheart' ? Object.entries(wildheartAccentVars(WH_ACCENT) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : ''
     writeFileSync(`${out}/${t.id}-site.html`, pub(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="file://${out}/app.css"><style>${FACES}${BOLD_FACES}${WH_FACES}${FH_FACES}${ML_FACES}:root{${BOLD_VARS}${WH_VARS}${FH_VARS}${ML_VARS}}${HOUSE_CSS}${WEBSITE_TOKEN_CSS}${skinCss}*,*::before,*::after{box-sizing:border-box}html{scrollbar-width:none}body{margin:0}</style></head><body><div style="${accentVars}"><div data-website-theme="${t.ed}" data-house-site${t.mega === 'mindless' ? ` data-accent="${ML}"` : ''} style="${vars}">${site}</div></div></body></html>`))
 
     // ---- Spotlight: the real shell on the theme's own preset.
@@ -165,7 +172,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     const data = {
       profile: { display_name: 'Maya Torres', handle: 'maya', bio: 'I host small movement circles on the coast. Come as you are.', avatar_url: t.id === 'wildheart' ? '/brand/wildheart/photos/forest-witch.jpg' : t.id === 'cyberwitch' ? t.photo : null, header_image_url: t.cover, community_role: null, nexus_regions: { name: 'North County San Diego' }, profile_theme: null },
       hostedEvents: [], canTip: false, programs: { circles: [], journeys: [], spaces: [] }, layout: { blocks: [] },
-      background: { assetPath: null, dim: 0, focusX: 50, focusY: 50, zoom: 100 }, theme: t.mega === 'free-human' || t.mega === 'mindless' ? { ...preset, accent: t.accent.toLowerCase() } : t.mega === 'cyberwitch' ? { ...preset, layout: 'cyberwitch-kit:stack', kit: 'general', accent: t.accent.toLowerCase() } : preset, totalZaps: 0, contributionCounts: { eventsHosted: 0, journeysFinished: 0 }, guestbook: [], grid: null,
+      background: { assetPath: null, dim: 0, focusX: 50, focusY: 50, zoom: 100 }, theme: t.mega === 'free-human' || t.mega === 'mindless' ? { ...preset, accent: t.accent.toLowerCase() } : t.mega === 'cyberwitch' ? { ...preset, layout: 'cyberwitch-kit:stack', kit: 'general', accent: t.accent.toLowerCase() } : t.mega === 'bold' && BOLD_ACCENT ? { ...preset, accent: BOLD_ACCENT.toLowerCase() } : t.mega === 'wildheart' && WH_ACCENT ? { ...preset, accent: WH_ACCENT.toLowerCase() } : preset, totalZaps: 0, contributionCounts: { eventsHosted: 0, journeysFinished: 0 }, guestbook: [], grid: null,
     }
     const linkCards = ['Join the Thursday circle', 'This month’s dates', 'Book a first visit'].map((l) => h('a', { key: l, href: '#', style: { display: 'block', marginTop: 12, padding: 16, fontWeight: 600, color: 'var(--color-text)', background: 'var(--color-surface-elevated)', border: '1px solid color-mix(in srgb, var(--color-text) 18%, transparent)', borderRadius: ({ none: 0, sm: 6, md: 12, lg: 18, xl: 28 } as Record<string, number>)[preset.card.radius] ?? 18, textDecoration: 'none' } }, l))
     const spot = await html(h(Shell as never, { data, showBio: true, sampleContent: true } as never, h('div', null, linkCards)))
@@ -242,7 +249,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
       writeFileSync(`${out}/${t.id}-email.html`, sv.html)
       continue
     }
-    const brand = spaceEmailBrand({ name: 'Table Nine', brandName: 'Table Nine', brandAccent: t.accent, preferences: prefs } as never)
+    const brand = spaceEmailBrand({ name: 'Table Nine', brandName: 'Table Nine', brandAccent: t.mega === 'bold' && BOLD_ACCENT ? BOLD_ACCENT : t.mega === 'wildheart' && WH_ACCENT ? WH_ACCENT : t.accent, preferences: prefs } as never)
     const mail = renderCampaignHtml('Hi there,\n\nThe Thursday circle is back this week at 6:30 pm. Bring a friend and a layer, we will bring the tea.\n\nNew this month: a Saturday morning walk for anyone who wants an easy start to the weekend. No sign-up needed, just show up.\n\nSee you there,\nMaya', { brand, sentWithFrequency: true })
     writeFileSync(`${out}/${t.id}-email.html`, mail.replace(/https:\/\/frequencylocal\.com\/(brand|sites)\//g, `file://${ROOT}/public/$1/`))
   }

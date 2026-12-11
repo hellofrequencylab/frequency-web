@@ -18,7 +18,7 @@
 //                             the draft and checks the address. An address that already has an account
 //                             gets "You already have an account. Log in" inline and no email.
 //
-// ONE TAP TO AN ACCOUNT (LIVE-3560, 2026-12-11: frequ.co/signup had 12 taps and 0 accounts; the one visitor who
+// ONE TAP TO AN ACCOUNT (LIVE-3580, 2026-12-11: frequ.co/signup had 12 taps and 0 accounts; the one visitor who
 // typed name, email and ZIP stopped at step 3 and so was never sent a link). The step-1 button is now the
 // explicit confirm: "Join free" saves AND sends the link and 6-digit code, so leaving after step 1 still ends in
 // an account. Name and email show together, Continue with Google sits on top (hidden in in-app browsers that
@@ -352,7 +352,7 @@ export function FrequencyJoin({
     return done
   }
 
-  // "Join free" on step 1 IS the confirm (LIVE-3560): save if it has not (the click blurs the field too; the
+  // "Join free" on step 1 IS the confirm (LIVE-3580): save if it has not (the click blurs the field too; the
   // in-flight guard keeps that to one save), re-park a renamed name, send the link and code, then on to the
   // optional town and photo while the email travels. A visitor who leaves after this tap still has a link.
   function onContinue(e: React.FormEvent<HTMLFormElement>) {
