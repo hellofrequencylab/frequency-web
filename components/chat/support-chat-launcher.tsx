@@ -12,6 +12,7 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { MessageCircle, X, Loader2 } from 'lucide-react'
 
 const loadPanel = () => import('./support-chat-widget')
@@ -25,8 +26,14 @@ const SupportChatPanel = dynamic(() => loadPanel().then((m) => m.SupportChatPane
   ),
 })
 
+/** Pages that are one form from top to bottom (LIVE-3519). On a phone the floating button sat over their fields (the
+ *  Where box on Post Your Event, the look row on Launch Your Business), so it stands down there under 768px. */
+const FORM_PAGES = ['/post-your-event', '/start-a-series', '/create-a-space', '/launch-your-business', '/launch-your-website', '/free-spotlight', '/email-marketing', '/join', '/walkthrough']
+
 export function SupportChatLauncher() {
   const [open, setOpen] = useState(false)
+  const path = usePathname() ?? ''
+  const onForm = FORM_PAGES.some((p) => path === p || path.startsWith(`${p}/`))
 
   // Warm the panel chunk on INTENT, not on idle (PERF-013). The panel pulls @supabase/supabase-js
   // (about 63 KB on the wire) through its Broadcast hook. Warming it whenever the page went idle
@@ -43,7 +50,7 @@ export function SupportChatLauncher() {
     // environment it was taken on; Preview carries it too since then (LIVE-213, ADR-1694).
     <div
       data-visual-mask="support-chat"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 print:hidden"
+      className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 print:hidden${onForm && !open ? ' max-md:hidden' : ''}`}
     >
       {open && <SupportChatPanel onClose={() => setOpen(false)} />}
       <button
