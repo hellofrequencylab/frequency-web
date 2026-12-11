@@ -18,6 +18,12 @@
 //                             the draft and checks the address. An address that already has an account
 //                             gets "You already have an account. Log in" inline and no email.
 //
+// ONE TAP TO AN ACCOUNT (LIVE-3580, 2026-12-11: frequ.co/signup had 12 taps and 0 accounts; the one visitor who
+// typed name, email and ZIP stopped at step 3 and so was never sent a link). The step-1 button is now the
+// explicit confirm: "Join free" saves AND sends the link and 6-digit code, so leaving after step 1 still ends in
+// an account. Name and email show together, Continue with Google sits on top (hidden in in-app browsers that
+// Google refuses), the town and photo come after the send as optional extras, and the code box is last.
+//
 // The save is NOT fired on a typing pause: a pause inside "sam@gmail.co" is a valid-looking address and
 // would mail a stranger. Blur, Enter, or Continue saves it. Focus: the name takes focus on arrival;
 // Enter in the name (or Tab) moves to the email; the email never grabs focus mid-word, and the photo
@@ -44,16 +50,17 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { useSiteSide } from '@/components/frequency/site/shell/site-root'
 import '@/app/themes/active/site-pages-b'
 import { joinEmailHasAccount, stashPendingInduction } from '@/app/join/(induction)/actions'
 import { captureLead, updateLead } from '@/app/join/(induction)/lead-actions'
-import { sendSignupLink } from '@/app/sign-in/actions'
+import { sendSignupLink, signInWithGoogle } from '@/app/sign-in/actions'
 import { EmailCodeForm } from '@/app/sign-in/email-code-form'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
-import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
+import { BOT_CHECK_FIELD, botCheckSiteKey } from '@/lib/auth/bot-check'
 import { Input } from '@/components/ui/field'
+import { GoogleMark } from '@/components/google-mark'
 import { getBrowserPosition } from '@/lib/geo-browser'
 import { reversePlace, searchPlaces, type PlaceSuggestion } from '@/lib/geocode'
 import { downscaleImageFile } from '@/lib/images/downscale-image'
@@ -72,6 +79,9 @@ const COMPLETE_PATH = '/join/complete'
 const CONTEXT_MAX_AGE = 2592000
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const HANDLE_RE = /^[a-z0-9_]{3,30}$/
+/** In-app browsers where Google refuses its own sign-in (disallowed_useragent): the Google button hides there. */
+const WEBVIEW_RE = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i
+const noSubscribe = () => () => {}
 
 /** The three steps, in order. The progress indicator and the live region read this. */
 const STEPS = [
@@ -160,10 +170,10 @@ export function FrequencyJoin({
   const [name, setName] = useState(initialName)
   const [email, setEmail] = useState('')
   // SEC-047: the invisible bot check. A token works once, so each send remounts the widget for a fresh one.
-  const [botToken, setBotToken] = useState('')
+  /** The latest token, readable inside an async send that waited for it. */
+  const botRef = useRef('')
+  const googleOk = useSyncExternalStore(noSubscribe, () => !WEBVIEW_RE.test(navigator.userAgent), () => true)
   const [botRound, setBotRound] = useState(0)
-  /** Latched: once the email field has slid in it stays, even if the name is cleared. */
-  const [emailShown, setEmailShown] = useState(!!initialName)
   const [handle, setHandle] = useState(initialHandle)
   /** The address the last link went to: one save (park, lead, send) per address. */
   const [savedTo, setSavedTo] = useState('')
@@ -206,6 +216,9 @@ export function FrequencyJoin({
     const first = firstPaint.current
     firstPaint.current = false
     if (first && resumed) return
+    // On a phone the first paint does not grab focus: a keyboard over half the screen hides the events and
+    // the Google button before the visitor has read a word (every frequ.co/signup tap was a phone).
+    if (first && window.matchMedia('(pointer: coarse)').matches) return
     const id = focusNext.current ?? FIRST_CONTROL[step]
     focusNext.current = null
     const el = document.getElementById(id) ?? document.getElementById('jb-other')
@@ -261,20 +274,32 @@ export function FrequencyJoin({
     })
   }
 
-  function send(address: string) {
+  /** The invisible check hands its token over a moment after the page loads; a fast tap waits for it (up to
+   *  four seconds) instead of being refused. With the check switched off there is no token to wait for. */
+  async function tokenNow(): Promise<string> {
+    for (let i = 0; i < 20 && !botRef.current && botCheckSiteKey(); i++) await new Promise((r) => setTimeout(r, 200))
+    return botRef.current
+  }
+
+  async function send(address: string) {
+    const token = await tokenNow()
     const fd = new FormData()
     fd.set('email', address)
     fd.set('next', destinationUrl ? `${COMPLETE_PATH}?to=${encodeURIComponent(destinationUrl)}` : COMPLETE_PATH)
-    if (botToken) fd.set(BOT_CHECK_FIELD, botToken)
-    return sendSignupLink(fd)
+    if (token) fd.set(BOT_CHECK_FIELD, token)
+    const res = await sendSignupLink(fd)
+    // A token works once: drop it and remount the widget for a fresh one.
+    botRef.current = ''
+    setBotRound((n) => n + 1)
+    return res
+  }
+
+  function takeToken(token: string) {
+    botRef.current = token
   }
 
   function onName(value: string) {
     setName(value)
-    if (value.trim() && !emailShown) {
-      setEmailShown(true)
-      setAnnounce('Email field added below your name.')
-    }
   }
 
   function onEmail(value: string) {
@@ -315,7 +340,6 @@ export function FrequencyJoin({
         setSavedTo(address)
         setSave({ state: 'saved' })
         setPhotoShown(true)
-        setAnnounce('Saved. A photo upload is now above your name.')
         return true
       } catch {
         setSave({ state: 'error', error: 'That didn’t save. Check your connection.' })
@@ -328,8 +352,9 @@ export function FrequencyJoin({
     return done
   }
 
-  // Continue on step 1: save if it has not (the click blurs the field too; the in-flight guard keeps
-  // that to one save), re-park a renamed name, then on to the town.
+  // "Join free" on step 1 IS the confirm (LIVE-3580): save if it has not (the click blurs the field too; the
+  // in-flight guard keeps that to one save), re-park a renamed name, send the link and code, then on to the
+  // optional town and photo while the email travels. A visitor who leaves after this tap still has a link.
   function onContinue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const displayName = name.trim()
@@ -352,6 +377,11 @@ export function FrequencyJoin({
         if (displayName !== parkedName && handle) {
           await park({ displayName, handle, place, beat: 1 })
           setParkedName(displayName)
+        }
+        if (sentTo !== address) {
+          const res = await send(address)
+          if (!res.ok) return setError(res.error)
+          setSentTo(address)
         }
         go(PLACE)
       } catch {
@@ -455,8 +485,6 @@ export function FrequencyJoin({
     startTransition(async () => {
       const address = email.trim()
       const res = await send(address)
-      setBotToken('')
-      setBotRound((n) => n + 1)
       if (!res.ok) return setError(res.error)
       if (sentTo === address) setResent(true)
       else setAnnounce('Sent. Check your email to activate.')
@@ -503,24 +531,26 @@ export function FrequencyJoin({
               <i className="fq-breathe" aria-hidden="true" />
               Beta · free, no card
             </span>
-            <span className="jb-prog">
-              <span className="jb-count" aria-hidden="true">
-                {step + 1}/{STEPS.length}
+            {step > 0 && (
+              <span className="jb-prog">
+                <span className="jb-count" aria-hidden="true">
+                  {step + 1}/{STEPS.length}
+                </span>
+                <span
+                  className="jb-steps"
+                  role="progressbar"
+                  aria-label="Joining"
+                  aria-valuemin={1}
+                  aria-valuemax={STEPS.length}
+                  aria-valuenow={step + 1}
+                  aria-valuetext={`Step ${step + 1} of ${STEPS.length}: ${current.q}`}
+                >
+                  {STEPS.map((s, i) => (
+                    <i key={s.id} data-on={i <= step ? '' : undefined} />
+                  ))}
+                </span>
               </span>
-              <span
-                className="jb-steps"
-                role="progressbar"
-                aria-label="Joining"
-                aria-valuemin={1}
-                aria-valuemax={STEPS.length}
-                aria-valuenow={step + 1}
-                aria-valuetext={`Step ${step + 1} of ${STEPS.length}: ${current.q}`}
-              >
-                {STEPS.map((s, i) => (
-                  <i key={s.id} data-on={i <= step ? '' : undefined} />
-                ))}
-              </span>
-            </span>
+            )}
           </div>
 
           <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -539,26 +569,133 @@ export function FrequencyJoin({
             {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
               <div className="jb-sub" data-join-whats-on>
                 <p className="m-0">
-                  Free local gatherings across {FOUNDING_PLACE}. Join to RSVP and get what&rsquo;s on each Thursday.
-                  Coming up:
+                  Free local gatherings across {FOUNDING_PLACE}. RSVP in one tap and get what&rsquo;s on every Thursday.
                 </p>
-                <ul className="m-0 mt-2 grid list-none gap-1 p-0">
+                <ul className="jb-on">
                   {whatsOn.slice(0, 3).map((e) => (
                     <li key={e.id}>
-                      <Link href={e.href} className="underline underline-offset-2">
-                        {e.title}
-                      </Link>
-                      {' · '}
-                      {e.when}
-                      {e.where ? ` · ${e.where}` : null}
+                      <Link href={e.href}>{e.title}</Link>
+                      <span>
+                        {e.when}
+                        {e.where ? ` · ${e.where}` : null}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
             ) : null}
 
+            {current.id === 'join' && googleOk && (
+              <form action={signInWithGoogle} className="jb-google">
+                {destinationUrl && <input type="hidden" name="next" value={destinationUrl} />}
+                <button className="btn btn-ghost fq-iri-rim" type="submit">
+                  <GoogleMark />
+                  Continue with Google
+                </button>
+                <p className="jb-or" aria-hidden="true">
+                  or with email
+                </p>
+              </form>
+            )}
+
             {current.id === 'join' && (
               <form className="jx-f" noValidate onSubmit={onContinue}>
+                <div className="jb-field">
+                  <label htmlFor="jb-name">Your name</label>
+                  <Input
+                    id="jb-name"
+                    name="name"
+                    value={name}
+                    onChange={(e) => onName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return
+                      e.preventDefault()
+                      if (name.trim()) document.getElementById('jb-email')?.focus()
+                    }}
+                    required
+                    placeholder="Sam Rivera"
+                    autoComplete="name"
+                    enterKeyHint="next"
+                  />
+                </div>
+
+                <div className="jb-field">
+                  <div className="jb-lab">
+                    <label htmlFor="jb-email">Email</label>
+                    <span className="jb-save" data-state={save.state} role="status">
+                      {save.state === 'saving' && 'Saving…'}
+                      {save.state === 'saved' && (
+                        <>
+                          Saved <span aria-hidden="true">✓</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <Input
+                    id="jb-email"
+                    name="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => onEmail(e.target.value)}
+                    onBlur={() => void saveEmail()}
+                    required
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    enterKeyHint="go"
+                    aria-describedby="jb-email-note"
+                    aria-invalid={save.state === 'error' || undefined}
+                  />
+                  {hasAccount && hasAccount === email.trim() ? (
+                    <p className="jx-err jb-note" id="jb-email-note" role="alert">
+                      You already have an account. <Link href="/sign-in">Log in</Link>
+                    </p>
+                  ) : save.state === 'error' ? (
+                    <p className="jx-err jb-note" id="jb-email-note" role="alert">
+                      {save.error}{' '}
+                      <button className="jb-retry" type="button" onClick={() => void saveEmail()}>
+                        Retry
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="jx-fine jb-note" id="jb-email-note">
+                      We email you a sign-in link and a 6-digit code. No password.
+                    </p>
+                  )}
+                </div>
+
+                {err}
+                <div className="jb-act">
+                  <button className="btn fq-iri-btn" type="submit" disabled={busy}>
+                    {busy ? 'One sec…' : 'Join free'}
+                  </button>
+                </div>
+                <p className="jx-fine jb-left">
+                  By joining you agree to the <Link href="/terms">Terms</Link> and{' '}
+                  <Link href="/privacy">Privacy Policy</Link>.
+                </p>
+              </form>
+            )}
+
+            {current.id === 'place' && (
+              <form
+                className="jx-f"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  onPlace()
+                }}
+              >
+                {sentTo && (
+                  <p className="jb-place" role="status">
+                    <i className="fq-breathe" aria-hidden="true" />
+                    <span>
+                      You&rsquo;re in. Your link and code are on the way to <b>{sentTo}</b>.
+                    </span>
+                  </p>
+                )}
+                <p className="jb-sub">
+                  While it travels: your town shows you what’s near. We keep the town, not your street. Optional.
+                </p>
                 {showPhoto && (
                   <div className="jb-reveal">
                     <div>
@@ -590,104 +727,6 @@ export function FrequencyJoin({
                     </div>
                   </div>
                 )}
-
-                <div className="jb-field">
-                  <label htmlFor="jb-name">Your name</label>
-                  <Input
-                    id="jb-name"
-                    name="name"
-                    value={name}
-                    onChange={(e) => onName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'Enter') return
-                      e.preventDefault()
-                      if (name.trim()) document.getElementById('jb-email')?.focus()
-                    }}
-                    required
-                    placeholder="Sam Rivera"
-                    autoComplete="name"
-                    enterKeyHint="next"
-                  />
-                </div>
-
-                {emailShown && (
-                  <div className="jb-reveal">
-                    <div>
-                      <div className="jb-field">
-                        <div className="jb-lab">
-                          <label htmlFor="jb-email">Email</label>
-                          <span className="jb-save" data-state={save.state} role="status">
-                            {save.state === 'saving' && 'Saving…'}
-                            {save.state === 'saved' && (
-                              <>
-                                Saved <span aria-hidden="true">✓</span>
-                              </>
-                            )}
-                          </span>
-                        </div>
-                        <Input
-                          id="jb-email"
-                          name="email"
-                          type="email"
-                          value={email}
-                          onChange={(e) => onEmail(e.target.value)}
-                          onBlur={() => void saveEmail()}
-                          onKeyDown={(e) => {
-                            if (e.key !== 'Enter') return
-                            // Enter saves; once this address is saved, Enter moves on like Continue.
-                            const address = email.trim()
-                            if (address && address === savedTo) return
-                            e.preventDefault()
-                            if (EMAIL_RE.test(address)) void saveEmail()
-                            else if (address) setError('That email doesn’t look right. Check it and try again.')
-                          }}
-                          required
-                          placeholder="you@example.com"
-                          autoComplete="email"
-                          enterKeyHint="done"
-                          aria-describedby="jb-email-note"
-                          aria-invalid={save.state === 'error' || undefined}
-                        />
-                        {hasAccount && hasAccount === email.trim() ? (
-                          <p className="jx-err jb-note" id="jb-email-note" role="alert">
-                            You already have an account. <Link href="/sign-in">Log in</Link>
-                          </p>
-                        ) : save.state === 'error' ? (
-                          <p className="jx-err jb-note" id="jb-email-note" role="alert">
-                            {save.error}{' '}
-                            <button className="jb-retry" type="button" onClick={() => void saveEmail()}>
-                              Retry
-                            </button>
-                          </p>
-                        ) : (
-                          <p className="jx-fine jb-note" id="jb-email-note">
-                            Saves as soon as you finish. Nothing is emailed until you confirm.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {err}
-                <div className="jb-act">
-                  <button className="btn fq-iri-btn" type="submit" disabled={busy}>
-                    {busy ? 'One sec…' : 'Continue'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {current.id === 'place' && (
-              <form
-                className="jx-f"
-                noValidate
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  onPlace()
-                }}
-              >
-                <p className="jb-sub">Your town shows you what’s near. We keep the town, not your street. Optional.</p>
                 <button
                   className="btn btn-ghost fq-iri-rim jb-locate"
                   type="button"
@@ -774,10 +813,12 @@ export function FrequencyJoin({
                     <>Open the link we sent you. It activates your account and signs you in.</>
                   )}
                 </p>
-                <p className="jb-consent">
-                  By activating you agree to the <Link href="/terms">Terms</Link> and{' '}
-                  <Link href="/privacy">Privacy Policy</Link>.
-                </p>
+                {!sentTo && (
+                  <p className="jb-consent">
+                    By activating you agree to the <Link href="/terms">Terms</Link> and{' '}
+                    <Link href="/privacy">Privacy Policy</Link>.
+                  </p>
+                )}
                 {sentTo && <p className="jx-fine jb-left">It can take a minute. Check spam if it hasn’t arrived.</p>}
                 {sentTo && <EmailCodeForm email={sentTo} look="join" />}
                 {err}
@@ -787,7 +828,7 @@ export function FrequencyJoin({
                     Sent again.
                   </p>
                 )}
-                <BotCheck key={botRound} onToken={setBotToken} />
+                
                 <div className="jb-act">
                   {back}
                   {email && !sentTo ? (
@@ -814,7 +855,6 @@ export function FrequencyJoin({
                     setSavedTo('')
                     setSentTo('')
                     setSave({ state: 'idle' })
-                    setEmailShown(true)
                     focusNext.current = 'jb-email'
                     go(0)
                   }}
@@ -824,6 +864,8 @@ export function FrequencyJoin({
               </div>
             )}
           </section>
+
+          <BotCheck key={botRound} onToken={takeToken} />
 
           <div className="jx-alt">
             Already have an account? <Link href="/sign-in">Log in</Link>
