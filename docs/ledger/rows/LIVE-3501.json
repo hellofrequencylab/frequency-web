@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3501",
+  "title": "Organizers claim their listed event in one tap from the link we mailed them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/events/claim/[token]/actions.ts",
+    "ref": "Owner 2026-12-11 02:48Z: \"a strategy where we can message the creators ... Make it super easy to claim.\" Decision card 03:02Z: \"Yes, one tap claim\"."
+  },
+  "detail": "VERIFIED on main (2026-12-11): a signed-out organizer on their claim link tapped Claim and went to /join (sign-up form, then the emailed link or code, then back to finish, LIVE-3237). Prod: 4 claims ever, 58 upcoming unclaimed dates.\n\nFIX. Signed out on their own claim link, Claim now calls claimByLinkAction: lib/events/claim-recipient.ts names the address this token was actually mailed to (the listing's organizer_contact, or the latest founder outreach enrollment whose claim_link carries the token and sent in the last 90 days). The action mints a sign-in for that address (auth.admin.generateLink, creating the account the first time), verifies it on the session client, runs finishSignIn, claims through claimEvent, tracks event.claimed and enqueues sendEventClaimedReceiptEmail to the same address (\"Wasn't you? Reply to this email and we'll undo it\", reply-to hello@frequencylocal.com). No mailed address, or a sign-in that fails, answers fallback and the button takes the old sign-up door. A one-tap button never fires by itself (claim_go only finishes a signed-in claim). Throttled 10 per IP per 10 minutes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3501-one-tap-claim.mjs",
+    "evidence": "Fails on main (no claimByLinkAction; signed-out Claim is a /join link). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

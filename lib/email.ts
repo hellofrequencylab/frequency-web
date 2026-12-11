@@ -2855,6 +2855,35 @@ ${postalAddress()}
 `
 }
 
+// ── One-tap claim receipt (LIVE-3501) ───────────────────────────────────────────
+//
+// One-tap claim signs the organizer in from the link we mailed them, with no sign-up form. This note goes to
+// the same address right after, so if the link reached the wrong person the real organizer hears about it at
+// once and can tell us. Transactional, like the claim invite: no consent claimed, no marketing footer.
+export async function sendEventClaimedReceiptEmail(params: { to: string; eventTitle: string; eventUrl: string }) {
+  const { to, eventTitle, eventUrl } = params
+  const title = escapeHtml(eventTitle)
+  const html = emailShell(`
+    <h1 data-fq="fq-h1" style="${h1Style}">It's yours now</h1>
+    <p data-fq="fq-p" style="${pStyle}">You just claimed <strong>${title}</strong> on Frequency, so you're the host. You can edit the details, see who is coming and message your guests.</p>
+    ${emailButton('Open your event', eventUrl)}
+    <hr data-fq="fq-rule" style="${dividerStyle}">
+    <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">Wasn't you? Reply to this email and we'll undo it right away.</p>
+  `, `You're getting this because your event was claimed on Frequency.<br>${orgContactLine()}`)
+  const text = `It's yours now
+
+You just claimed "${eventTitle}" on Frequency, so you're the host. You can edit the details, see who is coming and message your guests.
+
+Open your event: ${eventUrl}
+
+Wasn't you? Reply to this email and we'll undo it right away.
+
+${postalAddress()}
+`
+  await enqueueEmail({ to, subject: `You claimed ${eventTitle}`, html, text, replyTo: CLAIM_REPLY_TO })
+}
+const CLAIM_REPLY_TO = 'hello@frequencylocal.com'
+
 // Weekly community digest ──────────────────────────────────────────────────────
 
 function formatDigestDate(iso: string): string {

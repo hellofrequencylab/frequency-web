@@ -2251,9 +2251,9 @@ export default async function EventDetailPage({
               {myProfileId ? (
                 <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} />
               ) : (
-                <Link className="btn pa lg" href={claimJoinHref ?? '/join'}>
-                  {privateDraftView ? 'Publish it' : 'Claim this event'}
-                </Link>
+                // LIVE-3501: one tap. Signs the organizer in as the address we mailed this link to and claims;
+                // when that cannot be proven it takes the sign-up door (claimJoinHref) as before.
+                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} />
               )}
             </div>
           ) : isClaimable && !canManage ? (
@@ -2529,12 +2529,7 @@ export default async function EventDetailPage({
                 {myProfileId ? (
                   <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} />
                 ) : (
-                  <Link
-                    href={claimJoinHref ?? '/join'}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-control bg-primary px-8 py-4 text-body font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
-                  >
-                    <Zap className="h-5 w-5" aria-hidden /> {privateDraftView ? 'Publish it' : 'Claim this event'}
-                  </Link>
+                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} />
                 )}
               </div>
             </div>
