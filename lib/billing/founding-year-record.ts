@@ -17,6 +17,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { asFoundingYearPlan, FOUNDING_YEAR, isFoundingYearMetadata } from './founding-year'
 import { isRecognitionRevoked } from '@/lib/founding/lifecycle'
 import { BOC_JOURNEY_SLUG, bocBonusLive } from '@/lib/courses/boc-offer'
+import { BOC_CREDIT_METADATA_KEY } from '@/lib/courses/boc-credit'
 
 type Row = Record<string, unknown>
 
@@ -30,6 +31,8 @@ interface FoundingYearMeta {
   paid_at: string
   year_starts: string
   year_ends: string
+  /** The course order this Year was credited from (lib/courses/boc-credit.ts), so it is never credited twice. */
+  boc_credit_order?: string
 }
 
 /** Record a paid Founding Year for the Space a session bought it for. True when the session is a paid
@@ -69,6 +72,7 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
       paid_at: paidAt,
       year_starts: FOUNDING_YEAR.yearStartsAt,
       year_ends: FOUNDING_YEAR.yearEndsAt,
+      ...(meta[BOC_CREDIT_METADATA_KEY] ? { boc_credit_order: meta[BOC_CREDIT_METADATA_KEY] } : {}),
     }
     const oldMeta = ((existing?.meta ?? {}) as Row) || {}
     const prior = oldMeta.founding_year as Partial<FoundingYearMeta> | undefined
