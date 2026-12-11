@@ -106,7 +106,7 @@ export function EventCard({
       ? `${going} of ${event.capacity} going`
       : going > 0
         ? `${going} going`
-        : 'Be the first'
+        : 'Open to everyone' // LIVE-3514: an open door, not an empty room (22 of 23 events had no RSVP yet)
   const distance = distanceLabel(event.distance_m)
   // Standalone public events carry a calm `Public` provenance chip + the
   // organizer name; circle events carry the {Circle} pill (ADR-254).

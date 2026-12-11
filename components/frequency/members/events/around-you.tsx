@@ -119,7 +119,8 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
             <div className="ev-stats">
               <span>
                 <FqIcon name="contacts" />
-                {spot.goingCount > 0 ? `${spot.goingCount} going` : 'Be the first'}
+                {/* LIVE-3514: nobody yet reads as an open door, not an empty room. */}
+                {spot.goingCount > 0 ? `${spot.goingCount} going` : 'Open to everyone'}
                 {spot.spotsLeft != null && ` · ${spot.spotsLeft === 0 ? 'Waitlist' : `${spot.spotsLeft} left`}`}
               </span>
               {spot.price && (
@@ -168,7 +169,11 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
       )}
 
       {/* LIVE-1014: the Around you line and its pulse sit UNDER the feature and the map (owner, 2026-10-19), one
-          compact row, so the spotlight leads the page. */}
+          compact row, so the spotlight leads the page. LIVE-3513: a signed-out visitor has no week of their own, so the
+          line, the pulse and the ticker only repeated the spotlight (the same event four times before the list on a
+          phone). They show for members; a visitor goes from the spotlight and map straight to the full list. */}
+      {myProfileId ? (
+        <>
       <div className="ay-line">
         <h2 id="ay-h" className="h3">
           <span className="orb ev-orb" aria-hidden="true" />
@@ -179,6 +184,8 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
       <AyPulse items={plan.pulse} />
 
       {plan.defaultTab && <AyTicker tabs={plan.tabs} defaultTab={plan.defaultTab} />}
+        </>
+      ) : null}
     </section>
   )
 }

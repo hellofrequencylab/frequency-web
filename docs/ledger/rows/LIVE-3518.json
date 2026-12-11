@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3518",
+  "title": "Launch Your Business asks for the name before it offers the looks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/create-space/create-space-studio.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11 (iPhone 13): /launch-your-business showed 12 theme buttons, 9 accent swatches and 9 kinds of business before the visitor had typed a name, and the preview read \"Say what happens here\". FIX: LookRows takes looks; the studio holds the theme and accent rows back until the name step is done, or a look was already picked (a theme page's ?kit= or a last visit). The kind-of-business row stays, because it shapes the words the preview fills with and a niche-only choice is saved before a name (create-space-niches-progress test). Expected lift: builder start to save rate up, with less choice paralysis on phones.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3518.mjs",
+    "evidence": "Fails on main (looks always shown). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

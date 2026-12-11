@@ -185,11 +185,13 @@ function whenLabel(e: HomeEventInput, slot: HomeSlot, live: boolean, dayOffset: 
 }
 
 /** "Ana and 11 more going" / "Jonah, Priya and 2 more friends going" / "12 going". */
-export function friendsLine(friends: { name: string }[], goingCount: number, live: boolean): string {
+export function friendsLine(friends: { name: string }[], goingCount: number, live: boolean, host: string | null = null): string {
   const k = live ? 'here now' : 'going'
   const first = (n: string) => n.trim().split(/\s+/)[0] || n
   const f = friends.map((p) => first(p.name))
-  if (f.length === 0) return goingCount > 0 ? `${goingCount} ${k}` : 'Be the first to say you’re going'
+  // Nobody yet: say who is hosting, not "Be the first" (LIVE-3514). 22 of 23 events in the week to 2026-12-18 had no
+  // RSVP, so every card read empty; the host is true and it is a person to show up for.
+  if (f.length === 0) return goingCount > 0 ? `${goingCount} ${k}` : host ? `Hosted by ${host}` : 'Open to everyone'
   const others = Math.max(0, goingCount - f.length)
   if (f.length === 1) return others > 0 ? `${f[0]} and ${others} more ${k}` : `${f[0]} is ${live ? 'here now' : 'going'}`
   if (f.length === 2) return others > 0 ? `${f[0]}, ${f[1]} and ${others} more ${k}` : `${f[0]} and ${f[1]} ${k}`

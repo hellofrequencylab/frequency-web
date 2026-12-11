@@ -69,6 +69,8 @@ export interface StudioCopy {
   claimLine: string
   /** The save promise beside the clock ("Save a draft, post later"). Only builders with a save step pass it. */
   saveLine?: string
+  /** The other first job's builder, offered in one line under the first step (LIVE-3516). */
+  altDoor?: { lead: string; label: string; href: string }
 }
 
 export interface StudioDone {
@@ -322,7 +324,8 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
   const under = elapsed > 0 && elapsed <= budgetMs
   return (
     <section id="get-started" className="cs-hero fb-hero" aria-labelledby="fb-h1" data-feature={feature} data-phase={phase}>
-      <div className="fq-aura" aria-hidden="true" />
+      {/* top pinned in px (LIVE-3519): a % inset moved the aura whenever the step card grew, 0.12 to 0.21 layout shift. */}
+      <div className="fq-aura" style={{ top: '-8rem' }} aria-hidden="true" />
       <div className="fq-grain" aria-hidden="true" />
       <div className="fb-grid">
         {/* THE WORKBENCH (2026-12-03): the builder is the hero. A compact heading row spans the page, then the step
@@ -462,6 +465,14 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
               </div>
             ) : null}
           </div>
+          {/* ONE HOST DOOR (LIVE-3516): every builder is a way in, so the first step says where the other first job
+              starts. A host who only wants one date on the calendar is not walked through a whole Space, and the other
+              way round. One quiet line, not the builder ladder the strip-down cut (LIVE-2800). */}
+          {copy.altDoor && phase === 'build' && step === 0 ? (
+            <p className="fb-alt-door">
+              {copy.altDoor.lead} <Link href={copy.altDoor.href}>{copy.altDoor.label}</Link>
+            </p>
+          ) : null}
         </div>
 
         <div className="fb-preview" aria-label={`Preview of your ${entry.made}`}>

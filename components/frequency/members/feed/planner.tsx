@@ -7,6 +7,7 @@ import { setRsvpStatus } from '@/app/(main)/events/actions'
 import { fqToast } from '../shared/toast'
 import { FqAvatar, phStyle } from '../shared/avatar'
 import { SystemNotice } from '../shared/system-notice'
+import { eventCoverFallback } from '@/lib/feature-builder/covers'
 import { distanceLabel, firstSlotWith, friendsLine, type HomeSlot, type RankedHomeEvent } from '@/lib/feed/home-rank'
 import type { HomePlan } from '@/lib/feed/frequency-home'
 
@@ -161,7 +162,7 @@ export function FeedPlanner({
                 </span>
               )}
               <span className="fa-m13">
-                {friendsLine(hero.friends, hero.goingCount, hero.live)}
+                {friendsLine(hero.friends, hero.goingCount, hero.live, hero.hostName)}
                 {doorZaps > 0 ? ` · ⚡ ${doorZaps} at the door` : ''}
               </span>
             </span>
@@ -269,7 +270,7 @@ export function FeedPlanner({
           const going = status[e.id] === 'going'
           return (
             <div key={e.id}>
-              <Link href={`/events/${e.slug}`} className="fa-thumb ph" style={phStyle(e.coverUrl)} aria-label={e.title} />
+              <Link href={`/events/${e.slug}`} className="fa-thumb ph" style={phStyle(e.coverUrl ?? eventCoverFallback(e.title))} aria-label={e.title} />
               <span className="fa-rowtxt">
                 <span className="t1">
                   {e.live && <span className="dot fq-breathe" aria-hidden />}
@@ -282,7 +283,7 @@ export function FeedPlanner({
                       {e.friends.slice(0, 3).map((f) => <FqAvatar key={f.id} url={f.avatarUrl} name={f.name} />)}
                     </span>
                   )}
-                  <span className="fa-whytag">{friendsLine(e.friends, e.goingCount, e.live)}</span>
+                  <span className="fa-whytag">{friendsLine(e.friends, e.goingCount, e.live, e.hostName)}</span>
                 </span>
               </span>
               {e.takesRsvp === false ? (
@@ -304,7 +305,8 @@ export function FeedPlanner({
         })}
       </div>
       {near.length > 0 && (
-        <Link href="/events" className="fa-link fa-near-all">
+        // A visitor's rest of the week is the public calendar (LIVE-3515), the same page the home button opens.
+        <Link href={guest ? '/discover/events' : '/events'} className="fa-link fa-near-all">
           {near.length > NEAR_SHOWN ? `See all ${near.length}, and the rest of the week` : 'See the rest of the week'}
         </Link>
       )}

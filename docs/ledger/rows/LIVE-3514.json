@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3514",
+  "title": "Event cards name the host instead of saying Be the first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/feed/home-rank.ts",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Prod 2026-12-11: 22 of the 23 public events in the next 7 days had no RSVP, so the Feed's Up next and Near you lines said \"Be the first to say you're going\" and the /events spotlight and every event card said \"Be the first\". Together the site read empty. FIX: friendsLine takes the host's name; with nobody going it reads \"Hosted by <host>\" (else \"Open to everyone\"). The /events spotlight and EventCard say \"Open to everyone\". Counts still show from the first RSVP. The event page itself is not touched (owner rule on the event pages, 2026-12-10). Expected lift: more trust on event cards and a modest RSVP lift, at no data cost because the host is already read.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3514.mjs",
+    "evidence": "Fails on main (Be the first on all three). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

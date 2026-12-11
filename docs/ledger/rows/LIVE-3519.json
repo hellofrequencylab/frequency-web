@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3519",
+  "title": "Phone forms: no contact button over the fields, and the heroes stop shifting",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/chat/support-chat-launcher.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11 (iPhone 13): the floating contact button sat over the Where field on /post-your-event and over the look row on /launch-your-business. Layout shift measured in the browser: 0.24 on /walkthrough and 0.12 to 0.21 on /post-your-event, all from one node, the decorative .fq-aura, whose inset is a % of its section, so it moved each time the card below grew. FIX: the launcher hides under 768px on the one-form pages (Post Your Event, Start a Series, Create a Space, Launch Your Business, Launch Your Website, Free Spotlight, Email Marketing, Join, Walkthrough), unless it is already open. The walkthrough and builder auras pin their top at -8rem inline, so their start point never moves; the core theme file is not touched (owner rule 2026-12-10). Expected lift: small per page, felt on every phone form, and the Site Watch layout-shift flag on these pages clears.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3519.mjs",
+    "evidence": "Fails on main (button on every page, % inset aura). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

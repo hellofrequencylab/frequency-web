@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3513",
+  "title": "Events page on a phone: one of each, no repeats, no empty picture boxes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/events/around-you.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11 (iPhone 13, signed out): /events showed Feel Good Friday four times before the list (Coming up next, the pulse, the This week ticker, Everything coming up), the search and filters sat about 1,500px down, and an event with no picture drew a large empty grey box (4 of the 23 public events in the next 7 days have none). The signed-out Feed's Near you showed beige squares for every event. FIX: for a signed-out visitor, Around you keeps the spotlight, the map and the three cards and drops the line, pulse and ticker (they summarise a member's own week, which a visitor has none of), so the list and its search follow straight after. Members keep all of it. An event with no picture gets one of the builder covers picked by a word in its title (lib/feature-builder/covers.ts eventCoverFallback) on Around you cards and Feed thumbnails. Expected lift: faster first event tap on the page local links land on; fewer phone bounces.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3513.mjs",
+    "evidence": "Fails on main (no stand-in photo, pulse and ticker shown signed out). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

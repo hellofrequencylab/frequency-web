@@ -18,11 +18,15 @@ interface LookRowsProps {
   niche?: string | null
   onNiche?: (id: string) => void
   nicheDisabled?: boolean
+  /** Show the theme and accent rows (LIVE-3518). The studio holds them back until a name is in, so the first screen
+   *  asks one thing; the kind-of-business row stays, because it shapes the words the preview fills with. */
+  looks?: boolean
 }
 
-export function LookRows({ kits, kit, accents, accentAt, onKit, onAccent, niches = [], niche, onNiche, nicheDisabled }: LookRowsProps) {
+export function LookRows({ kits, kit, accents, accentAt, onKit, onAccent, niches = [], niche, onNiche, nicheDisabled, looks = true }: LookRowsProps) {
   return (
     <div className="cs-look">
+      {looks ? <>
       <div role="radiogroup" aria-label="Theme" className="cs-themes">
         {kits.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={k.id === kit} className="cs-theme" onClick={() => onKit(k.id)}>{k.label}</button>
@@ -35,6 +39,7 @@ export function LookRows({ kits, kit, accents, accentAt, onKit, onAccent, niches
           </button>
         ))}
       </div>
+      </> : null}
       {niches.length > 0 && onNiche && <div className="cs-niches">
         <span className="cs-label">What are you building?</span>
         <div role="radiogroup" aria-label="What are you building?" className="cs-themes">

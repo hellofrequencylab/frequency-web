@@ -78,6 +78,7 @@ export function PostYourEventStudio({ signedIn, done, error, next, seed }: { sig
         publishLabel: 'Post my event',
         claimLine: 'Sign in with Google or your email and your event goes live straight away. No Space yet? We set one up to hold it.',
         saveLine: 'Save a draft, post later',
+        altDoor: { lead: 'Running classes, sessions or a weekly circle?', label: 'Make a Space for all of it', href: '/create-a-space' },
       }}
       signedIn={signedIn}
       done={done}

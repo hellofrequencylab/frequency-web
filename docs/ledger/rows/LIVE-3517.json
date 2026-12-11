@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3517",
+  "title": "The signed-out Feed's join box says Join free, like every other join box",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/feed/anon-join-gate.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11: one action (become a member) carried several labels across a first visit: \"Join the beta\" on the home page, \"Find your Circle\" on the public calendar (owner ruling 2026-10-14), \"Join free\" in the event page's join box and \"Join the movement\" in the signed-out Feed's overlay. FIX: the Feed overlay's button says \"Join free\", the same words as the event join box and the line under it (\"Join free while we're in beta\"). Reading taken: the owner-ruled labels (Find your Circle, Join the beta, Join the Creator Beta) stay as they are; only the one label no ruling chose changes. Expected lift: small, a clearer single ask on the Feed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3517.mjs",
+    "evidence": "Fails on main (Join the movement). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

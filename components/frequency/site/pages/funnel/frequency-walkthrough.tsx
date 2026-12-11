@@ -94,7 +94,9 @@ export function FrequencyWalkthrough({
 }) {
   return (
     <section className="fwk" data-screen-label="01 Walkthrough">
-      <div className="fq-aura" style={{ '--fq-aura-opacity': 0.18 } as React.CSSProperties} aria-hidden="true" />
+      {/* top pinned in px (LIVE-3519): the aura's inset is a % of the section, so it moved every time the booking card
+          grew below it, a 0.24 layout shift on a phone. A fixed top keeps the same glow and never moves. */}
+      <div className="fq-aura" style={{ '--fq-aura-opacity': 0.18, top: '-8rem' } as React.CSSProperties} aria-hidden="true" />
       <div className="wrap fwk-wrap">
         <header className="fwk-head">
           <div className="fwk-copy">
