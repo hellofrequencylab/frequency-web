@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-034",
+  "title": "Every confirmed walkthrough booking lands on the host's Google Calendar right away and stays there",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar-sync/plan.ts",
+    "ref": "Owner 2026-12-11: Sharla Fagan's walkthrough (Mon Dec 14, 11:00 AM PT) emailed 'New booking' but never showed on Daniel's Google Calendar."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Production: hq and Daniel's own Space are BOTH synced to his primary Google Calendar. planPush treated every Frequency copy on the calendar as its own, so each hourly run (frequency, danieltyack, hq in turn at :17) deleted the other Space's copies as 'removed here': Johanna Swanson's Dec 14 copy on Daniel's calendar was re-created at 16:17:32Z today, seconds after danieltyack's run deleted it. A booking also waited up to an hour for the next run (Sharla booked 16:40Z, after the 16:17 run), and the copy was marked free with no Zoom link. FIX: copies carry a private frequencySpaceId and a run judges only its own (an unstamped copy is adopted only when its event is the Space's, then re-stamped, else left alone); a booked session is written busy with its Zoom join link as the location (busyBlocks already skips Frequency copies, so it never comes back as busy time); syncSpaceCalendarNow (lib/cron/calendar-sync.ts, same switches and authority check as the hourly run) pushes the Space at once after afterBookingPlaced (confirm, move) and after an owner or guest cancel. Paid order cancels still wait for the hourly run.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-034.mjs",
+    "checked": "2026-12-11",
+    "evidence": "Fails on main (8 reasons). Passes after; vitest lib/calendar-sync, lib/cron/calendar-sync, lib/calendar, lib/spaces/booking* passed (80 files, 820 tests)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

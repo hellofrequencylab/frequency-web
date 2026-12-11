@@ -267,6 +267,8 @@ export interface SpaceBooking {
   noShow: boolean
   /** BOOK-019: the team member a by-turns booking was given to. Null when the booking has no host. */
   hostName: string | null
+  /** BOOK-024: the session's own meeting link (Zoom), pushed onto the owner's synced calendar. */
+  meetingJoinUrl?: string | null
 }
 
 /** BOOK-012: how far back the owner's list shows past sessions. */
@@ -648,6 +650,8 @@ type BookingRow = {
   guest_opt_in?: boolean | null
   /** BOOK-019: the host a by-turns booking was given to. Absent before its migration is applied. */
   host_profile_id?: string | null
+  /** BOOK-024: the booking's own meeting link (Zoom). Absent before its migration is applied. */
+  meeting_join_url?: string | null
 }
 
 type AvailabilityQuery = {
@@ -1266,7 +1270,7 @@ function buildSlotContext(
 /** The confirmed bookings of a Space at/after `fromISO` (service-role; FAIL-SAFE to []). Tries the P3
  *  read (with answers, for the owner calendar); falls back to base columns when that column is absent. */
 async function readConfirmedBookings(spaceId: string, fromISO: string): Promise<BookingRow[]> {
-  for (const cols of [`${BOOKING_COLS_GUEST}, host_profile_id`, BOOKING_COLS_GUEST, BOOKING_COLS_P3]) {
+  for (const cols of [`${BOOKING_COLS_GUEST}, host_profile_id, meeting_join_url`, `${BOOKING_COLS_GUEST}, host_profile_id`, BOOKING_COLS_GUEST, BOOKING_COLS_P3]) {
     try {
       const ext = await bookingsTable()
         .select(cols)
@@ -2831,6 +2835,10 @@ export async function afterBookingPlaced(
       ),
     )
     .catch(() => 0)
+  // CAL-BOOK: the owner's synced Google Calendar gets the change now, not at the next hourly run.
+  await import('@/lib/cron/calendar-sync')
+    .then((m) => m.syncSpaceCalendarNow(space.id))
+    .catch(() => {})
   if (!('profileId' in booker)) return
   // Log the booking onto the member's Space timeline (event attendance shows on Resonance, ADR-796).
   // Keyed to THIS booking row so a member who books, cancels, and re-books logs each occurrence.
@@ -3080,6 +3088,10 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
   // BOOK-024: the booking's Zoom meeting goes with it. Best-effort.
   await import('@/lib/spaces/booking-meeting')
     .then((m) => m.releaseBookingMeeting(bookingId))
+    .catch(() => {})
+  // CAL-BOOK: the owner's synced Google Calendar gets the change now, not at the next hourly run.
+  await import('@/lib/cron/calendar-sync')
+    .then((m) => m.syncSpaceCalendarNow(row.space_id))
     .catch(() => {})
 
   // Best-effort cancellation notice (never blocks the cancel).
@@ -3566,6 +3578,7 @@ async function readSpaceBookingRows(spaceId: string): Promise<SpaceBooking[]> {
       past: r.starts_at < nowISO,
       noShow: noShows.has(r.id),
       hostName: r.host_profile_id ? (names.get(r.host_profile_id) ?? 'A teammate') : null,
+      meetingJoinUrl: r.meeting_join_url ?? null,
     }))
   } catch {
     return []

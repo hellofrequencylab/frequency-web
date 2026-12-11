@@ -33,6 +33,8 @@ export interface LocalEvent {
   timeZone: string | null
   location: string | null
   url: string
+  /** CAL-BOOK: a booked session blocks the time on the owner's calendar (opaque). Events stay free. */
+  busy?: boolean
 }
 
 /** One event on the connected calendar, reduced to what the rule needs. */
@@ -47,6 +49,8 @@ export interface RemoteEvent {
   end: DatePoint
   /** Present only on copies Frequency wrote. */
   frequencyEventId?: string
+  /** The Space whose sync wrote the copy. Absent on copies written before CAL-BOOK. */
+  frequencySpaceId?: string
   fingerprint?: string
   detached?: boolean
 }
@@ -57,8 +61,8 @@ export interface RemoteBody {
   description: string
   start: { dateTime: string; timeZone: string }
   end: { dateTime: string; timeZone: string }
-  transparency: 'transparent'
-  extendedProperties: { private: { frequencyEventId: string; frequencyFingerprint: string } }
+  transparency: 'transparent' | 'opaque'
+  extendedProperties: { private: { frequencyEventId: string; frequencyFingerprint: string; frequencySpaceId?: string } }
 }
 
 export type SyncOp =
@@ -109,7 +113,7 @@ function wallDigits(stored: string): string | null {
 }
 
 /** The provider body for a Frequency event, with its fingerprint. Null when its time cannot be read. */
-function remoteBodyFor(event: LocalEvent): RemoteBody | null {
+function remoteBodyFor(event: LocalEvent, spaceId?: string): RemoteBody | null {
   const zone = resolveZone(event.timeZone)
   const startWall = wallDigits(event.startsAt)
   if (!startWall) return null
@@ -126,11 +130,12 @@ function remoteBodyFor(event: LocalEvent): RemoteBody | null {
     description: `From Frequency: ${event.url}`,
     start: { dateTime: startWall, timeZone: zone },
     end: { dateTime: endWall, timeZone: zone },
-    transparency: 'transparent',
+    transparency: event.busy ? 'opaque' : 'transparent',
     extendedProperties: {
       private: {
         frequencyEventId: event.id,
         frequencyFingerprint: fingerprint({ title, location, startMs: start.getTime(), endMs: end.getTime() }),
+        ...(spaceId ? { frequencySpaceId: spaceId } : {}),
       },
     },
   }
@@ -140,7 +145,7 @@ function remoteBodyFor(event: LocalEvent): RemoteBody | null {
 export function planPush(
   local: LocalEvent[],
   remote: RemoteEvent[],
-  answers: { force?: ReadonlySet<string>; detach?: ReadonlySet<string>; window?: { fromMs: number; toMs: number } } = {},
+  answers: { force?: ReadonlySet<string>; detach?: ReadonlySet<string>; window?: { fromMs: number; toMs: number }; spaceId?: string } = {},
 ): { ops: SyncOp[]; conflicts: SyncConflict[] } {
   const force = answers.force ?? new Set<string>()
   const detach = answers.detach ?? new Set<string>()
@@ -149,9 +154,17 @@ export function planPush(
 
   // The copies Frequency wrote, by event id. A second copy of one event (a write that half failed)
   // is an extra: removed when untouched, otherwise left alone.
+  //
+  // CAL-BOOK: two Spaces can share one calendar (Daniel's own Space and hq both sync to his primary).
+  // Each run judges ONLY its own copies: a copy stamped by another Space is never read as "removed
+  // here" and deleted, which used to wipe the other Space's bookings every hour. A copy from before the
+  // stamp is adopted when its event is ours (and re-stamped below), and otherwise left alone.
+  const localIdSet = new Set(local.map((e) => e.id))
+  const spaceId = answers.spaceId
   const copies = new Map<string, RemoteEvent>()
   for (const r of remote) {
     if (!r.frequencyEventId || r.cancelled) continue
+    if (spaceId && r.frequencySpaceId !== spaceId && (r.frequencySpaceId || !localIdSet.has(r.frequencyEventId))) continue
     // A copy outside the window the local list covers is not judged: its event was simply not read.
     const at = pointMs(r.start)
     if (answers.window && (at < answers.window.fromMs || at >= answers.window.toMs)) continue
@@ -163,7 +176,7 @@ export function planPush(
   const localIds = new Set<string>()
   for (const event of local) {
     localIds.add(event.id)
-    const body = remoteBodyFor(event)
+    const body = remoteBodyFor(event, spaceId)
     if (!body) continue
     const copy = copies.get(event.id)
     if (!copy) {
@@ -181,7 +194,9 @@ export function planPush(
       continue
     }
     // Both sides agree (or only Frequency changed): write ours, which also re-stamps the fingerprint.
-    if (ours !== copy.fingerprint) ops.push({ kind: 'update', eventId: event.id, remoteId: copy.id, etag: copy.etag, body })
+    // An unstamped copy, or one whose busy/free mark is not ours, is re-written the same way.
+    const restamp = (spaceId && copy.frequencySpaceId !== spaceId) || copy.transparent !== (body.transparency === 'transparent')
+    if (ours !== copy.fingerprint || restamp) ops.push({ kind: 'update', eventId: event.id, remoteId: copy.id, etag: copy.etag, body })
   }
 
   for (const [eventId, copy] of copies) {
