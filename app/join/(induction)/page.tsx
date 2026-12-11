@@ -125,12 +125,14 @@ export default async function FunnelInductionPage({
   // (SITE_DESIGN is build-time).
   if (SITE_DESIGN === 'frequency' && !user && !seqSlug && !personaSlug && !nextParam) {
     const resumed = !!parked?.displayName && !!parked.handle
-    // LIVE-3531: three upcoming events above the name box, so a cold tap sees what it is joining.
+    // LIVE-3531: three upcoming events, so a cold tap sees what it is joining. LIVE-3591: they sit under the
+    // form as one line with this week's count, so Google and "Join free" stay above the fold on a phone.
     const whatsOn = await getWhatsOn(3)
     return (
       <SiteShell>
         <FrequencyJoin
           whatsOn={whatsOn.ok ? whatsOn.events : undefined}
+          whatsOnWeek={whatsOn.ok ? whatsOn.thisWeek : undefined}
           initialStep={resumed ? 2 : 1}
           initialName={parked?.displayName ?? ''}
           initialHandle={resumed ? parked!.handle : ''}
