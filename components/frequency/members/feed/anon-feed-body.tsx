@@ -112,7 +112,7 @@ async function ContextLine({ eventsP }: { eventsP: Promise<Ranked> }) {
 
 async function PlannerSection({ eventsP }: { eventsP: Promise<Ranked> }) {
   const events = await eventsP
-  return <FeedPlanner events={events} plans={[]} doorZaps={0} hasHome={false} showWhy={false} />
+  return <FeedPlanner events={events} plans={[]} doorZaps={0} hasHome={false} showWhy={false} guest />
 }
 
 async function AnonStream() {

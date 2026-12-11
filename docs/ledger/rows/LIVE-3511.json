@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3511",
+  "title": "On the signed-out Feed, Going opens the event's seat form instead of the join wall",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/feed/planner.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11 (iPhone 13, signed out): on /feed, Going on Up next and Go in Near you both opened the full-screen \"Join the movement\" overlay, and the event was lost. The event page itself takes a seat with an email and no account, and guests made 4 of the 7 RSVPs in the 14 days to 2026-12-11. FIX: FeedPlanner takes a guest flag (set only by the signed-out Feed). As a guest, the hero's Going and Near you's Go are plain links to /events/<slug>#rsvp, the seat form, which the join overlay already lets through (lib/feed/join-gate.ts). See details sits beside Going; Maybe and Can't go are not offered to a guest. The rest of the signed-out Feed stays the member Feed drawn as Anonymous (owner ruling 2026-10-14). Expected lift: about 2x RSVP taps from Feed visitors, and each guest seat already gets the join invite (LIVE-802).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3511.mjs",
+    "evidence": "Fails on main (Going is a button the overlay swallows). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
