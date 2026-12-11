@@ -9,9 +9,9 @@
 const HOUR_MS = 60 * 60 * 1000
 
 /** How long before the start the reminder goes out. */
-export const LISTING_REMINDER_LEAD_MS = 24 * HOUR_MS
+const LISTING_REMINDER_LEAD_MS = 24 * HOUR_MS
 /** Too close to the start to be worth a reminder: the visitor is already looking at it. */
-export const LISTING_REMINDER_MIN_LEAD_MS = 3 * HOUR_MS
+const LISTING_REMINDER_MIN_LEAD_MS = 3 * HOUR_MS
 
 /**
  * When the reminder should send, or null when the event starts too soon (or has passed) for one.
