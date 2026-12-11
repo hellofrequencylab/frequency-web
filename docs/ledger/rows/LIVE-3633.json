@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3633",
+  "title": "The /themes Services kit shows a home-services business, not Table Nine",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/themes-index/s/themes/services/shots/tide-site.webp",
+    "ref": "Owner 2026-12-11 22:18Z: \"Fix the 3 theme issues and any others you find.\" (the Services samples said \"Table Nine\")"
+  },
+  "detail": "Found in the 12-11 /themes audit: the Services site header and its kit welcome email read Table Nine (Small groups, real people), the gathering sample every theme shared, though Services is for trades and home services. FIX: scripts/render/theme-pages-shots.render.tsx gains SAMPLE (per-theme name, slug, blurb, owner, bio); Services is Harbor Home (Home repair and maintenance), the name its kit email tests already use. All six Services accents rendered again (site + email, phone copies).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3633.mjs",
+    "evidence": "Fails on main (harness names the sample Table Nine; pictures are the Table Nine renders). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
