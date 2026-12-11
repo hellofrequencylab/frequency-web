@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3522",
+  "title": "Events with only a scanned flyer show it as their picture",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/source-cover.ts",
+    "ref": "Owner 2026-12-11 16:26Z: \"Fucking fix all of them\" (every upcoming event must show a picture)."
+  },
+  "detail": "VERIFIED on prod (2026-12-11 16:40Z): a live sweep of all 188 upcoming public event pages found 186 with a picture. The two without (Daybreaker: Deck the Dance Floor, Hearts on Fire Week 1) have only a scanned poster in the private network-contacts bucket; the public share page draws the event-media cover only, so it showed nothing.\n\nFIX. The listed-event cover pass (LIVE-3521, embed-events cron) gains copyPosterCovers: a published upcoming event with no cover and a poster_path gets the poster copied (admin download, 5 KB to 8 MB) into event-media at listed/<event id> and set as cover_image_path and gallery_image_paths. details.source_cover marks the attempt (from: poster) so it runs once.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3522-poster-covers.mjs",
+    "evidence": "Fails on main (no poster copy). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
