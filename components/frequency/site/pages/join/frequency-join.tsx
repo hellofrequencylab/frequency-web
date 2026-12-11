@@ -60,6 +60,8 @@ import { downscaleImageFile } from '@/lib/images/downscale-image'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { getInitials } from '@/lib/utils'
+import { FOUNDING_PLACE } from '@/lib/site'
+import type { SiteEvent } from '@/components/frequency/site/pages/shared/data'
 
 /** The key /join/complete's finalizer uploads the parked photo from (complete/finalizer.tsx). */
 const PENDING_AVATAR_KEY = 'fq_pending_avatar'
@@ -132,6 +134,7 @@ export function FrequencyJoin({
   persona,
   destinationUrl,
   claimFor,
+  whatsOn,
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -147,6 +150,9 @@ export function FrequencyJoin({
   /** LIVE-3217: the found event this visitor is joining to claim. Step 1 says so; the emailed link lands them back
    *  on the event with Claim first. */
   claimFor?: string
+  /** LIVE-3531: up to three upcoming public events, shown on step 1 of a bare /join so a visitor sees what
+   *  Frequency is before the name box. 10 of 10 frequ.co/signup taps left without an account (Dec 11). */
+  whatsOn?: SiteEvent[]
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -528,6 +534,27 @@ export function FrequencyJoin({
                 <b>{claimFor}</b> is yours once you join. Add your name and email. The link we send brings you back
                 as its host.
               </p>
+            ) : null}
+
+            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
+              <div className="jb-sub" data-join-whats-on>
+                <p className="m-0">
+                  Free local gatherings across {FOUNDING_PLACE}. Join to RSVP and get what&rsquo;s on each Thursday.
+                  Coming up:
+                </p>
+                <ul className="m-0 mt-2 grid list-none gap-1 p-0">
+                  {whatsOn.slice(0, 3).map((e) => (
+                    <li key={e.id}>
+                      <Link href={e.href} className="underline underline-offset-2">
+                        {e.title}
+                      </Link>
+                      {' · '}
+                      {e.when}
+                      {e.where ? ` · ${e.where}` : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
 
             {current.id === 'join' && (

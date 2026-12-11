@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3531",
+  "title": "Bare /join shows three upcoming events and what Frequency is before the name box",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/join/frequency-join.tsx",
+    "ref": "Drop-off read 2026-12-11 (thread Find where visitors drop off): frequ.co/signup had 10 taps and 0 accounts; /join had 46 visits, 10 with a tap. The page was a name box under \"Join the beta\" with nothing saying what you join."
+  },
+  "detail": "A signed-out visitor on the bare /join (no seq, persona or next; the frequ.co/signup landing) now sees, under \"Join the beta\" and above the name box, one line (free local gatherings across North County San Diego, RSVP and get what's on each Thursday) and up to three upcoming public events as links (title, day and time, Circle or town). Data is getWhatsOn(3), the same fail-closed public_events read the site home uses; a failed read shows nothing. Claim joins (claimFor) and funnel joins are unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3531-join-shows-whats-on.mjs",
+    "evidence": "Fails on main (no whatsOn prop or block). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
