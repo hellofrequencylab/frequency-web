@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3564",
+  "title": "The /themes gallery shows real Cyber Witch renders, starting on Hex like the theme",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/themes-index/s/themes/cyberwitch/shots/hex-site.webp",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT. There are many that are not representative of the theme layouts.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. The Cyber Witch pictures were the design's own surface pages (\"Your work, in five words.\" under a CYBER Witch logo), not what a Cyber Witch site draws today (\"Tell it plainly IN FIVE WORDS\", the real nav, Spotlight and kit welcome email). The gallery also opened on Absinthe, while the theme's default accent is Hex and its order is Hex, Absinthe, Ice, Blood, Venom. FIX: all five accents rendered with scripts/render/theme-pages-shots.render.tsx (CW_ACCENT) + theme-showcase-shots.mjs into public/themes-index/s/themes/cyberwitch/shots/ with phone copies; the showcase accents reordered to the theme's own order.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3564.mjs",
+    "evidence": "Fails on main (every picture is a retired design-file picture). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
