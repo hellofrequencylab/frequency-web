@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3500",
+  "title": "Unclaimed event listings say the organizer hasn't claimed them, and the share page stops taking RSVPs for them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/events/unclaimed-listing-notice.tsx",
+    "ref": "Owner 2026-12-11 02:48Z: \"I want to be sure that any seeded events that can be claimed, are clearly noted that the organizer has not claimed this event and they should check with the creator for details.\""
+  },
+  "detail": "VERIFIED on production 2026-12-11 (signed out, /events/kitten-yoga-2026-12-13, an unclaimed Eventbrite listing): the share page said nothing about who runs it and offered Save your seat with a guest \"I'm coming\" form, breaking the LIVE-3252 rule the member page keeps (a listing its organizer never claimed takes no RSVP here). Cause: the cached public page (LIVE-3486 layout) never read the unclaimed state.\n\nFIX. lib/events/public-listed-state.ts reads the member page's own rule cookie-free (posted on the organizer's behalf, not claimed, no person host, no hosting Space); the token never leaves it. Both event pages put UnclaimedListingNotice in their existing notices slot: \"The organizer hasn't claimed this listing yet\", check with them for the latest details, a link to the original listing, and \"Are you the organizer? Claim this event\". On the share page the join box is ListedForOrganizer (as on the member page) and the claim door goes through sign-in to the member page's claim box (#claim), which emails the claim link only to the address on file. Not shown on the organizer's own claim link (its banner already speaks to them). No layout change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3500-unclaimed-listing-notice.mjs",
+    "evidence": "Fails on main (no notice, the share page renders the guest join door for every event). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
