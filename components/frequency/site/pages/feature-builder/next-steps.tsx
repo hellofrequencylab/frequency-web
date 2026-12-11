@@ -6,7 +6,9 @@ import { FqIcon } from '@/components/frequency/icon'
 import { OPEN_FEATURES, LAUNCH_BUSINESS, feature as featureEntry, nextFeatures, type FeatureId } from '@/lib/feature-builder/catalog'
 
 export function NextSteps({ done, built = [], outHref }: { done: FeatureId; built?: readonly FeatureId[]; outHref: string }) {
-  const options = nextFeatures(done, built)
+  // A new Space is asked for its first event before anything else (LIVE-3512): 6 of 10 new Spaces had none.
+  const ring = nextFeatures(done, built)
+  const options = done === 'space' ? [...ring.filter((f) => f.id === 'event'), ...ring.filter((f) => f.id !== 'event')] : ring
   const { made, doneWord } = featureEntry(done)
   return (
     <div className="fb-next">
