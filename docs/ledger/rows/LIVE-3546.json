@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3546",
+  "title": "Unclaimed listings offer a free Remind me: one email the day before, no RSVP",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/events/listing-remind-me.tsx",
+    "ref": "Owner card 2026-12-11 18:55Z: \"Add a free Remind me button\" (drop-off read: 29 of the next 30 public events are unclaimed listings, which take no RSVP under LIVE-3252, so a visitor's only step was a link off site)."
+  },
+  "detail": "Drop-off read 2026-12-11 (thread Find where visitors drop off): event pages are the biggest real-human surface, and nearly every upcoming one is an unclaimed listing with RSVP off (LIVE-3252/3500, owner rule kept). FIX: ListedForOrganizer takes a remind slot; the member event page and the signed-out share page fill it with ListingRemindMe (signed in: one tap; signed out: one email field + honeypot). requestListingReminder (app/(main)/events/listing-reminder-actions.ts, session client, rate limited, same reply for every well-formed request) checks the row is a live public listing nobody claimed, then queues sendGuestEventReminderEmail held 'reminder' on the durable outbox with runAfter a day before the start (now when under a day, refused under 3 hours) and dedupeKey listing-remind:<event>:<email>, so no table or migration. The reminder carries no venue and links to the event page. Not a seat and nothing sent to the organizer.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3546-listing-remind-me.mjs",
+    "evidence": "Fails on main (no remind slot, no Remind me on either event page, no reminder variant). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

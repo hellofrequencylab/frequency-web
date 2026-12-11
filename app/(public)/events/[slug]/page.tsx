@@ -13,6 +13,7 @@ import { PublicJoinDoorBox, publicJoinHeading } from '@/components/events/public
 import { FqPublicEventBody } from '@/components/frequency/members/event/public-event-body'
 import { loadPublicListedState } from '@/lib/events/public-listed-state'
 import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
+import { ListingRemindMe } from '@/components/events/listing-remind-me'
 import { UnclaimedListingNotice } from '@/components/events/unclaimed-listing-notice'
 import { OG_SITE, SITE_NAME, BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 import { formatEventDate } from '@/lib/utils'
@@ -177,7 +178,7 @@ export default async function PublicEventPage({
   // LIVE-3500: a listing its organizer never claimed takes no RSVP here (LIVE-3252): the join box sends people
   // to the organizer's own page, as the member page does, instead of a guest form for someone else's event.
   const joinBox = listed ? (
-    <ListedForOrganizer flat organizerName={listed.organizerName} sourceName={listed.sourceName} sourceUrl={listed.sourceUrl} />
+    <ListedForOrganizer flat organizerName={listed.organizerName} sourceName={listed.sourceName} sourceUrl={listed.sourceUrl} remind={hasEnded ? null : <ListingRemindMe eventId={event.id} signedIn={false} />} />
   ) : joined ? (
     <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} />
   ) : null

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ExternalLink, Info } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
 
@@ -13,6 +14,7 @@ export function ListedForOrganizer({
   sourceUrl,
   privateDraft = false,
   flat = false,
+  remind = null,
 }: {
   organizerName: string | null
   sourceName: string | null
@@ -21,6 +23,8 @@ export function ListedForOrganizer({
   privateDraft?: boolean
   /** LIVE-3500: drawn inside a box that already has its own border (the share page's #rsvp card). */
   flat?: boolean
+  /** LIVE-3546: the free "Remind me" step under the organizer link (owner card 2026-12-11). Not a seat. */
+  remind?: ReactNode
 }) {
   const who = organizerName?.trim() || 'The organizer'
   const where = sourceName?.trim() || 'their page'
@@ -45,6 +49,7 @@ export function ListedForOrganizer({
           <ExternalLink className="h-4 w-4" aria-hidden /> {sourceName?.trim() ? `Go to ${sourceName.trim()}` : 'Go to the event page'}
         </a>
       ) : null}
+      {privateDraft ? null : remind}
     </div>
   )
 }

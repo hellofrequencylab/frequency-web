@@ -10,6 +10,7 @@ import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
 import { ListingAnswerButtons } from '@/app/events/claim/[token]/listing-answer-buttons'
 import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
 import { UnclaimedListingNotice } from '@/components/events/unclaimed-listing-notice'
+import { ListingRemindMe } from '@/components/events/listing-remind-me'
 import { originalPageUrl } from '@/lib/events/listing-consent'
 import { CLAIM_LINK_COOKIE, rememberedClaimToken } from '@/lib/events/remembered-claim'
 import { cookies } from 'next/headers'
@@ -577,12 +578,14 @@ export default async function EventDetailPage({
     extra?.details && typeof extra.details === 'object' && typeof (extra.details as Record<string, unknown>).source_name === 'string'
       ? String((extra.details as Record<string, unknown>).source_name)
       : null
-  const listedJoin = (
+  // A function, not an element: the viewer (myProfileId) is read further down, and the Remind me step needs it.
+  const listedJoinFor = (signedIn: boolean) => (
     <ListedForOrganizer
       organizerName={extra?.organizer_name ?? null}
       sourceName={listedSourceName}
       sourceUrl={originalPageUrl(extra?.details)}
       privateDraft={privateDraftView}
+      remind={hasEnded ? null : <ListingRemindMe eventId={event.id} signedIn={signedIn} />}
     />
   )
   // LIVE-3500: every visitor to an unclaimed listing reads that the organizer has not claimed it and should be
@@ -1101,6 +1104,8 @@ export default async function EventDetailPage({
   // member can still un-RSVP during a live session. Falls back to starts_at when
   // no end time is set.
   const hasEnded = isEventPast(event.starts_at, event.ends_at, eventTz)
+  // The listed-for-organizer join box (LIVE-3252) with its Remind me step (LIVE-3546), once the viewer is known.
+  const listedJoin = listedJoinFor(!!myProfileId)
   // The host's CHECK-IN switch (events.theme.checkInEnabled, no migration — see
   // lib/events/checkin-enabled.ts). Defaults ON, so every event that exists today is unchanged.
   // Off closes the door everywhere: this page's check-in branches, the movable `event-checkin`
