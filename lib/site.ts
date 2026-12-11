@@ -222,7 +222,7 @@ export function betaJoinHrefFor(path: string): string {
 // lib/site.cta.test.ts fails a marketing surface that ships a fourth.
 //
 //   PEOPLE   (above)  "Find your Circle" -> /join  · the guides, /discover, the-community, about
-//   HOSTS    (here)   "Host a Circle"    -> /join  · the host guides (how-to-start-a-circle)
+//   HOSTS    (here)   "Start a Circle"   -> /join  · the host guides (how-to-start-a-circle; owner 2026-12-11)
 //   SPACES   (here)   "Open your Space"  -> /join  · /pricing, /spaces, the /for/<niche> doors
 //
 // "Start free" was the Spaces verb until 2026-10-14; it survives only on plan cards, as a fact.
@@ -235,8 +235,11 @@ export function betaJoinHrefFor(path: string): string {
 // (2026-10-14: the people verb is now "Find your Circle". "Find your people" stays as an eyebrow and a
 // headline on the discover pages, where it is a description, not a button.)
 export const OPERATOR_CTA_LABEL = "Open your Space";
-/** The host verb (owner ruling 2026-10-14): for a reader who already gathers people. Same door. */
-export const HOST_CTA_LABEL = "Host a Circle";
+/** The host verb (owner ruling 2026-10-14): for a reader who already gathers people. Same door.
+ *  Owner 2026-12-11 (LIVE-3640, "The circle page button should say start a circle"): the verb is "Start a Circle"
+ *  again, on the how-to-start-a-circle guide that carries it. This overrules the 2026-09-04 retirement below for
+ *  the host verb only; the seeker verb stays "Find your Circle". */
+export const HOST_CTA_LABEL = "Start a Circle";
 // 🔴 THE SAME DOOR AS THE SEEKER'S, DELIBERATELY. The first version of this pointed at /pricing,
 // which made the primary CTA on /pricing link to /pricing — a self-link on the hero AND the close
 // of the page it sits on. Signup is signup: an operator needs an account before they can stand up
