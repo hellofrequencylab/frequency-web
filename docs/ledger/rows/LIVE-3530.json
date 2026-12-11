@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3530",
+  "title": "Unclaimed-listing notice is one quiet line under the date and RSVP, not a box above the title",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/events/unclaimed-listing-notice.tsx",
+    "ref": "Owner card 2026-12-11 18:01Z: \"Move it below RSVP, one line\" (drop-off read: 29 of the next 30 public events are unclaimed, so the LIVE-3500 box above the title was the first thing nearly every visitor read, and its first link sent them to Eventbrite)."
+  },
+  "detail": "Drop-off read 2026-12-11 (thread Find where visitors drop off): event pages are the biggest real-human surface (240 signed-out visits, 41 with a tap, 7 RSVPs in 14 days). Since LIVE-3500 every unclaimed listing opened with a bordered notice above the title. FIX: UnclaimedListingNotice is now one muted line (same words: hasn't claimed, check with the organizer, original listing link, Are you the organizer? Claim this event). On the member/guest event page it moved out of the notices slot into the action row, under the RSVP and Share buttons; on the themed body it follows the join box. The signed-out share page keeps it in its status slot (now one line). The LIVE-3252/3500 no-RSVP rule for unclaimed listings is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3530-unclaimed-line-below-rsvp.mjs",
+    "evidence": "Fails on main (notice renders in the notices slot above the title, as a box). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
