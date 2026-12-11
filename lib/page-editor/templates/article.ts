@@ -309,6 +309,9 @@ export type ArticleSpec = {
   /** The opening CTA, into the product. */
   heroCtaLabel?: string
   heroCtaHref?: string
+  /** A second hero button beside the opening CTA (LIVE-3566). Unset renders none, as before. */
+  heroSecondaryLabel?: string
+  heroSecondaryHref?: string
   /** ANSWER-FIRST: the question the whole page answers, resolved in one or two
    *  sentences, before anything else. Required by shape, not by convention. */
   answer: string
@@ -327,7 +330,8 @@ export type ArticleSpec = {
   /** Optional beat between the FAQ and the close, for an article whose coded page
    *  ends on a statement (the brand line) after the questions. */
   closingBeat?: ArticleBeat
-  close: { heading: string; body: string; ctaLabel?: string; ctaHref?: string }
+  /** `secondaryLabel`/`secondaryHref`: a second button beside the close's CTA (LIVE-3566). Unset renders none. */
+  close: { heading: string; body: string; ctaLabel?: string; ctaHref?: string; secondaryLabel?: string; secondaryHref?: string }
 }
 
 /** The seeker-article document for one spec, composed only from registered blocks. */
@@ -416,8 +420,8 @@ export function articleTemplate(spec: ArticleSpec): Data {
       facts: [],
       ctaPrimaryLabel: spec.heroCtaLabel ?? '',
       ctaPrimaryHref: spec.heroCtaHref ?? '',
-      ctaSecondaryLabel: '',
-      ctaSecondaryHref: '',
+      ctaSecondaryLabel: spec.heroSecondaryLabel ?? '',
+      ctaSecondaryHref: spec.heroSecondaryHref ?? '',
       note: '',
       tone: 'surface',
       width: 'default',
@@ -691,8 +695,8 @@ export function articleTemplate(spec: ArticleSpec): Data {
       body: spec.close.body,
       ctaPrimaryLabel: spec.close.ctaLabel ?? BETA_CTA_LABEL,
       ctaPrimaryHref: spec.close.ctaHref ?? BETA_CTA_HREF,
-      ctaSecondaryLabel: '',
-      ctaSecondaryHref: '',
+      ctaSecondaryLabel: spec.close.secondaryLabel ?? '',
+      ctaSecondaryHref: spec.close.secondaryHref ?? '',
       emphasis: EMPHASIS,
       tone: 'ink',
       width: 'default',
@@ -821,8 +825,8 @@ function designedArticle(spec: ArticleSpec, design: ArticleDesign): Data {
       facts: [],
       ctaPrimaryLabel: spec.heroCtaLabel ?? '',
       ctaPrimaryHref: spec.heroCtaHref ?? '',
-      ctaSecondaryLabel: '',
-      ctaSecondaryHref: '',
+      ctaSecondaryLabel: spec.heroSecondaryLabel ?? '',
+      ctaSecondaryHref: spec.heroSecondaryHref ?? '',
       note: '',
       tone: 'surface',
       width: 'default',
@@ -912,8 +916,8 @@ function designedArticle(spec: ArticleSpec, design: ArticleDesign): Data {
       body: spec.close.body,
       ctaPrimaryLabel: spec.close.ctaLabel ?? BETA_CTA_LABEL,
       ctaPrimaryHref: spec.close.ctaHref ?? BETA_CTA_HREF,
-      ctaSecondaryLabel: '',
-      ctaSecondaryHref: '',
+      ctaSecondaryLabel: spec.close.secondaryLabel ?? '',
+      ctaSecondaryHref: spec.close.secondaryHref ?? '',
       emphasis: EMPHASIS,
       tone: 'ink',
       width: 'default',
