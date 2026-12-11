@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3592",
+  "title": "The /join page is a real beta offer: promise, form, what you get, live proof and why now",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/join/frequency-join.tsx",
+    "ref": "Owner 2026-12-11 20:58Z (thread Put the sign-up form first on /join), with a screenshot of the live page: \"This is seriously bad. It keeps getting worse. Do best practice research on what makes a killer beta sign up offer. Implement that.\""
+  },
+  "detail": "MEASURED: frequ.co/signup 12 taps, 0 accounts (LIVE-3580). The page was a form in a box headed \"Join the beta\", which names the act, not the reward, with event rows crowding the form. Sign-up page practice: a benefit headline that names the outcome, one line on who it is for, the action right under it on a phone, then three or four concrete things you get, live proof, a reason to join now, and one CTA with risk removed (free, no card, no password). FIX: bare /join step 1 is an offer layout. Headline \"Find your people in North County\" with \"Beta open now, free, no card\" and one line on what Frequency is; then Google, name, email, Join free; then four gets (this week in one place, RSVP in one tap, the Thursday email, hosting? listing is always free), live proof (gatherings this week, active Circles, three real upcoming events) and why now (open beta, official launch Jan 1, early members shape it). Desktop splits offer left and form right on one screen. Offer-agnostic: no prices or plan names. Claim joins and steps 2 and 3 keep the plain card. Re-measure share-signup taps vs accounts on 2026-12-18 with LIVE-3580.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3592-join-beta-offer.mjs",
+    "evidence": "Fails on main (no offer mode, headline is Join the beta, no gets, proof or why-now). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
