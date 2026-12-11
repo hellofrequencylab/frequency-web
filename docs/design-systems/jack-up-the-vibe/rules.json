@@ -1,0 +1,371 @@
+{
+ "theme": "jack-up-the-vibe",
+ "repoThemeId": "jack-up-the-vibe",
+ "note": "The Jack Up the Vibe Design System (Claude Design export 'Jack_Up_the_Vibe_Design_System.zip', files dated 2026-12-07, synced against main 7e89b5d5). A private site theme worn only by the jack-up-the-vibe Space; built in LIVE-3163 (theme and tokens), LIVE-3164 (site kit), LIVE-3165 (Spotlight and email) and LIVE-3175 (release). This folder is the intake snapshot that build never had. First match wins. The design names its tokens without a prefix (--blue-500, --surface-page); the repo keeps every one under --juv- (lib/theme/jack-up-the-vibe.ts).",
+ "tokenSources": [
+  "JUV_TOKENS_CSS"
+ ],
+ "baseline": "docs/design-systems/jack-up-the-vibe/baseline.json",
+ "tokenMap": [
+  {
+   "from": "--surface-page",
+   "to": "--juv-canvas"
+  },
+  {
+   "from": "--surface-card",
+   "to": "--juv-surface"
+  },
+  {
+   "from": "--surface-sunken",
+   "to": "--juv-sunken"
+  },
+  {
+   "from": "--surface-grounded",
+   "to": "--juv-grounded"
+  },
+  {
+   "from": "--surface-earth",
+   "to": "--juv-earth"
+  },
+  {
+   "from": "--surface-night",
+   "to": "--juv-night"
+  },
+  {
+   "from": "--text-body",
+   "to": "--juv-text"
+  },
+  {
+   "from": "--text-heading",
+   "to": "--juv-text"
+  },
+  {
+   "from": "--text-muted",
+   "to": "--juv-text-muted"
+  },
+  {
+   "from": "--text-earth",
+   "to": "--juv-text-earth"
+  },
+  {
+   "from": "--text-link",
+   "to": "--juv-link"
+  },
+  {
+   "from": "--border-strong",
+   "to": "--juv-line-strong"
+  },
+  {
+   "from": "--border-subtle",
+   "to": "--juv-line-faint"
+  },
+  {
+   "from": "--border-earth",
+   "to": "--juv-line"
+  },
+  {
+   "from": "--color-action-hover",
+   "to": "--juv-action-hover"
+  },
+  {
+   "from": "--color-action",
+   "to": "--juv-action"
+  },
+  {
+   "from": "--on-action",
+   "to": "--juv-on-action"
+  },
+  {
+   "from": "--color-accent-hover",
+   "to": "--juv-accent-hover"
+  },
+  {
+   "from": "--color-accent",
+   "to": "--juv-accent"
+  },
+  {
+   "from": "--on-accent",
+   "to": "--juv-on-accent"
+  },
+  {
+   "from": "--color-danger-bg",
+   "to": "--juv-danger-bg"
+  },
+  {
+   "from": "--color-danger",
+   "to": "--juv-danger"
+  },
+  {
+   "from": "--color-glow",
+   "to": "--juv-glow"
+  },
+  {
+   "from": "--color-info-bg",
+   "to": "--juv-info-bg"
+  },
+  {
+   "from": "--color-info",
+   "to": "--juv-info"
+  },
+  {
+   "from": "--color-success-bg",
+   "to": "--juv-success-bg"
+  },
+  {
+   "from": "--color-success",
+   "to": "--juv-success"
+  },
+  {
+   "from": "--color-warning-bg",
+   "to": "--juv-warning-bg"
+  },
+  {
+   "from": "--color-warning",
+   "to": "--juv-warning"
+  },
+  {
+   "from": "--focus-ring-on-dark",
+   "to": "--juv-focus-on-dark"
+  },
+  {
+   "from": "--focus-ring",
+   "to": "--juv-focus"
+  },
+  {
+   "from": "--ink-200",
+   "to": "--juv-line-faint"
+  },
+  {
+   "from": "--ink-300",
+   "to": "--juv-text-faint"
+  },
+  {
+   "from": "--ink-500",
+   "to": "--juv-text-muted"
+  },
+  {
+   "from": "--ink-700",
+   "to": "--juv-text-2"
+  },
+  {
+   "from": "--night-900",
+   "to": "--juv-night"
+  },
+  {
+   "from": "--surface-inverse",
+   "to": "--juv-action"
+  },
+  {
+   "from": "--text-inverse",
+   "to": "--juv-on-action"
+  },
+  {
+   "from": "--on-primary",
+   "to": "--juv-on-action"
+  },
+  {
+   "from": "--color-primary-hover",
+   "to": "--juv-link"
+  },
+  {
+   "from": "--color-primary",
+   "to": "--juv-blue-500"
+  },
+  {
+   "from": "--color-secondary",
+   "to": "--juv-green-500"
+  },
+  {
+   "from": "--on-secondary",
+   "to": "--juv-text"
+  },
+  {
+   "from": "--",
+   "to": "--juv-"
+  }
+ ],
+ "copyRulings": [],
+ "rules": [
+  {
+   "glob": "readme.md",
+   "kind": "reference",
+   "reason": "Handoff text; every file it names is checked by the rule for that file."
+  },
+  {
+   "glob": "SKILL.md",
+   "kind": "reference",
+   "reason": "Claude Design's skill note for the design system."
+  },
+  {
+   "glob": "github.md",
+   "kind": "reference",
+   "reason": "Claude Design's sync note (repo, branch, commit it surveyed)."
+  },
+  {
+   "glob": "design_handoff_jack_up_the_vibe/README.md",
+   "kind": "reference",
+   "reason": "Developer handoff; its build order was followed in LIVE-3163 to LIVE-3165."
+  },
+  {
+   "glob": "kit/STATUS.md",
+   "kind": "reference",
+   "reason": "The kit's own designed / not designed list."
+  },
+  {
+   "glob": "kit/pages.md",
+   "kind": "reference",
+   "reason": "Thirteen profile page plans; only Jack's own four pages are built (lib/sites/kits/jack-up-the-vibe-site.ts)."
+  },
+  {
+   "glob": "styles.css",
+   "kind": "reference",
+   "reason": "Prototype entry stylesheet that imports tokens/*.css."
+  },
+  {
+   "glob": "_ds_bundle.js",
+   "kind": "reference",
+   "reason": "Generated prototype bundle."
+  },
+  {
+   "glob": "_ds_manifest.json",
+   "kind": "reference",
+   "reason": "Generated prototype manifest."
+  },
+  {
+   "glob": "_adherence.oxlintrc.json",
+   "kind": "reference",
+   "reason": "Claude Design's lint config for its own prototypes."
+  },
+  {
+   "glob": "thumbnail.html",
+   "kind": "skip",
+   "reason": "Design system thumbnail."
+  },
+  {
+   "glob": ".thumbnail",
+   "kind": "skip",
+   "reason": "Design system thumbnail."
+  },
+  {
+   "glob": "uploads/**",
+   "kind": "skip",
+   "reason": "Working uploads (the business card photo and the website portfolio PDF the design was drawn from). Not shipped; the design's own crops are under assets/."
+  },
+  {
+   "glob": "tokens/colors.css",
+   "kind": "tokens"
+  },
+  {
+   "glob": "tokens/*.css",
+   "kind": "built",
+   "target": "lib/theme/jack-up-the-vibe.ts",
+   "reason": "Type, spacing, effects, components and the shared Space token names, carried into JUV_TOKENS_CSS and the role-block skin (components/sites/jack-up-the-vibe-css.ts)."
+  },
+  {
+   "glob": "kit/tokens.json",
+   "kind": "built",
+   "target": "lib/theme/jack-up-the-vibe.ts",
+   "reason": "The --th-* sheet, Day and Night: JUV_PALETTE night entries and JUV_SURFACE."
+  },
+  {
+   "glob": "kit/manifest.json",
+   "kind": "built",
+   "target": "lib/themes/manifests/jack-up-the-vibe.manifest.json",
+   "reason": "Dials and Looks."
+  },
+  {
+   "glob": "kit/presentation.json",
+   "kind": "built",
+   "target": "components/sites/presentation/jack-up-the-vibe.ts",
+   "reason": "Default variant for each of the 22 roles."
+  },
+  {
+   "glob": "kit/spotlight-preset.json",
+   "kind": "built",
+   "target": "components/spotlight/house-kit-layouts-css.ts",
+   "reason": "The six Spotlight layouts in the theme's tokens (LIVE-3165)."
+  },
+  {
+   "glob": "assets/jack/*",
+   "kind": "reference",
+   "reason": "Crops of Jack's photo. The site ships WebP derivatives under public/sites/jack-up-the-vibe/photos/ (different bytes, same pictures)."
+  },
+  {
+   "glob": "assets/frozen-water/*",
+   "kind": "reference",
+   "reason": "The apparatus and four dish photographs. The site ships WebP derivatives under public/sites/jack-up-the-vibe/photos/frozen-water-*.webp."
+  },
+  {
+   "glob": "assets/emblem.png",
+   "kind": "reference",
+   "reason": "Low resolution circular crop. The site ships public/sites/jack-up-the-vibe/logo/emblem.webp."
+  },
+  {
+   "glob": "assets/business-card.png",
+   "kind": "reference",
+   "reason": "The source business card; a reference, not a site picture."
+  },
+  {
+   "glob": "components/content/SiteHeader.*",
+   "kind": "built",
+   "target": "components/sites/jack-up-the-vibe-chrome.tsx",
+   "reason": "Header bar with the emblem lockup and the yellow Book button."
+  },
+  {
+   "glob": "components/content/SiteFooter.*",
+   "kind": "built",
+   "target": "components/sites/jack-up-the-vibe-chrome.tsx",
+   "reason": "Earth footer that leads with the scope line (JUV_SCOPE_LINE)."
+  },
+  {
+   "glob": "components/**",
+   "kind": "reference",
+   "reason": "Prototype component sources; Frequency's shared role blocks wear the theme through components/sites/jack-up-the-vibe-css.ts."
+  },
+  {
+   "glob": "guidelines/source-website-portfolio.txt",
+   "kind": "reference",
+   "reason": "Text of Jack's website portfolio. Site copy follows the owner's rewrite (Website copy v2, 2026-12-10) and docs/marketing/voice-and-language-guide.md, not the portfolio verbatim."
+  },
+  {
+   "glob": "guidelines/*.html",
+   "kind": "reference",
+   "reason": "Specimen cards; their values are the tokens the tokens rule checks."
+  },
+  {
+   "glob": "ui_kits/website/**",
+   "kind": "built",
+   "target": "lib/sites/kits/jack-up-the-vibe-site.ts",
+   "reason": "Jack's four pages as a site kit (LIVE-3164). Live copy is the owner's rewrite, so the prototype's sentences are a look reference."
+  },
+  {
+   "glob": "ui_kits/blocks/**",
+   "kind": "built",
+   "target": "components/sites/jack-up-the-vibe-css.ts",
+   "reason": "All 22 role blocks drawn in the theme; the skin carries them."
+  },
+  {
+   "glob": "ui_kits/pages/**",
+   "kind": "reference",
+   "reason": "Every page type assembled from role blocks; a look reference for pages Jack does not have yet."
+  },
+  {
+   "glob": "ui_kits/spotlight/**",
+   "kind": "built",
+   "target": "components/spotlight/house-kit-layouts-css.ts",
+   "reason": "Six Spotlight layouts and door styles (LIVE-3165)."
+  },
+  {
+   "glob": "ui_kits/email/**",
+   "kind": "built",
+   "target": "lib/theme/house-kit-email.ts",
+   "reason": "The 600px frame and the letters in Day and Night (LIVE-3165)."
+  },
+  {
+   "glob": "ui_kits/space-page/**",
+   "kind": "reference",
+   "reason": "The ten standard Space page blocks in the theme. Not built: a site theme never styles a member or Space console area (ADR-1906)."
+  }
+ ],
+ "tokenDeviations": []
+}

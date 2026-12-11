@@ -17,6 +17,7 @@ import { CYBERWITCH_TOKENS_CSS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_TOKENS_CSS } from '@/lib/theme/mindless'
 import { MENSWORK_TOKENS_CSS } from '@/lib/theme/menswork'
 import { MELD_DAY_TOKENS_CSS } from '@/lib/theme/meld'
+import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { repoReport } from './ds-intake.mjs'
 import { extractCopy, extractTokens, flatDeclarations, globToRegExp, normValue, repoViolations, resolveVars, ruleFor, squash } from './lib/design-system.mjs'
 
@@ -59,7 +60,7 @@ describe('design-system routine', () => {
 })
 
 // Each theme's repo-side token block. A theme whose tokens are not built yet reads as empty (every token is a gap).
-const TOKEN_CSS: Record<string, string> = { meld: MELD_DAY_TOKENS_CSS, nocturne: MIDNIGHT_TOKENS_CSS, designer: DESIGNER_TOKENS_CSS, network: NETWORK_KIT_TOKENS_CSS, temple: TEMPLE_KIT_TOKENS_CSS, 'free-human': FREE_HUMAN_TOKENS_CSS, services: SERVICES_TOKENS_CSS, cyberwitch: CYBERWITCH_TOKENS_CSS, mindless: MINDLESS_TOKENS_CSS, 'new-world': NEW_WORLD_TOKENS_CSS, bold: MENSWORK_TOKENS_CSS, wildheart: WILDHEART_TOKENS_CSS.split('[data-house-theme="wildheart"][data-mode=')[0] }
+const TOKEN_CSS: Record<string, string> = { meld: MELD_DAY_TOKENS_CSS, nocturne: MIDNIGHT_TOKENS_CSS, designer: DESIGNER_TOKENS_CSS, network: NETWORK_KIT_TOKENS_CSS, temple: TEMPLE_KIT_TOKENS_CSS, 'free-human': FREE_HUMAN_TOKENS_CSS, services: SERVICES_TOKENS_CSS, cyberwitch: CYBERWITCH_TOKENS_CSS, mindless: MINDLESS_TOKENS_CSS, 'new-world': NEW_WORLD_TOKENS_CSS, bold: MENSWORK_TOKENS_CSS, wildheart: WILDHEART_TOKENS_CSS.split('[data-house-theme="wildheart"][data-mode=')[0], 'jack-up-the-vibe': JUV_TOKENS_CSS.split('[data-house-theme="jack-up-the-vibe"][data-th="night"]')[0] }
 
 const THEMES = readdirSync(join(process.cwd(), 'docs/design-systems'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
 
