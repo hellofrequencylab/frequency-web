@@ -17,6 +17,8 @@ vi.mock('@/app/(main)/spaces/[slug]/contact-form-actions', () => ({ submitContac
 
 const out = process.env.RENDER_OUT
 const REGISTER = process.env.REGISTER === 'night' ? 'night' : 'day'
+// TV_ACCENT (lagoon, coral, gold or a hex): the owner's accent, as a live site passes it to websiteThemeVars (LIVE-3570).
+const TV_ACCENT = process.env.TV_ACCENT || null
 const ORIGIN = 'https://frequencylocal.com'
 const SLUG = 'longtable'
 const NAME = 'Longtable'
@@ -121,7 +123,7 @@ it('renders the Travel kit pages', async () => {
   for (const page of pages) {
     const skin = { theme: 'travel', season: 'fall', register: REGISTER, travel: travelChromeOf(page.doc) }
     const body = renderToStaticMarkup(
-      h('div', { 'data-website-theme': 'Travel', style: websiteThemeVars('Travel' as never, null as never) },
+      h('div', { 'data-website-theme': 'Travel', style: websiteThemeVars('Travel' as never, TV_ACCENT as never) },
         h('style', null, WEBSITE_TOKEN_CSS),
         h(SiteChrome as never, {
           brandName: NAME, homeHref: '/', links: nav(page.slug), cta: null, themeFonts: true, skin, logoUrl: null, logoMode: null, tagline: null, footer,

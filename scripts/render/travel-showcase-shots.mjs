@@ -3,7 +3,7 @@
 // Travel theme page uses (scripts/render/travel-site.render.tsx and travel-theme-page.render.tsx, run into <dir> first) at the
 // showcase's sizes (site 1280x800, spot 741x1649, email 900x2250) into public/themes-index/s/themes/travel/shots/lagoon-*.webp,
 // with the .sm.webp phone copies. Serves <dir> with public/ behind it and /fonts from app/fonts, like travel-theme-page-shots.mjs.
-// Usage: node scripts/render/travel-showcase-shots.mjs <dir>
+// Usage: node scripts/render/travel-showcase-shots.mjs <dir> [accent id, default lagoon] (render <dir> with TV_ACCENT set to the same id)
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
@@ -13,6 +13,7 @@ import { smallCopy } from './theme-showcase-small.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const dir = process.argv[2]
+const accentId = process.argv[3] || 'lagoon'
 if (!dir) {
   console.error('usage: node scripts/render/travel-showcase-shots.mjs <dir>')
   process.exit(2)
@@ -49,7 +50,7 @@ for (const [name, s] of Object.entries(SHOTS)) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(600)
   const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: s.width * s.zoom, height: s.height * s.zoom } })
-  const file = `${out}/lagoon-${name}.webp`
+  const file = `${out}/${accentId}-${name}.webp`
   await sharp(png).resize(s.out[0], s.out[1], { fit: 'cover', position: 'top' }).webp({ quality: 78 }).toFile(file)
   await smallCopy(file)
   console.log(file)

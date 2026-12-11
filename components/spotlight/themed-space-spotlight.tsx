@@ -160,7 +160,7 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     const c = travelSpacePage(space, facts, travelLive ?? null)
     if (!c) return null
     drop = new Set()
-    body = wrap(TRAVEL_FONT_CLASS, <TravelKitSpotlightLayout layout={layout as TravelKitLayoutId} content={c} />, false)
+    body = wrap(TRAVEL_FONT_CLASS, <TravelKitSpotlightLayout layout={layout as TravelKitLayoutId} content={c} accent={accent} />, false)
   } else if (theme === 'mindless') {
     const c = mindlessSpacePage(space, tagline, saved.content, appOrigin)
     if (!c) return null

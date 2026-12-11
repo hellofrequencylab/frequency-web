@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3570",
+  "title": "Travel sites, Spotlights and emails wear the accent the owner picks",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/travel-accent.ts",
+    "ref": "Owner 2026-12-11 22:18Z: \"Fix the 3 theme issues and any others you find.\" (Travel ignored the owner's accent, found by the /themes audit)"
+  },
+  "detail": "The Travel token sheet fixes its lagoon (a line-for-line port of the export) and the Travel skin re-points --color-primary at its own coral, so the accent an owner picked (Coral, Gold or a hex) never reached a Travel website, Spotlight or email. FIX: lib/theme/travel-accent.ts gives the wrapper --tv-owner-* vars (design shades for Coral and Gold, any other hex measured to 4.5:1 on Day paper and the Night sea; Lagoon or none adds nothing) and a bridge sheet loaded after the tokens points the accent, links and focus ring at them, deep bands keep their gold. Wired through websiteThemeVars (live site and editor canvas), the Travel Spotlight and travelKitEmail. The /themes gallery now offers Travel in Lagoon, Coral and Gold, rendered with TV_ACCENT in travel-site/travel-theme-page renders.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3570.mjs",
+    "evidence": "Fails on main (no bridge, no owner accent on any path). Passes on this branch; lib/theme/travel-accent.test.ts covers the shades.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

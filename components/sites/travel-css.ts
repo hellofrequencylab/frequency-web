@@ -1,6 +1,7 @@
 import { SERVICES_CSS } from '@/components/sites/services-css'
 import { TRAVEL_KIT_CSS } from '@/components/sites/travel-kit-css'
 import { TRAVEL_TOKENS_CSS } from '@/lib/theme/travel'
+import { TRAVEL_OWNER_ACCENT_CSS } from '@/lib/theme/travel-accent'
 
 const A = '[data-house-theme="travel"]'
 
@@ -83,7 +84,7 @@ ${[NEXT('.tv-sec--sunken', '.tv-cta'), NEXT('.tv-sec--sunken', '.tv-sec--sunken'
 ${[NEXT('.tv-sec', '.tv-sec--deep'), NEXT('.tv-sec--deep', '.tv-sec'), NEXT('.tv-closer', '.tv-sec'), NEXT('.tv-hero--screen', '.tv-sec'), NEXT('.tv-sec', '.tv-railsec')].join(',')}{padding-top:var(--tv-section)!important}
 `
 
-export const TRAVEL_CSS = `${TRAVEL_TOKENS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${TRAVEL_KIT_CSS}`
+export const TRAVEL_CSS = `${TRAVEL_TOKENS_CSS}${TRAVEL_OWNER_ACCENT_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${TRAVEL_KIT_CSS}`
 
 /** The sheet a published Travel site sends: the skin, then the kit's neighbour rules restated for the site's section wrappers. */
 export const TRAVEL_SITE_SKIN_CSS = `${TRAVEL_CSS}${SITE}`
