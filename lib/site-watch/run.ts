@@ -17,7 +17,7 @@ import { resolveSendGate } from '@/lib/comms/send-gate'
 import { palette } from '@/lib/theme/palette'
 import { log, briefError } from '@/lib/log'
 import { evaluate, type Finding, type Signals } from './rules'
-import { readCrons, readEmail, readPayments, readQrDatacenter, readQueue, readRageClicks, readSignups, readVitals, runProbes } from './collect'
+import { readConversions, readCrons, readEmail, readPayments, readQrDatacenter, readQueue, readRageClicks, readSignups, readVitals, runProbes } from './collect'
 import { readGa, readSearchConsole, resubmitSitemap } from './google'
 import { readGuidanceReview } from '@/lib/ai/discovery-guidance-store'
 
@@ -27,12 +27,12 @@ type Db = ReturnType<typeof createAdminClient>
 /** Which source each finding kind comes from, so a failed read never resolves that source's findings. */
 const SOURCE_OF_KIND: Array<[prefix: string, source: keyof Signals]> = [
   ['ga.', 'ga'], ['ads.', 'ga'], ['gsc.', 'gsc'], ['vitals.', 'vitals'], ['ux.', 'rageClicks'], ['email.', 'email'],
-  ['outreach.', 'outreach'], ['stripe.', 'payments'], ['cron.', 'crons'], ['queue.', 'queue'], ['signups.', 'signups'], ['guidance.', 'guidance'],
+  ['outreach.', 'outreach'], ['stripe.', 'payments'], ['cron.', 'crons'], ['queue.', 'queue'], ['signups.', 'signups'], ['guidance.', 'guidance'], ['tracking.', 'conversions'],
 ]
 const SOURCE_LABEL: Record<keyof Signals, string> = {
   ga: 'GA4 and Ads', gsc: 'Search Console', vitals: 'real-visitor page speed', rageClicks: 'rage clicks', email: 'email delivery',
   outreach: 'outreach inboxes', payments: 'Stripe payments', crons: 'cron health', queue: 'the job queue', signups: 'sign-ups',
-  qrDatacenter: 'code scans', probes: 'the live self-check', guidance: 'AI search guidance pages',
+  qrDatacenter: 'code scans', probes: 'the live self-check', guidance: 'AI search guidance pages', conversions: 'site conversion counts',
 }
 
 interface SiteWatchResult { sources: Record<string, string>; findings: number; newFindings: number; resolved: number; fixes: Array<{ action: string; ok: boolean }>; notified: number }
@@ -61,6 +61,7 @@ async function collect(db: Db, now: Date): Promise<{ signals: Signals; sources: 
     crons: () => readCrons(),
     queue: () => readQueue(),
     signups: () => readSignups(db, t),
+    conversions: () => readConversions(db, t),
     qrDatacenter: () => readQrDatacenter(db, t),
     probes: () => runProbes(BASE_URL),
     guidance: () => readGuidanceReview(),

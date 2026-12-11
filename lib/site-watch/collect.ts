@@ -104,6 +104,29 @@ export async function readSignups(db: Db, now: number): Promise<Signals['signups
   return { last3d, prior14d }
 }
 
+/** HYG-268: the GA4 key events Ads imports, and what the site's own ledger counts for each (last 7 days). */
+export const CONVERSION_PAIRS: ReadonlyArray<{ label: string; ga: string; ledger: string }> = [
+  { label: 'sign-ups', ga: 'sign_up', ledger: 'account.created' },
+  { label: 'leads', ga: 'generate_lead', ledger: 'lead.captured' },
+  { label: 'RSVPs', ga: 'event_rsvp', ledger: 'event.rsvp' },
+  { label: 'walkthrough bookings', ga: 'walkthrough_booked', ledger: 'walkthrough.booked' },
+  { label: 'event claims', ga: 'event_claimed', ledger: 'event.claimed' },
+  { label: 'purchases', ga: 'purchase', ledger: 'commerce.purchase' },
+]
+
+export async function readConversions(db: Db, now: number): Promise<Signals['conversions']> {
+  const since = iso(now - 7 * DAY)
+  const counted = await Promise.all(CONVERSION_PAIRS.map(async (p) => {
+    const { count, error } = await db.from('engagement_events').select('id', { count: 'exact', head: true }).eq('event_type', p.ledger).gte('created_at', since)
+    if (error || count === null) throw new Error(error?.message ?? 'count failed')
+    return { label: p.label, ga: p.ga, last7: count }
+  }))
+  // A signed-out guest's seat has no ledger row (event.rsvp is one per member); it is an event_rsvps row with no profile.
+  const { count: guests, error } = await db.from('event_rsvps').select('id', { count: 'exact', head: true }).is('profile_id', null).eq('status', 'going').gte('created_at', since)
+  if (error || guests === null) throw new Error(error?.message ?? 'count failed')
+  return counted.map((c) => (c.ga === 'event_rsvp' ? { ...c, last7: c.last7 + guests } : c))
+}
+
 export async function readQrDatacenter(db: Db, now: number): Promise<Signals['qrDatacenter']> {
   const { data, error } = await db.from('qr_scans').select('city').gte('scanned_at', iso(now - DAY)).limit(2000)
   if (error) throw new Error(error.message)
@@ -124,7 +147,8 @@ export async function readQueue(): Promise<Signals['queue']> {
 }
 
 /** Live self-check of the pages a stranger lands on: status, server time, security headers. */
-export const PROBE_PATHS = ['/', '/events', '/pricing', '/sitemap.xml', '/robots.txt', '/llms.txt'] as const
+// HYG-268: the funnel doors too, so a door that stops answering is a finding the same morning.
+export const PROBE_PATHS = ['/', '/events', '/pricing', '/join', '/post-your-event', '/walkthrough', '/discover/events', '/launch-your-business', '/sitemap.xml', '/robots.txt', '/llms.txt'] as const
 
 export async function runProbes(baseUrl: string, request: typeof fetch = fetch): Promise<Signals['probes']> {
   return Promise.all(PROBE_PATHS.map(async (path) => {

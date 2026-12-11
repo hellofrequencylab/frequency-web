@@ -98,4 +98,17 @@ describe('site watch rules', () => {
     expect(p75([1, 2, 3, 4])).toBe(3)
     expect(p75([])).toBe(0)
   })
+  it('checks Google receives the conversions the site records (HYG-268)', () => {
+    const conv = [
+      { label: 'RSVPs', ga: 'event_rsvp', last7: 5 },
+      { label: 'leads', ga: 'generate_lead', last7: 11 },
+      { label: 'sign-ups', ga: 'sign_up', last7: 9 },
+      { label: 'purchases', ga: 'purchase', last7: 1 },
+    ]
+    const keys = [{ name: 'generate_lead', last7: 2, prior21: 15 }, { name: 'sign_up', last7: 6, prior21: 7 }]
+    const f = evaluate({ ...ga([], { keyEventsByName: keys }), conversions: conv }, NOW).filter((x) => x.kind.startsWith('tracking.'))
+    expect(f.map((x) => [x.fingerprint, x.severity])).toEqual([['tracking:missing:event_rsvp', 'warn'], ['tracking:gap:generate_lead', 'info']])
+    // No GA read, no judgement.
+    expect(evaluate({ conversions: conv }, NOW).some((x) => x.kind.startsWith('tracking.'))).toBe(false)
+  })
 })
