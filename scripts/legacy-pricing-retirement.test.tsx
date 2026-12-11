@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { JSDOM } from 'jsdom'
 import { catalogConfigByKey, defaultCatalogConfig } from '@/lib/pricing/catalog-config'
 import { PRICING_DEFAULTS } from '@/lib/pricing/settings'
-import { memberOfferings, spaceFeatureGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
+import { memberOfferings, pricingCompareGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { pricingFaq } from '@/app/(marketing)/pricing/pricing-faq'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
 import { FrequencyPricing } from '@/components/frequency/site/pages/pricing/frequency-pricing'
@@ -17,7 +17,7 @@ describe('active catalog-driven pricing survives legacy comparison retirement', 
     input.values = { ...PRICING_DEFAULTS, plan: { ...PRICING_DEFAULTS.plan, business: { ...PRICING_DEFAULTS.plan.business, monthly_cents: 842100, list_cents: 842100, annual_cents: 8421000 } } }
     input.catalog.business_base = { ...input.catalog.business_base, month: { listCents: 842100, foundingCents: 842100 }, year: { listCents: 8421000, foundingCents: 8421000 } }
     const members = memberOfferings(input); const spaces = spaceOfferings(input)
-    const html = renderToStaticMarkup(<FrequencyPricing members={members} spaces={spaces} grid={spaceFeatureGrid(input)} faq={pricingFaq(input)} yearlyNote="Yearly is two months free." addOns={pricingAddOns(input)} />)
+    const html = renderToStaticMarkup(<FrequencyPricing members={members} spaces={spaces} grid={pricingCompareGrid(input)} faq={pricingFaq(input)} yearlyNote="Yearly is two months free." addOns={pricingAddOns(input)} />)
     expect(JSDOM.fragment(html).textContent).toContain('$8,421')
     expect(html).toContain('/spaces/new?plan=business')
   })
