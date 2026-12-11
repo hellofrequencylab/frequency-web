@@ -15,6 +15,7 @@ if (!/<FeaturedCheckin /.test(r('app/(public)/spaces/[slug]/page.tsx'))) bad.pus
 if (!/<ClaimButton /.test(r('components/spaces/featured-checkin.tsx'))) bad.push('the featured check-in has no claim button')
 const actions = r('lib/devices/tag-actions.ts')
 if (!/export async function startPageTag\(/.test(actions) || !/generateSlug\(7\)/.test(actions)) bad.push('the console cannot make a page tag link the Unicorn will write')
+if (/shortLinkUrl\(/.test(actions) || !/appShortLinkUrl\(/.test(actions)) bad.push('page tags mint a frequ.co link, which CyberUnicorn OS refuses (it writes frequencylocal.com /n/, /q/, /c/ only)')
 const targets = r('lib/devices/tag-targets.ts')
 if (!/from\('profiles'\)/.test(targets) || !/isListableInDirectory/.test(targets)) bad.push('the tag search cannot find people (or skips their directory privacy)')
 if (!/from\('topical_channels'\)/.test(targets)) bad.push('the tag search cannot find Channels')

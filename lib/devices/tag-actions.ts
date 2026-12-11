@@ -8,7 +8,7 @@
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { ensureCheckinNodeForStaff } from '@/lib/spaces/checkin'
 import { signedPlacardUrl } from '@/lib/qr/node-code'
-import { shortLinkUrl, withMedium } from '@/lib/qr/links'
+import { appShortLinkUrl, withMedium } from '@/lib/qr/links'
 import { generateSlug } from '@/lib/qr/codes'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { applySearchTerms } from '@/lib/search/query'
@@ -71,7 +71,8 @@ export async function checkPlacardTap(nodeId: unknown, sinceIso: unknown): Promi
 // A tag that opens a page instead of a Space's door check-in. It is written as a managed /q/<slug>
 // code filed under the page's QR folder (lib/devices/tag-targets.ts), so taps land in the page's
 // Scan activity as `medium = nfc`. One tag code per page: every sticker for that page shares it, and
-// retargeting it in the QR Studio moves them all.
+// retargeting it in the QR Studio moves them all. The tag link stays on frequencylocal.com/q/, never
+// frequ.co: CyberUnicorn OS refuses any other host.
 
 /** The source tag that marks a console-made tag code, so the next sticker for the page reuses it. */
 const TAG_SOURCE = 'nfc-tag'
@@ -103,7 +104,7 @@ export async function startPageTag(rawPath: unknown, rawTitle: unknown): Promise
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle()
-    if (existing) return ok({ codeId: existing.id, path, url: withMedium(shortLinkUrl(existing.slug), 'nfc') })
+    if (existing) return ok({ codeId: existing.id, path, url: withMedium(appShortLinkUrl(existing.slug), 'nfc') })
     for (let attempt = 0; attempt < 6; attempt++) {
       // Seven characters: the length CyberUnicorn OS checks a /q/ link against before it writes.
       const slug = generateSlug(7)
@@ -112,7 +113,7 @@ export async function startPageTag(rawPath: unknown, rawTitle: unknown): Promise
         .insert({ slug, title, destination_type: 'url', target_url: path, page_path: path, source_tag: TAG_SOURCE, created_by: gate.callerId })
         .select('id, slug')
         .single()
-      if (data) return ok({ codeId: data.id, path, url: withMedium(shortLinkUrl(data.slug), 'nfc') })
+      if (data) return ok({ codeId: data.id, path, url: withMedium(appShortLinkUrl(data.slug), 'nfc') })
       if (error?.code !== UNIQUE_VIOLATION) break
     }
   } catch {

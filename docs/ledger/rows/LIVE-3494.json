@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3494",
+  "title": "CyberUnicorn writes Any page tags again: tag links stay on frequencylocal.com/q/, not frequ.co",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/devices/tag-actions.ts",
+    "ref": "Daniel 2026-12-10, writing Jack's card in /admin/cyberunicorn: CUSK 0.1.7 said 'not a Frequency /n/, /q/ or /c/ link'"
+  },
+  "detail": "Since LIVE-1961 (frequ.co short links) shortLinkUrl mints https://frequ.co/<slug> in production. startPageTag built the Any page or person tag link with it, and CyberUnicorn OS only writes frequencylocal.com /n/, /q/ or /c/ links with a 7-character /q/ slug, so every page tag was refused at the device.\n\nFIX. lib/qr/links.ts adds appShortLinkUrl (SITE_URL/q/<slug>), and startPageTag uses it for new and existing tag codes. Printed QR codes and shared links keep frequ.co. The LIVE-1272 probe now fails if tag-actions goes back to shortLinkUrl.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/cu5k-tag-any-page.mjs"
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}
