@@ -17,7 +17,8 @@ import { CYBERWITCH_ACCENTS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
 import { JUV_ACCENTS } from '@/lib/theme/jack-up-the-vibe'
-import { WILDHEART_PALETTE } from '@/lib/theme/wildheart'
+import { WILDHEART_PALETTE, WILDHEART_SEASONS } from '@/lib/theme/wildheart'
+import { MENSWORK_PALETTE, MENSWORK_SEASONS, MENSWORK_SEASON_INFO } from '@/lib/theme/menswork'
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
 import { MELD_ACCENTS } from '@/lib/theme/meld'
@@ -348,13 +349,16 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   'aiden-tyack': (Object.keys(AIDEN_TYACK_ACCENTS) as (keyof typeof AIDEN_TYACK_ACCENTS)[]).map((id) => ({ name: AIDEN_TYACK_ACCENTS[id].label, fill: AIDEN_TYACK_ACCENTS[id].day.accent, text: AIDEN_TYACK_ACCENTS[id].day.text === AIDEN_TYACK_ACCENTS[id].day.accent ? null : AIDEN_TYACK_ACCENTS[id].day.text })),
   // Jack Up the Vibe's five families (lib/theme/jack-up-the-vibe.ts), the fork yellow first, on the Day register.
   'jack-up-the-vibe': (Object.keys(JUV_ACCENTS) as (keyof typeof JUV_ACCENTS)[]).map((id) => ({ name: JUV_ACCENTS[id].label, fill: JUV_ACCENTS[id].day.accent, text: JUV_ACCENTS[id].day.text === JUV_ACCENTS[id].day.accent ? null : JUV_ACCENTS[id].day.text })),
+  // Bold's own inks (lib/theme/menswork.ts): the cyan it wears with no pick, then the four seasons (LIVE-3571).
   bold: [
-    { name: 'Volt', fill: '#D4FF3D', text: null }, { name: 'Flare', fill: '#FF5A36', text: null },
-    { name: 'Ice', fill: '#3DD9FF', text: null }, { name: 'Gold', fill: '#FFD23D', text: null },
+    { name: 'Cyan', fill: MENSWORK_PALETTE.teal, text: null },
+    ...(['fall', 'spring', 'summer', 'winter'] as const).map((s) => ({ name: MENSWORK_SEASON_INFO[s].name, fill: MENSWORK_SEASONS[s], text: null })),
   ],
+  // Wildheart's own inks (lib/theme/wildheart.ts): violet, madder, then the season inks a light page reads (LIVE-3571).
   wildheart: [
-    { name: 'Dusk', fill: WILDHEART_PALETTE.violet, text: null }, { name: 'Petal', fill: '#B86A8B', text: null },
-    { name: 'Tide', fill: '#3E7C8C', text: null }, { name: 'Harvest', fill: '#A8822F', text: null },
+    { name: 'Violet', fill: WILDHEART_PALETTE.violet, text: WILDHEART_PALETTE.violetText },
+    { name: 'Madder', fill: WILDHEART_PALETTE.madder, text: null },
+    ...(['winter', 'spring', 'summer'] as const).map((s) => ({ name: WILDHEART_SEASONS[s].name, fill: WILDHEART_SEASONS[s].ink, text: null })),
   ],
   frequency: [
     { name: 'Sea glass', fill: '#3A8C99', text: null }, { name: 'Sky', fill: '#4F8FC0', text: null },
@@ -365,12 +369,9 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
 /** The accents the kit's /themes page offers that the builder's own list lacks (the Theme Kits design's swatches), added
  *  after the kit's own so its default stays first. Picking one on /themes and pressing Use lands on that colour. */
 const THEMES_PAGE_ACCENTS: Partial<Record<MegaThemeId, readonly PreviewAccent[]>> = {
-  'new-world': [{ name: 'Violet', fill: '#8B5CFF', text: null }, { name: 'Magenta', fill: '#FF3DAE', text: null }, { name: 'Sun', fill: '#FFC46B', text: null }, { name: 'Ember bright', fill: '#FF6A2B', text: null }],
   'network-kit': [{ name: 'Lagoon', fill: '#22796E', text: null }, { name: 'Ink', fill: '#22303A', text: null }],
   designer: [{ name: 'Moss', fill: '#6F7A3E', text: '#5A6332' }, { name: 'Slate', fill: '#4E6E71', text: null }, { name: 'Denim', fill: '#4F6A8A', text: null }],
-  bold: [{ name: 'Fall', fill: '#D4703E', text: null }, { name: 'Cyan', fill: '#00A6C8', text: null }, { name: 'Spring', fill: '#93B57A', text: null }, { name: 'Summer', fill: '#DDB24E', text: null }, { name: 'Winter', fill: '#97A3D4', text: null }],
   'temple-kit': [{ name: 'Olive', fill: '#565C33', text: null }, { name: 'Aegean', fill: '#2F6E80', text: null }, { name: 'Plum', fill: '#7A4257', text: null }, { name: 'Saffron', fill: '#B2792A', text: '#8A5A16' }],
-  wildheart: [{ name: 'Madder', fill: '#94505E', text: null }, { name: 'Winter', fill: '#46518A', text: null }, { name: 'Spring', fill: '#4C6B37', text: null }, { name: 'Summer', fill: '#7A5A16', text: null }],
   midnight: [{ name: 'Mint', fill: '#86D99A', text: null }, { name: 'Amber', fill: '#FFB04A', text: null }, { name: 'Sea', fill: '#5FD3C1', text: null }, { name: 'Orchid', fill: '#FF8FD2', text: null }],
 }
 const KIT_ACCENT_LISTS = Object.fromEntries(
