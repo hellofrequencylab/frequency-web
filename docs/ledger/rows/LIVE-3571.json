@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3571",
+  "title": "The Create a Space builder offers Bold, Wildheart and New World in their real accents",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/create-space/preview-site.ts",
+    "ref": "Owner 2026-12-11 22:18Z: \"Fix the 3 theme issues and any others you find.\" (Bold's builder accents did not match the theme, found by the /themes audit)"
+  },
+  "detail": "The builder's Bold list was Volt, Flare, Ice and Gold, none of which Bold draws (its cyan and four seasons, lib/theme/menswork.ts); Wildheart offered Dusk, Petal, Tide and Harvest beside its real violet, madder and season inks; and the /themes extras still added New World's design-file Violet, Magenta, Sun and Ember bright after the gallery moved to the real presets (LIVE-3562). FIX: Bold and Wildheart lists read from their theme modules, default first; the stale /themes extras for New World, Bold and Wildheart removed (the lists now hold every gallery accent).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3571.mjs",
+    "evidence": "Fails on main (Volt, Dusk, Magenta still offered). Passes on this branch; lib/create-space tests green.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
