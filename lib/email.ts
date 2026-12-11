@@ -1024,10 +1024,13 @@ export async function sendGuestEventReminderEmail(params: {
   whenAbsolute: string
   location:     string | null
   eventUrl:     string
-  /** Which row holds this guest's place. Defaults to 'rsvp'. */
-  held?:        'rsvp' | 'ticket'
+  /** Which row holds this guest's place. Defaults to 'rsvp'. 'reminder' (LIVE-3546) holds no place at all:
+   *  the address asked for one reminder about a listing Frequency put up for an organizer (no RSVP there). */
+  held?:        'rsvp' | 'ticket' | 'reminder'
   /** The receipt's account offer, for a ticket only: a /sign-in magic link carrying the address. */
   claimUrl?:    string | null
+  /** LIVE-3546: a reminder asked for now is queued for later (runAfter), once per address and event (dedupeKey). */
+  queue?:       { runAfter?: Date; dedupeKey?: string }
 }) {
   const { to, guestName, eventTitle, whenLabel, whenAbsolute, location, eventUrl } = params
   const held = params.held ?? 'rsvp'
@@ -1036,7 +1039,9 @@ export async function sendGuestEventReminderEmail(params: {
 
   const intro = held === 'ticket'
     ? 'a quick reminder that you have a ticket for this one.'
-    : 'a quick reminder that you said you were coming.'
+    : held === 'reminder'
+      ? 'here is the reminder you asked for. The organizer runs this one, so check the event page for the latest details.'
+      : 'a quick reminder that you said you were coming.'
 
   const accountOfferHtml = claimUrl ? `
       <hr data-fq="fq-rule" style="${dividerStyle}">
@@ -1052,13 +1057,19 @@ export async function sendGuestEventReminderEmail(params: {
   const footerHtml = held === 'ticket'
     ? `You are getting this because this address was used to buy a ticket to ${escapeHtml(eventTitle)}.
         If that was not you, reply to this email and we will sort it out.`
-    : `You are getting this because this address was used to RSVP to ${escapeHtml(eventTitle)}.
+    : held === 'reminder'
+      ? `You are getting this because this address asked for a reminder about ${escapeHtml(eventTitle)}.
+        This is the only email we send for it.`
+      : `You are getting this because this address was used to RSVP to ${escapeHtml(eventTitle)}.
         Plans change, and that is okay. You can say so on the event page.`
 
   const footerText = held === 'ticket'
     ? `You are getting this because this address was used to buy a ticket to ${eventTitle}.
 If that was not you, reply to this email and we will sort it out.`
-    : `You are getting this because this address was used to RSVP to ${eventTitle}.
+    : held === 'reminder'
+      ? `You are getting this because this address asked for a reminder about ${eventTitle}.
+This is the only email we send for it.`
+      : `You are getting this because this address was used to RSVP to ${eventTitle}.
 Plans change, and that is okay. You can say so on the event page.`
 
   const accountOfferText = claimUrl
@@ -1083,7 +1094,7 @@ Add this ticket to an account: ${claimUrl}
       <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">
         ${footerHtml}
       </p>
-    `, { text: `This email is about your place at ${escapeHtml(eventTitle)}.`, unsubscribe: false }),
+    `, { text: held === 'reminder' ? `Your reminder for ${escapeHtml(eventTitle)}.` : `This email is about your place at ${escapeHtml(eventTitle)}.`, unsubscribe: false }),
     text: `${whenLabel}: ${eventTitle}
 
 ${greeting}${intro}
@@ -1094,7 +1105,7 @@ View event: ${eventUrl}
 ${accountOfferText}
 ${footerText}
 `,
-  })
+  }, params.queue)
 }
 
 
