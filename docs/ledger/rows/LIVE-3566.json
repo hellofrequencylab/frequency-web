@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3566",
+  "title": "Start-a-Circle guide sends readers into the Circle builder from the hero, the steps, the close and two sections",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-start-a-circle.ts",
+    "ref": "Owner 2026-12-11 20:14Z (thread Improve the How to start a circle page): \"The page How To Start a Circle has ZERO CTAs to start a circle ... Audit the entire thing. Do NOT fuck up the SEO. Make sure they can actually start a circle.\""
+  },
+  "detail": "Premise re-tested on latest main (after LIVE-3565): true. Every button on the guide went elsewhere: hero See how Circles work (/the-community), Find a Circle near you (/discover), close Join Crew (/pricing); the host-path link pointed at QUEST_HREF, which is /features#f-zaps, a Zaps feature anchor, not a path for hosts. The real builder is /circles/new (any signed-in member, LIVE-266); signed out it 307s to /sign-in?next=, a returning-user door. FIX: one door, /join?next=/circles/new (a new visitor signs up through the funnel induction and lands in the builder; an onboarded member is redirected straight there by funnelLanding). Start a Circle is now the hero primary (See how Circles work beside it), a button in the steps section, the We hand you the rails beat CTA, the Where to start button (Find a Circle moved to an inline link to /discover/circles), and the close primary (Join Crew to /pricing beside it), plus an inline link in Where should a Circle meet. The first-gathering section and the fizzle section link the Starter Circles gallery through /join?next=/circles/templates. The article generator gains optional hero and close second buttons (unset renders as before). LIVE-2829's probe pin moves with the owner's ask: the close still offers Join Crew to /pricing, now as the second button. SEO untouched: URL, canonical, title, H1, meta, every H2 and FAQ, all schema nodes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3566.mjs",
+    "evidence": "Fails on main (no Start a Circle door anywhere on the guide). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

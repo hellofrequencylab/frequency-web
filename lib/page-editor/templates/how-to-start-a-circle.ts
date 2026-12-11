@@ -1,5 +1,4 @@
 import { articleTemplate, type ArticleSpec } from '@/lib/page-editor/templates/article'
-import { QUEST_HREF } from '@/lib/marketing/merged-routes'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HOW TO START A CIRCLE — the FIRST seeker article enrolled in the page editor
@@ -51,6 +50,13 @@ import { QUEST_HREF } from '@/lib/marketing/merged-routes'
 // North County Circle sitting together on a coastal terrace. It is also this page's share card photo
 // (lib/og/page-cards.ts), so the preview and the page now open on the same picture. Static public asset,
 // not a stored upload, so next/image serving it is fine (PERF-012 is about stored uploads).
+// LIVE-3566 (owner 2026-12-11: "ZERO CTAs to start a circle ... make sure they can actually start a circle").
+// The one door into the Circle builder. /circles/new is members-only, so the link goes through /join with
+// `next`: a new visitor signs up and lands in the builder, a signed-in member is sent straight there.
+const START_CIRCLE_HREF = '/join?next=/circles/new'
+// The Starter Circles gallery (ready plans with the format written out), through the same door.
+const STARTERS_HREF = '/join?next=/circles/templates'
+
 const HERO_IMAGE = '/images/site/meditation-circle-outdoor.jpg'
 const ROOM_IMAGE = '/images/site/mens-group.jpg'
 const TABLE_IMAGE = '/images/site/community-dinner.jpg'
@@ -75,8 +81,10 @@ export const spec: ArticleSpec = {
     'You keep wishing this town had more going on. You can be the reason it does. Starting a Circle is smaller than it sounds: one thing, a standing time, a few people.',
   image: HERO_IMAGE,
   alt: 'A large circle of people sitting on cushions and blankets on a terrace by the ocean, palm trees behind them',
-  heroCtaLabel: 'See how Circles work',
-  heroCtaHref: '/the-community',
+  heroCtaLabel: 'Start a Circle',
+  heroCtaHref: START_CIRCLE_HREF,
+  heroSecondaryLabel: 'See how Circles work',
+  heroSecondaryHref: '/the-community',
 
   answer:
     'To start a Circle, pick one simple thing to do together, set a standing time, and invite a few people to the first one. You are not building a community. You are starting one small group that meets again.',
@@ -133,6 +141,7 @@ export const spec: ArticleSpec = {
       question: 'What are the steps to start a Circle?',
       answer:
         'Pick one thing, set a standing time, invite a few people, run the same simple format, and keep showing up. Five plain steps:',
+      links: [{ label: 'Start a Circle', href: START_CIRCLE_HREF, variant: 'primary' }],
       beat: {
         kind: 'statement',
         text: 'You do not have to get it perfect. You have to hold the same time twice.',
@@ -145,6 +154,7 @@ export const spec: ArticleSpec = {
       question: 'What happens at a first Circle gathering?',
       answer:
         'Keep the first one simple: a welcome, a short opening round, the thing you came to do, a closing round, and the next date said out loud before anyone leaves. An hour to two is plenty.',
+      body: `Want the plan written out? Each [Starter Circle](${STARTERS_HREF}) comes with one you can copy.`,
       steps: [
         {
           name: 'Welcome people as they arrive',
@@ -172,7 +182,7 @@ export const spec: ArticleSpec = {
       question: 'Why do most community groups fizzle out?',
       answer:
         'Because they lean on one person’s energy instead of a structure anyone can keep. Groups die from inconsistency and burnout, not from a quiet host.',
-      body: `When the whole thing rides on one person, it ends the first time they are tired, traveling, or having a hard month. A fixed time and a simple, repeatable format take the weight off, so the Circle survives an off night. [See the path we hand new hosts](${QUEST_HREF}).`,
+      body: `When the whole thing rides on one person, it ends the first time they are tired, traveling, or having a hard month. A fixed time and a simple, repeatable format take the weight off, so the Circle survives an off night. [See the Starter Circles we hand new hosts](${STARTERS_HREF}).`,
       beat: {
         kind: 'media',
         image: TABLE_IMAGE,
@@ -181,6 +191,8 @@ export const spec: ArticleSpec = {
         title: 'We hand you the rails.',
         body: 'A Circle on Frequency is this small repeating group, with the format, the rhythm and the simple opening and closing already built.\n\nYou bring the one thing you want to gather around and the few people you want there. We hand you the structure that keeps it going after the first burst of energy fades.',
         side: 'right',
+        ctaLabel: 'Start a Circle',
+        ctaHref: START_CIRCLE_HREF,
       },
     },
     // LIVE-3565: where to meet, with the local truth stated once (Frequency began in North County San Diego)
@@ -189,7 +201,7 @@ export const spec: ArticleSpec = {
       question: 'Where should a Circle meet?',
       answer:
         'Somewhere free, easy to find and the same every time: a park, a beach, a backyard, someone’s home, a library meeting space, or a cafe or studio that likes having regulars.',
-      body: 'Pick a place people can find the second time without a map, with space to sit in a circle and quiet enough to hear each other. Ask a local business before you arrive with twelve people. Many are glad to host a regular group on a quiet weekday evening.\n\nFrequency started in North County San Diego, where people gather on beach bluffs, in backyards, parks and studios from Oceanside to Encinitas. The shape travels: it works the same in any town, and on a call. [See what is on in North County](/north-county-san-diego).',
+      body: `Pick a place people can find the second time without a map, with space to sit in a circle and quiet enough to hear each other. Ask a local business before you arrive with twelve people. Many are glad to host a regular group on a quiet weekday evening.\n\nFrequency started in North County San Diego, where people gather on beach bluffs, in backyards, parks and studios from Oceanside to Encinitas. The shape travels: it works the same in any town, and on a call. [See what is on in North County](/north-county-san-diego), or [start a Circle](${START_CIRCLE_HREF}) where you are.`,
     },
     {
       question: 'What does it cost to start a Circle?',
@@ -200,8 +212,8 @@ export const spec: ArticleSpec = {
       question: 'Where to start',
       answer:
         'Look at the Circles already meeting near you to see the shape of it, then pick one thing, one time, and a few people, and hold your first one. If you would rather find your people before you host, start there instead.',
-      body: 'For the longer guide, from a first gathering to a group that runs itself, read [how to build community](/how-to-build-community).',
-      links: [{ label: 'Find a Circle near you', href: '/discover', variant: 'primary' }],
+      body: 'See [the Circles already meeting near you](/discover/circles). For the longer guide, from a first gathering to a group that runs itself, read [how to build community](/how-to-build-community).',
+      links: [{ label: 'Start a Circle', href: START_CIRCLE_HREF, variant: 'primary' }],
     },
   ],
 
@@ -290,8 +302,11 @@ export const spec: ArticleSpec = {
   close: {
     heading: 'The town you wish you lived in starts with one Circle you hold.',
     body: 'Crew is pay what you want. It keeps Frequency independent and gives you the tools to start a Circle of your own.',
-    ctaLabel: 'Join Crew',
-    ctaHref: '/pricing',
+    // LIVE-3566: the close leads with the thing the page teaches. Join Crew to /pricing stays beside it.
+    ctaLabel: 'Start a Circle',
+    ctaHref: START_CIRCLE_HREF,
+    secondaryLabel: 'Join Crew',
+    secondaryHref: '/pricing',
   },
 }
 
