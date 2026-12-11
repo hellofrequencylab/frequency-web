@@ -78,9 +78,9 @@ describe('parseInboundMessage', () => {
     expect(parsed!.autoSubmitted).toBe('auto-generated')
   })
 
-  it('falls back to html when text is absent, and caps the body', () => {
+  it('falls back to html (as readable text) when text is absent', () => {
     const parsed = parseInboundMessage({ data: { from: 'a@b.com', html: '<p>hello</p>' } })
-    expect(parsed!.text).toBe('<p>hello</p>')
+    expect(parsed!.text).toBe('hello')
   })
 
   it('returns null when there is no usable from-address', () => {

@@ -7,6 +7,7 @@
 // outreach, a leader note, a support ticket, or an inbound reply. Identity (counterpart + assignee) is
 // batch-loaded from profiles/contacts, exactly as lib/crm/inbox.ts and lib/support/store.ts already do.
 
+import { inboundHtmlToText, looksLikeHtml } from './inbound-html'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanConversationBody } from '@/lib/comms/message-body'
 import { splitQuotedReply } from '@/lib/comms/quoted-reply'
@@ -400,7 +401,8 @@ async function loadLatestSnippets(conversationIds: string[]): Promise<Map<string
     for (const m of (data as { conversation_id: string; body: string }[] | null) ?? []) {
       const key = String(m.conversation_id)
       // Clean the email chrome (footer links, quoted history) out of the snippet, same as the thread.
-      const snippet = cleanConversationBody(m.body).replace(/\s+/g, ' ').trim().slice(0, 140)
+      const body = m.body && looksLikeHtml(m.body) ? inboundHtmlToText(m.body) : m.body
+      const snippet = cleanConversationBody(body).replace(/\s+/g, ' ').trim().slice(0, 140)
       if (!map.has(key) && snippet) map.set(key, snippet)
     }
   } catch {
@@ -526,7 +528,10 @@ export async function getWorkspaceThread(
       // Chat view leads with the NEW content only. An email reply carries the quoted trail its client
       // stapled underneath — split it off (display-time; raw stays stored) so the reader can offer it
       // behind a collapsed toggle instead of repeating the whole chain in every bubble.
-      const split = m.channel === 'email' ? splitQuotedReply(m.body) : { visible: m.body ?? '', quoted: null }
+      // A reply recorded before EMAIL-123 from an html-only client stored its raw markup as the body:
+      // read it as text so the bubble never shows source.
+      const rawBody = m.channel === 'email' && !m.body_html && m.body && looksLikeHtml(m.body) ? inboundHtmlToText(m.body) || m.body : m.body
+      const split = m.channel === 'email' ? splitQuotedReply(rawBody) : { visible: rawBody ?? '', quoted: null }
       const visible = cleanConversationBody(split.visible)
       return {
         id: String(m.id),
@@ -534,7 +539,7 @@ export async function getWorkspaceThread(
         authorKind: m.author_kind,
         authorName: authorNameFor(m, profiles, contacts, cp.name),
         // Fail-safe for a quote-only message: fall back to the whole cleaned body (old behavior).
-        body: visible || cleanConversationBody(m.body),
+        body: visible || cleanConversationBody(rawBody),
         bodyHtml: m.body_html,
         quotedTrail: visible ? split.quoted : null,
         isInternal: !!m.is_internal,

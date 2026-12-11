@@ -48,6 +48,7 @@ import { envFlag } from '@/lib/env/string'
 import { replyBellReferenceType } from '@/lib/comms/reply-bell'
 import { buildSpaceConversationReplyAddress, resolveTenantReplyAlias, quarantineTenantReplyAlias } from './tenant-reply-alias'
 import { quarantineSpaceInboxMessage, recordSpaceInboxMessage, resolveSpaceInboxRoute } from './space-inbox-address'
+import { inboundHtmlToText, looksLikeHtml } from './inbound-html'
 import { captureInboundAttachments, forwardableAttachments, type StoredAttachment } from './inbound-attachments'
 
 /** The normalized inbound message the router works from — a superset of the legacy {from,subject,text}. */
@@ -170,6 +171,16 @@ export function synthesizeInboundMessageId(
   return `<synth.${hash}@inbound.frequencylocal.com>`
 }
 
+/** The message text from a provider's text + html parts. An html-only reply (or a text part that is
+ *  really markup) becomes readable text with the quoted trail cut, never raw html (EMAIL-123). */
+export function inboundBodyText(textRaw: unknown, htmlRaw: unknown): string | null {
+  const text = typeof textRaw === 'string' ? textRaw.trim() : ''
+  if (text && !looksLikeHtml(text)) return text.slice(0, 20_000)
+  const html = typeof htmlRaw === 'string' && htmlRaw.trim() ? htmlRaw : text
+  if (!html) return null
+  return inboundHtmlToText(html).slice(0, 20_000) || null
+}
+
 export function parseInboundMessage(payload: unknown): ParsedInboundMessage | null {
   if (!payload || typeof payload !== 'object') return null
   const root = payload as Record<string, unknown>
@@ -189,8 +200,7 @@ export function parseInboundMessage(payload: unknown): ParsedInboundMessage | nu
   const subjectRaw = data.subject ?? root.subject
   const subject = typeof subjectRaw === 'string' && subjectRaw.trim() ? subjectRaw.trim().slice(0, 280) : null
 
-  const textRaw = data.text ?? root.text ?? data.html ?? root.html
-  const text = typeof textRaw === 'string' && textRaw.trim() ? textRaw.trim().slice(0, 20_000) : null
+  const text = inboundBodyText(data.text ?? root.text, data.html ?? root.html)
 
   const messageIdRaw = data.message_id ?? root.message_id ?? headerValue(data.headers, 'Message-ID')
   const providerMessageId =
@@ -319,10 +329,9 @@ export async function healMissingBodies(
       const providerId = storedId ?? (row.externalMessageId ? await findReceivedEmailIdByMessageId(row.externalMessageId) : null)
       if (!providerId) continue
       const full = await fetchReceivedEmail(providerId, 1)
-      const text = full?.text?.trim() || null
       const html = full?.html?.trim() || null
-      if (!text && !html) continue
-      const body = text ?? html ?? ''
+      const body = inboundBodyText(full?.text, html)
+      if (!body) continue
       const { error } = await db
         .from('comms_messages')
         .update({
