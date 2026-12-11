@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3640",
+  "title": "How to start a Circle guide buttons say Start a Circle",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/site.ts",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"The circle page button should say start a circle.\""
+  },
+  "detail": "Premise re-tested on main: true, all five buttons on /how-to-start-a-circle read Host a Circle (HOST_CTA_LABEL), because lib/site.cta.test.ts retired Start a Circle as a CTA label (ADR-1197, 2026-09-04). The owner overrules that for the host verb: HOST_CTA_LABEL is now Start a Circle, the approved set is Find your Circle / Start a Circle / Open your Space, and Start a Circle leaves the retired list. HOST_CTA_LABEL is only used by the guide, so no other page changes. URL, title, H1, canonical and FAQ schema untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3640.mjs",
+    "evidence": "Fails on main (verb is Host a Circle, guard retires Start a Circle). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
