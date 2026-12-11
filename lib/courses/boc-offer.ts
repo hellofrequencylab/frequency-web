@@ -18,16 +18,42 @@ export const BOC_PRODUCT_ID: string | null = '53f4649d-9a21-4061-94ab-77e6415a71
 /** The Journey behind the course. Its Week 1 page and its preview email sell by call, not by a free seat. */
 export const BOC_JOURNEY_SLUG = 'the-business-of-community-101'
 
-/** The end of December 31 in Pacific (08:00 UTC on January 1). After it the Founding Year no longer includes the course. */
+/** The end of December 31 in Pacific (08:00 UTC on January 1). Until then a Founding Year includes the LIVE run. */
 const BOC_BONUS_ENDS_MS = Date.parse('2027-01-01T08:00:00Z')
 
-/** True while a Founding Year still comes with the course. */
-export function bocBonusLive(nowMs: number = Date.now()): boolean {
-  return nowMs < BOC_BONUS_ENDS_MS
+/** The end of January 31 in Pacific (08:00 UTC on February 1), the day the Founding Year stops selling. Through January
+ *  a Founding Year includes the course's recordings and a seat in its next live run (owner card 2026-12-11, "Founding
+ *  Year, two stages"). */
+const BOC_JANUARY_ENDS_MS = Date.parse('2027-02-01T08:00:00Z')
+
+/** Which course bonus a Founding Year paid now carries: the live January run through December 31, the recordings and a
+ *  seat in the next live run through January 31, then none. PURE. Call it at render time. */
+type BocBonusStage = 'live' | 'recordings' | null
+export function bocBonusStage(nowMs: number = Date.now()): BocBonusStage {
+  if (nowMs < BOC_BONUS_ENDS_MS) return 'live'
+  if (nowMs < BOC_JANUARY_ENDS_MS) return 'recordings'
+  return null
 }
 
-/** The price sentence. It names the Founding Year inclusion only while that bonus is live, so a page rendered
- *  after December 31 stops promising it. Call it at render time, never into a module-level constant. */
+/** True while a Founding Year paid now comes with the course in any form (live run or recordings), so the Founding
+ *  Year recorder still gives the buyer a course seat. */
+export function bocBonusLive(nowMs: number = Date.now()): boolean {
+  return bocBonusStage(nowMs) !== null
+}
+
+/** What a Founding Year paid now includes, in a few words, or null once nothing is. */
+export function bocBonusLabel(nowMs: number = Date.now()): string | null {
+  const stage = bocBonusStage(nowMs)
+  if (stage === 'live') return `The Business of Community (${BOC_PRICE}), live from January 7, paid by December 31`
+  if (stage === 'recordings') return `The Business of Community (${BOC_PRICE}): the recordings and a seat in the next live run`
+  return null
+}
+
+/** The price sentence. It names the Founding Year inclusion only while a bonus is live, so a page rendered after it
+ *  stops promising it. Call it at render time, never into a module-level constant. */
 export function bocPriceLine(nowMs: number = Date.now()): string {
-  return bocBonusLive(nowMs) ? `${BOC_PRICE}, or included with a Founding Year paid by December 31.` : `${BOC_PRICE}.`
+  const stage = bocBonusStage(nowMs)
+  if (stage === 'live') return `${BOC_PRICE}, or included with a Founding Year paid by December 31.`
+  if (stage === 'recordings') return `${BOC_PRICE}, or the recordings and a seat in the next live run with a Founding Year paid by January 31.`
+  return `${BOC_PRICE}.`
 }

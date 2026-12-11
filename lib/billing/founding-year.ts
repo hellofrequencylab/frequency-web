@@ -46,6 +46,12 @@ export const FOUNDING_YEAR = {
   noFindersFeeUntil: '2028-02-01T08:00:00.000Z',
 } as const
 
+/** What a Founding Year buyer gets beyond the price (owner card 2026-12-11, "Founding Year, two stages"): we build the
+ *  Space with them on a call, and a full refund any time before the paid year starts (owner card 2026-12-11, "Refund
+ *  until your year starts"). A refund also gives up the Founder seat for good (LIVE-2740). */
+export const FOUNDING_YEAR_SETUP_LINE = 'We build your Space with you on a 15-minute call'
+export const FOUNDING_YEAR_REFUND_LINE = `Full refund any time before ${FOUNDING_YEAR.yearStartsLabel}`
+
 /** The metadata key a Founding Year session and its subscription carry. */
 export const FOUNDING_YEAR_METADATA_KEY = 'founding_year'
 

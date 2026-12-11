@@ -105,8 +105,13 @@ describe('recordFoundingYearFromSession', () => {
     expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
   })
 
-  it('gives no course seat for a Founding Year paid after December 31, or to someone already seated', async () => {
+  it('seats a January buyer for the recordings and next live run (owner card 2026-12-11)', async () => {
     await recordFoundingYearFromSession(session({ created: Date.parse('2027-01-02T18:00:00Z') / 1000 }))
+    expect(h.enrolls).toHaveLength(1)
+  })
+
+  it('gives no course seat for a Founding Year paid after January 31, or to someone already seated', async () => {
+    await recordFoundingYearFromSession(session({ created: Date.parse('2027-02-02T18:00:00Z') / 1000 }))
     expect(h.enrolls).toHaveLength(0)
     h.existing = null
     h.writes.length = 0
