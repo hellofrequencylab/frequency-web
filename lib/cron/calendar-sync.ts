@@ -6,7 +6,7 @@ import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { calendarSyncReady } from '@/lib/calendar-sync/oauth'
 import { runCalendarSync } from '@/lib/calendar-sync/run'
-import { listConnectedSyncConnections, recordSyncResult, type SyncDb } from '@/lib/calendar-sync/store'
+import { listConnectedSyncConnections, readSyncConnection, recordSyncResult, type SyncDb } from '@/lib/calendar-sync/store'
 import { briefError, log } from '@/lib/log'
 
 // THE HOURLY CALENDAR SYNC (SCAN-1473, amends ADR-1976). Owner ruling 2026-12-02: Google Calendar sync
@@ -99,4 +99,22 @@ export async function runScheduledCalendarSync(
     }
   }
   return result
+}
+
+/** CAL-BOOK: push one Space's calendar right away, the same sync the hourly run makes, so a booking
+ *  lands on (or leaves) the owner's Google Calendar in seconds instead of at the next :17. Called after a
+ *  booking is confirmed, moved or cancelled. Same switches and the same authority check as the hourly
+ *  run; a Space with no connected calendar reads one row and stops. Best-effort: never throws. */
+export async function syncSpaceCalendarNow(spaceId: string): Promise<void> {
+  try {
+    if (!envFlag('CALENDAR_SYNC_CRON_ENABLED') || !calendarSyncReady('google')) return
+    const db = createAdminClient() as unknown as SyncDb
+    const connection = await readSyncConnection(spaceId, 'google', db)
+    if (!connection || connection.state !== 'connected') return
+    const who = await actorFor(spaceId, connection.connectedBy)
+    if (!who) return
+    await runCalendarSync(who.space, 'google', who.actorId, {}, { db })
+  } catch (err) {
+    log.warn('calendar_sync.now_failed', { space_id: spaceId, error: briefError(err) })
+  }
 }

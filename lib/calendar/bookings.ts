@@ -18,6 +18,8 @@ export interface CalendarBooking {
   /** A website guest's hold that still waits on their confirmation click. */
   awaiting: boolean
   noShow: boolean
+  /** BOOK-024: the session's own meeting link (Zoom), when it has one. */
+  meetingUrl?: string | null
 }
 
 /** A true instant as the wall clock in `zone`, kept as UTC parts: the form every calendar item is stored in. */

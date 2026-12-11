@@ -240,6 +240,10 @@ export async function cancelGuestBookingByToken(
   await import('@/lib/spaces/booking-meeting')
     .then((m) => m.releaseBookingMeeting(row.id))
     .catch(() => {})
+  // CAL-BOOK: the owner's synced Google Calendar gets the change now, not at the next hourly run.
+  await import('@/lib/cron/calendar-sync')
+    .then((m) => m.syncSpaceCalendarNow(row.space_id))
+    .catch(() => {})
 
   try {
     const [{ notifyBookingCancelled }, { siteBookUrl }, serviceName] = await Promise.all([

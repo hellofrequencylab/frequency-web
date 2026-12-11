@@ -135,6 +135,7 @@ function remoteEvent(value: unknown): RemoteEvent | null {
     start,
     end,
     ...(typeof ext.frequencyEventId === 'string' ? { frequencyEventId: ext.frequencyEventId } : {}),
+    ...(typeof ext.frequencySpaceId === 'string' ? { frequencySpaceId: ext.frequencySpaceId } : {}),
     ...(typeof ext.frequencyFingerprint === 'string' ? { fingerprint: ext.frequencyFingerprint } : {}),
     ...(ext.frequencyDetached === '1' ? { detached: true } : {}),
   }

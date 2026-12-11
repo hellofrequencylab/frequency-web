@@ -77,7 +77,10 @@ function localBookings(bookings: CalendarBooking[], bookingZone: string, slug: s
       startsAt,
       endsAt,
       timeZone: bookingZone,
-      location: null,
+      // CAL-BOOK: the session's own meeting link (the host's Zoom), so the owner can join from their
+      // calendar, and the time shows busy there like any meeting they took.
+      location: b.meetingUrl ?? null,
+      busy: true,
       url: slug ? `${SITE_URL}/spaces/${slug}/settings/offerings` : SITE_URL,
     }]
   })
@@ -142,6 +145,7 @@ export async function runCalendarSync(
       force: new Set(answers.force ?? []),
       detach: new Set(answers.detach ?? []),
       window: { fromMs, toMs },
+      spaceId: space.id,
     })
     let pushed = 0
     for (const op of plan.ops.slice(0, MAX_WRITES)) {

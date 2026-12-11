@@ -35,6 +35,7 @@ async function readCalendarBookings(
         note: r.note,
         awaiting: r.awaitingGuestConfirmation,
         noShow: r.noShow,
+        meetingUrl: r.meetingJoinUrl ?? null,
       })),
     }
   } catch {

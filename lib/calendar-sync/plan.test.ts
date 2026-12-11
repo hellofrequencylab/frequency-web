@@ -151,3 +151,52 @@ describe('busy time comes back as times only', () => {
     expect(diffBusy(wanted, mirrored)).toEqual({ insert: [wanted[1]], remove: ['drop'] })
   })
 })
+
+// CAL-BOOK: two Spaces synced to one calendar (Daniel's own Space and hq share his primary) must never
+// delete each other's copies. Before the fix each hourly run read the other Space's bookings as
+// "removed here" and deleted them, so walkthrough bookings flickered on and off Daniel's calendar.
+describe('planPush with a shared calendar (CAL-BOOK)', () => {
+  const HQ = 'space-hq'
+  const MINE = 'space-mine'
+  function stampedBody(spaceId: string, local: LocalEvent = event): RemoteBody {
+    const op = planPush([local], [], { spaceId }).ops[0]
+    if (op.kind !== 'create') throw new Error('expected a create')
+    return op.body
+  }
+
+  it('stamps every copy with the Space that wrote it', () => {
+    expect(stampedBody(HQ).extendedProperties.private.frequencySpaceId).toBe(HQ)
+  })
+
+  it("never deletes another Space's copy", () => {
+    const theirs = copyOf(stampedBody(HQ), { frequencySpaceId: HQ })
+    expect(planPush([], [theirs], { spaceId: MINE })).toEqual({ ops: [], conflicts: [] })
+  })
+
+  it('leaves an unstamped copy alone unless its event is ours', () => {
+    const legacy = copyOf(firstBody())
+    expect(planPush([], [legacy], { spaceId: MINE })).toEqual({ ops: [], conflicts: [] })
+  })
+
+  it('adopts and re-stamps an unstamped copy of its own event, without a second copy', () => {
+    const legacy = copyOf(firstBody())
+    const { ops } = planPush([event], [legacy], { spaceId: HQ })
+    expect(ops).toHaveLength(1)
+    expect(ops[0].kind).toBe('update')
+    if (ops[0].kind === 'update') expect(ops[0].body.extendedProperties.private.frequencySpaceId).toBe(HQ)
+  })
+
+  it('still deletes its own copy when the event is gone', () => {
+    const own = copyOf(stampedBody(HQ), { frequencySpaceId: HQ })
+    expect(planPush([], [own], { spaceId: HQ }).ops.map((o) => o.kind)).toEqual(['delete'])
+  })
+
+  it('writes a booked session as busy and moves an old free copy to busy', () => {
+    const booking: LocalEvent = { ...event, busy: true, location: 'https://zoom.us/j/1' }
+    const body = stampedBody(HQ, booking)
+    expect(body.transparency).toBe('opaque')
+    expect(planPush([booking], [copyOf(body, { frequencySpaceId: HQ, transparent: false })], { spaceId: HQ }).ops).toEqual([])
+    expect(planPush([booking], [copyOf(body, { frequencySpaceId: HQ, transparent: true })], { spaceId: HQ }).ops.map((o) => o.kind)).toEqual(['update'])
+  })
+})
+
