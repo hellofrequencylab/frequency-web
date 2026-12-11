@@ -12,17 +12,20 @@ export function ListedForOrganizer({
   sourceName,
   sourceUrl,
   privateDraft = false,
+  flat = false,
 }: {
   organizerName: string | null
   sourceName: string | null
   sourceUrl: string | null
   /** LIVE-3263: a private claim draft only its organizer can open. Nobody else sees this box. */
   privateDraft?: boolean
+  /** LIVE-3500: drawn inside a box that already has its own border (the share page's #rsvp card). */
+  flat?: boolean
 }) {
   const who = organizerName?.trim() || 'The organizer'
   const where = sourceName?.trim() || 'their page'
   return (
-    <div className="space-y-3 rounded-card border border-border bg-surface p-4">
+    <div className={flat ? 'space-y-3' : 'space-y-3 rounded-card border border-border bg-surface p-4'}>
       <p className="flex items-center gap-2 text-body-sm font-bold text-text">
         <Info className="h-4 w-4 text-primary" aria-hidden />{' '}
         {privateDraft ? 'A private draft, not a listing' : 'Listed by Frequency, not the organizer'}

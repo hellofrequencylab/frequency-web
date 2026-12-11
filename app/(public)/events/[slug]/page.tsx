@@ -177,7 +177,7 @@ export default async function PublicEventPage({
   // LIVE-3500: a listing its organizer never claimed takes no RSVP here (LIVE-3252): the join box sends people
   // to the organizer's own page, as the member page does, instead of a guest form for someone else's event.
   const joinBox = listed ? (
-    <ListedForOrganizer organizerName={listed.organizerName} sourceName={listed.sourceName} sourceUrl={listed.sourceUrl} />
+    <ListedForOrganizer flat organizerName={listed.organizerName} sourceName={listed.sourceName} sourceUrl={listed.sourceUrl} />
   ) : joined ? (
     <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} />
   ) : null
