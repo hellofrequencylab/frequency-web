@@ -54,8 +54,6 @@ const HUES = ['var(--fq-x-aqua-neon)', 'var(--fq-x-sun-neon)', 'var(--fq-x-sky-n
  *  none of them the hero's. Layout styles: app/themes/frequency/site-pages-story.css (.pb-people, .pb-photo,
  *  .pb-faq). The plan cards keep every class the tests pin; they gain only the tier orb. */
 const PHOTOS = {
-  people: '/brand/frequency/photos/gathering-03.jpg',
-  peopleAlt: 'Friends sitting together on blankets and rugs at a backyard gathering',
   spaces: '/brand/frequency/photos/night-string-lights-web.jpg',
   faq: '/brand/frequency/photos/gathering-14.jpg',
   faqAlt: 'A small group sitting on blankets on the beach in a loose circle around a gong',
@@ -844,32 +842,28 @@ export function FrequencyPricing({
           <section className="sec pb-sec" id="network" data-screen-label="04 Network">
             <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
             <div className="wrap">
-              <div className="pb-people">
-                <div className="pb-net-copy">
-                  <div className="sh">
-                    <div className="label">
-                      <b>Chapters</b>One organization
-                    </div>
-                    <h2 className="h-l">Running chapters?</h2>
-                    <p className="pb-note">
-                      Different owners working together is a Collective. One owner with chapters is a Network.{' '}
-                      <Link href="/for/networks">See how a Network works</Link>.
-                    </p>
-                  </div>
-                  <figure className="pb-people-ph fq-iri-rim">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
-                    <img loading="lazy" decoding="async" {...photoImg(PHOTOS.people, '(max-width: 960px) 100vw, 36vw')} alt={PHOTOS.peopleAlt} />
-                    <span className="fq-grain" aria-hidden="true" />
-                  </figure>
+              <div className="sh pb-sh-c">
+                <div className="label">
+                  <b>Chapters</b>One organization
                 </div>
+                <h2 className="h-l">Running chapters?</h2>
+                <p className="pb-note">
+                  Different owners working together is a Collective. One owner with chapters is a Network.{' '}
+                  <Link href="/for/networks">See how a Network works</Link>.
+                </p>
+              </div>
+              {/* LIVE-3643 (owner 2026-12-11, "take out any extra stuff"): most readers run one Space, so the Network card
+                  and the Collective or Network picture sit one click down, like the feature table. */}
+              <details className="pb-compare">
+                <summary className="btn btn-ghost fq-iri-rim">See Network and Collective</summary>
                 <div className="pb-row">
                   <PlanCard view={cardView(network, HUES[3]!, null)} />
                 </div>
-              </div>
-              <div className="pm-split">
-                <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
-              </div>
-              <MotionLinks />
+                <div className="pm-split">
+                  <OwnersMotion includedChapters={NETWORK_PLAN.includedChapters} maxChapters={NETWORK_PLAN.maxChapters} />
+                </div>
+                <MotionLinks />
+              </details>
             </div>
           </section>
         )}
