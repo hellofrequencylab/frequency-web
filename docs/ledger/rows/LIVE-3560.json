@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3560",
+  "title": "The /themes gallery shows real Bold renders in every accent",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT. There are many that are not representative of the theme layouts.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit (live render at 1280 and 390 against the theme code). Bold had no pictures: the gallery drew a mock from the Theme Kits design (\"Run a tough room\", photo right, orange first, a chamfered welcome email) that no Bold site wears. A real Bold site (Menswork skin) is the charcoal season bar, \"Stuck on the same thing for too long?\" with the accent on the last words, a full-width photo, and the plain campaign email. FIX: scripts/render/theme-pages-shots.render.tsx takes BOLD_ACCENT (and WH_ACCENT for Wildheart) and paints it the way a live site does (mensworkAccentVars on the site, the Spotlight preset accent, the email brand accent); Bold rendered in Cyan (unset, the teal a new Bold Space starts in), Fall, Spring, Summer and Winter into public/themes-index/s/themes/bold/shots/ with phone copies. data.ts gives Bold dir:'bold', accent ids, Cyan first, and drops the mock copy (biz).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3560.mjs",
+    "evidence": "Fails on main (no dir, mock copy, no pictures). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
