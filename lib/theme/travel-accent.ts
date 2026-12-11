@@ -52,7 +52,7 @@ export function travelOwnerAccentVars(brandAccent: string | null | undefined): R
 }
 
 /** The bridge, scoped to any Travel root selector (the live `[data-house-theme="travel"]`, the editor's `[data-website-theme="Travel"]`). */
-export function travelOwnerAccentCss(root: string): string {
+function travelOwnerAccentCss(root: string): string {
   return `
 ${root}{--tv-accent:var(--tv-owner-accent,var(--tv-lagoon-700));--tv-accent-soft:var(--tv-owner-accent-soft,var(--tv-lagoon-100));--tv-text-link:var(--tv-owner-accent,var(--tv-lagoon-700));--tv-focus-ring:var(--tv-owner-accent,var(--tv-lagoon-500))}
 ${root}[data-time="night"],${root} [data-time="night"]{--tv-accent:var(--tv-owner-accent-night,#5FD0CC);--tv-accent-soft:var(--tv-owner-accent-night-soft,rgba(95,208,204,.16));--tv-text-link:var(--tv-owner-accent-night,#7FDCD7);--tv-focus-ring:var(--tv-owner-accent-night,#7FDCD7)}
