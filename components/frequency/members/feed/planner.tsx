@@ -38,6 +38,7 @@ export function FeedPlanner({
   hasHome,
   showWhy = true,
   firstWeek = false,
+  guest = false,
 }: {
   events: RankedHomeEvent[]
   plans: HomePlan[]
@@ -47,6 +48,9 @@ export function FeedPlanner({
   showWhy?: boolean
   /** The member has never said Going (LIVE-3270): the hero asks for one first pick this week. */
   firstWeek?: boolean
+  /** The signed-out Feed (LIVE-3511): Going opens the event's own seat form (email only, no account) instead of the
+   *  join overlay, which used to swallow the tap and lose the event. Guests make most RSVPs today. */
+  guest?: boolean
 }) {
   const [status, setStatus] = useState<Record<string, Status>>(() => Object.fromEntries(events.map((e) => [e.id, e.myStatus])))
   const [pick, setPick] = useState(0)
@@ -163,7 +167,18 @@ export function FeedPlanner({
             </span>
             {/* The where line already carries the distance; a why that only restates it is dropped. */}
             {showWhy && !(distanceLabel(hero.distanceMi) && /^(Close to home\.|[\d.]+ mi from home\.)$/.test(hero.why)) && <span className="why">{hero.why}</span>}
-            {!heroDone ? (
+            {guest ? (
+              <div className="fa-actions">
+                {/* A plain link: the join overlay lets an event page through (lib/feed/join-gate.ts), so the tap lands
+                    on the seat form, where a guest RSVPs with an email and no account. */}
+                <a className="btn pa lg" href={`/events/${hero.slug}#rsvp`}>
+                  Going
+                </a>
+                <a className="btn lg" href={`/events/${hero.slug}`}>
+                  See details
+                </a>
+              </div>
+            ) : !heroDone ? (
               <div className="fa-actions">
                 <button
                   type="button"
@@ -274,6 +289,10 @@ export function FeedPlanner({
                 <Link href={`/events/${e.slug}`} className="btn">
                   See it
                 </Link>
+              ) : guest ? (
+                <a className="btn" href={`/events/${e.slug}#rsvp`}>
+                  Go
+                </a>
               ) : (
                 <button type="button" className={going ? 'btn pa' : 'btn'} aria-pressed={going} onClick={() => toggle(e.id)}>
                   {going && <FqIcon name="checkin" />}

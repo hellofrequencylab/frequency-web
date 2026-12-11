@@ -1,10 +1,15 @@
+import Link from 'next/link'
+import { CalendarPlus } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 import { CarriedPictures } from '@/components/launch/carried-pictures'
 import { LaunchFlow } from '@/components/launch/launch-flow'
 import { launchUploadKinds } from '@/lib/launch/carry-pictures'
 import { DashboardTemplate } from '@/components/templates'
+import { buttonClasses } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { getMyProfileId } from '@/lib/auth'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
+import { firstEventAsk } from '@/lib/launch/first-event'
 import { flowHeading, flowView } from '@/lib/launch/flow'
 import { loadSpotlightAnswers } from '@/lib/launch/flow-io'
 import { publishedView, stepFromSlug } from '@/lib/launch/published'
@@ -27,9 +32,23 @@ export default async function PublishedPage({ params }: { params: Promise<{ step
   const flow = flowView(launch)
   // The builder's own pictures (LIVE-3346): the ones the visitor chose to use ride to the Space they just made.
   const kinds = step === 'spotlight' ? launchUploadKinds(launch) : []
+  // The first event (LIVE-3512): a Space that just went live with nothing on its calendar is asked for one date first.
+  const ask = step === 'spotlight' ? await firstEventAsk(profileId, launch.steps.spotlight?.ref ?? null) : null
   return (
     <DashboardTemplate {...flowHeading(flow)} adminBar={false} width="default">
       {kinds.length ? <CarriedPictures kinds={kinds} /> : null}
+      {ask ? (
+        <EmptyState
+          icon={CalendarPlus}
+          title="Put your first event on the calendar"
+          description={`${ask.spaceName} is live. One date gives people a reason to come, and it shows up on the town calendar near you.`}
+          action={
+            <Link href={ask.href} className={buttonClasses('primary', 'md')}>
+              Post your first event
+            </Link>
+          }
+        />
+      ) : null}
       <LaunchFlow view={flow} answers={await loadSpotlightAnswers(launch)} signedIn />
     </DashboardTemplate>
   )

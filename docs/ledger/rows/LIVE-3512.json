@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3512",
+  "title": "A Space that just went live is asked for its first event",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/launch/first-event.ts",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Prod 2026-12-11: 10 Spaces made in 14 days, only 4 have any event. Nothing after Go live asked for one: the Spotlight's published screen showed the launch steps, and a finished Create a Space offered Launch Your Website and Email Marketing before Post Your Event. FIX: lib/launch/first-event.ts reads, for a Space the signed-in person owns, whether it has any event (space_id or host_space_id, not removed). While it has none, the Spotlight's published screen leads with \"Put your first event on the calendar\" and a Post your first event button that opens /events/new for that Space and returns to it. A finished Create a Space lists Post Your Event first in Want to keep going. Expected lift: Spaces with an event within 7 days from 40% toward 70%, which also gives new members more to say Going to.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3512.mjs",
+    "evidence": "Fails on main (no first-event ask). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
