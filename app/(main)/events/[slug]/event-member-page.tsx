@@ -2209,7 +2209,6 @@ export default async function EventDetailPage({
                 <span className="t1">This event has been cancelled.</span>
               </div>
             )}
-            {unclaimedNotice}
             {ticketedCents !== null && (
               <div className="panel" role="status">
                 <span className="t1">
@@ -2332,7 +2331,13 @@ export default async function EventDetailPage({
         namesVisible={isCrew}
         fromYourCircles={fromYourCircles}
         checkInZaps={checkInEnabled && !event.is_cancelled ? ZAP_AMOUNTS.event_attend : null}
-        joinBox={event.is_cancelled ? null : listedForOrganizer ? listedJoin : joinActions}
+        joinBox={
+          // LIVE-3530: the unclaimed line follows the RSVP (owner card 2026-12-11), never above the title.
+          <>
+            {event.is_cancelled ? null : listedForOrganizer ? listedJoin : joinActions}
+            {unclaimedNotice}
+          </>
+        }
         checkIn={
           <EventCheckInSurface
             eventId={event.id}
@@ -2504,7 +2509,6 @@ export default async function EventDetailPage({
               claiming is a deliberate button. It sits above the cover and the RSVP action row so a
               phone sees Claim first. Signed in: one-tap claim. Signed out: the host setup funnel,
               which returns here to finish. Both carry the visitor's utm tags. */}
-          {unclaimedNotice ? <div className="mb-4">{unclaimedNotice}</div> : null}
           {claimViaToken && extra?.claim_token && claim === extra.claim_token && (
             <div className="mb-4 flex flex-col gap-4 rounded-card border border-primary/40 bg-primary-bg/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -2653,6 +2657,7 @@ export default async function EventDetailPage({
       // ticket action first, then Share, then a manager's Manage and Edit as quiet kit buttons.
       actionRow={
         (
+          <>
           <FqEventActionRow
             primary={fqPrimary}
             share={
@@ -2681,6 +2686,9 @@ export default async function EventDetailPage({
               ) : null
             }
           />
+          {/* LIVE-3530: one quiet line under the date and RSVP (owner card 2026-12-11), not a box above the title. */}
+          {unclaimedNotice ? <div className="mt-3">{unclaimedNotice}</div> : null}
+          </>
         )
       }
       // [A2] attendance-mode pill.
