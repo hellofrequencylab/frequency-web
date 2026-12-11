@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3561",
+  "title": "The /themes gallery shows real Wildheart renders in every accent",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT. There are many that are not representative of the theme layouts.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. Wildheart, like Bold (LIVE-3560), had no pictures: the gallery drew a mock from the Theme Kits design (\"Slow work, in season.\", an arched photo beside the headline, an offers row, a styled welcome email) that no Wildheart site wears. A real Wildheart site is the parchment chrome with the sky line, \"You do not have to carry it alone.\" over a half-moon photo, and the plain campaign email. FIX: rendered with scripts/render/theme-pages-shots.render.tsx (WH_ACCENT, added in LIVE-3560) in Violet (unset, the starting accent), Madder, Winter, Spring and Summer into public/themes-index/s/themes/wildheart/shots/ with phone copies; data.ts gives Wildheart dir:'wildheart', accent ids, and drops the mock copy (biz).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3561.mjs",
+    "evidence": "Fails on main (no dir, mock copy, no pictures). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
