@@ -305,7 +305,8 @@ export function FeedPlanner({
         })}
       </div>
       {near.length > 0 && (
-        <Link href="/events" className="fa-link fa-near-all">
+        // A visitor's rest of the week is the public calendar (LIVE-3515), the same page the home button opens.
+        <Link href={guest ? '/discover/events' : '/events'} className="fa-link fa-near-all">
           {near.length > NEAR_SHOWN ? `See all ${near.length}, and the rest of the week` : 'See the rest of the week'}
         </Link>
       )}

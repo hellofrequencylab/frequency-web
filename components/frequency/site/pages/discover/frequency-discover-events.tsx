@@ -94,7 +94,7 @@ export function FrequencyDiscoverEvents({
               <DxProof members={counts.members} circles={counts.circles} events={events.length} />
               <DxAsk
                 title="Want to be at one of these?"
-                body="Sign up to RSVP and see the exact venue before you go."
+                body="Tap one and save your seat with just your email, no account needed. Join to keep your week in one place."
                 href={BETA_CTA_HREF}
                 label={BETA_CTA_LABEL}
               />

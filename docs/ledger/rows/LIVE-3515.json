@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3515",
+  "title": "A visitor's what's-on doors all open the public calendar, which says a seat needs no account",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/discover/frequency-discover-events.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11: a signed-out visitor met three event lists, /discover/events (the home button and town pill, owner pick LIVE-3273), /events (the member index, which the signed-out Feed's See the rest of the week opened) and /the-community#near. The public calendar's side box also said \"Sign up to RSVP and see the exact venue\", although a guest saves a seat with an email and no account (4 of 7 RSVPs in the 14 days to 2026-12-11 were guests). FIX: the signed-out Feed's rest-of-week link opens /discover/events, so every visitor door lands on the one public calendar; members keep /events. The side box now says a seat needs only an email. Reading taken: /discover/events stays the public calendar because the owner pointed the home button there (LIVE-3273); /events stays the member page and its SEO entry, so no redirect. Expected lift: one page to tune and measure for visitors, and no false sign-up wall on it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3515.mjs",
+    "evidence": "Fails on main (member /events link, Sign up to RSVP copy). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
