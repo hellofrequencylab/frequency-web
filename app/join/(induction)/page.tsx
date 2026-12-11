@@ -4,6 +4,7 @@
 
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { resolveFunnel } from '@/lib/funnels/resolve'
 import { isPersonaId, type PersonaId } from '@/lib/onboarding/personas'
@@ -23,6 +24,7 @@ import { OG_SITE } from '@/lib/site'
 import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { claimTitleFor } from '@/lib/events/event-drafts'
 import { getActiveCircleCount, getWhatsOn } from '@/components/frequency/site/pages/shared/data'
+import { joinAreaFrom } from '@/components/frequency/site/pages/join/join-area'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
 // names itself; DAWN's /join keeps the root defaults it always had. /join stays out of the index by
@@ -52,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FunnelInductionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ seq?: string; persona?: string; next?: string; preview?: string }>
+  searchParams: Promise<{ seq?: string; persona?: string; next?: string; preview?: string; geo?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -61,7 +63,7 @@ export default async function FunnelInductionPage({
   // flow, fully merged with the owner's edits: resolveFunnel layers the coded
   // copy, the legacy /admin/vera induction tweaks, and the `beta-default` override
   // saved by the Default Funnel editor (/pages/sequences?tab=default). DB-built versions resolve the same way.
-  const { seq: seqSlug, persona: personaSlug, next: nextParam, preview: previewParam } = await searchParams
+  const { seq: seqSlug, persona: personaSlug, next: nextParam, preview: previewParam, geo: geoParam } = await searchParams
   const seq = await resolveFunnel(seqSlug)
   // A `?next=` in-app path (e.g. an event-claim landing) overrides the sequence destination so
   // completion admits the new member (onboarding_completed) and lands them right back where they
@@ -131,12 +133,26 @@ export default async function FunnelInductionPage({
     const circlesRead = getActiveCircleCount()
     const whatsOn = await getWhatsOn(3)
     const activeCircles = await circlesRead
+    // LIVE-3593: the offer speaks to where the visitor is (Vercel IP geo). North County keeps its headline.
+    // A preview deploy (never production) takes ?geo=City,REGION so each version can be checked from one place.
+    const reqHeaders = await headers()
+    const geoOverride = process.env.VERCEL_ENV !== 'production' && geoParam ? geoParam.split(',') : null
+    const area = joinAreaFrom((name) =>
+      geoOverride
+        ? name === 'x-vercel-ip-city'
+          ? (geoOverride[0] ?? null)
+          : name === 'x-vercel-ip-country-region'
+            ? (geoOverride[1] ?? null)
+            : null
+        : reqHeaders.get(name),
+    )
     return (
       <SiteShell>
         <FrequencyJoin
           whatsOn={whatsOn.ok ? whatsOn.events : undefined}
           whatsOnWeek={whatsOn.ok ? whatsOn.thisWeek : undefined}
           activeCircles={activeCircles ?? undefined}
+          area={area}
           initialStep={resumed ? 2 : 1}
           initialName={parked?.displayName ?? ''}
           initialHandle={resumed ? parked!.handle : ''}
