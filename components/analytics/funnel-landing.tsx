@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { FUNNEL_SIGNAL_URL, isOutsideArrival } from '@/lib/analytics/funnel-steps'
+import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
 // THE ACQUISITION FUNNEL'S FIRST STEP (EMAIL-089): one first-party count when a signed-out visitor arrives from
 // outside the site. No cookie and no storage: the key lives in this module for the life of the page load, which is
@@ -17,6 +18,7 @@ function keyForThisLoad(): string {
 
 /** Post one anonymous funnel step. Never throws: a dropped signal costs a count, never a page. */
 export function funnelSignal(event: 'funnel.landing' | 'funnel.cookie_choice', props: Record<string, string> = {}): void {
+  if (isAutomatedBrowser()) return // LIVE-3547: our own Playwright walks are not visitors
   try {
     void fetch(FUNNEL_SIGNAL_URL, {
       method: 'POST',

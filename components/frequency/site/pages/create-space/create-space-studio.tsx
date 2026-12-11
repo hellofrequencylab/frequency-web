@@ -54,6 +54,7 @@ import { firstLine, type KnownFacts } from '@/lib/feature-builder/carry'
 import { OFFER_MAX } from '@/lib/create-space/intents-from-offer'
 import './create-space.css'
 import './create-space-themes.css'
+import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
 /** The hero wears its mode as a class too, so a probe and a test can read it off the markup. */
 const HERO_CLASS = { intro: 'cs-hero cs-hero-intro', building: 'cs-hero cs-hero-building' } as const
@@ -158,6 +159,7 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
 
   // ── The funnel signals (LIVE-1970): nine closed events, no typed text, one per tab and event. A count, never a blocker.
   const signal = useCallback((event: CreateSpaceSignal, props: Record<string, string | number | boolean> = {}) => {
+    if (isAutomatedBrowser()) return // LIVE-3547: our own Playwright walks are not visitors
     try {
       visitor.current ??= visitorKeyFrom(window.sessionStorage, () => crypto.randomUUID())
       void fetch(SIGNAL_URL, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: visitor.current, event, props }) }).catch(() => {})

@@ -42,6 +42,7 @@ import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { Input } from '@/components/ui/field'
 import { SITE_DESIGN } from '@/lib/theme/design'
+import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
 // Avatar is too big for a cookie, so the deferred flow parks it in localStorage and
 // /join/complete uploads it. Same key the finalizer reads.
@@ -68,6 +69,7 @@ function splashTrack(event: SplashSignal, seq: string): void {
   try {
     if (!browserAllowsAnalytics()) return
     if (/(?:^|;\s*)sb-[^=;]*-auth-token/.test(document.cookie)) return
+    if (isAutomatedBrowser()) return // LIVE-3547: our own Playwright walks are not visitors
     // A per-tab key, kept in sessionStorage like the builders' (lib/create-space/signal.ts visitorKeyFrom), minted
     // here so the funnel does not pull the builder modules into the /join bundle.
     let v = window.sessionStorage.getItem(SPLASH_VISITOR_KEY)
