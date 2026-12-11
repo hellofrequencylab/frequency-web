@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3547",
+  "title": "Our own automated test runs stop counting as visitors in the builder and join funnels",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/automated-browser.ts",
+    "ref": "Drop-off read 2026-12-11 (thread Find where visitors drop off), owner \"fan out a fix everything\" 18:47Z: about 40 create-a-Space runs named the Space in 1 second and finished the offer 2 seconds after the first letter, with the example filled in."
+  },
+  "detail": "GA4 already ignores any browser reporting navigator.webdriver (lib/consent/cookie-consent.ts, 2026-11-17), but the anonymous first-party funnel signals posted straight to their routes, so Playwright walks against production counted as builder visitors and inflated every step of the create-a-Space funnel (createspace.view 406 rows in 14 days, offer 84, real leads 4). FIX: isAutomatedBrowser() (client-safe, never throws) and the four anonymous senders ask it first: the create-a-Space studio, the feature builder (post your event and siblings), the /join feature funnel and funnelSignal (landing, cookie choice). Claude in Chrome and real visitors are unaffected (webdriver false). Rows already recorded stay; read builder numbers from 2026-12-12 on as clean.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3547-automated-runs-not-counted.mjs",
+    "evidence": "Fails on main (no helper; all four senders post from automated browsers). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

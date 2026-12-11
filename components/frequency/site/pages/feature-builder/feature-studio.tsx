@@ -33,6 +33,7 @@ import '../create-space/create-space.css'
 import './feature-studio.css'
 import { VenueField } from './venue-field'
 import { ShareButton } from '@/components/discover/share-button'
+import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
 export interface StudioField {
   key: string
@@ -147,6 +148,7 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
   // SCAN-1368: start and claim, two closed events with no typed text, one per tab, event and feature. A count, never a blocker.
   const signal = (event: FeatureSignal, extra: { method?: 'email' | 'google' } = {}) => {
     if (signedIn) return // a member's build is counted on the server, with the member as actor
+    if (isAutomatedBrowser()) return // LIVE-3547: our own Playwright walks are not visitors
     try {
       visitor.current ??= visitorKeyFrom(window.sessionStorage, () => crypto.randomUUID())
       void fetch(FEATURE_SIGNAL_URL, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: visitor.current, event, props: { feature, ...extra } }) }).catch(() => {})
