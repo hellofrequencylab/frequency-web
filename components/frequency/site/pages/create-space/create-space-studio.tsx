@@ -573,7 +573,9 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
             {/* The look sits on top of the preview it restyles (2026-12-03 layout pass): the theme, accent and niche rows
                 were three lines above the headline and pushed the builder below the fold. */}
             <div className="cs-lookbar">
-              <LookRows kits={PREVIEW_KITS} kit={draft.kit} accents={accents} accentAt={draft.accentAt} onKit={onKit} onAccent={onAccent} niches={nicheChoices} niche={draft.niche} nicheDisabled={busy} onNiche={(id) => edit((d) => chooseDraftNiche(d, nicheChoices, id))} />
+              {/* NAME FIRST, LOOK SECOND (LIVE-3518): 12 looks and 9 accents were 21 choices before a visitor had typed a
+                  name. They open once the name is in, or when a look was already picked (a theme page, a last visit). */}
+              <LookRows looks={draft.done.name || draft.kitChosen} kits={PREVIEW_KITS} kit={draft.kit} accents={accents} accentAt={draft.accentAt} onKit={onKit} onAccent={onAccent} niches={nicheChoices} niche={draft.niche} nicheDisabled={busy} onNiche={(id) => edit((d) => chooseDraftNiche(d, nicheChoices, id))} />
               <div className="cs-badge">
                 <span className="cs-dot" />
                 <b>Draft</b>
