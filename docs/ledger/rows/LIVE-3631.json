@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3631",
+  "title": "Remind me on an unclaimed listing saves the visitor as a lead with where they came from",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/listing-reminder-actions.ts",
+    "ref": "Owner 2026-12-11 funnel walk: \"make sure their information is captured\". Live walk 21:54Z: Remind me queued the email but wrote no signup_leads row and no lead.captured."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. 29 of 30 upcoming public events are unclaimed listings, where RSVP is off (LIVE-3252) and Remind me (LIVE-3546) is the only step a visitor can take. The typed address went only into one queued email: no signup_leads row, no first-touch source, no generate_lead for Google Ads, nothing for the Thursday email or a later invite. FIX: after the reminder is queued, a signed-out visitor is captured through capture_signup_lead on the session client (source event_rsvp, payload {eventId, kind: listing_reminder}, resolveAcquisition() attribution) and recordVerifiedLeadCapture records lead.captured (GA4 generate_lead with the visitor's _ga). Signed-in members are not captured; any failure keeps the one identical reply.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3631-remind-me-lead.mjs",
+    "checked": "2026-12-11",
+    "evidence": "Fails on main (5 reasons). Passes after; new vitest listing-reminder-actions.lead.test.ts (3 tests) and probe live-3546 pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
