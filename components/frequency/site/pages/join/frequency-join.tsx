@@ -855,7 +855,6 @@ export function FrequencyJoin({
                     setSavedTo('')
                     setSentTo('')
                     setSave({ state: 'idle' })
-                    setEmailShown(true)
                     focusNext.current = 'jb-email'
                     go(0)
                   }}
