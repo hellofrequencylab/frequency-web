@@ -9,9 +9,10 @@ import { EVENT_MEDIA_BUCKET } from './hero-url'
 // The events we listed from Eventbrite and LocallyWell came in with a source link and no picture, so every one of
 // them showed a bare page. This pass copies the listing's own picture (the source page's og:image, or a picture we
 // already noted in details.source_image_url) into the public event-media bucket and makes it the cover, on every
-// date that shares the source link. It runs inside the embed-events cron, a few events a run.
+// date that shares the source link. Staff can also hand any event a picture to use (details.source_image_url, e.g.
+// a theme's own photo under /sites/), which the same pass copies. It runs inside the embed-events cron, a few events a run.
 //
-// Only unclaimed listed events (claim token, not claimed, not removed) with no cover and no poster. Each event is
+// Only events with no cover and no poster: unclaimed listings with a source page, or events with a noted picture. Each event is
 // tried once: details.source_cover records the attempt, found or not, so a page that blocks us is not refetched
 // every half hour. The organizer replaces the picture the moment they claim.
 
@@ -76,41 +77,43 @@ export async function captureListedEventCovers(limit = 5): Promise<{ tried: numb
   let covered = 0
   try {
     const admin = createAdminClient()
-    const { data } = await admin
-      .from('events')
-      .select('id, details')
-      .not('claim_token', 'is', null)
-      .is('claimed_at', null)
-      .is('removed_at', null)
-      .is('cover_image_path', null)
-      .is('poster_path', null)
-      .eq('status', 'published')
-      .not('details->>source_url', 'is', null)
-      .is('details->source_cover', null)
-      .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
-      .order('starts_at', { ascending: true })
-      .limit(limit)
+    const base = () =>
+      admin
+        .from('events')
+        .select('id, details')
+        .is('removed_at', null)
+        .is('cover_image_path', null)
+        .is('poster_path', null)
+        .eq('status', 'published')
+        .is('details->source_cover', null)
+        .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
+        .order('starts_at', { ascending: true })
+        .limit(limit)
+    // An unclaimed listing with a source page, or any event staff gave a picture to use (details.source_image_url).
+    const [listed, noted] = await Promise.all([
+      base().not('claim_token', 'is', null).is('claimed_at', null).not('details->>source_url', 'is', null),
+      base().not('details->>source_image_url', 'is', null),
+    ])
+    const seen = new Set<string>()
+    const data = [...(listed.data ?? []), ...(noted.data ?? [])].filter((r) => !seen.has(r.id) && !!seen.add(r.id)).slice(0, limit)
     for (const row of (data ?? []) as Row[]) {
       tried++
       const details = row.details ?? {}
-      const sourceUrl = String(details.source_url ?? '')
+      const sourceUrl = typeof details.source_url === 'string' ? details.source_url : ''
       let path: string | null = null
       let from: string | null = null
       try {
-        from = pickSourceImage(details, details.source_image_url ? null : await pageImage(sourceUrl))
+        from = pickSourceImage(details, details.source_image_url || !sourceUrl ? null : await pageImage(sourceUrl))
         path = from ? await copyCover(row.id, from) : null
       } catch {
         path = null
       }
       const mark = { at: new Date().toISOString(), from, ok: !!path }
       // Every unclaimed date that shares this source link gets the picture (and the attempt mark) at once.
-      const { data: same } = await admin
-        .from('events')
-        .select('id, details')
-        .eq('details->>source_url', sourceUrl)
-        .is('claimed_at', null)
-        .is('cover_image_path', null)
-      for (const s of (same ?? []) as Row[]) {
+      const same: Row[] = sourceUrl
+        ? (((await admin.from('events').select('id, details').eq('details->>source_url', sourceUrl).is('claimed_at', null).is('cover_image_path', null)).data ?? []) as Row[])
+        : [row]
+      for (const s of same) {
         await admin
           .from('events')
           .update({

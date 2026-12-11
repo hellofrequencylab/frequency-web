@@ -21,8 +21,8 @@ async function handler(req: NextRequest) {
   const denied = rejectUnauthorizedCron(req)
   if (denied) return denied
 
-  // LIVE-3521: listed events borrow their source page's picture, a few a run. Not AI, so before the switch.
-  const covers = await captureListedEventCovers(5)
+  // LIVE-3521: events borrow their source or noted picture, 20 a run. Not AI, so before the switch.
+  const covers = await captureListedEventCovers(20)
   if (covers.tried) log.info('cron.listed_event_covers', covers)
 
   // Respect the AI kill switch — no embedding spend while AI is off.
