@@ -7,6 +7,7 @@ import { sendGuestRsvpReceipt } from '@/lib/events/guest-rsvp-email'
 import { resolveAcquisition } from '@/lib/attribution/server'
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 import { runSiblings } from '@/lib/events/run-series'
+import { recordGuestRsvpConversion } from '@/lib/analytics/rsvp-telemetry'
 
 // SIGNED-OUT GUEST RSVP — one field, and a seat that obeys the member rules.
 //
@@ -175,6 +176,10 @@ export async function submitGuestRsvp(input: {
     // runs, so "we could not save your spot" would be false here. The capture RPC's own failure is
     // handled above, where it IS a non-write.)
   }
+
+  // The GA4 key event Google Ads imports (LIVE-3630): the seat is written, so the RSVP counts as a conversion,
+  // joined to this browser's own session. Awaited and self-swallowing, like the receipt above.
+  await recordGuestRsvpConversion(input.eventId)
 
   // ── THE LEAD, BESIDE THE SEAT ──────────────────────────────────────────────────────────────────
   // The event door is a proto-profile door too. `signup_leads` is where an address that is not yet

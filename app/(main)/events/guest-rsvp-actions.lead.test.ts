@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/lib/analytics/leads', () => ({ recordVerifiedLeadCapture: vi.fn(async () => {}) }))
+vi.mock('@/lib/analytics/rsvp-telemetry', () => ({ recordGuestRsvpConversion: vi.fn(async () => {}) }))
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 
 

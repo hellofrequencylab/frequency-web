@@ -38,3 +38,27 @@ export function scheduleConfirmedRsvp(eventId: string, profileId: string): void 
     void recordConfirmedRsvp(eventId, profileId)
   }
 }
+
+/**
+ * A SIGNED-OUT GUEST'S RSVP REACHES GOOGLE TOO (LIVE-3630). The member seat above mirrors `event_rsvp` through
+ * track(); a guest seat (app/(main)/events/guest-rsvp-actions.ts) wrote only a `generate_lead`, so the GA4 key
+ * event Google Ads imports never counted the RSVPs ads actually produce: the attendee ads land signed out, and
+ * most RSVPs are guests (5 of 7 in the two weeks to 2026-12-11). No ledger row: the first-party record of a
+ * guest seat is its event_rsvps row, and `event.rsvp` in the ledger counts members (one per person).
+ *
+ * Sent only with the visitor's own `_ga` identity (so it joins the session that carried the ad click, and a
+ * browser that never loaded the tag is never counted) and only when this request may talk to Google. Never throws.
+ */
+export async function recordGuestRsvpConversion(eventId: string): Promise<void> {
+  try {
+    const { gaServerEnabled, sendGa4Event } = await import('./ga-server')
+    if (!gaServerEnabled()) return
+    const identity = await readGaIdentity().catch(() => null)
+    if (!identity) return
+    const { requestGoogleAllowed } = await import('./server-google-policy')
+    if (!(await requestGoogleAllowed())) return
+    await sendGa4Event('event.rsvp', { eventId, guest: true }, null, identity)
+  } catch {
+    // The seat is already saved; telemetry is best effort.
+  }
+}
