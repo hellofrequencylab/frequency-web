@@ -6,6 +6,15 @@
 
 export const BOC_PRICE = '$398'
 
+/** Seats in a Run (owner card 2026-12-11, "Refund thru Jan 14 + 12 seats"). The checkout enforces the cap through
+ *  journey_plans.enroll_cap (lib/journeys/paid.ts), which counts every open enrolment, the guide's included, so the
+ *  plan's enroll_cap is set to BOC_SEATS + 1 for Daniel's own seat. */
+export const BOC_SEATS = 12
+
+/** The refund promise for the January Run (owner card 2026-12-11): full refund through the end of Week 2, the same rule
+ *  Maven uses for courses of four weeks or more. Refunds are issued by hand from Stripe. Update with each new Run. */
+export const BOC_REFUND_LINE = 'Full refund through January 14, the end of Week 2.'
+
 /** The live Stripe Payment Link for the course ($398, product "The Business of Community 101"). Its metadata carries
  *  partner_split=1 from the retired interim split (LIVE-2667); since LIVE-3159 (2026-12-08) nothing reads it on a sale. */
 export const BOC_PAYMENT_LINK = 'https://buy.stripe.com/5kQeVfe9s3Vm3o7gD98so00'

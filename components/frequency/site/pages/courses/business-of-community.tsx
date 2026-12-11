@@ -23,7 +23,7 @@ import { CourseLeadForm } from './course-lead-form'
 import { JsonLd } from '@/components/json-ld'
 import { faqSchema } from '@/lib/jsonld'
 import { BOC_FAQ } from '@/lib/page-editor/templates/business-of-community'
-import { BOC_JOURNEY_SLUG, BOC_PAYMENT_LINK, BOC_PRICE, BOC_PRODUCT_ID, bocPriceLine } from '@/lib/courses/boc-offer'
+import { BOC_JOURNEY_SLUG, BOC_PAYMENT_LINK, BOC_PRICE, BOC_PRODUCT_ID, BOC_REFUND_LINE, BOC_SEATS, bocPriceLine } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
 import { BuyButton } from '@/app/(main)/marketplace/buy-button'
@@ -218,7 +218,7 @@ function SaveSeat() {
         priceLabel={BOC_PRICE}
         triggerClassName="btn fq-iri-btn"
         doneTitle="You are in."
-        doneBody="You are enrolled in The Business of Community 101. A receipt and your Zoom details are on their way to your email."
+        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and Daniel emails your Zoom link before the first session."
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
       />
     )
@@ -280,7 +280,8 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <img {...photoImg(p('guide-daniel'), '44px')} alt="Daniel Tyack" />
               </span>
               <p>
-                Led by <b>Daniel Tyack</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()}
+                Led by <b>Daniel Tyack</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()} {BOC_SEATS} seats a Run.{' '}
+                {BOC_REFUND_LINE}
               </p>
             </div>
           </div>
@@ -533,6 +534,14 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                     <Check />
                     Practice each meeting with other organizers
                   </li>
+                  <li>
+                    <Check />
+                    {BOC_SEATS} seats a Run, so everyone gets heard
+                  </li>
+                  <li>
+                    <Check />
+                    {BOC_REFUND_LINE}
+                  </li>
                 </ul>
                 <SaveSeat />
               </div>
@@ -685,7 +694,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
           <Img shot={{ src: p('group-hug'), alt: '' }} sizes="100vw" />
         </div>
         <div className="wrap boc-close-in">
-          <span className="boc-k">{BOC_PRICE} · Four weeks · {run.starts}</span>
+          <span className="boc-k">{BOC_PRICE} · Four weeks · {BOC_SEATS} seats · {run.starts}</span>
           <h2 className="boc-h2 boc-close-h">
             Build a community people come <em className="boc-s">back</em> to.
           </h2>
@@ -695,6 +704,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               Add all four to your calendar
             </a>
           </div>
+          <p className="boc-m">{BOC_REFUND_LINE}</p>
           <CallFirst />
           <div className="boc-close-lead">
             <p className="boc-m">Not ready to sign up? Get Week 1 and the dates in your inbox.</p>

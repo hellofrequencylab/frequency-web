@@ -1,5 +1,5 @@
 import type { Data } from '@/lib/page-editor/types'
-import { BOC_PRICE, bocPriceLine } from '@/lib/courses/boc-offer'
+import { BOC_PRICE, BOC_REFUND_LINE, BOC_SEATS, bocPriceLine } from '@/lib/courses/boc-offer'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE BUSINESS OF COMMUNITY 101: the workshop sales page at /courses/business-of-community, expressed in
@@ -51,12 +51,16 @@ export const BOC_FAQ: { q: string; a: string }[] = [
     q: 'What does it cost?',
     // A getter, so the inclusion line drops on its own after December 31 (bocPriceLine).
     get a() {
-      return `${bocPriceLine()} Book a 15-minute call and we will get you in. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
+      return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
     },
   },
   {
+    q: 'What if it isn’t for me?',
+    a: `${BOC_REFUND_LINE} Reply to your receipt and Daniel refunds you, no questions. Each Run has ${BOC_SEATS} seats, so a seat you give back goes to someone else.`,
+  },
+  {
     q: 'When is the next workshop?',
-    a: 'The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Book a 15-minute call to join and the Zoom link comes to you. New Runs start through the year.',
+    a: `The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Each Run has ${BOC_SEATS} seats. Join and Daniel emails your Zoom link before the first session. New Runs start through the year.`,
   },
   {
     q: 'How much time does it take?',
