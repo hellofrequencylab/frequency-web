@@ -15,7 +15,7 @@ import path from 'node:path'
 // The rule now is three verbs, each named for the reader it addresses (owner ruling 2026-10-14, which
 // re-worded the 2026-09-04 pair), and this file is what makes it a rule rather than an intention:
 //   PEOPLE    "Find your Circle" -> /join   the guides, /discover, the-community, about
-//   HOSTS     "Host a Circle"    -> /join   the host guides
+//   HOSTS     "Start a Circle"   -> /join   the host guides (owner 2026-12-11, was "Host a Circle")
 //   SPACES    "Open your Space"  -> /join   /pricing, /spaces, the /for/<niche> doors
 //
 // `/join` keeps its own arrival word ("Come in") and is not a call to action: it is the door, and
@@ -52,7 +52,7 @@ function strip(src: string): string {
 describe('the approved CTA set', () => {
   it('is exactly three verbs, one per reader, worded as the owner ruled (2026-10-14)', () => {
     expect(APPROVED_CTA_LABELS).toEqual([BETA_CTA_LABEL, HOST_CTA_LABEL, OPERATOR_CTA_LABEL])
-    expect([...APPROVED_CTA_LABELS]).toEqual(['Find your Circle', 'Host a Circle', 'Open your Space'])
+    expect([...APPROVED_CTA_LABELS]).toEqual(['Find your Circle', 'Start a Circle', 'Open your Space'])
     expect(new Set(APPROVED_CTA_LABELS).size).toBe(3)
     for (const label of APPROVED_CTA_LABELS) expect(label.trim().length).toBeGreaterThan(0)
   })
@@ -76,9 +76,9 @@ describe('the approved CTA set', () => {
   })
 
   it('NO retired CTA label ships in any marketing template', () => {
-    // The five the audit found, minus the two that survive as the approved set. `Start a Circle` is
-    // retired as a CTA and stays perfectly good as prose, so this looks only at label positions.
-    const retired = ['Start a Circle', 'Join the beta', 'Join the Beta', 'Find your people', 'Join free']
+    // The five the audit found, minus the ones that survive as the approved set. `Start a Circle` came back
+    // as the host verb (owner 2026-12-11, LIVE-3640), so it is approved, not retired. Label positions only.
+    const retired = ['Join the beta', 'Join the Beta', 'Find your people', 'Join free']
     const offenders: string[] = []
     for (const file of templateFiles()) {
       const src = strip(readFileSync(file, 'utf8'))
