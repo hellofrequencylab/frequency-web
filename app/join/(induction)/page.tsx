@@ -22,6 +22,7 @@ import { SiteShell } from '@/components/frequency/site/shell/site-shell'
 import { OG_SITE } from '@/lib/site'
 import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { claimTitleFor } from '@/lib/events/event-drafts'
+import { getWhatsOn } from '@/components/frequency/site/pages/shared/data'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
 // names itself; DAWN's /join keeps the root defaults it always had. /join stays out of the index by
@@ -124,9 +125,12 @@ export default async function FunnelInductionPage({
   // (SITE_DESIGN is build-time).
   if (SITE_DESIGN === 'frequency' && !user && !seqSlug && !personaSlug && !nextParam) {
     const resumed = !!parked?.displayName && !!parked.handle
+    // LIVE-3531: three upcoming events above the name box, so a cold tap sees what it is joining.
+    const whatsOn = await getWhatsOn(3)
     return (
       <SiteShell>
         <FrequencyJoin
+          whatsOn={whatsOn.ok ? whatsOn.events : undefined}
           initialStep={resumed ? 2 : 1}
           initialName={parked?.displayName ?? ''}
           initialHandle={resumed ? parked!.handle : ''}
