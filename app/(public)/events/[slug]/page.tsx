@@ -11,6 +11,9 @@ import { SignInCta } from '@/components/discover/cards'
 import { loadPublicJoinDoor } from '@/lib/events/public-join-door'
 import { PublicJoinDoorBox, publicJoinHeading } from '@/components/events/public-join-door'
 import { FqPublicEventBody } from '@/components/frequency/members/event/public-event-body'
+import { loadPublicListedState } from '@/lib/events/public-listed-state'
+import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
+import { UnclaimedListingNotice } from '@/components/events/unclaimed-listing-notice'
 import { OG_SITE, SITE_NAME, BETA_CTA_LABEL, betaJoinHrefFor } from '@/lib/site'
 import { formatEventDate } from '@/lib/utils'
 import { formatTimeShort } from '@/lib/format-date'
@@ -114,13 +117,17 @@ export default async function PublicEventPage({
   // The host Circle's public row (SCAN-1276): linked by its slug, the address a reader lands on,
   // and not linked at all when the Circle is unlisted (public_circle_by_id returns nothing for it,
   // and /discover/circles/<id> would 404). A read error is the same as no row.
-  const [enrichment, venue, joined, seo, hostCircle] = await Promise.all([
+  // LIVE-3500: whether Frequency listed this for an organizer who has not claimed it (the member page's
+  // LIVE-3252 rule). Read in parallel; a hosting Space (enrichment.host_space) means it has an owner.
+  const [enrichment, venue, joined, seo, hostCircle, listedRaw] = await Promise.all([
     getEventEnrichment(slug),
     readPublicVenue(event.slug),
     loadPublicJoinDoor(event.id),
     readShareSeo(event.slug),
     event.circle_id ? getPublicCircleById(event.circle_id).catch(() => null) : Promise.resolve(null),
+    loadPublicListedState(event.id),
   ])
+  const listed = listedRaw && !enrichment?.host_space ? listedRaw : null
   const seriesDates = seo.visibility === 'public' && seo.series
     ? await loadSeriesDates({ ...seo.series, publicOnly: true })
     : []
@@ -167,7 +174,13 @@ export default async function PublicEventPage({
     />
     </>
   )
-  const joinBox = joined ? <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} /> : null
+  // LIVE-3500: a listing its organizer never claimed takes no RSVP here (LIVE-3252): the join box sends people
+  // to the organizer's own page, as the member page does, instead of a guest form for someone else's event.
+  const joinBox = listed ? (
+    <ListedForOrganizer organizerName={listed.organizerName} sourceName={listed.sourceName} sourceUrl={listed.sourceUrl} />
+  ) : joined ? (
+    <PublicJoinDoorBox door={joined.door} eventId={event.id} slug={event.slug} />
+  ) : null
   const signUpCard = (
     <SignInCta
       title={hasEnded ? 'Catch the next one' : `Want to be at ${event.title}?`}
@@ -225,6 +238,15 @@ export default async function PublicEventPage({
           <span className="tag">This event was cancelled</span>
         ) : hasEnded ? (
           <span className="tag">This event has ended</span>
+        ) : listed ? (
+          // The organizer's door goes through sign-in to the member page's claim box, which emails the
+          // claim link to the address already on file (claim-request-cta.tsx). The token never reaches this page.
+          <UnclaimedListingNotice
+            organizerName={listed.organizerName}
+            sourceName={listed.sourceName}
+            sourceUrl={listed.sourceUrl}
+            claimHref={listed.claimable ? `/sign-in?next=${encodeURIComponent(`/events/${event.slug}#claim`)}` : null}
+          />
         ) : null
       }
       dateDay={wall({ day: 'numeric' })}
@@ -253,7 +275,7 @@ export default async function PublicEventPage({
       ended={hasEnded}
       cancelled={cancelled}
       going={joined?.going ?? null}
-      joinHeading={joined ? publicJoinHeading(joined.door) : 'RSVP'}
+      joinHeading={listed ? 'How to join' : joined ? publicJoinHeading(joined.door) : 'RSVP'}
       joinBox={joinBox ?? signUpCard}
       joinHref={betaJoinHrefFor(`/events/${event.slug}`)}
       venuePoint={

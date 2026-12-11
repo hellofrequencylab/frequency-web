@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { ClaimButton } from '@/app/events/claim/[token]/claim-button'
 import { ListingAnswerButtons } from '@/app/events/claim/[token]/listing-answer-buttons'
 import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
+import { UnclaimedListingNotice } from '@/components/events/unclaimed-listing-notice'
 import { originalPageUrl } from '@/lib/events/listing-consent'
 import { isLivePrivateDraft, readPrivateDraft } from '@/lib/events/private-draft'
 import { PrivateDraftPhotos } from '@/components/events/private-draft-photos'
@@ -580,6 +581,18 @@ export default async function EventDetailPage({
       privateDraft={privateDraftView}
     />
   )
+  // LIVE-3500: every visitor to an unclaimed listing reads that the organizer has not claimed it and should be
+  // asked for details. Not on the organizer's own claim link (its banner already speaks to them). The claim door
+  // points at the page's own claim box (ClaimRequestCta, id="claim"), which only emails the address on file.
+  const unclaimedNotice =
+    isUnclaimedPosted && !claimViaToken ? (
+      <UnclaimedListingNotice
+        organizerName={extra?.organizer_name ?? null}
+        sourceName={listedSourceName}
+        sourceUrl={originalPageUrl(extra?.details)}
+        claimHref={isClaimable && !canManage ? '#claim' : null}
+      />
+    ) : null
   // Signed out, the claim goes through the host sign-up, which returns here with claim_go=1 and finishes
   // by itself (LIVE-3237): the tap on Claim before the sign-up was the decision. The utm tags
   // ride both the /join URL (first-touch capture reads it) and the return path.
@@ -2196,6 +2209,7 @@ export default async function EventDetailPage({
                 <span className="t1">This event has been cancelled.</span>
               </div>
             )}
+            {unclaimedNotice}
             {ticketedCents !== null && (
               <div className="panel" role="status">
                 <span className="t1">
@@ -2490,6 +2504,7 @@ export default async function EventDetailPage({
               claiming is a deliberate button. It sits above the cover and the RSVP action row so a
               phone sees Claim first. Signed in: one-tap claim. Signed out: the host setup funnel,
               which returns here to finish. Both carry the visitor's utm tags. */}
+          {unclaimedNotice ? <div className="mb-4">{unclaimedNotice}</div> : null}
           {claimViaToken && extra?.claim_token && claim === extra.claim_token && (
             <div className="mb-4 flex flex-col gap-4 rounded-card border border-primary/40 bg-primary-bg/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
