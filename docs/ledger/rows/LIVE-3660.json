@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3660",
+  "title": "The Business of Community shows a refund through Week 2 and 12 seats, and its Week 1 page and FAQ sell instead of booking a call",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Owner card 2026-12-11 \"Refund thru Jan 14 + 12 seats\" (thread Audit Business of Community for sales)"
+  },
+  "detail": "VERIFIED 2026-12-11 (prod + live page): the course page showed no refund promise and no seat count; the Week 1 page's only buttons were \"Book a call to join\" (no checkout since the sale moved on-page 12-08); the FAQ said \"Book a 15-minute call and we will get you in\"; the thank-you screen promised Zoom details by email although journey-fulfilment.ts sends none (Zoom links go out by hand). Page had 29 loads and 0 orders since Nov 18.\n\nFIX. BOC_SEATS = 12 and BOC_REFUND_LINE (full refund through January 14, the end of Week 2) live in lib/courses/boc-offer.ts and show on the hero, the workshop card and the closing block. The FAQ gains \"What if it isn't for me?\" and its cost and dates answers say to join. The Week 1 page links \"Join for $398\" to the course page and repeats the seats and refund. The thank-you line says Daniel emails the Zoom link before the first session. The seat cap itself is data: journey_plans.enroll_cap = 13 (12 participants plus the guide's own open enrolment), applied by SQL; the checkout already refuses a full Journey (lib/commerce/checkout.ts). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3660.mjs"
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}

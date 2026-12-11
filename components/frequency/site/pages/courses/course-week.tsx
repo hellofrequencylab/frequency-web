@@ -11,10 +11,11 @@ import { runLabel } from '@/lib/courses/run-format'
 import type { CourseView } from './course'
 import { ActionPanel, DetailBody, DirHero, DirPage, Fact, photo } from '../discover/dir-parts'
 import { CourseLeadForm } from './course-lead-form'
-import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
-import { BOC_JOURNEY_SLUG, bocPriceLine } from '@/lib/courses/boc-offer'
+import { BOC_JOURNEY_SLUG, BOC_PRICE, BOC_REFUND_LINE, BOC_SEATS, bocPriceLine } from '@/lib/courses/boc-offer'
 
-/** The Business of Community is sold by a 15-minute call (owner 2026-12-01), so its Week 1 page books the call. */
+/** The Business of Community sells on its course page (owner card 2026-12-08), so its Week 1 page sends readers there to
+ *  join, with the refund promise and the seat count (owner card 2026-12-11). */
+const BOC_COURSE_PAGE = '/courses/business-of-community'
 
 const KIND: Record<string, string> = {
   reading: 'Read',
@@ -29,9 +30,9 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
   const run = runLabel(v.sessions)
   const first = v.sessions[0]
   const minutes = part.steps.reduce((n, s) => n + (s.minutes ?? 0), 0)
-  const paidByCall = v.slug === BOC_JOURNEY_SLUG
-  const primary = paidByCall
-    ? { href: CREATOR_CALL_URL, label: 'Book a call to join' }
+  const isBoc = v.slug === BOC_JOURNEY_SLUG
+  const primary = isBoc
+    ? { href: BOC_COURSE_PAGE, label: `Join for ${BOC_PRICE}` }
     : first
     ? { href: `/events/${first.slug}`, label: 'Save your seat' }
     : { href: v.startHref, label: 'Start the course free' }
@@ -77,8 +78,8 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
           <>
             <ActionPanel title={first ? 'Join the next Run' : 'Keep going'}>
               <p>
-                {paidByCall
-                  ? `${run}, live on Zoom. ${bocPriceLine()} Book a 15-minute call and we will get you in.`
+                {isBoc
+                  ? `${run}, live on Zoom. ${bocPriceLine()} ${BOC_SEATS} seats. ${BOC_REFUND_LINE}`
                   : first
                   ? `${run}, live on Zoom. Free. Save your seat once and you’re in for every session.`
                   : 'The rest of the course is free on Frequency. Make an account and pick up where this leaves off.'}
@@ -100,7 +101,9 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
       <KeepGoing
         title={first ? 'Bring this to the first session.' : 'Pick up where this leaves off.'}
         body={
-          first
+          isBoc
+            ? `Do the reading, then come practice it live with other organizers. ${BOC_SEATS} seats a Run. ${BOC_REFUND_LINE}`
+            : first
             ? 'Do the reading, then come practice it live with others. One click saves your seat for the whole Run.'
             : 'The rest of the course is free. Start it when it suits you.'
         }

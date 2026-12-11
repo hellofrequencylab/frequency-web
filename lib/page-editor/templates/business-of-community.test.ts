@@ -15,7 +15,7 @@ describe('business-of-community template', () => {
     expect(text).not.toMatch(/[\u2013\u2014!]/)
   })
 
-  it('answers the eight workshop questions', () => {
-    expect(BOC_FAQ).toHaveLength(8)
+  it('answers the nine workshop questions', () => {
+    expect(BOC_FAQ).toHaveLength(9)
   })
 })
