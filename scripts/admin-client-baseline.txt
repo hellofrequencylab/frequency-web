@@ -1103,6 +1103,7 @@ lib/events/plan-link.ts
 lib/events/poster-media.ts
 lib/events/poster-quality.ts
 lib/events/public-join-door.ts
+lib/events/public-listed-state.ts
 lib/events/public-venue.ts
 lib/events/questions.ts
 lib/events/reactions.ts
@@ -1337,6 +1338,8 @@ lib/rewards/gifts.ts
 lib/rewards/spark.ts
 lib/seasons.ts
 lib/share/short-link-store.ts
+lib/site-watch/collect.ts
+lib/site-watch/run.ts
 lib/sites/domain-purchase.ts
 lib/sites/domain-renewals.ts
 lib/sites/editor/authorization.ts
@@ -1439,5 +1442,3 @@ lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts
-lib/site-watch/collect.ts
-lib/site-watch/run.ts
