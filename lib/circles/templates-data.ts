@@ -13,6 +13,7 @@
 // a Chapter.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { SITE_URL } from '@/lib/site'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { PillarSlug } from '@/lib/pillars'
 import {
@@ -86,10 +87,23 @@ function rowToTemplate(row: Record<string, unknown>): CircleTemplate {
     recommendedJourneyPillar: asPillar(row.recommended_journey_pillar),
     remixOptions: asStrArray(row.remix_options),
     callouts: asCallouts(row.callouts),
-    imageUrl: row.image_url == null ? null : String(row.image_url),
+    imageUrl: row.image_url == null ? null : ownOriginPath(String(row.image_url)),
     isActive: Boolean(row.is_active),
     displayOrder: typeof row.display_order === 'number' ? row.display_order : 0,
     ownerSpaceId: row.owner_space_id == null ? null : String(row.owner_space_id),
+  }
+}
+
+// LIVE-3566: a Starter photo stored as an absolute URL on our own site (the Celestial Table row carries
+// https://frequencylocal.com/how-assets/...) is refused by the image optimizer, which only allows our own
+// files by path, so the card showed a broken image. Serve our own files by path; other hosts pass through.
+function ownOriginPath(url: string): string {
+  try {
+    const own = new URL(SITE_URL).host.replace(/^www\./, '')
+    const u = new URL(url)
+    return u.host.replace(/^www\./, '') === own ? `${u.pathname}${u.search}` : url
+  } catch {
+    return url
   }
 }
 
