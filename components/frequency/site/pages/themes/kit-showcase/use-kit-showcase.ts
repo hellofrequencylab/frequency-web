@@ -225,7 +225,7 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
       mailMask: th.fullMail ? 'linear-gradient(#000 74%,transparent 94%)' : 'none',
       mailFoot: !!th.fullMail,
       stats: [
-        { v: String(th.kits), k: 'Starter kits' },
+        { v: String(th.kits), k: th.kits === 1 ? 'Starter kit' : 'Starter kits' },
         { v: readyCount + '/4', k: 'Surfaces ready' },
         { v: String(th.accents.length), k: 'Accents' },
       ],

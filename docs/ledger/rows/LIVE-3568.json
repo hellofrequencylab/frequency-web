@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3568",
+  "title": "The /themes gallery's starter kit counts match the kit library, and Designer opens on ochre",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. The \"Starter kits\" number under five kits did not match what the editor's kit library offers: New World said 13 (NEW_WORLD_KIT_INDEX has 7), Network and Temple said 8 (13 each), Cyber Witch said 5 (6) and Travel said 12 (it has one kit of twelve pages, TRAVEL_KIT_INDEX). Designer opened on Moss while its tagline and default accent are the ochre (DESIGNER_ACCENT). FIX: counts corrected in data.ts, one kit reads \"Starter kit\", Designer's Ochre first.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3568.mjs",
+    "evidence": "Fails on main (five counts wrong, Designer opens on Moss). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
