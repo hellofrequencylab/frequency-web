@@ -303,8 +303,8 @@ export type ArticleSpec = {
    *  PageHero has no photo to recover: leaving this out renders the Hero's
    *  `minimal` variant instead of inventing an image the page never shipped. */
   image?: string
-  /** The hero photo's alt text. Recorded here with the copy it belongs to; the `Hero`
-   *  block has no alt field today, so it is not yet rendered. */
+  /** The hero photo's alt text. Rendered on the hero photo (the `Hero` block's optional `alt`
+   *  field, LIVE-3565), so the article's lead image is described to screen readers and image search. */
   alt?: string
   /** The opening CTA, into the product. */
   heroCtaLabel?: string
@@ -410,6 +410,7 @@ export function articleTemplate(spec: ArticleSpec): Data {
       titleAccent: '',
       subtitle: spec.subtitle,
       image: spec.image ?? '',
+      ...(spec.image && spec.alt ? { alt: spec.alt } : {}),
       focal: 'center',
       minHeight: 'auto',
       facts: [],
@@ -814,6 +815,7 @@ function designedArticle(spec: ArticleSpec, design: ArticleDesign): Data {
       titleAccent: '',
       subtitle: spec.subtitle,
       image: spec.image ?? '',
+      ...(spec.image && spec.alt ? { alt: spec.alt } : {}),
       focal: 'center',
       minHeight: r.hero.minHeight,
       facts: [],

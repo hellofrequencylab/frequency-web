@@ -51,6 +51,7 @@ export function HeroSection({
   title,
   subtitle,
   image,
+  alt,
   focal,
   minHeight,
   facts,
@@ -69,6 +70,8 @@ export function HeroSection({
   title: React.ReactNode
   subtitle?: string
   image?: string
+  /** The photo's alt text (image variant). Empty keeps the photo decorative, as every hero was before. */
+  alt?: string
   focal?: string
   minHeight?: 'auto' | 'screen'
   /** The DAWN glass fact dock (image variant only): up to three short value/label figures. */
@@ -104,7 +107,7 @@ export function HeroSection({
     return (
       <PhotoHero
         image={image || '/images/site/lab-thermal.jpg'}
-        alt=""
+        alt={image ? alt ?? '' : ''}
         eyebrow={eyebrow}
         title={title}
         subtitle={subtitle}
@@ -179,7 +182,7 @@ export function HeroSection({
           >
             <SiteImage
               src={image || '/images/site/lab-thermal.jpg'}
-              alt=""
+              alt={image ? alt ?? '' : ''}
               aspect="4/3"
               focal={focalClass(focal)}
               sizes="(min-width: 768px) 40rem, 100vw"
@@ -464,6 +467,7 @@ export const sectionsComponents: Record<string, ComponentConfig> = {
       titleAccent: { type: 'text', label: 'Accent word (optional)' },
       subtitle: { type: 'textarea', label: 'Subtitle / kicker (optional)' },
       image: imgField,
+      alt: { type: 'text', label: 'Alt text (image variant, optional)' },
       focal: focalField,
       minHeight: {
         type: 'select',
@@ -496,6 +500,7 @@ export const sectionsComponents: Record<string, ComponentConfig> = {
       titleAccent: 'frequency',
       subtitle: 'Join us and make something real.',
       image: '/images/site/lab-thermal.jpg',
+      alt: '',
       focal: 'center',
       minHeight: 'screen',
       facts: [],
@@ -513,6 +518,7 @@ export const sectionsComponents: Record<string, ComponentConfig> = {
       titleAccent,
       subtitle,
       image,
+      alt,
       focal,
       minHeight,
       facts,
@@ -535,6 +541,7 @@ export const sectionsComponents: Record<string, ComponentConfig> = {
         title={accentize(title, titleAccent, variant === 'image' || isInk(tone))}
         subtitle={subtitle || undefined}
         image={image || undefined}
+        alt={(alt as string) || undefined}
         focal={focal}
         minHeight={(minHeight as 'auto' | 'screen') ?? 'screen'}
         facts={(facts as HeroFact[]) || undefined}
