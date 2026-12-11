@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchPinned } from '@/lib/net/pinned-fetch'
 import { parsePreview } from '@/lib/link-preview/core'
 import { EVENT_MEDIA_BUCKET } from './hero-url'
+import { POSTER_BUCKET } from './poster-media'
 
 // A LISTED EVENT CARRIES ITS OWN PICTURE (LIVE-3521, owner 2026-12-11: "be sure the images are there").
 //
@@ -71,6 +72,52 @@ async function copyCover(eventId: string, imageUrl: string): Promise<string | nu
   return error ? null : path
 }
 
+// A SCANNED FLYER IS A PICTURE TOO (LIVE-3522). An event whose only artwork is a scanned poster (private bucket, signed
+// URLs) showed a bare public page, because the public share page draws the event-media cover only. Copy the poster
+// into event-media as the cover, once, so every page and card has it.
+async function copyPosterCovers(limit: number): Promise<number> {
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('events')
+    .select('id, poster_path, details')
+    .is('removed_at', null)
+    .is('cover_image_path', null)
+    .not('poster_path', 'is', null)
+    .eq('status', 'published')
+    .is('details->source_cover', null)
+    .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(limit)
+  let covered = 0
+  for (const row of (data ?? []) as (Row & { poster_path: string })[]) {
+    let path: string | null = null
+    try {
+      const { data: blob } = await admin.storage.from(POSTER_BUCKET).download(row.poster_path)
+      const type = typeOf(blob?.type)
+      const ext = IMAGE_TYPES[type] ?? (/\.png$/i.test(row.poster_path) ? 'png' : 'jpg')
+      if (blob && blob.size >= 5 * 1024 && blob.size <= MAX_IMAGE_BYTES) {
+        const target = `listed/${row.id}.${ext}`
+        const { error } = await admin.storage
+          .from(EVENT_MEDIA_BUCKET)
+          .upload(target, new Uint8Array(await blob.arrayBuffer()), { contentType: IMAGE_TYPES[type] ? type : `image/${ext === 'jpg' ? 'jpeg' : ext}`, upsert: true })
+        path = error ? null : target
+      }
+    } catch {
+      path = null
+    }
+    await admin
+      .from('events')
+      .update({
+        ...(path ? { cover_image_path: path, gallery_image_paths: [path] } : {}),
+        details: { ...(row.details ?? {}), source_cover: { at: new Date().toISOString(), from: 'poster', ok: !!path } },
+      } as never)
+      .eq('id', row.id)
+      .is('cover_image_path', null)
+    if (path) covered++
+  }
+  return covered
+}
+
 /** Give up to `limit` listed events their source picture. Never throws; returns how many got one. */
 export async function captureListedEventCovers(limit = 5): Promise<{ tried: number; covered: number }> {
   let tried = 0
@@ -125,6 +172,7 @@ export async function captureListedEventCovers(limit = 5): Promise<{ tried: numb
       }
       if (path) covered++
     }
+    covered += await copyPosterCovers(limit)
   } catch {
     /* best effort: a missing picture never breaks the cron */
   }
