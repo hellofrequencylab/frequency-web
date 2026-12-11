@@ -204,7 +204,10 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     expect(html).toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
     expect(html).toContain('Pay yearly for your Founding Year and save $147')
-    expect(html).toContain('Creator Beta offer · Founding Business')
+    // One paid name (owner card 2026-12-11, "One name: Founding Year").
+    expect(html).toContain('Business, free until February 1')
+    expect(html).not.toContain('Creator Beta offer')
+    expect(html).not.toContain('Founding Business')
     // No seat counter (owner card 2026-12-11, "Founding Year only, rest below"); the setup call and the refund ride
     // the Founding Year (owner cards 2026-12-11).
     expect(html).not.toContain('147 of 150 Founder seats left')
