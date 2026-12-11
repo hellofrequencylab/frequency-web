@@ -14,6 +14,10 @@ vi.mock('next/link', () => ({ default: (p: Record<string, unknown>) => h('a', { 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 
 const out = process.env.RENDER_OUT
+// NW_ACCENT=<tide|signal|bloom|ember|fern> paints every surface in that owner preset (lib/theme/new-world.ts NEW_WORLD_ACCENTS), the way a
+// live Space does: the site's accent scope, the Spotlight's data-accent and the welcome email's accent. For the /themes showcase's
+// accent picker (scripts/render/theme-showcase-shots.mjs <dir> general new-world <accent>). Unset is Tide, the starting accent.
+const NW_ACCENT = process.env.NW_ACCENT || null
 const ROOT = '/home/user/frequency-web'
 const face = (fam: string, f: string, style = 'normal', w = '100 900') => `@font-face{font-family:"${fam}";src:url("file://${ROOT}/app/fonts/${f}") format("woff2");font-style:${style};font-weight:${w}}`
 const FACES = face('Unbounded', 'unbounded/unbounded.woff2', 'normal', '200 900') + face('Hanken Grotesk', 'hanken-grotesk/hanken-grotesk.woff2') + face('Instrument Serif', 'instrument-serif/instrument-serif-italic.woff2', 'italic', '400')
@@ -38,14 +42,16 @@ it('renders the New World Website, Spotlight and Email for each kit', async () =
   const photos = (await import('@/lib/sites/new-world-photos.json')).default as Record<string, { alt: string }>
   const { newWorldKitEmail, newWorldKitEmailFrom, NEW_WORLD_EMAIL_TIDE } = await import('@/lib/theme/new-world-kit-email')
 
-  const accent = Object.entries(newWorldAccentVars(null)).map(([k, v]) => `${k}:${v}`).join(';')
+  const { NEW_WORLD_ACCENTS } = await import('@/lib/theme/new-world')
+  const preset = NW_ACCENT && NW_ACCENT in NEW_WORLD_ACCENTS ? NEW_WORLD_ACCENTS[NW_ACCENT as keyof typeof NEW_WORLD_ACCENTS] : null
+  const accent = Object.entries(newWorldAccentVars(preset?.accent ?? null)).map(([k, v]) => `${k}:${v}`).join(';')
   for (const niche of NEW_WORLD_KIT_NICHES) {
     const kit = (await loadKit(`new-world-${niche}`))!
     const r = applyKit({ theme: 'NewWorld', pages: [] } as never, kit, 'replace', (type) => config.components[type]?.defaultProps)
     if (!r.ok) throw new Error(r.error)
     const home = r.snapshot.pages.find((p) => p.slug === 'home' || p.slug === '') ?? r.snapshot.pages[0]!
     const photo = PHOTO[niche]!
-    const c = newWorldKitSpotlightContent(niche, { photo: `/sites/new-world/photos/${photo}.webp` })
+    const c = newWorldKitSpotlightContent(niche, { photo: `/sites/new-world/photos/${photo}.webp`, ...(preset ? { accent: NW_ACCENT! } : {}) })
     for (const b of home.doc.content as { type: string; props: Record<string, unknown> }[]) {
       if (b.type === 'ServicesHero' || b.type === 'NewWorldHero') { b.props.image = `/sites/new-world/photos/${photo}.webp`; b.props.alt = photos[photo]!.alt }
     }
@@ -84,7 +90,7 @@ it('renders the New World Website, Spotlight and Email for each kit', async () =
     }
 
     const k = newWorldKitEmailFrom(c)
-    const mail = newWorldKitEmail('welcome', { ...k.brand, accent: NEW_WORLD_EMAIL_TIDE, register: 'night', siteUrl: 'https://example.com', siteLabel: 'example.com', unsubscribeUrl: 'https://example.com/unsubscribe' }, k.facts)
+    const mail = newWorldKitEmail('welcome', { ...k.brand, accent: preset ? { fill: preset.accent, text: preset.text } : NEW_WORLD_EMAIL_TIDE, register: 'night', siteUrl: 'https://example.com', siteLabel: 'example.com', unsubscribeUrl: 'https://example.com/unsubscribe' }, k.facts)
     writeFileSync(`${out}/${niche}-email.html`, mail.html)
   }
 })
