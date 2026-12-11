@@ -14,7 +14,7 @@ import { originalPageUrl } from '@/lib/events/listing-consent'
 // the organizer's name and the public page we found the event on. The claim token itself never leaves here;
 // `claimable` is a boolean, and the claim path on the page only ever emails the address already on file.
 
-export type PublicListedState = {
+type PublicListedState = {
   organizerName: string | null
   sourceName: string | null
   sourceUrl: string | null
