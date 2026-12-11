@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3521",
+  "title": "Listed events from Eventbrite and LocallyWell show their own picture",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/source-cover.ts",
+    "ref": "Owner 2026-12-11 15:27Z: \"make sure every event is relevant ... and be sure the images are there.\""
+  },
+  "detail": "VERIFIED on prod (2026-12-11): all 7 upcoming unclaimed listings imported from Eventbrite or LocallyWell (Kitten Yoga, Breathe Degrees NYE, Covet's Art of Becoming, Winter Solstice, two Happy Blue Marble sound baths, Coherence) had cover_image_path null; no Eventbrite or LocallyWell import ever had a picture. The Group listings all had theirs.\n\nFIX. lib/events/source-cover.ts captureListedEventCovers runs inside the embed-events cron (every 30 minutes, 50 events a run, before the AI switch). It also covers any event staff hand a picture through details.source_image_url (theme photos under /sites/). For an unclaimed, published listed event with a source link and no cover or poster, it takes details.source_image_url or the source page's og:image (unwrapping Eventbrite's /_next/image), downloads it through fetchPinned (jpeg/png/webp, 5 KB to 8 MB), stores it in event-media at listed/<event id>, and sets cover_image_path and gallery_image_paths on every unclaimed date with that source link. details.source_cover records the attempt either way, so a blocked page is tried once. The organizer replaces it when they claim.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3521-listed-event-covers.mjs",
+    "evidence": "Fails on main (no cover pass). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

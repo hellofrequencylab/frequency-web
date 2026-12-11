@@ -1114,6 +1114,7 @@ lib/events/rsvp-depth.ts
 lib/events/seed/store.ts
 lib/events/series-dates.ts
 lib/events/series-seo.ts
+lib/events/source-cover.ts
 lib/events/space-event-access.ts
 lib/events/store.ts
 lib/events/ticket-space-access.ts
