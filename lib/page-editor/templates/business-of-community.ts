@@ -51,7 +51,7 @@ export const BOC_FAQ: { q: string; a: string }[] = [
     q: 'What does it cost?',
     // A getter, so the inclusion line drops on its own after December 31 (bocPriceLine).
     get a() {
-      return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} Want a Space after? Until January 31 the $398 counts toward a Founding Year. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
+      return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} Want a Space after? Until January 31 the ${BOC_PRICE} counts toward a Founding Year. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
     },
   },
   {
