@@ -11,9 +11,9 @@
 // names the reader and their pain, each hero keeps one button, the detail page's "Where to start" band (a repeat of
 // the hero's buttons with a typed rate) is cut, the "standing room" lines are gone (no room imagery), and both pages
 // close on Founding Year pricing at /pricing with the free Space as a quiet link. No price is typed here.
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import Link from 'next/link'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { COMPARISONS, comparisonCopy, comparisonPath, type Comparison } from '@/lib/marketing/comparisons'
 import { FnHead, FnPhotoHero } from './parts'
 import { photoImg } from '../shared/parts'
@@ -91,7 +91,7 @@ export function FrequencyCompareIndex() {
       <KeepGoing
         kicker="Founding Year"
         title="Get paid. Keep your people."
-        body={`Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`}
+        body={FOUNDING_YEAR_PLAIN_LINE}
         primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
         quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />
@@ -201,7 +201,7 @@ export function FrequencyCompare({ comparison, image }: { comparison: Comparison
       <KeepGoing
         kicker="Founding Year"
         title="Get paid. Keep your people."
-        body={`Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`}
+        body={FOUNDING_YEAR_PLAIN_LINE}
         primary={{ href: '/pricing', label: 'See Founding Year pricing' }}
         quiet={{ href: OPERATOR_CTA_HREF, label: 'Or open your Space free' }}
       />

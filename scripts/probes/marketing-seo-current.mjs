@@ -87,7 +87,7 @@ if (mode === 'freshness') {
   const navigation = { permanentRedirect: value => { redirected = value } }
   loadProbeModule('app/(marketing)/what-is-frequency/page.tsx', { 'next/navigation': navigation, '@/lib/frequency/site-nav': nav }).default()
   assert.equal(redirected, '/about')
-  const guide = loadProbeModule('lib/page-editor/templates/how-to-build-community.ts', { '@/lib/page-editor/templates/article': { articleTemplate: value => value }, '@/lib/pricing/plan-story': loadProbeModule('lib/pricing/plan-story.ts') })
+  const guide = loadProbeModule('lib/page-editor/templates/how-to-build-community.ts', { '@/lib/page-editor/templates/article': { articleTemplate: value => value }, '@/lib/pricing/plan-story': loadProbeModule('lib/pricing/plan-story.ts'), '@/lib/billing/founding-year': { FOUNDING_YEAR_PLAIN_LINE: 'Business is free until February 1.' } })
   loadProbeModule('app/(marketing)/tools-for-community-builders/page.tsx', { 'next/navigation': navigation, '@/lib/page-editor/templates/how-to-build-community': guide }).default()
   assert.equal(redirected, '/how-to-build-community')
   assertAlias('/the-quest', '/features#f-zaps')

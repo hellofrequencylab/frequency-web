@@ -15,6 +15,7 @@
 // Server component. The motion lives in five small client islands next to this file (hero card, galaxy,
 // tool tabs, loop ring, guide form) and the pill; the kit's FX layer supplies the [data-px] parallax and the
 // `.pop` reveals. Under DAWN this file is never rendered (app/for/[niche]/page.tsx picks the body).
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { FreeSpotlightButton } from '@/components/marketing/free-spotlight-button'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -32,7 +33,6 @@ import {
   type FunnelConfig,
 } from '@/lib/marketing/funnel-config'
 import { FOUNDING_PLACE, OPEN_BETA_LABEL } from '@/lib/site'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { PAID_STEP_CTA } from '@/components/frequency/site/pages/feature-builder/paid-step'
 import { ROUTES as SITE } from '@/lib/frequency/site-nav'
 import '@/app/themes/active/site-niche'
@@ -139,7 +139,7 @@ function StepScreenView({ kind }: { kind: StepScreen }) {
 function paidLine(config: FunnelConfig): string {
   if (config.slug === 'networks') return 'Network gives every chapter its own Space under one home. The pricing page has the Founding Year plans.'
   if (config.nonprofit) return 'Non Profit is for organizations that take donations and run programs. The pricing page has the Founding price.'
-  return `Business is for hosts who sell tickets, sessions and memberships. Pay for your Founding Year by ${BETA_ENDS_DAY_LABEL}, 2027 to lock in the Founding price, and the Founding Member badge is yours for good.`
+  return FOUNDING_YEAR_PLAIN_LINE
 }
 
 /** "Thu 7:00pm" into the date tile's two lines: "Thu" over "7pm". */
