@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3532",
+  "title": "After posting an event, the done card asks the host to send it to five people",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/feature-studio.tsx",
+    "ref": "Drop-off read 2026-12-11 (thread Find where visitors drop off): of 3 local-group signups on Dec 10, 2 posted 10 events within a minute of joining and those events have 0 RSVPs. The done card offered the next builder, never sharing the event."
+  },
+  "detail": "/post-your-event's done card now shows, under Open my event, one line (send it to five people who'd come; the link opens your event page, where they can RSVP) and a Send it to people button (native share sheet on phones, copy link elsewhere; the shared ShareButton). Shown only when the finished link is an event page. The emailed-link return (?done=1) now opens on the newest event the person hosted in the last day (host_id, series parent) instead of their Space, so that path gets the share step too. Checked first and NOT built: host events already reach the Thursday This week email (all 3 Dec 10 host events are public, published, region-scoped) and hosts already get an event_rsvp bell on each RSVP.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3532-event-share-step.mjs",
+    "evidence": "Fails on main (no share step; ?done=1 opens the Space). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

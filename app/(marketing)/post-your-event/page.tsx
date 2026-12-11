@@ -21,7 +21,9 @@ export default async function PostYourEventRoute({ searchParams }: { searchParam
   const profileId = await getMyProfileId()
   // The event went on the owner's newest Space, so that is the page ?done=1 opens (its calendar lists the event).
   const newest = profileId && params.done === '1' ? (await listOwnedSpaces(profileId)).at(-1) : undefined
-  const done = newest ? { liveHref: `/spaces/${newest.slug}` } : null
+  // LIVE-3532: open on the event they just posted when it can be found, so the done card can ask them to send it.
+  const posted = newest && profileId ? await newestPostedEventSlug(profileId) : null
+  const done = newest ? { liveHref: posted ? `/events/${posted}` : `/spaces/${newest.slug}` } : null
   const error = params.e === 'save' || params.e === 'draft' ? params.e : null
   // ?resume=1: a reminder link for a draft saved part way (app/finish/[feature]) opens the builder with what they typed,
   // read for the signed-in session's own address only.
@@ -42,4 +44,21 @@ async function resumeDraft() {
   } catch {
     return null
   }
+}
+
+/** The slug of the newest event this person posted in the last day (the builder stamps host_id; a series answers with
+ *  its first date, the row with no parent), read under their own session (RLS). */
+async function newestPostedEventSlug(profileId: string): Promise<string | null> {
+  const supabase = await createClient()
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const { data } = await supabase
+    .from('events')
+    .select('slug')
+    .eq('host_id', profileId)
+    .is('parent_event_id', null)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return data?.slug ?? null
 }
