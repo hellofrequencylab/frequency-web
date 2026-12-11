@@ -17,7 +17,7 @@ else {
   if (events < google) fails.push('join: the events sit above Continue with Google')
   if (events < joinFree) fails.push('join: the events sit above "Join free"')
 }
-const block = join.slice(events, join.indexOf("{current.id === 'place' && ("))
+const block = join.slice(events, join.indexOf(') : null}', events))
 if (!/whatsOnWeek/.test(block) || !/this week/.test(block)) fails.push('join: no this-week count on the events line')
 if (/\.jb-on li\{/.test(css) || !/\.jb-on-row\{[^}]*grid-template-columns:repeat\(3/.test(css))
   fails.push('css: the events are not three chips in one row')

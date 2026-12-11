@@ -147,6 +147,7 @@ export function FrequencyJoin({
   claimFor,
   whatsOn,
   whatsOnWeek,
+  activeCircles,
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -167,6 +168,8 @@ export function FrequencyJoin({
   whatsOn?: SiteEvent[]
   /** LIVE-3591: upcoming events (one per series) in the next seven days, for the one line under the form. */
   whatsOnWeek?: number
+  /** LIVE-3592: active Circles on the network, shown beside this week's count as proof. */
+  activeCircles?: number
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -516,6 +519,11 @@ export function FrequencyJoin({
       </button>
     ) : null
 
+  // LIVE-3592: a bare /join step 1 is a real beta OFFER, not a form in a box: the promise and the form first, then
+  // what you get, live proof and why now. Desktop splits it (offer left, form right); a phone stacks headline,
+  // Google and the form, with the rest under it. A claim join keeps the plain card (it already knows why).
+  const offer = current.id === 'join' && !claimFor
+
   return (
     <div className="jb" data-screen-label={`0${step + 1} ${current.q}`}>
       <div className="jb-bg" aria-hidden="true">
@@ -528,41 +536,63 @@ export function FrequencyJoin({
         />
         <span className="rings" />
       </div>
-      <div className="jx-panel jb-stage">
-        <div className="jb-card">
-          <div className="jb-top">
+      <div className="jx-panel jb-stage" data-offer={offer ? '' : undefined}>
+        {offer ? (
+          <header className="jb-offer-head">
             <span className="jb-k">
               <i className="fq-breathe" aria-hidden="true" />
-              Beta · free, no card
+              Beta open now · free, no card
             </span>
-            {step > 0 && (
-              <span className="jb-prog">
-                <span className="jb-count" aria-hidden="true">
-                  {step + 1}/{STEPS.length}
-                </span>
-                <span
-                  className="jb-steps"
-                  role="progressbar"
-                  aria-label="Joining"
-                  aria-valuemin={1}
-                  aria-valuemax={STEPS.length}
-                  aria-valuenow={step + 1}
-                  aria-valuetext={`Step ${step + 1} of ${STEPS.length}: ${current.q}`}
-                >
-                  {STEPS.map((s, i) => (
-                    <i key={s.id} data-on={i <= step ? '' : undefined} />
-                  ))}
-                </span>
+            <h1 id={headingId}>Find your people in North County</h1>
+            <p className="jb-sub">
+              Sound baths, circles, workshops and meetups across {FOUNDING_PLACE}, on one free calendar.
+            </p>
+          </header>
+        ) : null}
+        <div className="jb-card">
+          {offer ? null : (
+            <div className="jb-top">
+              <span className="jb-k">
+                <i className="fq-breathe" aria-hidden="true" />
+                Beta · free, no card
               </span>
-            )}
-          </div>
+              {step > 0 && (
+                <span className="jb-prog">
+                  <span className="jb-count" aria-hidden="true">
+                    {step + 1}/{STEPS.length}
+                  </span>
+                  <span
+                    className="jb-steps"
+                    role="progressbar"
+                    aria-label="Joining"
+                    aria-valuemin={1}
+                    aria-valuemax={STEPS.length}
+                    aria-valuenow={step + 1}
+                    aria-valuetext={`Step ${step + 1} of ${STEPS.length}: ${current.q}`}
+                  >
+                    {STEPS.map((s, i) => (
+                      <i key={s.id} data-on={i <= step ? '' : undefined} />
+                    ))}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
 
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {announce}
           </p>
 
           <section key={current.id} className="jb-slide" aria-labelledby={headingId}>
-            <h1 id={headingId}>{current.id === 'sent' && sentTo ? 'Check your email to activate' : claimFor && current.id === 'join' ? 'Claim your event' : current.q}</h1>
+            {offer ? null : (
+              <h1 id={headingId}>
+                {current.id === 'sent' && sentTo
+                  ? 'Check your email to activate'
+                  : claimFor && current.id === 'join'
+                    ? 'Claim your event'
+                    : current.q}
+              </h1>
+            )}
             {claimFor && current.id === 'join' ? (
               <p className="jb-sub">
                 <b>{claimFor}</b> is yours once you join. Add your name and email. The link we send brings you back
@@ -660,32 +690,6 @@ export function FrequencyJoin({
                 </p>
               </form>
             )}
-
-            {/* LIVE-3591: the proof sits UNDER the form, one line and three small chips. Above it, three event
-                cards pushed Google and "Join free" below the fold on a phone; the action comes first now. */}
-            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
-              <div className="jb-on" data-join-whats-on>
-                <p className="jb-on-line">
-                  Free local gatherings across {FOUNDING_PLACE}
-                  {!!whatsOnWeek && (
-                    <>
-                      , <b>{whatsOnWeek} this week</b>
-                    </>
-                  )}
-                  .
-                </p>
-                <ul className="jb-on-row">
-                  {whatsOn.slice(0, 3).map((e) => (
-                    <li key={e.id}>
-                      <Link href={e.href} aria-label={`${e.title}, ${e.when}`} title={`${e.title} · ${e.when}`}>
-                        <FqIcon name={e.icon} />
-                        <span>{e.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
 
             {current.id === 'place' && (
               <form
@@ -882,6 +886,81 @@ export function FrequencyJoin({
             Already have an account? <Link href={destinationUrl ? `/sign-in?next=${encodeURIComponent(destinationUrl)}` : '/sign-in'}>Log in</Link>
           </div>
         </div>
+        {offer ? (
+          <div className="jb-offer-body">
+            <ul className="jb-gets">
+              <li>
+                <FqIcon name="event" />
+                <span>
+                  <b>This week, in one place</b>
+                  Every free local gathering near you on one calendar.
+                </span>
+              </li>
+              <li>
+                <FqIcon name="checkin" />
+                <span>
+                  <b>RSVP in one tap</b>
+                  No password and no app to download. Your spot is saved.
+                </span>
+              </li>
+              <li>
+                <FqIcon name="message" />
+                <span>
+                  <b>What&rsquo;s on, every Thursday</b>
+                  One email a week with what&rsquo;s happening near you.
+                </span>
+              </li>
+              <li>
+                <FqIcon name="host" />
+                <span>
+                  <b>Hosting something?</b>
+                  Listing your event is always free. <Link href="/post-your-event">Post an event</Link>
+                </span>
+              </li>
+            </ul>
+
+            {/* LIVE-3591: the proof sits UNDER the form: live counts, one line and three small chips. Above it,
+                event cards pushed Google and "Join free" below the fold on a phone; the action comes first. */}
+            {current.id === 'join' && !claimFor && whatsOn && whatsOn.length > 0 ? (
+              <div className="jb-on" data-join-whats-on>
+                {(!!whatsOnWeek || !!activeCircles) && (
+                  <dl className="jb-proof">
+                    {!!whatsOnWeek && (
+                      <div>
+                        <dt>{whatsOnWeek}</dt>
+                        <dd>gatherings this week</dd>
+                      </div>
+                    )}
+                    {!!activeCircles && (
+                      <div>
+                        <dt>{activeCircles}</dt>
+                        <dd>active Circles</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                <p className="jb-on-line">Free local gatherings across {FOUNDING_PLACE}. Coming up:</p>
+                <ul className="jb-on-row">
+                  {whatsOn.slice(0, 3).map((e) => (
+                    <li key={e.id}>
+                      <Link href={e.href} aria-label={`${e.title}, ${e.when}`} title={`${e.title} · ${e.when}`}>
+                        <FqIcon name={e.icon} />
+                        <span>{e.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <p className="jb-early">
+              <i className="fq-breathe" aria-hidden="true" />
+              <span>
+                The beta is open now and the official launch is Jan 1. Early members shape what we build next.
+              </span>
+            </p>
+          </div>
+        ) : null}
       </div>
     </div>
   )
